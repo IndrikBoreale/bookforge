@@ -37,6 +37,17 @@ class StyleProfile(BaseModel):
     guideline_generated_at: datetime | None = None
 
 
+class BookInfo(BaseModel):
+    """Angaben für Titelei und Anhang des fertigen Buchs."""
+
+    author: str = Field(default="", max_length=200)
+    subtitle: str = Field(default="", max_length=300)
+    copyright_year: int | None = Field(default=None, ge=1900, le=2200)
+    imprint: str = Field(default="", description="Impressum, für KDP in Deutschland Pflicht.")
+    acknowledgements: str = ""
+    about_author: str = ""
+
+
 class ProjectBase(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     language: BookLanguage = "de"
@@ -51,6 +62,7 @@ class ProjectBase(BaseModel):
         default_factory=list,
         description="Eigene Wörter, die die Rechtschreibprüfung nicht anmerken soll.",
     )
+    book: BookInfo = Field(default_factory=BookInfo)
 
 
 class ProjectCreate(ProjectBase):
@@ -65,6 +77,7 @@ class ProjectUpdate(BaseModel):
     naming_rules: list[str] | None = None
     style_profile: StyleProfile | None = None
     dictionary: list[str] | None = None
+    book: BookInfo | None = None
 
 
 class Project(ProjectBase):
