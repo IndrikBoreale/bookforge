@@ -1,0 +1,104 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useNavigate } from 'react-router-dom'
+import { api, type BookLanguage, type Health, type Project } from '../api'
+import { ErrorMessage } from '../components/ErrorMessage'
+
+export default function Dashboard() {
+  const { t, i18n } = useTranslation()
+  const navigate = useNavigate()
+  const [health, setHealth] = useState<Health | null>(null)
+  const [offline, setOffline] = useState(false)
+  const [projects, setProjects] = useState<Project[]>([])
+  const [title, setTitle] = useState('')
+  const [language, setLanguage] = useState<BookLanguage>('de')
+  const [error, setError] = useState<unknown>(null)
+
+  useEffect(() => {
+    api.health().then(setHealth).catch(() => setOffline(true))
+    api.listProjects().then(setProjects).catch(setError)
+  }, [])
+
+  async function create(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    try {
+      const project = await api.createProject({ title: title.trim(), language })
+      navigate(`/projects/${project.slug}`)
+    } catch (err) {
+      setError(err)
+    }
+  }
+
+  const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' })
+
+  return (
+    <main>
+      <section className="card">
+        <h2>{t('projects.heading')}</h2>
+        {projects.length === 0 ? (
+          <p className="muted">{t('projects.empty')}</p>
+        ) : (
+          <ul className="project-list">
+            {projects.map((p) => (
+              <li key={p.slug}>
+                <Link to={`/projects/${p.slug}`}>{p.title}</Link>
+                <span className="muted">
+                  {t(`bookLanguage.${p.language}`)} · {dateFmt.format(new Date(p.updated_at))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <form className="inline-form" onSubmit={create}>
+          <input
+            aria-label={t('projects.title')}
+            placeholder={t('projects.titlePlaceholder')}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            required
+          />
+          <select
+            aria-label={t('projects.bookLanguage')}
+            value={language}
+            onChange={(e) => setLanguage(e.target.value as BookLanguage)}
+          >
+            <option value="de">{t('bookLanguage.de')}</option>
+            <option value="en">{t('bookLanguage.en')}</option>
+          </select>
+          <button type="submit" disabled={!title.trim()}>
+            {t('projects.create')}
+          </button>
+        </form>
+        <ErrorMessage error={error} />
+      </section>
+
+      <section className="card">
+        <h2>{t('status.heading')}</h2>
+        <dl>
+          <dt>{t('status.backend')}</dt>
+          <dd className={offline ? 'bad' : 'good'}>
+            {offline
+              ? t('status.offline')
+              : health
+                ? `${t('status.online')} (v${health.version})`
+                : '…'}
+          </dd>
+          {health && (
+            <>
+              <dt>{t('status.apiKey')}</dt>
+              <dd className={health.api_key_configured ? 'good' : 'bad'}>
+                {health.api_key_configured ? t('status.configured') : t('status.missing')}
+              </dd>
+              <dt>{t('status.dataDir')}</dt>
+              <dd>
+                <code>{health.data_dir}</code>
+              </dd>
+            </>
+          )}
+        </dl>
+      </section>
+    </main>
+  )
+}

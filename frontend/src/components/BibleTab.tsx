@@ -1,0 +1,245 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import { api, ENTITY_TYPES, type Entity, type EntityInput, type EntityType } from '../api'
+import { ErrorMessage } from './ErrorMessage'
+
+const emptyDraft = (type: EntityType = 'character'): EntityInput => ({
+  type,
+  name: '',
+  aliases: [],
+  description: '',
+  attributes: {},
+  first_chapter: null,
+  status: 'confirmed',
+})
+
+function attributesToText(attrs: Record<string, string>) {
+  return Object.entries(attrs)
+    .map(([k, v]) => `${k}: ${v}`)
+    .join('\n')
+}
+
+function textToAttributes(text: string) {
+  const result: Record<string, string> = {}
+  for (const line of text.split('\n')) {
+    const idx = line.indexOf(':')
+    if (idx <= 0) continue
+    const key = line.slice(0, idx).trim()
+    const value = line.slice(idx + 1).trim()
+    if (key) result[key] = value
+  }
+  return result
+}
+
+export default function BibleTab({ slug }: { slug: string }) {
+  const { t } = useTranslation()
+  const [entities, setEntities] = useState<Entity[]>([])
+  const [filter, setFilter] = useState<EntityType | 'all'>('all')
+  const [editingId, setEditingId] = useState<number | 'new' | null>(null)
+  const [draft, setDraft] = useState<EntityInput>(emptyDraft())
+  const [aliasText, setAliasText] = useState('')
+  const [attrText, setAttrText] = useState('')
+  const [error, setError] = useState<unknown>(null)
+
+  const reload = useCallback(
+    () => api.listEntities(slug).then(setEntities).catch(setError),
+    [slug],
+  )
+
+  useEffect(() => {
+    void reload()
+  }, [reload])
+
+  function startNew() {
+    const d = emptyDraft(filter === 'all' ? 'character' : filter)
+    setDraft(d)
+    setAliasText('')
+    setAttrText('')
+    setEditingId('new')
+    setError(null)
+  }
+
+  function startEdit(entity: Entity) {
+    setDraft({ ...entity })
+    setAliasText(entity.aliases.join(', '))
+    setAttrText(attributesToText(entity.attributes))
+    setEditingId(entity.id)
+    setError(null)
+  }
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    const payload: EntityInput = {
+      ...draft,
+      aliases: aliasText
+        .split(',')
+        .map((a) => a.trim())
+        .filter(Boolean),
+      attributes: textToAttributes(attrText),
+    }
+    try {
+      if (editingId === 'new') await api.createEntity(slug, payload)
+      else if (editingId !== null) await api.updateEntity(slug, editingId, payload)
+      setEditingId(null)
+      await reload()
+    } catch (err) {
+      setError(err)
+    }
+  }
+
+  async function confirmEntity(entity: Entity) {
+    try {
+      await api.updateEntity(slug, entity.id, { status: 'confirmed' })
+      await reload()
+    } catch (err) {
+      setError(err)
+    }
+  }
+
+  async function remove(entity: Entity) {
+    if (!confirm(t('bible.confirmDelete', { name: entity.name }))) return
+    try {
+      await api.deleteEntity(slug, entity.id)
+      if (editingId === entity.id) setEditingId(null)
+      await reload()
+    } catch (err) {
+      setError(err)
+    }
+  }
+
+  const visible = entities.filter((e) => filter === 'all' || e.type === filter)
+
+  return (
+    <section className="card">
+      <p className="muted">{t('bible.intro')}</p>
+      <div className="row">
+        <select
+          aria-label={t('bible.filter')}
+          value={filter}
+          onChange={(e) => setFilter(e.target.value as EntityType | 'all')}
+        >
+          <option value="all">{t('bible.allTypes')}</option>
+          {ENTITY_TYPES.map((type) => (
+            <option key={type} value={type}>
+              {t(`entityType.${type}`)}
+            </option>
+          ))}
+        </select>
+        <button onClick={startNew}>{t('bible.add')}</button>
+      </div>
+      <ErrorMessage error={error} />
+
+      {editingId !== null && (
+        <form className="stack entity-form" onSubmit={save}>
+          <div className="row">
+            <label>
+              {t('bible.type')}
+              <select
+                value={draft.type}
+                onChange={(e) => setDraft({ ...draft, type: e.target.value as EntityType })}
+              >
+                {ENTITY_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {t(`entityType.${type}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grow">
+              {t('bible.name')}
+              <input
+                value={draft.name}
+                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                required
+              />
+            </label>
+            <label>
+              {t('bible.firstChapter')}
+              <input
+                type="number"
+                min={1}
+                value={draft.first_chapter ?? ''}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    first_chapter: e.target.value ? Number(e.target.value) : null,
+                  })
+                }
+              />
+            </label>
+          </div>
+          <label>
+            {t('bible.aliases')}
+            <input
+              placeholder={t('bible.aliasesPlaceholder')}
+              value={aliasText}
+              onChange={(e) => setAliasText(e.target.value)}
+            />
+          </label>
+          <label>
+            {t('bible.description')}
+            <textarea
+              rows={3}
+              value={draft.description}
+              onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+            />
+          </label>
+          <label>
+            {t('bible.attributes')}
+            <textarea
+              rows={3}
+              placeholder={t('bible.attributesPlaceholder')}
+              value={attrText}
+              onChange={(e) => setAttrText(e.target.value)}
+            />
+          </label>
+          <div className="row">
+            <button type="submit">{t('common.save')}</button>
+            <button type="button" className="secondary" onClick={() => {
+                setEditingId(null)
+                setError(null)
+              }}>
+              {t('common.cancel')}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {visible.length === 0 ? (
+        <p className="muted">{t('bible.empty')}</p>
+      ) : (
+        <ul className="entity-list">
+          {visible.map((entity) => (
+            <li key={entity.id} className={entity.status}>
+              <div className="entity-head">
+                <span className="badge">{t(`entityType.${entity.type}`)}</span>
+                <strong>{entity.name}</strong>
+                {entity.aliases.length > 0 && (
+                  <span className="muted">({entity.aliases.join(', ')})</span>
+                )}
+                {entity.status === 'proposed' && (
+                  <span className="badge proposed">{t('bible.proposed')}</span>
+                )}
+              </div>
+              {entity.description && <p>{entity.description}</p>}
+              <div className="row">
+                {entity.status === 'proposed' && (
+                  <button className="small" onClick={() => void confirmEntity(entity)}>
+                    {t('bible.confirm')}
+                  </button>
+                )}
+                <button className="small secondary" onClick={() => startEdit(entity)}>
+                  {t('common.edit')}
+                </button>
+                <button className="small danger" onClick={() => void remove(entity)}>
+                  {t('common.delete')}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
