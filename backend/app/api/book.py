@@ -58,5 +58,6 @@ def export_book(slug: str, fmt: Literal["docx", "epub", "md"]) -> FileResponse:
             raise AppError(500, "export.pandoc_missing") from None
     else:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(export.build_markdown(book), "utf-8")
+        # Immer LF, auch unter Windows (sonst wandelt write_text in CRLF um).
+        path.write_text(export.build_markdown(book), "utf-8", newline="\n")
     return FileResponse(path, media_type=MEDIA_TYPES[fmt], filename=path.name)
