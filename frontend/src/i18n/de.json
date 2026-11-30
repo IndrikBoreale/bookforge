@@ -46,7 +46,8 @@
     "settings": "Einstellungen",
     "style": "Stil",
     "chapters": "Kapitel",
-    "book": "Buch"
+    "book": "Buch",
+    "translation": "Übersetzung"
   },
   "script": {
     "intro": "Lade hier dein Script als Markdown- oder Textdateien hoch. Es darf lückenhaft sein, Fehlendes ergänzt das Tool später.",
@@ -159,6 +160,25 @@
       "review_findings": "Die letzte Gesamtprüfung zeigt {{count}} Hinweise.",
       "blocked": "Export nicht möglich. Bitte die Fehler oben beheben.",
       "pandoc_missing": "EPUB konnte nicht erzeugt werden (Pandoc fehlt)."
+    },
+    "translation": {
+      "not_translation": "Dieses Projekt ist keine Übersetzung.",
+      "is_translation": "Eine Übersetzung kann nicht erneut übersetzt werden.",
+      "only_german": "Übersetzen geht nur aus deutschen Projekten.",
+      "exists": "Es gibt bereits eine Übersetzung ({{slug}}).",
+      "glossary_not_found": "Glossareintrag nicht gefunden.",
+      "glossary_open": "Bestätige zuerst alle Glossareinträge.",
+      "job_running": "Es läuft bereits eine Übersetzung.",
+      "no_source_chapters": "Das Original hat noch keine freigegebenen Kapitel.",
+      "source_not_approved": "Kapitel {{number}} ist im Original nicht freigegeben.",
+      "chapters_from_source": "In Übersetzungen entstehen Kapitel aus dem Original.",
+      "use_retranslate": "In Übersetzungen bitte „Neu übersetzen“ verwenden."
+    },
+    "batch": {
+      "errored": "Fehler bei der Batch-Verarbeitung.",
+      "canceled": "Abgebrochen.",
+      "expired": "Zeitlimit überschritten.",
+      "missing": "Kein Ergebnis erhalten."
     }
   },
   "nav": {
@@ -227,7 +247,8 @@
   "versionKind": {
     "generated": "geschrieben",
     "regenerated": "neu geschrieben",
-    "edited": "bearbeitet"
+    "edited": "bearbeitet",
+    "translated": "übersetzt"
   },
   "progress": {
     "chapter": {
@@ -314,7 +335,8 @@
     "straight_quote": "Gerades Anführungszeichen. Im Buch typografische Anführungszeichen verwenden.",
     "wrong_quote": "Anführungszeichen passen nicht zur Buchsprache.",
     "ellipsis": "Drei Punkte statt Auslassungszeichen …",
-    "double_space": "Doppeltes Leerzeichen."
+    "double_space": "Doppeltes Leerzeichen.",
+    "glossary": "„{{source}}“ heißt laut Glossar auf Englisch „{{target}}“."
   },
   "book": {
     "info": "Buchangaben",
@@ -376,5 +398,49 @@
   "preflightSeverity": {
     "error": "Fehler",
     "warning": "Hinweis"
+  },
+  "translationState": {
+    "pending": "in Arbeit",
+    "done": "übersetzt",
+    "failed": "fehlgeschlagen"
+  },
+  "translation": {
+    "englishEdition": "Englische Ausgabe",
+    "createIntro": "Legt ein verknüpftes Projekt für die US-englische Übersetzung an. Stilvorgaben, Wörterbuch und Impressum werden übernommen, die freigegebenen Kapitel werden danach im neuen Projekt übersetzt.",
+    "create": "Englische Übersetzung anlegen",
+    "open": "Zur englischen Übersetzung",
+    "banner": "Dieses Projekt ist die englische Übersetzung von",
+    "glossary": "Glossar",
+    "glossaryIntro": "Legt fest, wie Namen, Orte und Begriffe der Story Bible auf Englisch heißen. Personennamen bleiben, sprechende Orte und Begriffe werden übersetzt. Bestätigte Einträge werden zur englischen Story Bible.",
+    "generateGlossary": "Glossar mit Claude erstellen",
+    "regenerateGlossary": "Neue Einträge ergänzen",
+    "confirmAll": "Alle bestätigen ({{n}} offen)",
+    "german": "Deutsch",
+    "english": "Englisch",
+    "keep": "bleibt",
+    "status": "Status",
+    "confirmed": "bestätigt",
+    "translate": "Übersetzen",
+    "translateIntro": "Übersetzt alle {{n}} freigegebenen Kapitel und die Buchangaben in einem Durchgang über die Batch-API von Claude. Das kostet etwa die Hälfte und dauert meist unter einer Stunde, höchstens 24 Stunden. Du kannst BookForge zwischendurch schließen.",
+    "start": "Übersetzung starten",
+    "startAgain": "Erneut übersetzen (nicht freigegebene Kapitel)",
+    "refresh": "Status aktualisieren",
+    "confirmFirst": "Bestätige zuerst alle Glossareinträge.",
+    "running": "Übersetzung läuft, der Status wird alle 30 Sekunden geprüft.",
+    "ended": "Übersetzung abgeschlossen",
+    "bookFailed": "Die Buchangaben konnten nicht übersetzt werden. Trage sie im Tab „Buch“ selbst ein.",
+    "review": "Prüfen und freigeben",
+    "reviewIntro": "Öffne jedes Kapitel, vergleiche mit dem Original, korrigiere und gib es frei. Die Prüfung meldet auch deutsche Namen, die stehen geblieben sind.",
+    "toChapters": "Zu den Kapiteln",
+    "toSource": "Zum Original „{{title}}“",
+    "chaptersIntro": "Die Kapitel entstehen aus der Übersetzung im Tab „Übersetzung“. Jedes Kapitel kannst du einzeln prüfen, neu übersetzen und freigeben.",
+    "original": "Original anzeigen",
+    "noText": "Noch nicht übersetzt.",
+    "translateNow": "Jetzt übersetzen",
+    "retranslate": "Neu übersetzen",
+    "feedbackPlaceholder": "Optional: Was soll anders werden? Z.B. lockerer, Dialoge natürlicher, Begriff X anders übersetzen.",
+    "retranslateWithFeedback": "Mit dieser Rückmeldung neu übersetzen",
+    "retranslateFresh": "Komplett neu übersetzen",
+    "approveIntro": "Nach der Freigabe ist das Kapitel gesperrt und kommt in den Export. Wieder öffnen ist jederzeit möglich."
   }
 }

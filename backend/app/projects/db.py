@@ -40,6 +40,32 @@ CREATE TABLE IF NOT EXISTS book_reports (
     created_at TEXT NOT NULL
 );
 
+-- Nur in Übersetzungsprojekten: Namen der Story Bible des Originals und ihre Übersetzung.
+CREATE TABLE IF NOT EXISTS glossary (
+    source_id INTEGER PRIMARY KEY,
+    type TEXT NOT NULL,
+    source_name TEXT NOT NULL,
+    source_aliases TEXT NOT NULL DEFAULT '[]',
+    name TEXT NOT NULL,
+    aliases TEXT NOT NULL DEFAULT '[]',
+    description TEXT NOT NULL DEFAULT '',
+    keep INTEGER NOT NULL DEFAULT 0,
+    reason TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'proposed',
+    target_entity_id INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS translation_jobs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    batch_id TEXT NOT NULL,
+    status TEXT NOT NULL,
+    chapters TEXT NOT NULL,
+    results TEXT NOT NULL DEFAULT '{}',
+    counts TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    finished_at TEXT
+);
+
 CREATE TABLE IF NOT EXISTS chapters (
     number INTEGER PRIMARY KEY,
     title TEXT NOT NULL DEFAULT '',

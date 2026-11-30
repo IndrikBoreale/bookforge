@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NavLink, Navigate, Route, Routes, useParams } from 'react-router-dom'
+import { Link, NavLink, Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { api, type Project } from '../api'
 import BibleTab from '../components/BibleTab'
 import BookTab from '../components/BookTab'
@@ -10,6 +10,7 @@ import { ErrorMessage } from '../components/ErrorMessage'
 import ScriptTab from '../components/ScriptTab'
 import SettingsTab from '../components/SettingsTab'
 import StyleTab from '../components/StyleTab'
+import TranslationTab from '../components/TranslationTab'
 
 function ChapterRoute({ project }: { project: Project }) {
   const { number = '1' } = useParams()
@@ -34,17 +35,28 @@ export default function ProjectPage() {
   return (
     <main>
       <h2 className="project-title">{project.title}</h2>
+      {project.translation_of && (
+        <p className="hint">
+          {t('translation.banner')}{' '}
+          <Link to={`/projects/${encodeURIComponent(project.translation_of)}`}>{project.translation_of}</Link>
+        </p>
+      )}
       <nav className="tabs">
         <NavLink to={`${base}/chapters`}>{t('tabs.chapters')}</NavLink>
-        <NavLink to={`${base}/script`}>{t('tabs.script')}</NavLink>
+        {!project.translation_of && <NavLink to={`${base}/script`}>{t('tabs.script')}</NavLink>}
         <NavLink to={`${base}/bible`}>{t('tabs.bible')}</NavLink>
-        <NavLink to={`${base}/style`}>{t('tabs.style')}</NavLink>
+        {project.translation_of ? (
+          <NavLink to={`${base}/translation`}>{t('tabs.translation')}</NavLink>
+        ) : (
+          <NavLink to={`${base}/style`}>{t('tabs.style')}</NavLink>
+        )}
         <NavLink to={`${base}/book`}>{t('tabs.book')}</NavLink>
         <NavLink to={`${base}/settings`}>{t('tabs.settings')}</NavLink>
       </nav>
       <Routes>
         <Route index element={<Navigate to="chapters" replace />} />
-        <Route path="chapters" element={<ChaptersTab slug={slug} />} />
+        <Route path="chapters" element={<ChaptersTab project={project} />} />
+        <Route path="translation" element={<TranslationTab project={project} />} />
         <Route path="chapters/:number" element={<ChapterRoute project={project} />} />
         <Route path="script" element={<ScriptTab slug={slug} />} />
         <Route path="bible" element={<BibleTab slug={slug} />} />
