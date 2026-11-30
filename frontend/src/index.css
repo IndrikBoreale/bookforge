@@ -136,3 +136,15 @@ label.inline { display: flex; flex-direction: row; gap: 6px; align-items: center
 .version-preview { padding: 12px; background: var(--bg); border-radius: 8px; }
 textarea:disabled, input:disabled { opacity: 0.75; }
 .summary { white-space: pre-wrap; line-height: 1.55; padding: 12px; background: var(--bg); border-radius: 6px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: var(--surface); color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 3px 12px; font-size: 0.85rem; }
+.chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+.issue-list { list-style: none; padding: 0; margin: 0; max-height: 60vh; overflow: auto; }
+.issue { padding: 10px 0 10px 12px; border-bottom: 1px solid var(--border); border-left: 3px solid var(--border); display: flex; flex-direction: column; gap: 6px; font-family: system-ui, sans-serif; font-size: 0.9rem; }
+.issue-spelling, .issue-grammar, .issue-name { border-left-color: var(--bad); }
+.issue-forbidden_word, .issue-sentence_length { border-left-color: #c9a227; }
+.issue-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.issue-context { text-align: left; font-family: Georgia, serif; text-decoration: none; color: var(--muted); }
+.issue-context mark { background: rgba(201, 162, 39, 0.35); color: var(--text); border-radius: 2px; padding: 0 1px; }
+.issue-context:disabled { cursor: default; opacity: 0.6; }

@@ -27,7 +27,10 @@
     "apiKey": "Anthropic API-Key",
     "configured": "hinterlegt",
     "missing": "fehlt (in .env eintragen)",
-    "dataDir": "Datenordner"
+    "dataDir": "Datenordner",
+    "languagetool": "Rechtschreibprüfung (LanguageTool)",
+    "ltOk": "läuft",
+    "ltMissing": "nicht erreichbar (Docker Desktop starten)"
   },
   "projects": {
     "heading": "Deine Buchprojekte",
@@ -81,7 +84,9 @@
     "sentenceMax": "Maximale Satzlänge (Wörter)",
     "namingRules": "Namensregeln",
     "namingRulesPlaceholder": "Eine Regel pro Zeile, z.B. Figurennamen klingen skandinavisch",
-    "chapterWords": "Kapitellänge (Wörter)"
+    "chapterWords": "Kapitellänge (Wörter)",
+    "dictionary": "Eigenes Wörterbuch",
+    "dictionaryPlaceholder": "Wörter, die die Rechtschreibprüfung nicht anmerken soll. Namen aus der Story Bible gelten automatisch."
   },
   "errors": {
     "network": "Backend nicht erreichbar. Läuft es?",
@@ -260,6 +265,38 @@
     "delete": "Kapitel löschen",
     "confirmDelete": "Kapitel {{number}} mit allen Versionen löschen?",
     "summary": "Zusammenfassung",
-    "reopen": "Wieder öffnen"
+    "reopen": "Wieder öffnen",
+    "confirmApproveWithIssues": "Kapitel {{number}} freigeben? Die Prüfung zeigt noch {{n}} offene Hinweise."
+  },
+  "issueKind": {
+    "spelling": "Rechtschreibung",
+    "grammar": "Grammatik",
+    "name": "Name",
+    "forbidden_word": "Verbotenes Wort",
+    "sentence_length": "Satzlänge",
+    "typography": "Typografie",
+    "style": "Stil"
+  },
+  "check": {
+    "heading": "Prüfung",
+    "intro": "Prüft Rechtschreibung und Grammatik (LanguageTool), Satzlängen, verbotene Wörter, abweichend geschriebene Namen und Typografie.",
+    "run": "Text prüfen",
+    "again": "Erneut prüfen",
+    "running": "Prüfe …",
+    "ltUnavailable": "LanguageTool ist nicht erreichbar, Rechtschreibung und Grammatik wurden nicht geprüft. Starte Docker Desktop und danach BookForge neu.",
+    "stale": "Der Text wurde seit der Prüfung geändert. Bitte erneut prüfen.",
+    "noIssues": "Keine Auffälligkeiten gefunden.",
+    "all": "Alle ({{n}})",
+    "show": "Im Text zeigen",
+    "addWord": "Ins Wörterbuch",
+    "ignore": "Ignorieren",
+    "singleSpace": "ein Leerzeichen",
+    "sentence_too_long": "Satz mit {{words}} Wörtern, erlaubt sind höchstens {{max}}.",
+    "forbidden_word": "„{{word}}“ steht auf deiner Liste verbotener Wörter.",
+    "name_typo": "Meintest du „{{name}}“? Der Name steht so in der Story Bible.",
+    "straight_quote": "Gerades Anführungszeichen. Im Buch typografische Anführungszeichen verwenden.",
+    "wrong_quote": "Anführungszeichen passen nicht zur Buchsprache.",
+    "ellipsis": "Drei Punkte statt Auslassungszeichen …",
+    "double_space": "Doppeltes Leerzeichen."
   }
 }
