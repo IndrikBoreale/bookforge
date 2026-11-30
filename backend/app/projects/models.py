@@ -47,6 +47,10 @@ class ProjectBase(BaseModel):
         description="Freie Regeln für Namen, z.B. 'Figurennamen klingen skandinavisch'.",
     )
     style_profile: StyleProfile = Field(default_factory=StyleProfile)
+    dictionary: list[str] = Field(
+        default_factory=list,
+        description="Eigene Wörter, die die Rechtschreibprüfung nicht anmerken soll.",
+    )
 
 
 class ProjectCreate(ProjectBase):
@@ -60,6 +64,7 @@ class ProjectUpdate(BaseModel):
     style: StyleTargets | None = None
     naming_rules: list[str] | None = None
     style_profile: StyleProfile | None = None
+    dictionary: list[str] | None = None
 
 
 class Project(ProjectBase):

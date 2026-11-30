@@ -28,6 +28,12 @@ CREATE TABLE IF NOT EXISTS rejected_names (
     created_at TEXT NOT NULL
 );
 
+-- Vom Autor ignorierte Prüfhinweise (Regel + Textstelle), gelten projektweit.
+CREATE TABLE IF NOT EXISTS ignored_issues (
+    issue_key TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS chapters (
     number INTEGER PRIMARY KEY,
     title TEXT NOT NULL DEFAULT '',

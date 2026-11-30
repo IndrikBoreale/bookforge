@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import { api, ApiError, type ChapterDetail, type Project } from '../api'
+import { api, ApiError, type ChapterDetail, type CheckReport, type Issue, type Project } from '../api'
+import CheckPanel from './CheckPanel'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
 
@@ -28,6 +29,10 @@ export default function ChapterView({ project, number }: Props) {
   const [error, setError] = useState<unknown>(null)
   const [viewVersion, setViewVersion] = useState<{ version: number; content: string } | null>(null)
   const abortRef = useRef<AbortController | null>(null)
+  const editorRef = useRef<HTMLTextAreaElement | null>(null)
+  const [report, setReport] = useState<CheckReport | null>(null)
+  const [checkedContent, setCheckedContent] = useState<string | null>(null)
+  const [checkError, setCheckError] = useState<unknown>(null)
 
   const apply = useCallback((detail: ChapterDetail) => {
     setChapter(detail)
@@ -66,6 +71,81 @@ export default function ChapterView({ project, number }: Props) {
 
   const saveMeta = () => api.updateChapter(slug, number, { title, brief, beats })
 
+  async function runCheck() {
+    setCheckError(null)
+    setBusy('check')
+    try {
+      let current = content
+      if (chapter && current.trim() !== chapter.content.trim() && !locked) {
+        const saved = await api.saveChapterContent(slug, number, current)
+        apply(saved)
+        current = saved.content
+      }
+      setReport(await api.checkChapter(slug, number))
+      setCheckedContent(current)
+    } catch (err) {
+      setCheckError(err)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  function showIssue(issue: Issue) {
+    const el = editorRef.current
+    if (!el) return
+    el.focus()
+    el.setSelectionRange(issue.offset, issue.offset + issue.length)
+    // Markierung in den sichtbaren Bereich scrollen
+    const ratio = issue.offset / Math.max(1, content.length)
+    el.scrollTop = Math.max(0, ratio * el.scrollHeight - el.clientHeight / 3)
+  }
+
+  function applyReplacement(issue: Issue, replacement: string) {
+    const next = content.slice(0, issue.offset) + replacement + content.slice(issue.offset + issue.length)
+    const delta = replacement.length - issue.length
+    setContent(next)
+    setCheckedContent(next)
+    setReport((r) =>
+      r && {
+        ...r,
+        issues: r.issues
+          .filter((i) => i !== issue)
+          .map((i) => (i.offset > issue.offset ? { ...i, offset: i.offset + delta } : i)),
+        counts: { ...r.counts, [issue.kind]: (r.counts[issue.kind] ?? 1) - 1 },
+      },
+    )
+  }
+
+  function dropIssues(match: (i: Issue) => boolean) {
+    setReport((r) => {
+      if (!r) return r
+      const issues = r.issues.filter((i) => !match(i))
+      const counts: CheckReport['counts'] = {}
+      for (const i of issues) counts[i.kind] = (counts[i.kind] ?? 0) + 1
+      return { ...r, issues, counts }
+    })
+  }
+
+  async function ignoreIssue(issue: Issue) {
+    try {
+      await api.ignoreIssue(slug, issue.rule_id, issue.text)
+      const key = issue.text.trim().toLowerCase()
+      dropIssues((i) => i.rule_id === issue.rule_id && i.text.trim().toLowerCase() === key)
+    } catch (err) {
+      setCheckError(err)
+    }
+  }
+
+  async function addWord(issue: Issue) {
+    try {
+      await api.addDictionaryWord(slug, issue.text)
+      const key = issue.text.toLowerCase()
+      dropIssues((i) => (i.kind === 'spelling' || i.kind === 'name') && i.text.toLowerCase() === key)
+    } catch (err) {
+      setCheckError(err)
+    }
+  }
+
   async function write(withFeedback: boolean) {
     setError(null)
     setNotice(null)
@@ -86,6 +166,7 @@ export default function ChapterView({ project, number }: Props) {
           else if (event.type === 'done') {
             apply(event.chapter)
             setFeedback('')
+            setReport(null)
             setNotice(event.warning ? errorText(new ApiError(event.warning.code, event.warning.params)) : null)
           } else if (event.type === 'error') setError(new ApiError(event.code, event.params))
         },
@@ -100,6 +181,8 @@ export default function ChapterView({ project, number }: Props) {
     }
   }
 
+  const stale = report !== null && checkedContent !== null && content !== checkedContent
+
   function stop() {
     abortRef.current?.abort()
   }
@@ -107,7 +190,14 @@ export default function ChapterView({ project, number }: Props) {
   async function approve() {
     if (dirtyMeta || dirtyContent) {
       if (!confirm(t('chapter.saveBeforeApprove'))) return
-    } else if (!confirm(t('chapter.confirmApprove', { number }))) return
+    } else if (
+      !confirm(
+        report && report.issues.length > 0 && !stale
+          ? t('chapter.confirmApproveWithIssues', { number, n: report.issues.length })
+          : t('chapter.confirmApprove', { number }),
+      )
+    )
+      return
     await run('approve', async () => {
       if (dirtyMeta) await saveMeta()
       if (dirtyContent) await api.saveChapterContent(slug, number, content)
@@ -178,7 +268,7 @@ export default function ChapterView({ project, number }: Props) {
             <span className="cursor" />
           </div>
         ) : hasDraft ? (
-          <textarea className="editor" rows={24} value={content} disabled={locked} onChange={(e) => setContent(e.target.value)} />
+          <textarea ref={editorRef} className="editor" rows={24} value={content} readOnly={locked} onChange={(e) => setContent(e.target.value)} />
         ) : (
           <p className="muted">{t('chapter.noText')}</p>
         )}
@@ -199,6 +289,31 @@ export default function ChapterView({ project, number }: Props) {
         {notice && <p className="hint">{notice}</p>}
         <ErrorMessage error={error} />
       </section>
+
+      {hasDraft && streamText === null && (
+        <section className="card stack">
+          <div className="row spread">
+            <h3>{t('check.heading')}</h3>
+            <button className="small secondary" disabled={!!busy} onClick={() => void runCheck()}>
+              {busy === 'check' ? t('check.running') : report ? t('check.again') : t('check.run')}
+            </button>
+          </div>
+          {!report && <p className="muted">{t('check.intro')}</p>}
+          {report && (
+            <CheckPanel
+              report={report}
+              content={content}
+              stale={stale}
+              locked={locked}
+              onShow={showIssue}
+              onApply={applyReplacement}
+              onIgnore={(i) => void ignoreIssue(i)}
+              onAddWord={(i) => void addWord(i)}
+            />
+          )}
+          <ErrorMessage error={checkError} />
+        </section>
+      )}
 
       {!locked && hasDraft && (
         <section className="card stack">
