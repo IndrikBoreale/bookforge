@@ -46,7 +46,7 @@ cd frontend && npm run lint && npm run build
 - [x] M0 Grundgerüst, CI, Repo-Regeln
 - [x] M1 Projekte, Script-Import, Story Bible
 - [x] M2 Bibliothek und Stilprofil
-- [ ] M3 Kapitel-Pipeline mit Freigabe
+- [x] M3 Kapitel-Pipeline mit Freigabe
 - [ ] M4 Kapitel-Prüfungen
 - [ ] M5 Finale Prüfungen und Kindle-Create-Export
 - [ ] M6 Übersetzung DE nach EN

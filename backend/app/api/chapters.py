@@ -1,0 +1,90 @@
+from fastapi import APIRouter, Response
+from fastapi.responses import StreamingResponse
+
+from app.chapters import store
+from app.chapters.models import (
+    Chapter,
+    ChapterCreate,
+    ChapterDetail,
+    ChapterUpdate,
+    ContentUpdate,
+    DraftRequest,
+    Version,
+)
+from app.generation import pipeline
+
+router = APIRouter(prefix="/api/projects/{slug}/chapters", tags=["chapters"])
+
+
+@router.get("")
+def list_chapters(slug: str) -> list[Chapter]:
+    return store.list_chapters(slug)
+
+
+@router.post("", status_code=201)
+def create_chapter(slug: str, data: ChapterCreate) -> Chapter:
+    return store.create_chapter(slug, data)
+
+
+@router.get("/{number}")
+def get_chapter(slug: str, number: int) -> ChapterDetail:
+    return store.get_detail(slug, number)
+
+
+@router.patch("/{number}")
+def update_chapter(slug: str, number: int, data: ChapterUpdate) -> ChapterDetail:
+    store.update_chapter(slug, number, data)
+    return store.get_detail(slug, number)
+
+
+@router.delete("/{number}", status_code=204)
+def delete_chapter(slug: str, number: int) -> Response:
+    store.delete_chapter(slug, number)
+    return Response(status_code=204)
+
+
+@router.post("/{number}/beats")
+def generate_beats(slug: str, number: int) -> ChapterDetail:
+    pipeline.generate_beats(slug, number)
+    return store.get_detail(slug, number)
+
+
+@router.post("/{number}/draft")
+def stream_draft(slug: str, number: int, data: DraftRequest) -> StreamingResponse:
+    store.get_chapter(slug, number)  # 404 vor dem Streamen
+    return StreamingResponse(
+        pipeline.stream_draft(slug, number, data.feedback),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@router.put("/{number}/content")
+def save_content(slug: str, number: int, data: ContentUpdate) -> ChapterDetail:
+    if data.content.strip() != store.current_content(slug, number).strip():
+        store.add_version(slug, number, data.content, "edited")
+    return store.get_detail(slug, number)
+
+
+@router.get("/{number}/versions/{version}")
+def get_version(slug: str, number: int, version: int) -> Version:
+    return store.get_version(slug, number, version)
+
+
+@router.post("/{number}/extract-entities")
+def extract_entities(slug: str, number: int) -> ChapterDetail:
+    store.require_editable(slug, number)
+    pipeline.extract_entities(slug, number)
+    return store.get_detail(slug, number)
+
+
+@router.post("/{number}/approve")
+def approve(slug: str, number: int) -> ChapterDetail:
+    pipeline.approve(slug, number)
+    return store.get_detail(slug, number)
+
+
+@router.post("/{number}/reopen")
+def reopen(slug: str, number: int) -> ChapterDetail:
+    store.reopen(slug, number)
+    return store.get_detail(slug, number)

@@ -1,0 +1,220 @@
+"""Kapitel-Pipeline: Szenenplan, Entwurf (gestreamt), Überarbeitung, Entitäten, Freigabe."""
+
+import json
+import logging
+import threading
+from collections.abc import Iterator
+
+from app.bible import store as bible
+from app.bible.models import EntityCreate, EntityUpdate
+from app.chapters import store as chapters
+from app.chapters.models import Chapter, ChapterUpdate
+from app.config import get_settings
+from app.errors import AppError, bad_request, conflict
+from app.generation import context
+from app.generation.prompts import T
+from app.llm import client as llm
+from app.projects import store as projects
+
+log = logging.getLogger(__name__)
+
+_busy: set[tuple[str, int]] = set()
+_busy_lock = threading.Lock()
+
+
+class _Guard:
+    """Verhindert, dass für dasselbe Kapitel zwei Generierungen gleichzeitig laufen."""
+
+    def __init__(self, slug: str, number: int) -> None:
+        self.key = (slug, number)
+
+    def __enter__(self):
+        with _busy_lock:
+            if self.key in _busy:
+                raise conflict("chapter.busy", number=self.key[1])
+            _busy.add(self.key)
+        return self
+
+    def __exit__(self, *exc):
+        with _busy_lock:
+            _busy.discard(self.key)
+
+
+def generate_beats(slug: str, number: int) -> Chapter:
+    chapters.require_editable(slug, number)
+    project = projects.get_project(slug)
+    t = T[project.language]
+    with _Guard(slug, number):
+        prompt = "\n\n".join(
+            [
+                context.chapter_context(project, number, include_examples=False),
+                t["task_beats"].format(number=number),
+            ]
+        )
+        beats = llm.complete(
+            system=context.system_prompt(project),
+            prompt=prompt,
+            model=get_settings().bookforge_model_writer,
+            effort="medium",
+        )
+    return chapters.update_chapter(slug, number, ChapterUpdate(beats=beats))
+
+
+def _draft_prompt(slug: str, number: int, feedback: str) -> tuple[str, str, str]:
+    project = projects.get_project(slug)
+    t = T[project.language]
+    base = context.chapter_context(project, number)
+    previous = chapters.current_content(slug, number)
+    if feedback.strip() and previous:
+        task = "\n\n".join(
+            [
+                f"## {t['previous_draft']}\n\n{previous}",
+                f"## {t['feedback']}\n\n{feedback.strip()}",
+                t["task_revise"].format(number=number),
+            ]
+        )
+        kind = "regenerated"
+    else:
+        task = t["task_draft"].format(number=number, words=context.target_words(project))
+        kind = "generated"
+    return context.system_prompt(project), f"{base}\n\n{task}", kind
+
+
+def _event(payload: dict) -> str:
+    return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+
+def stream_draft(slug: str, number: int, feedback: str = "") -> Iterator[str]:
+    """Server-Sent Events: text-Stücke, am Ende done (mit Kapitel) oder error."""
+    try:
+        chapters.require_editable(slug, number)
+        guard = _Guard(slug, number)
+        guard.__enter__()
+    except AppError as exc:
+        yield _event({"type": "error", **exc.detail})
+        return
+    try:
+        system, prompt, kind = _draft_prompt(slug, number, feedback)
+        parts: list[str] = []
+        for piece in llm.stream(system=system, prompt=prompt, effort="high"):
+            parts.append(piece)
+            yield _event({"type": "text", "text": piece})
+        text = "".join(parts).strip()
+        if not text:
+            raise AppError(502, "llm.empty")
+        chapters.add_version(slug, number, text, kind, feedback.strip())
+        yield _event({"type": "status", "code": "chapter.extracting"})
+        warning = None
+        try:
+            extract_entities(slug, number)
+        except AppError as exc:
+            warning = exc.detail
+        except Exception:
+            log.exception("Entitäten-Extraktion fehlgeschlagen")
+            warning = {"code": "chapter.extraction_failed", "params": {}}
+        detail = chapters.get_detail(slug, number)
+        yield _event(
+            {"type": "done", "chapter": detail.model_dump(mode="json"), "warning": warning}
+        )
+    except AppError as exc:
+        yield _event({"type": "error", **exc.detail})
+    except Exception:
+        log.exception("Generierung fehlgeschlagen")
+        yield _event({"type": "error", "code": "unknown", "params": {}})
+    finally:
+        guard.__exit__()
+
+
+ENTITY_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "entities": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "enum": ["character", "place", "organization", "item", "term"],
+                    },
+                    "name": {"type": "string"},
+                    "aliases": {"type": "array", "items": {"type": "string"}},
+                    "description": {"type": "string"},
+                },
+                "required": ["type", "name", "aliases", "description"],
+                "additionalProperties": False,
+            },
+        }
+    },
+    "required": ["entities"],
+    "additionalProperties": False,
+}
+
+
+def extract_entities(slug: str, number: int) -> int:
+    """Neue Namen aus dem Kapitel als Bible-Vorschläge anlegen. Alte, unbestätigte
+    Vorschläge dieses Kapitels werden vorher entfernt, weil der Text neu ist."""
+    project = projects.get_project(slug)
+    t = T[project.language]
+    for entity in bible.list_entities(slug):
+        if entity.status == "proposed" and entity.first_chapter == number:
+            bible.delete_entity(slug, entity.id)
+
+    prompt = "\n\n".join(
+        [
+            f"## {t['bible']}\n\n{context.bible_text(slug, project.language)}",
+            f"## {t['chapter'].format(number=number)}\n\n{chapters.current_content(slug, number)}",
+            t["extract_task"].format(number=number),
+        ]
+    )
+    result = llm.complete_json(
+        system=t["extract_system"], prompt=prompt, schema=ENTITY_SCHEMA, effort="low"
+    )
+    rejected = bible.rejected_names(slug)
+    created = 0
+    for raw in result.get("entities", []):
+        if str(raw.get("name", "")).casefold() in rejected:
+            continue
+        try:
+            bible.create_entity(
+                slug,
+                EntityCreate(
+                    type=raw["type"],
+                    name=raw["name"],
+                    aliases=raw.get("aliases", []),
+                    description=raw.get("description", ""),
+                    first_chapter=number,
+                    status="proposed",
+                ),
+            )
+            created += 1
+        except (AppError, ValueError, KeyError):
+            # Namenskonflikt oder ungültiger Eintrag: bestehender Eintrag gewinnt.
+            continue
+    return created
+
+
+def approve(slug: str, number: int) -> Chapter:
+    chapter = chapters.get_chapter(slug, number)
+    if chapter.status == "approved":
+        raise conflict("chapter.locked", number=number)
+    if chapter.version_count == 0:
+        raise bad_request("chapter.no_draft", number=number)
+    project = projects.get_project(slug)
+    t = T[project.language]
+    with _Guard(slug, number):
+        summary = llm.complete(
+            system=t["summary_system"],
+            prompt="\n\n".join(
+                [
+                    f"## {t['chapter'].format(number=number)}\n\n"
+                    f"{chapters.current_content(slug, number)}",
+                    t["summary_task"].format(number=number),
+                ]
+            ),
+            effort="low",
+        )
+    for entity in bible.list_entities(slug):
+        if entity.status == "proposed" and entity.first_chapter == number:
+            bible.update_entity(slug, entity.id, EntityUpdate(status="confirmed"))
+    return chapters.mark_approved(slug, number, summary)

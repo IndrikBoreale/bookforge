@@ -1,0 +1,131 @@
+"""Baut den Kontext für Claude: stabiler Systemteil (gecacht) und kapitelbezogene Anfrage."""
+
+import logging
+
+from app.bible import store as bible
+from app.chapters import store as chapters
+from app.generation.prompts import ENTITY_LABELS, T
+from app.projects import store as projects
+from app.projects.models import Project
+from app.style.passages import search
+from app.text.analysis import words
+
+log = logging.getLogger(__name__)
+
+PREVIOUS_TAIL_WORDS = 1200
+EXAMPLE_COUNT = 3
+
+
+def _section(title: str, body: str) -> str:
+    return f"## {title}\n\n{body.strip()}\n"
+
+
+def bible_text(slug: str, lang: str) -> str:
+    t = T[lang]
+    labels = ENTITY_LABELS[lang]
+    lines = []
+    for e in bible.list_entities(slug):
+        line = f"- **{e.name}** ({labels[e.type]}"
+        if e.status == "proposed":
+            line += f", {t['proposed']}"
+        if e.first_chapter:
+            line += f", {t['first_chapter']} {e.first_chapter}"
+        line += ")"
+        if e.aliases:
+            line += f" [{t['aliases']}: {', '.join(e.aliases)}]"
+        if e.description:
+            line += f": {e.description}"
+        if e.attributes:
+            line += " " + "; ".join(f"{k}: {v}" for k, v in e.attributes.items())
+        lines.append(line)
+    return "\n".join(lines) or t["no_bible"]
+
+
+def script_text(slug: str, lang: str) -> str:
+    parts = []
+    for f in projects.list_script_files(slug):
+        parts.append(f"### {f.name}\n\n{projects.read_script_file(slug, f.name).strip()}")
+    return "\n\n".join(parts) or T[lang]["no_script"]
+
+
+def system_prompt(project: Project) -> str:
+    """Bleibt für alle Aufrufe zu einem Kapitel gleich, damit der Prompt-Cache greift."""
+    lang = project.language
+    t = T[lang]
+    profile = project.style_profile
+    parts = [
+        t["role"],
+        _section(t["style"], profile.guideline or t["no_guideline"]),
+        t["targets"].format(
+            target=project.style.sentence_length_target, max=project.style.sentence_length_max
+        ),
+    ]
+    if profile.preferred_words:
+        parts.append(_section(t["preferred"], ", ".join(profile.preferred_words)))
+    if profile.forbidden_words:
+        parts.append(_section(t["forbidden"], ", ".join(profile.forbidden_words)))
+    if project.naming_rules:
+        parts.append(_section(t["naming"], "\n".join(f"- {r}" for r in project.naming_rules)))
+    parts.append(_section(t["script"], script_text(project.slug, lang)))
+    parts.append(_section(t["bible"], bible_text(project.slug, lang)))
+    return "\n\n".join(parts)
+
+
+def _tail(text: str, n_words: int) -> str:
+    tokens = text.split()
+    if len(tokens) <= n_words:
+        return text
+    return "… " + " ".join(tokens[-n_words:])
+
+
+def chapter_context(project: Project, number: int, include_examples: bool = True) -> str:
+    """Kapitelbezogener Teil: frühere Kapitel, Notizen, Szenenplan, Stilbeispiele."""
+    slug = project.slug
+    lang = project.language
+    t = T[lang]
+    chapter = chapters.get_chapter(slug, number)
+    earlier = [c for c in chapters.list_chapters(slug) if c.number < number]
+    parts = []
+    if earlier:
+        summaries = "\n\n".join(
+            f"### {t['chapter'].format(number=c.number)}"
+            + (f": {c.title}" if c.title else "")
+            + f"\n\n{c.summary.strip()}"
+            for c in earlier
+        )
+        parts.append(_section(t["summaries"], summaries))
+        previous = chapters.current_content(slug, earlier[-1].number)
+        parts.append(_section(t["previous_end"], _tail(previous, PREVIOUS_TAIL_WORDS)))
+
+    head = t["chapter"].format(number=number)
+    lines = [f"# {head}"]
+    if chapter.title:
+        lines.append(f"{t['title']}: {chapter.title}")
+    parts.append("\n".join(lines))
+    if chapter.brief.strip():
+        parts.append(_section(t["brief"], chapter.brief))
+    if chapter.beats.strip():
+        parts.append(_section(t["beats"], chapter.beats))
+
+    if include_examples:
+        examples = style_examples(project, chapter.beats or chapter.brief)
+        if examples:
+            parts.append(_section(t["examples"], "\n\n---\n\n".join(examples)))
+    return "\n\n".join(parts)
+
+
+def style_examples(project: Project, query: str) -> list[str]:
+    item_ids = [s.item_id for s in project.style_profile.sources]
+    if not item_ids or len(words(query)) < 3:
+        return []
+    try:
+        hits = search(query, item_ids, limit=EXAMPLE_COUNT)
+    except Exception:
+        # Ohne Embedding-Modell geht es ohne Beispiele weiter.
+        log.warning("Stilbeispiele nicht verfügbar", exc_info=True)
+        return []
+    return [h["text"] for h in hits]
+
+
+def target_words(project: Project) -> int:
+    return project.style.chapter_words
