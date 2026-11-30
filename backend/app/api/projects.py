@@ -6,6 +6,7 @@ from app.checks import runner
 from app.checks.models import DictionaryAdd, IgnoreRequest
 from app.projects import store
 from app.projects.models import Project, ProjectCreate, ProjectUpdate, ScriptFile
+from app.sync import templates
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 
@@ -17,7 +18,12 @@ def list_projects() -> list[Project]:
 
 @router.post("", status_code=201)
 def create_project(data: ProjectCreate) -> Project:
-    return store.create_project(data)
+    if data.template_id:
+        templates.get_template(data.template_id)  # vor dem Anlegen prüfen
+    project = store.create_project(data)
+    if data.template_id:
+        project = templates.apply(data.template_id, project)
+    return project
 
 
 @router.get("/{slug}")
