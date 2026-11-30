@@ -45,7 +45,8 @@
     "bible": "Story Bible",
     "settings": "Settings",
     "style": "Style",
-    "chapters": "Chapters"
+    "chapters": "Chapters",
+    "book": "Book"
   },
   "script": {
     "intro": "Upload your script as Markdown or text files. Gaps are fine, the tool fills them in later.",
@@ -142,6 +143,22 @@
       "empty": "The chapter text is empty.",
       "no_draft": "There is no text to approve yet.",
       "extraction_failed": "The text is saved, but the search for new names failed. You can run it again."
+    },
+    "book": {
+      "no_text": "There is no chapter with text yet."
+    },
+    "export": {
+      "no_chapters": "There is no approved chapter yet.",
+      "empty_chapter": "Chapter {{number}} is empty.",
+      "no_title": "The book has no title.",
+      "no_author": "Enter an author name above.",
+      "skipped_chapters": "Chapters not approved are left out: {{numbers}}.",
+      "no_imprint": "The imprint is missing.",
+      "open_proposals": "{{count}} story bible proposals are still open.",
+      "untitled_chapters": "Chapters without title (number only): {{numbers}}.",
+      "review_findings": "The last full review shows {{count}} notes.",
+      "blocked": "Export not possible. Please fix the errors above.",
+      "pandoc_missing": "EPUB could not be created (Pandoc missing)."
     }
   },
   "nav": {
@@ -298,5 +315,66 @@
     "wrong_quote": "Quotation marks do not match the book language.",
     "ellipsis": "Three dots instead of an ellipsis …",
     "double_space": "Double space."
+  },
+  "book": {
+    "info": "Book details",
+    "author": "Author name",
+    "year": "Copyright year",
+    "subtitle": "Subtitle",
+    "imprint": "Imprint / copyright page",
+    "imprintPlaceholder": "Publisher details or contact address, one entry per line.",
+    "acknowledgements": "Acknowledgements",
+    "aboutAuthor": "About the author",
+    "review": "Full book review",
+    "withClaude": "Logic review with Claude",
+    "runReview": "Start full review",
+    "reviewing": "Reviewing the whole book …",
+    "reviewIntro": "Reviews all chapters with text: Claude reads the full manuscript for contradictions, timeline errors and open plot threads. Plus the chapter checks, style deviations and recurring phrases. The logic review costs roughly 0.30 to 1.50 USD depending on book length.",
+    "reviewedAt": "Last review: {{date}}",
+    "continuity": "Logic and continuity",
+    "continuitySkipped": "Reviewed without Claude.",
+    "noFindings": "No contradictions found.",
+    "checks": "Chapter checks",
+    "chapter": "Chapter",
+    "notes": "Notes",
+    "details": "Details",
+    "drift": "Style per chapter",
+    "sentenceMean": "Avg sentence",
+    "flags": "Notable",
+    "repetitions": "Recurring phrases",
+    "noRepetitions": "No notable repetitions.",
+    "repetitionCount": "{{n}}× in chapters",
+    "export": "Export for Kindle Create",
+    "exportIntro": "Exports all approved chapters with title page, copyright page, acknowledgements and about the author.",
+    "exportSummary": "{{chapters}} approved chapters, {{words}} words.",
+    "exportDocx": "Word file for Kindle Create",
+    "exportEpub": "EPUB",
+    "exportMd": "Markdown",
+    "exporting": "Creating file …",
+    "kindleHint": "In Kindle Create choose “New project from file”, open the Word file and confirm the suggested chapters. Then mark the title page and copyright page as such."
+  },
+  "findingCategory": {
+    "contradiction": "Contradiction",
+    "timeline": "Timeline",
+    "knowledge": "Knowledge error",
+    "open_thread": "Open thread",
+    "name": "Name"
+  },
+  "severity": {
+    "high": "high",
+    "medium": "medium",
+    "low": "low"
+  },
+  "driftFlag": {
+    "sentence_long": "sentences too long",
+    "sentence_short": "sentences too short",
+    "dialogue_high": "much dialogue",
+    "dialogue_low": "little dialogue",
+    "too_long": "chapter too long",
+    "too_short": "chapter too short"
+  },
+  "preflightSeverity": {
+    "error": "Error",
+    "warning": "Note"
   }
 }
