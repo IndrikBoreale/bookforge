@@ -42,7 +42,7 @@ cd frontend && npm run lint && npm run build
 ## Meilensteine
 
 - [x] M0 Grundgerüst, CI, Repo-Regeln
-- [ ] M1 Projekte, Script-Import, Story Bible
+- [x] M1 Projekte, Script-Import, Story Bible
 - [ ] M2 Bibliothek und Stilprofil
 - [ ] M3 Kapitel-Pipeline mit Freigabe
 - [ ] M4 Kapitel-Prüfungen
