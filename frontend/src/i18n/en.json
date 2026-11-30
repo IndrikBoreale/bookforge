@@ -1,0 +1,14 @@
+{
+  "app": { "title": "BookForge", "tagline": "Write books chapter by chapter" },
+  "language": { "label": "Language", "de": "Deutsch", "en": "English" },
+  "status": {
+    "heading": "System status",
+    "backend": "Backend",
+    "online": "reachable",
+    "offline": "not reachable",
+    "apiKey": "Anthropic API key",
+    "configured": "configured",
+    "missing": "missing (add it to .env)",
+    "dataDir": "Data folder"
+  }
+}

@@ -1,0 +1,16 @@
+services:
+  languagetool:
+    image: erikvl87/languagetool:latest
+    container_name: bookforge-languagetool
+    ports:
+      - "8010:8010"
+    environment:
+      - Java_Xms=512m
+      - Java_Xmx=2g
+      # Optional: n-gram-Daten für bessere Prüfung. Ordner ./data/ngrams anlegen,
+      # Daten von https://languagetool.org/download/ngram-data/ entpacken
+      # und die zwei Zeilen unten aktivieren.
+      # - langtool_languageModel=/ngrams
+    # volumes:
+    #   - ./data/ngrams:/ngrams:ro
+    restart: unless-stopped
