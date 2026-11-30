@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, ApiError, type ChapterDetail, type CheckReport, type Issue, type Project } from '../api'
 import CheckPanel from './CheckPanel'
 import { ErrorMessage } from './ErrorMessage'
@@ -16,6 +16,8 @@ export default function ChapterView({ project, number }: Props) {
   const { t, i18n } = useTranslation()
   const errorText = useErrorText()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const quote = searchParams.get('q')
   const slug = project.slug
   const [chapter, setChapter] = useState<ChapterDetail | null>(null)
   const [title, setTitle] = useState('')
@@ -46,6 +48,25 @@ export default function ChapterView({ project, number }: Props) {
     api.getChapter(slug, number).then(apply).catch(setError)
     return () => abortRef.current?.abort()
   }, [slug, number, apply])
+
+  useEffect(() => {
+    if (!chapter || !quote) return
+    const el = editorRef.current
+    if (!el) return
+    const lower = chapter.content.toLowerCase()
+    // Zitat exakt suchen, sonst über seine ersten Wörter
+    let idx = lower.indexOf(quote.toLowerCase())
+    let length = quote.length
+    if (idx < 0) {
+      const head = quote.split(/\s+/).slice(0, 4).join(' ').toLowerCase()
+      idx = lower.indexOf(head)
+      length = head.length
+    }
+    if (idx < 0) return
+    el.focus()
+    el.setSelectionRange(idx, idx + length)
+    el.scrollTop = Math.max(0, (idx / Math.max(1, lower.length)) * el.scrollHeight - el.clientHeight / 3)
+  }, [chapter, quote])
 
   if (!chapter) return <ErrorMessage error={error} />
 

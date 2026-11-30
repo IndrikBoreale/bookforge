@@ -34,6 +34,12 @@ CREATE TABLE IF NOT EXISTS ignored_issues (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS book_reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    data TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS chapters (
     number INTEGER PRIMARY KEY,
     title TEXT NOT NULL DEFAULT '',

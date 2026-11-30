@@ -1,0 +1,251 @@
+import io
+import json
+import zipfile
+
+import pytest
+from docx import Document
+
+from app.chapters import store as chapters
+from app.chapters.models import ChapterCreate
+from app.llm import client as llm
+
+CH1 = (
+    "Mara stieg zum *alten* Leuchtturm hinauf.\n\n"
+    '"Kommst du?", rief Jonas - wie jeden Abend... Mara schwieg.\n\n'
+    "* * *\n\n"
+    "Sie zündete die Lampe an. Der Wind war kalt und nass."
+)
+CH2 = (
+    "Am Morgen lag Nebel über Skarvik. Der Wind war kalt und nass.\n\n"
+    "Jonas wartete am Hafen. **Niemand** kam."
+)
+
+
+def make_book(client, slug, texts, approve=True):
+    for i, (title, text) in enumerate(texts, start=1):
+        chapters.create_chapter(slug, ChapterCreate(title=title))
+        chapters.add_version(slug, i, text, "generated")
+        if approve:
+            chapters.mark_approved(slug, i, f"Zusammenfassung {i}")
+
+
+@pytest.fixture
+def book(client, project):
+    slug = project["slug"]
+    client.patch(
+        f"/api/projects/{slug}",
+        json={
+            "book": {
+                "author": "Ada Autorin",
+                "subtitle": "Ein Roman",
+                "copyright_year": 2027,
+                "imprint": "Ada Autorin\nMusterstraße 1\n12345 Musterstadt",
+                "acknowledgements": "Danke an alle.",
+                "about_author": "Ada lebt am Meer.",
+            }
+        },
+    )
+    make_book(client, slug, [("Das Licht", CH1), ("", CH2)])
+    return slug
+
+
+def docx_from(response):
+    assert response.status_code == 200, response.text
+    return Document(io.BytesIO(response.content))
+
+
+def test_docx_structure_for_kindle_create(client, book):
+    response = client.post(f"/api/projects/{book}/book/export/docx")
+    assert "attachment" in response.headers["content-disposition"]
+    doc = docx_from(response)
+
+    headings = [p for p in doc.paragraphs if p.style.name == "Heading 1"]
+    assert [h.text for h in headings] == [
+        "Kapitel 1\nDas Licht",
+        "Kapitel 2",
+        "Danksagung",
+        "Über den Autor",
+    ]
+    assert doc.styles["Heading 1"].paragraph_format.page_break_before is True
+
+    texts = [p.text for p in doc.paragraphs]
+    assert texts[0] == "Die Nebelküste"
+    assert "Ein Roman" in texts and "Ada Autorin" in texts
+    assert "© 2027 Ada Autorin" in texts
+    assert "Musterstraße 1" in texts
+    impressum = next(p for p in doc.paragraphs if p.text == "© 2027 Ada Autorin")
+    assert impressum.paragraph_format.page_break_before is True
+
+    # Typografie und Szenenwechsel
+    assert "„Kommst du?“, rief Jonas – wie jeden Abend… Mara schwieg." in texts
+    scene = next(p for p in doc.paragraphs if p.text == "* * *")
+    assert scene.style.name == "Scene Break"
+    after_heading = texts[texts.index("Kapitel 1\nDas Licht") + 1]
+    first_para = next(p for p in doc.paragraphs if p.text == after_heading)
+    assert first_para.style.name == "Body First"
+    after_scene = doc.paragraphs[[p.text for p in doc.paragraphs].index("* * *") + 1]
+    assert after_scene.style.name == "Body First"
+    assert any(p.style.name == "Normal" and p.text.startswith("„Kommst") for p in doc.paragraphs)
+
+    # Kursiv und fett als Zeichenformat, keine Markdown-Zeichen
+    alt = next(p for p in doc.paragraphs if "alten Leuchtturm" in p.text)
+    assert alt.text == "Mara stieg zum alten Leuchtturm hinauf."
+    assert [r.text for r in alt.runs if r.italic] == ["alten"]
+    niemand = next(p for p in doc.paragraphs if "Niemand" in p.text)
+    assert [r.text for r in niemand.runs if r.bold] == ["Niemand"]
+    assert not any("*" in t for t in texts if t != "* * *")
+
+    # Keine Kopf-/Fußzeilen, kein Inhaltsverzeichnis
+    for section in doc.sections:
+        assert all(not p.text for p in section.header.paragraphs)
+        assert all(not p.text for p in section.footer.paragraphs)
+    xml = zipfile.ZipFile(io.BytesIO(response.content)).read("word/document.xml").decode()
+    assert "TOC" not in xml
+    assert (
+        'w:val="de-DE"'
+        in zipfile.ZipFile(io.BytesIO(response.content)).read("word/styles.xml").decode()
+    )
+
+
+def test_english_book_labels_and_quotes(client, project):
+    slug = project["slug"]
+    client.patch(f"/api/projects/{slug}", json={"language": "en", "book": {"author": "A. Author"}})
+    make_book(client, slug, [("Light", '"Coming?" she asked - quietly.')])
+    doc = docx_from(client.post(f"/api/projects/{slug}/book/export/docx"))
+    texts = [p.text for p in doc.paragraphs]
+    assert "Chapter 1\nLight" in texts
+    assert "“Coming?” she asked—quietly." in texts
+
+
+def test_preflight_errors_and_warnings(client, project):
+    slug = project["slug"]
+    pre = client.get(f"/api/projects/{slug}/book/preflight").json()
+    assert pre["ok"] is False
+    codes = {i["code"] for i in pre["items"]}
+    assert {"export.no_chapters", "export.no_author", "export.no_imprint"} <= codes
+    blocked = client.post(f"/api/projects/{slug}/book/export/docx")
+    assert blocked.status_code == 400
+    assert blocked.json()["detail"]["code"] == "export.blocked"
+
+    client.patch(f"/api/projects/{slug}", json={"book": {"author": "Ada"}})
+    make_book(client, slug, [("", CH1)])
+    chapters.create_chapter(slug, ChapterCreate())
+    client.post(
+        f"/api/projects/{slug}/bible", json={"type": "place", "name": "X", "status": "proposed"}
+    )
+    pre = client.get(f"/api/projects/{slug}/book/preflight").json()
+    assert pre["ok"] is True
+    assert pre["chapters"] == 1
+    warnings = {i["code"]: i["params"] for i in pre["items"]}
+    assert warnings["export.skipped_chapters"] == {"numbers": "2"}
+    assert warnings["export.open_proposals"] == {"count": 1}
+    assert warnings["export.untitled_chapters"] == {"numbers": "1"}
+
+
+def test_markdown_and_epub_export(client, book):
+    md = client.post(f"/api/projects/{book}/book/export/md")
+    assert md.status_code == 200
+    text = md.content.decode()
+    assert text.startswith("# Die Nebelküste")
+    assert "# Kapitel 1: Das Licht" in text and "# Kapitel 2\n" in text
+    assert "„Kommst du?“" in text
+
+    epub = client.post(f"/api/projects/{book}/book/export/epub")
+    assert epub.status_code == 200
+    archive = zipfile.ZipFile(io.BytesIO(epub.content))
+    names = archive.namelist()
+    assert "mimetype" in names
+    content = " ".join(
+        archive.read(n).decode("utf-8", "ignore") for n in names if n.endswith("xhtml")
+    )
+    assert "Kapitel 1: Das Licht" in content and "Danksagung" in content
+    opf = next(archive.read(n).decode() for n in names if n.endswith(".opf"))
+    assert "Ada Autorin" in opf and "de-DE" in opf
+
+
+def test_review_with_continuity(client, book):
+    calls = []
+
+    def fake(**kwargs):
+        calls.append(kwargs)
+        return json.dumps(
+            {
+                "findings": [
+                    {
+                        "category": "contradiction",
+                        "severity": "high",
+                        "chapters": [1, 2],
+                        "quote": "Der Wind war kalt und nass.",
+                        "explanation": "Wetter widerspricht sich.",
+                        "suggestion": "Angleichen.",
+                    }
+                ]
+            }
+        )
+
+    llm.set_llm(fake)
+    report = client.post(f"/api/projects/{book}/book/review", json={"continuity": True}).json()
+    assert report["continuity"][0]["category"] == "contradiction"
+    prompt = calls[0]["prompt"]
+    assert "# Kapitel 1: Das Licht" in prompt and "Jonas wartete am Hafen" in prompt
+    assert calls[0]["effort"] == "high" and calls[0]["schema"]
+    assert report["chapters"] == [1, 2]
+    assert [c["number"] for c in report["checks"]] == [1, 2]
+    assert report["languagetool"] == "unavailable"
+    assert any(r["phrase"] == "der wind war kalt und nass" for r in report["repetitions"])
+    assert len(report["repetitions"]) == 1
+    assert len(report["drift"]) == 2
+    assert "too_short" in report["drift"][0]["flags"]
+
+    latest = client.get(f"/api/projects/{book}/book/review").json()
+    assert latest["created_at"] == report["created_at"]
+    pre = client.get(f"/api/projects/{book}/book/preflight").json()
+    assert any(i["code"] == "export.review_findings" for i in pre["items"])
+
+
+def test_review_without_claude_still_runs(client, book):
+    report = client.post(f"/api/projects/{book}/book/review", json={"continuity": True}).json()
+    assert report["continuity"] is None
+    assert report["continuity_error"]["code"] == "llm.no_api_key"
+    assert report["drift"]
+
+    skip = client.post(f"/api/projects/{book}/book/review", json={"continuity": False}).json()
+    assert skip["continuity"] is None and skip["continuity_error"] is None
+
+
+def test_review_needs_text(client, project):
+    response = client.post(f"/api/projects/{project['slug']}/book/review", json={})
+    assert response.json()["detail"]["code"] == "book.no_text"
+    assert client.get(f"/api/projects/{project['slug']}/book/review").json() is None
+
+
+def test_typography_units():
+    from app.export.typography import normalize
+
+    assert normalize("Er sagte 'nein'. Paul's Hut, geht's?", "de") == (
+        "Er sagte ‚nein‘. Paul’s Hut, geht’s?"
+    )
+    assert normalize("“Hallo”, rief sie.", "de") == "„Hallo“, rief sie."
+    assert normalize("It's 'fine' - really...", "en") == "It’s ‘fine’—really…"
+
+
+def test_repeated_passage_is_reported_once(client, project):
+    from app.book.review import repetitions
+
+    passage = (
+        "Sie dachte an das Meer, an den Hafen, an die Boote, an die Netze, an die Fischer "
+        "und an all die Jahre, die sie hier allein verbracht hatte."
+    )
+    book = [
+        (1, "", f"Anfang eins. {passage} Ende eins."),
+        (2, "", f"Anfang zwei. {passage} Ende zwei. Der graue Nebel kam. Der graue Nebel kam."),
+        (3, "", "Der graue Nebel kam wieder."),
+    ]
+    result = repetitions(project["slug"], book)
+    phrases = [r.phrase for r in result]
+    passage_hits = [r for r in result if r.continues]
+    assert len(passage_hits) == 1
+    assert passage_hits[0].phrase.startswith("sie dachte an das meer")
+    assert not any("netze" in p or "fischer" in p for p in phrases)
+    nebel = next(r for r in result if r.phrase == "der graue nebel kam")
+    assert nebel.total == 3 and nebel.chapters == [2, 3]

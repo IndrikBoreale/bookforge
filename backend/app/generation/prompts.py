@@ -81,6 +81,20 @@ T = {
             "fehlen (auch nicht als Alias). Ignoriere unbenannte Nebenfiguren. Beschreibung: "
             "ein bis zwei Sätze mit allem, was der Text über das Element verrät, auf Deutsch."
         ),
+        "review_system": (
+            "Du bist eine erfahrene Lektorin und prüfst ein fertiges Romanmanuskript auf "
+            "Logik und Kontinuität. Du meldest nur echte Probleme, keine Geschmacksfragen."
+        ),
+        "review_task": (
+            "Prüfe das gesamte Manuskript oben auf: Widersprüche zwischen Kapiteln (Fakten, "
+            "Aussehen, Orte, Gegenstände), Fehler in der Zeitlinie, Figuren, die etwas wissen "
+            "oder tun, das sie zu diesem Zeitpunkt nicht wissen oder können, offene "
+            "Handlungsfäden ohne Auflösung, und Namen, die von der Story Bible abweichen. "
+            "Zitiere für jeden Fund eine kurze Stelle wörtlich aus dem Text (höchstens 25 "
+            "Wörter, exakt wie im Manuskript), nenne die betroffenen Kapitelnummern und gib "
+            "einen konkreten Vorschlag. Erklärungen und Vorschläge auf Deutsch. Gibt es "
+            "nichts zu beanstanden, liefere eine leere Liste."
+        ),
         "summary_system": (
             "Du fasst Romankapitel für die Fortsetzung zusammen. Die Zusammenfassung dient "
             "als Gedächtnis für spätere Kapitel."
@@ -151,6 +165,20 @@ T = {
             "List every named element in chapter {number} that is missing from the story bible "
             "above (also not as an alias). Ignore unnamed minor characters. Description: one or "
             "two sentences with everything the text reveals about the element, in English."
+        ),
+        "review_system": (
+            "You are an experienced editor reviewing a finished novel manuscript for logic "
+            "and continuity. Report only real problems, not matters of taste."
+        ),
+        "review_task": (
+            "Review the whole manuscript above for: contradictions between chapters (facts, "
+            "appearance, places, objects), timeline errors, characters who know or do "
+            "something they cannot know or do at that point, open plot threads without "
+            "resolution, and names that differ from the story bible. For every finding quote a "
+            "short passage verbatim from the text (at most 25 words, exactly as in the "
+            "manuscript), name the affected chapter numbers and give a concrete suggestion. "
+            "Explanations and suggestions in English. If there is nothing to report, return "
+            "an empty list."
         ),
         "summary_system": (
             "You summarise novel chapters so the story can be continued. The summary is the "

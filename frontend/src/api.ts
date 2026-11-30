@@ -16,6 +16,47 @@ export type StyleProfile = {
   guideline_generated_at: string | null
 }
 
+export type BookInfo = {
+  author: string
+  subtitle: string
+  copyright_year: number | null
+  imprint: string
+  acknowledgements: string
+  about_author: string
+}
+
+export type Finding = {
+  category: 'contradiction' | 'timeline' | 'knowledge' | 'open_thread' | 'name'
+  severity: 'high' | 'medium' | 'low'
+  chapters: number[]
+  quote: string
+  explanation: string
+  suggestion: string
+}
+
+export type BookReport = {
+  created_at: string
+  chapters: number[]
+  continuity: Finding[] | null
+  continuity_error: { code: string; params?: Record<string, unknown> } | null
+  languagetool: 'ok' | 'unavailable'
+  checks: { number: number; title: string; counts: Record<string, number>; total: number }[]
+  drift: {
+    number: number
+    title: string
+    words: number
+    sentence_length_mean: number
+    dialogue_ratio: number
+    flags: string[]
+  }[]
+  book_means: Record<string, number>
+  repetitions: { phrase: string; total: number; chapters: number[]; continues: boolean }[]
+}
+
+export type PreflightItem = { severity: 'error' | 'warning'; code: string; params: Record<string, unknown> }
+export type Preflight = { ok: boolean; items: PreflightItem[]; chapters: number; words: number }
+export type ExportFormat = 'docx' | 'epub' | 'md'
+
 export type Project = {
   slug: string
   title: string
@@ -25,6 +66,7 @@ export type Project = {
   naming_rules: string[]
   style_profile: StyleProfile
   dictionary: string[]
+  book: BookInfo
   created_at: string
   updated_at: string
 }
@@ -326,6 +368,27 @@ export const api = {
     request<string[]>(`${p(slug)}/dictionary`, json('POST', { word })),
   ignoreIssue: (slug: string, rule_id: string, text: string) =>
     request<void>(`${p(slug)}/ignored-issues`, json('POST', { rule_id, text })),
+
+  getBookReview: (slug: string) => request<BookReport | null>(`${p(slug)}/book/review`),
+  runBookReview: (slug: string, continuity: boolean) =>
+    request<BookReport>(`${p(slug)}/book/review`, json('POST', { continuity })),
+  getPreflight: (slug: string) => request<Preflight>(`${p(slug)}/book/preflight`),
+  async exportBook(slug: string, fmt: ExportFormat): Promise<{ blob: Blob; filename: string }> {
+    let response: Response
+    try {
+      response = await fetch(`${p(slug)}/book/export/${fmt}`, { method: 'POST' })
+    } catch {
+      throw new ApiError('network')
+    }
+    if (!response.ok) {
+      const body = await response.json().catch(() => null)
+      const detail = body?.detail
+      throw detail?.code ? new ApiError(detail.code, detail.params ?? {}) : new ApiError('unknown')
+    }
+    const disposition = response.headers.get('content-disposition') ?? ''
+    const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)
+    return { blob: await response.blob(), filename: decodeURIComponent(match?.[1] ?? `book.${fmt}`) }
+  },
 
   listEntities: (slug: string) => request<Entity[]>(`${p(slug)}/bible`),
   createEntity: (slug: string, data: EntityInput) =>
