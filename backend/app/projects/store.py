@@ -1,6 +1,7 @@
 """Ablage der Projekte im Dateisystem: data/projects/<slug>/project.yaml und script/."""
 
 import re
+import tempfile
 import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
@@ -14,7 +15,11 @@ from app.projects.models import Project, ProjectCreate, ProjectUpdate, ScriptFil
 PROJECT_FILE = "project.yaml"
 SCRIPT_DIR = "script"
 ALLOWED_SCRIPT_SUFFIXES = {".md", ".txt"}
+# EPUB und PDF werden beim Hochladen in Text umgewandelt und als .md abgelegt.
+CONVERTED_SCRIPT_SUFFIXES = {".epub", ".pdf"}
+UPLOAD_SCRIPT_SUFFIXES = ALLOWED_SCRIPT_SUFFIXES | CONVERTED_SCRIPT_SUFFIXES
 MAX_SCRIPT_BYTES = 5 * 1024 * 1024
+MAX_CONVERTED_SCRIPT_BYTES = 50 * 1024 * 1024
 
 
 def projects_root() -> Path:
@@ -98,11 +103,11 @@ def _script_dir(slug: str) -> Path:
     return path
 
 
-def safe_script_name(name: str) -> str:
+def safe_script_name(name: str, allowed: set[str] = ALLOWED_SCRIPT_SUFFIXES) -> str:
     base = Path(name).name
     stem, suffix = Path(base).stem, Path(base).suffix.lower()
-    if suffix not in ALLOWED_SCRIPT_SUFFIXES:
-        raise bad_request("script.invalid_type", allowed=sorted(ALLOWED_SCRIPT_SUFFIXES))
+    if suffix not in allowed:
+        raise bad_request("script.invalid_type", allowed=sorted(UPLOAD_SCRIPT_SUFFIXES))
     clean = re.sub(r"[^\w\- ]+", "", stem, flags=re.UNICODE).strip()
     if not clean:
         raise bad_request("script.invalid_name")
@@ -124,14 +129,33 @@ def list_script_files(slug: str) -> list[ScriptFile]:
     return files
 
 
+def _convert_document(filename: str, content: bytes) -> str:
+    """EPUB/PDF in Text umwandeln (gleiche Extraktion wie in der Bibliothek)."""
+    from app.ingest import extract
+
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        path = Path(tmp) / filename
+        path.write_bytes(content)
+        return extract(path).text
+
+
 def save_script_file(slug: str, name: str, content: bytes) -> ScriptFile:
-    if len(content) > MAX_SCRIPT_BYTES:
-        raise bad_request("script.too_large", max_mb=MAX_SCRIPT_BYTES // (1024 * 1024))
-    try:
-        text = content.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        raise bad_request("script.not_utf8") from None
-    filename = safe_script_name(name)
+    filename = safe_script_name(name, UPLOAD_SCRIPT_SUFFIXES)
+    suffix = Path(filename).suffix
+    if suffix in CONVERTED_SCRIPT_SUFFIXES:
+        if len(content) > MAX_CONVERTED_SCRIPT_BYTES:
+            raise bad_request(
+                "script.too_large", max_mb=MAX_CONVERTED_SCRIPT_BYTES // (1024 * 1024)
+            )
+        text = _convert_document(filename, content)
+        filename = f"{Path(filename).stem}.md"
+    else:
+        if len(content) > MAX_SCRIPT_BYTES:
+            raise bad_request("script.too_large", max_mb=MAX_SCRIPT_BYTES // (1024 * 1024))
+        try:
+            text = content.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            raise bad_request("script.not_utf8") from None
     target = _script_dir(slug) / filename
     target.write_text(text.replace("\r\n", "\n"), "utf-8")
     return next(f for f in list_script_files(slug) if f.name == filename)

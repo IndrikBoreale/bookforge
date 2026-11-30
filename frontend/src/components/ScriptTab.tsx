@@ -58,7 +58,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
         {t('script.upload')}
         <input
           type="file"
-          accept=".md,.txt,text/markdown,text/plain"
+          accept=".md,.txt,.epub,.pdf,text/markdown,text/plain,application/epub+zip,application/pdf"
           multiple
           onChange={(e) => {
             void upload(e.target.files)
