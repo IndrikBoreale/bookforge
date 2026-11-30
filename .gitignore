@@ -19,3 +19,4 @@ dist/
 *.safetensors
 
 .DS_Store
+*.example
