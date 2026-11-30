@@ -30,7 +30,9 @@
     "dataDir": "Data folder",
     "languagetool": "Spell check (LanguageTool)",
     "ltOk": "running",
-    "ltMissing": "not reachable (start Docker Desktop)"
+    "ltMissing": "not reachable (start Docker Desktop)",
+    "styleModel": "Local style model",
+    "styleModelOff": "not running (optional)"
   },
   "projects": {
     "heading": "Your book projects",
@@ -182,12 +184,22 @@
     },
     "learning": {
       "rule_not_found": "Rule not found."
+    },
+    "finetune": {
+      "job_running": "A job is already running.",
+      "no_own_texts": "No own texts in this language. Upload them under Library.",
+      "no_pairs": "No training pairs yet. Create neutral versions first."
+    },
+    "style_model": {
+      "unavailable": "The local style model is not reachable.",
+      "error": "The style model reported an error ({{status}})."
     }
   },
   "nav": {
     "projects": "Projects",
     "library": "Library",
-    "learning": "Learning"
+    "learning": "Learning",
+    "styleModel": "Style model"
   },
   "libraryKind": {
     "own": "Own text",
@@ -472,5 +484,41 @@
     "runs": "Recent learning runs",
     "runDone": "{{changes}} changed passages, {{created}} new and {{updated}} confirmed rules",
     "runSkipped": "Hardly any changes, nothing learned"
+  },
+  "styleModel": {
+    "heading": "Local style model",
+    "intro": "A small language model fine-tuned on your own texts that runs on your graphics card. It rates how much a paragraph sounds like you and revises paragraphs in your word choice. Claude remains the main author. Guide: docs/stilmodell.md in the repo.",
+    "material": "Amount of text",
+    "readiness": {
+      "too_little": "Too little text for training",
+      "first_try": "Enough for a first try",
+      "good": "Good basis"
+    },
+    "words": "{{total}} words (own texts {{own}}, approved chapters {{chapters}})",
+    "thresholds": "Below 20,000 words training is hardly worth it, from 50,000 words the model clearly captures your style. Upload your own texts under Library with type Own text.",
+    "data": "Training data",
+    "dataIntro": "Claude rewrites {{passages}} passages of your texts into neutral language via the Batch API (estimated {{cost}}). The model learns the way from neutral to your style. Your corrections to Claude's chapters are added.",
+    "neutralize": "Create neutral versions",
+    "export": "Export training data",
+    "jobRunning": "Claude is creating {{n}} neutral versions, status is checked every 30 seconds.",
+    "jobDone": "{{done}} neutral versions done, {{failed}} failed.",
+    "pairs": "Training pairs: {{corrections}} from your corrections, {{neutral}} from neutral versions.",
+    "exported": "Exported: {{train}} training and {{val}} validation examples ({{date}}).",
+    "training": "Training in WSL2",
+    "trainingIntro": "Run these one after another in Ubuntu (WSL2). The guide explains the first-time setup.",
+    "guide": "Guide with all steps and troubleshooting: docs/stilmodell.md",
+    "status": "Status",
+    "running": "Style model running ({{lang}}, base {{base}}, {{examples}} training examples).",
+    "notRunning": "No style model reachable. Start serve.py in WSL2 (step 3).",
+    "panel": "Style model",
+    "panelUnavailable": "The local style model is not running. See the Style model page.",
+    "score": "Rate style",
+    "saveFirst": "Save changes first.",
+    "average": "Average style match: {{score}} of 100. Below are the paragraphs that sound least like you.",
+    "paragraphScore": "Style match {{score}}",
+    "rewrite": "Revise",
+    "again": "New suggestion",
+    "accept": "Accept",
+    "suggestion": "Style model suggestion"
   }
 }

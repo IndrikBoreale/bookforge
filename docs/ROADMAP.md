@@ -39,7 +39,7 @@ Ein lokal laufendes Tool, das mit dem Stil des Autors, einem (lückenhaften) Scr
 | M5 | Prüfungen über das ganze Buch und Kindle-Create-Export | erledigt |
 | M6 | Übersetzung DE nach EN mit Glossar | erledigt |
 | M7 | Lernen aus Feedback | erledigt |
-| M8 | Fine-Tuning eines lokalen Modells | als Nächstes |
+| M8 | Fine-Tuning eines lokalen Modells | erledigt (Training lokal in WSL2) |
 
 ## Geplante Funktionen im Detail
 
@@ -81,7 +81,7 @@ Hier sammeln, was vor einem Meilenstein geklärt werden muss. Planungsergebnisse
 
 - M6 entschieden: US-Englisch, Claude schlägt Namensübersetzungen vor (Personennamen bleiben), Übersetzung aller Kapitel per Batch-API, Freigabe pro Kapitel.
 - M5 entschieden: nur E-Book, Überschrift „Kapitel N“ mit Titel, Szenenwechsel * * *, Zusatzseiten Impressum, Danksagung, Über den Autor.
-- M8: Welches Basismodell, wie viel eigenes Textmaterial ist vorhanden?
+- M8 entschieden: Stil-Überarbeiter und Stil-Bewertung, Training in WSL2, Textmenge zeigt BookForge mit Ampel an. Standard-Basismodell in finetune/train.py, über --base-model änderbar.
 
 ## Hinweise für parallele Sessions
 

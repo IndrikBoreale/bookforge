@@ -1,0 +1,32 @@
+[project]
+name = "bookforge-finetune"
+version = "0.1.0"
+description = "Lokales Stilmodell für BookForge: QLoRA-Training und Server (WSL2 mit NVIDIA-GPU)"
+requires-python = ">=3.11,<3.13"
+# Schwere ML-Abhängigkeiten nur hier, nicht im BookForge-Backend.
+# Unsloth bringt passende Versionen von PyTorch (CUDA), Transformers, PEFT und TRL mit.
+dependencies = [
+    "unsloth",
+    "fastapi",
+    "uvicorn",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["bookforge_ft"]
