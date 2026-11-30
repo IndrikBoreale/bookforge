@@ -32,7 +32,8 @@
     "ltOk": "läuft",
     "ltMissing": "nicht erreichbar (Docker Desktop starten)",
     "styleModel": "Lokales Stilmodell",
-    "styleModelOff": "nicht gestartet (optional)"
+    "styleModelOff": "nicht gestartet (optional)",
+    "styleModelPerGenre": "{{genre}}: {{state}}"
   },
   "projects": {
     "heading": "Deine Buchprojekte",
@@ -40,7 +41,9 @@
     "title": "Titel",
     "titlePlaceholder": "Arbeitstitel des Buchs",
     "bookLanguage": "Buchsprache",
-    "create": "Projekt anlegen"
+    "create": "Projekt anlegen",
+    "genre": "Genre",
+    "legacyHint": "Einige Projekte haben noch kein Genre. Ordne es in den Einstellungen des Projekts zu, damit Genre-Richtlinien und Stilmodell greifen."
   },
   "tabs": {
     "script": "Script",
@@ -90,7 +93,28 @@
     "namingRulesPlaceholder": "Eine Regel pro Zeile, z.B. Figurennamen klingen skandinavisch",
     "chapterWords": "Kapitellänge (Wörter)",
     "dictionary": "Eigenes Wörterbuch",
-    "dictionaryPlaceholder": "Wörter, die die Rechtschreibprüfung nicht anmerken soll. Namen aus der Story Bible gelten automatisch."
+    "dictionaryPlaceholder": "Wörter, die die Rechtschreibprüfung nicht anmerken soll. Namen aus der Story Bible gelten automatisch.",
+    "genreHeading": "Genre",
+    "genreIntro": "Das Genre bestimmt die Genre-Richtlinien in Claudes Kontext, die Prüfkriterien beim Überarbeiten und in der Gesamtprüfung sowie das lokale Stilmodell.",
+    "genreMissing": "Dieses Projekt hat noch kein Genre. Wähle eins, damit Genre-Richtlinien und Stilmodell greifen.",
+    "genreChange": "Beim Wechsel des Genres werden Subgenre und abgewählte Richtlinien zurückgesetzt.",
+    "subgenre": "Subgenre",
+    "subgenreNone": "kein bestimmtes",
+    "anglicisms": "Anglizismen",
+    "anglicismsLevel": {
+      "low": "vermeiden",
+      "medium": "sparsam",
+      "high": "erwünscht"
+    },
+    "infoDump": "Info-Dump-Schwelle (Wörter)",
+    "infoDumpHint": "Reine Erklärabsätze ab dieser Länge gelten als Problem.",
+    "guidelines": "Genre-Richtlinien",
+    "guidelinesIntro": "Diese Regeln gehen in jeden Schreibauftrag ein. Abgewählte Regeln gelten für dieses Projekt nicht.",
+    "custom": "Eigene Genre-Regeln",
+    "customPlaceholder": "Eine Regel pro Zeile, z.B. Magie heißt in dieser Welt nur „das Weben“",
+    "reviewCriteria": "Prüfkriterien (Überarbeiten und Gesamtprüfung)",
+    "bibleHints": "Darauf achtet Claude in der Story Bible",
+    "languageNotes": "Sprachhinweise"
   },
   "errors": {
     "network": "Backend nicht erreichbar. Läuft es?",
@@ -98,7 +122,8 @@
     "unknown": "Unbekannter Fehler.",
     "project": {
       "not_found": "Projekt „{{slug}}“ wurde nicht gefunden.",
-      "slug_taken": "Ein Projekt mit der Kennung „{{slug}}“ existiert bereits."
+      "slug_taken": "Ein Projekt mit der Kennung „{{slug}}“ existiert bereits.",
+      "genre_missing": "Diesem Projekt ist noch kein Genre zugeordnet. Wähle es in den Einstellungen."
     },
     "script": {
       "invalid_type": "Nur .md- und .txt-Dateien sind erlaubt.",
@@ -192,7 +217,12 @@
     },
     "style_model": {
       "unavailable": "Das lokale Stilmodell ist nicht erreichbar.",
-      "error": "Das Stilmodell hat einen Fehler gemeldet ({{status}})."
+      "error": "Das Stilmodell hat einen Fehler gemeldet ({{status}}).",
+      "genre_mismatch": "Am Stilmodell-Server läuft das falsche Modell (erwartet {{expected}}, gefunden {{found}})."
+    },
+    "genre": {
+      "unknown": "Unbekanntes Genre „{{genre}}“.",
+      "unknown_subgenre": "Das Subgenre „{{subgenre}}“ passt nicht zum Genre."
     }
   },
   "nav": {
@@ -225,7 +255,8 @@
     "reindex": "Neu indexieren",
     "excerpt": "Textanfang",
     "confirmDelete": "„{{title}}“ aus der Bibliothek löschen?",
-    "fromChapters": "aus freigegebenen Kapiteln"
+    "fromChapters": "aus freigegebenen Kapiteln",
+    "genre": "Genre"
   },
   "metrics": {
     "words": "Wörter",
@@ -483,7 +514,9 @@
     "confirmDelete": "Regel endgültig löschen?",
     "runs": "Letzte Lernläufe",
     "runDone": "{{changes}} geänderte Stellen, {{created}} neue und {{updated}} bestätigte Regeln",
-    "runSkipped": "Kaum Änderungen, nichts gelernt"
+    "runSkipped": "Kaum Änderungen, nichts gelernt",
+    "genre": "Gilt für",
+    "genreIntro": "Neue Regeln gehören zum Genre des Projekts, aus dem sie gelernt wurden. „Alle Genres“ macht eine Regel genreübergreifend."
   },
   "styleModel": {
     "heading": "Lokales Stilmodell",
@@ -508,7 +541,7 @@
     "trainingIntro": "In Ubuntu (WSL2) nacheinander ausführen. Die Einrichtung beim ersten Mal erklärt die Anleitung.",
     "guide": "Anleitung mit allen Schritten und Hilfe bei Problemen: docs/stilmodell.md",
     "status": "Status",
-    "running": "Stilmodell läuft ({{lang}}, Basis {{base}}, {{examples}} Trainingsbeispiele).",
+    "running": "Stilmodell läuft ({{lang}}, {{genre}}, Basis {{base}}, {{examples}} Trainingsbeispiele).",
     "notRunning": "Kein Stilmodell erreichbar. Starte serve.py in WSL2 (Schritt 3).",
     "panel": "Stilmodell",
     "panelUnavailable": "Das lokale Stilmodell läuft nicht. Siehe Seite „Stilmodell“.",
@@ -519,6 +552,18 @@
     "rewrite": "Überarbeiten",
     "again": "Neuer Vorschlag",
     "accept": "Übernehmen",
-    "suggestion": "Vorschlag des Stilmodells"
+    "suggestion": "Vorschlag des Stilmodells",
+    "genre": "Genre",
+    "genreIntro": "Für jedes Genre gibt es ein eigenes Modell. Eigene Texte ohne Genre (Bibliothek) zählen für beide, Korrekturen nur für Projekte des gewählten Genres.",
+    "server": "BookForge erwartet dieses Modell unter {{url}}."
+  },
+  "genre": {
+    "label": "Genre",
+    "fantasy": "Fantasy",
+    "scifi": "Science Fiction",
+    "choose": "Genre wählen …",
+    "none": "ohne Genre",
+    "general": "alle Genres",
+    "both": "beide Genres"
   }
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import { api, type BookLanguage, type Health, type Project } from '../api'
+import { api, GENRES, type BookLanguage, type Genre, type Health, type Project } from '../api'
 import { ErrorMessage } from '../components/ErrorMessage'
 
 export default function Dashboard() {
@@ -12,6 +12,7 @@ export default function Dashboard() {
   const [projects, setProjects] = useState<Project[]>([])
   const [title, setTitle] = useState('')
   const [language, setLanguage] = useState<BookLanguage>('de')
+  const [genre, setGenre] = useState<Genre | ''>('')
   const [error, setError] = useState<unknown>(null)
 
   useEffect(() => {
@@ -21,9 +22,10 @@ export default function Dashboard() {
 
   async function create(e: FormEvent) {
     e.preventDefault()
+    if (!genre) return
     setError(null)
     try {
-      const project = await api.createProject({ title: title.trim(), language })
+      const project = await api.createProject({ title: title.trim(), language, genre })
       navigate(`/projects/${project.slug}`)
     } catch (err) {
       setError(err)
@@ -44,12 +46,14 @@ export default function Dashboard() {
               <li key={p.slug}>
                 <Link to={`/projects/${p.slug}`}>{p.title}</Link>
                 <span className="muted">
-                  {t(`bookLanguage.${p.language}`)} · {dateFmt.format(new Date(p.updated_at))}
+                  {p.genre ? t(`genre.${p.genre}`) : t('genre.none')} · {t(`bookLanguage.${p.language}`)} ·{' '}
+                  {dateFmt.format(new Date(p.updated_at))}
                 </span>
               </li>
             ))}
           </ul>
         )}
+        {projects.some((p) => !p.genre) && <p className="hint">{t('projects.legacyHint')}</p>}
 
         <form className="inline-form" onSubmit={create}>
           <input
@@ -67,7 +71,22 @@ export default function Dashboard() {
             <option value="de">{t('bookLanguage.de')}</option>
             <option value="en">{t('bookLanguage.en')}</option>
           </select>
-          <button type="submit" disabled={!title.trim()}>
+          <select
+            aria-label={t('projects.genre')}
+            value={genre}
+            onChange={(e) => setGenre(e.target.value as Genre)}
+            required
+          >
+            <option value="" disabled>
+              {t('genre.choose')}
+            </option>
+            {GENRES.map((g) => (
+              <option key={g} value={g}>
+                {t(`genre.${g}`)}
+              </option>
+            ))}
+          </select>
+          <button type="submit" disabled={!title.trim() || !genre}>
             {t('projects.create')}
           </button>
         </form>
@@ -97,7 +116,12 @@ export default function Dashboard() {
               </dd>
               <dt>{t('status.styleModel')}</dt>
               <dd className={health.style_model === 'ok' ? 'good' : 'muted'}>
-                {health.style_model === 'ok' ? t('status.ltOk') : t('status.styleModelOff')}
+                {GENRES.map((g) =>
+                  t('status.styleModelPerGenre', {
+                    genre: t(`genre.${g}`),
+                    state: health.style_models?.[g] === 'ok' ? t('status.ltOk') : t('status.styleModelOff'),
+                  }),
+                ).join(' · ')}
               </dd>
               <dt>{t('status.dataDir')}</dt>
               <dd>

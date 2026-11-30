@@ -66,11 +66,18 @@ def list_projects() -> list[Project]:
     return sorted(projects, key=lambda p: p.updated_at, reverse=True)
 
 
+def _validate_genre(project: Project) -> None:
+    from app.genres.service import validate_settings
+
+    validate_settings(project.genre, project.genre_settings, project.language)
+
+
 def create_project(data: ProjectCreate) -> Project:
     slug = data.slug or slugify(data.title)
     if (projects_root() / slug).exists():
         raise conflict("project.slug_taken", slug=slug)
     project = Project(slug=slug, **data.model_dump(exclude={"slug"}))
+    _validate_genre(project)
     _write(project)
     (projects_root() / slug / SCRIPT_DIR).mkdir(exist_ok=True)
     return project
@@ -85,6 +92,12 @@ def update_project(slug: str, data: ProjectUpdate) -> Project:
     changes = data.model_dump(mode="json", exclude_unset=True)
     merged = {**project.model_dump(mode="json"), **changes, "updated_at": datetime.now(UTC)}
     updated = Project.model_validate(merged)
+    if "genre" in changes and "genre_settings" not in changes and updated.genre != project.genre:
+        # Subgenre und abgewählte Richtlinien gehören zum alten Genre
+        updated.genre_settings = updated.genre_settings.model_copy(
+            update={"subgenre": None, "disabled": []}
+        )
+    _validate_genre(updated)
     _write(updated)
     return updated
 

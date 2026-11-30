@@ -133,14 +133,25 @@ def add_item(filename: str, content: bytes, kind: LibraryKind) -> LibraryItem:
 def update_item(item_id: int, data: LibraryItemUpdate) -> LibraryItem:
     current = get_item(item_id)
     changes = data.model_dump(exclude_unset=True, exclude_none=True)
+    if "genre" in changes:
+        changes["genre"] = None if changes["genre"] == "both" else changes["genre"]
     if "kind" in changes and "weight" not in changes:
         changes["weight"] = DEFAULT_WEIGHT[changes["kind"]]
     recompute = "language" in changes and changes["language"] != current.language
     merged = current.model_copy(update=changes)
     with connect() as conn:
         conn.execute(
-            "UPDATE library_items SET title=?, author=?, kind=?, language=?, weight=? WHERE id=?",
-            (merged.title, merged.author, merged.kind, merged.language, merged.weight, item_id),
+            "UPDATE library_items SET title=?, author=?, kind=?, language=?, genre=?, weight=?"
+            " WHERE id=?",
+            (
+                merged.title,
+                merged.author,
+                merged.kind,
+                merged.language,
+                merged.genre,
+                merged.weight,
+                item_id,
+            ),
         )
     if recompute:
         metrics = compute_metrics(read_text(item_id), merged.language)

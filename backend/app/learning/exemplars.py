@@ -54,9 +54,9 @@ def refresh(slug: str) -> int | None:
             )
             item_id = cur.lastrowid
         conn.execute(
-            "UPDATE library_items SET title = ?, word_count = ?, metrics = ?, index_status ="
-            " 'pending' WHERE id = ?",
-            (project.title, metrics.word_count, metrics.model_dump_json(), item_id),
+            "UPDATE library_items SET title = ?, genre = ?, word_count = ?, metrics = ?,"
+            " index_status = 'pending' WHERE id = ?",
+            (project.title, project.genre, metrics.word_count, metrics.model_dump_json(), item_id),
         )
     folder = library.item_dir(item_id)
     folder.mkdir(parents=True, exist_ok=True)

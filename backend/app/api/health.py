@@ -11,6 +11,7 @@ router = APIRouter(prefix="/api", tags=["system"])
 @router.get("/health")
 def health() -> dict:
     settings = get_settings()
+    models = {g: "ok" if style_model.health(g) else "unavailable" for g in ("fantasy", "scifi")}
     return {
         "status": "ok",
         "version": __version__,
@@ -18,5 +19,6 @@ def health() -> dict:
         "data_dir": str(settings.bookforge_data),
         "default_book_language": settings.default_book_language,
         "languagetool": "ok" if languagetool.is_available() else "unavailable",
-        "style_model": "ok" if style_model.health() else "unavailable",
+        "style_model": "ok" if "ok" in models.values() else "unavailable",
+        "style_models": models,
     }

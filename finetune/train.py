@@ -1,7 +1,8 @@
 """QLoRA-Training des Stilmodells mit Unsloth (WSL2, NVIDIA-GPU mit mind. 12 GB).
 
 Beispiel:
-    uv run python train.py --language de --data ../data/finetune/de --out ../data/models/style-de
+    uv run python train.py --language de --genre fantasy \
+        --data ../data/finetune/de-fantasy --out ../data/models/style-de-fantasy
 """
 
 import argparse
@@ -23,6 +24,7 @@ DEFAULT_BASE = "unsloth/Qwen2.5-7B-Instruct-bnb-4bit"
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     p.add_argument("--language", choices=["de", "en"], required=True)
+    p.add_argument("--genre", choices=["fantasy", "scifi"], required=True)
     p.add_argument("--data", type=Path, required=True, help="Ordner mit train.jsonl, val.jsonl")
     p.add_argument("--out", type=Path, required=True, help="Zielordner für den LoRA-Adapter")
     p.add_argument("--base-model", default=DEFAULT_BASE)
@@ -119,6 +121,7 @@ def main() -> None:
     tokenizer.save_pretrained(str(args.out))
     info = {
         "language": args.language,
+        "genre": args.genre,
         "base_model": args.base_model,
         "system_prompt": REWRITE_SYSTEM[args.language],
         "calibration": calibration(author, neutral),

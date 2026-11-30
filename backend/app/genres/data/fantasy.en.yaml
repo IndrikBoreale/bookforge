@@ -1,0 +1,140 @@
+# Genre guidelines Fantasy (English). Sources and reasoning: docs/GENRES.md
+label: Fantasy
+subgenres:
+  - id: epic
+    label: Epic / High Fantasy
+    tone: >-
+      Epic fantasy: serious, at times elegiac tone, an elevated, slightly archaic but readable
+      register. Long arcs, the fate of whole peoples, multiple close third-person viewpoints.
+  - id: sword_sorcery
+    label: Sword & Sorcery
+    tone: >-
+      Sword and sorcery: personal rather than world-saving stakes, corrupt cities and ruins.
+      Fast pace, episodic chapters, muscular, physical and sensual prose.
+  - id: grimdark
+    label: Grimdark
+    tone: >-
+      Grimdark: dark, morally grey, violence with consequences. Laconic, hard, even coarse
+      language, tight close viewpoint, antiheroes instead of shining heroes.
+  - id: urban
+    label: Urban Fantasy
+    tone: >-
+      Urban fantasy: the supernatural in a real present-day city. Often first person,
+      colloquial and witty, crime-novel pacing. Modern language is allowed here.
+  - id: low
+    label: Low Fantasy
+    tone: >-
+      Low fantasy: magic is rare, dangerous and marginal. A quasi-historical, politically
+      realistic world, sober narration.
+  - id: mythic
+    label: Mythic / Fairy-tale
+    tone: >-
+      Mythic fantasy: lyrical, symbolic tone, soft magic that creates wonder rather than
+      solving problems. Imagery and rhythm matter more than explanation.
+guidelines:
+  - id: incluing
+    text: >-
+      Convey world knowledge in passing through action, sensory detail and characters'
+      reactions. Never stop a scene to explain. Pure exposition paragraphs over
+      {info_dump_words} words are off limits.
+  - id: terms_in_context
+    text: >-
+      Introduce every invented term so its meaning can be inferred from context. Define it
+      afterwards, briefly, if at all.
+  - id: no_smeerp
+    text: >-
+      Do not rename ordinary things: a horse stays a horse, bread stays bread. Coin a word only
+      when the thing is genuinely different.
+  - id: magic_cost
+    text: >-
+      Every use of magic has a tangible price (exhaustion, pain, a resource, social risk) and
+      follows the rules in the story bible.
+  - id: no_deus_ex_machina
+    text: >-
+      Never resolve a conflict with an ability that has not been introduced and limited
+      earlier. The better the reader understands a magic, the more it may solve problems.
+  - id: register
+    text: >-
+      Keep the register consistent with the world: no modern idioms, technology metaphors or
+      contemporary slang in pre-modern settings.
+  - id: senses
+    text: >-
+      Anchor every scene in at least two concrete sensory details (smell, sound, material,
+      weather, light).
+  - id: culture_details
+    text: >-
+      Show cultures through everyday details such as food, greetings, curses, faith and work,
+      not through narrator commentary.
+  - id: iceberg
+    text: >-
+      You know more than you write. Hint at history, myths and distant places instead of
+      spelling them out.
+  - id: faction_goals
+    text: >-
+      Factions and characters have their own understandable goals. No evil for evil's sake
+      unless the subgenre explicitly calls for it.
+  - id: subgenre_tone
+    text: >-
+      Match tone and prose to the subgenre and keep it throughout the book.
+  - id: name_phonetics
+    text: >-
+      Keep names phonetically consistent per culture (sound patterns, endings, syllable
+      structure) and pronounceable, without piles of apostrophes and diacritics.
+  - id: wonder
+    text: >-
+      Create wonder through suggestion, scale and precise single images, not superlatives and
+      stacked adjectives.
+  - id: pov_discipline
+    text: >-
+      Keep the chosen viewpoint strictly: the viewpoint character can only know and name what
+      they are familiar with.
+review_criteria:
+  - id: info_dump
+    text: >-
+      Info dump: are there paragraphs of more than {info_dump_words} words of pure world
+      description without action, conflict or character reaction?
+  - id: term_introduction
+    text: >-
+      Term introduction: can every new proper name or invented term be understood from
+      context?
+  - id: magic_consistency
+    text: >-
+      Magic consistency: does any use of magic contradict the rules or costs in the story
+      bible, or come without a price?
+  - id: anachronisms
+    text: >-
+      Register and anachronisms: are there words or metaphors that do not fit the world's
+      technology and culture?
+  - id: as_you_know_bob
+    text: >-
+      "As you know, Bob": do characters explain to each other what both already know?
+  - id: sensory_grounding
+    text: >-
+      Sensory grounding: does every scene have concrete sensory detail, or does it happen in
+      an empty room?
+  - id: smeerp
+    text: >-
+      Renaming: are everyday things needlessly given invented names?
+  - id: subgenre_tone
+    text: >-
+      Subgenre tone: does the tone fit the chosen subgenre and stay stable?
+bible_hints:
+  - "Magic system: source, rules, costs, limits, who can use it, social status, and every use shown so far"
+  - "Geography: realms, cities, travel times, climate"
+  - "Peoples, cultures, religions and factions with their goals, alliances and conflicts"
+  - "Languages and naming conventions per culture (sound patterns, endings) and forms of address by rank"
+  - "Glossary of invented terms with definition and chapter of first mention"
+  - "Timeline and myths: what is historical truth, what is legend"
+  - "Technology level (weapons, medicine, transport, writing) and explicitly forbidden anachronisms"
+  - "Units of time and measure, calendar, currency"
+  - "Artifacts and creatures with their abilities and limits"
+language_notes:
+  - "Elevated but modern, readable register. No faux-archaic filler (\"forsooth\", \"verily\") as a habit."
+  - "No modern slang (\"okay\", \"job\", \"cool\", \"team\"), no bureaucratic jargon (\"logistics\", \"management\") and no technology metaphors (\"on autopilot\", \"battery drained\") unless the setting justifies them."
+  - "Build invented terms from transparent English compounds where possible (\"mistweaver\") and keep spelling and plural fixed."
+  - "Use forms of address consistently per culture and rank, as fixed in the story bible."
+  - "Prefer pre-modern units (league, ell, hourglass). Minutes and hours are acceptable if the project allows them."
+anglicisms:
+  low: "Avoid modern loanwords and contemporary slang; keep vocabulary period-appropriate."
+  medium: "Use contemporary vocabulary sparingly and only where it fits the world."
+  high: "Contemporary vocabulary and slang are fine where they suit the tone (for example urban fantasy), but keep them consistent."
