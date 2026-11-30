@@ -1,0 +1,165 @@
+"""Prompt-Texte je Buchsprache. Deutsch ist Standard."""
+
+ENTITY_LABELS = {
+    "de": {
+        "character": "Figur",
+        "place": "Ort",
+        "organization": "Organisation",
+        "item": "Gegenstand",
+        "term": "Begriff",
+    },
+    "en": {
+        "character": "Character",
+        "place": "Place",
+        "organization": "Organization",
+        "item": "Item",
+        "term": "Term",
+    },
+}
+
+T = {
+    "de": {
+        "role": (
+            "Du bist ein erfahrener Romanautor und schreibst gemeinsam mit dem Autor ein Buch "
+            "auf Deutsch. Du hältst dich exakt an Stilrichtlinie, Vorgaben, Script und Story "
+            "Bible. Fehlende Details (Nebenfiguren, Orte, Namen, Begriffe) erfindest du passend "
+            "zu den Namensregeln und bleibst danach dabei. Bereits festgelegte Namen und Fakten "
+            "änderst du nie."
+        ),
+        "style": "Stilrichtlinie",
+        "no_guideline": "(Noch keine Stilrichtlinie. Schreibe klar, bildhaft und lebendig.)",
+        "targets": (
+            "Satzlänge: im Mittel etwa {target} Wörter, kein Satz länger als {max} Wörter."
+        ),
+        "preferred": "Bevorzugte Wörter und Wendungen",
+        "forbidden": "Diese Wörter und Floskeln niemals verwenden",
+        "naming": "Namensregeln",
+        "script": "Script des Autors (kann lückenhaft sein)",
+        "no_script": "(Kein Script vorhanden.)",
+        "bible": "Story Bible (verbindliche Namen und Fakten)",
+        "no_bible": "(Noch leer.)",
+        "proposed": "Vorschlag",
+        "aliases": "auch",
+        "first_chapter": "ab Kapitel",
+        "summaries": "Bisherige Kapitel (Zusammenfassungen)",
+        "previous_end": "Ende des vorherigen Kapitels (wörtlich)",
+        "chapter": "Kapitel {number}",
+        "title": "Titel",
+        "brief": "Notizen des Autors zu diesem Kapitel",
+        "beats": "Szenenplan",
+        "examples": (
+            "Stilbeispiele aus der Bibliothek. Nur Ton und Rhythmus übernehmen, keine "
+            "Formulierungen und keine Inhalte"
+        ),
+        "task_beats": (
+            "Erstelle den Szenenplan für Kapitel {number}. Gib nur eine nummerierte "
+            "Markdown-Liste mit 3 bis 8 Szenen aus. Jede Szene: Ort, beteiligte Figuren, was "
+            "passiert, emotionaler Kern. Das Kapitel muss an das vorherige anschließen und die "
+            "Handlung im Sinne des Scripts weiterführen."
+        ),
+        "task_draft": (
+            "Schreibe jetzt Kapitel {number} vollständig aus, Szene für Szene gemäß "
+            "Szenenplan. Umfang etwa {words} Wörter. Gib nur den Kapiteltext als Markdown aus: "
+            "keine Kapitelüberschrift, keine Vorbemerkung, keine Kommentare. Szenenwechsel "
+            "markierst du mit einer eigenen Zeile * * *. Dialoge mit deutschen Anführungszeichen "
+            "„…“."
+        ),
+        "previous_draft": "Bisherige Fassung dieses Kapitels",
+        "feedback": "Rückmeldung des Autors zur bisherigen Fassung",
+        "task_revise": (
+            "Überarbeite Kapitel {number} gemäß der Rückmeldung. Behalte, was nicht kritisiert "
+            "wurde. Gib den vollständigen neuen Kapiteltext aus, ohne Überschrift und ohne "
+            "Kommentare."
+        ),
+        "extract_system": (
+            "Du pflegst die Story Bible eines Romans. Du findest im Kapiteltext alle "
+            "benannten Figuren, Orte, Organisationen, Gegenstände und Begriffe, die in der "
+            "Story Bible noch fehlen."
+        ),
+        "extract_task": (
+            "Liste alle benannten Elemente aus Kapitel {number}, die in der Story Bible oben "
+            "fehlen (auch nicht als Alias). Ignoriere unbenannte Nebenfiguren. Beschreibung: "
+            "ein bis zwei Sätze mit allem, was der Text über das Element verrät, auf Deutsch."
+        ),
+        "summary_system": (
+            "Du fasst Romankapitel für die Fortsetzung zusammen. Die Zusammenfassung dient "
+            "als Gedächtnis für spätere Kapitel."
+        ),
+        "summary_task": (
+            "Fasse Kapitel {number} in 120 bis 220 Wörtern zusammen. Danach eine Liste "
+            "'Wichtige Fakten' mit allem, was später relevant sein kann: wer weiß was, wo "
+            "befinden sich die Figuren, Zeitpunkt, offene Fragen, Versprechen, Verletzungen, "
+            "Gegenstände. Nur Markdown, keine Einleitung."
+        ),
+    },
+    "en": {
+        "role": (
+            "You are an experienced novelist co-writing a book in English with the author. "
+            "You follow the style guide, constraints, script and story bible exactly. You invent "
+            "missing details (minor characters, places, names, terms) in line with the naming "
+            "rules and stay consistent afterwards. You never change names or facts already "
+            "established."
+        ),
+        "style": "Style guide",
+        "no_guideline": "(No style guide yet. Write clearly, vividly and concretely.)",
+        "targets": (
+            "Sentence length: about {target} words on average, no sentence longer than {max} words."
+        ),
+        "preferred": "Preferred words and phrases",
+        "forbidden": "Never use these words and clichés",
+        "naming": "Naming rules",
+        "script": "Author's script (may have gaps)",
+        "no_script": "(No script yet.)",
+        "bible": "Story bible (binding names and facts)",
+        "no_bible": "(Empty so far.)",
+        "proposed": "proposal",
+        "aliases": "also",
+        "first_chapter": "from chapter",
+        "summaries": "Previous chapters (summaries)",
+        "previous_end": "End of the previous chapter (verbatim)",
+        "chapter": "Chapter {number}",
+        "title": "Title",
+        "brief": "Author's notes for this chapter",
+        "beats": "Scene plan",
+        "examples": (
+            "Style examples from the library. Take only tone and rhythm, never phrases or content"
+        ),
+        "task_beats": (
+            "Create the scene plan for chapter {number}. Output only a numbered Markdown list "
+            "of 3 to 8 scenes. Each scene: setting, characters involved, what happens, emotional "
+            "core. The chapter must follow on from the previous one and move the plot forward "
+            "as the script intends."
+        ),
+        "task_draft": (
+            "Now write chapter {number} in full, scene by scene following the scene plan. "
+            "Length about {words} words. Output only the chapter text as Markdown: no chapter "
+            "heading, no preface, no comments. Mark scene breaks with a separate line * * *. "
+            "Use English quotation marks “…” for dialogue."
+        ),
+        "previous_draft": "Current version of this chapter",
+        "feedback": "Author's feedback on the current version",
+        "task_revise": (
+            "Revise chapter {number} according to the feedback. Keep whatever was not "
+            "criticised. Output the complete new chapter text, no heading, no comments."
+        ),
+        "extract_system": (
+            "You maintain a novel's story bible. You find every named character, place, "
+            "organization, item and term in the chapter text that is missing from the story "
+            "bible."
+        ),
+        "extract_task": (
+            "List every named element in chapter {number} that is missing from the story bible "
+            "above (also not as an alias). Ignore unnamed minor characters. Description: one or "
+            "two sentences with everything the text reveals about the element, in English."
+        ),
+        "summary_system": (
+            "You summarise novel chapters so the story can be continued. The summary is the "
+            "memory for later chapters."
+        ),
+        "summary_task": (
+            "Summarise chapter {number} in 120 to 220 words. Then a list 'Key facts' with "
+            "everything that may matter later: who knows what, where characters are, time, "
+            "open questions, promises, injuries, objects. Markdown only, no introduction."
+        ),
+    },
+}

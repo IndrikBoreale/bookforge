@@ -1,0 +1,321 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, useNavigate } from 'react-router-dom'
+import { api, ApiError, type ChapterDetail, type Project } from '../api'
+import { ErrorMessage } from './ErrorMessage'
+import { useErrorText } from './useErrorText'
+
+type Props = { project: Project; number: number }
+
+function countWords(text: string) {
+  return (text.match(/[\p{L}]+(?:[-'’][\p{L}]+)*/gu) ?? []).length
+}
+
+export default function ChapterView({ project, number }: Props) {
+  const { t, i18n } = useTranslation()
+  const errorText = useErrorText()
+  const navigate = useNavigate()
+  const slug = project.slug
+  const [chapter, setChapter] = useState<ChapterDetail | null>(null)
+  const [title, setTitle] = useState('')
+  const [brief, setBrief] = useState('')
+  const [beats, setBeats] = useState('')
+  const [content, setContent] = useState('')
+  const [feedback, setFeedback] = useState('')
+  const [streamText, setStreamText] = useState<string | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
+  const [viewVersion, setViewVersion] = useState<{ version: number; content: string } | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
+
+  const apply = useCallback((detail: ChapterDetail) => {
+    setChapter(detail)
+    setTitle(detail.title)
+    setBrief(detail.brief)
+    setBeats(detail.beats)
+    setContent(detail.content)
+  }, [])
+
+  useEffect(() => {
+    api.getChapter(slug, number).then(apply).catch(setError)
+    return () => abortRef.current?.abort()
+  }, [slug, number, apply])
+
+  if (!chapter) return <ErrorMessage error={error} />
+
+  const locked = chapter.status === 'approved'
+  const dirtyMeta = title !== chapter.title || brief !== chapter.brief || beats !== chapter.beats
+  const dirtyContent = content.trim() !== chapter.content.trim()
+  const words = countWords(streamText ?? content)
+  const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short', timeStyle: 'short' })
+
+  async function run(label: string, action: () => Promise<ChapterDetail | void>) {
+    setError(null)
+    setNotice(null)
+    setBusy(label)
+    try {
+      const result = await action()
+      if (result) apply(result)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const saveMeta = () => api.updateChapter(slug, number, { title, brief, beats })
+
+  async function write(withFeedback: boolean) {
+    setError(null)
+    setNotice(null)
+    setBusy('draft')
+    setStreamText('')
+    const controller = new AbortController()
+    abortRef.current = controller
+    try {
+      if (dirtyMeta) apply(await saveMeta())
+      if (dirtyContent && chapter!.content) apply(await api.saveChapterContent(slug, number, content))
+      await api.streamDraft(
+        slug,
+        number,
+        withFeedback ? feedback : '',
+        (event) => {
+          if (event.type === 'text') setStreamText((s) => (s ?? '') + event.text)
+          else if (event.type === 'status') setNotice(t(`progress.${event.code}`))
+          else if (event.type === 'done') {
+            apply(event.chapter)
+            setFeedback('')
+            setNotice(event.warning ? errorText(new ApiError(event.warning.code, event.warning.params)) : null)
+          } else if (event.type === 'error') setError(new ApiError(event.code, event.params))
+        },
+        controller.signal,
+      )
+    } catch (err) {
+      if (!controller.signal.aborted) setError(err)
+    } finally {
+      setStreamText(null)
+      setBusy(null)
+      abortRef.current = null
+    }
+  }
+
+  function stop() {
+    abortRef.current?.abort()
+  }
+
+  async function approve() {
+    if (dirtyMeta || dirtyContent) {
+      if (!confirm(t('chapter.saveBeforeApprove'))) return
+    } else if (!confirm(t('chapter.confirmApprove', { number }))) return
+    await run('approve', async () => {
+      if (dirtyMeta) await saveMeta()
+      if (dirtyContent) await api.saveChapterContent(slug, number, content)
+      return api.approveChapter(slug, number)
+    })
+  }
+
+  async function removeChapter() {
+    if (!confirm(t('chapter.confirmDelete', { number }))) return
+    await run('delete', async () => {
+      await api.deleteChapter(slug, number)
+      navigate(`/projects/${encodeURIComponent(slug)}/chapters`)
+    })
+  }
+
+  const target = project.style.chapter_words
+  const hasDraft = chapter.version_count > 0
+
+  return (
+    <div className="stack chapter-view">
+      <div className="row chapter-head">
+        <Link to={`/projects/${encodeURIComponent(slug)}/chapters`}>← {t('chapter.back')}</Link>
+        <span className={`badge chapter-${chapter.status}`}>{t(`chapterStatus.${chapter.status}`)}</span>
+      </div>
+
+      <section className="card stack">
+        <label>
+          {t('chapters.label', { number })} · {t('chapters.title')}
+          <input value={title} disabled={locked} onChange={(e) => setTitle(e.target.value)} />
+        </label>
+        <label>
+          {t('chapters.brief')}
+          <textarea rows={3} value={brief} disabled={locked} onChange={(e) => setBrief(e.target.value)} placeholder={t('chapters.briefPlaceholder')} />
+        </label>
+        <label>
+          {t('chapter.beats')}
+          <textarea rows={8} value={beats} disabled={locked} onChange={(e) => setBeats(e.target.value)} placeholder={t('chapter.beatsPlaceholder')} />
+        </label>
+        {!locked && (
+          <div className="row">
+            <button
+              className="secondary"
+              disabled={!!busy}
+              onClick={() =>
+                void run('beats', async () => {
+                  if (dirtyMeta) await saveMeta()
+                  return api.generateBeats(slug, number)
+                })
+              }
+            >
+              {busy === 'beats' ? t('chapter.working') : beats ? t('chapter.regenerateBeats') : t('chapter.generateBeats')}
+            </button>
+            <button className="secondary" disabled={!!busy || !dirtyMeta} onClick={() => void run('meta', saveMeta)}>
+              {t('common.save')}
+            </button>
+          </div>
+        )}
+      </section>
+
+      <section className="card stack">
+        <div className="row spread">
+          <h3>{t('chapter.text')}</h3>
+          <span className="muted">{t('chapter.wordsOfTarget', { n: words, target })}</span>
+        </div>
+        {streamText !== null ? (
+          <div className="live-text" aria-live="polite">
+            {streamText || t('chapter.waiting')}
+            <span className="cursor" />
+          </div>
+        ) : hasDraft ? (
+          <textarea className="editor" rows={24} value={content} disabled={locked} onChange={(e) => setContent(e.target.value)} />
+        ) : (
+          <p className="muted">{t('chapter.noText')}</p>
+        )}
+
+        {!locked && (
+          <div className="row">
+            {busy === 'draft' ? (
+              <button className="danger" onClick={stop}>{t('chapter.stop')}</button>
+            ) : !hasDraft ? (
+              <button disabled={!!busy} onClick={() => void write(false)}>{t('chapter.write')}</button>
+            ) : (
+              <button className="secondary" disabled={!!busy || !dirtyContent} onClick={() => void run('content', () => api.saveChapterContent(slug, number, content))}>
+                {t('chapter.saveText')}
+              </button>
+            )}
+          </div>
+        )}
+        {notice && <p className="hint">{notice}</p>}
+        <ErrorMessage error={error} />
+      </section>
+
+      {!locked && hasDraft && (
+        <section className="card stack">
+          <h3>{t('chapter.revise')}</h3>
+          <textarea rows={4} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t('chapter.feedbackPlaceholder')} />
+          <div className="row">
+            <button className="secondary" disabled={!!busy || !feedback.trim()} onClick={() => void write(true)}>
+              {t('chapter.rewrite')}
+            </button>
+            <button className="secondary" disabled={!!busy} onClick={() => void write(false)}>
+              {t('chapter.rewriteFresh')}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {hasDraft && (
+        <section className="card stack">
+          <div className="row spread">
+            <h3>{t('chapter.proposals')}</h3>
+            {!locked && (
+              <button className="small secondary" disabled={!!busy} onClick={() => void run('extract', () => api.extractEntities(slug, number))}>
+                {busy === 'extract' ? t('chapter.working') : t('chapter.extractAgain')}
+              </button>
+            )}
+          </div>
+          {chapter.proposed_entities.length === 0 ? (
+            <p className="muted">{locked ? t('chapter.proposalsDone') : t('chapter.noProposals')}</p>
+          ) : (
+            <>
+              <p className="muted">{t('chapter.proposalsIntro')}</p>
+              <ul className="entity-list">
+                {chapter.proposed_entities.map((e) => (
+                  <li key={e.id} className="proposed">
+                    <div className="entity-head">
+                      <span className="badge">{t(`entityType.${e.type}`)}</span>
+                      <strong>{e.name}</strong>
+                      {e.aliases.length > 0 && <span className="muted">({e.aliases.join(', ')})</span>}
+                    </div>
+                    {e.description && <p>{e.description}</p>}
+                    <div className="row">
+                      <button className="small" onClick={() => void run('entity', async () => {
+                        await api.updateEntity(slug, e.id, { status: 'confirmed' })
+                        return api.getChapter(slug, number)
+                      })}>{t('bible.confirm')}</button>
+                      <button className="small danger" onClick={() => void run('entity', async () => {
+                        await api.deleteEntity(slug, e.id)
+                        return api.getChapter(slug, number)
+                      })}>{t('chapter.reject')}</button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
+
+      {chapter.versions.length > 0 && (
+        <section className="card stack">
+          <h3>{t('chapter.versions')}</h3>
+          <ul className="version-list">
+            {chapter.versions.map((v) => (
+              <li key={v.version}>
+                <button className="link" onClick={() => void api.getVersion(slug, number, v.version).then(setViewVersion).catch(setError)}>
+                  {t('chapter.version', { v: v.version })}
+                </button>
+                <span className="badge">{t(`versionKind.${v.kind}`)}</span>
+                <span className="muted">{dateFmt.format(new Date(v.created_at))} · {t('chapters.words', { n: v.word_count })}</span>
+                {v.feedback && <span className="muted feedback">„{v.feedback}“</span>}
+              </li>
+            ))}
+          </ul>
+          {viewVersion && (
+            <div className="stack version-preview">
+              <div className="row spread">
+                <strong>{t('chapter.version', { v: viewVersion.version })}</strong>
+                <div className="row">
+                  {!locked && (
+                    <button className="small secondary" onClick={() => { setContent(viewVersion.content); setViewVersion(null) }}>
+                      {t('chapter.restore')}
+                    </button>
+                  )}
+                  <button className="small secondary" onClick={() => setViewVersion(null)}>{t('common.cancel')}</button>
+                </div>
+              </div>
+              <pre className="preview">{viewVersion.content}</pre>
+            </div>
+          )}
+        </section>
+      )}
+
+      <section className="card stack">
+        {locked ? (
+          <>
+            <h3>{t('chapter.summary')}</h3>
+            <div className="summary">{chapter.summary}</div>
+            <div className="row">
+              <button className="secondary" disabled={!!busy} onClick={() => void run('reopen', () => api.reopenChapter(slug, number))}>
+                {t('chapter.reopen')}
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="muted">{t('chapter.approveIntro')}</p>
+            <div className="row">
+              <button disabled={!!busy || !hasDraft} onClick={() => void approve()}>
+                {busy === 'approve' ? t('chapter.working') : t('chapter.approve')}
+              </button>
+              <button className="danger" disabled={!!busy} onClick={() => void removeChapter()}>
+                {t('chapter.delete')}
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+    </div>
+  )
+}

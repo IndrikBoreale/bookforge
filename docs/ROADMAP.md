@@ -34,8 +34,8 @@ Ein lokal laufendes Tool, das mit dem Stil des Autors, einem (lückenhaften) Scr
 | M0 | Grundgerüst, CI, Repo-Regeln | erledigt |
 | M1 | Projekte, Script-Import, Story Bible, DE/EN-Oberfläche | erledigt |
 | M2 | Bibliothek (PDF/EPUB/TXT/MD), Stilkennzahlen, Stilprofil, Stilrichtlinie | erledigt |
-| M3 | Kapitel-Pipeline: Szenenplan, Entwurf, Überarbeitung, Freigabe | in Arbeit |
-| M4 | Prüfungen pro Kapitel: LanguageTool, Satzlängen, Wortlisten, Namen | offen |
+| M3 | Kapitel-Pipeline: Szenenplan, Entwurf, Überarbeitung, Freigabe | erledigt |
+| M4 | Prüfungen pro Kapitel: LanguageTool, Satzlängen, Wortlisten, Namen | als Nächstes |
 | M5 | Prüfungen über das ganze Buch und Kindle-Create-Export | offen |
 | M6 | Übersetzung DE nach EN mit Glossar | offen |
 | M7 | Lernen aus Feedback | offen |

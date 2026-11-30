@@ -16,6 +16,7 @@ export default function SettingsTab({
   const [description, setDescription] = useState(project.description)
   const [target, setTarget] = useState(project.style.sentence_length_target)
   const [max, setMax] = useState(project.style.sentence_length_max)
+  const [chapterWords, setChapterWords] = useState(project.style.chapter_words)
   const [rules, setRules] = useState(project.naming_rules.join('\n'))
   const [error, setError] = useState<unknown>(null)
   const [saved, setSaved] = useState(false)
@@ -29,7 +30,7 @@ export default function SettingsTab({
         title,
         language,
         description,
-        style: { sentence_length_target: target, sentence_length_max: max },
+        style: { sentence_length_target: target, sentence_length_max: max, chapter_words: chapterWords },
         naming_rules: rules
           .split('\n')
           .map((r) => r.trim())
@@ -83,6 +84,17 @@ export default function SettingsTab({
               max={150}
               value={max}
               onChange={(e) => setMax(Number(e.target.value))}
+            />
+          </label>
+          <label>
+            {t('settings.chapterWords')}
+            <input
+              type="number"
+              min={300}
+              max={20000}
+              step={100}
+              value={chapterWords}
+              onChange={(e) => setChapterWords(Number(e.target.value))}
             />
           </label>
         </div>
