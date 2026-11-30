@@ -12,4 +12,4 @@
 - Backend: `cd backend && uv run ruff format . && uv run ruff check . && uv run pytest`
 - Frontend: `cd frontend && npm run lint && npm run build`
 - Texte in der Oberfläche immer über i18n-Keys in `frontend/src/i18n/de.json` und `en.json`, nie fest verdrahtet. Fehler aus dem Backend als `{code, params}` (siehe `backend/app/errors.py`).
-- Plan und Meilensteine: siehe README.
+- Plan, Entscheidungen und Meilensteine: `docs/ROADMAP.md` (zuerst lesen). Den Stand dort bei jedem Meilenstein aktualisieren.
