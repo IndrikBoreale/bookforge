@@ -60,5 +60,5 @@ cd frontend && npm run lint && npm run build
 - [x] M4 Kapitel-Prüfungen
 - [x] M5 Finale Prüfungen und Kindle-Create-Export
 - [x] M6 Übersetzung DE nach EN
-- [ ] M7 Lernen aus Feedback
+- [x] M7 Lernen aus Feedback
 - [ ] M8 Fine-Tuning

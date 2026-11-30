@@ -43,7 +43,8 @@ def _safe_filename(name: str) -> str:
 
 
 def _row_to_item(row) -> LibraryItem:
-    return LibraryItem.model_validate({k: row[k] for k in LibraryItem.model_fields})
+    keys = set(row.keys())
+    return LibraryItem.model_validate({k: row[k] for k in LibraryItem.model_fields if k in keys})
 
 
 def list_items() -> list[LibraryItem]:
