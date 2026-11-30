@@ -19,6 +19,8 @@ export default function ChapterView({ project, number }: Props) {
   const [searchParams] = useSearchParams()
   const quote = searchParams.get('q')
   const slug = project.slug
+  const isTranslation = !!project.translation_of
+  const [source, setSource] = useState<{ title: string; content: string } | null>(null)
   const [chapter, setChapter] = useState<ChapterDetail | null>(null)
   const [title, setTitle] = useState('')
   const [brief, setBrief] = useState('')
@@ -48,6 +50,11 @@ export default function ChapterView({ project, number }: Props) {
     api.getChapter(slug, number).then(apply).catch(setError)
     return () => abortRef.current?.abort()
   }, [slug, number, apply])
+
+  useEffect(() => {
+    if (!isTranslation) return
+    api.sourceText(slug, number).then(setSource).catch(() => setSource(null))
+  }, [isTranslation, slug, number])
 
   useEffect(() => {
     if (!chapter || !quote) return
@@ -204,6 +211,17 @@ export default function ChapterView({ project, number }: Props) {
 
   const stale = report !== null && checkedContent !== null && content !== checkedContent
 
+  async function retranslateChapter() {
+    await run('retranslate', async () => {
+      if (dirtyMeta) await saveMeta()
+      if (dirtyContent && chapter!.content) await api.saveChapterContent(slug, number, content)
+      const result = await api.retranslate(slug, number, feedback)
+      setFeedback('')
+      setReport(null)
+      return result
+    })
+  }
+
   function stop() {
     abortRef.current?.abort()
   }
@@ -244,39 +262,64 @@ export default function ChapterView({ project, number }: Props) {
         <span className={`badge chapter-${chapter.status}`}>{t(`chapterStatus.${chapter.status}`)}</span>
       </div>
 
-      <section className="card stack">
-        <label>
-          {t('chapters.label', { number })} · {t('chapters.title')}
-          <input value={title} disabled={locked} onChange={(e) => setTitle(e.target.value)} />
-        </label>
-        <label>
-          {t('chapters.brief')}
-          <textarea rows={3} value={brief} disabled={locked} onChange={(e) => setBrief(e.target.value)} placeholder={t('chapters.briefPlaceholder')} />
-        </label>
-        <label>
-          {t('chapter.beats')}
-          <textarea rows={8} value={beats} disabled={locked} onChange={(e) => setBeats(e.target.value)} placeholder={t('chapter.beatsPlaceholder')} />
-        </label>
-        {!locked && (
-          <div className="row">
-            <button
-              className="secondary"
-              disabled={!!busy}
-              onClick={() =>
-                void run('beats', async () => {
-                  if (dirtyMeta) await saveMeta()
-                  return api.generateBeats(slug, number)
-                })
-              }
-            >
-              {busy === 'beats' ? t('chapter.working') : beats ? t('chapter.regenerateBeats') : t('chapter.generateBeats')}
-            </button>
-            <button className="secondary" disabled={!!busy || !dirtyMeta} onClick={() => void run('meta', saveMeta)}>
-              {t('common.save')}
-            </button>
-          </div>
-        )}
-      </section>
+      {isTranslation ? (
+        <section className="card stack">
+          <label>
+            {t('chapters.label', { number })} · {t('chapters.title')}
+            <input value={title} disabled={locked} onChange={(e) => setTitle(e.target.value)} />
+          </label>
+          {!locked && dirtyMeta && (
+            <div className="row">
+              <button className="secondary" disabled={!!busy} onClick={() => void run('meta', saveMeta)}>
+                {t('common.save')}
+              </button>
+            </div>
+          )}
+          {source && (
+            <details className="source-text">
+              <summary>
+                {t('translation.original')}
+                {source.title && `: ${source.title}`}
+              </summary>
+              <div className="summary">{source.content}</div>
+            </details>
+          )}
+        </section>
+      ) : (
+        <section className="card stack">
+          <label>
+            {t('chapters.label', { number })} · {t('chapters.title')}
+            <input value={title} disabled={locked} onChange={(e) => setTitle(e.target.value)} />
+          </label>
+          <label>
+            {t('chapters.brief')}
+            <textarea rows={3} value={brief} disabled={locked} onChange={(e) => setBrief(e.target.value)} placeholder={t('chapters.briefPlaceholder')} />
+          </label>
+          <label>
+            {t('chapter.beats')}
+            <textarea rows={8} value={beats} disabled={locked} onChange={(e) => setBeats(e.target.value)} placeholder={t('chapter.beatsPlaceholder')} />
+          </label>
+          {!locked && (
+            <div className="row">
+              <button
+                className="secondary"
+                disabled={!!busy}
+                onClick={() =>
+                  void run('beats', async () => {
+                    if (dirtyMeta) await saveMeta()
+                    return api.generateBeats(slug, number)
+                  })
+                }
+              >
+                {busy === 'beats' ? t('chapter.working') : beats ? t('chapter.regenerateBeats') : t('chapter.generateBeats')}
+              </button>
+              <button className="secondary" disabled={!!busy || !dirtyMeta} onClick={() => void run('meta', saveMeta)}>
+                {t('common.save')}
+              </button>
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="card stack">
         <div className="row spread">
@@ -298,6 +341,10 @@ export default function ChapterView({ project, number }: Props) {
           <div className="row">
             {busy === 'draft' ? (
               <button className="danger" onClick={stop}>{t('chapter.stop')}</button>
+            ) : !hasDraft && isTranslation ? (
+              <button disabled={!!busy} onClick={() => void retranslateChapter()}>
+                {busy === 'retranslate' ? t('chapter.working') : t('translation.translateNow')}
+              </button>
             ) : !hasDraft ? (
               <button disabled={!!busy} onClick={() => void write(false)}>{t('chapter.write')}</button>
             ) : (
@@ -336,7 +383,19 @@ export default function ChapterView({ project, number }: Props) {
         </section>
       )}
 
-      {!locked && hasDraft && (
+      {!locked && hasDraft && isTranslation && (
+        <section className="card stack">
+          <h3>{t('translation.retranslate')}</h3>
+          <textarea rows={3} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t('translation.feedbackPlaceholder')} />
+          <div className="row">
+            <button className="secondary" disabled={!!busy} onClick={() => void retranslateChapter()}>
+              {busy === 'retranslate' ? t('chapter.working') : feedback.trim() ? t('translation.retranslateWithFeedback') : t('translation.retranslateFresh')}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {!locked && hasDraft && !isTranslation && (
         <section className="card stack">
           <h3>{t('chapter.revise')}</h3>
           <textarea rows={4} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t('chapter.feedbackPlaceholder')} />
@@ -351,7 +410,7 @@ export default function ChapterView({ project, number }: Props) {
         </section>
       )}
 
-      {hasDraft && (
+      {hasDraft && !isTranslation && (
         <section className="card stack">
           <div className="row spread">
             <h3>{t('chapter.proposals')}</h3>
@@ -430,8 +489,12 @@ export default function ChapterView({ project, number }: Props) {
       <section className="card stack">
         {locked ? (
           <>
-            <h3>{t('chapter.summary')}</h3>
-            <div className="summary">{chapter.summary}</div>
+            {chapter.summary && (
+              <>
+                <h3>{t('chapter.summary')}</h3>
+                <div className="summary">{chapter.summary}</div>
+              </>
+            )}
             <div className="row">
               <button className="secondary" disabled={!!busy} onClick={() => void run('reopen', () => api.reopenChapter(slug, number))}>
                 {t('chapter.reopen')}
@@ -440,7 +503,7 @@ export default function ChapterView({ project, number }: Props) {
           </>
         ) : (
           <>
-            <p className="muted">{t('chapter.approveIntro')}</p>
+            <p className="muted">{isTranslation ? t('translation.approveIntro') : t('chapter.approveIntro')}</p>
             <div className="row">
               <button disabled={!!busy || !hasDraft} onClick={() => void approve()}>
                 {busy === 'approve' ? t('chapter.working') : t('chapter.approve')}

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import { api, type Chapter } from '../api'
+import { api, type Chapter, type Project } from '../api'
 import { ErrorMessage } from './ErrorMessage'
 
-export default function ChaptersTab({ slug }: { slug: string }) {
+export default function ChaptersTab({ project }: { project: Project }) {
+  const slug = project.slug
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const [chapters, setChapters] = useState<Chapter[]>([])
@@ -34,7 +35,7 @@ export default function ChaptersTab({ slug }: { slug: string }) {
 
   return (
     <section className="card">
-      <p className="muted">{t('chapters.intro')}</p>
+      <p className="muted">{project.translation_of ? t('translation.chaptersIntro') : t('chapters.intro')}</p>
       {chapters.length === 0 ? (
         <p className="muted">{t('chapters.empty')}</p>
       ) : (
@@ -55,7 +56,7 @@ export default function ChaptersTab({ slug }: { slug: string }) {
         </>
       )}
 
-      {openChapter ? (
+      {project.translation_of ? null : openChapter ? (
         <p className="hint">{t('chapters.finishFirst', { number: openChapter.number })}</p>
       ) : (
         <form className="stack new-chapter" onSubmit={create}>

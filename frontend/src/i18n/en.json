@@ -46,7 +46,8 @@
     "settings": "Settings",
     "style": "Style",
     "chapters": "Chapters",
-    "book": "Book"
+    "book": "Book",
+    "translation": "Translation"
   },
   "script": {
     "intro": "Upload your script as Markdown or text files. Gaps are fine, the tool fills them in later.",
@@ -159,6 +160,25 @@
       "review_findings": "The last full review shows {{count}} notes.",
       "blocked": "Export not possible. Please fix the errors above.",
       "pandoc_missing": "EPUB could not be created (Pandoc missing)."
+    },
+    "translation": {
+      "not_translation": "This project is not a translation.",
+      "is_translation": "A translation cannot be translated again.",
+      "only_german": "Only German projects can be translated.",
+      "exists": "A translation already exists ({{slug}}).",
+      "glossary_not_found": "Glossary entry not found.",
+      "glossary_open": "Confirm all glossary entries first.",
+      "job_running": "A translation is already running.",
+      "no_source_chapters": "The original has no approved chapters yet.",
+      "source_not_approved": "Chapter {{number}} is not approved in the original.",
+      "chapters_from_source": "In translations, chapters come from the original.",
+      "use_retranslate": "In translations please use “Retranslate”."
+    },
+    "batch": {
+      "errored": "Batch processing error.",
+      "canceled": "Canceled.",
+      "expired": "Expired.",
+      "missing": "No result received."
     }
   },
   "nav": {
@@ -227,7 +247,8 @@
   "versionKind": {
     "generated": "written",
     "regenerated": "rewritten",
-    "edited": "edited"
+    "edited": "edited",
+    "translated": "translated"
   },
   "progress": {
     "chapter": {
@@ -314,7 +335,8 @@
     "straight_quote": "Straight quotation mark. Use typographic quotes in the book.",
     "wrong_quote": "Quotation marks do not match the book language.",
     "ellipsis": "Three dots instead of an ellipsis …",
-    "double_space": "Double space."
+    "double_space": "Double space.",
+    "glossary": "According to the glossary, “{{source}}” is “{{target}}” in English."
   },
   "book": {
     "info": "Book details",
@@ -376,5 +398,49 @@
   "preflightSeverity": {
     "error": "Error",
     "warning": "Note"
+  },
+  "translationState": {
+    "pending": "in progress",
+    "done": "translated",
+    "failed": "failed"
+  },
+  "translation": {
+    "englishEdition": "English edition",
+    "createIntro": "Creates a linked project for the US English translation. Style settings, dictionary and imprint are copied, then the approved chapters are translated in the new project.",
+    "create": "Create English translation",
+    "open": "Open English translation",
+    "banner": "This project is the English translation of",
+    "glossary": "Glossary",
+    "glossaryIntro": "Defines how the story bible's names, places and terms read in English. Personal names stay, meaningful places and terms are translated. Confirmed entries become the English story bible.",
+    "generateGlossary": "Create glossary with Claude",
+    "regenerateGlossary": "Add new entries",
+    "confirmAll": "Confirm all ({{n}} open)",
+    "german": "German",
+    "english": "English",
+    "keep": "keep",
+    "status": "Status",
+    "confirmed": "confirmed",
+    "translate": "Translate",
+    "translateIntro": "Translates all {{n}} approved chapters and the book details in one go via Claude's Batch API. It costs about half and usually takes under an hour, at most 24 hours. You can close BookForge meanwhile.",
+    "start": "Start translation",
+    "startAgain": "Translate again (unapproved chapters)",
+    "refresh": "Refresh status",
+    "confirmFirst": "Confirm all glossary entries first.",
+    "running": "Translation running, status is checked every 30 seconds.",
+    "ended": "Translation finished",
+    "bookFailed": "The book details could not be translated. Enter them yourself in the Book tab.",
+    "review": "Review and approve",
+    "reviewIntro": "Open each chapter, compare with the original, correct and approve it. The check also reports German names left in the text.",
+    "toChapters": "Go to chapters",
+    "toSource": "Go to original “{{title}}”",
+    "chaptersIntro": "Chapters come from the translation in the Translation tab. You can review, retranslate and approve each one.",
+    "original": "Show original",
+    "noText": "Not translated yet.",
+    "translateNow": "Translate now",
+    "retranslate": "Retranslate",
+    "feedbackPlaceholder": "Optional: what should change? E.g. more casual, more natural dialogue, translate term X differently.",
+    "retranslateWithFeedback": "Retranslate with this feedback",
+    "retranslateFresh": "Retranslate from scratch",
+    "approveIntro": "After approval the chapter is locked and included in the export. You can reopen it any time."
   }
 }

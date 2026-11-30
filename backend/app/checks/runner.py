@@ -71,6 +71,35 @@ def _spelling_against_names(
     return False, []
 
 
+def _glossary_issues(slug: str, text: str) -> list[Issue]:
+    """In Übersetzungen: deutsche Namen, die laut Glossar übersetzt werden, im Text finden."""
+    import re
+
+    from app.translation.service import list_glossary
+
+    issues = []
+    for entry in list_glossary(slug):
+        if entry.status != "confirmed" or entry.keep:
+            continue
+        for source_name in [entry.source_name, *entry.source_aliases]:
+            if source_name.casefold() == entry.name.casefold():
+                continue
+            for m in re.finditer(rf"(?<!\w){re.escape(source_name)}(?!\w)", text):
+                issues.append(
+                    Issue(
+                        kind="name",
+                        offset=m.start(),
+                        length=m.end() - m.start(),
+                        text=m.group(0),
+                        rule_id="BF:GLOSSARY",
+                        message_key="check.glossary",
+                        message_params={"source": source_name, "target": entry.name},
+                        replacements=[entry.name],
+                    )
+                )
+    return issues
+
+
 def check_text(slug: str, text: str) -> tuple[list[Issue], str]:
     project = projects.get_project(slug)
     language = project.language
@@ -97,6 +126,12 @@ def check_text(slug: str, text: str) -> tuple[list[Issue], str]:
 
     if lt_status == "unavailable":
         issues += rules.name_typos_heuristic(text, parts, known)
+    if project.translation_of:
+        glossary_issues = _glossary_issues(slug, text)
+        spans = {(i.offset, i.length) for i in glossary_issues}
+        # Glossarhinweis ersetzt den Rechtschreibtreffer an derselben Stelle
+        issues = [i for i in issues if (i.offset, i.length) not in spans]
+        issues += glossary_issues
     issues += rules.sentence_length(text, project.style.sentence_length_max)
     issues += rules.forbidden_words(text, project.style_profile.forbidden_words, language)
     issues += rules.typography(text, language)

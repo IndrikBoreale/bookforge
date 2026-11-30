@@ -57,6 +57,39 @@ export type PreflightItem = { severity: 'error' | 'warning'; code: string; param
 export type Preflight = { ok: boolean; items: PreflightItem[]; chapters: number; words: number }
 export type ExportFormat = 'docx' | 'epub' | 'md'
 
+export type GlossaryEntry = {
+  source_id: number
+  type: EntityType
+  source_name: string
+  source_aliases: string[]
+  name: string
+  aliases: string[]
+  description: string
+  keep: boolean
+  reason: string
+  status: 'proposed' | 'confirmed'
+  target_entity_id: number | null
+}
+
+export type TranslationJob = {
+  id: number
+  batch_id: string
+  status: 'in_progress' | 'ended'
+  chapters: Record<string, 'pending' | 'done' | 'failed'>
+  errors: Record<string, string>
+  counts: Record<string, number>
+  created_at: string
+  finished_at: string | null
+}
+
+export type TranslationOverview = {
+  source: string
+  source_title: string
+  glossary: GlossaryEntry[]
+  job: TranslationJob | null
+  source_chapters: number[]
+}
+
 export type Project = {
   slug: string
   title: string
@@ -67,6 +100,7 @@ export type Project = {
   style_profile: StyleProfile
   dictionary: string[]
   book: BookInfo
+  translation_of: string | null
   created_at: string
   updated_at: string
 }
@@ -389,6 +423,24 @@ export const api = {
     const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)
     return { blob: await response.blob(), filename: decodeURIComponent(match?.[1] ?? `book.${fmt}`) }
   },
+
+  createTranslation: (slug: string) =>
+    request<Project>(`${p(slug)}/translations`, { method: 'POST' }),
+  getTranslationOf: (slug: string) => request<Project | null>(`${p(slug)}/translations`),
+  translationOverview: (slug: string) => request<TranslationOverview>(`${p(slug)}/translation`),
+  generateGlossary: (slug: string) =>
+    request<GlossaryEntry[]>(`${p(slug)}/translation/glossary`, { method: 'POST' }),
+  updateGlossary: (slug: string, id: number, data: Partial<GlossaryEntry>) =>
+    request<GlossaryEntry>(`${p(slug)}/translation/glossary/${id}`, json('PATCH', data)),
+  confirmGlossary: (slug: string) =>
+    request<GlossaryEntry[]>(`${p(slug)}/translation/glossary/confirm`, { method: 'POST' }),
+  startTranslation: (slug: string) =>
+    request<TranslationJob>(`${p(slug)}/translation/start`, { method: 'POST' }),
+  pollTranslation: (slug: string) => request<TranslationJob | null>(`${p(slug)}/translation/job`),
+  sourceText: (slug: string, n: number) =>
+    request<{ number: number; title: string; content: string }>(`${p(slug)}/translation/chapters/${n}/source`),
+  retranslate: (slug: string, n: number, feedback: string) =>
+    request<ChapterDetail>(`${p(slug)}/translation/chapters/${n}/retranslate`, json('POST', { feedback })),
 
   listEntities: (slug: string) => request<Entity[]>(`${p(slug)}/bible`),
   createEntity: (slug: string, data: EntityInput) =>
