@@ -1,0 +1,52 @@
+# BookForge
+
+Lokales Tool, das mit deinem Stil, deinem Script und deinen Vorgaben Bücher Kapitel für Kapitel schreibt. Jedes Kapitel wird von dir freigegeben, bevor das nächste entsteht. Figuren, Orte und Begriffe, die das Tool erfindet, landen in einer Wissensbasis (Story Bible) und gelten für alle folgenden Kapitel. Der Export ist für Kindle Create und KDP optimiert.
+
+Oberfläche: Deutsch und Englisch. Buch-Output: primär Deutsch, mit Übersetzung ins Englische.
+
+## Voraussetzungen
+
+| Was | Wofür | Bezug |
+|---|---|---|
+| Python-Paketmanager **uv** | Backend | https://docs.astral.sh/uv/ |
+| **Node.js 22** | Oberfläche | https://nodejs.org |
+| **Docker Desktop** | Rechtschreibprüfung (LanguageTool) | https://www.docker.com/products/docker-desktop/ |
+| **Anthropic API-Key** | Texte schreiben und prüfen | https://console.anthropic.com unter "API Keys" |
+
+Pandoc für den EPUB-Export wird automatisch als Python-Paket installiert.
+
+## Start
+
+```bash
+git clone git@github.com:IndrikBoreale/bookforge.git
+cd bookforge
+cp .env.example .env   # API-Key eintragen
+./start.sh             # Windows: .\start.ps1
+```
+
+Danach öffnet sich die Oberfläche unter http://localhost:5173.
+
+## Daten
+
+Alle Bücher, Referenztexte und Datenbanken liegen im Ordner `data/` (anpassbar über `BOOKFORGE_DATA`). Dieser Ordner ist von Git ausgeschlossen. Urheberrechtlich geschützte Referenzbücher und deine Manuskripte landen so nie im Repo.
+
+## Entwicklung
+
+```bash
+cd backend && uv run pytest && uv run ruff check .
+cd frontend && npm run lint && npm run build
+```
+
+Änderungen am Tool laufen ausschließlich über Pull Requests, die der Repo-Owner freigeben muss.
+
+## Meilensteine
+
+- [x] M0 Grundgerüst, CI, Repo-Regeln
+- [ ] M1 Projekte, Script-Import, Story Bible
+- [ ] M2 Bibliothek und Stilprofil
+- [ ] M3 Kapitel-Pipeline mit Freigabe
+- [ ] M4 Kapitel-Prüfungen
+- [ ] M5 Finale Prüfungen und Kindle-Create-Export
+- [ ] M6 Übersetzung DE nach EN
+- [ ] M7 Lernen aus Feedback
+- [ ] M8 Fine-Tuning
