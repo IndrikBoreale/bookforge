@@ -171,3 +171,13 @@ textarea:disabled, input:disabled { opacity: 0.75; }
 .badge.translation-pending { color: #c9a227; border-color: #c9a227; }
 .source-text summary { cursor: pointer; font-family: system-ui, sans-serif; font-size: 0.9rem; color: var(--muted); }
 .source-text .summary { margin-top: 8px; max-height: 50vh; overflow: auto; }
+
+.rule-list { list-style: none; padding: 0; margin: 0; }
+.rule { display: flex; flex-direction: column; gap: 6px; padding: 12px 0 12px 12px; border-bottom: 1px solid var(--border); border-left: 3px solid var(--border); }
+.rule-proposed { border-left-color: #c9a227; }
+.rule-active { border-left-color: var(--good); }
+.rule-rejected { opacity: 0.65; }
+.examples { list-style: none; padding: 0; margin: 0; font-size: 0.9rem; }
+.examples li { padding: 2px 0; }
+.examples .before { text-decoration: line-through; color: var(--muted); }
+.examples .after { color: var(--good); }

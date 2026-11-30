@@ -140,6 +140,7 @@ export type LibraryItem = {
   word_count: number
   index_status: IndexStatus
   created_at: string
+  source_project: string | null
 }
 
 export type TextMetrics = {
@@ -246,6 +247,32 @@ export type CheckReport = {
   issues: Issue[]
   counts: Partial<Record<IssueKind, number>>
   checked_at: string
+}
+
+export type RuleStatus = 'proposed' | 'active' | 'rejected'
+
+export type LearnedRule = {
+  id: number
+  language: BookLanguage
+  text: string
+  status: RuleStatus
+  evidence_count: number
+  examples: { before: string; after: string }[]
+  sources: string[]
+  created_at: string
+  updated_at: string
+}
+
+export type LearningRun = {
+  id: number
+  project: string
+  chapter: number
+  status: 'done' | 'skipped' | 'failed'
+  changes: number
+  new_rules: number
+  updated_rules: number
+  error: string | null
+  created_at: string
 }
 
 export type Health = {
@@ -441,6 +468,15 @@ export const api = {
     request<{ number: number; title: string; content: string }>(`${p(slug)}/translation/chapters/${n}/source`),
   retranslate: (slug: string, n: number, feedback: string) =>
     request<ChapterDetail>(`${p(slug)}/translation/chapters/${n}/retranslate`, json('POST', { feedback })),
+
+  listRules: (language?: BookLanguage) =>
+    request<LearnedRule[]>(`/api/learning/rules${language ? `?language=${language}` : ''}`),
+  createRule: (data: { language: BookLanguage; text: string }) =>
+    request<LearnedRule>('/api/learning/rules', json('POST', data)),
+  updateRule: (id: number, data: { text?: string; status?: RuleStatus }) =>
+    request<LearnedRule>(`/api/learning/rules/${id}`, json('PATCH', data)),
+  deleteRule: (id: number) => request<void>(`/api/learning/rules/${id}`, { method: 'DELETE' }),
+  learningRuns: () => request<LearningRun[]>('/api/learning/runs'),
 
   listEntities: (slug: string) => request<Entity[]>(`${p(slug)}/bible`),
   createEntity: (slug: string, data: EntityInput) =>

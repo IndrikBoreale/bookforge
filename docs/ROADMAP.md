@@ -38,8 +38,8 @@ Ein lokal laufendes Tool, das mit dem Stil des Autors, einem (lückenhaften) Scr
 | M4 | Prüfungen pro Kapitel: LanguageTool, Satzlängen, Wortlisten, Namen | erledigt |
 | M5 | Prüfungen über das ganze Buch und Kindle-Create-Export | erledigt |
 | M6 | Übersetzung DE nach EN mit Glossar | erledigt |
-| M7 | Lernen aus Feedback | als Nächstes |
-| M8 | Fine-Tuning eines lokalen Modells | offen |
+| M7 | Lernen aus Feedback | erledigt |
+| M8 | Fine-Tuning eines lokalen Modells | als Nächstes |
 
 ## Geplante Funktionen im Detail
 
