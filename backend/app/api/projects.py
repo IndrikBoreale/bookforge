@@ -76,5 +76,5 @@ def update_entity(slug: str, entity_id: int, data: EntityUpdate) -> Entity:
 
 @router.delete("/{slug}/bible/{entity_id}", status_code=204)
 def delete_entity(slug: str, entity_id: int) -> Response:
-    bible.delete_entity(slug, entity_id)
+    bible.delete_entity(slug, entity_id, remember_rejection=True)
     return Response(status_code=204)

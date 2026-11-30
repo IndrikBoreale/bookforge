@@ -11,6 +11,7 @@ class StyleTargets(BaseModel):
 
     sentence_length_target: int = Field(default=14, ge=3, le=80)
     sentence_length_max: int = Field(default=30, ge=5, le=150)
+    chapter_words: int = Field(default=3000, ge=300, le=20000)
 
     @model_validator(mode="after")
     def _target_not_above_max(self) -> "StyleTargets":

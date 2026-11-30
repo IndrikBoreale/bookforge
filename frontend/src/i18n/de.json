@@ -41,7 +41,8 @@
     "script": "Script",
     "bible": "Story Bible",
     "settings": "Einstellungen",
-    "style": "Stil"
+    "style": "Stil",
+    "chapters": "Kapitel"
   },
   "script": {
     "intro": "Lade hier dein Script als Markdown- oder Textdateien hoch. Es darf lückenhaft sein, Fehlendes ergänzt das Tool später.",
@@ -79,7 +80,8 @@
     "sentenceTarget": "Ziel-Satzlänge (Wörter)",
     "sentenceMax": "Maximale Satzlänge (Wörter)",
     "namingRules": "Namensregeln",
-    "namingRulesPlaceholder": "Eine Regel pro Zeile, z.B. Figurennamen klingen skandinavisch"
+    "namingRulesPlaceholder": "Eine Regel pro Zeile, z.B. Figurennamen klingen skandinavisch",
+    "chapterWords": "Kapitellänge (Wörter)"
   },
   "errors": {
     "network": "Backend nicht erreichbar. Läuft es?",
@@ -119,7 +121,22 @@
       "rate_limited": "Zu viele Anfragen an Claude. Bitte kurz warten.",
       "api_error": "Claude hat einen Fehler gemeldet (HTTP {{status}}).",
       "connection_error": "Keine Verbindung zur Claude API.",
-      "refused": "Claude hat die Anfrage abgelehnt."
+      "refused": "Claude hat die Anfrage abgelehnt.",
+      "too_long": "Claude hat die maximale Länge erreicht. Kürze die Kapitellänge in den Einstellungen.",
+      "empty": "Claude hat keinen Text geliefert.",
+      "invalid_json": "Claude hat eine ungültige Antwort geliefert. Bitte erneut versuchen."
+    },
+    "chapter": {
+      "not_found": "Kapitel {{number}} nicht gefunden.",
+      "version_not_found": "Version nicht gefunden.",
+      "previous_not_approved": "Kapitel {{number}} ist noch nicht freigegeben.",
+      "locked": "Kapitel {{number}} ist freigegeben und gesperrt.",
+      "not_approved": "Kapitel {{number}} ist nicht freigegeben.",
+      "has_later": "Das geht nur beim letzten Kapitel.",
+      "busy": "Für Kapitel {{number}} läuft bereits eine Anfrage.",
+      "empty": "Der Kapiteltext ist leer.",
+      "no_draft": "Es gibt noch keinen Text zum Freigeben.",
+      "extraction_failed": "Der Text ist gespeichert, aber die Suche nach neuen Namen ist fehlgeschlagen. Du kannst sie erneut starten."
     }
   },
   "nav": {
@@ -179,5 +196,70 @@
     "generatedAt": "Zuletzt von Claude erstellt am {{date}}. Deine Änderungen bleiben beim Speichern erhalten.",
     "generate": "Stilrichtlinie mit Claude erstellen",
     "generating": "Claude schreibt …"
+  },
+  "chapterStatus": {
+    "planned": "geplant",
+    "draft": "Entwurf",
+    "approved": "freigegeben"
+  },
+  "versionKind": {
+    "generated": "geschrieben",
+    "regenerated": "neu geschrieben",
+    "edited": "bearbeitet"
+  },
+  "progress": {
+    "chapter": {
+      "extracting": "Text gespeichert. Claude sucht neue Namen für die Story Bible …"
+    }
+  },
+  "chapters": {
+    "intro": "Kapitel entstehen der Reihe nach. Ein neues Kapitel kannst du anlegen, sobald alle vorherigen freigegeben sind.",
+    "empty": "Noch keine Kapitel.",
+    "label": "Kapitel {{number}}",
+    "words": "{{n}} Wörter",
+    "total": "Insgesamt {{n}} Wörter",
+    "finishFirst": "Gib zuerst Kapitel {{number}} frei, dann kannst du das nächste anlegen.",
+    "new": "Kapitel {{number}} anlegen",
+    "title": "Titel",
+    "titlePlaceholder": "Optional, z.B. Das Licht",
+    "brief": "Notizen für dieses Kapitel",
+    "briefPlaceholder": "Was soll passieren? Was ist dir wichtig? Darf leer bleiben, dann richtet sich Claude nach dem Script.",
+    "create": "Kapitel anlegen"
+  },
+  "chapter": {
+    "back": "Alle Kapitel",
+    "beats": "Szenenplan",
+    "beatsPlaceholder": "Lass Claude einen Szenenplan vorschlagen oder schreib ihn selbst. Claude hält sich beim Schreiben daran.",
+    "generateBeats": "Szenenplan mit Claude erstellen",
+    "regenerateBeats": "Szenenplan neu erstellen",
+    "working": "Claude arbeitet …",
+    "text": "Kapiteltext",
+    "wordsOfTarget": "{{n}} von etwa {{target}} Wörtern",
+    "waiting": "Claude beginnt zu schreiben …",
+    "noText": "Noch kein Text. Prüfe Notizen und Szenenplan und lass Claude dann das Kapitel schreiben.",
+    "write": "Kapitel mit Claude schreiben",
+    "stop": "Abbrechen",
+    "saveText": "Änderungen speichern",
+    "revise": "Überarbeiten",
+    "feedbackPlaceholder": "Was soll anders werden? Z.B. mehr Spannung in Szene 2, weniger Dialog, Jonas wirkt zu freundlich.",
+    "rewrite": "Mit dieser Rückmeldung neu schreiben",
+    "rewriteFresh": "Komplett neu schreiben",
+    "proposals": "Vorschläge für die Story Bible",
+    "proposalsIntro": "Diese Namen hat Claude in diesem Kapitel neu eingeführt. Bestätige oder verwirf sie. Verworfene Namen schlägt Claude nicht erneut vor. Bei der Freigabe werden alle übrigen Vorschläge bestätigt.",
+    "noProposals": "Keine neuen Namen gefunden.",
+    "proposalsDone": "Alle Vorschläge wurden bei der Freigabe übernommen.",
+    "extractAgain": "Erneut suchen",
+    "reject": "Verwerfen",
+    "versions": "Versionen",
+    "version": "Version {{v}}",
+    "restore": "In den Editor übernehmen",
+    "approveIntro": "Bei der Freigabe erstellt Claude eine Zusammenfassung als Gedächtnis für die folgenden Kapitel. Danach ist das Kapitel gesperrt und das nächste kann entstehen.",
+    "approve": "Kapitel freigeben",
+    "confirmApprove": "Kapitel {{number}} freigeben? Danach ist es gesperrt.",
+    "saveBeforeApprove": "Es gibt ungespeicherte Änderungen. Speichern und freigeben?",
+    "delete": "Kapitel löschen",
+    "confirmDelete": "Kapitel {{number}} mit allen Versionen löschen?",
+    "summary": "Zusammenfassung",
+    "reopen": "Wieder öffnen"
   }
 }

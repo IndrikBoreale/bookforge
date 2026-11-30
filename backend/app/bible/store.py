@@ -2,41 +2,11 @@
 
 import json
 import sqlite3
-from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import UTC, datetime
 
 from app.bible.models import Entity, EntityCreate, EntityType, EntityUpdate
 from app.errors import conflict, not_found
-from app.projects.store import project_dir
-
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS entities (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    type TEXT NOT NULL,
-    name TEXT NOT NULL,
-    aliases TEXT NOT NULL DEFAULT '[]',
-    description TEXT NOT NULL DEFAULT '',
-    attributes TEXT NOT NULL DEFAULT '{}',
-    first_chapter INTEGER,
-    status TEXT NOT NULL DEFAULT 'confirmed',
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_entities_type ON entities(type);
-"""
-
-
-@contextmanager
-def connect(slug: str) -> Iterator[sqlite3.Connection]:
-    conn = sqlite3.connect(project_dir(slug) / "project.db")
-    conn.row_factory = sqlite3.Row
-    try:
-        conn.executescript(SCHEMA)
-        yield conn
-        conn.commit()
-    finally:
-        conn.close()
+from app.projects.db import connect
 
 
 def _row_to_entity(row: sqlite3.Row) -> Entity:
@@ -130,10 +100,24 @@ def update_entity(slug: str, entity_id: int, data: EntityUpdate) -> Entity:
     return get_entity(slug, entity_id)
 
 
-def delete_entity(slug: str, entity_id: int) -> None:
-    get_entity(slug, entity_id)
+def delete_entity(slug: str, entity_id: int, remember_rejection: bool = False) -> None:
+    """Löscht einen Eintrag. Mit remember_rejection wird ein verworfener Vorschlag gemerkt,
+    damit Claude ihn nicht erneut vorschlägt."""
+    entity = get_entity(slug, entity_id)
     with connect(slug) as conn:
         conn.execute("DELETE FROM entities WHERE id = ?", (entity_id,))
+        if remember_rejection and entity.status == "proposed":
+            conn.execute(
+                "INSERT OR REPLACE INTO rejected_names (name_key, name, created_at)"
+                " VALUES (?, ?, ?)",
+                (entity.name.casefold(), entity.name, datetime.now(UTC).isoformat()),
+            )
+
+
+def rejected_names(slug: str) -> set[str]:
+    with connect(slug) as conn:
+        rows = conn.execute("SELECT name_key FROM rejected_names").fetchall()
+    return {r["name_key"] for r in rows}
 
 
 def known_names(slug: str) -> list[str]:
