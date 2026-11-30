@@ -61,4 +61,4 @@ cd frontend && npm run lint && npm run build
 - [x] M5 Finale Prüfungen und Kindle-Create-Export
 - [x] M6 Übersetzung DE nach EN
 - [x] M7 Lernen aus Feedback
-- [ ] M8 Fine-Tuning
+- [x] M8 Fine-Tuning (Anleitung: docs/stilmodell.md)

@@ -43,6 +43,19 @@ CREATE TABLE IF NOT EXISTS learned_rules (
     updated_at TEXT NOT NULL
 );
 
+-- Neutrale Umschreibungen eigener Texte als Trainingsdaten für das Stilmodell.
+CREATE TABLE IF NOT EXISTS finetune_jobs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    language TEXT NOT NULL,
+    batch_id TEXT NOT NULL,
+    status TEXT NOT NULL,
+    passages TEXT NOT NULL,
+    results TEXT NOT NULL DEFAULT '{}',
+    failed INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    finished_at TEXT
+);
+
 CREATE TABLE IF NOT EXISTS learning_runs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     project TEXT NOT NULL,

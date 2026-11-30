@@ -1,0 +1,145 @@
+import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { api, type BookLanguage, type StyleModelStatus } from '../api'
+import { ErrorMessage } from '../components/ErrorMessage'
+
+const POLL_MS = 30_000
+
+export default function StyleModelPage() {
+  const { t, i18n } = useTranslation()
+  const [language, setLanguage] = useState<BookLanguage>('de')
+  const [data, setData] = useState<StyleModelStatus | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
+
+  const reload = useCallback(() => api.styleModelStatus(language).then(setData).catch(setError), [language])
+  useEffect(() => {
+    void reload()
+  }, [reload])
+
+  const running = data?.job?.status === 'in_progress'
+  useEffect(() => {
+    if (!running) return
+    const timer = setInterval(() => void api.pollNeutralize(language).then(reload).catch(setError), POLL_MS)
+    return () => clearInterval(timer)
+  }, [running, language, reload])
+
+  async function run(label: string, action: () => Promise<unknown>) {
+    setError(null)
+    setBusy(label)
+    try {
+      await action()
+      await reload()
+    } catch (err) {
+      setError(err)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const num = new Intl.NumberFormat(i18n.language)
+  const money = new Intl.NumberFormat(i18n.language, { style: 'currency', currency: 'USD' })
+  const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short', timeStyle: 'short' })
+  const lang = language
+  const commands = [
+    'cd /mnt/f/GitHub/bookforge/finetune',
+    `uv run python train.py --language ${lang} --data ../data/finetune/${lang} --out ../data/models/style-${lang}`,
+    `uv run python serve.py --model ../data/models/style-${lang} --port 8020`,
+  ]
+
+  return (
+    <main className="stack">
+      <h2 className="project-title">{t('styleModel.heading')}</h2>
+      <section className="card stack">
+        <p className="muted">{t('styleModel.intro')}</p>
+        <div className="row">
+          <label>
+            {t('learning.language')}
+            <select value={language} onChange={(e) => setLanguage(e.target.value as BookLanguage)}>
+              <option value="de">{t('bookLanguage.de')}</option>
+              <option value="en">{t('bookLanguage.en')}</option>
+            </select>
+          </label>
+        </div>
+        <ErrorMessage error={error} />
+      </section>
+
+      {data && (
+        <>
+          <section className="card stack">
+            <h3>1. {t('styleModel.material')}</h3>
+            <div className={`traffic traffic-${data.readiness}`}>
+              <span className="light" />
+              <strong>{t(`styleModel.readiness.${data.readiness}`)}</strong>
+              <span className="muted">
+                {t('styleModel.words', { total: num.format(data.total_words), own: num.format(data.own_words), chapters: num.format(data.chapter_words) })}
+              </span>
+            </div>
+            <p className="muted">{t('styleModel.thresholds')}</p>
+            {data.sources.length > 0 && (
+              <ul className="source-list">
+                {data.sources.map((s) => (
+                  <li key={s.item_id}>
+                    {s.title} <span className="muted">· {num.format(s.words)}</span>
+                    {s.from_chapters && <span className="badge">{t('library.fromChapters')}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="card stack">
+            <h3>2. {t('styleModel.data')}</h3>
+            <p className="muted">
+              {t('styleModel.dataIntro', { passages: data.passages, cost: money.format(data.estimated_cost_usd) })}
+            </p>
+            <div className="row">
+              <button className="secondary" disabled={!!busy || running || data.passages === 0} onClick={() => void run('neutral', () => api.startNeutralize(language))}>
+                {t('styleModel.neutralize')}
+              </button>
+              {running && (
+                <button className="secondary" disabled={!!busy} onClick={() => void run('poll', () => api.pollNeutralize(language))}>
+                  {t('translation.refresh')}
+                </button>
+              )}
+              <button disabled={!!busy || data.correction_pairs + data.neutral_pairs === 0} onClick={() => void run('export', () => api.exportStyleData(language))}>
+                {t('styleModel.export')}
+              </button>
+            </div>
+            {data.job && (
+              <p>
+                {data.job.status === 'in_progress'
+                  ? t('styleModel.jobRunning', { n: data.job.passages })
+                  : t('styleModel.jobDone', { done: data.job.done, failed: data.job.failed })}
+              </p>
+            )}
+            <p className="muted">{t('styleModel.pairs', { corrections: data.correction_pairs, neutral: data.neutral_pairs })}</p>
+            {data.export && (
+              <p className="good">
+                {t('styleModel.exported', { train: data.export.train, val: data.export.val, date: dateFmt.format(new Date(data.export.created_at)) })}
+              </p>
+            )}
+          </section>
+
+          <section className="card stack">
+            <h3>3. {t('styleModel.training')}</h3>
+            <p className="muted">{t('styleModel.trainingIntro')}</p>
+            <pre className="preview commands">{commands.join('\n')}</pre>
+            <p className="muted">{t('styleModel.guide')}</p>
+          </section>
+
+          <section className="card stack">
+            <h3>4. {t('styleModel.status')}</h3>
+            {data.model ? (
+              <p className="good">
+                {t('styleModel.running', { base: data.model.base_model, examples: data.model.train_examples ?? '?', lang: data.model.language })}
+              </p>
+            ) : (
+              <p className="muted">{t('styleModel.notRunning')}</p>
+            )}
+          </section>
+        </>
+      )}
+    </main>
+  )
+}

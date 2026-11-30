@@ -275,12 +275,31 @@ export type LearningRun = {
   created_at: string
 }
 
+export type StyleModelStatus = {
+  language: BookLanguage
+  own_words: number
+  chapter_words: number
+  total_words: number
+  readiness: 'too_little' | 'first_try' | 'good'
+  sources: { item_id: number; title: string; words: number; from_chapters: boolean }[]
+  passages: number
+  correction_pairs: number
+  neutral_pairs: number
+  estimated_cost_usd: number
+  job: { status: 'in_progress' | 'ended'; passages: number; done: number; failed: number; created_at: string } | null
+  export: { train: number; val: number; created_at: string; folder: string } | null
+  model: { status: string; language: string; base_model: string; trained_at?: string; train_examples?: number } | null
+}
+
+export type ParagraphScore = { index: number; offset: number; length: number; text: string; score: number }
+
 export type Health = {
   status: string
   version: string
   api_key_configured: boolean
   data_dir: string
   languagetool: 'ok' | 'unavailable'
+  style_model: 'ok' | 'unavailable'
 }
 
 /** Fehler vom Backend mit Message-Key, wird in der Oberfläche übersetzt. */
@@ -477,6 +496,17 @@ export const api = {
     request<LearnedRule>(`/api/learning/rules/${id}`, json('PATCH', data)),
   deleteRule: (id: number) => request<void>(`/api/learning/rules/${id}`, { method: 'DELETE' }),
   learningRuns: () => request<LearningRun[]>('/api/learning/runs'),
+
+  styleModelStatus: (language: BookLanguage) => request<StyleModelStatus>(`/api/style-model/${language}`),
+  startNeutralize: (language: BookLanguage) =>
+    request<unknown>(`/api/style-model/${language}/neutralize`, { method: 'POST' }),
+  pollNeutralize: (language: BookLanguage) => request<unknown>(`/api/style-model/${language}/job`),
+  exportStyleData: (language: BookLanguage) =>
+    request<unknown>(`/api/style-model/${language}/export`, { method: 'POST' }),
+  styleScore: (slug: string, n: number) =>
+    request<ParagraphScore[]>(`${p(slug)}/chapters/${n}/style-score`, { method: 'POST' }),
+  styleRewrite: (slug: string, text: string) =>
+    request<{ original: string; text: string }>(`${p(slug)}/style-rewrite`, json('POST', { text })),
 
   listEntities: (slug: string) => request<Entity[]>(`${p(slug)}/bible`),
   createEntity: (slug: string, data: EntityInput) =>
