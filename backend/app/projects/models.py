@@ -19,6 +19,23 @@ class StyleTargets(BaseModel):
         return self
 
 
+class StyleSource(BaseModel):
+    item_id: int
+    weight: float | None = Field(
+        default=None, ge=0, le=10, description="Überschreibt das Gewicht aus der Bibliothek."
+    )
+
+
+class StyleProfile(BaseModel):
+    """Stilprofil: gewählte Quellen, Wortlisten und die qualitative Stilrichtlinie."""
+
+    sources: list[StyleSource] = Field(default_factory=list)
+    preferred_words: list[str] = Field(default_factory=list)
+    forbidden_words: list[str] = Field(default_factory=list)
+    guideline: str = ""
+    guideline_generated_at: datetime | None = None
+
+
 class ProjectBase(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     language: BookLanguage = "de"
@@ -28,6 +45,7 @@ class ProjectBase(BaseModel):
         default_factory=list,
         description="Freie Regeln für Namen, z.B. 'Figurennamen klingen skandinavisch'.",
     )
+    style_profile: StyleProfile = Field(default_factory=StyleProfile)
 
 
 class ProjectCreate(ProjectBase):
@@ -40,6 +58,7 @@ class ProjectUpdate(BaseModel):
     description: str | None = None
     style: StyleTargets | None = None
     naming_rules: list[str] | None = None
+    style_profile: StyleProfile | None = None
 
 
 class Project(ProjectBase):

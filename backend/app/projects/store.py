@@ -82,9 +82,9 @@ def get_project(slug: str) -> Project:
 
 def update_project(slug: str, data: ProjectUpdate) -> Project:
     project = get_project(slug)
-    changes = data.model_dump(exclude_unset=True)
-    updated = project.model_copy(update={**changes, "updated_at": datetime.now(UTC)})
-    updated = Project.model_validate(updated.model_dump())
+    changes = data.model_dump(mode="json", exclude_unset=True)
+    merged = {**project.model_dump(mode="json"), **changes, "updated_at": datetime.now(UTC)}
+    updated = Project.model_validate(merged)
     _write(updated)
     return updated
 

@@ -15,6 +15,8 @@ Oberfläche: Deutsch und Englisch. Buch-Output: primär Deutsch, mit Übersetzun
 
 Pandoc für den EPUB-Export wird automatisch als Python-Paket installiert.
 
+Beim ersten Hochladen in die Bibliothek lädt BookForge einmalig ein Embedding-Modell (ca. 220 MB, von HuggingFace) nach `data/models/`. Damit findet das Tool später passende Beispielpassagen aus deinen Texten. Ohne Internet funktioniert alles andere weiter, nur die Beispielsuche ist dann deaktiviert.
+
 ## Start
 
 ```bash
@@ -43,7 +45,7 @@ cd frontend && npm run lint && npm run build
 
 - [x] M0 Grundgerüst, CI, Repo-Regeln
 - [x] M1 Projekte, Script-Import, Story Bible
-- [ ] M2 Bibliothek und Stilprofil
+- [x] M2 Bibliothek und Stilprofil
 - [ ] M3 Kapitel-Pipeline mit Freigabe
 - [ ] M4 Kapitel-Prüfungen
 - [ ] M5 Finale Prüfungen und Kindle-Create-Export

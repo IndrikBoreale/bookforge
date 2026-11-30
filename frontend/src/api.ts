@@ -5,6 +5,16 @@ export type StyleTargets = {
   sentence_length_max: number
 }
 
+export type StyleSource = { item_id: number; weight: number | null }
+
+export type StyleProfile = {
+  sources: StyleSource[]
+  preferred_words: string[]
+  forbidden_words: string[]
+  guideline: string
+  guideline_generated_at: string | null
+}
+
 export type Project = {
   slug: string
   title: string
@@ -12,6 +22,7 @@ export type Project = {
   description: string
   style: StyleTargets
   naming_rules: string[]
+  style_profile: StyleProfile
   created_at: string
   updated_at: string
 }
@@ -36,6 +47,61 @@ export type Entity = {
 }
 
 export type EntityInput = Omit<Entity, 'id' | 'created_at' | 'updated_at'>
+
+export type LibraryKind = 'own' | 'reference'
+export type IndexStatus = 'pending' | 'ready' | 'failed' | 'unavailable'
+
+export type LibraryItem = {
+  id: number
+  title: string
+  author: string
+  kind: LibraryKind
+  language: BookLanguage
+  weight: number
+  filename: string
+  word_count: number
+  index_status: IndexStatus
+  created_at: string
+}
+
+export type TextMetrics = {
+  word_count: number
+  sentence_count: number
+  paragraph_count: number
+  sentence_length_mean: number
+  sentence_length_median: number
+  sentence_length_p90: number
+  sentence_length_histogram: Record<string, number>
+  paragraph_length_mean: number
+  dialogue_ratio: number
+  lexical_variety: number
+  top_words: [string, number][]
+  top_phrases: [string, number][]
+  top_sentence_starts: [string, number][]
+}
+
+export type LibraryItemDetail = LibraryItem & { metrics: TextMetrics | null; excerpt: string }
+
+export type AggregatedMetrics = {
+  sources: number
+  word_count: number
+  sentence_length_mean: number
+  sentence_length_median: number
+  sentence_length_p90: number
+  paragraph_length_mean: number
+  dialogue_ratio: number
+  lexical_variety: number
+  top_words: [string, number][]
+  suggested_sentence_target: number
+  suggested_sentence_max: number
+}
+
+export type StyleOverview = {
+  profile: StyleProfile
+  sources: { item: LibraryItem; weight: number }[]
+  aggregated: AggregatedMetrics | null
+  targets: StyleTargets
+}
 
 export type Health = {
   status: string
@@ -101,6 +167,29 @@ export const api = {
     request<{ name: string; content: string }>(`${p(slug)}/script/${encodeURIComponent(name)}`),
   deleteScript: (slug: string, name: string) =>
     request<void>(`${p(slug)}/script/${encodeURIComponent(name)}`, { method: 'DELETE' }),
+
+  listLibrary: () => request<LibraryItem[]>('/api/library'),
+  uploadLibrary: (files: File[], kind: LibraryKind) => {
+    const form = new FormData()
+    files.forEach((f) => form.append('files', f))
+    form.append('kind', kind)
+    return request<LibraryItem[]>('/api/library', { method: 'POST', body: form })
+  },
+  getLibraryItem: (id: number) => request<LibraryItemDetail>(`/api/library/${id}`),
+  updateLibraryItem: (id: number, data: Partial<LibraryItem>) =>
+    request<LibraryItem>(`/api/library/${id}`, json('PATCH', data)),
+  reindexLibraryItem: (id: number) =>
+    request<LibraryItem>(`/api/library/${id}/reindex`, { method: 'POST' }),
+  deleteLibraryItem: (id: number) =>
+    request<void>(`/api/library/${id}`, { method: 'DELETE' }),
+
+  getStyle: (slug: string) => request<StyleOverview>(`${p(slug)}/style`),
+  saveStyle: (slug: string, profile: StyleProfile) =>
+    request<StyleOverview>(`${p(slug)}/style`, json('PUT', profile)),
+  applyStyleSuggestion: (slug: string) =>
+    request<StyleOverview>(`${p(slug)}/style/apply-suggestion`, { method: 'POST' }),
+  generateGuideline: (slug: string) =>
+    request<StyleOverview>(`${p(slug)}/style/guideline`, { method: 'POST' }),
 
   listEntities: (slug: string) => request<Entity[]>(`${p(slug)}/bible`),
   createEntity: (slug: string, data: EntityInput) =>

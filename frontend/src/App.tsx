@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next'
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
 import { setUiLanguage, SUPPORTED_LANGUAGES, type UiLanguage } from './i18n'
 import Dashboard from './pages/Dashboard'
+import LibraryPage from './pages/LibraryPage'
 import ProjectPage from './pages/ProjectPage'
 
 export default function App() {
@@ -15,6 +16,12 @@ export default function App() {
             <h1>{t('app.title')}</h1>
             <p className="tagline">{t('app.tagline')}</p>
           </Link>
+          <nav className="mainnav">
+            <NavLink to="/" end>
+              {t('nav.projects')}
+            </NavLink>
+            <NavLink to="/library">{t('nav.library')}</NavLink>
+          </nav>
           <label className="lang">
             {t('language.label')}
             <select
@@ -31,6 +38,7 @@ export default function App() {
         </header>
         <Routes>
           <Route path="/" element={<Dashboard />} />
+          <Route path="/library" element={<LibraryPage />} />
           <Route path="/projects/:slug/*" element={<ProjectPage />} />
         </Routes>
       </div>
