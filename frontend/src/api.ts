@@ -302,6 +302,28 @@ export type Health = {
   style_model: 'ok' | 'unavailable'
 }
 
+export type SyncStatus = {
+  configured: boolean
+  repo: string
+  branch: string
+  device: string
+  state: 'idle' | 'busy'
+  last_pull: string | null
+  last_push: string | null
+  last_error: string | null
+  pending: number | null
+}
+
+export type SyncResult = { added: number; updated: number; deleted: number; pushed: boolean }
+
+export type StyleTemplate = {
+  id: string
+  name: string
+  language: BookLanguage
+  missing: string[]
+  updated_at: string
+}
+
 /** Fehler vom Backend mit Message-Key, wird in der Oberfläche übersetzt. */
 export class ApiError extends Error {
   code: string
@@ -342,8 +364,21 @@ const p = (slug: string) => `/api/projects/${encodeURIComponent(slug)}`
 
 export const api = {
   health: () => request<Health>('/api/health'),
+  syncStatus: () => request<SyncStatus>('/api/sync'),
+  syncPull: () => request<SyncResult>('/api/sync/pull', { method: 'POST' }),
+  syncPush: () => request<SyncResult>('/api/sync/push', { method: 'POST' }),
+  listTemplates: () => request<StyleTemplate[]>('/api/style-templates'),
+  deleteTemplate: (id: string) =>
+    request<void>(`/api/style-templates/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  saveTemplate: (slug: string, name: string) =>
+    request<StyleTemplate>(`${p(slug)}/style-template`, json('POST', { name })),
   listProjects: () => request<Project[]>('/api/projects'),
-  createProject: (data: { title: string; language: BookLanguage; description?: string }) =>
+  createProject: (data: {
+    title: string
+    language: BookLanguage
+    description?: string
+    template_id?: string
+  }) =>
     request<Project>('/api/projects', json('POST', data)),
   getProject: (slug: string) => request<Project>(p(slug)),
   updateProject: (slug: string, data: Partial<Project>) =>

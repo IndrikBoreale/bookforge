@@ -193,6 +193,17 @@
     "style_model": {
       "unavailable": "The local style model is not reachable.",
       "error": "The style model reported an error ({{status}})."
+    },
+    "sync": {
+      "not_configured": "Context sync is not set up (BOOKFORGE_SYNC_REPO in .env).",
+      "git_missing": "Git is not installed or not on the PATH.",
+      "auth_failed": "GitHub denied access. Check the repo address and your Git login (see docs/sync.md).",
+      "offline": "GitHub is not reachable. Are you online?",
+      "push_rejected": "Another device uploaded at the same time. Please try again.",
+      "git_failed": "Git reported an error: {{detail}}"
+    },
+    "template": {
+      "not_found": "Style template not found."
     }
   },
   "nav": {
@@ -520,5 +531,36 @@
     "again": "New suggestion",
     "accept": "Accept",
     "suggestion": "Style model suggestion"
+  },
+  "sync": {
+    "heading": "Context sync",
+    "intro": "Learned rules, your own texts and style templates are shared with your other devices through your private GitHub repo. Reference books and projects stay on this device.",
+    "off": "Not set up. Add BOOKFORGE_SYNC_REPO to the .env file (guide: docs/sync.md) and restart.",
+    "repo": "Repo",
+    "device": "Device",
+    "lastPull": "Last pulled",
+    "lastPush": "Last uploaded",
+    "never": "never",
+    "pending": "Local changes",
+    "pendingNone": "none",
+    "pendingCount": "{{count}} files not uploaded yet",
+    "busy": "Sync running …",
+    "pull": "Pull now",
+    "push": "Upload",
+    "lastError": "Last error",
+    "result": "{{added}} new, {{updated}} updated, {{deleted}} deleted",
+    "resultPushed": "Uploaded. Taken from the repo: {{added}} new, {{updated}} updated, {{deleted}} deleted",
+    "resultNothing": "Nothing new to upload. Taken from the repo: {{added}} new, {{updated}} updated, {{deleted}} deleted"
+  },
+  "templates": {
+    "heading": "Style template",
+    "intro": "Saves sources, word lists, style guide, sentence lengths and naming rules as a template for new projects. Templates are synced with your other devices.",
+    "name": "Template name",
+    "save": "Save as style template",
+    "saved": "Template “{{name}}” saved.",
+    "missing": "Missing on this device: {{titles}}",
+    "choose": "Style template",
+    "none": "No template",
+    "delete": "Delete template"
   }
 }

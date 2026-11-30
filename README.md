@@ -34,6 +34,7 @@ BOOKFORGE_MODEL_WRITER=claude-opus-5-5
 BOOKFORGE_MODEL_ANALYSIS=claude-opus-5-5
 BOOKFORGE_DATA=./data
 LANGUAGETOOL_URL=http://localhost:8010
+BOOKFORGE_SYNC_REPO=https://github.com/<name>/bookforge-context.git
 ```
 
 Danach öffnet sich die Oberfläche unter http://localhost:5173.
@@ -41,6 +42,8 @@ Danach öffnet sich die Oberfläche unter http://localhost:5173.
 ## Daten
 
 Alle Bücher, Referenztexte und Datenbanken liegen im Ordner `data/` (anpassbar über `BOOKFORGE_DATA`). Dieser Ordner ist von Git ausgeschlossen. Urheberrechtlich geschützte Referenzbücher und deine Manuskripte landen so nie im Repo.
+
+Gelernte Regeln, eigene Texte und Stilvorlagen kannst du über ein eigenes privates GitHub-Repo mit deinen anderen Geräten teilen. Anleitung: [docs/sync.md](docs/sync.md).
 
 ## Entwicklung
 
@@ -62,3 +65,4 @@ cd frontend && npm run lint && npm run build
 - [x] M6 Übersetzung DE nach EN
 - [x] M7 Lernen aus Feedback
 - [x] M8 Fine-Tuning (Anleitung: docs/stilmodell.md)
+- [x] M9 Kontext-Sync zwischen Geräten (Anleitung: docs/sync.md)

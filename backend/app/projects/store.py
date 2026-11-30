@@ -70,7 +70,7 @@ def create_project(data: ProjectCreate) -> Project:
     slug = data.slug or slugify(data.title)
     if (projects_root() / slug).exists():
         raise conflict("project.slug_taken", slug=slug)
-    project = Project(slug=slug, **data.model_dump(exclude={"slug"}))
+    project = Project(slug=slug, **data.model_dump(exclude={"slug", "template_id"}))
     _write(project)
     (projects_root() / slug / SCRIPT_DIR).mkdir(exist_ok=True)
     return project
