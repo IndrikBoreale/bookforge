@@ -23,8 +23,10 @@ Beim ersten Hochladen in die Bibliothek lädt BookForge einmalig ein Embedding-M
 git clone git@github.com:IndrikBoreale/bookforge.git
 cd bookforge
 cp .env.example .env   # API-Key eintragen
-./start.sh             # Windows: .\start.ps1
+./start.sh             # Mac/Linux
 ```
+
+Unter Windows genügt ein Doppelklick auf `start.cmd` im Ordner `bookforge`. Die Datei `start.ps1` öffnet sich per Doppelklick nur im Editor.
 
 Danach öffnet sich die Oberfläche unter http://localhost:5173.
 
