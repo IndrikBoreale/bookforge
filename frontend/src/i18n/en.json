@@ -1,6 +1,14 @@
 {
   "app": { "title": "BookForge", "tagline": "Write books chapter by chapter" },
   "language": { "label": "Language", "de": "Deutsch", "en": "English" },
+  "bookLanguage": { "de": "German", "en": "English" },
+  "common": {
+    "save": "Save",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete"
+  },
   "status": {
     "heading": "System status",
     "backend": "Backend",
@@ -10,5 +18,72 @@
     "configured": "configured",
     "missing": "missing (add it to .env)",
     "dataDir": "Data folder"
+  },
+  "projects": {
+    "heading": "Your book projects",
+    "empty": "No projects yet. Create your first book below.",
+    "title": "Title",
+    "titlePlaceholder": "Working title of the book",
+    "bookLanguage": "Book language",
+    "create": "Create project"
+  },
+  "tabs": { "script": "Script", "bible": "Story Bible", "settings": "Settings" },
+  "script": {
+    "intro": "Upload your script as Markdown or text files. Gaps are fine, the tool fills them in later.",
+    "upload": "Upload files (.md, .txt)",
+    "empty": "No script files yet.",
+    "confirmDelete": "Really delete “{{name}}”?"
+  },
+  "bible": {
+    "intro": "The Story Bible records characters, places and terms. Every name and alias is unique within the project. Entries invented by the tool show up as proposals until you confirm them.",
+    "filter": "Filter by type",
+    "allTypes": "All types",
+    "add": "Add entry",
+    "type": "Type",
+    "name": "Name",
+    "aliases": "Aliases",
+    "aliasesPlaceholder": "Comma separated, e.g. Mara, the keeper",
+    "description": "Description",
+    "attributes": "Attributes",
+    "attributesPlaceholder": "One attribute per line, e.g. Age: 34",
+    "firstChapter": "First chapter",
+    "proposed": "Proposal",
+    "confirm": "Confirm",
+    "empty": "No entries yet.",
+    "confirmDelete": "Delete “{{name}}” from the Story Bible?"
+  },
+  "entityType": {
+    "character": "Character",
+    "place": "Place",
+    "organization": "Organization",
+    "item": "Item",
+    "term": "Term"
+  },
+  "settings": {
+    "description": "Short description",
+    "sentenceTarget": "Target sentence length (words)",
+    "sentenceMax": "Maximum sentence length (words)",
+    "namingRules": "Naming rules",
+    "namingRulesPlaceholder": "One rule per line, e.g. Character names sound Scandinavian"
+  },
+  "errors": {
+    "network": "Backend not reachable. Is it running?",
+    "validation": "The input is invalid.",
+    "unknown": "Unknown error.",
+    "project": {
+      "not_found": "Project “{{slug}}” was not found.",
+      "slug_taken": "A project with the ID “{{slug}}” already exists."
+    },
+    "script": {
+      "invalid_type": "Only .md and .txt files are allowed.",
+      "invalid_name": "Invalid file name.",
+      "too_large": "File is larger than {{max_mb}} MB.",
+      "not_utf8": "The file is not UTF-8 encoded.",
+      "not_found": "File “{{name}}” not found."
+    },
+    "bible": {
+      "name_conflict": "“{{name}}” is already used as name or alias of “{{entity}}”.",
+      "entity_not_found": "Entry not found."
+    }
   }
 }

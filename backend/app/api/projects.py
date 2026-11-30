@@ -1,0 +1,80 @@
+from fastapi import APIRouter, Response, UploadFile
+
+from app.bible import store as bible
+from app.bible.models import Entity, EntityCreate, EntityType, EntityUpdate
+from app.projects import store
+from app.projects.models import Project, ProjectCreate, ProjectUpdate, ScriptFile
+
+router = APIRouter(prefix="/api/projects", tags=["projects"])
+
+
+@router.get("")
+def list_projects() -> list[Project]:
+    return store.list_projects()
+
+
+@router.post("", status_code=201)
+def create_project(data: ProjectCreate) -> Project:
+    return store.create_project(data)
+
+
+@router.get("/{slug}")
+def get_project(slug: str) -> Project:
+    return store.get_project(slug)
+
+
+@router.patch("/{slug}")
+def update_project(slug: str, data: ProjectUpdate) -> Project:
+    return store.update_project(slug, data)
+
+
+# --- Script ---------------------------------------------------------------
+
+
+@router.get("/{slug}/script")
+def list_script(slug: str) -> list[ScriptFile]:
+    return store.list_script_files(slug)
+
+
+@router.post("/{slug}/script", status_code=201)
+async def upload_script(slug: str, files: list[UploadFile]) -> list[ScriptFile]:
+    store.get_project(slug)
+    saved = []
+    for file in files:
+        saved.append(store.save_script_file(slug, file.filename or "", await file.read()))
+    return saved
+
+
+@router.get("/{slug}/script/{name}")
+def read_script(slug: str, name: str) -> dict:
+    return {"name": name, "content": store.read_script_file(slug, name)}
+
+
+@router.delete("/{slug}/script/{name}", status_code=204)
+def delete_script(slug: str, name: str) -> Response:
+    store.delete_script_file(slug, name)
+    return Response(status_code=204)
+
+
+# --- Story Bible ----------------------------------------------------------
+
+
+@router.get("/{slug}/bible")
+def list_entities(slug: str, type: EntityType | None = None) -> list[Entity]:
+    return bible.list_entities(slug, type)
+
+
+@router.post("/{slug}/bible", status_code=201)
+def create_entity(slug: str, data: EntityCreate) -> Entity:
+    return bible.create_entity(slug, data)
+
+
+@router.patch("/{slug}/bible/{entity_id}")
+def update_entity(slug: str, entity_id: int, data: EntityUpdate) -> Entity:
+    return bible.update_entity(slug, entity_id, data)
+
+
+@router.delete("/{slug}/bible/{entity_id}", status_code=204)
+def delete_entity(slug: str, entity_id: int) -> Response:
+    bible.delete_entity(slug, entity_id)
+    return Response(status_code=204)
