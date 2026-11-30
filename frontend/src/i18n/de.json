@@ -1,7 +1,17 @@
 {
-  "app": { "title": "BookForge", "tagline": "Bücher Kapitel für Kapitel schreiben" },
-  "language": { "label": "Sprache", "de": "Deutsch", "en": "English" },
-  "bookLanguage": { "de": "Deutsch", "en": "Englisch" },
+  "app": {
+    "title": "BookForge",
+    "tagline": "Bücher Kapitel für Kapitel schreiben"
+  },
+  "language": {
+    "label": "Sprache",
+    "de": "Deutsch",
+    "en": "English"
+  },
+  "bookLanguage": {
+    "de": "Deutsch",
+    "en": "Englisch"
+  },
   "common": {
     "save": "Speichern",
     "saved": "Gespeichert",
@@ -27,7 +37,12 @@
     "bookLanguage": "Buchsprache",
     "create": "Projekt anlegen"
   },
-  "tabs": { "script": "Script", "bible": "Story Bible", "settings": "Einstellungen" },
+  "tabs": {
+    "script": "Script",
+    "bible": "Story Bible",
+    "settings": "Einstellungen",
+    "style": "Stil"
+  },
   "script": {
     "intro": "Lade hier dein Script als Markdown- oder Textdateien hoch. Es darf lückenhaft sein, Fehlendes ergänzt das Tool später.",
     "upload": "Dateien hochladen (.md, .txt)",
@@ -84,6 +99,85 @@
     "bible": {
       "name_conflict": "„{{name}}“ ist bereits als Name oder Alias von „{{entity}}“ vergeben.",
       "entity_not_found": "Eintrag nicht gefunden."
+    },
+    "library": {
+      "invalid_type": "Nur PDF, EPUB, TXT und MD werden unterstützt.",
+      "too_large": "Datei ist größer als {{max_mb}} MB.",
+      "unreadable": "Die Datei konnte nicht gelesen werden.",
+      "no_text": "Kein Text gefunden. Gescannte PDFs ohne Textebene werden nicht unterstützt.",
+      "not_found": "Eintrag nicht gefunden."
+    },
+    "style": {
+      "unknown_source": "Eine gewählte Quelle existiert nicht mehr.",
+      "no_sources": "Wähle und speichere zuerst mindestens eine Stilquelle."
+    },
+    "llm": {
+      "no_api_key": "Kein Anthropic API-Key hinterlegt. Trage ihn in die Datei .env ein und starte neu.",
+      "auth_failed": "Der API-Key wurde abgelehnt. Bitte in .env prüfen.",
+      "permission_denied": "Der API-Key hat keine Berechtigung für diese Anfrage.",
+      "model_not_found": "Modell „{{model}}“ nicht gefunden. Prüfe die Modell-ID in .env.",
+      "rate_limited": "Zu viele Anfragen an Claude. Bitte kurz warten.",
+      "api_error": "Claude hat einen Fehler gemeldet (HTTP {{status}}).",
+      "connection_error": "Keine Verbindung zur Claude API.",
+      "refused": "Claude hat die Anfrage abgelehnt."
     }
+  },
+  "nav": {
+    "projects": "Projekte",
+    "library": "Bibliothek"
+  },
+  "libraryKind": {
+    "own": "Eigener Text",
+    "reference": "Referenzbuch"
+  },
+  "indexStatus": {
+    "pending": "wird indexiert …",
+    "ready": "bereit",
+    "failed": "Fehler beim Indexieren",
+    "unavailable": "Beispielsuche nicht verfügbar"
+  },
+  "library": {
+    "heading": "Bibliothek",
+    "intro": "Hier liegen deine eigenen Texte und Referenzbücher anderer Autoren (PDF, EPUB, TXT, MD). Sie bleiben nur auf deinem Rechner. Aus ihnen entstehen die Stilprofile deiner Projekte. Eigene Texte zählen standardmäßig dreifach.",
+    "kind": "Art",
+    "language": "Sprache",
+    "weight": "Gewicht",
+    "upload": "Dateien hochladen",
+    "uploading": "Wird verarbeitet …",
+    "empty": "Noch keine Texte in der Bibliothek.",
+    "words_one": "{{n}} Wort",
+    "words_other": "{{n}} Wörter",
+    "reindex": "Neu indexieren",
+    "excerpt": "Textanfang",
+    "confirmDelete": "„{{title}}“ aus der Bibliothek löschen?"
+  },
+  "metrics": {
+    "words": "Wörter",
+    "sentenceLength": "Satzlänge (Wörter)",
+    "sentenceLengthValue": "Ø {{mean}} · Median {{median}} · 90 % bis {{p90}}",
+    "paragraphLength": "Absatzlänge Ø (Wörter)",
+    "dialogue": "Dialoganteil",
+    "variety": "Wortschatzbreite",
+    "topWords": "Häufige Wörter",
+    "histogram": "Verteilung der Satzlängen"
+  },
+  "style": {
+    "sources": "Stilquellen",
+    "sourcesIntro": "Wähle die Texte aus der Bibliothek, an denen sich dieses Buch orientiert. Ohne eigenes Gewicht gilt das Gewicht aus der Bibliothek.",
+    "noLibrary": "Die Bibliothek ist noch leer. Lade zuerst Texte unter „Bibliothek“ hoch.",
+    "weight": "Gewicht",
+    "metrics": "Kennzahlen der gewählten Quellen",
+    "noMetrics": "Wähle mindestens eine Quelle und speichere, um Kennzahlen zu sehen.",
+    "suggestion": "Vorschlag: Ziel {{target}}, Maximum {{max}} Wörter pro Satz (aktuell {{currentTarget}} / {{currentMax}}).",
+    "applySuggestion": "Vorschlag übernehmen",
+    "words": "Wortwahl",
+    "preferred": "Bevorzugte Wörter und Wendungen",
+    "forbidden": "Verbotene Wörter und Floskeln",
+    "wordsPlaceholder": "Eins pro Zeile oder kommagetrennt",
+    "guideline": "Stilrichtlinie",
+    "guidelineIntro": "Claude erstellt aus Kennzahlen und wenigen kurzen Auszügen eine Richtlinie, die du danach frei bearbeiten kannst.",
+    "generatedAt": "Zuletzt von Claude erstellt am {{date}}. Deine Änderungen bleiben beim Speichern erhalten.",
+    "generate": "Stilrichtlinie mit Claude erstellen",
+    "generating": "Claude schreibt …"
   }
 }
