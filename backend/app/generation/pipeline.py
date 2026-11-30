@@ -40,9 +40,15 @@ class _Guard:
             _busy.discard(self.key)
 
 
+def _no_translation(project) -> None:
+    if project.translation_of:
+        raise bad_request("translation.use_retranslate")
+
+
 def generate_beats(slug: str, number: int) -> Chapter:
     chapters.require_editable(slug, number)
     project = projects.get_project(slug)
+    _no_translation(project)
     t = T[project.language]
     with _Guard(slug, number):
         prompt = "\n\n".join(
@@ -88,6 +94,7 @@ def stream_draft(slug: str, number: int, feedback: str = "") -> Iterator[str]:
     """Server-Sent Events: text-Stücke, am Ende done (mit Kapitel) oder error."""
     try:
         chapters.require_editable(slug, number)
+        _no_translation(projects.get_project(slug))
         guard = _Guard(slug, number)
         guard.__enter__()
     except AppError as exc:
@@ -202,6 +209,9 @@ def approve(slug: str, number: int) -> Chapter:
         raise bad_request("chapter.no_draft", number=number)
     project = projects.get_project(slug)
     t = T[project.language]
+    if project.translation_of:
+        # Übersetzungen brauchen keine Zusammenfassung als Gedächtnis
+        return chapters.mark_approved(slug, number, "")
     with _Guard(slug, number):
         summary = llm.complete(
             system=t["summary_system"],

@@ -82,6 +82,7 @@ class ProjectUpdate(BaseModel):
 
 class Project(ProjectBase):
     slug: str
+    translation_of: str | None = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 

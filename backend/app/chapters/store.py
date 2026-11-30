@@ -99,7 +99,15 @@ def get_detail(slug: str, number: int) -> ChapterDetail:
     )
 
 
+def _is_translation(slug: str) -> bool:
+    from app.projects.store import get_project
+
+    return bool(get_project(slug).translation_of)
+
+
 def create_chapter(slug: str, data: ChapterCreate) -> Chapter:
+    if _is_translation(slug):
+        raise conflict("translation.chapters_from_source")
     with connect(slug) as conn:
         open_chapter = conn.execute(
             "SELECT number FROM chapters WHERE status != 'approved' ORDER BY number LIMIT 1"
@@ -114,6 +122,18 @@ def create_chapter(slug: str, data: ChapterCreate) -> Chapter:
             (last + 1, data.title.strip(), data.brief, now, now),
         )
     return get_chapter(slug, last + 1)
+
+
+def ensure_chapter(slug: str, number: int, title: str = "") -> Chapter:
+    """Kapitel mit fester Nummer anlegen, falls es fehlt (Übersetzungsprojekte)."""
+    with connect(slug) as conn:
+        now = _now()
+        conn.execute(
+            "INSERT OR IGNORE INTO chapters (number, title, created_at, updated_at)"
+            " VALUES (?, ?, ?, ?)",
+            (number, title.strip(), now, now),
+        )
+    return get_chapter(slug, number)
 
 
 def require_editable(slug: str, number: int) -> Chapter:
@@ -199,7 +219,8 @@ def reopen(slug: str, number: int) -> Chapter:
     if chapter.status != "approved":
         raise conflict("chapter.not_approved", number=number)
     later = [c for c in list_chapters(slug) if c.number > number]
-    if later:
+    # In Übersetzungen hängen Kapitel nicht voneinander ab, jedes darf wieder geöffnet werden
+    if later and not _is_translation(slug):
         raise conflict("chapter.has_later", number=number)
     with connect(slug) as conn:
         conn.execute(
