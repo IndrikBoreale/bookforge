@@ -26,6 +26,7 @@ def _isolate(tmp_path, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "")
     # Standard: kein LanguageTool erreichbar. Einzelne Tests simulieren oder nutzen einen Server.
     monkeypatch.setenv("LANGUAGETOOL_URL", "http://127.0.0.1:9")
+    monkeypatch.setenv("STYLE_MODEL_URL", "http://127.0.0.1:9")
     get_settings.cache_clear()
     passages.set_embedder(fake_embedder)
     llm.reset_llm()

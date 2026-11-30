@@ -30,7 +30,9 @@
     "dataDir": "Datenordner",
     "languagetool": "Rechtschreibprüfung (LanguageTool)",
     "ltOk": "läuft",
-    "ltMissing": "nicht erreichbar (Docker Desktop starten)"
+    "ltMissing": "nicht erreichbar (Docker Desktop starten)",
+    "styleModel": "Lokales Stilmodell",
+    "styleModelOff": "nicht gestartet (optional)"
   },
   "projects": {
     "heading": "Deine Buchprojekte",
@@ -182,12 +184,22 @@
     },
     "learning": {
       "rule_not_found": "Regel nicht gefunden."
+    },
+    "finetune": {
+      "job_running": "Es läuft bereits eine Erstellung.",
+      "no_own_texts": "Keine eigenen Texte in dieser Sprache. Lade sie unter „Bibliothek“ hoch.",
+      "no_pairs": "Noch keine Trainingspaare. Erstelle zuerst neutrale Fassungen."
+    },
+    "style_model": {
+      "unavailable": "Das lokale Stilmodell ist nicht erreichbar.",
+      "error": "Das Stilmodell hat einen Fehler gemeldet ({{status}})."
     }
   },
   "nav": {
     "projects": "Projekte",
     "library": "Bibliothek",
-    "learning": "Lernen"
+    "learning": "Lernen",
+    "styleModel": "Stilmodell"
   },
   "libraryKind": {
     "own": "Eigener Text",
@@ -472,5 +484,41 @@
     "runs": "Letzte Lernläufe",
     "runDone": "{{changes}} geänderte Stellen, {{created}} neue und {{updated}} bestätigte Regeln",
     "runSkipped": "Kaum Änderungen, nichts gelernt"
+  },
+  "styleModel": {
+    "heading": "Lokales Stilmodell",
+    "intro": "Ein kleines Sprachmodell, das auf deinen eigenen Texten nachtrainiert wird und auf deiner Grafikkarte läuft. Es bewertet, wie sehr ein Absatz nach dir klingt, und überarbeitet Absätze in deiner Wortwahl. Claude bleibt der Hauptautor. Anleitung: docs/stilmodell.md im Repo.",
+    "material": "Textmenge",
+    "readiness": {
+      "too_little": "Zu wenig Text für ein Training",
+      "first_try": "Reicht für einen ersten Versuch",
+      "good": "Gute Grundlage"
+    },
+    "words": "{{total}} Wörter (eigene Texte {{own}}, freigegebene Kapitel {{chapters}})",
+    "thresholds": "Unter 20.000 Wörter lohnt sich das Training kaum, ab 50.000 Wörter trifft das Modell deinen Stil deutlich. Lade eigene Texte unter „Bibliothek“ mit der Art „Eigener Text“ hoch.",
+    "data": "Trainingsdaten",
+    "dataIntro": "Claude schreibt {{passages}} Passagen deiner Texte per Batch-API in neutrale Sprache um (geschätzt {{cost}}). Das Modell lernt den Weg von neutral zu deinem Stil. Dazu kommen deine Korrekturen an Claudes Kapiteln.",
+    "neutralize": "Neutrale Fassungen erstellen",
+    "export": "Trainingsdaten exportieren",
+    "jobRunning": "Claude erstellt {{n}} neutrale Fassungen, Status wird alle 30 Sekunden geprüft.",
+    "jobDone": "{{done}} neutrale Fassungen fertig, {{failed}} fehlgeschlagen.",
+    "pairs": "Trainingspaare: {{corrections}} aus deinen Korrekturen, {{neutral}} aus neutralen Fassungen.",
+    "exported": "Exportiert: {{train}} Trainings- und {{val}} Prüfbeispiele ({{date}}).",
+    "training": "Training in WSL2",
+    "trainingIntro": "In Ubuntu (WSL2) nacheinander ausführen. Die Einrichtung beim ersten Mal erklärt die Anleitung.",
+    "guide": "Anleitung mit allen Schritten und Hilfe bei Problemen: docs/stilmodell.md",
+    "status": "Status",
+    "running": "Stilmodell läuft ({{lang}}, Basis {{base}}, {{examples}} Trainingsbeispiele).",
+    "notRunning": "Kein Stilmodell erreichbar. Starte serve.py in WSL2 (Schritt 3).",
+    "panel": "Stilmodell",
+    "panelUnavailable": "Das lokale Stilmodell läuft nicht. Siehe Seite „Stilmodell“.",
+    "score": "Stil bewerten",
+    "saveFirst": "Erst Änderungen speichern.",
+    "average": "Durchschnittliche Stilnähe: {{score}} von 100. Unten die Absätze, die am wenigsten nach dir klingen.",
+    "paragraphScore": "Stilnähe {{score}}",
+    "rewrite": "Überarbeiten",
+    "again": "Neuer Vorschlag",
+    "accept": "Übernehmen",
+    "suggestion": "Vorschlag des Stilmodells"
   }
 }

@@ -95,6 +95,10 @@ export default function Dashboard() {
               <dd className={health.languagetool === 'ok' ? 'good' : 'bad'}>
                 {health.languagetool === 'ok' ? t('status.ltOk') : t('status.ltMissing')}
               </dd>
+              <dt>{t('status.styleModel')}</dt>
+              <dd className={health.style_model === 'ok' ? 'good' : 'muted'}>
+                {health.style_model === 'ok' ? t('status.ltOk') : t('status.styleModelOff')}
+              </dd>
               <dt>{t('status.dataDir')}</dt>
               <dd>
                 <code>{health.data_dir}</code>

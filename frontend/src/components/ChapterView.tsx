@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, ApiError, type ChapterDetail, type CheckReport, type Issue, type Project } from '../api'
 import CheckPanel from './CheckPanel'
+import StylePanel from './StylePanel'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
 
@@ -380,6 +381,27 @@ export default function ChapterView({ project, number }: Props) {
             />
           )}
           <ErrorMessage error={checkError} />
+        </section>
+      )}
+
+      {hasDraft && streamText === null && (
+        <section className="card stack">
+          <h3>{t('styleModel.panel')}</h3>
+          <StylePanel
+            slug={slug}
+            number={number}
+            content={content}
+            locked={locked}
+            dirty={dirtyContent}
+            onShow={(offset, length) => {
+              const el = editorRef.current
+              if (!el) return
+              el.focus()
+              el.setSelectionRange(offset, offset + length)
+              el.scrollTop = Math.max(0, (offset / Math.max(1, content.length)) * el.scrollHeight - el.clientHeight / 3)
+            }}
+            onReplace={(original, replacement) => setContent((c) => c.replace(original, replacement))}
+          />
         </section>
       )}
 
