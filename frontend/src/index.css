@@ -181,3 +181,13 @@ textarea:disabled, input:disabled { opacity: 0.75; }
 .examples li { padding: 2px 0; }
 .examples .before { text-decoration: line-through; color: var(--muted); }
 .examples .after { color: var(--good); }
+
+.traffic { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-family: system-ui, sans-serif; }
+.traffic .light { width: 14px; height: 14px; border-radius: 50%; background: var(--bad); }
+.traffic-first_try .light { background: #c9a227; }
+.traffic-good .light { background: var(--good); }
+.commands { font-size: 0.85rem; overflow-x: auto; white-space: pre; }
+.score-bar { display: inline-block; width: 80px; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+.score-bar span { display: block; height: 100%; background: var(--good); }
+.suggestion-box { background: var(--bg); border-left: 3px solid var(--good); padding: 8px 12px; border-radius: 4px; }
+.suggestion-box p { margin: 4px 0 0; font-family: Georgia, serif; }

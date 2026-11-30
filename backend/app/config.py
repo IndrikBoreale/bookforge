@@ -23,6 +23,7 @@ class Settings(BaseSettings):
 
     bookforge_data: Path = Field(default=REPO_ROOT / "data")
     languagetool_url: str = "http://localhost:8010"
+    style_model_url: str = "http://localhost:8020"
     default_book_language: str = "de"
 
     @property

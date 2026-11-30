@@ -4,6 +4,7 @@ import { setUiLanguage, SUPPORTED_LANGUAGES, type UiLanguage } from './i18n'
 import Dashboard from './pages/Dashboard'
 import LearningPage from './pages/LearningPage'
 import LibraryPage from './pages/LibraryPage'
+import StyleModelPage from './pages/StyleModelPage'
 import ProjectPage from './pages/ProjectPage'
 
 export default function App() {
@@ -23,6 +24,7 @@ export default function App() {
             </NavLink>
             <NavLink to="/library">{t('nav.library')}</NavLink>
             <NavLink to="/learning">{t('nav.learning')}</NavLink>
+            <NavLink to="/style-model">{t('nav.styleModel')}</NavLink>
           </nav>
           <label className="lang">
             {t('language.label')}
@@ -42,6 +44,7 @@ export default function App() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/library" element={<LibraryPage />} />
           <Route path="/learning" element={<LearningPage />} />
+          <Route path="/style-model" element={<StyleModelPage />} />
           <Route path="/projects/:slug/*" element={<ProjectPage />} />
         </Routes>
       </div>
