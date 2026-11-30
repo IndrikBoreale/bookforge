@@ -2,6 +2,15 @@
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
+foreach ($tool in @("uv", "npm")) {
+    if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
+        Write-Host "Fehler: '$tool' ist nicht installiert oder nicht im PATH." -ForegroundColor Red
+        Write-Host "uv: https://docs.astral.sh/uv/  |  Node.js (enthaelt npm): https://nodejs.org"
+        Write-Host "Nach der Installation dieses Fenster schliessen und neu starten."
+        exit 1
+    }
+}
+
 if (-not (Test-Path .env)) {
     Copy-Item .env.example .env
     Write-Host "Hinweis: .env angelegt. Bitte ANTHROPIC_API_KEY eintragen."
@@ -10,7 +19,7 @@ if (-not (Test-Path .env)) {
 if (Get-Command docker -ErrorAction SilentlyContinue) {
     docker compose up -d languagetool
 } else {
-    Write-Warning "Docker nicht gefunden, Rechtschreibprüfung ist deaktiviert."
+    Write-Warning "Docker nicht gefunden, Rechtschreibpruefung ist deaktiviert."
 }
 
 $backend = Start-Process -PassThru -NoNewWindow -WorkingDirectory backend `
