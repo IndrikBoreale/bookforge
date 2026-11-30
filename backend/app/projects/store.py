@@ -149,3 +149,12 @@ def delete_script_file(slug: str, name: str) -> None:
     if not path.is_file():
         raise not_found("script.not_found", name=name)
     path.unlink()
+
+
+def set_translation_of(slug: str, source_slug: str) -> Project:
+    """Projekt als Übersetzung eines anderen markieren."""
+    project = get_project(slug).model_copy(
+        update={"translation_of": source_slug, "updated_at": datetime.now(UTC)}
+    )
+    _write(project)
+    return project

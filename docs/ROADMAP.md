@@ -37,8 +37,8 @@ Ein lokal laufendes Tool, das mit dem Stil des Autors, einem (lückenhaften) Scr
 | M3 | Kapitel-Pipeline: Szenenplan, Entwurf, Überarbeitung, Freigabe | erledigt |
 | M4 | Prüfungen pro Kapitel: LanguageTool, Satzlängen, Wortlisten, Namen | erledigt |
 | M5 | Prüfungen über das ganze Buch und Kindle-Create-Export | erledigt |
-| M6 | Übersetzung DE nach EN mit Glossar | als Nächstes |
-| M7 | Lernen aus Feedback | offen |
+| M6 | Übersetzung DE nach EN mit Glossar | erledigt |
+| M7 | Lernen aus Feedback | als Nächstes |
 | M8 | Fine-Tuning eines lokalen Modells | offen |
 
 ## Geplante Funktionen im Detail
@@ -79,6 +79,7 @@ Ein lokal laufendes Tool, das mit dem Stil des Autors, einem (lückenhaften) Scr
 
 Hier sammeln, was vor einem Meilenstein geklärt werden muss. Planungsergebnisse aus anderen Sessions als eigene Datei unter `docs/` ablegen und hier verlinken.
 
+- M6 entschieden: US-Englisch, Claude schlägt Namensübersetzungen vor (Personennamen bleiben), Übersetzung aller Kapitel per Batch-API, Freigabe pro Kapitel.
 - M5 entschieden: nur E-Book, Überschrift „Kapitel N“ mit Titel, Szenenwechsel * * *, Zusatzseiten Impressum, Danksagung, Über den Autor.
 - M8: Welches Basismodell, wie viel eigenes Textmaterial ist vorhanden?
 

@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from app.bible.models import Entity
 
 ChapterStatus = Literal["planned", "draft", "approved"]
-VersionKind = Literal["generated", "regenerated", "edited"]
+VersionKind = Literal["generated", "regenerated", "edited", "translated"]
 
 
 class ChapterCreate(BaseModel):

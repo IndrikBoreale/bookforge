@@ -124,6 +124,7 @@ def set_stream_llm(llm: Callable[..., Iterator[str]]) -> None:
 def reset_llm() -> None:
     set_llm(anthropic_llm)
     set_stream_llm(anthropic_stream_llm)
+    set_batch(anthropic_batch_submit, anthropic_batch_poll)
 
 
 def _check_key(real: bool) -> None:
@@ -190,3 +191,92 @@ def stream(
         max_tokens=max_tokens,
         effort=effort,
     )
+
+
+# --- Batch-API (halber Preis, asynchron, für die Übersetzung ganzer Bücher) ---------
+
+
+def batch_request(
+    custom_id: str,
+    *,
+    system: str,
+    prompt: str,
+    schema: dict | None = None,
+    model: str | None = None,
+    max_tokens: int = 32000,
+    effort: Effort = "medium",
+) -> dict[str, Any]:
+    """Eine Anfrage für die Batch-API. Ohne betas/fallbacks: die Batch-API lehnt sie ab."""
+    params = _request(
+        system=system,
+        prompt=prompt,
+        model=model or get_settings().bookforge_model_writer,
+        max_tokens=max_tokens,
+        effort=effort,
+        schema=schema,
+    )
+    params.pop("betas")
+    params.pop("fallbacks")
+    return {"custom_id": custom_id, "params": params}
+
+
+def anthropic_batch_submit(requests: list[dict[str, Any]]) -> str:
+    client = _client()
+    model = requests[0]["params"]["model"] if requests else ""
+    with _translate_errors(model):
+        return client.messages.batches.create(requests=requests).id
+
+
+def anthropic_batch_poll(batch_id: str) -> dict[str, Any]:
+    """Status eines Batches. Bei Ende zusätzlich die Ergebnisse je custom_id:
+    {"ok": True, "text": ...} oder {"ok": False, "error": message-key}."""
+    client = _client()
+    with _translate_errors(""):
+        batch = client.messages.batches.retrieve(batch_id)
+        counts = batch.request_counts
+        info: dict[str, Any] = {
+            "status": "ended" if batch.processing_status == "ended" else "in_progress",
+            "counts": {
+                "processing": counts.processing,
+                "succeeded": counts.succeeded,
+                "errored": counts.errored + counts.canceled + counts.expired,
+            },
+        }
+        if info["status"] != "ended":
+            return info
+        results: dict[str, dict[str, Any]] = {}
+        for item in client.messages.batches.results(batch_id):
+            result = item.result
+            if result.type == "succeeded":
+                message = result.message
+                if message.stop_reason == "refusal":
+                    results[item.custom_id] = {"ok": False, "error": "llm.refused"}
+                elif message.stop_reason == "max_tokens":
+                    results[item.custom_id] = {"ok": False, "error": "llm.too_long"}
+                else:
+                    text = "".join(b.text for b in message.content if b.type == "text")
+                    results[item.custom_id] = {"ok": True, "text": text}
+            else:
+                results[item.custom_id] = {"ok": False, "error": f"batch.{result.type}"}
+        info["results"] = results
+        return info
+
+
+_batch_submit: Callable[[list[dict[str, Any]]], str] = anthropic_batch_submit
+_batch_poll: Callable[[str], dict[str, Any]] = anthropic_batch_poll
+
+
+def set_batch(submit: Callable[..., str], poll: Callable[..., dict[str, Any]]) -> None:
+    """Für Tests: Batch-API austauschen."""
+    global _batch_submit, _batch_poll
+    _batch_submit, _batch_poll = submit, poll
+
+
+def batch_submit(requests: list[dict[str, Any]]) -> str:
+    _check_key(_batch_submit is anthropic_batch_submit)
+    return _batch_submit(requests)
+
+
+def batch_poll(batch_id: str) -> dict[str, Any]:
+    _check_key(_batch_poll is anthropic_batch_poll)
+    return _batch_poll(batch_id)

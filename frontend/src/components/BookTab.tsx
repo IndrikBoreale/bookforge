@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   api,
   ApiError,
@@ -18,6 +18,9 @@ type Props = { project: Project; onSaved: (p: Project) => void }
 export default function BookTab({ project, onSaved }: Props) {
   const { t, i18n } = useTranslation()
   const errorText = useErrorText()
+  const navigate = useNavigate()
+  const [translation, setTranslation] = useState<Project | null>(null)
+  const [translationError, setTranslationError] = useState<unknown>(null)
   const slug = project.slug
   const base = `/projects/${encodeURIComponent(slug)}`
   const [info, setInfo] = useState<BookInfo>(project.book)
@@ -35,8 +38,11 @@ export default function BookTab({ project, onSaved }: Props) {
 
   useEffect(() => {
     api.getBookReview(slug).then(setReport).catch(setReviewError)
+    if (!project.translation_of && project.language === 'de') {
+      api.getTranslationOf(slug).then(setTranslation).catch(setTranslationError)
+    }
     void loadPreflight()
-  }, [slug, loadPreflight])
+  }, [slug, loadPreflight, project.translation_of, project.language])
 
   async function saveInfo(e: FormEvent) {
     e.preventDefault()
@@ -302,6 +308,37 @@ export default function BookTab({ project, onSaved }: Props) {
         <p className="hint">{t('book.kindleHint')}</p>
         <ErrorMessage error={exportError} />
       </section>
+
+      {!project.translation_of && project.language === 'de' && (
+        <section className="card stack">
+          <h3>{t('translation.englishEdition')}</h3>
+          {translation ? (
+            <p>
+              <Link to={`/projects/${encodeURIComponent(translation.slug)}/translation`}>
+                {t('translation.open')}
+              </Link>
+            </p>
+          ) : (
+            <>
+              <p className="muted">{t('translation.createIntro')}</p>
+              <div className="row">
+                <button
+                  className="secondary"
+                  onClick={() =>
+                    void api
+                      .createTranslation(slug)
+                      .then((p) => navigate(`/projects/${encodeURIComponent(p.slug)}/translation`))
+                      .catch(setTranslationError)
+                  }
+                >
+                  {t('translation.create')}
+                </button>
+              </div>
+            </>
+          )}
+          <ErrorMessage error={translationError} />
+        </section>
+      )}
     </div>
   )
 }
