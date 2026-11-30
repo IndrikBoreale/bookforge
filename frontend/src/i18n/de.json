@@ -179,11 +179,15 @@
       "canceled": "Abgebrochen.",
       "expired": "Zeitlimit überschritten.",
       "missing": "Kein Ergebnis erhalten."
+    },
+    "learning": {
+      "rule_not_found": "Regel nicht gefunden."
     }
   },
   "nav": {
     "projects": "Projekte",
-    "library": "Bibliothek"
+    "library": "Bibliothek",
+    "learning": "Lernen"
   },
   "libraryKind": {
     "own": "Eigener Text",
@@ -208,7 +212,8 @@
     "words_other": "{{n}} Wörter",
     "reindex": "Neu indexieren",
     "excerpt": "Textanfang",
-    "confirmDelete": "„{{title}}“ aus der Bibliothek löschen?"
+    "confirmDelete": "„{{title}}“ aus der Bibliothek löschen?",
+    "fromChapters": "aus freigegebenen Kapiteln"
   },
   "metrics": {
     "words": "Wörter",
@@ -296,7 +301,7 @@
     "versions": "Versionen",
     "version": "Version {{v}}",
     "restore": "In den Editor übernehmen",
-    "approveIntro": "Bei der Freigabe erstellt Claude eine Zusammenfassung als Gedächtnis für die folgenden Kapitel. Danach ist das Kapitel gesperrt und das nächste kann entstehen.",
+    "approveIntro": "Bei der Freigabe erstellt Claude eine Zusammenfassung als Gedächtnis für die folgenden Kapitel. Außerdem lernt BookForge aus deinen Korrekturen und Rückmeldungen (Seite „Lernen“). Danach ist das Kapitel gesperrt und das nächste kann entstehen.",
     "approve": "Kapitel freigeben",
     "confirmApprove": "Kapitel {{number}} freigeben? Danach ist es gesperrt.",
     "saveBeforeApprove": "Es gibt ungespeicherte Änderungen. Speichern und freigeben?",
@@ -442,5 +447,30 @@
     "retranslateWithFeedback": "Mit dieser Rückmeldung neu übersetzen",
     "retranslateFresh": "Komplett neu übersetzen",
     "approveIntro": "Nach der Freigabe ist das Kapitel gesperrt und kommt in den Export. Wieder öffnen ist jederzeit möglich."
+  },
+  "learning": {
+    "heading": "Lernen",
+    "intro": "Bei jeder Freigabe vergleicht BookForge Claudes letzte Fassung mit deiner freigegebenen Fassung und wertet deine Rückmeldungen aus. Daraus entstehen Regelvorschläge. Aktive Regeln gelten für alle Projekte der jeweiligen Sprache und fließen in jedes neue Kapitel ein. Deine freigegebenen Kapitel dienen außerdem automatisch als Stilbeispiele.",
+    "language": "Sprache",
+    "newRule": "Neue Regel",
+    "newRulePlaceholder": "Eigene Regel, z.B. Keine Rückblenden im Präsens",
+    "addRule": "Regel hinzufügen",
+    "group": {
+      "proposed": "Vorschläge",
+      "active": "Aktive Regeln",
+      "rejected": "Verworfen"
+    },
+    "proposedIntro": "Aus deinen Korrekturen abgeleitet. Aktiviere, was dir wichtig ist, oder passe die Formulierung an.",
+    "noActive": "Noch keine aktiven Regeln.",
+    "ruleText": "Regeltext",
+    "evidence_one": "{{count}} Beleg",
+    "evidence_other": "{{count}} Belege",
+    "manual": "selbst angelegt",
+    "activate": "Aktivieren",
+    "reject": "Verwerfen",
+    "confirmDelete": "Regel endgültig löschen?",
+    "runs": "Letzte Lernläufe",
+    "runDone": "{{changes}} geänderte Stellen, {{created}} neue und {{updated}} bestätigte Regeln",
+    "runSkipped": "Kaum Änderungen, nichts gelernt"
   }
 }

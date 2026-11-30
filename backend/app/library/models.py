@@ -22,6 +22,7 @@ class LibraryItem(BaseModel):
     word_count: int
     index_status: IndexStatus
     created_at: datetime
+    source_project: str | None = None
 
 
 class LibraryItemDetail(LibraryItem):
