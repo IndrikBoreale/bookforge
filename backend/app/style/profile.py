@@ -87,7 +87,11 @@ def apply_suggestion(slug: str) -> StyleOverview:
     projects.update_project(
         slug,
         ProjectUpdate(
-            style=StyleTargets(sentence_length_target=target, sentence_length_max=maximum)
+            style=StyleTargets(
+                sentence_length_target=target,
+                sentence_length_max=maximum,
+                chapter_words=data.targets.chapter_words,
+            )
         ),
     )
     return overview(slug)

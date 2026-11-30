@@ -3,6 +3,7 @@ export type BookLanguage = 'de' | 'en'
 export type StyleTargets = {
   sentence_length_target: number
   sentence_length_max: number
+  chapter_words: number
 }
 
 export type StyleSource = { item_id: number; weight: number | null }
@@ -103,6 +104,43 @@ export type StyleOverview = {
   targets: StyleTargets
 }
 
+export type ChapterStatus = 'planned' | 'draft' | 'approved'
+export type VersionKind = 'generated' | 'regenerated' | 'edited'
+
+export type Chapter = {
+  number: number
+  title: string
+  brief: string
+  beats: string
+  status: ChapterStatus
+  summary: string
+  word_count: number
+  version_count: number
+  created_at: string
+  updated_at: string
+  approved_at: string | null
+}
+
+export type VersionInfo = {
+  version: number
+  kind: VersionKind
+  feedback: string
+  word_count: number
+  created_at: string
+}
+
+export type ChapterDetail = Chapter & {
+  content: string
+  versions: VersionInfo[]
+  proposed_entities: Entity[]
+}
+
+export type DraftEvent =
+  | { type: 'text'; text: string }
+  | { type: 'status'; code: string }
+  | { type: 'done'; chapter: ChapterDetail; warning: { code: string; params: Record<string, unknown> } | null }
+  | { type: 'error'; code: string; params: Record<string, unknown> }
+
 export type Health = {
   status: string
   version: string
@@ -190,6 +228,65 @@ export const api = {
     request<StyleOverview>(`${p(slug)}/style/apply-suggestion`, { method: 'POST' }),
   generateGuideline: (slug: string) =>
     request<StyleOverview>(`${p(slug)}/style/guideline`, { method: 'POST' }),
+
+  listChapters: (slug: string) => request<Chapter[]>(`${p(slug)}/chapters`),
+  createChapter: (slug: string, data: { title: string; brief: string }) =>
+    request<Chapter>(`${p(slug)}/chapters`, json('POST', data)),
+  getChapter: (slug: string, n: number) => request<ChapterDetail>(`${p(slug)}/chapters/${n}`),
+  updateChapter: (slug: string, n: number, data: Partial<Pick<Chapter, 'title' | 'brief' | 'beats'>>) =>
+    request<ChapterDetail>(`${p(slug)}/chapters/${n}`, json('PATCH', data)),
+  deleteChapter: (slug: string, n: number) =>
+    request<void>(`${p(slug)}/chapters/${n}`, { method: 'DELETE' }),
+  generateBeats: (slug: string, n: number) =>
+    request<ChapterDetail>(`${p(slug)}/chapters/${n}/beats`, { method: 'POST' }),
+  saveChapterContent: (slug: string, n: number, content: string) =>
+    request<ChapterDetail>(`${p(slug)}/chapters/${n}/content`, json('PUT', { content })),
+  getVersion: (slug: string, n: number, v: number) =>
+    request<VersionInfo & { content: string }>(`${p(slug)}/chapters/${n}/versions/${v}`),
+  extractEntities: (slug: string, n: number) =>
+    request<ChapterDetail>(`${p(slug)}/chapters/${n}/extract-entities`, { method: 'POST' }),
+  approveChapter: (slug: string, n: number) =>
+    request<ChapterDetail>(`${p(slug)}/chapters/${n}/approve`, { method: 'POST' }),
+  reopenChapter: (slug: string, n: number) =>
+    request<ChapterDetail>(`${p(slug)}/chapters/${n}/reopen`, { method: 'POST' }),
+
+  /** Kapiteltext gestreamt erzeugen (Server-Sent Events über POST). */
+  async streamDraft(
+    slug: string,
+    n: number,
+    feedback: string,
+    onEvent: (event: DraftEvent) => void,
+    signal?: AbortSignal,
+  ) {
+    let response: Response
+    try {
+      response = await fetch(`${p(slug)}/chapters/${n}/draft`, {
+        ...json('POST', { feedback }),
+        signal,
+      })
+    } catch {
+      throw new ApiError('network')
+    }
+    if (!response.ok || !response.body) {
+      const body = await response.json().catch(() => null)
+      const detail = body?.detail
+      throw detail?.code ? new ApiError(detail.code, detail.params ?? {}) : new ApiError('unknown')
+    }
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      let idx
+      while ((idx = buffer.indexOf('\n\n')) >= 0) {
+        const block = buffer.slice(0, idx)
+        buffer = buffer.slice(idx + 2)
+        if (block.startsWith('data: ')) onEvent(JSON.parse(block.slice(6)) as DraftEvent)
+      }
+    }
+  },
 
   listEntities: (slug: string) => request<Entity[]>(`${p(slug)}/bible`),
   createEntity: (slug: string, data: EntityInput) =>
