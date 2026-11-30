@@ -11,6 +11,8 @@ from app.chapters.models import (
     DraftRequest,
     Version,
 )
+from app.checks import runner
+from app.checks.models import CheckReport
 from app.generation import pipeline
 
 router = APIRouter(prefix="/api/projects/{slug}/chapters", tags=["chapters"])
@@ -88,3 +90,8 @@ def approve(slug: str, number: int) -> ChapterDetail:
 def reopen(slug: str, number: int) -> ChapterDetail:
     store.reopen(slug, number)
     return store.get_detail(slug, number)
+
+
+@router.post("/{number}/check")
+def check(slug: str, number: int) -> CheckReport:
+    return runner.check_chapter(slug, number)
