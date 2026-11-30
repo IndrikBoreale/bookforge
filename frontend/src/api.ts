@@ -24,6 +24,7 @@ export type Project = {
   style: StyleTargets
   naming_rules: string[]
   style_profile: StyleProfile
+  dictionary: string[]
   created_at: string
   updated_at: string
 }
@@ -141,11 +142,42 @@ export type DraftEvent =
   | { type: 'done'; chapter: ChapterDetail; warning: { code: string; params: Record<string, unknown> } | null }
   | { type: 'error'; code: string; params: Record<string, unknown> }
 
+export type IssueKind =
+  | 'spelling'
+  | 'grammar'
+  | 'style'
+  | 'typography'
+  | 'sentence_length'
+  | 'forbidden_word'
+  | 'name'
+
+export type Issue = {
+  kind: IssueKind
+  offset: number
+  length: number
+  text: string
+  rule_id: string
+  message_key: string | null
+  message_params: Record<string, unknown>
+  message: string
+  replacements: string[]
+}
+
+export type CheckReport = {
+  chapter: number
+  content_hash: string
+  languagetool: 'ok' | 'unavailable'
+  issues: Issue[]
+  counts: Partial<Record<IssueKind, number>>
+  checked_at: string
+}
+
 export type Health = {
   status: string
   version: string
   api_key_configured: boolean
   data_dir: string
+  languagetool: 'ok' | 'unavailable'
 }
 
 /** Fehler vom Backend mit Message-Key, wird in der Oberfläche übersetzt. */
@@ -287,6 +319,13 @@ export const api = {
       }
     }
   },
+
+  checkChapter: (slug: string, n: number) =>
+    request<CheckReport>(`${p(slug)}/chapters/${n}/check`, { method: 'POST' }),
+  addDictionaryWord: (slug: string, word: string) =>
+    request<string[]>(`${p(slug)}/dictionary`, json('POST', { word })),
+  ignoreIssue: (slug: string, rule_id: string, text: string) =>
+    request<void>(`${p(slug)}/ignored-issues`, json('POST', { rule_id, text })),
 
   listEntities: (slug: string) => request<Entity[]>(`${p(slug)}/bible`),
   createEntity: (slug: string, data: EntityInput) =>

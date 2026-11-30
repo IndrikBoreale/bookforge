@@ -2,6 +2,8 @@ from fastapi import APIRouter, Response, UploadFile
 
 from app.bible import store as bible
 from app.bible.models import Entity, EntityCreate, EntityType, EntityUpdate
+from app.checks import runner
+from app.checks.models import DictionaryAdd, IgnoreRequest
 from app.projects import store
 from app.projects.models import Project, ProjectCreate, ProjectUpdate, ScriptFile
 
@@ -77,4 +79,19 @@ def update_entity(slug: str, entity_id: int, data: EntityUpdate) -> Entity:
 @router.delete("/{slug}/bible/{entity_id}", status_code=204)
 def delete_entity(slug: str, entity_id: int) -> Response:
     bible.delete_entity(slug, entity_id, remember_rejection=True)
+    return Response(status_code=204)
+
+
+# --- Prüfungen: Wörterbuch und ignorierte Hinweise -------------------------
+
+
+@router.post("/{slug}/dictionary")
+def add_word(slug: str, data: DictionaryAdd) -> list[str]:
+    return runner.add_to_dictionary(slug, data.word)
+
+
+@router.post("/{slug}/ignored-issues", status_code=204)
+def ignore_issue(slug: str, data: IgnoreRequest) -> Response:
+    store.get_project(slug)
+    runner.ignore(slug, data.rule_id, data.text)
     return Response(status_code=204)

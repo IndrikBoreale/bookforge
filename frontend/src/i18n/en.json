@@ -27,7 +27,10 @@
     "apiKey": "Anthropic API key",
     "configured": "configured",
     "missing": "missing (add it to .env)",
-    "dataDir": "Data folder"
+    "dataDir": "Data folder",
+    "languagetool": "Spell check (LanguageTool)",
+    "ltOk": "running",
+    "ltMissing": "not reachable (start Docker Desktop)"
   },
   "projects": {
     "heading": "Your book projects",
@@ -81,7 +84,9 @@
     "sentenceMax": "Maximum sentence length (words)",
     "namingRules": "Naming rules",
     "namingRulesPlaceholder": "One rule per line, e.g. Character names sound Scandinavian",
-    "chapterWords": "Chapter length (words)"
+    "chapterWords": "Chapter length (words)",
+    "dictionary": "Custom dictionary",
+    "dictionaryPlaceholder": "Words the spell check should not flag. Story bible names are included automatically."
   },
   "errors": {
     "network": "Backend not reachable. Is it running?",
@@ -260,6 +265,38 @@
     "delete": "Delete chapter",
     "confirmDelete": "Delete chapter {{number}} with all versions?",
     "summary": "Summary",
-    "reopen": "Reopen"
+    "reopen": "Reopen",
+    "confirmApproveWithIssues": "Approve chapter {{number}}? The check still shows {{n}} open notes."
+  },
+  "issueKind": {
+    "spelling": "Spelling",
+    "grammar": "Grammar",
+    "name": "Name",
+    "forbidden_word": "Forbidden word",
+    "sentence_length": "Sentence length",
+    "typography": "Typography",
+    "style": "Style"
+  },
+  "check": {
+    "heading": "Check",
+    "intro": "Checks spelling and grammar (LanguageTool), sentence length, forbidden words, misspelled names and typography.",
+    "run": "Check text",
+    "again": "Check again",
+    "running": "Checking …",
+    "ltUnavailable": "LanguageTool is not reachable, spelling and grammar were not checked. Start Docker Desktop, then restart BookForge.",
+    "stale": "The text changed since the check. Please check again.",
+    "noIssues": "No issues found.",
+    "all": "All ({{n}})",
+    "show": "Show in text",
+    "addWord": "Add to dictionary",
+    "ignore": "Ignore",
+    "singleSpace": "single space",
+    "sentence_too_long": "Sentence with {{words}} words, at most {{max}} allowed.",
+    "forbidden_word": "“{{word}}” is on your list of forbidden words.",
+    "name_typo": "Did you mean “{{name}}”? That is how the story bible spells it.",
+    "straight_quote": "Straight quotation mark. Use typographic quotes in the book.",
+    "wrong_quote": "Quotation marks do not match the book language.",
+    "ellipsis": "Three dots instead of an ellipsis …",
+    "double_space": "Double space."
   }
 }

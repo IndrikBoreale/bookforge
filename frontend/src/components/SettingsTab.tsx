@@ -18,6 +18,7 @@ export default function SettingsTab({
   const [max, setMax] = useState(project.style.sentence_length_max)
   const [chapterWords, setChapterWords] = useState(project.style.chapter_words)
   const [rules, setRules] = useState(project.naming_rules.join('\n'))
+  const [dictionary, setDictionary] = useState(project.dictionary.join('\n'))
   const [error, setError] = useState<unknown>(null)
   const [saved, setSaved] = useState(false)
 
@@ -34,6 +35,10 @@ export default function SettingsTab({
         naming_rules: rules
           .split('\n')
           .map((r) => r.trim())
+          .filter(Boolean),
+        dictionary: dictionary
+          .split(/[\n,]/)
+          .map((w) => w.trim())
           .filter(Boolean),
       })
       onSaved(updated)
@@ -105,6 +110,15 @@ export default function SettingsTab({
             placeholder={t('settings.namingRulesPlaceholder')}
             value={rules}
             onChange={(e) => setRules(e.target.value)}
+          />
+        </label>
+        <label>
+          {t('settings.dictionary')}
+          <textarea
+            rows={4}
+            placeholder={t('settings.dictionaryPlaceholder')}
+            value={dictionary}
+            onChange={(e) => setDictionary(e.target.value)}
           />
         </label>
         <div className="row">

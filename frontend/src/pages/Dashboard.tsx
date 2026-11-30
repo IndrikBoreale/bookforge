@@ -91,6 +91,10 @@ export default function Dashboard() {
               <dd className={health.api_key_configured ? 'good' : 'bad'}>
                 {health.api_key_configured ? t('status.configured') : t('status.missing')}
               </dd>
+              <dt>{t('status.languagetool')}</dt>
+              <dd className={health.languagetool === 'ok' ? 'good' : 'bad'}>
+                {health.languagetool === 'ok' ? t('status.ltOk') : t('status.ltMissing')}
+              </dd>
               <dt>{t('status.dataDir')}</dt>
               <dd>
                 <code>{health.data_dir}</code>
