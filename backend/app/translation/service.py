@@ -11,6 +11,7 @@ from app.chapters.models import ChapterUpdate
 from app.config import get_settings
 from app.errors import AppError, bad_request, conflict
 from app.generation.prompts import ENTITY_LABELS
+from app.genres import service as genres
 from app.llm import client as llm
 from app.projects import store as projects
 from app.projects.db import connect
@@ -47,6 +48,8 @@ def create_translation(source_slug: str) -> Project:
         raise bad_request("translation.is_translation")
     if source.language != "de":
         raise bad_request("translation.only_german")
+    if source.genre is None:
+        raise bad_request("project.genre_missing")
     if find_translation(source_slug):
         raise conflict("translation.exists", slug=find_translation(source_slug).slug)
     slug = f"{source_slug}-en"[:63]
@@ -56,6 +59,8 @@ def create_translation(source_slug: str) -> Project:
             slug=slug,
             title=source.title,
             language=TARGET_LANGUAGE,
+            genre=source.genre,
+            genre_settings=source.genre_settings,
             description=source.description,
             style=source.style,
             naming_rules=source.naming_rules,
@@ -279,6 +284,9 @@ def system_prompt(slug: str) -> str:
             "## Author's style guide (German, for orientation)\n\n"
             + source.style_profile.guideline.strip()
         )
+    genre = genres.prompt_section(projects.get_project(slug))
+    if genre:
+        parts.append("## Genre conventions for the English text\n\n" + genre)
     return "\n\n".join(parts)
 
 

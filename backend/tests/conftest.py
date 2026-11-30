@@ -43,6 +43,6 @@ def client():
 
 @pytest.fixture
 def project(client):
-    response = client.post("/api/projects", json={"title": "Die Nebelküste"})
+    response = client.post("/api/projects", json={"title": "Die Nebelküste", "genre": "fantasy"})
     assert response.status_code == 201
     return response.json()

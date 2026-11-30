@@ -7,6 +7,7 @@ from app.style.metrics import TextMetrics
 
 LibraryKind = Literal["own", "reference"]
 IndexStatus = Literal["pending", "ready", "failed", "unavailable"]
+LibraryGenre = Literal["fantasy", "scifi"]
 
 DEFAULT_WEIGHT: dict[str, float] = {"own": 3.0, "reference": 1.0}
 
@@ -17,6 +18,7 @@ class LibraryItem(BaseModel):
     author: str
     kind: LibraryKind
     language: Literal["de", "en"]
+    genre: LibraryGenre | None = None  # None = für beide Genres
     weight: float
     filename: str
     word_count: int
@@ -35,4 +37,7 @@ class LibraryItemUpdate(BaseModel):
     author: str | None = None
     kind: LibraryKind | None = None
     language: Literal["de", "en"] | None = None
+    genre: LibraryGenre | Literal["both"] | None = Field(
+        default=None, description="'both' = für beide Genres."
+    )
     weight: float | None = Field(default=None, ge=0, le=10)

@@ -5,6 +5,7 @@ import logging
 from app.bible import store as bible
 from app.chapters import store as chapters
 from app.generation.prompts import ENTITY_LABELS, T
+from app.genres import service as genres
 from app.projects import store as projects
 from app.projects.models import Project
 from app.style.passages import search
@@ -60,13 +61,16 @@ def system_prompt(project: Project) -> str:
             target=project.style.sentence_length_target, max=project.style.sentence_length_max
         ),
     ]
+    genre = genres.prompt_section(project)
+    if genre:
+        parts.insert(2, _section(t["genre"], genre))
     if profile.preferred_words:
         parts.append(_section(t["preferred"], ", ".join(profile.preferred_words)))
     if profile.forbidden_words:
         parts.append(_section(t["forbidden"], ", ".join(profile.forbidden_words)))
     if project.naming_rules:
         parts.append(_section(t["naming"], "\n".join(f"- {r}" for r in project.naming_rules)))
-    learned = learned_rules(project.language)
+    learned = learned_rules(project.language, project.genre)
     if learned:
         parts.append(_section(t["learned"], "\n".join(f"- {r}" for r in learned)))
     parts.append(_section(t["script"], script_text(project.slug, lang)))
@@ -74,10 +78,10 @@ def system_prompt(project: Project) -> str:
     return "\n\n".join(parts)
 
 
-def learned_rules(language: str) -> list[str]:
+def learned_rules(language: str, genre: str | None = None) -> list[str]:
     from app.learning.service import active_rules
 
-    return [r.text for r in active_rules(language)]
+    return [r.text for r in active_rules(language, genre)]
 
 
 def _tail(text: str, n_words: int) -> str:

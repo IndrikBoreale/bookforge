@@ -75,6 +75,11 @@ def _migrate(conn: sqlite3.Connection) -> None:
     columns = {r[1] for r in conn.execute("PRAGMA table_info(library_items)")}
     if "source_project" not in columns:
         conn.execute("ALTER TABLE library_items ADD COLUMN source_project TEXT")
+    # M9: Genre (NULL = gilt für alle Genres)
+    for table in ("library_items", "learned_rules", "finetune_jobs"):
+        columns = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+        if "genre" not in columns:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN genre TEXT")
 
 
 @contextmanager

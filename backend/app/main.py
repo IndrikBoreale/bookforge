@@ -6,6 +6,7 @@ from app.api import (
     book,
     chapters,
     finetune,
+    genres,
     health,
     learning,
     library,
@@ -36,6 +37,7 @@ def create_app() -> FastAPI:
     app.include_router(translation.router)
     app.include_router(learning.router)
     app.include_router(finetune.router)
+    app.include_router(genres.router)
     return app
 
 
