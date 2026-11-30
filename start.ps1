@@ -12,8 +12,8 @@ foreach ($tool in @("uv", "npm")) {
 }
 
 if (-not (Test-Path .env)) {
-    Copy-Item .env.example .env
-    Write-Host "Hinweis: .env angelegt. Bitte ANTHROPIC_API_KEY eintragen."
+    Set-Content -Path .env -Encoding ascii -Value "ANTHROPIC_API_KEY="
+    Write-Host "Hinweis: .env angelegt. Bitte ANTHROPIC_API_KEY eintragen (Datei .env im Editor oeffnen)."
 }
 
 if (Get-Command docker -ErrorAction SilentlyContinue) {

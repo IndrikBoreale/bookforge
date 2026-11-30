@@ -22,11 +22,19 @@ Beim ersten Hochladen in die Bibliothek lädt BookForge einmalig ein Embedding-M
 ```bash
 git clone git@github.com:IndrikBoreale/bookforge.git
 cd bookforge
-cp .env.example .env   # API-Key eintragen
 ./start.sh             # Mac/Linux
 ```
 
 Unter Windows genügt ein Doppelklick auf `start.cmd` im Ordner `bookforge`. Die Datei `start.ps1` öffnet sich per Doppelklick nur im Editor.
+
+Beim ersten Start legt das Skript die Datei `.env` an. Trag dort deinen API-Key ein (`ANTHROPIC_API_KEY=sk-ant-...`) und starte neu. Optionale Einstellungen in `.env`:
+
+```
+BOOKFORGE_MODEL_WRITER=claude-opus-5-5
+BOOKFORGE_MODEL_ANALYSIS=claude-opus-5-5
+BOOKFORGE_DATA=./data
+LANGUAGETOOL_URL=http://localhost:8010
+```
 
 Danach öffnet sich die Oberfläche unter http://localhost:5173.
 
@@ -50,7 +58,7 @@ cd frontend && npm run lint && npm run build
 - [x] M2 Bibliothek und Stilprofil
 - [x] M3 Kapitel-Pipeline mit Freigabe
 - [x] M4 Kapitel-Prüfungen
-- [ ] M5 Finale Prüfungen und Kindle-Create-Export
+- [x] M5 Finale Prüfungen und Kindle-Create-Export
 - [ ] M6 Übersetzung DE nach EN
 - [ ] M7 Lernen aus Feedback
 - [ ] M8 Fine-Tuning

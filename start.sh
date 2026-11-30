@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 if [ ! -f .env ]; then
-  cp .env.example .env
+  echo "ANTHROPIC_API_KEY=" > .env
   echo "Hinweis: .env angelegt. Bitte ANTHROPIC_API_KEY eintragen."
 fi
 
