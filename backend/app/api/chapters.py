@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, BackgroundTasks, Response
 from fastapi.responses import StreamingResponse
 
 from app.chapters import store
@@ -80,9 +80,24 @@ def extract_entities(slug: str, number: int) -> ChapterDetail:
     return store.get_detail(slug, number)
 
 
+def _after_approval(slug: str, number: int) -> None:
+    from app.learning import exemplars
+    from app.learning.service import learn_safely
+
+    learn_safely(slug, number)
+    try:
+        exemplars.refresh(slug)
+    except Exception:
+        import logging
+
+        logging.getLogger(__name__).exception("Stilbeispiele konnten nicht aktualisiert werden")
+
+
 @router.post("/{number}/approve")
-def approve(slug: str, number: int) -> ChapterDetail:
+def approve(slug: str, number: int, background: BackgroundTasks) -> ChapterDetail:
     pipeline.approve(slug, number)
+    # Lernen aus den Korrekturen und Stilbeispiele laufen nach der Antwort im Hintergrund
+    background.add_task(_after_approval, slug, number)
     return store.get_detail(slug, number)
 
 

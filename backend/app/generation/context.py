@@ -66,9 +66,18 @@ def system_prompt(project: Project) -> str:
         parts.append(_section(t["forbidden"], ", ".join(profile.forbidden_words)))
     if project.naming_rules:
         parts.append(_section(t["naming"], "\n".join(f"- {r}" for r in project.naming_rules)))
+    learned = learned_rules(project.language)
+    if learned:
+        parts.append(_section(t["learned"], "\n".join(f"- {r}" for r in learned)))
     parts.append(_section(t["script"], script_text(project.slug, lang)))
     parts.append(_section(t["bible"], bible_text(project.slug, lang)))
     return "\n\n".join(parts)
+
+
+def learned_rules(language: str) -> list[str]:
+    from app.learning.service import active_rules
+
+    return [r.text for r in active_rules(language)]
 
 
 def _tail(text: str, n_words: int) -> str:
@@ -115,7 +124,12 @@ def chapter_context(project: Project, number: int, include_examples: bool = True
 
 
 def style_examples(project: Project, query: str) -> list[str]:
+    from app.learning.exemplars import item_for_project
+
     item_ids = [s.item_id for s in project.style_profile.sources]
+    own = item_for_project(project.slug)
+    if own is not None and own not in item_ids:
+        item_ids.append(own)
     if not item_ids or len(words(query)) < 3:
         return []
     try:

@@ -121,6 +121,7 @@ export default function LibraryPage() {
                   <span className="muted">
                     {t('library.words', { count: item.word_count, n: num.format(item.word_count) })}
                   </span>
+                  {item.source_project && <span className="badge">{t('library.fromChapters')}</span>}
                   <span className={`badge status-${item.index_status}`}>
                     {t(`indexStatus.${item.index_status}`)}
                   </span>

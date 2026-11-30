@@ -179,11 +179,15 @@
       "canceled": "Canceled.",
       "expired": "Expired.",
       "missing": "No result received."
+    },
+    "learning": {
+      "rule_not_found": "Rule not found."
     }
   },
   "nav": {
     "projects": "Projects",
-    "library": "Library"
+    "library": "Library",
+    "learning": "Learning"
   },
   "libraryKind": {
     "own": "Own text",
@@ -208,7 +212,8 @@
     "words_other": "{{n}} words",
     "reindex": "Re-index",
     "excerpt": "Opening",
-    "confirmDelete": "Delete “{{title}}” from the library?"
+    "confirmDelete": "Delete “{{title}}” from the library?",
+    "fromChapters": "from approved chapters"
   },
   "metrics": {
     "words": "Words",
@@ -296,7 +301,7 @@
     "versions": "Versions",
     "version": "Version {{v}}",
     "restore": "Load into editor",
-    "approveIntro": "On approval, Claude writes a summary as memory for the following chapters. The chapter is then locked and the next one can be written.",
+    "approveIntro": "On approval, Claude writes a summary as memory for the following chapters. BookForge also learns from your corrections and feedback (Learning page). The chapter is then locked and the next one can be written.",
     "approve": "Approve chapter",
     "confirmApprove": "Approve chapter {{number}}? It will be locked afterwards.",
     "saveBeforeApprove": "There are unsaved changes. Save and approve?",
@@ -442,5 +447,30 @@
     "retranslateWithFeedback": "Retranslate with this feedback",
     "retranslateFresh": "Retranslate from scratch",
     "approveIntro": "After approval the chapter is locked and included in the export. You can reopen it any time."
+  },
+  "learning": {
+    "heading": "Learning",
+    "intro": "On every approval, BookForge compares Claude's last version with your approved version and evaluates your feedback. This produces rule proposals. Active rules apply to all projects in that language and go into every new chapter. Your approved chapters also serve as style examples automatically.",
+    "language": "Language",
+    "newRule": "New rule",
+    "newRulePlaceholder": "Your own rule, e.g. No flashbacks in present tense",
+    "addRule": "Add rule",
+    "group": {
+      "proposed": "Proposals",
+      "active": "Active rules",
+      "rejected": "Rejected"
+    },
+    "proposedIntro": "Derived from your corrections. Activate what matters to you or adjust the wording.",
+    "noActive": "No active rules yet.",
+    "ruleText": "Rule text",
+    "evidence_one": "{{count}} piece of evidence",
+    "evidence_other": "{{count}} pieces of evidence",
+    "manual": "added manually",
+    "activate": "Activate",
+    "reject": "Reject",
+    "confirmDelete": "Delete this rule permanently?",
+    "runs": "Recent learning runs",
+    "runDone": "{{changes}} changed passages, {{created}} new and {{updated}} confirmed rules",
+    "runSkipped": "Hardly any changes, nothing learned"
   }
 }
