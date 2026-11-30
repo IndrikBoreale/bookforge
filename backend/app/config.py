@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr | None = None
     # Modell-IDs bewusst konfigurierbar, damit neue Modelle ohne Codeänderung nutzbar sind.
     bookforge_model_writer: str = "claude-opus-5-5"
-    bookforge_model_analysis: str = "claude-sonnet-5-5"
+    bookforge_model_analysis: str = "claude-opus-5-5"
 
     bookforge_data: Path = Field(default=REPO_ROOT / "data")
     languagetool_url: str = "http://localhost:8010"

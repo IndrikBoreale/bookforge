@@ -1,17 +1,41 @@
+import hashlib
+import re
+
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
 from app.config import get_settings
+from app.llm import client as llm
 from app.main import create_app
+from app.style import passages
 
 
-@pytest.fixture
-def client(tmp_path, monkeypatch):
+def fake_embedder(texts):
+    """Deterministische Bag-of-Words-Vektoren statt eines echten Modells."""
+    vectors = np.zeros((len(texts), 256), dtype=np.float32)
+    for row, text in enumerate(texts):
+        for word in re.findall(r"\w+", text.lower()):
+            vectors[row, int(hashlib.md5(word.encode()).hexdigest(), 16) % 256] += 1
+    return vectors
+
+
+@pytest.fixture(autouse=True)
+def _isolate(tmp_path, monkeypatch):
     monkeypatch.setenv("BOOKFORGE_DATA", str(tmp_path / "data"))
     monkeypatch.setenv("ANTHROPIC_API_KEY", "")
     get_settings.cache_clear()
-    yield TestClient(create_app())
+    passages.set_embedder(fake_embedder)
+    llm.reset_llm()
+    yield
     get_settings.cache_clear()
+    passages.set_embedder(passages.fastembed_embedder)
+    llm.reset_llm()
+
+
+@pytest.fixture
+def client():
+    return TestClient(create_app())
 
 
 @pytest.fixture
