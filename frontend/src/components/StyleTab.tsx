@@ -23,6 +23,9 @@ export default function StyleTab({ slug }: { slug: string }) {
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [guidelineError, setGuidelineError] = useState<unknown>(null)
+  const [templateName, setTemplateName] = useState('')
+  const [templateSaved, setTemplateSaved] = useState('')
+  const [templateError, setTemplateError] = useState<unknown>(null)
 
   const apply = useCallback((overview: StyleOverview) => {
     setData(overview)
@@ -85,6 +88,19 @@ export default function StyleTab({ slug }: { slug: string }) {
       setGuidelineError(err)
     } finally {
       setGenerating(false)
+    }
+  }
+
+  async function saveTemplate() {
+    setTemplateError(null)
+    setTemplateSaved('')
+    try {
+      // Die Vorlage entsteht aus dem gespeicherten Profil, also zuerst speichern.
+      apply(await api.saveStyle(slug, profile()))
+      const template = await api.saveTemplate(slug, templateName.trim())
+      setTemplateSaved(template.name)
+    } catch (err) {
+      setTemplateError(err)
     }
   }
 
@@ -207,6 +223,30 @@ export default function StyleTab({ slug }: { slug: string }) {
           </button>
         </div>
         <ErrorMessage error={guidelineError} />
+      </section>
+
+      <section className="card stack">
+        <h3>{t('templates.heading')}</h3>
+        <p className="muted">{t('templates.intro')}</p>
+        <div className="row">
+          <input
+            aria-label={t('templates.name')}
+            placeholder={t('templates.name')}
+            value={templateName}
+            onChange={(e) => setTemplateName(e.target.value)}
+          />
+          <button
+            className="secondary"
+            disabled={!templateName.trim()}
+            onClick={() => void saveTemplate()}
+          >
+            {t('templates.save')}
+          </button>
+          {templateSaved && (
+            <span className="good">{t('templates.saved', { name: templateSaved })}</span>
+          )}
+        </div>
+        <ErrorMessage error={templateError} />
       </section>
 
       <div className="row sticky-save">

@@ -1,5 +1,6 @@
 """Bibliothek: Referenzbücher und eigene Texte in data/library/<id>/."""
 
+import hashlib
 import re
 import shutil
 from datetime import UTC, datetime
@@ -59,6 +60,24 @@ def _get_row(item_id: int):
     if row is None:
         raise not_found("library.not_found", id=item_id)
     return row
+
+
+def text_fingerprint(text: str) -> str:
+    """Inhaltlicher Fingerabdruck, damit Geräte dasselbe Buch ohne den Text erkennen."""
+    return hashlib.sha256(" ".join(text.split()).encode("utf-8")).hexdigest()
+
+
+def fingerprint(item_id: int) -> str | None:
+    row = _get_row(item_id)
+    if row["fingerprint"]:
+        return row["fingerprint"]
+    try:
+        value = text_fingerprint(read_text(item_id))
+    except Exception:
+        return None
+    with connect() as conn:
+        conn.execute("UPDATE library_items SET fingerprint = ? WHERE id = ?", (value, item_id))
+    return value
 
 
 def get_item(item_id: int) -> LibraryItem:

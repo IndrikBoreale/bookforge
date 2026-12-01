@@ -1,8 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import { api, GENRES, type BookLanguage, type Genre, type Health, type Project } from '../api'
+import {
+  api,
+  GENRES,
+  type BookLanguage,
+  type Genre,
+  type Health,
+  type Project,
+  type StyleTemplate,
+} from '../api'
 import { ErrorMessage } from '../components/ErrorMessage'
+import SyncCard from '../components/SyncCard'
 
 export default function Dashboard() {
   const { t, i18n } = useTranslation()
@@ -13,19 +22,32 @@ export default function Dashboard() {
   const [title, setTitle] = useState('')
   const [language, setLanguage] = useState<BookLanguage>('de')
   const [genre, setGenre] = useState<Genre | ''>('')
+  const [templates, setTemplates] = useState<StyleTemplate[]>([])
+  const [templateId, setTemplateId] = useState('')
   const [error, setError] = useState<unknown>(null)
+
+  const loadTemplates = () => api.listTemplates().then(setTemplates).catch(setError)
 
   useEffect(() => {
     api.health().then(setHealth).catch(() => setOffline(true))
     api.listProjects().then(setProjects).catch(setError)
+    loadTemplates()
   }, [])
+
+  const available = templates.filter((tpl) => tpl.language === language)
+  const chosen = available.find((tpl) => tpl.id === templateId)
 
   async function create(e: FormEvent) {
     e.preventDefault()
     if (!genre) return
     setError(null)
     try {
-      const project = await api.createProject({ title: title.trim(), language, genre })
+      const project = await api.createProject({
+        title: title.trim(),
+        language,
+        genre,
+        template_id: chosen?.id,
+      })
       navigate(`/projects/${project.slug}`)
     } catch (err) {
       setError(err)
@@ -86,12 +108,31 @@ export default function Dashboard() {
               </option>
             ))}
           </select>
+          {available.length > 0 && (
+            <select
+              aria-label={t('templates.choose')}
+              value={chosen?.id ?? ''}
+              onChange={(e) => setTemplateId(e.target.value)}
+            >
+              <option value="">{t('templates.none')}</option>
+              {available.map((tpl) => (
+                <option key={tpl.id} value={tpl.id}>
+                  {tpl.name}
+                </option>
+              ))}
+            </select>
+          )}
           <button type="submit" disabled={!title.trim() || !genre}>
             {t('projects.create')}
           </button>
         </form>
+        {chosen && chosen.missing.length > 0 && (
+          <p className="muted">{t('templates.missing', { titles: chosen.missing.join(', ') })}</p>
+        )}
         <ErrorMessage error={error} />
       </section>
+
+      <SyncCard onSynced={() => void loadTemplates()} />
 
       <section className="card">
         <h2>{t('status.heading')}</h2>
