@@ -22,6 +22,7 @@ from app.marketing.models import (
 from app.projects import store as projects
 from app.projects.db import connect
 from app.projects.models import Project
+from app.prompts import load_prompts
 
 # Own table, created on demand so the shared project schema stays untouched.
 SCHEMA = """
@@ -37,131 +38,7 @@ EXCERPT_MAX_WORDS = 1200
 CANDIDATE_MAX_WORDS = 6000
 GUIDELINE_MAX_CHARS = 4000
 
-P = {
-    "de": {
-        "system": (
-            "Du bist Werbetexter für Romane im Amazon-KDP-Selfpublishing. Du schreibst "
-            "Verkaufstexte auf Deutsch für Amazon.de, die zum Ton des Buches passen, Leser "
-            "des Genres ansprechen und die KDP-Regeln einhalten. Du erfindest keine Fakten "
-            "über Handlung oder Autor und verrätst kein Ende."
-        ),
-        "book": "Buch",
-        "title": "Titel",
-        "subtitle": "Untertitel",
-        "author": "Autor",
-        "genre": "Genre",
-        "description": "Projektbeschreibung des Autors",
-        "style": "Stilrichtlinie des Buches",
-        "summaries": "Kapitelzusammenfassungen",
-        "bible": "Story Bible",
-        "about": "Bisheriger Text „Über den Autor“",
-        "current": "Aktuelle Fassung",
-        "feedback": "Rückmeldung des Autors (unbedingt umsetzen)",
-        "candidates": (
-            "Absätze aus den ersten Kapiteln für die Leseprobe (Nummer in eckigen Klammern)"
-        ),
-        "task": "Erstelle die folgenden Texte und gib sie im JSON-Format aus:",
-        "fields": {
-            "blurb": (
-                "blurb: Klappentext/Buchbeschreibung für KDP als HTML. Nur diese Tags: "
-                "<p>, <br>, <b>, <i>, <em>, <u>, <h4>, <h5>, <h6>, <ul>, <ol>, <li>. Höchstens "
-                "{max} Zeichen inklusive Tags, ideal 150 bis 250 Wörter. Aufbau: fetter "
-                "Aufhänger, Hauptfigur und Konflikt, Einsatz, offene Frage. Keine Rezensionen, "
-                "Zitate, Preise, Links, Kontaktdaten, Emojis, zeitgebundenen Angaben oder "
-                "Keyword-Listen."
-            ),
-            "tagline": (
-                "tagline: ein prägnanter Einzeiler (Pitch) für Werbung, höchstens {tagline} "
-                "Zeichen, ohne Anführungszeichen."
-            ),
-            "keywords": (
-                "keywords: genau {count} verschiedene KDP-Suchbegriffe, je 2 bis 4 Wörter, "
-                "höchstens {kw_max} Zeichen pro Eintrag, so wie Leser auf Amazon.de suchen "
-                "(Subgenre, Motive, Figurentypen, Schauplatz, Stimmung). Nicht erlaubt: Wörter "
-                "aus dem Titel, Autorennamen, „kostenlos“, „Bestseller“, „neu“, „Kindle "
-                "Unlimited“, „Buch“, Anführungszeichen, Kategorienamen."
-            ),
-            "categories": (
-                "categories: genau {categories} passende Kategorien aus dem Kindle-eBook-"
-                "Kategoriebaum von Amazon.de als Pfad mit „ › “ getrennt (z.B. „Fantasy › "
-                "Epische Fantasy“), jeweils mit kurzer Begründung (reason). Wähle spezifische "
-                "Unterkategorien, in denen das Buch Chancen hat."
-            ),
-            "author_bio": (
-                "author_bio: Entwurf einer Autorenbiografie für Amazon Author Central in der "
-                "dritten Person, 80 bis 180 Wörter. Nutze nur Angaben aus dem bisherigen Text "
-                "„Über den Autor“; fehlt er, schreibe einen neutralen Entwurf mit Platzhaltern "
-                "in eckigen Klammern statt erfundener Fakten. Keine Links oder Kontaktdaten."
-            ),
-            "excerpt": (
-                "excerpt: wähle für die Leseprobe eine zusammenhängende, starke Passage vom "
-                "Anfang des Buches, die neugierig macht, ohne zu viel zu verraten: Nummer des "
-                "ersten (start) und letzten Absatzes (end), etwa 300 bis 900 Wörter, alles "
-                "aus demselben Kapitel."
-            ),
-        },
-    },
-    "en": {
-        "system": (
-            "You are a copywriter for novels self-published on Amazon KDP. You write sales "
-            "copy in US English for Amazon.com that matches the book's tone, appeals to "
-            "readers of the genre and follows KDP's rules. You never invent facts about the "
-            "plot or the author and never spoil the ending."
-        ),
-        "book": "Book",
-        "title": "Title",
-        "subtitle": "Subtitle",
-        "author": "Author",
-        "genre": "Genre",
-        "description": "Author's project description",
-        "style": "Style guide of the book",
-        "summaries": "Chapter summaries",
-        "bible": "Story bible",
-        "about": "Current “About the author” text",
-        "current": "Current version",
-        "feedback": "Author's feedback (must be applied)",
-        "candidates": "Paragraphs from the first chapters for the excerpt (number in brackets)",
-        "task": "Write the following texts and return them as JSON:",
-        "fields": {
-            "blurb": (
-                "blurb: book description for KDP as HTML. Only these tags: <p>, <br>, <b>, "
-                "<i>, <em>, <u>, <h4>, <h5>, <h6>, <ul>, <ol>, <li>. At most {max} characters "
-                "including tags, ideally 150 to 250 words. Structure: bold hook, protagonist "
-                "and conflict, stakes, open question. No reviews, quotes, prices, links, "
-                "contact details, emojis, time-sensitive claims or keyword lists."
-            ),
-            "tagline": (
-                "tagline: one punchy line (pitch) for ads, at most {tagline} characters, no "
-                "quotation marks."
-            ),
-            "keywords": (
-                "keywords: exactly {count} distinct KDP search phrases, 2 to 4 words each, at "
-                "most {kw_max} characters each, the way readers search on Amazon.com "
-                "(subgenre, tropes, character types, setting, mood). Not allowed: words from "
-                "the title, author names, “free”, “bestseller”, “new release”, “Kindle "
-                "Unlimited”, “book”, quotation marks, category names."
-            ),
-            "categories": (
-                "categories: exactly {categories} fitting categories from the Amazon.com "
-                "Kindle eBook category tree as a path separated by “ › ” (e.g. “Science "
-                "Fiction › Space Opera”), each with a short reason. Prefer specific "
-                "subcategories where the book can stand out."
-            ),
-            "author_bio": (
-                "author_bio: draft author bio for Amazon Author Central in third person, 80 to "
-                "180 words. Only use facts from the current “About the author” text; if it is "
-                "missing, write a neutral draft with placeholders in square brackets instead "
-                "of invented facts. No links or contact details."
-            ),
-            "excerpt": (
-                "excerpt: pick a coherent, strong passage from the beginning of the book for "
-                "the reading sample that hooks readers without giving too much away: number "
-                "of the first (start) and last paragraph (end), about 300 to 900 words, all "
-                "from the same chapter."
-            ),
-        },
-    },
-}
+P = load_prompts("marketing")
 
 SCHEMAS: dict[str, dict] = {
     "blurb": {"type": "string"},

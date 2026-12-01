@@ -17,6 +17,7 @@ from app.errors import bad_request, conflict
 from app.library import store as library
 from app.llm import client as llm
 from app.projects import store as projects
+from app.prompts import load_prompts
 from app.style.passages import chunk_passages
 from app.text.analysis import split_paragraphs, words
 
@@ -32,24 +33,9 @@ VALIDATION_SHARE = 0.1
 BATCH_PRICE_IN, BATCH_PRICE_OUT = 2.0, 10.0
 TOKENS_PER_WORD = 1.5
 
-REWRITE_SYSTEM = {
-    "de": "Überarbeite den Absatz im persönlichen Stil des Autors. Inhalt bleibt gleich.",
-    "en": "Revise the paragraph in the author's personal style. Keep the content.",
-}
+REWRITE_SYSTEM = load_prompts("finetune", "rewrite_system")
 
-NEUTRAL_SYSTEM = {
-    "de": (
-        "Du schreibst literarische Absätze in eine neutrale, sachliche Standardsprache um: "
-        "gleicher Inhalt, gleiche Reihenfolge, gleiche Länge, aber ohne die persönliche "
-        "Wortwahl, den Rhythmus und die Bilder des Originals. Gib nur den umgeschriebenen "
-        "Text aus."
-    ),
-    "en": (
-        "You rewrite literary paragraphs into neutral, plain standard prose: same content, "
-        "same order, same length, but without the original's personal word choice, rhythm "
-        "and imagery. Output only the rewritten text."
-    ),
-}
+NEUTRAL_SYSTEM = load_prompts("finetune", "neutral_system")
 
 
 class SourceInfo(BaseModel):

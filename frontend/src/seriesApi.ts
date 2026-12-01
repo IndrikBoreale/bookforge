@@ -2,70 +2,22 @@ import {
   json,
   request,
   type BookLanguage,
-  type EntityType,
+  type Body,
   type Genre,
+  type Model,
   type Project,
   type SharedField,
 } from './api'
 
-export type Series = {
-  slug: string
-  title: string
-  description: string
-  language: BookLanguage
-  genre: Genre
-  extra_genres: Genre[]
-  naming_rules: string[]
-  volumes: string[]
-  created_at: string
-  updated_at: string
-}
-
-export type VolumeInfo = {
-  number: number
-  slug: string
-  title: string
-  chapters: number
-  approved: number
-  overrides: SharedField[]
-  summary: string
-  summary_generated: boolean
-  summary_outdated: boolean
-}
-
-export type SeriesDetail = Series & { volume_info: VolumeInfo[] }
-
-export type EntityOverride = {
-  volume: string
-  description: string
-  attributes: Record<string, string>
-  updated_at: string
-}
-
-export type SeriesEntity = {
-  id: number
-  type: EntityType
-  name: string
-  aliases: string[]
-  description: string
-  attributes: Record<string, string>
-  first_chapter: number | null
-  first_volume: number
-  origin: string | null
-  overrides: EntityOverride[]
-  created_at: string
-  updated_at: string
-}
-
-export type VolumeEntity = SeriesEntity & { base_description: string; override_from: string | null }
-
-export type SeriesEntityInput = {
-  type: EntityType
-  name: string
-  aliases: string[]
-  description: string
-  first_volume: number
-}
+// Types come from the generated OpenAPI schema (see api.ts).
+export type Series = Model<'Series'>
+export type VolumeInfo = Model<'VolumeInfo'>
+export type SeriesDetail = Model<'SeriesDetail'>
+export type EntityOverride = Model<'EntityOverride'>
+export type SeriesEntity = Model<'SeriesEntity'>
+export type VolumeEntity = Model<'VolumeEntity'>
+export type SeriesEntityInput = Body<'SeriesEntityCreate'>
+export type PromoteResult = Model<'PromoteResult'>
 
 const s = (slug: string) => `/api/series/${encodeURIComponent(slug)}`
 const v = (slug: string, project: string) => `${s(slug)}/volumes/${encodeURIComponent(project)}`
@@ -100,7 +52,7 @@ export const seriesApi = {
   volumeBible: (slug: string, project: string) =>
     request<VolumeEntity[]>(`${v(slug, project)}/bible`),
   promoteAll: (slug: string, project: string) =>
-    request<{ promoted: string[]; conflicts: string[] }>(`${v(slug, project)}/promote`, {
+    request<PromoteResult>(`${v(slug, project)}/promote`, {
       method: 'POST',
     }),
 

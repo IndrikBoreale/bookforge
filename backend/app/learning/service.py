@@ -14,6 +14,7 @@ from app.errors import not_found
 from app.learning.models import LearnedRule, LearningRun, RuleCreate, RuleUpdate
 from app.llm import client as llm
 from app.projects import store as projects
+from app.prompts import load_prompts
 
 log = logging.getLogger(__name__)
 
@@ -169,58 +170,11 @@ LEARN_SCHEMA = {
     "additionalProperties": False,
 }
 
-SYSTEM = {
-    "de": (
-        "Du analysierst, wie eine Autorin oder ein Autor die Texte einer KI korrigiert, und "
-        "leitest daraus allgemeine, wiederverwendbare Stilregeln ab. Du formulierst nur Muster, "
-        "die über dieses Kapitel hinaus gelten, nie inhaltliche Einzelentscheidungen."
-    ),
-    "en": (
-        "You analyse how an author corrects an AI's texts and derive general, reusable style "
-        "rules from it. You only state patterns that apply beyond this chapter, never one-off "
-        "content decisions."
-    ),
-}
+SYSTEM = load_prompts("learning", "system")
 
-HEADINGS = {
-    "de": (
-        "Bestehende Regeln",
-        "Rückmeldungen",
-        "Korrekturen (KI-Fassung → Fassung des Autors)",
-        "VORHER",
-        "NACHHER",
-        "(nichts)",
-        "(gestrichen)",
-    ),
-    "en": (
-        "Existing rules",
-        "Feedback",
-        "Corrections (AI version → author's version)",
-        "BEFORE",
-        "AFTER",
-        "(nothing)",
-        "(deleted)",
-    ),
-}
+HEADINGS = load_prompts("learning", "headings")
 
-TASK = {
-    "de": (
-        "Leite aus den Korrekturen und Rückmeldungen höchstens 5 Stilregeln ab. Jede Regel ist "
-        "eine kurze, prüfbare Anweisung an die KI (z. B. „Dialogbegleitsätze knapp halten, "
-        "meist nur ‚sagte sie‘“). Entspricht eine Regel einer bestehenden Regel oben, gib deren "
-        "Nummer als existing_rule_id an, sonst null. Gib je Regel ein kurzes Beispiel vorher und "
-        "nachher aus den Korrekturen. Gibt es kein klares Muster (z. B. nur Tippfehler oder "
-        "Handlungsänderungen), liefere eine leere Liste. Regeln auf Deutsch."
-    ),
-    "en": (
-        "Derive at most 5 style rules from the corrections and feedback. Each rule is a short, "
-        "checkable instruction to the AI (e.g. “Keep dialogue tags short, mostly ‘she said’”). "
-        "If a rule matches an existing rule above, give its number as existing_rule_id, "
-        "otherwise null. Give a short before and after example from the corrections for each "
-        "rule. If there is no clear pattern (e.g. only typos or plot changes), return an empty "
-        "list. Rules in English."
-    ),
-}
+TASK = load_prompts("learning", "task")
 
 
 def _record_run(slug: str, number: int, status: str, **values) -> LearningRun:

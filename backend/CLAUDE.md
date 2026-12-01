@@ -7,7 +7,7 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 - CI runs `uv sync --locked`, `ruff check`, `ruff format --check` and `pytest -q`. Ruff: line length 100, rules `E F I UP B SIM`.
 
 ## Module layout
-- One package per feature in `app/<feature>/`: `models.py` (Pydantic), `store.py` (persistence), `service.py` (logic, Claude calls), `prompts.py` (prompt texts). Not every feature has all of them.
+- One package per feature in `app/<feature>/`: `models.py` (Pydantic), `store.py` (persistence), `service.py` (logic, Claude calls), `prompts.py` (loads the feature's texts from `app/prompts/<lang>/<feature>.yaml`). Not every feature has all of them.
 - Routers are thin and live in `app/api/<feature>.py`: validate, call the store/service, return a Pydantic model. Each router is registered in `app/main.py` with `app.include_router(...)`.
 - Cross-feature imports use module aliases: `from app.projects import store as projects`, `from app.chapters import store as chapters`, `from app.llm import client as llm`.
 - Settings come from `app/config.py` (`get_settings()`, cached, reads `.env`). The data root is `settings.bookforge_data`.
@@ -24,7 +24,7 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 
 ## Errors
 - Raise `not_found(code, **params)`, `conflict(...)`, `bad_request(...)` or `AppError(status, code, **params)` from `app/errors.py`. The response is `{"detail": {"code", "params"}}`.
-- Codes are dotted, `<area>.<reason>` (e.g. `project.not_found`, `script.unresolved_contradictions`). Every code needs a text under `errors.<code>` in `frontend/src/i18n/de.json` and `en.json`.
+- Codes are dotted, `<area>.<reason>` (e.g. `project.not_found`, `script.unresolved_contradictions`). Every code needs a text under `errors.<code>` in `frontend/src/i18n/de/errors.json` and `en/errors.json`.
 
 ## Claude calls (`app/llm/client.py`)
 - `llm.complete(system=, prompt=, effort=)` for text, `llm.complete_json(system=, prompt=, schema=, effort=)` for structured output (JSON schema enforced by the API), `llm.stream(...)` for streamed text, `batch_*` for the Batch API (translation).
@@ -32,7 +32,7 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 - The system prompt is sent with a cache marker. Reuse `app.generation.context.system_prompt(project)` and `chapter_context(...)` when a call needs the book context, so the prompt cache applies.
 - API errors are translated to `llm.*` codes in the client; services do not catch them.
 - Every call is recorded for cost tracking (M13) and blocked with `costs.budget_exceeded` when the project budget is used up. Project, chapter and action come from the request URL, so new features need nothing extra; use `costs.tracker.usage_context(action=...)` only to refine the action. Batch results with custom IDs `ch-<n>` are booked to chapter n.
-- Prompt texts live in `prompts.py` (or a module-level dict) keyed by book language: `T = {"de": {...}, "en": {...}}`, used as `T[project.language]`. German prompt texts are book content and stay German.
+- Prompt and label texts live in YAML, one file per feature and language: `app/prompts/<lang>/<feature>.yaml`. Load them once at module level with `T = load_prompts("<feature>")` (or `load_prompts("<feature>", "<section>")` when a file has several sections) from `app.prompts` and use `T[project.language][key]`. Both languages need the same keys and `{placeholders}` (`tests/test_prompts.py`). German prompt texts are book content and stay German. Word lists and regexes for text analysis stay in Python.
 
 ## Streaming
 - Streamed endpoints return `StreamingResponse(..., media_type="text/event-stream")`. The generator yields `data: <json>\n\n` events with a `type` (`text`, `status`, `done`, `error`). Errors inside the stream are sent as `{"type": "error", "code", "params"}` instead of raising (see `app/generation/pipeline.py`).
