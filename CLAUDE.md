@@ -23,6 +23,7 @@ Every pull request follows this structure:
 ## Code
 - Backend: `cd backend && uv run ruff format . && uv run ruff check . && uv run pytest`
 - Frontend: `cd frontend && npm run lint && npm run build`
+- API types: `frontend/src/api.gen.ts` is generated from the backend's OpenAPI schema. After changing backend models or routes, run `cd frontend && npm run gen:api` and commit the result (CI fails if it is stale).
 - UI texts always go through i18n keys in `frontend/src/i18n/de.json` and `en.json`, never hard-coded. Backend errors as `{code, params}` (see `backend/app/errors.py`).
 - Side-specific conventions: [backend/CLAUDE.md](backend/CLAUDE.md) and [frontend/CLAUDE.md](frontend/CLAUDE.md).
 - Plan, decisions and milestones: `docs/ROADMAP.md` (read first). Update the status there at every milestone. Feature specs: `docs/features/<area>.md`, open only the one you need.
@@ -63,7 +64,7 @@ Backend paths are under `backend/app/`, routers under `backend/app/api/`, fronte
 4. **Service:** logic in `<feature>/service.py`, prompts in `<feature>/prompts.py`, Claude calls via `app.llm.client` (see [backend/CLAUDE.md](backend/CLAUDE.md)).
 5. **Errors:** raise `not_found`/`conflict`/`bad_request`/`AppError` from `backend/app/errors.py` with a dotted code, and add the text under `errors.<code>` in both i18n files.
 6. **Router:** `backend/app/api/<feature>.py` with `APIRouter(prefix="/api/projects/{slug}/<feature>")`, then import it and add `app.include_router(...)` in `backend/app/main.py`.
-7. **Frontend API:** types and calls in `frontend/src/api.ts` (inside `export const api = {...}`, using `request<T>()`). A large self-contained area may get its own file importing `request`/`json` from `api.ts` (see `src/seriesApi.ts`).
+7. **Frontend API:** run `npm run gen:api` in `frontend/`, alias the new schemas in `frontend/src/api.ts` (`export type X = Model<'X'>`) and add the calls inside `export const api = {...}`, using `request<T>()`. A large self-contained area may get its own file importing `request`/`json` from `api.ts` (see `src/seriesApi.ts`).
 8. **UI:** component in `frontend/src/components/`; a new project tab also needs a `NavLink` and a `Route` in `frontend/src/pages/ProjectPage.tsx`, a new top-level page a route in `frontend/src/App.tsx`.
 9. **i18n:** every new key in both `frontend/src/i18n/de.json` and `en.json`.
 10. **Tests:** `backend/tests/test_<feature>.py` using the `client`/`project` fixtures from `conftest.py` and a fake LLM via `llm.set_llm()`.
