@@ -41,6 +41,17 @@ class OutlineGenerate(BaseModel):
     instructions: str = ""
 
 
+class PlanDerive(BaseModel):
+    """Derive plot threads and setups from the script without touching the outline."""
+
+    instructions: str = ""
+
+
+class DeriveResult(BaseModel):
+    new_threads: int = 0
+    new_setups: int = 0
+
+
 class ThreadEvent(BaseModel):
     chapter: int = Field(ge=1)
     kind: ThreadStatus
@@ -53,6 +64,9 @@ class ThreadInput(BaseModel):
     description: str = ""
     status: ThreadStatus = "opened"
     events: list[ThreadEvent] = Field(default_factory=list)
+    # Planned chapters (editable, None = flexible). The events record what the text did.
+    planned_open_chapter: int | None = Field(default=None, ge=1)
+    planned_resolve_chapter: int | None = Field(default=None, ge=1)
     proposed: bool = False
 
 
@@ -61,6 +75,8 @@ class ThreadUpdate(BaseModel):
     description: str | None = None
     status: ThreadStatus | None = None
     events: list[ThreadEvent] | None = None
+    planned_open_chapter: int | None = Field(default=None, ge=1)
+    planned_resolve_chapter: int | None = Field(default=None, ge=1)
     proposed: bool | None = None
 
 
@@ -88,10 +104,10 @@ class SetupInput(BaseModel):
 class SetupUpdate(BaseModel):
     description: str | None = Field(default=None, min_length=1)
     payoff: str | None = None
-    planted_chapter: int | None = None
-    payoff_chapter: int | None = None
+    planted_chapter: int | None = Field(default=None, ge=1)
+    payoff_chapter: int | None = Field(default=None, ge=1)
     status: SetupStatus | None = None
-    resolved_chapter: int | None = None
+    resolved_chapter: int | None = Field(default=None, ge=1)
     thread_id: int | None = None
     proposed: bool | None = None
 

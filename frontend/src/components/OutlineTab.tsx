@@ -4,6 +4,7 @@ import {
   api,
   SETUP_STATUSES,
   THREAD_STATUSES,
+  type DeriveResult,
   type OutlineEntryInput,
   type PlotThread,
   type Setup,
@@ -178,25 +179,149 @@ function OutlineEditor({ slug, onGenerated }: { slug: string; onGenerated: () =>
     </section>
   )
 }
+type ThreadDraft = { title: string; description: string; open: string; resolve: string }
+type SetupDraft = { description: string; payoff: string; planted: string; payoffChapter: string; threadId: string }
+
+const chapterText = (value: number | null) => (value ? String(value) : '')
+const emptyThread = (): ThreadDraft => ({ title: '', description: '', open: '', resolve: '' })
+const emptySetup = (): SetupDraft => ({ description: '', payoff: '', planted: '', payoffChapter: '', threadId: '' })
+
+/** Chapter number input; empty means "flexible" (Claude places it where it fits). */
+function ChapterField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const { t } = useTranslation()
+  return (
+    <label>
+      {label}
+      <input
+        type="number"
+        min={1}
+        max={200}
+        placeholder={t('outline.flexible')}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </label>
+  )
+}
+
+function DeriveCard({ slug, reload }: { slug: string; reload: () => Promise<void> }) {
+  const { t } = useTranslation()
+  const [instructions, setInstructions] = useState('')
+  const { run, busy, error } = useAction()
+  const [result, setResult] = useState<DeriveResult | null>(null)
+
+  async function derive() {
+    if (!confirm(t('outline.confirmDerive'))) return
+    setResult(null)
+    await run(async () => {
+      setResult(await api.derivePlan(slug, instructions))
+      await reload()
+    })
+  }
+
+  return (
+    <section className="card">
+      <h3>{t('outline.deriveHeading')}</h3>
+      <p className="muted">{t('outline.deriveIntro')}</p>
+      <ScriptGateHint slug={slug} />
+      <div className="row">
+        <label className="grow">
+          {t('outline.instructions')}
+          <input
+            value={instructions}
+            placeholder={t('outline.deriveInstructionsPlaceholder')}
+            onChange={(e) => setInstructions(e.target.value)}
+          />
+        </label>
+        <button disabled={busy} onClick={() => void derive()}>
+          {busy ? t('outline.deriving') : t('outline.derive')}
+        </button>
+      </div>
+      <ErrorMessage error={error} />
+      {result && (
+        <p className="good" role="status">
+          {t('outline.derived', { threads: result.new_threads, setups: result.new_setups })}
+        </p>
+      )}
+    </section>
+  )
+}
+
+function ThreadForm({
+  draft,
+  onChange,
+}: {
+  draft: ThreadDraft
+  onChange: (patch: Partial<ThreadDraft>) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <div className="row">
+        <label>
+          {t('outline.title')}
+          <input value={draft.title} onChange={(e) => onChange({ title: e.target.value })} required />
+        </label>
+        <label className="grow">
+          {t('outline.description')}
+          <input value={draft.description} onChange={(e) => onChange({ description: e.target.value })} />
+        </label>
+      </div>
+      <div className="row">
+        <ChapterField label={t('outline.openChapter')} value={draft.open} onChange={(open) => onChange({ open })} />
+        <ChapterField
+          label={t('outline.resolveChapter')}
+          value={draft.resolve}
+          onChange={(resolve) => onChange({ resolve })}
+        />
+      </div>
+    </>
+  )
+}
+
+const threadPayload = (d: ThreadDraft) => ({
+  title: d.title.trim(),
+  description: d.description,
+  planned_open_chapter: chapterValue(d.open),
+  planned_resolve_chapter: chapterValue(d.resolve),
+})
 
 function ThreadsCard({ slug, threads, reload }: { slug: string; threads: PlotThread[]; reload: () => Promise<void> }) {
   const { t } = useTranslation()
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
+  const [draft, setDraft] = useState<ThreadDraft>(emptyThread)
+  const [editing, setEditing] = useState<{ id: number; draft: ThreadDraft } | null>(null)
   const { run: act, error } = useAction()
 
-  async function run(action: () => Promise<unknown>) {
+  // Runs an API call, reloads the list and then calls `onDone`; stops at the first error.
+  async function run(action: () => Promise<unknown>, onDone?: () => void) {
     await act(async () => {
       await action()
       await reload()
+      onDone?.()
     })
   }
 
   async function add(e: FormEvent) {
     e.preventDefault()
-    await run(() => api.createThread(slug, { title: title.trim(), description }))
-    setTitle('')
-    setDescription('')
+    await run(() => api.createThread(slug, threadPayload(draft)), () => setDraft(emptyThread()))
+  }
+
+  async function saveEdit(e: FormEvent) {
+    e.preventDefault()
+    if (!editing) return
+    await run(() => api.updateThread(slug, editing.id, threadPayload(editing.draft)), () => setEditing(null))
+  }
+
+  function startEdit(thread: PlotThread) {
+    setEditing({
+      id: thread.id,
+      draft: {
+        title: thread.title,
+        description: thread.description,
+        open: chapterText(thread.planned_open_chapter),
+        resolve: chapterText(thread.planned_resolve_chapter),
+      },
+    })
   }
 
   return (
@@ -210,68 +335,156 @@ function ThreadsCard({ slug, threads, reload }: { slug: string; threads: PlotThr
         <ul className="entity-list">
           {threads.map((thread) => (
             <li key={thread.id} className={thread.proposed ? 'proposed' : ''}>
-              <div className="entity-head">
-                <strong>{thread.title}</strong>
-                <select
-                  aria-label={t('outline.status')}
-                  value={thread.status}
-                  onChange={(e) =>
-                    void run(() => api.updateThread(slug, thread.id, { status: e.target.value as ThreadStatus }))
-                  }
-                >
-                  {THREAD_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {t(`threadStatus.${s}`)}
-                    </option>
-                  ))}
-                </select>
-                {thread.proposed && <span className="badge proposed">{t('bible.proposed')}</span>}
-              </div>
-              {thread.description && <p>{thread.description}</p>}
-              {thread.events.length > 0 && (
-                <ul className="muted">
-                  {thread.events.map((ev, i) => (
-                    <li key={i}>
-                      {t('chapters.label', { number: ev.chapter })}: {t(`threadStatus.${ev.kind}`)}
-                      {ev.note && ` – ${ev.note}`}
-                    </li>
-                  ))}
-                </ul>
+              {editing?.id === thread.id ? (
+                <form className="stack" onSubmit={(e) => void saveEdit(e)}>
+                  <ThreadForm
+                    draft={editing.draft}
+                    onChange={(patch) => setEditing({ ...editing, draft: { ...editing.draft, ...patch } })}
+                  />
+                  <div className="row">
+                    <button type="submit" className="small">
+                      {t('common.save')}
+                    </button>
+                    <button type="button" className="small secondary" onClick={() => setEditing(null)}>
+                      {t('common.cancel')}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <>
+                  <div className="entity-head">
+                    <strong>{thread.title}</strong>
+                    <select
+                      aria-label={t('outline.status')}
+                      value={thread.status}
+                      onChange={(e) =>
+                        void run(() => api.updateThread(slug, thread.id, { status: e.target.value as ThreadStatus }))
+                      }
+                    >
+                      {THREAD_STATUSES.map((s) => (
+                        <option key={s} value={s}>
+                          {t(`threadStatus.${s}`)}
+                        </option>
+                      ))}
+                    </select>
+                    {thread.proposed && <span className="badge proposed">{t('bible.proposed')}</span>}
+                  </div>
+                  {thread.description && <p>{thread.description}</p>}
+                  <p className="muted">
+                    {t('outline.openPlan', {
+                      chapter: thread.planned_open_chapter ?? t('outline.flexible'),
+                    })}
+                    {' · '}
+                    {t('outline.resolvePlan', {
+                      chapter: thread.planned_resolve_chapter ?? t('outline.flexible'),
+                    })}
+                  </p>
+                  {thread.events.length > 0 && (
+                    <ul className="muted">
+                      {thread.events.map((ev, i) => (
+                        <li key={i}>
+                          {t('chapters.label', { number: ev.chapter })}: {t(`threadStatus.${ev.kind}`)}
+                          {ev.note && ` – ${ev.note}`}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="row">
+                    {thread.proposed && (
+                      <button
+                        className="small"
+                        onClick={() => void run(() => api.updateThread(slug, thread.id, { proposed: false }))}
+                      >
+                        {t('bible.confirm')}
+                      </button>
+                    )}
+                    <button className="small secondary" onClick={() => startEdit(thread)}>
+                      {t('common.edit')}
+                    </button>
+                    <button
+                      className="small danger"
+                      onClick={() => {
+                        if (confirm(t('outline.confirmDelete', { name: thread.title })))
+                          void run(() => api.deleteThread(slug, thread.id))
+                      }}
+                    >
+                      {t('common.delete')}
+                    </button>
+                  </div>
+                </>
               )}
-              <div className="row">
-                {thread.proposed && (
-                  <button className="small" onClick={() => void run(() => api.updateThread(slug, thread.id, { proposed: false }))}>
-                    {t('bible.confirm')}
-                  </button>
-                )}
-                <button
-                  className="small danger"
-                  onClick={() => {
-                    if (confirm(t('outline.confirmDelete', { name: thread.title })))
-                      void run(() => api.deleteThread(slug, thread.id))
-                  }}
-                >
-                  {t('common.delete')}
-                </button>
-              </div>
             </li>
           ))}
         </ul>
       )}
-      <form className="row" onSubmit={(e) => void add(e)}>
-        <label>
-          {t('outline.title')}
-          <input value={title} onChange={(e) => setTitle(e.target.value)} required />
-        </label>
-        <label className="grow">
-          {t('outline.description')}
-          <input value={description} onChange={(e) => setDescription(e.target.value)} />
-        </label>
-        <button type="submit">{t('outline.addThread')}</button>
+      <form className="stack" onSubmit={(e) => void add(e)}>
+        <ThreadForm draft={draft} onChange={(patch) => setDraft({ ...draft, ...patch })} />
+        <div className="row">
+          <button type="submit">{t('outline.addThread')}</button>
+        </div>
       </form>
     </section>
   )
 }
+
+function SetupForm({
+  draft,
+  threads,
+  onChange,
+}: {
+  draft: SetupDraft
+  threads: PlotThread[]
+  onChange: (patch: Partial<SetupDraft>) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <div className="row">
+        <label className="grow">
+          {t('outline.setupDescription')}
+          <input value={draft.description} onChange={(e) => onChange({ description: e.target.value })} required />
+        </label>
+        <label className="grow">
+          {t('outline.payoff')}
+          <input value={draft.payoff} onChange={(e) => onChange({ payoff: e.target.value })} />
+        </label>
+      </div>
+      <div className="row">
+        <ChapterField
+          label={t('outline.plantedChapter')}
+          value={draft.planted}
+          onChange={(planted) => onChange({ planted })}
+        />
+        <ChapterField
+          label={t('outline.payoffChapter')}
+          value={draft.payoffChapter}
+          onChange={(payoffChapter) => onChange({ payoffChapter })}
+        />
+        {threads.length > 0 && (
+          <label>
+            {t('outline.thread')}
+            <select value={draft.threadId} onChange={(e) => onChange({ threadId: e.target.value })}>
+              <option value="">{t('outline.noThread')}</option>
+              {threads.map((th) => (
+                <option key={th.id} value={th.id}>
+                  {th.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+    </>
+  )
+}
+
+const setupPayload = (d: SetupDraft) => ({
+  description: d.description.trim(),
+  payoff: d.payoff,
+  planted_chapter: chapterValue(d.planted),
+  payoff_chapter: chapterValue(d.payoffChapter),
+  thread_id: d.threadId ? Number(d.threadId) : null,
+})
 
 function SetupsCard({
   slug,
@@ -285,33 +498,41 @@ function SetupsCard({
   reload: () => Promise<void>
 }) {
   const { t } = useTranslation()
-  const [description, setDescription] = useState('')
-  const [payoff, setPayoff] = useState('')
-  const [planted, setPlanted] = useState('')
-  const [payoffChapter, setPayoffChapter] = useState('')
+  const [draft, setDraft] = useState<SetupDraft>(emptySetup)
+  const [editing, setEditing] = useState<{ id: number; draft: SetupDraft } | null>(null)
   const { run: act, error } = useAction()
 
-  async function run(action: () => Promise<unknown>) {
+  // Runs an API call, reloads the list and then calls `onDone`; stops at the first error.
+  async function run(action: () => Promise<unknown>, onDone?: () => void) {
     await act(async () => {
       await action()
       await reload()
+      onDone?.()
     })
   }
 
   async function add(e: FormEvent) {
     e.preventDefault()
-    await run(() =>
-      api.createSetup(slug, {
-        description: description.trim(),
-        payoff,
-        planted_chapter: chapterValue(planted),
-        payoff_chapter: chapterValue(payoffChapter),
-      }),
-    )
-    setDescription('')
-    setPayoff('')
-    setPlanted('')
-    setPayoffChapter('')
+    await run(() => api.createSetup(slug, setupPayload(draft)), () => setDraft(emptySetup()))
+  }
+
+  async function saveEdit(e: FormEvent) {
+    e.preventDefault()
+    if (!editing) return
+    await run(() => api.updateSetup(slug, editing.id, setupPayload(editing.draft)), () => setEditing(null))
+  }
+
+  function startEdit(setup: Setup) {
+    setEditing({
+      id: setup.id,
+      draft: {
+        description: setup.description,
+        payoff: setup.payoff,
+        planted: chapterText(setup.planted_chapter),
+        payoffChapter: chapterText(setup.payoff_chapter),
+        threadId: setup.thread_id ? String(setup.thread_id) : '',
+      },
+    })
   }
 
   const threadTitle = (id: number | null) => threads.find((th) => th.id === id)?.title
@@ -327,74 +548,84 @@ function SetupsCard({
         <ul className="entity-list">
           {setups.map((setup) => (
             <li key={setup.id} className={setup.proposed ? 'proposed' : ''}>
-              <div className="entity-head">
-                <strong>{setup.description}</strong>
-                <select
-                  aria-label={t('outline.status')}
-                  value={setup.status}
-                  onChange={(e) =>
-                    void run(() => api.updateSetup(slug, setup.id, { status: e.target.value as SetupStatus }))
-                  }
-                >
-                  {SETUP_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {t(`setupStatus.${s}`)}
-                    </option>
-                  ))}
-                </select>
-                {setup.proposed && <span className="badge proposed">{t('bible.proposed')}</span>}
-              </div>
-              {setup.payoff && (
-                <p>
-                  {t('outline.payoff')}: {setup.payoff}
-                </p>
+              {editing?.id === setup.id ? (
+                <form className="stack" onSubmit={(e) => void saveEdit(e)}>
+                  <SetupForm
+                    draft={editing.draft}
+                    threads={threads}
+                    onChange={(patch) => setEditing({ ...editing, draft: { ...editing.draft, ...patch } })}
+                  />
+                  <div className="row">
+                    <button type="submit" className="small">
+                      {t('common.save')}
+                    </button>
+                    <button type="button" className="small secondary" onClick={() => setEditing(null)}>
+                      {t('common.cancel')}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <>
+                  <div className="entity-head">
+                    <strong>{setup.description}</strong>
+                    <select
+                      aria-label={t('outline.status')}
+                      value={setup.status}
+                      onChange={(e) =>
+                        void run(() => api.updateSetup(slug, setup.id, { status: e.target.value as SetupStatus }))
+                      }
+                    >
+                      {SETUP_STATUSES.map((s) => (
+                        <option key={s} value={s}>
+                          {t(`setupStatus.${s}`)}
+                        </option>
+                      ))}
+                    </select>
+                    {setup.proposed && <span className="badge proposed">{t('bible.proposed')}</span>}
+                  </div>
+                  {setup.payoff && (
+                    <p>
+                      {t('outline.payoff')}: {setup.payoff}
+                    </p>
+                  )}
+                  <p className="muted">
+                    {t('outline.plantedPlan', { chapter: setup.planted_chapter ?? t('outline.flexible') })}
+                    {' · '}
+                    {t('outline.payoffPlan', { chapter: setup.payoff_chapter ?? t('outline.flexible') })}
+                    {setup.resolved_chapter && ` · ${t('outline.resolvedIn', { number: setup.resolved_chapter })}`}
+                    {threadTitle(setup.thread_id) && ` · ${threadTitle(setup.thread_id)}`}
+                  </p>
+                  <div className="row">
+                    {setup.proposed && (
+                      <button
+                        className="small"
+                        onClick={() => void run(() => api.updateSetup(slug, setup.id, { proposed: false }))}
+                      >
+                        {t('bible.confirm')}
+                      </button>
+                    )}
+                    <button className="small secondary" onClick={() => startEdit(setup)}>
+                      {t('common.edit')}
+                    </button>
+                    <button
+                      className="small danger"
+                      onClick={() => {
+                        if (confirm(t('outline.confirmDelete', { name: setup.description })))
+                          void run(() => api.deleteSetup(slug, setup.id))
+                      }}
+                    >
+                      {t('common.delete')}
+                    </button>
+                  </div>
+                </>
               )}
-              <p className="muted">
-                {setup.planted_chapter && t('outline.plantedIn', { number: setup.planted_chapter })}
-                {setup.payoff_chapter && ` · ${t('outline.payoffIn', { number: setup.payoff_chapter })}`}
-                {setup.resolved_chapter && ` · ${t('outline.resolvedIn', { number: setup.resolved_chapter })}`}
-                {threadTitle(setup.thread_id) && ` · ${threadTitle(setup.thread_id)}`}
-              </p>
-              <div className="row">
-                {setup.proposed && (
-                  <button className="small" onClick={() => void run(() => api.updateSetup(slug, setup.id, { proposed: false }))}>
-                    {t('bible.confirm')}
-                  </button>
-                )}
-                <button
-                  className="small danger"
-                  onClick={() => {
-                    if (confirm(t('outline.confirmDelete', { name: setup.description })))
-                      void run(() => api.deleteSetup(slug, setup.id))
-                  }}
-                >
-                  {t('common.delete')}
-                </button>
-              </div>
             </li>
           ))}
         </ul>
       )}
       <form className="stack" onSubmit={(e) => void add(e)}>
+        <SetupForm draft={draft} threads={threads} onChange={(patch) => setDraft({ ...draft, ...patch })} />
         <div className="row">
-          <label className="grow">
-            {t('outline.setupDescription')}
-            <input value={description} onChange={(e) => setDescription(e.target.value)} required />
-          </label>
-          <label className="grow">
-            {t('outline.payoff')}
-            <input value={payoff} onChange={(e) => setPayoff(e.target.value)} />
-          </label>
-        </div>
-        <div className="row">
-          <label>
-            {t('outline.plantedChapter')}
-            <input type="number" min={1} value={planted} onChange={(e) => setPlanted(e.target.value)} />
-          </label>
-          <label>
-            {t('outline.payoffChapter')}
-            <input type="number" min={1} value={payoffChapter} onChange={(e) => setPayoffChapter(e.target.value)} />
-          </label>
           <button type="submit">{t('outline.addSetup')}</button>
         </div>
       </form>
@@ -413,6 +644,7 @@ export default function OutlineTab({ slug }: { slug: string }) {
     <>
       <ErrorMessage error={error} />
       <OutlineEditor slug={slug} onGenerated={reload} />
+      <DeriveCard slug={slug} reload={reload} />
       <ThreadsCard slug={slug} threads={threads} reload={reload} />
       <SetupsCard slug={slug} setups={setups} threads={threads} reload={reload} />
     </>

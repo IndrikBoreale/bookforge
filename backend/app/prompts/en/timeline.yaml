@@ -37,3 +37,9 @@ prompts:
     quote a short passage verbatim (at most 25 words, exactly as in the text), name the affected
     character and give a concrete suggestion. Explanations in English. If there are no contradictions,
     return an empty list.'
+  outline: Chapter outline
+  confirmed_events: 'Events confirmed by the author (index: time – event)'
+  script_system: You build the in-story timeline of a planned novel from its script. You only
+    record what the script states or what clearly follows from it, and invent no dates.
+  script_task: |-
+    Build the story timeline in chronological order of the story world (not the order of narration). For each event: time_anchor (point in time in the book's own calendar, e.g. a date, day 3, winter 1203, or relative like 'two days later'; empty if unknown), event (one short sentence), chapter (chapter number according to the script or outline, 0 if unknown) and keep (index of a confirmed event from above that belongs at this position, otherwise -1). Every confirmed event appears exactly once, unchanged. sufficient: true only if the script has enough time references or a clear order to build a reliable timeline. note: if false, briefly what information is missing, otherwise a short remark or empty. Everything in English.

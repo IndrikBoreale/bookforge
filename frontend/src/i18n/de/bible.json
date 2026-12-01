@@ -15,7 +15,15 @@
     "proposed": "Vorschlag",
     "confirm": "Bestätigen",
     "empty": "Noch keine Einträge.",
-    "confirmDelete": "„{{name}}“ aus der Story Bible löschen?"
+    "confirmDelete": "„{{name}}“ aus der Story Bible löschen?",
+    "fromScript": "Aus dem Script erstellen",
+    "fromScriptBusy": "Claude liest das Script …",
+    "fromScriptHint": "Übernimmt alle Figuren, Orte, Organisationen, Gegenstände und Begriffe aus dem Script, die noch fehlen, samt Beschreibung und Merkmalen als Vorschlag. Bestehende Einträge bleiben unverändert, abgelehnte Vorschläge kommen nicht wieder. Ist das Script noch nicht analysiert, wird es dabei analysiert.",
+    "fromScriptDone_one": "{{count}} neuer Vorschlag aus dem Script ({{skipped}} schon vorhanden oder abgelehnt). Prüfe und bestätige ihn unten.",
+    "fromScriptDone_other": "{{count}} neue Vorschläge aus dem Script ({{skipped}} schon vorhanden oder abgelehnt). Prüfe und bestätige sie unten.",
+    "fromScriptNothing": "Das Script enthält keine neuen Einträge. Alles ist schon in der Story Bible oder wurde abgelehnt.",
+    "confirmAll_one": "{{count}} Vorschlag bestätigen",
+    "confirmAll_other": "Alle {{count}} Vorschläge bestätigen"
   },
   "entityType": {
     "character": "Figur",

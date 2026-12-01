@@ -122,3 +122,41 @@ class StateCheckReport(BaseModel):
     as_of: int  # The state from the end of this chapter was used (0 = start of book)
     created_at: datetime
     conflicts: list[StateConflict]
+
+
+# --- Story timeline from the script -------------------------------------------------
+
+
+class ScriptEventInput(BaseModel):
+    id: str | None = None
+    time_anchor: str = Field(default="", max_length=300)
+    event: str = Field(min_length=1, max_length=2000)
+    chapter: int | None = Field(default=None, ge=1)
+    status: StateStatus = "confirmed"
+
+    @field_validator("time_anchor", "event")
+    @classmethod
+    def _strip(cls, v: str) -> str:
+        return v.strip()
+
+
+class ScriptEvent(ScriptEventInput):
+    id: str
+
+
+class ScriptTimelineSave(BaseModel):
+    events: list[ScriptEventInput] = Field(max_length=500)
+
+
+class StoredScriptTimeline(BaseModel):
+    events: list[ScriptEvent] = Field(default_factory=list)
+    # None until Claude generated the timeline once.
+    sufficient: bool | None = None
+    note: str = ""
+    fingerprint: str = ""
+    generated_at: datetime | None = None
+    applied_chapters: list[int] = Field(default_factory=list)
+
+
+class ScriptTimeline(StoredScriptTimeline):
+    stale: bool = Field(default=False, description="Script changed since the generation.")
