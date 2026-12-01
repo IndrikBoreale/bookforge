@@ -4,7 +4,7 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from app.migrations import Migration, migrate
+from app.migrations import Migration, add_column, migrate
 from app.projects.store import project_dir
 
 SCHEMA = """
@@ -165,8 +165,21 @@ CREATE TABLE IF NOT EXISTS marketing (
 );
 """
 
+
+def _planned_thread_chapters(conn: sqlite3.Connection) -> None:
+    """Planned opening and resolution chapter of plot threads (None = flexible)."""
+    add_column(conn, "plot_threads", "planned_open_chapter", "INTEGER")
+    add_column(conn, "plot_threads", "planned_resolve_chapter", "INTEGER")
+
+
 # Append new steps at the end; see app/migrations.py.
-MIGRATIONS: list[Migration] = [SCHEMA, OUTLINE_SCHEMA, TIMELINE_SCHEMA, MARKETING_SCHEMA]
+MIGRATIONS: list[Migration] = [
+    SCHEMA,
+    OUTLINE_SCHEMA,
+    TIMELINE_SCHEMA,
+    MARKETING_SCHEMA,
+    _planned_thread_chapters,
+]
 
 
 @contextmanager

@@ -2,9 +2,11 @@ from fastapi import APIRouter, Response
 
 from app.outline import service, store
 from app.outline.models import (
+    DeriveResult,
     Outline,
     OutlineGenerate,
     OutlineSave,
+    PlanDerive,
     PlanStatus,
     PlotThread,
     Setup,
@@ -31,6 +33,11 @@ def save_outline(slug: str, data: OutlineSave) -> Outline:
 @router.post("/outline/generate")
 def generate_outline(slug: str, data: OutlineGenerate) -> Outline:
     return service.generate_outline(slug, data.target_chapters, data.instructions)
+
+
+@router.post("/outline/derive")
+def derive_plan(slug: str, data: PlanDerive) -> DeriveResult:
+    return service.derive_plan(slug, data.instructions)
 
 
 @router.get("/outline/status")

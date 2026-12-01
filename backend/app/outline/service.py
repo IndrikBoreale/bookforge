@@ -4,7 +4,7 @@ generation (generate.py), prompt sections (sections.py) and tracking after appro
 
 from app.chapters import store as chapters
 from app.outline import store
-from app.outline.generate import generate_outline
+from app.outline.generate import derive_plan, generate_outline
 from app.outline.models import PlanStatus
 from app.outline.prompts import T
 from app.outline.sections import context_section, section, setup_line, thread_lines
@@ -12,6 +12,7 @@ from app.outline.tracking import track_chapter, track_safely
 
 __all__ = [
     "context_section",
+    "derive_plan",
     "generate_outline",
     "plan_status",
     "review_section",

@@ -329,6 +329,10 @@ export interface paths {
     /** Generate Outline */
     post: operations["generate_outline_api_projects__slug__outline_generate_post"];
   };
+  "/api/projects/{slug}/outline/derive": {
+    /** Derive Plan */
+    post: operations["derive_plan_api_projects__slug__outline_derive_post"];
+  };
   "/api/projects/{slug}/outline/status": {
     /** Plan Status */
     get: operations["plan_status_api_projects__slug__outline_status_get"];
@@ -1104,6 +1108,19 @@ export interface components {
        * Format: date-time
        */
       created_at: string;
+    };
+    /** DeriveResult */
+    DeriveResult: {
+      /**
+       * New Threads
+       * @default 0
+       */
+      new_threads?: number;
+      /**
+       * New Setups
+       * @default 0
+       */
+      new_setups?: number;
     };
     /** DictionaryAdd */
     DictionaryAdd: {
@@ -2151,6 +2168,17 @@ export interface components {
       instruction?: string;
     };
     /**
+     * PlanDerive
+     * @description Derive plot threads and setups from the script without touching the outline.
+     */
+    PlanDerive: {
+      /**
+       * Instructions
+       * @default
+       */
+      instructions?: string;
+    };
+    /**
      * PlanStatus
      * @description Open threads and setups, for the whole-book review and the export check.
      */
@@ -2181,6 +2209,10 @@ export interface components {
       status?: "opened" | "developed" | "resolved";
       /** Events */
       events?: components["schemas"]["ThreadEvent"][];
+      /** Planned Open Chapter */
+      planned_open_chapter?: number | null;
+      /** Planned Resolve Chapter */
+      planned_resolve_chapter?: number | null;
       /**
        * Proposed
        * @default false
@@ -3289,6 +3321,10 @@ export interface components {
       status?: "opened" | "developed" | "resolved";
       /** Events */
       events?: components["schemas"]["ThreadEvent"][];
+      /** Planned Open Chapter */
+      planned_open_chapter?: number | null;
+      /** Planned Resolve Chapter */
+      planned_resolve_chapter?: number | null;
       /**
        * Proposed
        * @default false
@@ -3305,6 +3341,10 @@ export interface components {
       status?: ("opened" | "developed" | "resolved") | null;
       /** Events */
       events?: components["schemas"]["ThreadEvent"][] | null;
+      /** Planned Open Chapter */
+      planned_open_chapter?: number | null;
+      /** Planned Resolve Chapter */
+      planned_resolve_chapter?: number | null;
       /** Proposed */
       proposed?: boolean | null;
     };
@@ -5777,6 +5817,33 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["Outline"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Derive Plan */
+  derive_plan_api_projects__slug__outline_derive_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlanDerive"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["DeriveResult"];
         };
       };
       /** @description Validation Error */
