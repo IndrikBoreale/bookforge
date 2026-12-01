@@ -22,14 +22,14 @@ CREATE TABLE IF NOT EXISTS entities (
 );
 CREATE INDEX IF NOT EXISTS idx_entities_type ON entities(type);
 
--- Vom Autor verworfene Namensvorschläge: werden bei der Extraktion nicht erneut vorgeschlagen.
+-- Name suggestions rejected by the author: not suggested again during extraction.
 CREATE TABLE IF NOT EXISTS rejected_names (
     name_key TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
 
--- Vom Autor ignorierte Prüfhinweise (Regel + Textstelle), gelten projektweit.
+-- Check findings ignored by the author (rule + passage); apply project-wide.
 CREATE TABLE IF NOT EXISTS ignored_issues (
     issue_key TEXT PRIMARY KEY,
     created_at TEXT NOT NULL
@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS book_reports (
     created_at TEXT NOT NULL
 );
 
--- Nur in Übersetzungsprojekten: Namen der Story Bible des Originals und ihre Übersetzung.
+-- Translation projects only: names from the original's story bible and their translation.
 CREATE TABLE IF NOT EXISTS glossary (
     source_id INTEGER PRIMARY KEY,
     type TEXT NOT NULL,

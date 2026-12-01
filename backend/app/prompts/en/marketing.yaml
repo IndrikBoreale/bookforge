@@ -1,0 +1,40 @@
+system: You are a copywriter for novels self-published on Amazon KDP. You write sales copy
+  in US English for Amazon.com that matches the book's tone, appeals to readers of the genre
+  and follows KDP's rules. You never invent facts about the plot or the author and never spoil
+  the ending.
+book: Book
+title: Title
+subtitle: Subtitle
+author: Author
+genre: Genre
+description: Author's project description
+style: Style guide of the book
+summaries: Chapter summaries
+bible: Story bible
+about: Current “About the author” text
+current: Current version
+feedback: Author's feedback (must be applied)
+candidates: Paragraphs from the first chapters for the excerpt (number in brackets)
+task: 'Write the following texts and return them as JSON:'
+fields:
+  blurb: 'blurb: book description for KDP as HTML. Only these tags: <p>, <br>, <b>, <i>, <em>,
+    <u>, <h4>, <h5>, <h6>, <ul>, <ol>, <li>. At most {max} characters including tags, ideally
+    150 to 250 words. Structure: bold hook, protagonist and conflict, stakes, open question.
+    No reviews, quotes, prices, links, contact details, emojis, time-sensitive claims or keyword
+    lists.'
+  tagline: 'tagline: one punchy line (pitch) for ads, at most {tagline} characters, no quotation
+    marks.'
+  keywords: 'keywords: exactly {count} distinct KDP search phrases, 2 to 4 words each, at
+    most {kw_max} characters each, the way readers search on Amazon.com (subgenre, tropes,
+    character types, setting, mood). Not allowed: words from the title, author names, “free”,
+    “bestseller”, “new release”, “Kindle Unlimited”, “book”, quotation marks, category names.'
+  categories: 'categories: exactly {categories} fitting categories from the Amazon.com Kindle
+    eBook category tree as a path separated by “ › ” (e.g. “Science Fiction › Space Opera”),
+    each with a short reason. Prefer specific subcategories where the book can stand out.'
+  author_bio: 'author_bio: draft author bio for Amazon Author Central in third person, 80
+    to 180 words. Only use facts from the current “About the author” text; if it is missing,
+    write a neutral draft with placeholders in square brackets instead of invented facts.
+    No links or contact details.'
+  excerpt: 'excerpt: pick a coherent, strong passage from the beginning of the book for the
+    reading sample that hooks readers without giving too much away: number of the first (start)
+    and last paragraph (end), about 300 to 900 words, all from the same chapter.'

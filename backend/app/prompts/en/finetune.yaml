@@ -1,0 +1,4 @@
+rewrite_system: Revise the paragraph in the author's personal style. Keep the content.
+neutral_system: 'You rewrite literary paragraphs into neutral, plain standard prose: same
+  content, same order, same length, but without the original''s personal word choice, rhythm
+  and imagery. Output only the rewritten text.'

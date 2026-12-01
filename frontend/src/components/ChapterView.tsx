@@ -10,6 +10,7 @@ import CraftPanel from './CraftPanel'
 import StateCheckPanel from './StateCheckPanel'
 import PassageRewrite from './PassageRewrite'
 import StylePanel from './StylePanel'
+import { useCostEstimate } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
 import { selectInEditor } from './editorSelection'
@@ -41,6 +42,7 @@ export default function ChapterView({ project, number }: Props) {
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<unknown>(null)
   const abortRef = useRef<AbortController | null>(null)
+  const rewriteCost = useCostEstimate(slug, 'rewrite', number, !!chapter?.version_count && chapter.status !== 'approved')
   const editorRef = useRef<HTMLTextAreaElement | null>(null)
   const [selection, setSelection] = useState<{ start: number; end: number } | null>(null)
   const [passageActive, setPassageActive] = useState(false)
@@ -79,7 +81,7 @@ export default function ChapterView({ project, number }: Props) {
     const el = editorRef.current
     if (!el) return
     const lower = chapter.content.toLowerCase()
-    // Zitat exakt suchen, sonst über seine ersten Wörter
+    // Search for the quote exactly, otherwise by its first words
     let idx = lower.indexOf(quote.toLowerCase())
     let length = quote.length
     if (idx < 0) {
@@ -118,6 +120,7 @@ export default function ChapterView({ project, number }: Props) {
     selectInEditor(editorRef.current, offset, length, content.length)
 
   async function write(withFeedback: boolean) {
+    if (chapter?.version_count && !rewriteCost.confirmBudget()) return
     setError(null)
     setNotice(null)
     setBusy('draft')
@@ -153,6 +156,7 @@ export default function ChapterView({ project, number }: Props) {
   }
 
   async function retranslateChapter() {
+    if (!rewriteCost.confirmBudget()) return
     await run('retranslate', async () => {
       if (dirtyMeta) await saveMeta()
       if (dirtyContent && chapter!.content) await api.saveChapterContent(slug, number, content)
@@ -357,6 +361,7 @@ ${text}` : text))}
         <section className="card stack">
           <h3>{t('translation.retranslate')}</h3>
           <textarea rows={3} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t('translation.feedbackPlaceholder')} />
+          {rewriteCost.hint}
           <div className="row">
             <button className="secondary" disabled={!!busy} onClick={() => void retranslateChapter()}>
               {busy === 'retranslate' ? t('chapter.working') : feedback.trim() ? t('translation.retranslateWithFeedback') : t('translation.retranslateFresh')}
@@ -369,6 +374,7 @@ ${text}` : text))}
         <section className="card stack">
           <h3>{t('chapter.revise')}</h3>
           <textarea rows={4} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t('chapter.feedbackPlaceholder')} />
+          {rewriteCost.hint}
           <div className="row">
             <button className="secondary" disabled={!!busy || !feedback.trim()} onClick={() => void write(true)}>
               {t('chapter.rewrite')}

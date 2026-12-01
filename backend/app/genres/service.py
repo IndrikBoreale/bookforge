@@ -17,45 +17,12 @@ from pydantic import BaseModel
 
 from app.errors import bad_request
 from app.projects.models import Genre, GenreSettings, Project
+from app.prompts import load_prompts
 
 DATA_DIR = Path(__file__).parent / "data"
 GENRES: tuple[Genre, ...] = ("fantasy", "scifi")
 
-LABELS = {
-    "de": {
-        "subgenre": "Subgenre und Ton",
-        "guidelines": "Handwerksregeln",
-        "language": "Sprache",
-        "anglicisms": "Anglizismen",
-        "review": "Achte zusätzlich auf diese Genre-Kriterien",
-        "bible": "Für dieses Genre besonders wichtig in der Story Bible",
-        "blend": "Genremix",
-        "blend_text": (
-            "Dieses Buch mischt bewusst Genres: {main} als Grundlage, dazu Elemente aus {extras}. "
-            "Die Richtlinien aller Genres gelten gemeinsam. Wo eine Regel Elemente des anderen "
-            "Genres ausschließen würde (etwa keine Technik-Metaphern in Fantasy oder keine Magie "
-            "in Science Fiction), gilt sie nur, soweit die Welt laut Story Bible diese Elemente "
-            "nicht etabliert. Beide Seiten folgen denselben festen Regeln der Welt."
-        ),
-    },
-    "en": {
-        "subgenre": "Subgenre and tone",
-        "guidelines": "Craft rules",
-        "language": "Language",
-        "anglicisms": "Loanwords and slang",
-        "review": "Also check these genre criteria",
-        "bible": "Especially important in the story bible for this genre",
-        "blend": "Genre blend",
-        "blend_text": (
-            "This book deliberately blends genres: {main} as the foundation, with elements of "
-            "{extras}. The guidelines of all genres apply together. Where a rule would exclude "
-            "elements of the other genre (for example no technology metaphors in fantasy or no "
-            "magic in science fiction), it applies only as far as the story bible does not "
-            "establish those elements in this world. Both sides follow the same fixed rules of "
-            "the world."
-        ),
-    },
-}
+LABELS = load_prompts("genres")
 
 
 class Subgenre(BaseModel):

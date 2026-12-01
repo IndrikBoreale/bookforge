@@ -1,397 +1,211 @@
-export type BookLanguage = 'de' | 'en'
-export const GENRES = ['fantasy', 'scifi'] as const
-export type Genre = (typeof GENRES)[number]
-export type Anglicisms = 'low' | 'medium' | 'high'
+import type { components } from './api.gen'
+import i18n from './i18n'
 
-export type GenreSettings = {
-  subgenre: string | null
-  anglicisms: Anglicisms
-  info_dump_words: number
-  disabled: string[]
-  custom: string[]
-  extra_subgenres: Record<string, string>
-}
+// Types come from the backend's OpenAPI schema (`npm run gen:api` writes api.gen.ts).
+// Only shapes the schema cannot express (untyped dict routes, streamed events) are written by hand.
 
-export type GenreInfo = {
-  genre: Genre
-  language: BookLanguage
-  label: string
-  subgenres: { id: string; label: string; tone: string }[]
-  guidelines: { id: string; text: string }[]
-  review_criteria: { id: string; text: string }[]
-  bible_hints: string[]
-  language_notes: string[]
-  anglicisms: Record<Anglicisms, string>
-}
+type Schemas = components['schemas']
+/** Pydantic marks fields with defaults as optional, but responses always contain every field. */
+type Complete<T> = T extends object ? { [K in keyof T]-?: Complete<T[K]> } : T
+/** A response model from the backend, with all fields present. */
+export type Model<K extends keyof Schemas> = Complete<Schemas[K]>
+/** A request body as the backend accepts it (fields with defaults stay optional). */
+export type Body<K extends keyof Schemas> = Schemas[K]
 
-export type StyleTargets = {
-  sentence_length_target: number
-  sentence_length_max: number
-  chapter_words: number
-}
+export type Project = Model<'Project'>
+export type BookLanguage = Project['language']
+export type Genre = NonNullable<Project['genre']>
+export const GENRES = ['fantasy', 'scifi'] as const satisfies readonly Genre[]
+export type GenreSettings = Model<'GenreSettings'>
+export type Anglicisms = GenreSettings['anglicisms']
+export type GenreInfo = Model<'GenreInfo'>
+export type StyleTargets = Model<'StyleTargets'>
+export type StyleSource = Model<'StyleSource'>
+export type StyleProfile = Model<'StyleProfile'>
+export type BookInfo = Model<'BookInfo'>
+export type SharedField = Project['series_overrides'][number]
+export const SHARED_FIELDS = [
+  'extra_genres',
+  'genre_settings',
+  'style',
+  'style_profile',
+  'naming_rules',
+] as const satisfies readonly SharedField[]
 
-export type StyleSource = { item_id: number; weight: number | null }
-
-export type StyleProfile = {
-  sources: StyleSource[]
-  preferred_words: string[]
-  forbidden_words: string[]
-  guideline: string
-  guideline_generated_at: string | null
-}
-
-export type BookInfo = {
-  author: string
-  subtitle: string
-  copyright_year: number | null
-  imprint: string
-  acknowledgements: string
-  about_author: string
-}
-
-export type Finding = {
-  category: 'contradiction' | 'timeline' | 'knowledge' | 'open_thread' | 'name'
-  severity: 'high' | 'medium' | 'low'
-  chapters: number[]
-  quote: string
-  explanation: string
-  suggestion: string
-}
-
-export type BookReport = {
-  created_at: string
-  chapters: number[]
-  continuity: Finding[] | null
+export type Finding = Model<'app__book__review__Finding'>
+/** The backend stores `continuity_error` as a plain dict; it always holds an error `{code, params}`. */
+export type BookReport = Omit<Model<'BookReport'>, 'continuity_error'> & {
   continuity_error: { code: string; params?: Record<string, unknown> } | null
-  languagetool: 'ok' | 'unavailable'
-  checks: { number: number; title: string; counts: Record<string, number>; total: number }[]
-  drift: {
-    number: number
-    title: string
-    words: number
-    sentence_length_mean: number
-    dialogue_ratio: number
-    flags: string[]
-  }[]
-  book_means: Record<string, number>
-  repetitions: { phrase: string; total: number; chapters: number[]; continues: boolean }[]
-  plan?: PlanStatus | null
 }
-
-export type PreflightItem = { severity: 'error' | 'warning'; code: string; params: Record<string, unknown> }
-export type Preflight = { ok: boolean; items: PreflightItem[]; chapters: number; words: number }
+export type PreflightItem = Model<'PreflightItem'>
+export type Preflight = Model<'Preflight'>
 export type ExportFormat = 'docx' | 'epub' | 'md'
 
-export const MARKETING_FIELDS = ['blurb', 'tagline', 'keywords', 'categories', 'author_bio', 'excerpt'] as const
+export type MarketingTexts = Model<'MarketingTexts'>
+export const MARKETING_FIELDS = [
+  'blurb',
+  'tagline',
+  'keywords',
+  'categories',
+  'author_bio',
+  'excerpt',
+] as const satisfies readonly (keyof MarketingTexts)[]
 export type MarketingField = (typeof MARKETING_FIELDS)[number]
-export type BlurbPlacement = 'none' | 'front' | 'back'
-export type CategorySuggestion = { path: string; reason: string }
-export type MarketingTexts = {
-  blurb: string
-  tagline: string
-  keywords: string[]
-  categories: CategorySuggestion[]
-  author_bio: string
-  excerpt: string
-  excerpt_chapter: number | null
-  blurb_in_export: BlurbPlacement
-  generated_at: Partial<Record<MarketingField, string>>
-  updated_at: string | null
-}
-export type MarketingIssue = { code: string; params: Record<string, unknown> }
-export type MarketingOverview = {
-  texts: MarketingTexts
-  issues: Partial<Record<MarketingField, MarketingIssue[]>>
-  language: BookLanguage
-  marketplace: string
-  limits: { description: number; keyword: number; keywords: number; categories: number; tagline: number }
-  blurb_length: number
-  has_summaries: boolean
-  has_text: boolean
-}
-export type MarketingUpdate = Partial<
-  Pick<MarketingTexts, 'blurb' | 'tagline' | 'keywords' | 'categories' | 'author_bio' | 'excerpt' | 'blurb_in_export'>
->
+export type BlurbPlacement = MarketingTexts['blurb_in_export']
+export type CategorySuggestion = Model<'CategorySuggestion'>
+export type MarketingIssue = Model<'app__marketing__rules__Issue'>
+export type MarketingOverview = Model<'MarketingOverview'>
+export type MarketingUpdate = Body<'MarketingUpdate'>
 
-export type GlossaryEntry = {
-  source_id: number
-  type: EntityType
-  source_name: string
-  source_aliases: string[]
-  name: string
-  aliases: string[]
-  description: string
-  keep: boolean
-  reason: string
-  status: 'proposed' | 'confirmed'
-  target_entity_id: number | null
-}
+export type GlossaryEntry = Model<'GlossaryEntry'>
+export type TranslationJob = Model<'TranslationJob'>
+export type TranslationOverview = Model<'TranslationOverview'>
 
-export type TranslationJob = {
-  id: number
-  batch_id: string
-  status: 'in_progress' | 'ended'
-  chapters: Record<string, 'pending' | 'done' | 'failed'>
-  errors: Record<string, string>
-  counts: Record<string, number>
-  created_at: string
-  finished_at: string | null
-}
+export type ScriptFile = Model<'ScriptFile'>
+export type ScriptReview = Model<'ScriptReview'>
+export type ScriptReviewStatus = ScriptReview['status']
+export type Contradiction = Model<'Contradiction'>
+export type ContradictionStatus = Contradiction['status']
+export type ScriptExtraction = Model<'ScriptExtraction'>
+export type ScriptDecision = Model<'Decision'>
 
-export type TranslationOverview = {
-  source: string
-  source_title: string
-  glossary: GlossaryEntry[]
-  job: TranslationJob | null
-  source_chapters: number[]
-}
-
-export type Project = {
-  slug: string
-  title: string
-  language: BookLanguage
-  genre: Genre | null
-  extra_genres: Genre[]
-  genre_settings: GenreSettings
-  description: string
-  style: StyleTargets
-  naming_rules: string[]
-  style_profile: StyleProfile
-  dictionary: string[]
-  book: BookInfo
-  translation_of: string | null
-  created_at: string
-  updated_at: string
-}
-
-export type ScriptFile = { name: string; size: number; updated_at: string }
-
-export type ScriptReviewStatus = 'no_script' | 'not_analyzed' | 'stale' | 'needs_resolution' | 'ready'
-export type ContradictionStatus = 'open' | 'resolved' | 'dismissed'
-
-export type Contradiction = {
-  id: string
-  topic: string
-  explanation: string
-  passages: { file: string; quote: string }[]
-  options: string[]
-  status: ContradictionStatus
-  resolution: string
-  resolved_at: string | null
-}
-
-export type ScriptExtraction = {
-  summary: string
-  entities: { type: EntityType; name: string; aliases: string[]; description: string; in_bible: boolean }[]
-  plot_points: string[]
-  timeline: string[]
-  world_rules: string[]
-  open_questions: string[]
-}
-
-export type ScriptDecision = { id: string; topic: string; resolution: string; created_at: string }
-
-export type ScriptReview = {
-  status: ScriptReviewStatus
-  open_count: number
-  analysis: {
-    fingerprint: string
-    files: string[]
-    analyzed_at: string
-    extraction: ScriptExtraction
-    contradictions: Contradiction[]
-  } | null
-  decisions: ScriptDecision[]
-}
-
-export const ENTITY_TYPES = ['character', 'place', 'organization', 'item', 'term'] as const
-export type EntityType = (typeof ENTITY_TYPES)[number]
-export type EntityStatus = 'proposed' | 'confirmed'
-
-export type Entity = {
-  id: number
-  type: EntityType
-  name: string
-  aliases: string[]
-  description: string
-  attributes: Record<string, string>
-  first_chapter: number | null
-  status: EntityStatus
-  created_at: string
-  updated_at: string
-}
-
+export type Entity = Model<'Entity'>
+export type EntityType = Entity['type']
+export const ENTITY_TYPES = [
+  'character',
+  'place',
+  'organization',
+  'item',
+  'term',
+] as const satisfies readonly EntityType[]
+export type EntityStatus = Entity['status']
 export type EntityInput = Omit<Entity, 'id' | 'created_at' | 'updated_at'>
 
-export type LibraryKind = 'own' | 'reference'
-export type IndexStatus = 'pending' | 'ready' | 'failed' | 'unavailable'
+export type LibraryItem = Model<'LibraryItem'>
+export type LibraryKind = LibraryItem['kind']
+export type IndexStatus = LibraryItem['index_status']
+export type TextMetrics = Model<'TextMetrics'>
+export type LibraryItemDetail = Model<'LibraryItemDetail'>
+export type AggregatedMetrics = Model<'AggregatedMetrics'>
+export type StyleOverview = Model<'StyleOverview'>
 
-export type LibraryItem = {
-  id: number
-  title: string
-  author: string
-  kind: LibraryKind
-  language: BookLanguage
-  genre: Genre | null
-  weight: number
-  filename: string
-  word_count: number
-  index_status: IndexStatus
-  created_at: string
-  source_project: string | null
+export type Chapter = Model<'Chapter'>
+export type ChapterStatus = Chapter['status']
+export type VersionInfo = Model<'VersionInfo'>
+export type VersionKind = VersionInfo['kind']
+export type ChapterDetail = Model<'ChapterDetail'>
+export type DiffSegment = Model<'DiffSegment'>
+export type DiffResult = Model<'DiffResult'>
+export type DiffRequest = Body<'DiffRequest'>
+export type PassageRequest = Body<'PassageRequest'>
+
+export type Issue = Model<'app__checks__models__Issue'>
+export type IssueKind = Issue['kind']
+export type CheckReport = Model<'CheckReport'>
+
+export type LearnedRule = Model<'LearnedRule'>
+export type RuleStatus = LearnedRule['status']
+export type LearningRun = Model<'LearningRun'>
+
+export type SyncStatus = Model<'SyncStatus'>
+export type SyncResult = Model<'SyncResult'>
+export type StyleTemplate = Model<'StyleTemplate'>
+
+// M13: costs and budget
+export type UsageTotals = Model<'UsageTotals'>
+export type UsageRow = Model<'UsageRow'>
+export type Budget = Model<'Budget'>
+export type ProjectUsage = Model<'ProjectUsage'>
+export type OverallUsage = Model<'OverallUsage'>
+export type ModelPrice = Model<'ModelPrice'>
+export type Pricing = Model<'Pricing'>
+export type CostEstimate = Model<'Estimate'>
+export type CostAction = CostEstimate['action']
+
+/** Header that confirms a Claude call although the project budget is used up (M13). */
+const BUDGET_HEADER = 'X-BookForge-Budget-Confirmed'
+const BUDGET_EXCEEDED = 'costs.budget_exceeded'
+
+function confirmBudget(params: Record<string, unknown>): boolean {
+  return window.confirm(i18n.t('costs.budgetConfirm', params))
 }
 
-export type TextMetrics = {
-  word_count: number
-  sentence_count: number
-  paragraph_count: number
-  sentence_length_mean: number
-  sentence_length_median: number
-  sentence_length_p90: number
-  sentence_length_histogram: Record<string, number>
-  paragraph_length_mean: number
-  dialogue_ratio: number
-  lexical_variety: number
-  top_words: [string, number][]
-  top_phrases: [string, number][]
-  top_sentence_starts: [string, number][]
+function withBudgetHeader(init?: RequestInit): RequestInit {
+  const headers = new Headers(init?.headers)
+  headers.set(BUDGET_HEADER, '1')
+  return { ...init, headers }
 }
 
-export type LibraryItemDetail = LibraryItem & { metrics: TextMetrics | null; excerpt: string }
+// M14: backup and restore
+export type BackupManifest = Model<'Manifest'>
+export type BackupReason = BackupManifest['reason']
+export type BackupStats = Model<'ManifestStats'>
+export type ArchiveInfo = Model<'ArchiveInfo'>
+export type Notice = Model<'Notice'>
+export type RestoreResult = Model<'RestoreResult'>
+export type BackupSettings = Model<'BackupSettingsOut'>
+export type BackupInfo = Model<'BackupInfo'>
 
-export type AggregatedMetrics = {
-  sources: number
-  word_count: number
-  sentence_length_mean: number
-  sentence_length_median: number
-  sentence_length_p90: number
-  paragraph_length_mean: number
-  dialogue_ratio: number
-  lexical_variety: number
-  top_words: [string, number][]
-  suggested_sentence_target: number
-  suggested_sentence_max: number
-}
+// M11: book outline, plot threads, setups
+export type OutlineEntryInput = Model<'OutlineEntryInput'>
+export type OutlineEntry = Model<'OutlineEntry'>
+export type Outline = Model<'Outline'>
+export type PlotThread = Model<'PlotThread'>
+export type ThreadStatus = PlotThread['status']
+export const THREAD_STATUSES: ThreadStatus[] = ['opened', 'developed', 'resolved']
+export type ThreadEvent = Model<'ThreadEvent'>
+export type Setup = Model<'Setup'>
+export type SetupStatus = Setup['status']
+export const SETUP_STATUSES: SetupStatus[] = ['planted', 'paid_off', 'dropped']
+export type SetupInput = Model<'SetupInput'>
+export type PlanStatus = Model<'PlanStatus'>
 
-export type StyleOverview = {
-  profile: StyleProfile
-  sources: { item: LibraryItem; weight: number }[]
-  aggregated: AggregatedMetrics | null
-  targets: StyleTargets
-}
+// M12: in-story timeline and per-chapter entity state
+export type TimelineEntry = Model<'TimelineEntry'>
+export type StateStatus = TimelineEntry['status']
+export type EntityState = Model<'EntityState'>
+export const STATE_FIELDS = [
+  'location',
+  'condition',
+  'knowledge',
+  'possessions',
+  'relationships',
+  'special',
+] as const satisfies readonly (keyof EntityState)[]
+export type StateField = (typeof STATE_FIELDS)[number]
+export type StateFields = Pick<EntityState, StateField>
+export type ChapterTimeline = Model<'ChapterTimeline'>
+export type TimelineOverview = Model<'TimelineOverview'>
+export type MergedState = Model<'MergedState'>
+export type StateAsOf = Model<'StateAsOf'>
+export type StateConflict = Model<'StateConflict'>
+export type StateCheckReport = Model<'StateCheckReport'>
 
-export type ChapterStatus = 'planned' | 'draft' | 'approved'
-export type VersionKind = 'generated' | 'regenerated' | 'edited' | 'translated' | 'passage'
+// M17: editorial craft review
+export type CraftOverview = Model<'CraftOverview'>
+export type CraftMetrics = Model<'CraftMetrics'>
+export type CraftMarker = Model<'Marker'>
+export type CraftMarkerKind = CraftMarker['kind']
+export type CraftScene = Model<'SceneMetrics'>
+export type Person = CraftMetrics['person']
+export type CraftSegment = Model<'Segment'>
+export type CraftComparison = Model<'Comparison'>
+export type SceneReview = Model<'SceneReview'>
+export type CraftFinding = Model<'app__craft__service__Finding'>
+export type FindingCategory = CraftFinding['category']
+export type CraftReview = Model<'CraftReview'>
 
-export type Chapter = {
-  number: number
-  title: string
-  brief: string
-  beats: string
-  status: ChapterStatus
-  summary: string
-  word_count: number
-  version_count: number
-  created_at: string
-  updated_at: string
-  approved_at: string | null
-}
+// --- Hand-written: routes that return plain dicts, and streamed events ---
 
-export type VersionInfo = {
-  version: number
-  kind: VersionKind
-  feedback: string
-  word_count: number
-  created_at: string
-}
-
-export type ChapterDetail = Chapter & {
-  content: string
-  versions: VersionInfo[]
-  proposed_entities: Entity[]
-}
-
-export type DiffSegment = { op: 'equal' | 'insert' | 'delete'; text: string }
-export type DiffResult = {
-  from_version: number | null
-  to_version: number | null
-  segments: DiffSegment[]
-  added_words: number
-  removed_words: number
-}
-export type DiffRequest = {
-  from_version?: number | null
-  to_version?: number | null
-  from_text?: string | null
-  to_text?: string | null
-}
-export type PassageRequest = { content: string; start: number; end: number; instruction: string }
-export type PassageEvent =
-  | { type: 'text'; text: string }
-  | { type: 'done'; text: string }
-  | { type: 'error'; code: string; params: Record<string, unknown> }
-
-export type DraftEvent =
-  | { type: 'text'; text: string }
-  | { type: 'status'; code: string }
-  | { type: 'done'; chapter: ChapterDetail; warning: { code: string; params: Record<string, unknown> } | null }
-  | { type: 'error'; code: string; params: Record<string, unknown> }
-
-export type IssueKind =
-  | 'spelling'
-  | 'grammar'
-  | 'style'
-  | 'typography'
-  | 'sentence_length'
-  | 'forbidden_word'
-  | 'name'
-
-export type Issue = {
-  kind: IssueKind
-  offset: number
-  length: number
-  text: string
-  rule_id: string
-  message_key: string | null
-  message_params: Record<string, unknown>
-  message: string
-  replacements: string[]
-}
-
-export type CheckReport = {
-  chapter: number
-  content_hash: string
+export type Health = {
+  status: string
+  version: string
+  api_key_configured: boolean
+  data_dir: string
+  default_book_language: BookLanguage
   languagetool: 'ok' | 'unavailable'
-  issues: Issue[]
-  counts: Partial<Record<IssueKind, number>>
-  checked_at: string
-}
-
-export type RuleStatus = 'proposed' | 'active' | 'rejected'
-
-export type LearnedRule = {
-  id: number
-  language: BookLanguage
-  genre: Genre | null
-  text: string
-  status: RuleStatus
-  evidence_count: number
-  examples: { before: string; after: string }[]
-  sources: string[]
-  created_at: string
-  updated_at: string
-}
-
-export type LearningRun = {
-  id: number
-  project: string
-  chapter: number
-  status: 'done' | 'skipped' | 'failed'
-  changes: number
-  new_rules: number
-  updated_rules: number
-  error: string | null
-  created_at: string
+  style_model: 'ok' | 'unavailable'
+  style_models: Record<Genre, 'ok' | 'unavailable'>
 }
 
 export type StyleModelStatus = {
@@ -414,125 +228,16 @@ export type StyleModelStatus = {
 
 export type ParagraphScore = { index: number; offset: number; length: number; text: string; score: number }
 
-export type Health = {
-  status: string
-  version: string
-  api_key_configured: boolean
-  data_dir: string
-  languagetool: 'ok' | 'unavailable'
-  style_model: 'ok' | 'unavailable'
-  style_models: Record<Genre, 'ok' | 'unavailable'>
-}
+export type PassageEvent =
+  | { type: 'text'; text: string }
+  | { type: 'done'; text: string }
+  | { type: 'error'; code: string; params: Record<string, unknown> }
 
-export type SyncStatus = {
-  configured: boolean
-  repo: string
-  branch: string
-  device: string
-  state: 'idle' | 'busy'
-  last_pull: string | null
-  last_push: string | null
-  last_error: string | null
-  pending: number | null
-}
-
-export type SyncResult = { added: number; updated: number; deleted: number; pushed: boolean }
-
-export type StyleTemplate = {
-  id: string
-  name: string
-  language: BookLanguage
-  missing: string[]
-  updated_at: string
-}
-
-// M11: book outline, plot threads, setups
-export type OutlineEntryInput = { title: string; goal: string; events: string; pov: string; notes: string }
-export type OutlineEntry = OutlineEntryInput & { number: number }
-export type Outline = {
-  entries: OutlineEntry[]
-  target_chapters: number | null
-  generated_at: string | null
-  updated_at: string | null
-}
-export type ThreadStatus = 'opened' | 'developed' | 'resolved'
-export const THREAD_STATUSES: ThreadStatus[] = ['opened', 'developed', 'resolved']
-export type ThreadEvent = { chapter: number; kind: ThreadStatus; note: string; auto: boolean }
-export type PlotThread = {
-  id: number
-  title: string
-  description: string
-  status: ThreadStatus
-  events: ThreadEvent[]
-  proposed: boolean
-}
-export type SetupStatus = 'planted' | 'paid_off' | 'dropped'
-export const SETUP_STATUSES: SetupStatus[] = ['planted', 'paid_off', 'dropped']
-export type Setup = {
-  id: number
-  description: string
-  payoff: string
-  planted_chapter: number | null
-  payoff_chapter: number | null
-  status: SetupStatus
-  resolved_chapter: number | null
-  thread_id: number | null
-  proposed: boolean
-}
-export type SetupInput = Omit<Setup, 'id'>
-export type PlanStatus = {
-  open_threads: PlotThread[]
-  open_setups: Setup[]
-  overdue_setups: Setup[]
-  missing_chapters: number[]
-}
-// M12: in-story timeline and per-chapter entity state
-export const STATE_FIELDS = ['location', 'condition', 'knowledge', 'possessions', 'relationships', 'special'] as const
-export type StateField = (typeof STATE_FIELDS)[number]
-export type StateStatus = 'proposed' | 'confirmed'
-export type StateFields = Record<StateField, string>
-export type TimelineEntry = {
-  chapter: number
-  time_anchor: string
-  duration: string
-  events: string[]
-  status: StateStatus
-  updated_at: string
-}
-export type EntityState = StateFields & {
-  id: number
-  chapter: number
-  entity_id: number
-  status: StateStatus
-  updated_at: string
-}
-export type ChapterTimeline = {
-  number: number
-  title: string
-  chapter_status: ChapterStatus
-  timeline: TimelineEntry | null
-  states: EntityState[]
-}
-export type TimelineOverview = {
-  chapters: ChapterTimeline[]
-  entities: { id: number; type: EntityType; name: string }[]
-}
-export type MergedState = StateFields & {
-  entity_id: number
-  name: string
-  type: EntityType
-  since: Partial<Record<StateField, number>>
-}
-export type StateAsOf = { chapter: number; time_anchor: string; states: MergedState[] }
-export type StateConflict = {
-  category: 'knowledge' | 'location' | 'travel' | 'injury' | 'possession' | 'time' | 'other'
-  severity: 'high' | 'medium' | 'low'
-  entity: string
-  quote: string
-  explanation: string
-  suggestion: string
-}
-export type StateCheckReport = { chapter: number; as_of: number; created_at: string; conflicts: StateConflict[] }
+export type DraftEvent =
+  | { type: 'text'; text: string }
+  | { type: 'status'; code: string }
+  | { type: 'done'; chapter: ChapterDetail; warning: { code: string; params: Record<string, unknown> } | null }
+  | { type: 'error'; code: string; params: Record<string, unknown> }
 
 /** Backend error with a message key, translated in the UI. */
 export class ApiError extends Error {
@@ -545,7 +250,19 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  try {
+    return await send<T>(path, init)
+  } catch (err) {
+    // Budget used up: ask once, then repeat the request with the confirmation header.
+    if (err instanceof ApiError && err.code === BUDGET_EXCEEDED && confirmBudget(err.params)) {
+      return send<T>(path, withBudgetHeader(init))
+    }
+    throw err
+  }
+}
+
+async function send<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response
   try {
     response = await fetch(path, init)
@@ -564,7 +281,35 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T
 }
 
-const json = (method: string, data: unknown): RequestInit => ({
+/** POST that returns a file; filename from Content-Disposition. */
+async function download(path: string, fallback: string): Promise<{ blob: Blob; filename: string }> {
+  let response: Response
+  try {
+    response = await fetch(path, { method: 'POST' })
+  } catch {
+    throw new ApiError('network')
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    const detail = body?.detail
+    throw detail?.code ? new ApiError(detail.code, detail.params ?? {}) : new ApiError('unknown')
+  }
+  const disposition = response.headers.get('content-disposition') ?? ''
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)
+  return { blob: await response.blob(), filename: decodeURIComponent(match?.[1] ?? fallback) }
+}
+
+/** Offer a blob as a file download in the browser. */
+export function saveBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+export const json = (method: string, data: unknown): RequestInit => ({
   method,
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(data),
@@ -579,6 +324,26 @@ export const api = {
   syncStatus: () => request<SyncStatus>('/api/sync'),
   syncPull: () => request<SyncResult>('/api/sync/pull', { method: 'POST' }),
   syncPush: () => request<SyncResult>('/api/sync/push', { method: 'POST' }),
+  backupSettings: () => request<BackupSettings>('/api/backup/settings'),
+  saveBackupSettings: (data: Omit<BackupSettings, 'resolved_folder'>) =>
+    request<BackupSettings>('/api/backup/settings', json('PUT', data)),
+  inspectArchive: (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request<ArchiveInfo>('/api/backup/inspect', { method: 'POST', body: form })
+  },
+  importArchive: (file: File, slug: string, replace: boolean) => {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('slug', slug)
+    form.append('replace', String(replace))
+    return request<RestoreResult>('/api/backup/import', { method: 'POST', body: form })
+  },
+  listBackups: (slug: string) => request<BackupInfo[]>(`${p(slug)}/backups`),
+  createBackup: (slug: string) => request<BackupInfo>(`${p(slug)}/backups`, { method: 'POST' }),
+  restoreBackup: (slug: string, name: string, mode: 'replace' | 'copy') =>
+    request<RestoreResult>(`${p(slug)}/backups/${encodeURIComponent(name)}/restore`, json('POST', { mode })),
+  exportProject: (slug: string) => download(`${p(slug)}/backup/export`, `${slug}.bookforge.zip`),
   listTemplates: () => request<StyleTemplate[]>('/api/style-templates'),
   deleteTemplate: (id: string) =>
     request<void>(`/api/style-templates/${encodeURIComponent(id)}`, { method: 'DELETE' }),
@@ -710,13 +475,36 @@ export const api = {
     feedback: string,
     onEvent: (event: DraftEvent) => void,
     signal?: AbortSignal,
+    budgetConfirmed = false,
+  ): Promise<void> {
+    // Budget used up: the stream ends with this error before any text; ask and retry.
+    let retry = false
+    const handle = (event: DraftEvent) => {
+      if (!budgetConfirmed && event.type === 'error' && event.code === BUDGET_EXCEEDED && confirmBudget(event.params)) {
+        retry = true
+        return
+      }
+      onEvent(event)
+    }
+    await api.streamDraftOnce(slug, n, feedback, handle, signal, budgetConfirmed)
+    if (retry) await api.streamDraft(slug, n, feedback, onEvent, signal, true)
+  },
+
+  async streamDraftOnce(
+    slug: string,
+    n: number,
+    feedback: string,
+    onEvent: (event: DraftEvent) => void,
+    signal: AbortSignal | undefined,
+    budgetConfirmed: boolean,
   ) {
     let response: Response
     try {
-      response = await fetch(`${p(slug)}/chapters/${n}/draft`, {
-        ...json('POST', { feedback }),
-        signal,
-      })
+      const init = { ...json('POST', { feedback }), signal }
+      response = await fetch(
+        `${p(slug)}/chapters/${n}/draft`,
+        budgetConfirmed ? withBudgetHeader(init) : init,
+      )
     } catch {
       throw new ApiError('network')
     }
@@ -880,104 +668,15 @@ export const api = {
     request<MarketingOverview>(`${p(slug)}/marketing`, json('PUT', data)),
   generateMarketing: (slug: string, fields: MarketingField[], feedback = '') =>
     request<MarketingOverview>(`${p(slug)}/marketing/generate`, json('POST', { fields, feedback })),
-}
-
-// --- M17 editorial craft review ---
-
-export type CraftMarkerKind = 'adverb' | 'filter_word' | 'repetition' | 'sentence_start' | 'pov'
-export type Person = 'first' | 'third' | 'unknown'
-
-export type CraftMarker = {
-  kind: CraftMarkerKind
-  offset: number
-  length: number
-  text: string
-  message_key: string
-  message_params: Record<string, unknown>
-}
-
-export type CraftScene = {
-  index: number
-  offset: number
-  length: number
-  word_count: number
-  dialogue_ratio: number
-  sentence_length_mean: number
-  paragraph_count: number
-  person: Person
-  viewpoint: string | null
-}
-
-export type CraftSegment = {
-  index: number
-  offset: number
-  word_count: number
-  sentence_length_mean: number
-  dialogue_ratio: number
-  paragraph_length_mean: number
-}
-
-export type CraftMetrics = {
-  word_count: number
-  sentence_count: number
-  paragraph_count: number
-  dialogue_ratio: number
-  sentence_length_mean: number
-  sentence_length_p90: number
-  sentence_length_histogram: Record<string, number>
-  paragraph_length_mean: number
-  lexical_variety: number
-  adverbs_per_1000: number
-  filter_words_per_1000: number
-  repetitions_per_1000: number
-  person: Person
-  scenes: CraftScene[]
-  segments: CraftSegment[]
-  top_adverbs: [string, number][]
-  top_filter_words: [string, number][]
-  top_repetitions: [string, number][]
-  markers: CraftMarker[]
-}
-
-export type CraftComparison = { key: string; value: number; profile: number | null; book: number | null }
-
-export type SceneReview = {
-  index: number
-  tension: number
-  pacing: 'slow' | 'balanced' | 'rushed'
-  goal: string
-  conflict: string
-  outcome: string
-  note: string
-}
-
-export type FindingCategory = 'tension' | 'show_tell' | 'pov' | 'pacing' | 'scene_goal' | 'dialogue' | 'genre' | 'other'
-
-export type CraftFinding = {
-  category: FindingCategory
-  severity: 'low' | 'medium' | 'high'
-  quote: string
-  comment: string
-  suggestion: string
-  offset: number | null
-  length: number
-}
-
-export type CraftReview = {
-  chapter: number
-  content_hash: string
-  summary: string
-  scenes: SceneReview[]
-  findings: CraftFinding[]
-  created_at: string
-}
-
-export type CraftOverview = {
-  chapter: number
-  content_hash: string
-  metrics: CraftMetrics
-  comparisons: CraftComparison[]
-  book_chapters: number
-  review: CraftReview | null
-  review_stale: boolean
+  overallCosts: () => request<OverallUsage>('/api/costs'),
+  getPricing: () => request<Pricing>('/api/costs/pricing'),
+  savePricing: (data: Pricing) => request<Pricing>('/api/costs/pricing', json('PUT', data)),
+  resetPricing: () => request<Pricing>('/api/costs/pricing', { method: 'DELETE' }),
+  projectCosts: (slug: string) => request<ProjectUsage>(`${p(slug)}/costs`),
+  setBudget: (slug: string, limit_usd: number | null) =>
+    request<Budget>(`${p(slug)}/costs/budget`, json('PUT', { limit_usd })),
+  estimateCost: (slug: string, action: CostAction, chapter?: number) =>
+    request<CostEstimate>(
+      `${p(slug)}/costs/estimate?action=${action}${chapter ? `&chapter=${chapter}` : ''}`,
+    ),
 }
