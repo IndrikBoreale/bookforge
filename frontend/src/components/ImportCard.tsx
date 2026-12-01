@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { ApiError, api, type ArchiveInfo, type RestoreResult } from '../api'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
+import { useAction } from '../useApi'
 
 /** Import a project archive (.bookforge.zip) from another device or a backup folder. */
 export default function ImportCard({ onImported }: { onImported?: () => void }) {
@@ -12,8 +13,7 @@ export default function ImportCard({ onImported }: { onImported?: () => void }) 
   const [file, setFile] = useState<File | null>(null)
   const [info, setInfo] = useState<ArchiveInfo | null>(null)
   const [result, setResult] = useState<RestoreResult | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<unknown>(null)
+  const { run: act, busy, error, setError } = useAction()
 
   async function choose(selected: File | null) {
     setFile(selected)
@@ -21,31 +21,19 @@ export default function ImportCard({ onImported }: { onImported?: () => void }) 
     setResult(null)
     setError(null)
     if (!selected) return
-    setBusy(true)
-    try {
-      setInfo(await api.inspectArchive(selected))
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(false)
-    }
+    const inspected = await act(() => api.inspectArchive(selected))
+    if (inspected) setInfo(inspected)
   }
 
   async function run(slug: string, replace: boolean) {
     if (!file || !info) return
     if (replace && !window.confirm(t('backup.confirmReplace', { title: info.manifest.project.title }))) return
-    setBusy(true)
-    setError(null)
-    try {
-      setResult(await api.importArchive(file, slug, replace))
-      setInfo(null)
-      setFile(null)
-      onImported?.()
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(false)
-    }
+    const imported = await act(() => api.importArchive(file, slug, replace))
+    if (!imported) return
+    setResult(imported)
+    setInfo(null)
+    setFile(null)
+    onImported?.()
   }
 
   const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
