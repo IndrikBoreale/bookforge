@@ -9,6 +9,7 @@ from app import __version__
 from app.api import (
     book,
     chapters,
+    costs,
     finetune,
     genres,
     health,
@@ -20,6 +21,7 @@ from app.api import (
     translation,
 )
 from app.config import get_settings
+from app.costs.tracker import UsageMiddleware
 from app.sync.service import pull_on_startup
 
 
@@ -41,6 +43,8 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    # M13: attributes every Claude call to project, chapter and action
+    app.add_middleware(UsageMiddleware)
     app.include_router(health.router)
     app.include_router(projects.router)
     app.include_router(library.router)
@@ -52,6 +56,7 @@ def create_app() -> FastAPI:
     app.include_router(finetune.router)
     app.include_router(genres.router)
     app.include_router(sync.router)
+    app.include_router(costs.router)
     return app
 
 
