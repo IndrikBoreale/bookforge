@@ -43,6 +43,7 @@ A locally running tool that writes books chapter by chapter, using the author's 
 | M8 | Fine-tuning a local model | done (training locally in WSL2) |
 | M9 | Genre per project (fantasy/sci-fi), genre guidelines, style model per genre | done |
 | M10 | Context sync between devices via a private GitHub repository | done (guide: docs/sync.md) |
+| M12 | Timeline and character state per chapter | done (PR open) |
 
 ## Planned features in detail
 
@@ -89,6 +90,15 @@ A locally running tool that writes books chapter by chapter, using the author's 
 - Learned rules, own texts (including approved chapters) and style templates are additionally stored in a private Git repository and kept in sync across all devices.
 - Pull on start, upload via button. Merging happens in the database; per entry the newer change wins, deletions are transferred as tombstones.
 - Style templates make a project's style profile reusable for new projects. Sources are resolved via sync ID or text fingerprint.
+
+### M12 Timeline and character state
+- Every chapter gets an in-story time anchor (free text, so fantasy and sci-fi calendars work), a duration and key events.
+- Per chapter and Story Bible entity, a state snapshot records what changed: location, condition (injuries etc.), knowledge and secrets, possessions, relationships, and magic/tech state. Empty fields mean "unchanged"; the state as of chapter N is the fold over all snapshots up to N.
+- After each approval, Claude proposes timeline and state changes in the background. The author confirms, edits or deletes them in the new Timeline tab (re-proposing never overwrites confirmed entries).
+- The state as of the previous chapter, the last time anchors and the author's time anchor for the new chapter are part of the chapter context for scene plan and draft.
+- Per-chapter check against that state (knowledge, location, travel time, injuries, possessions, timeline), in the chapter view and the Timeline tab.
+- Timeline tab: per-chapter view with the merged state at each chapter's end, and a per-entity view of all changes.
+- Storage: tables `chapter_timeline` and `entity_states` in `project.db`, created by `backend/app/timeline/store.py`.
 
 ## Open questions
 
