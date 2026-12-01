@@ -8,6 +8,7 @@ import ChaptersTab from '../components/ChaptersTab'
 import ChapterView from '../components/ChapterView'
 import CostsTab, { BudgetBanner } from '../components/CostsTab'
 import { ErrorMessage } from '../components/ErrorMessage'
+import MarketingTab from '../components/MarketingTab'
 import OutlineTab from '../components/OutlineTab'
 import ScriptTab from '../components/ScriptTab'
 import SettingsTab from '../components/SettingsTab'
@@ -55,6 +56,7 @@ export default function ProjectPage() {
           <NavLink to={`${base}/style`}>{t('tabs.style')}</NavLink>
         )}
         <NavLink to={`${base}/book`}>{t('tabs.book')}</NavLink>
+        <NavLink to={`${base}/marketing`}>{t('tabs.marketing')}</NavLink>
         <NavLink to={`${base}/settings`}>{t('tabs.settings')}</NavLink>
         <NavLink to={`${base}/costs`}>{t('costs.tab')}</NavLink>
       </nav>
@@ -69,6 +71,7 @@ export default function ProjectPage() {
         <Route path="costs" element={<CostsTab slug={slug} />} />
         <Route path="style" element={<StyleTab slug={slug} />} />
         <Route path="book" element={<BookTab project={project} onSaved={setProject} />} />
+        <Route path="marketing" element={<MarketingTab project={project} onSaved={setProject} />} />
         <Route
           path="settings"
           element={<SettingsTab project={project} onSaved={setProject} />}
