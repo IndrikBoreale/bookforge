@@ -1,3 +1,5 @@
+import i18n from './i18n'
+
 export type BookLanguage = 'de' | 'en'
 export const GENRES = ['fantasy', 'scifi'] as const
 export type Genre = (typeof GENRES)[number]
@@ -452,6 +454,64 @@ export type StyleTemplate = {
   updated_at: string
 }
 
+export type UsageTotals = {
+  calls: number
+  input_tokens: number
+  output_tokens: number
+  cache_read_tokens: number
+  cache_write_tokens: number
+  cost_usd: number
+}
+export type UsageRow = UsageTotals & { key: string }
+export type Budget = {
+  limit_usd: number | null
+  spent_usd: number
+  remaining_usd: number | null
+  state: 'none' | 'ok' | 'warning' | 'exceeded'
+}
+export type ProjectUsage = {
+  project: string
+  total: UsageTotals
+  by_action: UsageRow[]
+  by_model: UsageRow[]
+  chapters: (UsageTotals & { chapter: number; by_action: UsageRow[] })[]
+  budget: Budget
+}
+export type OverallUsage = {
+  total: UsageTotals
+  by_action: UsageRow[]
+  by_model: UsageRow[]
+  by_project: UsageRow[]
+}
+export type ModelPrice = { input: number; output: number; cache_read: number; cache_write: number }
+export type Pricing = { batch_discount: number; models: Record<string, ModelPrice> }
+export type CostAction = 'review' | 'translation' | 'rewrite' | 'draft'
+export type CostEstimate = {
+  action: CostAction
+  model: string
+  batch: boolean
+  calls: number
+  input_tokens: number
+  output_tokens: number
+  cost_usd: number
+  budget: Budget
+  exceeds_budget: boolean
+}
+
+/** Header that confirms a Claude call although the project budget is used up (M13). */
+const BUDGET_HEADER = 'X-BookForge-Budget-Confirmed'
+const BUDGET_EXCEEDED = 'costs.budget_exceeded'
+
+function confirmBudget(params: Record<string, unknown>): boolean {
+  return window.confirm(i18n.t('costs.budgetConfirm', params))
+}
+
+function withBudgetHeader(init?: RequestInit): RequestInit {
+  const headers = new Headers(init?.headers)
+  headers.set(BUDGET_HEADER, '1')
+  return { ...init, headers }
+}
+
 export type BackupReason = 'manual' | 'auto' | 'pre-restore'
 export type BackupStats = { chapters: number; approved: number; versions: number; entities: number; words: number }
 export type BackupManifest = {
@@ -583,6 +643,18 @@ export class ApiError extends Error {
 }
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  try {
+    return await send<T>(path, init)
+  } catch (err) {
+    // Budget used up: ask once, then repeat the request with the confirmation header.
+    if (err instanceof ApiError && err.code === BUDGET_EXCEEDED && confirmBudget(err.params)) {
+      return send<T>(path, withBudgetHeader(init))
+    }
+    throw err
+  }
+}
+
+async function send<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response
   try {
     response = await fetch(path, init)
@@ -795,13 +867,36 @@ export const api = {
     feedback: string,
     onEvent: (event: DraftEvent) => void,
     signal?: AbortSignal,
+    budgetConfirmed = false,
+  ): Promise<void> {
+    // Budget used up: the stream ends with this error before any text; ask and retry.
+    let retry = false
+    const handle = (event: DraftEvent) => {
+      if (!budgetConfirmed && event.type === 'error' && event.code === BUDGET_EXCEEDED && confirmBudget(event.params)) {
+        retry = true
+        return
+      }
+      onEvent(event)
+    }
+    await api.streamDraftOnce(slug, n, feedback, handle, signal, budgetConfirmed)
+    if (retry) await api.streamDraft(slug, n, feedback, onEvent, signal, true)
+  },
+
+  async streamDraftOnce(
+    slug: string,
+    n: number,
+    feedback: string,
+    onEvent: (event: DraftEvent) => void,
+    signal: AbortSignal | undefined,
+    budgetConfirmed: boolean,
   ) {
     let response: Response
     try {
-      response = await fetch(`${p(slug)}/chapters/${n}/draft`, {
-        ...json('POST', { feedback }),
-        signal,
-      })
+      const init = { ...json('POST', { feedback }), signal }
+      response = await fetch(
+        `${p(slug)}/chapters/${n}/draft`,
+        budgetConfirmed ? withBudgetHeader(init) : init,
+      )
     } catch {
       throw new ApiError('network')
     }
@@ -965,6 +1060,17 @@ export const api = {
     request<MarketingOverview>(`${p(slug)}/marketing`, json('PUT', data)),
   generateMarketing: (slug: string, fields: MarketingField[], feedback = '') =>
     request<MarketingOverview>(`${p(slug)}/marketing/generate`, json('POST', { fields, feedback })),
+  overallCosts: () => request<OverallUsage>('/api/costs'),
+  getPricing: () => request<Pricing>('/api/costs/pricing'),
+  savePricing: (data: Pricing) => request<Pricing>('/api/costs/pricing', json('PUT', data)),
+  resetPricing: () => request<Pricing>('/api/costs/pricing', { method: 'DELETE' }),
+  projectCosts: (slug: string) => request<ProjectUsage>(`${p(slug)}/costs`),
+  setBudget: (slug: string, limit_usd: number | null) =>
+    request<Budget>(`${p(slug)}/costs/budget`, json('PUT', { limit_usd })),
+  estimateCost: (slug: string, action: CostAction, chapter?: number) =>
+    request<CostEstimate>(
+      `${p(slug)}/costs/estimate?action=${action}${chapter ? `&chapter=${chapter}` : ''}`,
+    ),
 }
 
 // --- M17 editorial craft review ---

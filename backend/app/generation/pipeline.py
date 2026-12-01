@@ -10,6 +10,7 @@ from app.bible.models import EntityCreate, EntityUpdate
 from app.chapters import store as chapters
 from app.chapters.models import Chapter, ChapterUpdate
 from app.config import get_settings
+from app.costs.tracker import usage_context
 from app.errors import AppError, bad_request, conflict
 from app.generation import context
 from app.generation.prompts import T
@@ -108,7 +109,10 @@ def stream_draft(slug: str, number: int, feedback: str = "") -> Iterator[str]:
     try:
         system, prompt, kind = _draft_prompt(slug, number, feedback)
         parts: list[str] = []
-        for piece in llm.stream(system=system, prompt=prompt, effort="high"):
+        action = "rewrite" if kind == "regenerated" else "draft"
+        with usage_context(action=action):
+            pieces = llm.stream(system=system, prompt=prompt, effort="high")
+        for piece in pieces:
             parts.append(piece)
             yield _event({"type": "text", "text": piece})
         text = "".join(parts).strip()
@@ -118,7 +122,8 @@ def stream_draft(slug: str, number: int, feedback: str = "") -> Iterator[str]:
         yield _event({"type": "status", "code": "chapter.extracting"})
         warning = None
         try:
-            extract_entities(slug, number)
+            with usage_context(action=action):
+                extract_entities(slug, number)
         except AppError as exc:
             warning = exc.detail
         except Exception:

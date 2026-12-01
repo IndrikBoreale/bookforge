@@ -48,6 +48,7 @@ Detailed specs live in `docs/features/`, one file per area. Read only the one yo
 | M10 | Context sync between devices via a private GitHub repository | done | [sync](features/sync.md), guide: [sync](sync.md) |
 | M11 | Book outline, plot threads and setups (foreshadowing) | in review | [outline](features/outline.md) |
 | M12 | Timeline and character state per chapter | in review | [timeline](features/timeline.md) |
+| M13 | Cost and token tracking: every Claude call recorded, price table, estimates before expensive actions, project budget | in review | [costs](features/costs.md) |
 | M14 | Project backup and restore: archive export/import, automatic backups after approval, series included | in review | [backup](features/backup.md), guide: [sync](sync.md#moving-projects-to-another-device) |
 | M15 | KDP listing texts: blurb, tagline, keywords, categories, author bio, excerpt | in review | [marketing](features/marketing.md), rules: [kdp-marketing](kdp-marketing.md) |
 | M16 | Version diff and passage rewrite | in review | [chapters](features/chapters.md#m16-version-diff-and-passage-rewrite) |

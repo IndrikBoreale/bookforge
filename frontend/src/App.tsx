@@ -6,6 +6,7 @@ import LearningPage from './pages/LearningPage'
 import LibraryPage from './pages/LibraryPage'
 import StyleModelPage from './pages/StyleModelPage'
 import ProjectPage from './pages/ProjectPage'
+import CostsPage from './pages/CostsPage'
 import SeriesPage from './pages/SeriesPage'
 
 export default function App() {
@@ -26,6 +27,7 @@ export default function App() {
             <NavLink to="/library">{t('nav.library')}</NavLink>
             <NavLink to="/learning">{t('nav.learning')}</NavLink>
             <NavLink to="/style-model">{t('nav.styleModel')}</NavLink>
+            <NavLink to="/costs">{t('costs.nav')}</NavLink>
           </nav>
           <label className="lang">
             {t('language.label')}
@@ -46,6 +48,7 @@ export default function App() {
           <Route path="/library" element={<LibraryPage />} />
           <Route path="/learning" element={<LearningPage />} />
           <Route path="/style-model" element={<StyleModelPage />} />
+          <Route path="/costs" element={<CostsPage />} />
           <Route path="/projects/:slug/*" element={<ProjectPage />} />
           <Route path="/series/:slug" element={<SeriesPage />} />
         </Routes>
