@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, ApiError, type ChapterDetail, type CheckReport, type Issue, type Project } from '../api'
 import CheckPanel from './CheckPanel'
+import CraftPanel from './CraftPanel'
 import StylePanel from './StylePanel'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
@@ -381,6 +382,36 @@ export default function ChapterView({ project, number }: Props) {
             />
           )}
           <ErrorMessage error={checkError} />
+        </section>
+      )}
+
+      {hasDraft && streamText === null && !isTranslation && (
+        <section className="card stack">
+          <h3>{t('craft.heading')}</h3>
+          <CraftPanel
+            slug={slug}
+            number={number}
+            content={content}
+            language={project.language}
+            locked={locked}
+            ensureSaved={async () => {
+              if (chapter && content.trim() !== chapter.content.trim() && !locked) {
+                const saved = await api.saveChapterContent(slug, number, content)
+                apply(saved)
+                return saved.content
+              }
+              return content
+            }}
+            onShow={(offset, length) => {
+              const el = editorRef.current
+              if (!el) return
+              el.focus()
+              el.setSelectionRange(offset, offset + length)
+              el.scrollTop = Math.max(0, (offset / Math.max(1, content.length)) * el.scrollHeight - el.clientHeight / 3)
+            }}
+            onUseFeedback={(text) => setFeedback((f) => (f.trim() ? `${f.trimEnd()}
+${text}` : text))}
+          />
         </section>
       )}
 

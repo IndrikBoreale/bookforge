@@ -43,6 +43,7 @@ A locally running tool that writes books chapter by chapter, using the author's 
 | M8 | Fine-tuning a local model | done (training locally in WSL2) |
 | M9 | Genre per project (fantasy/sci-fi), genre guidelines, style model per genre | done |
 | M10 | Context sync between devices via a private GitHub repository | done (guide: docs/sync.md) |
+| M17 | Editorial craft review per chapter: metrics, pacing chart, Claude's editorial comment | in review |
 
 ## Planned features in detail
 
@@ -89,6 +90,16 @@ A locally running tool that writes books chapter by chapter, using the author's 
 - Learned rules, own texts (including approved chapters) and style templates are additionally stored in a private Git repository and kept in sync across all devices.
 - Pull on start, upload via button. Merging happens in the database; per entry the newer change wins, deletions are transferred as tombstones.
 - Style templates make a project's style profile reusable for new projects. Sources are resolved via sync ID or text fingerprint.
+
+### M17 Editorial craft review
+- Optional "Editorial" panel in the chapter view, triggered by the author before approval. Nothing runs automatically.
+- Computed metrics (`backend/app/craft/metrics.py`, no model calls): dialogue share, sentence and paragraph length, scene breakdown (split at `* * *`), pacing over about ten equal slices of the chapter, estimated point of view per scene (first/third person, viewpoint character from the Story Bible), adverb and filter-word density, repetitions within 40 words and repeated sentence openings.
+- Compared with the project's style profile (M2) and the average of the other chapters of the book. Deviations over 25 % are highlighted.
+- Every conspicuous passage carries a text offset and is selected in the editor on click, like the M4 check markers.
+- Claude's editorial comment (structured JSON): summary, per scene tension 1-10, pacing, goal, conflict and outcome, plus up to 12 findings (tension, show vs. tell, POV slips, pacing, scene goal, dialogue, genre criteria from M9). Each finding quotes a passage, which is anchored in the text tolerant of whitespace and quotation marks.
+- The last review per chapter is stored in `craft/chapter-<n>.json` in the project folder and marked as outdated when the text changes.
+- Findings can be copied individually or all at once into the "rewrite with feedback" field.
+- API: `GET /api/projects/{slug}/chapters/{n}/craft` (metrics plus last review), `POST .../craft/review` (Claude).
 
 ## Open questions
 
