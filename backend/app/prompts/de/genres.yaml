@@ -1,0 +1,12 @@
+subgenre: Subgenre und Ton
+guidelines: Handwerksregeln
+language: Sprache
+anglicisms: Anglizismen
+review: Achte zusätzlich auf diese Genre-Kriterien
+bible: Für dieses Genre besonders wichtig in der Story Bible
+blend: Genremix
+blend_text: 'Dieses Buch mischt bewusst Genres: {main} als Grundlage, dazu Elemente aus {extras}.
+  Die Richtlinien aller Genres gelten gemeinsam. Wo eine Regel Elemente des anderen Genres
+  ausschließen würde (etwa keine Technik-Metaphern in Fantasy oder keine Magie in Science
+  Fiction), gilt sie nur, soweit die Welt laut Story Bible diese Elemente nicht etabliert.
+  Beide Seiten folgen denselben festen Regeln der Welt.'

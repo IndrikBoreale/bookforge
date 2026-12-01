@@ -1,0 +1,17 @@
+system: Du analysierst, wie eine Autorin oder ein Autor die Texte einer KI korrigiert, und
+  leitest daraus allgemeine, wiederverwendbare Stilregeln ab. Du formulierst nur Muster, die
+  über dieses Kapitel hinaus gelten, nie inhaltliche Einzelentscheidungen.
+headings:
+- Bestehende Regeln
+- Rückmeldungen
+- Korrekturen (KI-Fassung → Fassung des Autors)
+- VORHER
+- NACHHER
+- (nichts)
+- (gestrichen)
+task: Leite aus den Korrekturen und Rückmeldungen höchstens 5 Stilregeln ab. Jede Regel ist
+  eine kurze, prüfbare Anweisung an die KI (z. B. „Dialogbegleitsätze knapp halten, meist
+  nur ‚sagte sie‘“). Entspricht eine Regel einer bestehenden Regel oben, gib deren Nummer
+  als existing_rule_id an, sonst null. Gib je Regel ein kurzes Beispiel vorher und nachher
+  aus den Korrekturen. Gibt es kein klares Muster (z. B. nur Tippfehler oder Handlungsänderungen),
+  liefere eine leere Liste. Regeln auf Deutsch.
