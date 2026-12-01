@@ -20,8 +20,8 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 - Streamed endpoints (draft, passage rewrite) use `fetch` with a body reader and parse `data: <json>` events (see `streamDraft`/`streamPassage`).
 
 ## Component pattern
-- New and reworked components use the hooks below. Template: `src/components/ChaptersTab.tsx` (load with `useApiData`, create with `useAction`, one `<ErrorMessage>`); further examples: `StyleTab.tsx`, `pages/LearningPage.tsx`.
-- Only the streamed flows (`ChapterView` draft, `PassageRewrite`) still keep their own `busy`/`error` state; everything else uses the hooks.
+- New and reworked components use the hooks below. Template: `src/components/SeriesCard.tsx` (load with `useApiData`, create with `useAction`, one `<ErrorMessage>`); further examples: `StateCheckPanel.tsx` (action only), `ScriptTab.tsx` (several actions), `pages/LearningPage.tsx`.
+- Only the streamed flows (`ChapterView` draft, `PassageRewrite`) and the scene-plan loop with progress and stop in `ChaptersTab` keep their own `busy` state; everything else uses the hooks. Such a loop can still report into a `useAction` error slot via its `setError`.
 - Loading data: `useApiData(() => api.x(slug), [slug])` from `src/useApi.ts` gives `data`, `loading`, `error`, `reload`, `setData`. Buttons and forms: `const { run, busy, error } = useAction()`; `await run(() => api.y(...))` returns the result or `undefined` on failure. Streaming or multi-step flows keep their own `useState` for `busy` and `error: unknown`.
 - Show errors with `<ErrorMessage error={error} />`; for an error text inside other UI use `useErrorText()`. Both translate `ApiError` codes via `errors.<code>`.
 - Props: project tabs get `project` (and `onSaved` when they change it) or just `slug`; chapter panels get `slug` and `number`.
