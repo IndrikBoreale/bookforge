@@ -49,6 +49,7 @@ A locally running tool that writes books chapter by chapter, using the author's 
 | M14 | Project backup and restore: archive export/import, automatic backups after approval | in review |
 | M15 | KDP listing texts: blurb, tagline, keywords, categories, author bio, excerpt | in review (rules: docs/kdp-marketing.md) |
 | M16 | Version diff and passage rewrite | in review |
+| M17 | Editorial craft review per chapter: metrics, pacing chart, Claude's editorial comment | in review |
 
 ## Planned features in detail
 
@@ -142,6 +143,16 @@ A locally running tool that writes books chapter by chapter, using the author's 
 - Prose diff instead of a line diff: sentences are aligned first, then changed sentences are compared word by word; a sentence group rewritten almost entirely is shown as one deletion plus one insertion (`backend/app/chapters/diff.py`).
 - Passage rewrite: select a passage, optionally give an instruction, Claude rewrites only that passage (streamed). Context: same system prompt and chapter context as the pipeline, plus about 1500 words before and 600 words after the passage. Accept stores a new version of kind `passage` (instruction as feedback), reject stores nothing. Unsaved author edits are stored first as their own `edited` version.
 - Learning (M7) and the fine-tuning dataset (M8) only learn from the author's own edits: the history since the last full draft is split at every passage rewrite, and only the edited segments in between are compared (`backend/app/chapters/history.py`). Passage instructions still count as feedback.
+
+### M17 Editorial craft review
+- Optional "Editorial" panel in the chapter view, triggered by the author before approval. Nothing runs automatically.
+- Computed metrics (`backend/app/craft/metrics.py`, no model calls): dialogue share, sentence and paragraph length, scene breakdown (split at `* * *`), pacing over about ten equal slices of the chapter, estimated point of view per scene (first/third person, viewpoint character from the Story Bible), adverb and filter-word density, repetitions within 40 words and repeated sentence openings.
+- Compared with the project's style profile (M2) and the average of the other chapters of the book. Deviations over 25 % are highlighted.
+- Every conspicuous passage carries a text offset and is selected in the editor on click, like the M4 check markers.
+- Claude's editorial comment (structured JSON): summary, per scene tension 1-10, pacing, goal, conflict and outcome, plus up to 12 findings (tension, show vs. tell, POV slips, pacing, scene goal, dialogue, genre criteria from M9). Each finding quotes a passage, which is anchored in the text tolerant of whitespace and quotation marks.
+- The last review per chapter is stored in `craft/chapter-<n>.json` in the project folder and marked as outdated when the text changes.
+- Findings can be copied individually or all at once into the "rewrite with feedback" field.
+- API: `GET /api/projects/{slug}/chapters/{n}/craft` (metrics plus last review), `POST .../craft/review` (Claude).
 
 ## Open questions
 
