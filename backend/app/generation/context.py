@@ -71,7 +71,7 @@ def system_prompt(project: Project) -> str:
         parts.append(_section(t["forbidden"], ", ".join(profile.forbidden_words)))
     if project.naming_rules:
         parts.append(_section(t["naming"], "\n".join(f"- {r}" for r in project.naming_rules)))
-    learned = learned_rules(project.language, project.genre)
+    learned = learned_rules(project.language, project.genre, project.extra_genres)
     if learned:
         parts.append(_section(t["learned"], "\n".join(f"- {r}" for r in learned)))
     parts.append(_section(t["script"], script_text(project.slug, lang)))
@@ -79,10 +79,12 @@ def system_prompt(project: Project) -> str:
     return "\n\n".join(parts)
 
 
-def learned_rules(language: str, genre: str | None = None) -> list[str]:
+def learned_rules(
+    language: str, genre: str | None = None, extra_genres: list[str] | tuple = ()
+) -> list[str]:
     from app.learning.service import active_rules
 
-    return [r.text for r in active_rules(language, genre)]
+    return [r.text for r in active_rules(language, genre, extra_genres)]
 
 
 def _tail(text: str, n_words: int) -> str:
@@ -123,6 +125,12 @@ def chapter_context(project: Project, number: int, include_examples: bool = True
         parts.append(_section(t["brief"], chapter.brief))
     if chapter.beats.strip():
         parts.append(_section(t["beats"], chapter.beats))
+    # M12: timeline and character state as of the previous chapter
+    from app.timeline.service import context_section
+
+    state = context_section(project, number)
+    if state:
+        parts.append(state)
 
     if include_examples:
         examples = style_examples(project, chapter.beats or chapter.brief)
