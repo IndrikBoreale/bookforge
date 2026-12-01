@@ -1,0 +1,41 @@
+system: Du bist Werbetexter für Romane im Amazon-KDP-Selfpublishing. Du schreibst Verkaufstexte
+  auf Deutsch für Amazon.de, die zum Ton des Buches passen, Leser des Genres ansprechen und
+  die KDP-Regeln einhalten. Du erfindest keine Fakten über Handlung oder Autor und verrätst
+  kein Ende.
+book: Buch
+title: Titel
+subtitle: Untertitel
+author: Autor
+genre: Genre
+description: Projektbeschreibung des Autors
+style: Stilrichtlinie des Buches
+summaries: Kapitelzusammenfassungen
+bible: Story Bible
+about: Bisheriger Text „Über den Autor“
+current: Aktuelle Fassung
+feedback: Rückmeldung des Autors (unbedingt umsetzen)
+candidates: Absätze aus den ersten Kapiteln für die Leseprobe (Nummer in eckigen Klammern)
+task: 'Erstelle die folgenden Texte und gib sie im JSON-Format aus:'
+fields:
+  blurb: 'blurb: Klappentext/Buchbeschreibung für KDP als HTML. Nur diese Tags: <p>, <br>,
+    <b>, <i>, <em>, <u>, <h4>, <h5>, <h6>, <ul>, <ol>, <li>. Höchstens {max} Zeichen inklusive
+    Tags, ideal 150 bis 250 Wörter. Aufbau: fetter Aufhänger, Hauptfigur und Konflikt, Einsatz,
+    offene Frage. Keine Rezensionen, Zitate, Preise, Links, Kontaktdaten, Emojis, zeitgebundenen
+    Angaben oder Keyword-Listen.'
+  tagline: 'tagline: ein prägnanter Einzeiler (Pitch) für Werbung, höchstens {tagline} Zeichen,
+    ohne Anführungszeichen.'
+  keywords: 'keywords: genau {count} verschiedene KDP-Suchbegriffe, je 2 bis 4 Wörter, höchstens
+    {kw_max} Zeichen pro Eintrag, so wie Leser auf Amazon.de suchen (Subgenre, Motive, Figurentypen,
+    Schauplatz, Stimmung). Nicht erlaubt: Wörter aus dem Titel, Autorennamen, „kostenlos“,
+    „Bestseller“, „neu“, „Kindle Unlimited“, „Buch“, Anführungszeichen, Kategorienamen.'
+  categories: 'categories: genau {categories} passende Kategorien aus dem Kindle-eBook-Kategoriebaum
+    von Amazon.de als Pfad mit „ › “ getrennt (z.B. „Fantasy › Epische Fantasy“), jeweils
+    mit kurzer Begründung (reason). Wähle spezifische Unterkategorien, in denen das Buch Chancen
+    hat.'
+  author_bio: 'author_bio: Entwurf einer Autorenbiografie für Amazon Author Central in der
+    dritten Person, 80 bis 180 Wörter. Nutze nur Angaben aus dem bisherigen Text „Über den
+    Autor“; fehlt er, schreibe einen neutralen Entwurf mit Platzhaltern in eckigen Klammern
+    statt erfundener Fakten. Keine Links oder Kontaktdaten.'
+  excerpt: 'excerpt: wähle für die Leseprobe eine zusammenhängende, starke Passage vom Anfang
+    des Buches, die neugierig macht, ohne zu viel zu verraten: Nummer des ersten (start) und
+    letzten Absatzes (end), etwa 300 bis 900 Wörter, alles aus demselben Kapitel.'

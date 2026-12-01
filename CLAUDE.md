@@ -2,7 +2,7 @@
 
 ## Language
 - Everything in the repository and on GitHub is written in English: documentation, PR titles, PR descriptions, review and PR comments, commit messages and technical notes.
-- Exception: the German UI texts in `frontend/src/i18n/de.json` and German book content.
+- Exception: the German UI texts in `frontend/src/i18n/de/*.json` and German book content.
 
 ## Git and pull requests
 - Never commit or push directly to `main`. Every change goes through its own branch and a pull request.
@@ -23,7 +23,9 @@ Every pull request follows this structure:
 ## Code
 - Backend: `cd backend && uv run ruff format . && uv run ruff check . && uv run pytest`
 - Frontend: `cd frontend && npm run lint && npm run build`
-- UI texts always go through i18n keys in `frontend/src/i18n/de.json` and `en.json`, never hard-coded. Backend errors as `{code, params}` (see `backend/app/errors.py`).
+- API types: `frontend/src/api.gen.ts` is generated from the backend's OpenAPI schema. After changing backend models or routes, run `cd frontend && npm run gen:api` and commit the result (CI fails if it is stale).
+- UI texts always go through i18n keys in `frontend/src/i18n/de/<feature>.json` and `en/<feature>.json`, never hard-coded (`npm run lint` checks that both languages have the same keys). Backend errors as `{code, params}` (see `backend/app/errors.py`).
+- Prompt and label texts for Claude live in `backend/app/prompts/<lang>/<feature>.yaml`, not in Python.
 - Side-specific conventions: [backend/CLAUDE.md](backend/CLAUDE.md) and [frontend/CLAUDE.md](frontend/CLAUDE.md).
 - Plan, decisions and milestones: `docs/ROADMAP.md` (read first). Update the status there at every milestone. Feature specs: `docs/features/<area>.md`, open only the one you need.
 - User-facing setup guide: `docs/setup.md` (Windows and macOS in one file). Keep it in sync when setup steps, start scripts or requirements change, for both systems.
@@ -60,11 +62,11 @@ Backend paths are under `backend/app/`, routers under `backend/app/api/`, fronte
 1. **Spec and status:** write `docs/features/<area>.md` and add a row to the milestone table in `docs/ROADMAP.md`.
 2. **Models:** Pydantic models in `backend/app/<feature>/models.py`.
 3. **Storage:** project data goes into `project.db`. Shared tables live in `SCHEMA` in `backend/app/projects/db.py`; a self-contained feature keeps its own `SCHEMA` in `<feature>/store.py` and runs it in its own `connect()` (see `outline/store.py`, `timeline/store.py`). Global data (library, rules, sync) goes into `backend/app/db.py`. Use `CREATE TABLE IF NOT EXISTS`; there are no migrations.
-4. **Service:** logic in `<feature>/service.py`, prompts in `<feature>/prompts.py`, Claude calls via `app.llm.client` (see [backend/CLAUDE.md](backend/CLAUDE.md)).
-5. **Errors:** raise `not_found`/`conflict`/`bad_request`/`AppError` from `backend/app/errors.py` with a dotted code, and add the text under `errors.<code>` in both i18n files.
+4. **Service:** logic in `<feature>/service.py`, prompt texts in `backend/app/prompts/de/<feature>.yaml` and `en/<feature>.yaml` (loaded with `load_prompts`), Claude calls via `app.llm.client` (see [backend/CLAUDE.md](backend/CLAUDE.md)).
+5. **Errors:** raise `not_found`/`conflict`/`bad_request`/`AppError` from `backend/app/errors.py` with a dotted code, and add the text under `errors.<code>` in `frontend/src/i18n/de/errors.json` and `en/errors.json`.
 6. **Router:** `backend/app/api/<feature>.py` with `APIRouter(prefix="/api/projects/{slug}/<feature>")`, then import it and add `app.include_router(...)` in `backend/app/main.py`.
-7. **Frontend API:** types and calls in `frontend/src/api.ts` (inside `export const api = {...}`, using `request<T>()`). A large self-contained area may get its own file importing `request`/`json` from `api.ts` (see `src/seriesApi.ts`).
+7. **Frontend API:** run `npm run gen:api` in `frontend/`, alias the new schemas in `frontend/src/api.ts` (`export type X = Model<'X'>`) and add the calls inside `export const api = {...}`, using `request<T>()`. A large self-contained area may get its own file importing `request`/`json` from `api.ts` (see `src/seriesApi.ts`).
 8. **UI:** component in `frontend/src/components/`; a new project tab also needs a `NavLink` and a `Route` in `frontend/src/pages/ProjectPage.tsx`, a new top-level page a route in `frontend/src/App.tsx`.
-9. **i18n:** every new key in both `frontend/src/i18n/de.json` and `en.json`.
+9. **i18n:** every new key in both `frontend/src/i18n/de/<feature>.json` and `en/<feature>.json` (a new top-level section gets its own file in both folders).
 10. **Tests:** `backend/tests/test_<feature>.py` using the `client`/`project` fixtures from `conftest.py` and a fake LLM via `llm.set_llm()`.
 11. **Module map:** add the feature to the table above. Run the backend and frontend commands from "Code".

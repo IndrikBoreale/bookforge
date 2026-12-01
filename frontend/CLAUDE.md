@@ -7,7 +7,8 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 - Dev server: `npm run dev` (Vite on port 5173, `/api` is proxied to the backend). Normally started by `start.cmd`/`start.ps1`/`start.sh` in the repo root.
 
 ## Layout
-- `src/api.ts`: backend types and calls. Types first, then the `ApiError` class, the exported `request<T>()` and `json()` helpers and the `export const api = {...}` object. Series calls live separately in `src/seriesApi.ts` (`seriesApi`), built on the same helpers.
+- `src/api.gen.ts`: generated from the backend's OpenAPI schema by `npm run gen:api` (needs `uv`; CI fails if the file is stale). Never edit it by hand.
+- `src/api.ts`: backend types and calls. Types first, as aliases of the generated schemas (`Model<'Name'>` for responses with every field present, `Body<'Name'>` for request bodies; only dict routes and streamed events are hand-written), then the `ApiError` class, the exported `request<T>()` and `json()` helpers and the `export const api = {...}` object. Series calls live separately in `src/seriesApi.ts` (`seriesApi`), built on the same helpers.
 - `src/App.tsx`: top bar, language switch and top-level routes (`pages/Dashboard`, `LibraryPage`, `LearningPage`, `StyleModelPage`, `SeriesPage`, `ProjectPage`).
 - `src/pages/ProjectPage.tsx`: project tabs. Each tab is a `NavLink` plus a `Route`; tabs that make no sense for translation projects are hidden via `project.translation_of`.
 - `src/components/`: one default-exported component per file (`*Tab.tsx` for project tabs, `*Panel.tsx` for panels inside the chapter view).
@@ -24,7 +25,8 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 - Props: project tabs get `project` (and `onSaved` when they change it) or just `slug`; chapter panels get `slug` and `number`.
 
 ## i18n
-- Every visible text goes through `const { t } = useTranslation()` and a key in **both** `src/i18n/de.json` and `src/i18n/en.json`. Never hard-code UI text.
+- Every visible text goes through `const { t } = useTranslation()` and a key in **both** `src/i18n/de/<feature>.json` and `src/i18n/en/<feature>.json`. Never hard-code UI text.
+- Each feature file holds whole top-level sections; `src/i18n/index.ts` merges all files of a language (`import.meta.glob`), so a new file needs no registration. `npm run lint` runs `scripts/check-i18n.mjs`, which fails if de and en differ in files or keys, or if a section appears in two files.
 - Keys are grouped by area (`chapter.*`, `timeline.*`, `marketing.*`, ...). Backend error texts live under `errors.<area>.<reason>` and use `{{param}}` placeholders matching the backend params.
 - Enum-like values are translated with dynamic keys, e.g. ``t(`entityType.${type}`)``.
 - The UI language (de/en) is stored in `localStorage` (`src/i18n/index.ts`); the book language is separate (`project.language`).

@@ -99,7 +99,7 @@ cd frontend && npm run lint && npm run build
 ```
 
 - All changes go through pull requests, which the repository owner has to approve and merge. Never commit directly to `main`.
-- UI texts always use i18n keys in `frontend/src/i18n/de.json` and `en.json`. Backend errors are returned as `{code, params}` (see `backend/app/errors.py`).
+- UI texts always use i18n keys in `frontend/src/i18n/de/<feature>.json` and `en/<feature>.json`. Backend errors are returned as `{code, params}` (see `backend/app/errors.py`).
 - Never commit `data/`, `.env`, reference books, manuscripts or model weights.
 
 ## Milestones
