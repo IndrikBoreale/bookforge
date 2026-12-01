@@ -222,3 +222,41 @@ def test_failed_migration_rolls_back(tmp_path):
     assert conn.execute("PRAGMA user_version").fetchone()[0] == 0
     assert conn.execute("SELECT count(*) FROM sqlite_master").fetchone()[0] == 0
     conn.close()
+
+
+def test_legacy_series_db_upgrades(client, project):
+    """A series.db created before user_version existed (series schema, version 0)."""
+    from app.series import db as series_db
+    from app.series.store import series_dir
+
+    response = client.post(
+        "/api/series", json={"title": "Küstensaga", "from_project": project["slug"]}
+    )
+    assert response.status_code == 201, response.text
+    slug = response.json()["slug"]
+    path = series_dir(slug) / "series.db"
+    with series_db.connect(slug):
+        pass
+    fresh = _schema(path)
+    assert _version(path) == len(series_db.MIGRATIONS)
+
+    path.unlink()
+    conn = sqlite3.connect(path)
+    conn.executescript(series_db.SCHEMA)
+    conn.execute(
+        "INSERT INTO entities (type, name, aliases, attributes, created_at, updated_at)"
+        " VALUES ('character', 'Mara', '[\"M.\"]', '{\"Alter\": \"30\"}',"
+        " '2024-01-01T00:00:00+00:00', '2024-01-01T00:00:00+00:00')"
+    )
+    conn.commit()
+    conn.close()
+    assert _version(path) == 0
+
+    with series_db.connect(slug) as conn:
+        assert conn.execute("SELECT name FROM entities").fetchone()[0] == "Mara"
+    assert _version(path) == len(series_db.MIGRATIONS)
+    assert _schema(path) == fresh
+
+    bible = client.get(f"/api/series/{slug}/bible")
+    assert bible.status_code == 200, bible.text
+    assert any(e["name"] == "Mara" and e["aliases"] == ["M."] for e in bible.json())

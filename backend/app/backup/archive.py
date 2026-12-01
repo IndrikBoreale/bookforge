@@ -564,11 +564,7 @@ def restore(
 
 def after_restore(slug: str) -> None:
     """Rebuild the library entry of approved chapters (style examples) on this device."""
-    import logging
-
     from app.learning import exemplars
+    from app.llm.tasks import run_safely
 
-    try:
-        exemplars.refresh(slug)
-    except Exception:
-        logging.getLogger(__name__).exception("Style examples could not be rebuilt after restore")
+    run_safely(lambda: exemplars.refresh(slug), "Style examples could not be rebuilt after restore")
