@@ -1,5 +1,6 @@
 """Zentrale Konfiguration. Werte kommen aus Umgebungsvariablen bzw. der Datei .env."""
 
+import platform
 from functools import lru_cache
 from pathlib import Path
 
@@ -25,6 +26,15 @@ class Settings(BaseSettings):
     languagetool_url: str = "http://localhost:8010"
     style_model_url: str = "http://localhost:8020"
     default_book_language: str = "de"
+
+    # Kontext-Sync über ein privates Git-Repo (leer = aus), siehe docs/sync.md.
+    bookforge_sync_repo: str = ""
+    bookforge_sync_branch: str = "main"
+    bookforge_device_name: str = Field(default_factory=platform.node)
+
+    @property
+    def sync_configured(self) -> bool:
+        return bool(self.bookforge_sync_repo.strip())
 
     @property
     def api_key_configured(self) -> bool:
