@@ -13,13 +13,13 @@ export default function ImportCard({ onImported }: { onImported?: () => void }) 
   const [file, setFile] = useState<File | null>(null)
   const [info, setInfo] = useState<ArchiveInfo | null>(null)
   const [result, setResult] = useState<RestoreResult | null>(null)
-  const { run: act, busy, error, setError } = useAction()
+  const { run: act, busy, error, clearError } = useAction()
 
   async function choose(selected: File | null) {
     setFile(selected)
     setInfo(null)
     setResult(null)
-    setError(null)
+    clearError()
     if (!selected) return
     const inspected = await act(() => api.inspectArchive(selected))
     if (inspected) setInfo(inspected)

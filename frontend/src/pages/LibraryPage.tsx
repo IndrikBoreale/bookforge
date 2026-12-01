@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   api,
@@ -10,75 +10,58 @@ import {
   type LibraryKind,
 } from '../api'
 import { ErrorMessage } from '../components/ErrorMessage'
+import { useAction, useApiData } from '../useApi'
 import MetricsView from '../components/MetricsView'
 
 export default function LibraryPage() {
   const { t, i18n } = useTranslation()
-  const [items, setItems] = useState<LibraryItem[]>([])
+  const { data: library, error: loadError, reload } = useApiData(() => api.listLibrary(), [])
+  const items = library ?? []
   const [kind, setKind] = useState<LibraryKind>('reference')
-  const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState<LibraryItemDetail | null>(null)
-  const [error, setError] = useState<unknown>(null)
-
-  const reload = useCallback(() => api.listLibrary().then(setItems).catch(setError), [])
-
-  useEffect(() => {
-    void reload()
-  }, [reload])
+  const { run, busyKey, error: actionError } = useAction<'upload'>()
+  const busy = busyKey === 'upload'
+  const error = actionError ?? loadError
 
   // Reload regularly while books are being indexed.
   useEffect(() => {
-    if (!items.some((i) => i.index_status === 'pending')) return
+    if (!library?.some((i) => i.index_status === 'pending')) return
     const timer = setInterval(() => void reload(), 3000)
     return () => clearInterval(timer)
-  }, [items, reload])
+  }, [library, reload])
 
   async function upload(list: FileList | null) {
     if (!list?.length) return
-    setError(null)
-    setBusy(true)
-    try {
+    await run(async () => {
       await api.uploadLibrary(Array.from(list), kind)
       await reload()
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(false)
-    }
+    }, 'upload')
   }
 
   async function update(
     item: LibraryItem,
     data: Partial<Omit<LibraryItem, 'genre'>> & { genre?: Genre | 'both' },
   ) {
-    setError(null)
-    try {
+    await run(async () => {
       await api.updateLibraryItem(item.id, data)
       await reload()
       if (open?.id === item.id) setOpen(await api.getLibraryItem(item.id))
-    } catch (err) {
-      setError(err)
-    }
+    })
   }
 
   async function toggle(item: LibraryItem) {
     if (open?.id === item.id) return setOpen(null)
-    try {
-      setOpen(await api.getLibraryItem(item.id))
-    } catch (err) {
-      setError(err)
-    }
+    const detail = await run(() => api.getLibraryItem(item.id))
+    if (detail) setOpen(detail)
   }
 
   async function remove(item: LibraryItem) {
     if (!confirm(t('library.confirmDelete', { title: item.title }))) return
-    try {
+    await run(async () => {
       await api.deleteLibraryItem(item.id)
       if (open?.id === item.id) setOpen(null)
       await reload()
-    } catch (err) {
-      setError(err)
-    }
+    })
   }
 
   const num = new Intl.NumberFormat(i18n.language)

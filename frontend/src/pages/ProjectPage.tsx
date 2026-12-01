@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { api, type Project } from '../api'
@@ -17,6 +16,7 @@ import SettingsTab from '../components/SettingsTab'
 import StyleTab from '../components/StyleTab'
 import TimelineTab from '../components/TimelineTab'
 import TranslationTab from '../components/TranslationTab'
+import { useApiData } from '../useApi'
 
 function ChapterRoute({ project }: { project: Project }) {
   const { number = '1' } = useParams()
@@ -26,12 +26,7 @@ function ChapterRoute({ project }: { project: Project }) {
 export default function ProjectPage() {
   const { slug = '' } = useParams()
   const { t } = useTranslation()
-  const [project, setProject] = useState<Project | null>(null)
-  const [error, setError] = useState<unknown>(null)
-
-  useEffect(() => {
-    api.getProject(slug).then(setProject).catch(setError)
-  }, [slug])
+  const { data: project, setData: setProject, error } = useApiData(() => api.getProject(slug), [slug])
 
   const base = `/projects/${encodeURIComponent(slug)}`
 
