@@ -195,3 +195,15 @@ textarea:disabled, input:disabled { opacity: 0.75; }
 .genre-settings legend { font-family: system-ui, sans-serif; padding: 0 6px; }
 .genre-settings h4 { margin: 8px 0 0; }
 .genre-settings details ul { margin: 6px 0; padding-left: 20px; }
+.contradiction-list { list-style: none; padding: 0; margin: 0; }
+.contradiction { padding: 12px 0 12px 10px; border-bottom: 1px solid var(--border); border-left: 3px solid var(--border); }
+.contradiction.open { border-left-color: var(--bad); }
+.contradiction.resolved { border-left-color: var(--good); }
+.contradiction p { margin: 6px 0; }
+.badge.contradiction-open { color: var(--bad); border-color: var(--bad); }
+.badge.contradiction-resolved { color: var(--good); border-color: var(--good); }
+.resolution-options { border: none; padding: 0; margin: 10px 0; display: flex; flex-direction: column; gap: 6px; font-family: system-ui, sans-serif; font-size: 0.9rem; }
+.resolution-options legend { color: var(--muted); margin-bottom: 4px; }
+.resolution-options label { display: flex; gap: 8px; align-items: baseline; }
+.hint.status-ready { border-left-color: var(--good); }
+.hint.status-needs_resolution, .hint.status-stale, .hint.status-not_analyzed { border-left-color: var(--bad); }

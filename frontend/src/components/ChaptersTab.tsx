@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import { api, type Chapter, type Project } from '../api'
+import { api, type Chapter, type Project, type ScriptReviewStatus } from '../api'
 import { ErrorMessage } from './ErrorMessage'
 
 export default function ChaptersTab({ project }: { project: Project }) {
@@ -12,11 +12,21 @@ export default function ChaptersTab({ project }: { project: Project }) {
   const [title, setTitle] = useState('')
   const [brief, setBrief] = useState('')
   const [error, setError] = useState<unknown>(null)
+  const [script, setScript] = useState<{ status: ScriptReviewStatus; open: number } | null>(null)
 
   const reload = useCallback(() => api.listChapters(slug).then(setChapters).catch(setError), [slug])
   useEffect(() => {
     void reload()
   }, [reload])
+  useEffect(() => {
+    if (project.translation_of) return
+    api
+      .getScriptReview(slug)
+      .then((r) => setScript({ status: r.status, open: r.open_count }))
+      .catch(() => setScript(null))
+  }, [slug, project.translation_of])
+  const scriptBlocked =
+    script && (script.status === 'not_analyzed' || script.status === 'stale' || script.status === 'needs_resolution')
 
   const openChapter = chapters.find((c) => c.status !== 'approved')
   const totalWords = chapters.reduce((sum, c) => sum + c.word_count, 0)
@@ -36,6 +46,12 @@ export default function ChaptersTab({ project }: { project: Project }) {
   return (
     <section className="card">
       <p className="muted">{project.translation_of ? t('translation.chaptersIntro') : t('chapters.intro')}</p>
+      {scriptBlocked && (
+        <p className="hint" role="status">
+          {t(`scriptReview.blocked.${script.status}`, { count: script.open })}{' '}
+          <Link to={`/projects/${encodeURIComponent(slug)}/script`}>{t('scriptReview.openScript')}</Link>
+        </p>
+      )}
       {chapters.length === 0 ? (
         <p className="muted">{t('chapters.empty')}</p>
       ) : (

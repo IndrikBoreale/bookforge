@@ -8,6 +8,7 @@ from app.generation.prompts import ENTITY_LABELS, T
 from app.genres import service as genres
 from app.projects import store as projects
 from app.projects.models import Project
+from app.script_review import service as script_review
 from app.style.passages import search
 from app.text.analysis import words
 
@@ -74,6 +75,9 @@ def system_prompt(project: Project) -> str:
     if learned:
         parts.append(_section(t["learned"], "\n".join(f"- {r}" for r in learned)))
     parts.append(_section(t["script"], script_text(project.slug, lang)))
+    decisions = script_review.decisions_text(project.slug)
+    if decisions:
+        parts.append(_section(t["script_decisions"], decisions))
     parts.append(_section(t["bible"], bible_text(project.slug, lang)))
     return "\n\n".join(parts)
 

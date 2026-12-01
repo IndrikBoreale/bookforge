@@ -15,6 +15,7 @@ from app.api import (
     learning,
     library,
     projects,
+    script_review,
     style,
     sync,
     translation,
@@ -43,6 +44,7 @@ def create_app() -> FastAPI:
     )
     app.include_router(health.router)
     app.include_router(projects.router)
+    app.include_router(script_review.router)
     app.include_router(library.router)
     app.include_router(style.router)
     app.include_router(chapters.router)

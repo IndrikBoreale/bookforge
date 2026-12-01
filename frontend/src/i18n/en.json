@@ -60,6 +60,60 @@
     "empty": "No script files yet.",
     "confirmDelete": "Really delete “{{name}}”?"
   },
+  "scriptReview": {
+    "title": "What was extracted from the script",
+    "analyze": "Analyse script",
+    "reanalyze": "Analyse again",
+    "analyzing": "Claude is reading the script …",
+    "analyzedAt": "Analysed on {{date}} · files: {{files}}",
+    "status": {
+      "not_analyzed": "The script has not been analysed yet. It must be checked once before writing.",
+      "stale": "The script changed since the last analysis. Analyse it again before you continue writing.",
+      "needs_resolution_one": "The script still has {{count}} open contradiction. Resolve it before the script is used for writing.",
+      "needs_resolution_other": "The script still has {{count}} open contradictions. Resolve them before the script is used for writing.",
+      "ready": "No open contradictions. The script is ready for writing.",
+      "no_script": ""
+    },
+    "blocked": {
+      "not_analyzed": "The script must be analysed before writing.",
+      "stale": "The script changed and must be analysed again.",
+      "needs_resolution_one": "{{count}} contradiction in the script is still open.",
+      "needs_resolution_other": "{{count}} contradictions in the script are still open."
+    },
+    "openScript": "Go to script",
+    "contradictions_one": "Contradictions ({{count}})",
+    "contradictions_other": "Contradictions ({{count}})",
+    "noContradictions": "Claude found no contradictions.",
+    "state": {
+      "open": "open",
+      "resolved": "resolved",
+      "dismissed": "intentional"
+    },
+    "chooseResolution": "What should apply?",
+    "ownResolution": "My own resolution",
+    "ownPlaceholder": "Describe what should apply …",
+    "resolve": "Apply resolution",
+    "dismiss": "This is intentional",
+    "reopen": "Reopen",
+    "earlierDecisions": "Earlier decisions",
+    "earlierDecisionsHint": "These resolutions come from an earlier analysis and still apply when writing.",
+    "withdraw": "Withdraw",
+    "extracted": "Summary",
+    "entities_one": "Names ({{count}})",
+    "entities_other": "Names ({{count}})",
+    "inBible": "in story bible",
+    "aliases": "also: {{aliases}}",
+    "select": "Select “{{name}}”",
+    "selectAll": "Select all new",
+    "adopt_one": "Add {{count}} entry to the story bible",
+    "adopt_other": "Add {{count}} entries to the story bible",
+    "adopted": "{{created}} added, {{skipped}} skipped (name already taken).",
+    "plotPoints": "Plot",
+    "timeline": "Timeline",
+    "worldRules": "Rules of the world",
+    "openQuestions": "Open gaps (filled in while writing)",
+    "none": "Nothing found."
+  },
   "bible": {
     "intro": "The Story Bible records characters, places and terms. Every name and alias is unique within the project. Entries invented by the tool show up as proposals until you confirm them.",
     "filter": "Filter by type",
@@ -130,7 +184,15 @@
       "invalid_name": "Invalid file name.",
       "too_large": "File is larger than {{max_mb}} MB.",
       "not_utf8": "The file is not UTF-8 encoded.",
-      "not_found": "File “{{name}}” not found."
+      "not_found": "File “{{name}}” not found.",
+      "empty": "There are no script files yet.",
+      "analysis_busy": "The script is already being analysed.",
+      "not_analyzed": "The script has not been analysed yet. Analyse it in the Script tab before writing.",
+      "changed": "The script changed. Analyse it again in the Script tab before writing.",
+      "unresolved_contradictions_one": "{{count}} contradiction in the script is still open. Resolve it in the Script tab before writing.",
+      "unresolved_contradictions_other": "{{count}} contradictions in the script are still open. Resolve them in the Script tab before writing.",
+      "contradiction_not_found": "Contradiction not found. Reload the page.",
+      "decision_not_found": "Decision not found."
     },
     "bible": {
       "name_conflict": "“{{name}}” is already used as name or alias of “{{entity}}”.",
