@@ -45,6 +45,7 @@ A locally running tool that writes books chapter by chapter, using the author's 
 | M10 | Context sync between devices via a private GitHub repository | done (guide: docs/sync.md) |
 | M11 | Book outline, plot threads and setups (foreshadowing) | in review |
 | M15 | KDP listing texts: blurb, tagline, keywords, categories, author bio, excerpt | in review (rules: docs/kdp-marketing.md) |
+| M16 | Version diff and passage rewrite | in review |
 | M18 | Series support: volumes, shared settings and series Bible, recap of earlier volumes, shared translation glossary | in review |
 
 ## Planned features in detail
@@ -108,6 +109,12 @@ A locally running tool that writes books chapter by chapter, using the author's 
 - Checks against the researched KDP rules (description length incl. tags, allowed tags, keyword length, banned terms, contact data, emojis); rules and sources in `docs/kdp-marketing.md`.
 - The excerpt is a verbatim passage from the first chapters chosen by Claude (by paragraph numbers, so the text is never rewritten).
 - Optional: blurb as "About This Book" page in the front or back matter of the export; the bio can be taken over as "About the author".
+
+### M16 Version diff and passage rewrite
+- Diff between any two chapter versions (or the unsaved editor text) in the chapter editor, inline or side by side. Default: latest Claude version vs. current text.
+- Prose diff instead of a line diff: sentences are aligned first, then changed sentences are compared word by word; a sentence group rewritten almost entirely is shown as one deletion plus one insertion (`backend/app/chapters/diff.py`).
+- Passage rewrite: select a passage, optionally give an instruction, Claude rewrites only that passage (streamed). Context: same system prompt and chapter context as the pipeline, plus about 1500 words before and 600 words after the passage. Accept stores a new version of kind `passage` (instruction as feedback), reject stores nothing. Unsaved author edits are stored first as their own `edited` version.
+- Learning (M7) and the fine-tuning dataset (M8) only learn from the author's own edits: the history since the last full draft is split at every passage rewrite, and only the edited segments in between are compared (`backend/app/chapters/history.py`). Passage instructions still count as feedback.
 
 ### M18 Series support
 - A series (`data/series/<slug>/series.yaml` + `series.db`) groups existing projects as volumes 1..n. The series is the only source of truth for membership and order; standalone projects are unchanged.
