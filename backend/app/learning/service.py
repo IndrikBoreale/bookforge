@@ -7,6 +7,7 @@ import logging
 from datetime import UTC, datetime
 
 from app.chapters import store as chapters
+from app.chapters.history import author_segments
 from app.checks.rules import sentence_spans
 from app.db import connect
 from app.errors import not_found
@@ -16,7 +17,6 @@ from app.projects import store as projects
 
 log = logging.getLogger(__name__)
 
-AI_KINDS = {"generated", "regenerated", "translated"}
 MAX_PAIRS = 40
 MIN_CHANGED_SENTENCES = 2
 MAX_PROMPT_RULES = 30
@@ -135,13 +135,12 @@ def changed_pairs(before: str, after: str) -> list[tuple[str, str]]:
 
 def _learning_material(slug: str, number: int) -> tuple[list[tuple[str, str]], list[str]]:
     versions = chapters.list_versions(slug, number)  # newest first
-    final = chapters.current_content(slug, number)
     feedback = [v.feedback.strip() for v in reversed(versions) if v.feedback.strip()]
-    last_ai = next((v for v in versions if v.kind in AI_KINDS), None)
-    if last_ai is None:
-        return [], feedback
-    ai_text = chapters.get_version(slug, number, last_ai.version).content
-    return changed_pairs(ai_text, final), feedback
+    # Only the author's own edits count; Claude's passage rewrites (M16) are left out
+    pairs = [
+        p for before, after in author_segments(slug, number) for p in changed_pairs(before, after)
+    ]
+    return pairs, feedback
 
 
 LEARN_SCHEMA = {
