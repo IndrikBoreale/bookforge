@@ -16,6 +16,10 @@ Items marked **[own]** are editorial recommendations without a separate source: 
 | Style model | Separate QLoRA adapter per language and genre |
 | Learned rules | Optionally assigned to a genre, otherwise valid for all genres |
 
+## Mixed genres
+
+Some books blend both genres, for example LitRPG with sci-fi elements (internet, smartphones, spaceships) and fantasy elements (mana, magic, swords, elves, dwarves). Under **Settings → Genre** a project keeps its main genre and can mix in the other genre, with its own subgenre. The guidelines, review criteria and Story Bible notes of both genres then apply; items shared by both genres appear once. Claude is told that rules excluding the other genre's elements (such as "no technology metaphors" in fantasy) only apply where the Story Bible does not establish those elements. The main genre decides the style model.
+
 ## Fantasy
 
 ### Subgenres

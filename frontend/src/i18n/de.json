@@ -54,7 +54,8 @@
     "book": "Buch",
     "translation": "Übersetzung",
     "outline": "Buchplan",
-    "marketing": "KDP-Texte"
+    "marketing": "KDP-Texte",
+    "timeline": "Zeitlinie"
   },
   "outline": {
     "heading": "Buchplan",
@@ -166,7 +167,10 @@
     "customPlaceholder": "Eine Regel pro Zeile, z.B. Magie heißt in dieser Welt nur „das Weben“",
     "reviewCriteria": "Prüfkriterien (Überarbeiten und Gesamtprüfung)",
     "bibleHints": "Darauf achtet Claude in der Story Bible",
-    "languageNotes": "Sprachhinweise"
+    "languageNotes": "Sprachhinweise",
+    "mixHeading": "Genremix",
+    "mixIntro": "Manche Bücher lassen sich nicht klar einem Genre zuordnen, etwa LitRPG mit Fantasy-Elementen (Magie, Elfen, Schwerter) und Science-Fiction-Elementen (Internet, Smartphones, Raumschiffe). Beigemischte Genres bringen ihre Richtlinien, Prüfkriterien und Story-Bible-Hinweise mit. Das Hauptgenre bestimmt weiterhin das lokale Stilmodell.",
+    "extraSubgenre": "Subgenre {{genre}}"
   },
   "errors": {
     "network": "Backend nicht erreichbar. Läuft es?",
@@ -315,6 +319,11 @@
       "invalid_range": "Die markierte Stelle ist ungültig. Bitte neu markieren.",
       "empty": "Die markierte Passage enthält keinen Text.",
       "too_long": "Die Passage ist zu lang (höchstens {{max}} Wörter). Für größere Änderungen das ganze Kapitel überarbeiten."
+    },
+    "timeline": {
+      "state_not_found": "Zustandseintrag {{id}} nicht gefunden.",
+      "state_exists": "Für „{{entity}}“ gibt es in Kapitel {{number}} schon einen Eintrag.",
+      "no_state": "Noch kein Zustand oder Zeitpunkt erfasst. Bestätige erst Vorschläge eines früheren Kapitels."
     }
   },
   "nav": {
@@ -692,7 +701,9 @@
     "choose": "Genre wählen …",
     "none": "ohne Genre",
     "general": "alle Genres",
-    "both": "beide Genres"
+    "both": "beide Genres",
+    "mixIn": "+ {{genre}}",
+    "mixHint": "Genre beimischen, z.B. für LitRPG"
   },
   "backup": {
     "heading": "Sicherung",
@@ -809,5 +820,50 @@
     "accept": "Übernehmen",
     "reject": "Verwerfen",
     "again": "Noch einmal"
+  },
+  "timeline": {
+    "intro": "Die Zeitlinie hält fest, wann jedes Kapitel in der Erzählwelt spielt und wie sich Figuren, Orte und Gegenstände verändern: Ort, Zustand, Wissen, Besitz, Beziehungen, Magie oder Technik. Nach jeder Freigabe schlägt Claude die Änderungen vor, du bestätigst oder korrigierst sie. Der Stand fließt in das nächste Kapitel ein.",
+    "view": "Ansicht",
+    "byChapter": "Nach Kapitel",
+    "byEntity": "Nach Figur oder Element",
+    "empty": "Noch keine Kapitel.",
+    "propose": "Vorschlag erstellen",
+    "confirmAll": "Alle bestätigen",
+    "anchor": "Zeitpunkt",
+    "anchorPlaceholder": "z. B. Tag 3, Abend oder 14. Frostmond 1203",
+    "duration": "Dauer",
+    "events": "Ereignisse (eins pro Zeile)",
+    "noAnchor": "noch nicht festgelegt",
+    "changes": "Änderungen in diesem Kapitel",
+    "noChanges": "Keine Änderungen erfasst.",
+    "fieldsHint": "Nur ausfüllen, was sich in diesem Kapitel ändert. Leere Felder bleiben wie zuvor.",
+    "entity": "Figur oder Element",
+    "chooseEntity": "Figur oder Element wählen …",
+    "addChange": "Änderung hinzufügen",
+    "showState": "Stand anzeigen",
+    "hideState": "Stand ausblenden",
+    "stateAtEnd": "Stand am Ende von Kapitel {{number}}",
+    "noState": "Noch kein Zustand erfasst.",
+    "since": "seit Kap. {{number}}",
+    "check": "Gegen den Stand prüfen",
+    "checkIntro": "Vergleicht das Kapitel mit dem Stand am Ende des vorherigen Kapitels: Wissen, Orte, Reisezeiten, Verletzungen.",
+    "noConflicts": "Keine Widersprüche zum festgehaltenen Stand gefunden.",
+    "field": {
+      "location": "Ort",
+      "condition": "Zustand",
+      "knowledge": "Wissen und Geheimnisse",
+      "possessions": "Besitz",
+      "relationships": "Beziehungen",
+      "special": "Magie/Technik"
+    },
+    "conflict": {
+      "knowledge": "Wissen",
+      "location": "Ort",
+      "travel": "Reisezeit",
+      "injury": "Verletzung",
+      "possession": "Besitz",
+      "time": "Zeitlinie",
+      "other": "Sonstiges"
+    }
   }
 }

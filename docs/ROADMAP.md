@@ -42,8 +42,10 @@ A locally running tool that writes books chapter by chapter, using the author's 
 | M7 | Learning from feedback | done |
 | M8 | Fine-tuning a local model | done (training locally in WSL2) |
 | M9 | Genre per project (fantasy/sci-fi), genre guidelines, style model per genre | done |
+| M9.1 | Mixed genres: main genre plus mixed-in genres (e.g. LitRPG) | done |
 | M10 | Context sync between devices via a private GitHub repository | done (guide: docs/sync.md) |
 | M11 | Book outline, plot threads and setups (foreshadowing) | in review |
+| M12 | Timeline and character state per chapter | in review |
 | M14 | Project backup and restore: archive export/import, automatic backups after approval | in review |
 | M15 | KDP listing texts: blurb, tagline, keywords, categories, author bio, excerpt | in review (rules: docs/kdp-marketing.md) |
 | M16 | Version diff and passage rewrite | in review |
@@ -89,6 +91,13 @@ A locally running tool that writes books chapter by chapter, using the author's 
 - Used in: guidelines in the system prompt, review criteria when rewriting and in the whole-book check, Bible notes during entity extraction, genre in style guide generation and translation.
 - Style model: one adapter per language and genre, separate server port per genre (8020/8021). Learned rules optionally per genre.
 
+### M9.1 Mixed genres
+- Some books cannot be assigned to one genre, e.g. LitRPG mixes sci-fi (internet, smartphones, spaceships) with fantasy (mana, magic, swords, elves, dwarves). Like style templates, which can combine several sources, a project can now combine genres.
+- A project keeps one required main genre and can additionally mix in other genres (`extra_genres`), each with its own optional subgenre (`genre_settings.extra_subgenres`).
+- Guidelines, review criteria, Story Bible notes and language notes of all genres are combined; shared items (same ID) appear only once. The system prompt gets a "genre blend" note: rules that would exclude the other genre's elements only apply where the Story Bible does not establish them.
+- Deselected guidelines of mixed-in genres are stored as `<genre>:<id>`. Removing a mixed-in genre drops its subgenre and deselections.
+- The main genre alone decides the style model adapter and which corrections count for its training. Learned rules of all genres in the mix apply.
+
 ### M10 Context sync
 - Learned rules, own texts (including approved chapters) and style templates are additionally stored in a private Git repository and kept in sync across all devices.
 - Pull on start, upload via button. Merging happens in the database; per entry the newer change wins, deletions are transferred as tombstones.
@@ -101,6 +110,15 @@ A locally running tool that writes books chapter by chapter, using the author's 
 - Generation context (scene plan and draft): the chapter's place in the outline ("chapter N of M", goal, key events, POV, the next two entries), open threads, open setups (marked due or overdue) and setups to plant in this chapter.
 - Whole-book review: open threads and setups are listed in the report and passed to the continuity check. Export preflight warns about open threads and unpaid setups.
 - Data lives in the project database (`outline_entries`, `outline_meta`, `plot_threads`, `setups`), created by `app/outline/store.py`. Translation projects have no outline.
+
+### M12 Timeline and character state
+- Every chapter gets an in-story time anchor (free text, so fantasy and sci-fi calendars work), a duration and key events.
+- Per chapter and Story Bible entity, a state snapshot records what changed: location, condition (injuries etc.), knowledge and secrets, possessions, relationships, and magic/tech state. Empty fields mean "unchanged"; the state as of chapter N is the fold over all snapshots up to N.
+- After each approval, Claude proposes timeline and state changes in the background. The author confirms, edits or deletes them in the new Timeline tab (re-proposing never overwrites confirmed entries).
+- The state as of the previous chapter, the last time anchors and the author's time anchor for the new chapter are part of the chapter context for scene plan and draft.
+- Per-chapter check against that state (knowledge, location, travel time, injuries, possessions, timeline), in the chapter view and the Timeline tab.
+- Timeline tab: per-chapter view with the merged state at each chapter's end, and a per-entity view of all changes.
+- Storage: tables `chapter_timeline` and `entity_states` in `project.db`, created by `backend/app/timeline/store.py`.
 
 ### M14 Project backup and restore
 - Problem: the context sync (M10) deliberately leaves projects on one device. M14 makes a whole project portable and recoverable.
@@ -131,6 +149,7 @@ Collect here what needs to be clarified before a milestone. Store planning resul
 
 - M6 decided: US English, Claude suggests name translations (personal names stay), all chapters translated via the Batch API, approval per chapter.
 - M5 decided: e-book only, heading "Chapter N" with title, scene breaks * * *, extra pages: imprint, acknowledgments, about the author.
+- M9.1 decided: mixed genres as main genre plus mixed-in genres (not a list of equal genres), so the style model and fine-tuning data stay unambiguous.
 - M9 decided: only fantasy and sci-fi as a required choice, one adapter per genre, learned rules optionally per genre, research content adopted in full (approved in chat, adjustable per project in the app).
 - M10 decided: separate private repository (not the code repository), no Git LFS. Reference books, projects and model weights are not synced. Authentication via the device's Git login, no token in BookForge.
 - M8 decided: style reviser and style rating, training in WSL2, BookForge shows the amount of text with a traffic light. Default base model in finetune/train.py, changeable via --base-model.

@@ -113,6 +113,10 @@ def _after_approval(slug: str, number: int) -> None:
 
     learn_safely(slug, number)
     track_safely(slug, number)
+    # M12: Claude proposes timeline and state changes for the author to confirm
+    from app.timeline.service import propose_safely
+
+    propose_safely(slug, number)
     try:
         exemplars.refresh(slug)
     except Exception:

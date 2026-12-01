@@ -9,6 +9,7 @@ export type GenreSettings = {
   info_dump_words: number
   disabled: string[]
   custom: string[]
+  extra_subgenres: Record<string, string>
 }
 
 export type GenreInfo = {
@@ -150,6 +151,7 @@ export type Project = {
   title: string
   language: BookLanguage
   genre: Genre | null
+  extra_genres: Genre[]
   genre_settings: GenreSettings
   description: string
   style: StyleTargets
@@ -476,6 +478,53 @@ export type PlanStatus = {
   overdue_setups: Setup[]
   missing_chapters: number[]
 }
+// M12: in-story timeline and per-chapter entity state
+export const STATE_FIELDS = ['location', 'condition', 'knowledge', 'possessions', 'relationships', 'special'] as const
+export type StateField = (typeof STATE_FIELDS)[number]
+export type StateStatus = 'proposed' | 'confirmed'
+export type StateFields = Record<StateField, string>
+export type TimelineEntry = {
+  chapter: number
+  time_anchor: string
+  duration: string
+  events: string[]
+  status: StateStatus
+  updated_at: string
+}
+export type EntityState = StateFields & {
+  id: number
+  chapter: number
+  entity_id: number
+  status: StateStatus
+  updated_at: string
+}
+export type ChapterTimeline = {
+  number: number
+  title: string
+  chapter_status: ChapterStatus
+  timeline: TimelineEntry | null
+  states: EntityState[]
+}
+export type TimelineOverview = {
+  chapters: ChapterTimeline[]
+  entities: { id: number; type: EntityType; name: string }[]
+}
+export type MergedState = StateFields & {
+  entity_id: number
+  name: string
+  type: EntityType
+  since: Partial<Record<StateField, number>>
+}
+export type StateAsOf = { chapter: number; time_anchor: string; states: MergedState[] }
+export type StateConflict = {
+  category: 'knowledge' | 'location' | 'travel' | 'injury' | 'possession' | 'time' | 'other'
+  severity: 'high' | 'medium' | 'low'
+  entity: string
+  quote: string
+  explanation: string
+  suggestion: string
+}
+export type StateCheckReport = { chapter: number; as_of: number; created_at: string; conflicts: StateConflict[] }
 
 /** Backend error with a message key, translated in the UI. */
 export class ApiError extends Error {
@@ -580,6 +629,7 @@ export const api = {
     title: string
     language: BookLanguage
     genre: Genre
+    extra_genres?: Genre[]
     description?: string
     template_id?: string
   }) =>
@@ -814,6 +864,27 @@ export const api = {
   deleteEntity: (slug: string, id: number) =>
     request<void>(`${p(slug)}/bible/${id}`, { method: 'DELETE' }),
 
+  // M12: timeline and state
+  getTimeline: (slug: string) => request<TimelineOverview>(`${p(slug)}/timeline`),
+  stateAsOf: (slug: string, chapter: number) =>
+    request<StateAsOf>(`${p(slug)}/timeline/state?chapter=${chapter}`),
+  setTimelineEntry: (
+    slug: string,
+    n: number,
+    data: { time_anchor?: string; duration?: string; events?: string[]; status?: StateStatus },
+  ) => request<TimelineEntry>(`${p(slug)}/timeline/${n}`, json('PUT', data)),
+  proposeTimeline: (slug: string, n: number) =>
+    request<ChapterTimeline>(`${p(slug)}/timeline/${n}/propose`, { method: 'POST' }),
+  confirmTimeline: (slug: string, n: number) =>
+    request<ChapterTimeline>(`${p(slug)}/timeline/${n}/confirm`, { method: 'POST' }),
+  checkState: (slug: string, n: number) =>
+    request<StateCheckReport>(`${p(slug)}/timeline/${n}/check`, { method: 'POST' }),
+  createState: (slug: string, n: number, data: Partial<StateFields> & { entity_id: number }) =>
+    request<EntityState>(`${p(slug)}/timeline/${n}/states`, json('POST', data)),
+  updateState: (slug: string, id: number, data: Partial<StateFields> & { status?: StateStatus }) =>
+    request<EntityState>(`${p(slug)}/timeline/states/${id}`, json('PATCH', data)),
+  deleteState: (slug: string, id: number) =>
+    request<void>(`${p(slug)}/timeline/states/${id}`, { method: 'DELETE' }),
   getMarketing: (slug: string) => request<MarketingOverview>(`${p(slug)}/marketing`),
   saveMarketing: (slug: string, data: MarketingUpdate) =>
     request<MarketingOverview>(`${p(slug)}/marketing`, json('PUT', data)),
