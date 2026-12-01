@@ -243,7 +243,7 @@ export type StyleOverview = {
 }
 
 export type ChapterStatus = 'planned' | 'draft' | 'approved'
-export type VersionKind = 'generated' | 'regenerated' | 'edited'
+export type VersionKind = 'generated' | 'regenerated' | 'edited' | 'translated' | 'passage'
 
 export type Chapter = {
   number: number
@@ -272,6 +272,26 @@ export type ChapterDetail = Chapter & {
   versions: VersionInfo[]
   proposed_entities: Entity[]
 }
+
+export type DiffSegment = { op: 'equal' | 'insert' | 'delete'; text: string }
+export type DiffResult = {
+  from_version: number | null
+  to_version: number | null
+  segments: DiffSegment[]
+  added_words: number
+  removed_words: number
+}
+export type DiffRequest = {
+  from_version?: number | null
+  to_version?: number | null
+  from_text?: string | null
+  to_text?: string | null
+}
+export type PassageRequest = { content: string; start: number; end: number; instruction: string }
+export type PassageEvent =
+  | { type: 'text'; text: string }
+  | { type: 'done'; text: string }
+  | { type: 'error'; code: string; params: Record<string, unknown> }
 
 export type DraftEvent =
   | { type: 'text'; text: string }
@@ -697,6 +717,40 @@ export const api = {
         const block = buffer.slice(0, idx)
         buffer = buffer.slice(idx + 2)
         if (block.startsWith('data: ')) onEvent(JSON.parse(block.slice(6)) as DraftEvent)
+      }
+    }
+  },
+
+  diffChapter: (slug: string, n: number, data: DiffRequest) =>
+    request<DiffResult>(`${p(slug)}/chapters/${n}/diff`, json('POST', data)),
+  acceptPassage: (slug: string, n: number, data: PassageRequest & { replacement: string }) =>
+    request<ChapterDetail>(`${p(slug)}/chapters/${n}/passage/accept`, json('POST', data)),
+
+  /** Rewrite one passage as a stream (server-sent events over POST). Stores nothing. */
+  async streamPassage(slug: string, n: number, data: PassageRequest, onEvent: (event: PassageEvent) => void, signal?: AbortSignal) {
+    let response: Response
+    try {
+      response = await fetch(`${p(slug)}/chapters/${n}/passage`, { ...json('POST', data), signal })
+    } catch {
+      throw new ApiError('network')
+    }
+    if (!response.ok || !response.body) {
+      const body = await response.json().catch(() => null)
+      const detail = body?.detail
+      throw detail?.code ? new ApiError(detail.code, detail.params ?? {}) : new ApiError('unknown')
+    }
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      let idx
+      while ((idx = buffer.indexOf('\n\n')) >= 0) {
+        const block = buffer.slice(0, idx)
+        buffer = buffer.slice(idx + 2)
+        if (block.startsWith('data: ')) onEvent(JSON.parse(block.slice(6)) as PassageEvent)
       }
     }
   },
