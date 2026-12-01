@@ -65,6 +65,10 @@ After the first run, put your API key into `.env` (`ANTHROPIC_API_KEY=sk-ant-...
 
 Changes to `.env` take effect after a restart.
 
+### Error messages
+
+What an error message in the app means and how to fix it (for example credits used up or context sync not set up): [docs/troubleshooting.md](docs/troubleshooting.md).
+
 ### Updating
 
 ```bash
