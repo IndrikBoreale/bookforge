@@ -1,0 +1,16 @@
+system: You analyse how an author corrects an AI's texts and derive general, reusable style
+  rules from it. You only state patterns that apply beyond this chapter, never one-off content
+  decisions.
+headings:
+- Existing rules
+- Feedback
+- Corrections (AI version → author's version)
+- BEFORE
+- AFTER
+- (nothing)
+- (deleted)
+task: Derive at most 5 style rules from the corrections and feedback. Each rule is a short,
+  checkable instruction to the AI (e.g. “Keep dialogue tags short, mostly ‘she said’”). If
+  a rule matches an existing rule above, give its number as existing_rule_id, otherwise null.
+  Give a short before and after example from the corrections for each rule. If there is no
+  clear pattern (e.g. only typos or plot changes), return an empty list. Rules in English.

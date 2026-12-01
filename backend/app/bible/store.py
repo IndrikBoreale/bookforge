@@ -5,15 +5,13 @@ import sqlite3
 from datetime import UTC, datetime
 
 from app.bible.models import Entity, EntityCreate, EntityType, EntityUpdate
+from app.db import row_to_dict
 from app.errors import conflict, not_found
 from app.projects.db import connect
 
 
 def _row_to_entity(row: sqlite3.Row) -> Entity:
-    data = dict(row)
-    data["aliases"] = json.loads(data["aliases"])
-    data["attributes"] = json.loads(data["attributes"])
-    return Entity.model_validate(data)
+    return Entity.model_validate(row_to_dict(row, json_fields=("aliases", "attributes")))
 
 
 def _all(conn: sqlite3.Connection) -> list[Entity]:
@@ -37,6 +35,16 @@ def _check_names(conn: sqlite3.Connection, names: list[str], exclude_id: int | N
                 )
 
 
+def _check_series_names(slug: str, names: list[str]) -> None:
+    """M18: names of a volume must not clash with the series Bible either."""
+    from app.series.bible import series_names
+
+    taken = {n.casefold(): n for n in series_names(slug)}
+    for name in names:
+        if name.casefold() in taken:
+            raise conflict("series.name_conflict", name=name, entity=taken[name.casefold()])
+
+
 def list_entities(slug: str, type: EntityType | None = None) -> list[Entity]:
     with connect(slug) as conn:
         entities = _all(conn)
@@ -53,6 +61,7 @@ def get_entity(slug: str, entity_id: int) -> Entity:
 
 def create_entity(slug: str, data: EntityCreate) -> Entity:
     now = datetime.now(UTC).isoformat()
+    _check_series_names(slug, [data.name, *data.aliases])
     with connect(slug) as conn:
         _check_names(conn, [data.name, *data.aliases], exclude_id=None)
         cur = conn.execute(
@@ -79,6 +88,10 @@ def update_entity(slug: str, entity_id: int, data: EntityUpdate) -> Entity:
     current = get_entity(slug, entity_id)
     merged = EntityCreate.model_validate(
         {**current.model_dump(), **data.model_dump(exclude_unset=True)}
+    )
+    known = {n.casefold() for n in [current.name, *current.aliases]}
+    _check_series_names(
+        slug, [n for n in [merged.name, *merged.aliases] if n.casefold() not in known]
     )
     with connect(slug) as conn:
         _check_names(conn, [merged.name, *merged.aliases], exclude_id=entity_id)
@@ -125,4 +138,7 @@ def known_names(slug: str) -> list[str]:
     names: list[str] = []
     for entity in list_entities(slug):
         names.extend([entity.name, *entity.aliases])
+    from app.series.bible import series_names
+
+    names.extend(series_names(slug))
     return sorted(set(names), key=str.casefold)

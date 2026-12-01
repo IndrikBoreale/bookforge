@@ -12,11 +12,12 @@ from pydantic import BaseModel
 from app.chapters import store as chapters
 from app.chapters.history import author_segments
 from app.config import get_settings
-from app.db import connect
+from app.db import connect, row_to_dict
 from app.errors import bad_request, conflict
 from app.library import store as library
 from app.llm import client as llm
 from app.projects import store as projects
+from app.prompts import load_prompts
 from app.style.passages import chunk_passages
 from app.text.analysis import split_paragraphs, words
 
@@ -32,24 +33,9 @@ VALIDATION_SHARE = 0.1
 BATCH_PRICE_IN, BATCH_PRICE_OUT = 2.0, 10.0
 TOKENS_PER_WORD = 1.5
 
-REWRITE_SYSTEM = {
-    "de": "Überarbeite den Absatz im persönlichen Stil des Autors. Inhalt bleibt gleich.",
-    "en": "Revise the paragraph in the author's personal style. Keep the content.",
-}
+REWRITE_SYSTEM = load_prompts("finetune", "rewrite_system")
 
-NEUTRAL_SYSTEM = {
-    "de": (
-        "Du schreibst literarische Absätze in eine neutrale, sachliche Standardsprache um: "
-        "gleicher Inhalt, gleiche Reihenfolge, gleiche Länge, aber ohne die persönliche "
-        "Wortwahl, den Rhythmus und die Bilder des Originals. Gib nur den umgeschriebenen "
-        "Text aus."
-    ),
-    "en": (
-        "You rewrite literary paragraphs into neutral, plain standard prose: same content, "
-        "same order, same length, but without the original's personal word choice, rhythm "
-        "and imagery. Output only the rewritten text."
-    ),
-}
+NEUTRAL_SYSTEM = load_prompts("finetune", "neutral_system")
 
 
 class SourceInfo(BaseModel):
@@ -146,11 +132,12 @@ def _job_row(language: str, genre: str):
 def _job_info(row) -> dict | None:
     if row is None:
         return None
+    row = row_to_dict(row, json_fields=("passages", "results"))
     return {
         "id": row["id"],
         "status": row["status"],
-        "passages": len(json.loads(row["passages"])),
-        "done": len(json.loads(row["results"])),
+        "passages": len(row["passages"]),
+        "done": len(row["results"]),
         "failed": row["failed"],
         "created_at": row["created_at"],
         "finished_at": row["finished_at"],
@@ -230,8 +217,8 @@ def neutral_pairs(language: str, genre: str) -> list[tuple[str, str]]:
             ).fetchone()
     if row is None:
         return []
-    passages = json.loads(row["passages"])
-    results = json.loads(row["results"])
+    data = row_to_dict(row, json_fields=("passages", "results"))
+    passages, results = data["passages"], data["results"]
     return [(results[str(i)], p) for i, p in enumerate(passages) if str(i) in results]
 
 

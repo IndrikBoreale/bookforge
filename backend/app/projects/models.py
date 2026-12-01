@@ -6,6 +6,15 @@ from pydantic import BaseModel, Field, model_validator
 BookLanguage = Literal["de", "en"]
 Genre = Literal["fantasy", "scifi"]
 Anglicisms = Literal["low", "medium", "high"]
+# M18: project fields a series shares with its volumes (a volume can override each one).
+SharedField = Literal["extra_genres", "genre_settings", "style", "style_profile", "naming_rules"]
+SHARED_FIELDS: tuple[SharedField, ...] = (
+    "extra_genres",
+    "genre_settings",
+    "style",
+    "style_profile",
+    "naming_rules",
+)
 
 
 class StyleTargets(BaseModel):
@@ -132,6 +141,10 @@ class ProjectUpdate(BaseModel):
 class Project(ProjectBase):
     slug: str
     translation_of: str | None = None
+    # M18: series membership is resolved from data/series on every read.
+    series: str | None = None
+    volume: int | None = None
+    series_overrides: list[SharedField] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 

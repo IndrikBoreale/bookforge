@@ -1,11 +1,10 @@
 """Database -> files in the sync repo. Only own texts, rules, templates and tombstones;
 reference books never leave the device."""
 
-import json
 import shutil
 from pathlib import Path
 
-from app.db import connect
+from app.db import connect, row_to_dict
 from app.library import store as library
 from app.sync.layout import (
     FORMAT,
@@ -22,6 +21,7 @@ from app.sync.layout import (
 
 
 def _rule(row) -> dict:
+    row = row_to_dict(row, json_fields=("examples", "sources"))
     return {
         "sync_id": row["sync_id"],
         "language": row["language"],
@@ -29,14 +29,15 @@ def _rule(row) -> dict:
         "text": row["text"],
         "status": row["status"],
         "evidence_count": row["evidence_count"],
-        "examples": json.loads(row["examples"]),
-        "sources": json.loads(row["sources"]),
+        "examples": row["examples"],
+        "sources": row["sources"],
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
     }
 
 
 def _text_meta(row, fingerprint: str | None) -> dict:
+    row = row_to_dict(row, json_fields=("metrics",))
     return {
         "sync_id": row["sync_id"],
         "title": row["title"],
@@ -46,7 +47,7 @@ def _text_meta(row, fingerprint: str | None) -> dict:
         "weight": row["weight"],
         "filename": row["filename"],
         "word_count": row["word_count"],
-        "metrics": json.loads(row["metrics"]) if row["metrics"] else None,
+        "metrics": row["metrics"],
         "source_project": row["source_project"],
         "fingerprint": fingerprint,
         "created_at": row["created_at"],
@@ -55,13 +56,14 @@ def _text_meta(row, fingerprint: str | None) -> dict:
 
 
 def _template(row) -> dict:
+    row = row_to_dict(row, json_fields=("profile", "style", "naming_rules"))
     return {
         "sync_id": row["sync_id"],
         "name": row["name"],
         "language": row["language"],
-        "profile": json.loads(row["profile"]),
-        "style": json.loads(row["style"]),
-        "naming_rules": json.loads(row["naming_rules"]),
+        "profile": row["profile"],
+        "style": row["style"],
+        "naming_rules": row["naming_rules"],
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
     }

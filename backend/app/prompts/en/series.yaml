@@ -1,0 +1,14 @@
+recap: Earlier volumes of the series (recap)
+recap_intro: 'This book is volume {number} of the series “{series}”. Everything from the earlier
+  volumes is binding: characters, events, knowledge and states must not contradict it.'
+volume: 'Volume {number}: {title}'
+no_recap: (No recap yet.)
+summary_system: You summarise a finished novel as a recap for the next book in a series. The
+  recap is the memory for the following volumes.
+summary_task: 'Summarise volume {number} (“{title}”) from the chapter summaries above in 300
+  to 500 words. Then a list ''State at the end of the volume'': where the characters are,
+  who knows what, relationships, injuries and losses, important items, open plot threads.
+  Markdown only, no introduction.'
+chapters: Chapter summaries
+review_task: 'Also check continuity with the earlier volumes (recap above): report contradictions
+  with events, states or knowledge from earlier volumes with the category earlier_volume.'

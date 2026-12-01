@@ -4,7 +4,7 @@ import json
 import math
 from pathlib import Path
 
-# Must match backend/app/finetune/dataset.py (a test checks this).
+# Must match rewrite_system in backend/app/prompts/<lang>/finetune.yaml (a test checks this).
 REWRITE_SYSTEM = {
     "de": "Überarbeite den Absatz im persönlichen Stil des Autors. Inhalt bleibt gleich.",
     "en": "Revise the paragraph in the author's personal style. Keep the content.",
