@@ -190,6 +190,31 @@ def test_legacy_project_db_upgrades(client, project, with_feature_tables):
     assert client.get(f"/api/projects/{slug}/marketing").status_code == 200
 
 
+def test_chapter_workflow_migration(client, project):
+    """Step 6 (M3.1): chapters with text in the old 'draft' status need the review again."""
+    slug = project["slug"]
+    path = get_settings().bookforge_data / "projects" / slug / "project.db"
+    with project_db.connect(slug):
+        pass
+    conn = sqlite3.connect(path)
+    conn.execute("DROP TABLE chapter_issues")
+    now = "2024-01-01T00:00:00+00:00"
+    for number, status in ((1, "approved"), (2, "draft"), (3, "planned")):
+        conn.execute(
+            "INSERT INTO chapters (number, status, created_at, updated_at) VALUES (?, ?, ?, ?)",
+            (number, status, now, now),
+        )
+    conn.execute("PRAGMA user_version = 5")
+    conn.commit()
+    conn.close()
+
+    with project_db.connect(slug) as conn:
+        statuses = [r[0] for r in conn.execute("SELECT status FROM chapters ORDER BY number")]
+        assert statuses == ["approved", "review_pending", "planned"]
+        assert conn.execute("SELECT COUNT(*) FROM chapter_issues").fetchone()[0] == 0
+    assert _version(path) == len(project_db.MIGRATIONS)
+
+
 def test_migrate_applies_only_pending_steps(tmp_path):
     calls = []
     steps = [

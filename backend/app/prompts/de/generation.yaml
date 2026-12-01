@@ -40,6 +40,7 @@ prompts:
   aliases: auch
   first_chapter: ab Kapitel
   summaries: Bisherige Kapitel (Zusammenfassungen)
+  planned_only: noch nicht geschrieben, nur geplant
   previous_end: Ende des vorherigen Kapitels (wörtlich)
   chapter: Kapitel {number}
   title: Titel

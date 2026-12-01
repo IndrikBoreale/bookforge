@@ -1,10 +1,15 @@
-"""Chapters and their versions. Rules: chapters are created in order, a new chapter
-only after all previous ones are approved, approved chapters are locked."""
+"""Chapters and their versions.
+
+Workflow per chapter: planned -> plan_approved -> review_pending -> auto_checked ->
+approved. Chapters may be planned ahead (any number), but a chapter is only written once
+its plan is approved and all previous chapters are accepted. Approved chapters are locked.
+Translation projects have no plan step: their chapters come from the original."""
 
 import re
 from datetime import UTC, datetime
 
 from app.bible import store as bible
+from app.chapters import issues as chapter_issues
 from app.chapters.models import (
     Chapter,
     ChapterCreate,
@@ -14,7 +19,7 @@ from app.chapters.models import (
     VersionInfo,
     VersionKind,
 )
-from app.errors import AppError, conflict, not_found
+from app.errors import AppError, bad_request, conflict, not_found
 from app.projects.db import connect
 from app.projects.store import project_dir, slugify
 from app.text.analysis import words
@@ -30,7 +35,7 @@ def _word_count(text: str) -> int:
     return len(words(text))
 
 
-def _chapter_from_row(conn, row) -> Chapter:
+def _chapter_from_row(conn, row, open_counts=None) -> Chapter:
     latest = conn.execute(
         "SELECT content FROM chapter_versions WHERE chapter = ? ORDER BY version DESC LIMIT 1",
         (row["number"],),
@@ -38,17 +43,21 @@ def _chapter_from_row(conn, row) -> Chapter:
     count = conn.execute(
         "SELECT COUNT(*) FROM chapter_versions WHERE chapter = ?", (row["number"],)
     ).fetchone()[0]
+    if open_counts is None:
+        open_counts = chapter_issues.open_counts(conn)
     return Chapter(
         **dict(row),
         word_count=_word_count(latest["content"]) if latest else 0,
         version_count=count,
+        open_issues=open_counts.get(row["number"], 0),
     )
 
 
 def list_chapters(slug: str) -> list[Chapter]:
     with connect(slug) as conn:
         rows = conn.execute("SELECT * FROM chapters ORDER BY number").fetchall()
-        return [_chapter_from_row(conn, r) for r in rows]
+        counts = chapter_issues.open_counts(conn)
+        return [_chapter_from_row(conn, r, counts) for r in rows]
 
 
 def get_chapter(slug: str, number: int) -> Chapter:
@@ -96,6 +105,7 @@ def get_detail(slug: str, number: int) -> ChapterDetail:
         content=current_content(slug, number),
         versions=list_versions(slug, number),
         proposed_entities=proposed,
+        issues=chapter_issues.list_issues(slug, status="open", chapter=number),
     )
 
 
@@ -106,14 +116,10 @@ def _is_translation(slug: str) -> bool:
 
 
 def create_chapter(slug: str, data: ChapterCreate) -> Chapter:
+    """Appends a planned chapter. Planning ahead is allowed, writing is gated later."""
     if _is_translation(slug):
         raise conflict("translation.chapters_from_source")
     with connect(slug) as conn:
-        open_chapter = conn.execute(
-            "SELECT number FROM chapters WHERE status != 'approved' ORDER BY number LIMIT 1"
-        ).fetchone()
-        if open_chapter is not None:
-            raise conflict("chapter.previous_not_approved", number=open_chapter["number"])
         last = conn.execute("SELECT MAX(number) FROM chapters").fetchone()[0] or 0
         now = _now()
         conn.execute(
@@ -143,8 +149,69 @@ def require_editable(slug: str, number: int) -> Chapter:
     return chapter
 
 
+def require_plan_editable(slug: str, number: int) -> Chapter:
+    """Title, notes and scene plan can only change while the plan is not approved."""
+    chapter = require_editable(slug, number)
+    if chapter.status != "planned" and not _is_translation(slug):
+        raise conflict("chapter.plan_locked", number=number)
+    return chapter
+
+
+def require_writable(slug: str, number: int) -> Chapter:
+    """Text may only be generated once the plan is approved and every previous
+    chapter is accepted (its summary is part of the context)."""
+    chapter = require_editable(slug, number)
+    if _is_translation(slug):
+        return chapter
+    if chapter.status == "planned":
+        raise conflict("chapter.plan_not_approved", number=number)
+    with connect(slug) as conn:
+        open_chapter = conn.execute(
+            "SELECT number FROM chapters WHERE number < ? AND status != 'approved'"
+            " ORDER BY number LIMIT 1",
+            (number,),
+        ).fetchone()
+    if open_chapter is not None:
+        raise conflict("chapter.previous_not_approved", number=open_chapter["number"])
+    return chapter
+
+
+def _set_status(slug: str, number: int, status: str) -> Chapter:
+    with connect(slug) as conn:
+        conn.execute(
+            "UPDATE chapters SET status = ?, updated_at = ? WHERE number = ?",
+            (status, _now(), number),
+        )
+    return get_chapter(slug, number)
+
+
+def approve_plan(slug: str, number: int) -> Chapter:
+    chapter = require_editable(slug, number)
+    if chapter.status != "planned":
+        raise conflict("chapter.plan_locked", number=number)
+    if not (chapter.brief.strip() or chapter.beats.strip()):
+        raise bad_request("chapter.no_plan", number=number)
+    return _set_status(slug, number, "plan_approved")
+
+
+def reopen_plan(slug: str, number: int) -> Chapter:
+    """Back to planning, only while no text exists."""
+    chapter = require_editable(slug, number)
+    if chapter.status != "plan_approved" or chapter.version_count > 0:
+        raise conflict("chapter.plan_has_text", number=number)
+    return _set_status(slug, number, "planned")
+
+
+def mark_auto_checked(slug: str, number: int) -> Chapter:
+    """The automatic check ran on the current text."""
+    chapter = get_chapter(slug, number)
+    if chapter.status in ("review_pending", "auto_checked"):
+        return _set_status(slug, number, "auto_checked")
+    return chapter
+
+
 def update_chapter(slug: str, number: int, data: ChapterUpdate) -> Chapter:
-    require_editable(slug, number)
+    require_plan_editable(slug, number)
     changes = data.model_dump(exclude_unset=True, exclude_none=True)
     if changes:
         sets = ", ".join(f"{key} = ?" for key in changes)
@@ -175,8 +242,9 @@ def add_version(
             " VALUES (?, ?, ?, ?, ?, ?)",
             (number, last + 1, kind, content, feedback, _now()),
         )
+        # New text: both checks are due again
         conn.execute(
-            "UPDATE chapters SET status = 'draft', updated_at = ? WHERE number = ?",
+            "UPDATE chapters SET status = 'review_pending', updated_at = ? WHERE number = ?",
             (_now(), number),
         )
     return get_chapter(slug, number)
@@ -224,7 +292,26 @@ def reopen(slug: str, number: int) -> Chapter:
         raise conflict("chapter.has_later", number=number)
     with connect(slug) as conn:
         conn.execute(
-            "UPDATE chapters SET status = 'draft', approved_at = NULL, updated_at = ?"
+            "UPDATE chapters SET status = 'review_pending', approved_at = NULL, updated_at = ?"
+            " WHERE number = ?",
+            (_now(), number),
+        )
+    _remove_chapter_files(slug, number)
+    return get_chapter(slug, number)
+
+
+def unlock_for_fix(slug: str, number: int) -> Chapter:
+    """A logic problem is fixed in an accepted chapter: unlike reopen() this is allowed
+    even when later chapters exist, because only this error changes. The chapter has to
+    pass both checks again."""
+    chapter = get_chapter(slug, number)
+    if chapter.version_count == 0:
+        raise bad_request("chapter.no_draft", number=number)
+    if chapter.status != "approved":
+        return chapter
+    with connect(slug) as conn:
+        conn.execute(
+            "UPDATE chapters SET status = 'review_pending', approved_at = NULL, updated_at = ?"
             " WHERE number = ?",
             (_now(), number),
         )

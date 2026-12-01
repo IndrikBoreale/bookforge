@@ -90,7 +90,19 @@ export type AggregatedMetrics = Model<'AggregatedMetrics'>
 export type StyleOverview = Model<'StyleOverview'>
 
 export type Chapter = Model<'Chapter'>
+/** Workflow order: planned -> plan_approved -> review_pending -> auto_checked -> approved */
 export type ChapterStatus = Chapter['status']
+export const CHAPTER_WORKFLOW = [
+  'planned',
+  'plan_approved',
+  'review_pending',
+  'auto_checked',
+  'approved',
+] as const satisfies readonly ChapterStatus[]
+/** Statuses without chapter text */
+export const PLAN_STATUSES: readonly ChapterStatus[] = ['planned', 'plan_approved']
+export type LogicIssue = Model<'LogicIssue'>
+export type PlanningStatus = Model<'PlanningStatus'>
 export type VersionInfo = Model<'VersionInfo'>
 export type VersionKind = VersionInfo['kind']
 export type ChapterDetail = Model<'ChapterDetail'>
@@ -475,12 +487,30 @@ export const api = {
     request<ChapterDetail>(`${p(slug)}/chapters/${n}/approve`, { method: 'POST' }),
   reopenChapter: (slug: string, n: number) =>
     request<ChapterDetail>(`${p(slug)}/chapters/${n}/reopen`, { method: 'POST' }),
+  planningStatus: (slug: string) => request<PlanningStatus>(`${p(slug)}/chapters/planning`),
+  planChapters: (slug: string) => request<Chapter[]>(`${p(slug)}/chapters/planning`, { method: 'POST' }),
+  approvePlan: (slug: string, n: number) =>
+    request<ChapterDetail>(`${p(slug)}/chapters/${n}/plan/approve`, { method: 'POST' }),
+  reopenPlan: (slug: string, n: number) =>
+    request<ChapterDetail>(`${p(slug)}/chapters/${n}/plan/reopen`, { method: 'POST' }),
+  listIssues: (slug: string, status?: LogicIssue['status']) =>
+    request<LogicIssue[]>(`${p(slug)}/chapters/issues${status ? `?status=${status}` : ''}`),
+  dismissIssue: (slug: string, id: number) =>
+    request<LogicIssue>(`${p(slug)}/chapters/issues/${id}/dismiss`, { method: 'POST' }),
 
   /** Generate chapter text as a stream (server-sent events over POST). */
-  async streamDraft(
-    slug: string,
-    n: number,
-    feedback: string,
+  streamDraft(slug: string, n: number, feedback: string, onEvent: (event: DraftEvent) => void, signal?: AbortSignal) {
+    return api.streamChapter(`${p(slug)}/chapters/${n}/draft`, { feedback }, onEvent, signal)
+  },
+
+  /** Claude fixes a logic error from the whole-book check (same events as streamDraft). */
+  streamFix(slug: string, n: number, issueId: number, onEvent: (event: DraftEvent) => void, signal?: AbortSignal) {
+    return api.streamChapter(`${p(slug)}/chapters/${n}/issues/${issueId}/fix`, {}, onEvent, signal)
+  },
+
+  async streamChapter(
+    url: string,
+    body: unknown,
     onEvent: (event: DraftEvent) => void,
     signal?: AbortSignal,
     budgetConfirmed = false,
@@ -494,25 +524,21 @@ export const api = {
       }
       onEvent(event)
     }
-    await api.streamDraftOnce(slug, n, feedback, handle, signal, budgetConfirmed)
-    if (retry) await api.streamDraft(slug, n, feedback, onEvent, signal, true)
+    await api.streamChapterOnce(url, body, handle, signal, budgetConfirmed)
+    if (retry) await api.streamChapter(url, body, onEvent, signal, true)
   },
 
-  async streamDraftOnce(
-    slug: string,
-    n: number,
-    feedback: string,
+  async streamChapterOnce(
+    url: string,
+    body: unknown,
     onEvent: (event: DraftEvent) => void,
     signal: AbortSignal | undefined,
     budgetConfirmed: boolean,
   ) {
     let response: Response
     try {
-      const init = { ...json('POST', { feedback }), signal }
-      response = await fetch(
-        `${p(slug)}/chapters/${n}/draft`,
-        budgetConfirmed ? withBudgetHeader(init) : init,
-      )
+      const init = { ...json('POST', body), signal }
+      response = await fetch(url, budgetConfirmed ? withBudgetHeader(init) : init)
     } catch {
       throw new ApiError('network')
     }

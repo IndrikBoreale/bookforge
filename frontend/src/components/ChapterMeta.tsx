@@ -4,6 +4,10 @@ type Props = {
   number: number
   isTranslation: boolean
   locked: boolean
+  /** Title, notes and scene plan can be edited (status planned) */
+  planEditable: boolean
+  /** The plan is approved and there is no text yet: it can be reopened */
+  planApproved: boolean
   busy: string | null
   dirtyMeta: boolean
   title: string
@@ -16,12 +20,15 @@ type Props = {
   source: { title: string; content: string } | null
   onSave: () => void
   onGenerateBeats: () => void
+  onApprovePlan: () => void
+  onReopenPlan: () => void
 }
 
-/** Title, brief and scene plan of a chapter; for translations title and original text. */
+/** Title, brief and scene plan of a chapter with plan approval (M3.1); for translations
+ * title and original text. */
 export default function ChapterMeta(props: Props) {
   const { t } = useTranslation()
-  const { number, locked, busy, dirtyMeta, title, setTitle, brief, setBrief, beats, setBeats, source } = props
+  const { number, locked, planEditable, busy, dirtyMeta, title, setTitle, brief, setBrief, beats, setBeats, source } = props
 
   if (props.isTranslation) {
     return (
@@ -54,25 +61,41 @@ export default function ChapterMeta(props: Props) {
     <section className="card stack">
       <label>
         {t('chapters.label', { number })} · {t('chapters.title')}
-        <input value={title} disabled={locked} onChange={(e) => setTitle(e.target.value)} />
+        <input value={title} disabled={!planEditable} onChange={(e) => setTitle(e.target.value)} />
       </label>
       <label>
         {t('chapters.brief')}
-        <textarea rows={3} value={brief} disabled={locked} onChange={(e) => setBrief(e.target.value)} placeholder={t('chapters.briefPlaceholder')} />
+        <textarea rows={3} value={brief} disabled={!planEditable} onChange={(e) => setBrief(e.target.value)} placeholder={t('chapters.briefPlaceholder')} />
       </label>
       <label>
         {t('chapter.beats')}
-        <textarea rows={8} value={beats} disabled={locked} onChange={(e) => setBeats(e.target.value)} placeholder={t('chapter.beatsPlaceholder')} />
+        <textarea rows={8} value={beats} disabled={!planEditable} onChange={(e) => setBeats(e.target.value)} placeholder={t('chapter.beatsPlaceholder')} />
       </label>
-      {!locked && (
+      {props.planApproved && (
         <div className="row">
-          <button className="secondary" disabled={!!busy} onClick={props.onGenerateBeats}>
-            {busy === 'beats' ? t('chapter.working') : beats ? t('chapter.regenerateBeats') : t('chapter.generateBeats')}
-          </button>
-          <button className="secondary" disabled={!!busy || !dirtyMeta} onClick={props.onSave}>
-            {t('common.save')}
+          <span className="muted">{t('chapter.planLocked')}</span>
+          <button className="small secondary" disabled={!!busy} onClick={props.onReopenPlan}>
+            {t('chapter.reopenPlan')}
           </button>
         </div>
+      )}
+      {planEditable && (
+        <>
+          <div className="row">
+            <button className="secondary" disabled={!!busy} onClick={props.onGenerateBeats}>
+              {busy === 'beats' ? t('chapter.working') : beats ? t('chapter.regenerateBeats') : t('chapter.generateBeats')}
+            </button>
+            <button className="secondary" disabled={!!busy || !dirtyMeta} onClick={props.onSave}>
+              {t('common.save')}
+            </button>
+          </div>
+          <p className="muted">{t('chapter.approvePlanIntro')}</p>
+          <div className="row">
+            <button disabled={!!busy || !(brief.trim() || beats.trim())} onClick={props.onApprovePlan}>
+              {busy === 'plan' ? t('chapter.working') : t('chapter.approvePlan')}
+            </button>
+          </div>
+        </>
       )}
     </section>
   )

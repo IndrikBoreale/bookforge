@@ -4,6 +4,7 @@ import pytest
 
 from app.costs import pricing, tracker
 from app.llm import client as llm
+from tests.workflow import accept, ready_to_write
 
 CHAPTER = "Mara stieg zum Leuchtturm hinauf.\n\nSie zündete die Lampe an."
 USAGE = {
@@ -40,6 +41,7 @@ def claude():
 def chapter(client, project):
     slug = project["slug"]
     assert client.post(f"/api/projects/{slug}/chapters", json={"title": "Licht"}).status_code == 201
+    ready_to_write(client, slug, 1)
     return slug
 
 
@@ -103,7 +105,7 @@ def test_context_from_path():
 def test_draft_and_rewrite_are_tracked(client, chapter, claude):
     assert draft(client, chapter)[-1]["type"] == "done"
     assert draft(client, chapter, "Mehr Nebel")[-1]["type"] == "done"
-    client.post(f"/api/projects/{chapter}/chapters/1/approve")
+    accept(client, chapter, 1)
 
     usage = client.get(f"/api/projects/{chapter}/costs").json()
     actions = {r["key"]: r for r in usage["by_action"]}
@@ -152,7 +154,9 @@ def test_budget_blocks_until_confirmed(client, chapter, claude):
             "params": {"spent": round(spent, 2), "limit": round(spent, 2)},
         }
     ]
-    beats = client.post(f"/api/projects/{chapter}/chapters/1/beats")
+    # Scene plans are only possible while a plan is open: use a second, planned chapter
+    client.post(f"/api/projects/{chapter}/chapters", json={"title": "Nebel"})
+    beats = client.post(f"/api/projects/{chapter}/chapters/2/beats")
     assert beats.status_code == 409
     assert beats.json()["detail"]["code"] == "costs.budget_exceeded"
 

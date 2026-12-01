@@ -111,6 +111,15 @@ def _tail(text: str, n_words: int) -> str:
     return "… " + " ".join(tokens[-n_words:])
 
 
+def _earlier_text(chapter, t: dict) -> str:
+    """Summary of an accepted chapter. Chapters planned ahead but not written yet
+    contribute their plan, so scene plans for later chapters build on it."""
+    if chapter.summary.strip():
+        return chapter.summary.strip()
+    plan = "\n\n".join(p for p in (chapter.brief.strip(), chapter.beats.strip()) if p)
+    return f"({t['planned_only']})\n\n{plan}" if plan else f"({t['planned_only']})"
+
+
 def chapter_context(project: Project, number: int, include_examples: bool = True) -> str:
     """Chapter-specific part: previous chapters, notes, scene plan, style examples."""
     slug = project.slug
@@ -123,12 +132,13 @@ def chapter_context(project: Project, number: int, include_examples: bool = True
         summaries = "\n\n".join(
             f"### {t['chapter'].format(number=c.number)}"
             + (f": {c.title}" if c.title else "")
-            + f"\n\n{c.summary.strip()}"
+            + f"\n\n{_earlier_text(c, t)}"
             for c in earlier
         )
         parts.append(_section(t["summaries"], summaries))
         previous = chapters.current_content(slug, earlier[-1].number)
-        parts.append(_section(t["previous_end"], _tail(previous, PREVIOUS_TAIL_WORDS)))
+        if previous.strip():
+            parts.append(_section(t["previous_end"], _tail(previous, PREVIOUS_TAIL_WORDS)))
 
     head = t["chapter"].format(number=number)
     lines = [f"# {head}"]

@@ -6,6 +6,7 @@ from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
 from app.learning import service
 from app.llm import client as llm
+from tests.workflow import accept
 
 AI_TEXT = (
     "„Komm“, sagte sie mit leiser, zitternder Stimme, während sie ihn ansah. "
@@ -63,7 +64,7 @@ def test_changed_pairs():
 def test_approval_learns_rule_and_builds_exemplars(client, project, learner):
     slug = project["slug"]
     make_chapter(slug, AI_TEXT, FINAL_TEXT, feedback="Weniger Adjektive bei Dialogen")
-    response = client.post(f"/api/projects/{slug}/chapters/1/approve")
+    response = accept(client, slug, 1)
     assert response.status_code == 200
 
     rules = client.get("/api/learning/rules", params={"language": "de"}).json()
@@ -92,7 +93,7 @@ def test_approval_learns_rule_and_builds_exemplars(client, project, learner):
 def test_same_pattern_increments_evidence(client, project, learner):
     slug = project["slug"]
     make_chapter(slug, AI_TEXT, FINAL_TEXT)
-    client.post(f"/api/projects/{slug}/chapters/1/approve")
+    accept(client, slug, 1)
     rule_id = client.get("/api/learning/rules").json()[0]["id"]
 
     learner.rules = [{"text": "egal", "existing_rule_id": rule_id, "before": "b", "after": "a"}]
@@ -110,7 +111,7 @@ def test_same_pattern_increments_evidence(client, project, learner):
 def test_small_changes_are_skipped(client, project, learner):
     slug = project["slug"]
     make_chapter(slug, AI_TEXT, AI_TEXT)
-    client.post(f"/api/projects/{slug}/chapters/1/approve")
+    accept(client, slug, 1)
     run = client.get("/api/learning/runs").json()[0]
     assert run["status"] == "skipped"
     assert client.get("/api/learning/rules").json() == []
@@ -126,7 +127,7 @@ def test_learning_failure_does_not_block_approval(client, project):
         return "Zusammenfassung."
 
     llm.set_llm(summary_only)
-    response = client.post(f"/api/projects/{slug}/chapters/1/approve")
+    response = accept(client, slug, 1)
     assert response.json()["status"] == "approved"
     assert client.get("/api/learning/runs").json()[0]["status"] == "failed"
 
@@ -165,7 +166,7 @@ def test_own_chapters_used_as_style_examples(client, project, learner):
 
     slug = project["slug"]
     make_chapter(slug, long_text(DE_PARAGRAPHS, 20), long_text(DE_PARAGRAPHS, 20))
-    client.post(f"/api/projects/{slug}/chapters/1/approve")
+    accept(client, slug, 1)
     item_id = exemplars.item_for_project(slug)
     assert item_id is not None
     hits = search("Mara wischte das Glas am Leuchtturm", [item_id])

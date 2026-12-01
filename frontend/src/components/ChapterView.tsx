@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { api, ApiError, type ChapterDetail, type Issue, type Project } from '../api'
+import {
+  api,
+  ApiError,
+  CHAPTER_WORKFLOW,
+  type ChapterDetail,
+  type DraftEvent,
+  type Issue,
+  type LogicIssue,
+  type Project,
+} from '../api'
 import ChapterMeta from './ChapterMeta'
 import ChapterProposals from './ChapterProposals'
 import ChapterVersions from './ChapterVersions'
@@ -28,6 +37,8 @@ export default function ChapterView({ project, number }: Props) {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const quote = searchParams.get('q')
+  const fixParam = Number(searchParams.get('fix')) || null
+  const fixStarted = useRef(false)
   const slug = project.slug
   const isTranslation = !!project.translation_of
   const [source, setSource] = useState<{ title: string; content: string } | null>(null)
@@ -64,6 +75,8 @@ export default function ChapterView({ project, number }: Props) {
     locked: chapter?.status === 'approved',
     apply,
     setBusy,
+    // Only the status changes; title, notes and editor text stay as they are
+    onChecked: () => void api.getChapter(slug, number).then(setChapter).catch(setError),
   })
 
   useEffect(() => {
@@ -93,9 +106,24 @@ export default function ChapterView({ project, number }: Props) {
     selectInEditor(el, idx, length, lower.length)
   }, [chapter, quote])
 
+  useEffect(() => {
+    if (!chapter || !fixParam || fixStarted.current) return
+    const issue = chapter.issues.find((i) => i.id === fixParam)
+    if (!issue || chapter.version_count === 0) return
+    fixStarted.current = true
+    document.getElementById(`issue-${issue.id}`)?.scrollIntoView({ block: 'center' })
+    void fixIssue(issue)
+    // fixIssue only depends on the loaded chapter
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chapter, fixParam])
+
   if (!chapter) return <ErrorMessage error={error} />
 
   const locked = chapter.status === 'approved'
+  // The plan (title, notes, scene plan) is fixed once approved. Translations have no plan step.
+  const planEditable = isTranslation ? !locked : chapter.status === 'planned'
+  const canApprove = isTranslation || chapter.status === 'auto_checked'
+  const stepIndex = CHAPTER_WORKFLOW.indexOf(chapter.status)
   const dirtyMeta = title !== chapter.title || brief !== chapter.brief || beats !== chapter.beats
   const dirtyContent = content.trim() !== chapter.content.trim()
   const words = countWords(streamText ?? content)
@@ -119,8 +147,10 @@ export default function ChapterView({ project, number }: Props) {
   const showInEditor = (offset: number, length: number) =>
     selectInEditor(editorRef.current, offset, length, content.length)
 
-  async function write(withFeedback: boolean) {
-    if (chapter?.version_count && !rewriteCost.confirmBudget()) return
+  async function runStream(
+    start: (onEvent: (event: DraftEvent) => void, signal: AbortSignal) => Promise<void>,
+    onDone?: () => void,
+  ) {
     setError(null)
     setNotice(null)
     setBusy('draft')
@@ -128,24 +158,16 @@ export default function ChapterView({ project, number }: Props) {
     const controller = new AbortController()
     abortRef.current = controller
     try {
-      if (dirtyMeta) apply(await saveMeta())
-      if (dirtyContent && chapter!.content) apply(await api.saveChapterContent(slug, number, content))
-      await api.streamDraft(
-        slug,
-        number,
-        withFeedback ? feedback : '',
-        (event) => {
-          if (event.type === 'text') setStreamText((s) => (s ?? '') + event.text)
-          else if (event.type === 'status') setNotice(t(`progress.${event.code}`))
-          else if (event.type === 'done') {
-            apply(event.chapter)
-            setFeedback('')
-            setReport(null)
-            setNotice(event.warning ? errorText(new ApiError(event.warning.code, event.warning.params)) : null)
-          } else if (event.type === 'error') setError(new ApiError(event.code, event.params))
-        },
-        controller.signal,
-      )
+      await start((event) => {
+        if (event.type === 'text') setStreamText((s) => (s ?? '') + event.text)
+        else if (event.type === 'status') setNotice(t(`progress.${event.code}`))
+        else if (event.type === 'done') {
+          apply(event.chapter)
+          onDone?.()
+          setReport(null)
+          setNotice(event.warning ? errorText(new ApiError(event.warning.code, event.warning.params)) : null)
+        } else if (event.type === 'error') setError(new ApiError(event.code, event.params))
+      }, controller.signal)
     } catch (err) {
       if (!controller.signal.aborted) setError(err)
     } finally {
@@ -153,6 +175,42 @@ export default function ChapterView({ project, number }: Props) {
       setBusy(null)
       abortRef.current = null
     }
+  }
+
+  async function write(withFeedback: boolean) {
+    if (chapter?.version_count && !rewriteCost.confirmBudget()) return
+    await runStream(
+      async (onEvent, signal) => {
+        if (dirtyMeta) apply(await saveMeta())
+        if (dirtyContent && chapter!.content) apply(await api.saveChapterContent(slug, number, content))
+        await api.streamDraft(slug, number, withFeedback ? feedback : '', onEvent, signal)
+      },
+      () => setFeedback(''),
+    )
+  }
+
+  async function fixIssue(issue: LogicIssue) {
+    if (!confirm(t('chapter.confirmFix', { number }))) return
+    await runStream(async (onEvent, signal) => {
+      // Unsaved edits of an open chapter are kept as their own version first
+      if (!locked && dirtyContent && chapter!.content) apply(await api.saveChapterContent(slug, number, content))
+      await api.streamFix(slug, number, issue.id, onEvent, signal)
+    })
+  }
+
+  async function dismissIssue(issue: LogicIssue) {
+    await run('issue', async () => {
+      await api.dismissIssue(slug, issue.id)
+      return api.getChapter(slug, number)
+    })
+  }
+
+  async function approvePlan() {
+    if (!confirm(t('chapter.confirmApprovePlan', { number }))) return
+    await run('plan', async () => {
+      if (dirtyMeta) await saveMeta()
+      return api.approvePlan(slug, number)
+    })
   }
 
   async function retranslateChapter() {
@@ -206,11 +264,57 @@ export default function ChapterView({ project, number }: Props) {
         <Link to={`/projects/${encodeURIComponent(slug)}/chapters`}>← {t('chapter.back')}</Link>
         <span className={`badge chapter-${chapter.status}`}>{t(`chapterStatus.${chapter.status}`)}</span>
       </div>
+      {!isTranslation && (
+        <ol className="workflow-steps">
+          {CHAPTER_WORKFLOW.map((step, i) => (
+            <li key={step} className={i < stepIndex ? 'done' : i === stepIndex ? 'current' : undefined}>
+              {t(`workflow.${step}`)}
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {chapter.issues.length > 0 && (
+        <section className="card stack issues-card">
+          <h3>{t('chapter.issues')}</h3>
+          <p className="muted">{t('chapter.issuesIntro')}</p>
+          <ul className="issue-list">
+            {chapter.issues.map((issue) => (
+              <li key={issue.id} id={`issue-${issue.id}`} className={issue.id === fixParam ? 'highlight' : undefined}>
+                <div className="row">
+                  <span className="badge">{t(`findingCategory.${issue.category}`, { defaultValue: issue.category })}</span>
+                  <span className={`badge severity-${issue.severity}`}>{t(`severity.${issue.severity}`, { defaultValue: issue.severity })}</span>
+                  {issue.chapters.length > 1 && (
+                    <span className="muted">{t('chapter.issueChapters', { numbers: issue.chapters.join(', ') })}</span>
+                  )}
+                </div>
+                {issue.quote && <blockquote>{issue.quote}</blockquote>}
+                <p>{issue.explanation}</p>
+                {issue.suggestion && (
+                  <p className="muted">
+                    {t('chapter.issueSuggestion')}: {issue.suggestion}
+                  </p>
+                )}
+                <div className="row">
+                  <button className="small" disabled={!!busy || chapter.version_count === 0} onClick={() => void fixIssue(issue)}>
+                    {t('chapter.fixIssue')}
+                  </button>
+                  <button className="small secondary" disabled={!!busy} onClick={() => void dismissIssue(issue)}>
+                    {t('chapter.dismissIssue')}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <ChapterMeta
         number={number}
         isTranslation={isTranslation}
         locked={locked}
+        planEditable={planEditable}
+        planApproved={chapter.status === 'plan_approved' && !hasDraft}
         busy={busy}
         dirtyMeta={dirtyMeta}
         title={title}
@@ -227,6 +331,8 @@ export default function ChapterView({ project, number }: Props) {
             return api.generateBeats(slug, number)
           })
         }
+        onApprovePlan={() => void approvePlan()}
+        onReopenPlan={() => void run('plan', () => api.reopenPlan(slug, number))}
       />
 
       <section className="card stack">
@@ -264,6 +370,8 @@ export default function ChapterView({ project, number }: Props) {
               <button disabled={!!busy} onClick={() => void retranslateChapter()}>
                 {busy === 'retranslate' ? t('chapter.working') : t('translation.translateNow')}
               </button>
+            ) : !hasDraft && chapter.status === 'planned' ? (
+              <span className="hint">{t('chapter.planFirst')}</span>
             ) : !hasDraft ? (
               <button disabled={!!busy} onClick={() => void write(false)}>{t('chapter.write')}</button>
             ) : (
@@ -438,8 +546,9 @@ ${text}` : text))}
         ) : (
           <>
             <p className="muted">{isTranslation ? t('translation.approveIntro') : t('chapter.approveIntro')}</p>
+            {hasDraft && !canApprove && <p className="hint">{t('chapter.autoCheckFirst')}</p>}
             <div className="row">
-              <button disabled={!!busy || !hasDraft} onClick={() => void approve()}>
+              <button disabled={!!busy || !hasDraft || !canApprove} onClick={() => void approve()}>
                 {busy === 'approve' ? t('chapter.working') : t('chapter.approve')}
               </button>
               <button className="danger" disabled={!!busy} onClick={() => void removeChapter()}>

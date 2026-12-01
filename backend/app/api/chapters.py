@@ -2,7 +2,7 @@ from fastapi import APIRouter, BackgroundTasks, Response
 from fastapi.responses import StreamingResponse
 
 from app.backup.auto import auto_backup_safely
-from app.chapters import diff, store
+from app.chapters import diff, issues, planning, store
 from app.chapters.models import (
     Chapter,
     ChapterCreate,
@@ -12,8 +12,11 @@ from app.chapters.models import (
     DiffRequest,
     DiffResult,
     DraftRequest,
+    IssueStatus,
+    LogicIssue,
     PassageAccept,
     PassageRequest,
+    PlanningStatus,
     Version,
 )
 from app.checks import runner
@@ -31,6 +34,37 @@ def list_chapters(slug: str) -> list[Chapter]:
 @router.post("", status_code=201)
 def create_chapter(slug: str, data: ChapterCreate) -> Chapter:
     return store.create_chapter(slug, data)
+
+
+# Fixed paths before /{number}, otherwise they would be read as a chapter number.
+
+
+@router.get("/planning")
+def planning_status(slug: str) -> PlanningStatus:
+    return planning.status(slug)
+
+
+@router.post("/planning")
+def plan_chapters(slug: str) -> list[Chapter]:
+    """Creates planned chapters for all outline entries without a chapter."""
+    return planning.plan_from_outline(slug)
+
+
+@router.get("/issues")
+def list_issues(slug: str, status: IssueStatus | None = None) -> list[LogicIssue]:
+    store.list_chapters(slug)  # 404 for unknown projects
+    return issues.list_issues(slug, status=status)
+
+
+@router.post("/issues/{issue_id}/dismiss")
+def dismiss_issue(slug: str, issue_id: int) -> LogicIssue:
+    """The author keeps the passage as it is (intended or not an error)."""
+    return issues.set_status(slug, issue_id, "dismissed")
+
+
+@router.post("/issues/{issue_id}/reopen")
+def reopen_issue(slug: str, issue_id: int) -> LogicIssue:
+    return issues.set_status(slug, issue_id, "open")
 
 
 @router.get("/{number}")
@@ -54,6 +88,28 @@ def delete_chapter(slug: str, number: int) -> Response:
 def generate_beats(slug: str, number: int) -> ChapterDetail:
     pipeline.generate_beats(slug, number)
     return store.get_detail(slug, number)
+
+
+@router.post("/{number}/plan/approve")
+def approve_plan(slug: str, number: int) -> ChapterDetail:
+    store.approve_plan(slug, number)
+    return store.get_detail(slug, number)
+
+
+@router.post("/{number}/plan/reopen")
+def reopen_plan(slug: str, number: int) -> ChapterDetail:
+    store.reopen_plan(slug, number)
+    return store.get_detail(slug, number)
+
+
+@router.post("/{number}/issues/{issue_id}/fix")
+def stream_fix(slug: str, number: int, issue_id: int) -> StreamingResponse:
+    store.get_chapter(slug, number)  # 404 before streaming
+    return StreamingResponse(
+        pipeline.stream_fix(slug, number, issue_id),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.post("/{number}/draft")
@@ -139,4 +195,8 @@ def reopen(slug: str, number: int) -> ChapterDetail:
 
 @router.post("/{number}/check")
 def check(slug: str, number: int) -> CheckReport:
-    return runner.check_chapter(slug, number)
+    """The automatic check. Afterwards the chapter waits for the author's own review."""
+    report = runner.check_chapter(slug, number)
+    if report.content_hash == runner.content_hash(store.current_content(slug, number)):
+        store.mark_auto_checked(slug, number)
+    return report

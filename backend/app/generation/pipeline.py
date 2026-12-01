@@ -7,6 +7,7 @@ from collections.abc import Iterator
 
 from app.bible import store as bible
 from app.bible.models import EntityCreate, EntityUpdate
+from app.chapters import issues as chapter_issues
 from app.chapters import store as chapters
 from app.chapters.models import Chapter, ChapterUpdate
 from app.config import get_settings
@@ -49,7 +50,8 @@ def _no_translation(project) -> None:
 
 
 def generate_beats(slug: str, number: int) -> Chapter:
-    chapters.require_editable(slug, number)
+    # The scene plan is part of the chapter plan: fixed once the plan is approved
+    chapters.require_plan_editable(slug, number)
     project = projects.get_project(slug)
     _no_translation(project)
     script_review.require_ready(slug)
@@ -97,10 +99,32 @@ def _event(payload: dict) -> str:
 
 def stream_draft(slug: str, number: int, feedback: str = "") -> Iterator[str]:
     """Server-sent events: text chunks, at the end done (with chapter) or error."""
+    yield from _stream_text(slug, number, feedback)
+
+
+def stream_fix(slug: str, number: int, issue_id: int) -> Iterator[str]:
+    """Fixes a logic problem from the whole-book check: Claude rewrites the chapter with
+    the problem's explanation as feedback. An accepted chapter is unlocked for this and
+    has to pass both checks again."""
+    yield from _stream_text(slug, number, "", issue_id=issue_id)
+
+
+def _stream_text(
+    slug: str, number: int, feedback: str, issue_id: int | None = None
+) -> Iterator[str]:
     try:
-        chapters.require_editable(slug, number)
-        _no_translation(projects.get_project(slug))
-        script_review.require_ready(slug)
+        project = projects.get_project(slug)
+        _no_translation(project)
+        if issue_id is None:
+            chapters.require_editable(slug, number)
+            script_review.require_ready(slug)
+            chapters.require_writable(slug, number)
+        else:
+            issue = chapter_issues.require_open(slug, issue_id, number)
+            if not chapters.current_content(slug, number).strip():
+                raise bad_request("chapter.no_draft", number=number)
+            feedback = chapter_issues.fix_feedback(issue, project.language)
+            script_review.require_ready(slug)
         guard = _Guard(slug, number)
         guard.__enter__()
     except AppError as exc:
@@ -118,7 +142,12 @@ def stream_draft(slug: str, number: int, feedback: str = "") -> Iterator[str]:
         text = "".join(parts).strip()
         if not text:
             raise AppError(502, "llm.empty")
+        if issue_id is not None:
+            # Only now, so a failed fix leaves an accepted chapter untouched
+            chapters.unlock_for_fix(slug, number)
         chapters.add_version(slug, number, text, kind, feedback.strip())
+        if issue_id is not None:
+            chapter_issues.set_status(slug, issue_id, "fixed", fixed_chapter=number)
         yield _event({"type": "status", "code": "chapter.extracting"})
         warning = None
         try:
@@ -220,6 +249,9 @@ def approve(slug: str, number: int) -> Chapter:
         raise bad_request("chapter.no_draft", number=number)
     project = projects.get_project(slug)
     t = T[project.language]
+    # Order of the reviews: first the automatic check, then the author's own review
+    if chapter.status != "auto_checked" and not project.translation_of:
+        raise conflict("chapter.auto_check_missing", number=number)
     if project.translation_of:
         # Translations don't need a summary as memory
         return chapters.mark_approved(slug, number, "")
