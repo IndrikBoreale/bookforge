@@ -24,7 +24,7 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 
 ## Errors
 - Raise `not_found(code, **params)`, `conflict(...)`, `bad_request(...)` or `AppError(status, code, **params)` from `app/errors.py`. The response is `{"detail": {"code", "params"}}`.
-- Codes are dotted, `<area>.<reason>` (e.g. `project.not_found`, `script.unresolved_contradictions`). Every code needs a text under `errors.<code>` in `frontend/src/i18n/de.json` and `en.json`.
+- Codes are dotted, `<area>.<reason>` (e.g. `project.not_found`, `script.unresolved_contradictions`). Every code needs a text under `errors.<code>` in `frontend/src/i18n/de/errors.json` and `en/errors.json`.
 
 ## Claude calls (`app/llm/client.py`)
 - `llm.complete(system=, prompt=, effort=)` for text, `llm.complete_json(system=, prompt=, schema=, effort=)` for structured output (JSON schema enforced by the API), `llm.stream(...)` for streamed text, `batch_*` for the Batch API (translation).

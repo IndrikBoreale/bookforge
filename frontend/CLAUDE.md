@@ -25,7 +25,8 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 - Props: project tabs get `project` (and `onSaved` when they change it) or just `slug`; chapter panels get `slug` and `number`.
 
 ## i18n
-- Every visible text goes through `const { t } = useTranslation()` and a key in **both** `src/i18n/de.json` and `src/i18n/en.json`. Never hard-code UI text.
+- Every visible text goes through `const { t } = useTranslation()` and a key in **both** `src/i18n/de/<feature>.json` and `src/i18n/en/<feature>.json`. Never hard-code UI text.
+- Each feature file holds whole top-level sections; `src/i18n/index.ts` merges all files of a language (`import.meta.glob`), so a new file needs no registration. `npm run lint` runs `scripts/check-i18n.mjs`, which fails if de and en differ in files or keys, or if a section appears in two files.
 - Keys are grouped by area (`chapter.*`, `timeline.*`, `marketing.*`, ...). Backend error texts live under `errors.<area>.<reason>` and use `{{param}}` placeholders matching the backend params.
 - Enum-like values are translated with dynamic keys, e.g. ``t(`entityType.${type}`)``.
 - The UI language (de/en) is stored in `localStorage` (`src/i18n/index.ts`); the book language is separate (`project.language`).

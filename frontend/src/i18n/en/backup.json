@@ -1,0 +1,40 @@
+{
+  "backup": {
+    "heading": "Backup",
+    "intro": "Projects are not part of the context sync. Export the project as a single file or restore an automatic backup. An automatic backup is written after every chapter approval.",
+    "export": "Export project",
+    "backupNow": "Back up now",
+    "createdNow": "Backup created.",
+    "listHeading": "Backups",
+    "none": "No backups yet.",
+    "listStats": "{{approved}} of {{chapters}} chapters approved, {{words}} words",
+    "reason": {
+      "manual": "manual",
+      "auto": "after approval",
+      "pre-restore": "before restore"
+    },
+    "restore": "Restore",
+    "restoreCopy": "Restore as copy",
+    "confirmRestore": "Replace the project with the backup from {{date}}? The current state is backed up first.",
+    "settingsHeading": "Automatic backups",
+    "settingsIntro": "Applies to all projects. A cloud-synced folder (OneDrive, Dropbox, iCloud Drive) also protects the backups against a broken disk.",
+    "enabled": "Back up after every chapter approval",
+    "folder": "Backup folder (full path, empty = default)",
+    "folderNow": "Backups are saved in:",
+    "keep": "Newest backups kept per project",
+    "importHeading": "Import project",
+    "importIntro": "Import a project archive (.bookforge.zip) from another device or from the backup folder.",
+    "chooseFile": "Choose project archive",
+    "created": "Created",
+    "content": "Content",
+    "stats": "{{chapters}} chapters ({{approved}} approved), {{versions}} versions, {{entities}} Bible entries, {{words}} words",
+    "exists": "A project “{{slug}}” already exists on this device.",
+    "importCopy": "Import as “{{slug}}”",
+    "importReplace": "Replace existing project",
+    "import": "Import",
+    "confirmReplace": "Replace the existing project “{{title}}” with the archive? The current state is backed up first.",
+    "imported": "Project imported:",
+    "replaced": "Project replaced:",
+    "seriesVolume": "Volume {{volume}} of the series “{{series}}” (the series is included)"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "library": {
+    "heading": "Library",
+    "intro": "Your own texts and reference books by other authors live here (PDF, EPUB, TXT, MD). They stay on your computer. Your projects' style profiles are built from them. Own texts count three times by default.",
+    "kind": "Type",
+    "language": "Language",
+    "weight": "Weight",
+    "upload": "Upload files",
+    "uploading": "Processing …",
+    "empty": "No texts in the library yet.",
+    "words_one": "{{n}} word",
+    "words_other": "{{n}} words",
+    "reindex": "Re-index",
+    "excerpt": "Opening",
+    "confirmDelete": "Delete “{{title}}” from the library?",
+    "fromChapters": "from approved chapters",
+    "genre": "Genre"
+  },
+  "libraryKind": {
+    "own": "Own text",
+    "reference": "Reference book"
+  },
+  "indexStatus": {
+    "pending": "indexing …",
+    "ready": "ready",
+    "failed": "indexing failed",
+    "unavailable": "example search unavailable"
+  },
+  "metrics": {
+    "words": "Words",
+    "sentenceLength": "Sentence length (words)",
+    "sentenceLengthValue": "avg {{mean}} · median {{median}} · 90% up to {{p90}}",
+    "paragraphLength": "Avg paragraph length (words)",
+    "dialogue": "Dialogue share",
+    "variety": "Vocabulary range",
+    "topWords": "Frequent words",
+    "histogram": "Sentence length distribution"
+  }
+}

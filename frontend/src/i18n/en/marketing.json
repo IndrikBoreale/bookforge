@@ -1,0 +1,58 @@
+{
+  "marketing": {
+    "heading": "KDP listing texts",
+    "intro": "Texts for publishing on Amazon KDP ({{marketplace}}), generated from the Story Bible, chapter summaries, style guide and genre. Edit them freely, regenerate single fields with feedback and copy them into KDP.",
+    "rulesHint": "Limits and rules are based on the KDP help pages (see docs/kdp-marketing.md). Check them in KDP before publishing.",
+    "noSummaries": "No chapter summaries yet. Approve chapters first so Claude knows the story.",
+    "generateAll": "Generate all texts",
+    "generate": "Generate",
+    "regenerate": "Regenerate",
+    "generating": "Generating …",
+    "generatedAt": "Generated: {{date}}",
+    "feedbackPlaceholder": "Feedback for regenerating (optional), e.g. “more mysterious, less plot”",
+    "copy": "Copy",
+    "copied": "Copied",
+    "preview": "Preview",
+    "blurbInExport": "Include in the book export:",
+    "placement": {
+      "none": "no",
+      "front": "front matter",
+      "back": "back matter"
+    },
+    "categoryPath": "Category path",
+    "useAsAbout": "Use as “About the author”",
+    "excerptFrom": "Passage from chapter {{number}}",
+    "words": "{{count}} words",
+    "unsaved": "Unsaved changes",
+    "field": {
+      "blurb": "Book description (blurb)",
+      "tagline": "Tagline / pitch",
+      "keywords": "Keywords",
+      "categories": "Category suggestions",
+      "author_bio": "Author bio",
+      "excerpt": "Reading excerpt"
+    },
+    "help": {
+      "blurb": "HTML for the “Source” view of the KDP description editor. At most {{description}} characters including tags; allowed: <p> <br> <b> <i> <em> <u> <h4>–<h6> <ul> <ol> <li>.",
+      "tagline": "One line for ads, social media or A+ content (at most {{tagline}} characters).",
+      "keywords": "{{keywords}} keyword boxes with at most {{keyword}} characters each. Avoid words from the title, author names, “free”, “new release” and quotation marks.",
+      "categories": "KDP lets you pick {{categories}} categories from its own list. These are suggestions: choose the matching entries in the KDP category picker.",
+      "author_bio": "Draft for Amazon Author Central. Replace placeholders in square brackets with real facts.",
+      "excerpt": "A verbatim passage from the beginning of the book for your website, newsletter or social media."
+    },
+    "issue": {
+      "too_long": "Too long: {{length}} of at most {{max}} characters.",
+      "tags": "Tags KDP does not support: {{tags}}",
+      "contact": "Contains a link, email address or phone number. KDP does not allow these.",
+      "emoji": "Contains emojis. KDP does not allow these.",
+      "count": "{{count}} keywords, KDP allows {{max}}.",
+      "unused": "Only {{count}} of {{max}} keyword boxes used.",
+      "keyword_too_long": "Keyword {{index}}: {{length}} of at most {{max}} characters.",
+      "keyword_quotes": "Keyword {{index}}: no quotation marks.",
+      "keyword_html": "Keyword {{index}}: no HTML.",
+      "keyword_banned": "Keyword {{index}}: “{{term}}” is not allowed or not useful in keywords.",
+      "keyword_in_title": "Keyword {{index}}: “{{words}}” is already in the title.",
+      "keyword_duplicate": "Keyword {{index}} repeats an earlier keyword."
+    }
+  }
+}
