@@ -108,3 +108,5 @@ More error messages and step-by-step fixes: [troubleshooting.md](troubleshooting
 ## Moving projects to another device
 
 Projects are not part of the sync. To continue a book on another device, open the project's **Settings** tab, choose **Export project**, and import the `.bookforge.zip` file on the start page of the other device. Automatic backups are written after every chapter approval; if you point the backup folder to a cloud-synced folder (OneDrive, Dropbox, iCloud Drive), the backups are also available on your other devices.
+
+For a book in a series, the backup also contains the series (shared settings, series Bible, volume recaps). Import each volume under its original name: the first one recreates the series on the new device and the others join it in their place.

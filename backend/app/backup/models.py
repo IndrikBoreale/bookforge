@@ -45,6 +45,17 @@ class ManifestStats(BaseModel):
     words: int = 0
 
 
+class ManifestSeries(BaseModel):
+    """M18: the series the project is a volume of; its folder is archived under series/."""
+
+    slug: str
+    title: str
+    volume: int
+    volumes: list[str] = Field(description="All volume slugs of the series, in order.")
+    style_sources: list[ManifestSource] = Field(default_factory=list)
+    files: list[ManifestFile] = Field(default_factory=list)
+
+
 class Manifest(BaseModel):
     format: str
     format_version: int
@@ -57,6 +68,7 @@ class Manifest(BaseModel):
     tables: dict[str, int] = Field(default_factory=dict)
     style_sources: list[ManifestSource] = Field(default_factory=list)
     files: list[ManifestFile] = Field(default_factory=list)
+    series: ManifestSeries | None = None
 
 
 class Notice(BaseModel):

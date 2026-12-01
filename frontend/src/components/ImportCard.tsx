@@ -73,7 +73,15 @@ export default function ImportCard({ onImported }: { onImported?: () => void }) 
               {m.device && ` · ${m.device}`} · v{m.app_version}
             </dd>
             <dt>{t('backup.content')}</dt>
-            <dd>{t('backup.stats', { ...m.stats })}</dd>
+            <dd>
+              {t('backup.stats', { ...m.stats })}
+              {m.series && (
+                <>
+                  <br />
+                  {t('backup.seriesVolume', { volume: m.series.volume, series: m.series.title })}
+                </>
+              )}
+            </dd>
           </dl>
           {info.exists && <p className="hint">{t('backup.exists', { slug: m.project.slug })}</p>}
           <div className="row">

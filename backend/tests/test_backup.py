@@ -272,3 +272,68 @@ def test_settings_validation_and_backup_names(client, book):
     )
     assert missing.status_code == 404
     assert archive.free_slug(book) == f"{book}-2"
+
+
+@pytest.fixture
+def saga(client, project):
+    """Series 'Küstensaga' with two volumes and Mara in the series Bible."""
+    from app.llm import client as llm
+
+    first = project["slug"]
+    client.patch(f"/api/projects/{first}", json={"naming_rules": ["Nordische Namen"]})
+    client.post(
+        f"/api/projects/{first}/bible",
+        json={"type": "character", "name": "Mara Lindqvist", "aliases": ["Mara"]},
+    )
+    series = client.post("/api/series", json={"title": "Küstensaga", "from_project": first})
+    s = series.json()["slug"]
+    client.post(f"/api/series/{s}/volumes/{first}/promote")
+    client.put(f"/api/series/{s}/volumes/{first}/summary", json={"summary": "Band 1."})
+    llm.set_llm(lambda **kw: "Rückblick.")
+    second = client.post(f"/api/series/{s}/volumes/next", json={"title": "Das Nebelmeer"})
+    return s, first, second.json()["slug"]
+
+
+def test_series_volume_round_trip(client, saga, tmp_path, monkeypatch):
+    s, first, second = saga
+    vol1, vol2 = _export(client, first), _export(client, second)
+    with zipfile.ZipFile(io.BytesIO(vol2)) as zf:
+        manifest = json.loads(zf.read("manifest.json"))
+        assert {"series/series.yaml", "series/series.db"} <= set(zf.namelist())
+    assert manifest["series"]["volume"] == 2
+    assert manifest["series"]["volumes"] == [first, second]
+
+    # Restoring over the original keeps the (shared, untouched) series
+    _upload(client, "/api/backup/import", vol2, slug=second, replace=True)
+    assert client.get(f"/api/series/{s}").json()["volumes"] == [first, second]
+
+    # Second device: volume 2 first creates the series, volume 1 keeps its place
+    monkeypatch.setenv("BOOKFORGE_DATA", str(tmp_path / "other"))
+    get_settings.cache_clear()
+    result = _upload(client, "/api/backup/import", vol2).json()
+    assert result["warnings"] == [
+        {
+            "code": "backup.series_volumes_missing",
+            "params": {"series": "Küstensaga", "volumes": first},
+        }
+    ]
+    assert result["project"]["series"] == s and result["project"]["volume"] == 2
+    assert result["project"]["naming_rules"] == ["Nordische Namen"]
+    assert [e["name"] for e in client.get(f"/api/series/{s}/bible").json()] == ["Mara Lindqvist"]
+    assert [v["slug"] for v in client.get(f"/api/series/{s}").json()["volume_info"]] == [second]
+
+    result = _upload(client, "/api/backup/import", vol1).json()
+    assert result["warnings"] == []
+    assert result["project"]["volume"] == 1
+    detail = client.get(f"/api/series/{s}").json()
+    assert detail["volumes"] == [first, second]
+    assert detail["volume_info"][0]["summary"] == "Band 1."
+
+    # Under another slug the volume becomes a standalone book with the series settings
+    copy = _upload(client, "/api/backup/import", vol2, slug="nebelmeer-kopie").json()
+    assert copy["warnings"] == [
+        {"code": "backup.series_not_joined", "params": {"series": "Küstensaga"}}
+    ]
+    assert copy["project"]["series"] is None
+    assert copy["project"]["naming_rules"] == ["Nordische Namen"]
+    assert client.get(f"/api/series/{s}").json()["volumes"] == [first, second]
