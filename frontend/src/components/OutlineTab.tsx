@@ -11,6 +11,7 @@ import {
   type ThreadStatus,
 } from '../api'
 import { ErrorMessage } from './ErrorMessage'
+import ScriptGateHint from './ScriptGateHint'
 
 const emptyEntry = (): OutlineEntryInput => ({ title: '', goal: '', events: '', pov: '', notes: '' })
 
@@ -101,6 +102,7 @@ function OutlineEditor({ slug, onGenerated }: { slug: string; onGenerated: () =>
     <section className="card">
       <h3>{t('outline.heading')}</h3>
       <p className="muted">{t('outline.intro')}</p>
+      <ScriptGateHint slug={slug} />
       <div className="stack">
         <div className="row">
           <label>

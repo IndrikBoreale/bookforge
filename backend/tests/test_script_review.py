@@ -222,3 +222,22 @@ def test_analysis_without_api_key(client, scripted):
     response = client.post(url(scripted, "/analyze"))
     assert response.status_code == 400
     assert response.json()["detail"]["code"] == "llm.no_api_key"
+
+
+def test_outline_proposal_is_blocked_until_contradictions_are_resolved(client, scripted):
+    llm.set_llm(FakeAnalyst(analysis()))
+    generate = f"/api/projects/{scripted}/outline/generate"
+
+    blocked = client.post(generate, json={})
+    assert blocked.status_code == 409
+    assert blocked.json()["detail"]["code"] == "script.not_analyzed"
+
+    review = client.post(url(scripted, "/analyze")).json()
+    blocked = client.post(generate, json={})
+    assert blocked.json()["detail"]["code"] == "script.unresolved_contradictions"
+
+    cid = review["analysis"]["contradictions"][0]["id"]
+    client.post(url(scripted, f"/contradictions/{cid}/dismiss"))
+    # Past the gate: the fake analyst does not know the outline task
+    with pytest.raises(AssertionError, match="unexpected call"):
+        client.post(generate, json={})
