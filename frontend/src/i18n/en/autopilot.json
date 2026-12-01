@@ -1,0 +1,103 @@
+{
+  "autopilot": {
+    "heading": "Autopilot",
+    "intro": "The autopilot writes the draft (if needed), checks the chapter against your quality thresholds and revises individual passages until the thresholds are met, the rounds are used up or the cost limit is reached. Every round is saved as its own version. You still approve the chapter yourself.",
+    "estimate": "Estimated cost: typically {{typical}}, at most {{max}}.",
+    "exceedsBudget": "This may exceed the project budget.",
+    "confirmStart": "Start the autopilot? Estimated cost: typically {{typical}}, at most {{max}}.",
+    "startDraft": "Write with autopilot",
+    "startRevise": "Start autopilot",
+    "cancel": "Cancel autopilot",
+    "progress": "{{step}} · round {{round}} of at most {{max}} · {{cost}} so far",
+    "summary": "{{rounds}} rounds, cost {{cost}} (limit {{limit}})",
+    "approveHint": "Check the result and approve the chapter as usual if you like it.",
+    "round": "Round {{n}}",
+    "penalty": "Defect score {{value}}",
+    "gate": "Check",
+    "value": "Value",
+    "limit": "Threshold",
+    "skipped": "skipped",
+    "findings": "Findings",
+    "show": "Show",
+    "openNotes": "Not fixable automatically (for you)",
+    "changes": "{{n}} changes",
+    "typographyFix": "Typography",
+    "showDiff": "Show changes (version {{from}} → {{to}})",
+    "gates": {
+      "language": "Spelling/grammar per 1000 words",
+      "typography": "Typography, forbidden words",
+      "sentence_length": "Sentences too long",
+      "craft": "Editorial (high + medium)",
+      "continuity": "Continuity",
+      "outline": "Outline fit",
+      "style": "Share of paragraphs below style score"
+    },
+    "source": {
+      "craft": "Editorial",
+      "continuity": "Continuity",
+      "outline": "Outline"
+    },
+    "severity": {
+      "high": "high",
+      "medium": "medium",
+      "low": "low"
+    },
+    "by": {
+      "claude": "Claude",
+      "style_model": "Style model",
+      "rule": "Rule"
+    },
+    "step": {
+      "draft": "Writing the draft",
+      "check": "Running checks",
+      "review": "Claude is reviewing",
+      "rewrite": "Revising passages",
+      "verify": "Verifying the revision",
+      "final_review": "Final review",
+      "done": "Done"
+    },
+    "stop": {
+      "passed": "All thresholds met.",
+      "max_iterations": "Maximum number of rounds reached.",
+      "run_budget": "Cost limit of the run reached.",
+      "project_budget": "Project budget used up.",
+      "no_progress": "No further improvement possible.",
+      "cancelled": "Cancelled.",
+      "text_changed": "Stopped: the text was changed during the run.",
+      "failed": "Failed.",
+      "interrupted": "Interrupted (the app was restarted).",
+      "running": "Running.",
+      "finished": "Finished."
+    },
+    "settings": {
+      "heading": "Settings",
+      "gatesIntro": "Quality thresholds: a chapter passes when every active check stays within its threshold.",
+      "language_enabled": "Spelling/grammar",
+      "language_max_per_1000": "at most per 1000 words",
+      "typography_enabled": "Typography, forbidden words",
+      "typography_max": "at most",
+      "sentence_length_enabled": "Sentences too long",
+      "sentence_length_max": "at most",
+      "craft_enabled": "Editorial",
+      "craft_max_high": "at most high",
+      "craft_max_medium": "at most medium",
+      "continuity_enabled": "Continuity (state, timeline)",
+      "continuity_max": "at most",
+      "outline_enabled": "Outline, threads, setups",
+      "outline_max": "at most",
+      "style_enabled": "Style model (if reachable)",
+      "style_min_score": "Minimum score",
+      "style_max_low_share": "at most share below",
+      "max_iterations": "Max. rounds",
+      "max_passages": "Max. passages per round",
+      "max_cost_usd": "Cost limit per run (USD)",
+      "review_model": "Reviewer model",
+      "verify_model": "Model for verification",
+      "defaultModel": "Default from the configuration",
+      "final_review": "Final full review by the reviewer",
+      "local_style_rewrite": "Revise style-only paragraphs with the local style model",
+      "save": "Save settings",
+      "saved": "Saved."
+    }
+  }
+}

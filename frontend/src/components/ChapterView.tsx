@@ -16,6 +16,7 @@ import ChapterProposals from './ChapterProposals'
 import ChapterVersions from './ChapterVersions'
 import CheckPanel from './CheckPanel'
 import CraftPanel from './CraftPanel'
+import AutopilotPanel from './AutopilotPanel'
 import StateCheckPanel from './StateCheckPanel'
 import PassageRewrite from './PassageRewrite'
 import StylePanel from './StylePanel'
@@ -57,6 +58,7 @@ export default function ChapterView({ project, number }: Props) {
   const editorRef = useRef<HTMLTextAreaElement | null>(null)
   const [selection, setSelection] = useState<{ start: number; end: number } | null>(null)
   const [passageActive, setPassageActive] = useState(false)
+  const [autopilotRunning, setAutopilotRunning] = useState(false)
 
   const apply = useCallback((detail: ChapterDetail) => {
     setChapter(detail)
@@ -78,6 +80,10 @@ export default function ChapterView({ project, number }: Props) {
     // Only the status changes; title, notes and editor text stay as they are
     onChecked: () => void api.getChapter(slug, number).then(setChapter).catch(setError),
   })
+
+  const reloadChapter = useCallback(() => {
+    api.getChapter(slug, number).then(apply).catch(setError)
+  }, [slug, number, apply])
 
   useEffect(() => {
     api.getChapter(slug, number).then(apply).catch(setError)
@@ -351,7 +357,7 @@ export default function ChapterView({ project, number }: Props) {
             className="editor"
             rows={24}
             value={content}
-            readOnly={locked || passageActive}
+            readOnly={locked || passageActive || autopilotRunning}
             onChange={(e) => setContent(e.target.value)}
             onSelect={(e) => {
               const el = e.currentTarget
@@ -399,6 +405,24 @@ export default function ChapterView({ project, number }: Props) {
           />
         )}
       </section>
+
+      {!locked && !isTranslation && chapter.status !== 'planned' && streamText === null && (
+        <section className="card stack">
+          <h3>{t('autopilot.heading')}</h3>
+          <AutopilotPanel
+            slug={slug}
+            number={number}
+            hasDraft={hasDraft}
+            ensureSaved={async () => {
+              if (dirtyMeta) apply(await saveMeta())
+              if (dirtyContent && chapter.content) apply(await api.saveChapterContent(slug, number, content))
+            }}
+            onRunningChange={setAutopilotRunning}
+            onFinished={reloadChapter}
+            onShow={showInEditor}
+          />
+        </section>
+      )}
 
       {hasDraft && streamText === null && (
         <section className="card stack">
@@ -484,10 +508,10 @@ ${text}` : text))}
           <textarea rows={4} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t('chapter.feedbackPlaceholder')} />
           {rewriteCost.hint}
           <div className="row">
-            <button className="secondary" disabled={!!busy || !feedback.trim()} onClick={() => void write(true)}>
+            <button className="secondary" disabled={!!busy || autopilotRunning || !feedback.trim()} onClick={() => void write(true)}>
               {t('chapter.rewrite')}
             </button>
-            <button className="secondary" disabled={!!busy} onClick={() => void write(false)}>
+            <button className="secondary" disabled={!!busy || autopilotRunning} onClick={() => void write(false)}>
               {t('chapter.rewriteFresh')}
             </button>
           </div>
@@ -548,7 +572,7 @@ ${text}` : text))}
             <p className="muted">{isTranslation ? t('translation.approveIntro') : t('chapter.approveIntro')}</p>
             {hasDraft && !canApprove && <p className="hint">{t('chapter.autoCheckFirst')}</p>}
             <div className="row">
-              <button disabled={!!busy || !hasDraft || !canApprove} onClick={() => void approve()}>
+              <button disabled={!!busy || !hasDraft || !canApprove || autopilotRunning} onClick={() => void approve()}>
                 {busy === 'approve' ? t('chapter.working') : t('chapter.approve')}
               </button>
               <button className="danger" disabled={!!busy} onClick={() => void removeChapter()}>

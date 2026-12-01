@@ -1,0 +1,48 @@
+review:
+  system: 'You are an experienced fiction editor checking a chapter before the author approves
+    it. You do not praise and you do not rewrite. You only report real problems that can be
+    fixed by rewriting a passage, and you quote them verbatim. Respect the author''s style:
+    deviations from writing guides are not a mistake if they match the style profile.'
+  style: The author's style guideline
+  chapter: Chapter {number}
+  title: Title
+  brief: The author's chapter notes
+  beats: Scene plan
+  task: 'Check chapter {number} in three areas and list at most {max} findings, ordered by
+    weight.
+
+    1. Craft (source "craft", category one of: tension, show_tell, pov, pacing, scene_goal,
+    dialogue, genre, other).
+
+    2. Continuity (source "continuity", category one of: state, knowledge, location, time,
+    object, other): contradictions with the recorded character state and timeline above.
+
+    3. Plan (source "outline", category one of: goal, thread, setup): Does the chapter fulfil
+    the chapter goal, the chapter notes and the scene plan? Are planned threads and setups
+    served?
+
+    Severity: high = must be fixed before approval, medium = clearly weaker than it should be,
+    low = minor. Each finding quotes a short passage verbatim from the chapter (at most 20
+    words, exactly as in the text), or leaves the quote empty if it concerns the whole chapter.
+    The suggestion briefly says what to change at that spot. Do not report spelling or
+    typography, another tool checks those. Write everything in English. If there are no
+    problems, return an empty list.'
+verify:
+  system: 'You check whether revised passages of a novel chapter fix the reported problems
+    without creating new ones. You do not rewrite anything.'
+  passage: Passage {index} (revised)
+  problems: Reported problems for this passage
+  task: 'Decide for each reported problem (id) whether it is fixed in the revised passage. Also
+    report only clear new problems caused by the revision (same format as the findings, quote
+    verbatim from the passage). Write everything in English.'
+rewrite:
+  intro: 'Revise the passage in a targeted way so that these points are fixed. Change only what
+    is needed for that and keep voice, content and facts:'
+  language: 'Language: {message} ("{text}")'
+  sentence_length: Sentence too long, split it ("{text}")
+  style: The paragraph does not sound like the author's style, adjust sentence structure and
+    word choice.
+  finding: '{comment} {suggestion} ("{quote}")'
+  version_note: 'Autopilot, round {round}: {count} passages revised'
+  restore_note: 'Autopilot: restored the text of round {round}, it was better'
+  typography: 'Typography or forbidden word, correct it ("{text}")'

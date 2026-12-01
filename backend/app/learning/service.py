@@ -135,7 +135,12 @@ def changed_pairs(before: str, after: str) -> list[tuple[str, str]]:
 
 def _learning_material(slug: str, number: int) -> tuple[list[tuple[str, str]], list[str]]:
     versions = chapters.list_versions(slug, number)  # newest first
-    feedback = [v.feedback.strip() for v in reversed(versions) if v.feedback.strip()]
+    # Notes of autopilot versions (M19) describe Claude's own fixes, not the author's feedback
+    feedback = [
+        v.feedback.strip()
+        for v in reversed(versions)
+        if v.feedback.strip() and v.kind != "autopilot"
+    ]
     # Only the author's own edits count; Claude's passage rewrites (M16) are left out
     pairs = [
         p for before, after in author_segments(slug, number) for p in changed_pairs(before, after)

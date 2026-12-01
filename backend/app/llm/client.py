@@ -29,7 +29,14 @@ def _client():
 
 
 def _request(
-    *, system: str, prompt: str, model: str, max_tokens: int, effort: Effort, schema: dict | None
+    *,
+    system: str,
+    prompt: str,
+    model: str,
+    max_tokens: int,
+    effort: Effort,
+    schema: dict | None,
+    prefix: str | None = None,
 ) -> dict[str, Any]:
     output_config: dict[str, Any] = {"effort": effort}
     if schema is not None:
@@ -40,11 +47,22 @@ def _request(
         # System prompt as a block with a cache marker: style, Bible and script stay the same
         # across several calls and are reused more cheaply this way.
         "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
-        "messages": [{"role": "user", "content": prompt}],
+        "messages": [{"role": "user", "content": _content(prompt, prefix)}],
         "output_config": output_config,
         "betas": [FALLBACK_BETA],
         "fallbacks": "default",
     }
+
+
+def _content(prompt: str, prefix: str | None) -> str | list[dict[str, Any]]:
+    """User message. A stable prefix (e.g. the chapter context) gets its own cache marker,
+    so several calls that only differ in the rest of the prompt read it from the cache."""
+    if not prefix:
+        return prompt
+    return [
+        {"type": "text", "text": prefix, "cache_control": {"type": "ephemeral"}},
+        {"type": "text", "text": prompt},
+    ]
 
 
 @contextmanager
@@ -105,6 +123,7 @@ def anthropic_llm(
     max_tokens: int,
     effort: Effort,
     schema: dict | None = None,
+    prefix: str | None = None,
 ) -> str:
     client = _client()
     params = _request(
@@ -114,6 +133,7 @@ def anthropic_llm(
         max_tokens=max_tokens,
         effort=effort,
         schema=schema,
+        prefix=prefix,
     )
     with _translate_errors(model), client.beta.messages.stream(**params) as stream:
         message = stream.get_final_message()
@@ -172,14 +192,18 @@ def complete(
     model: str | None = None,
     max_tokens: int = 16000,
     effort: Effort = "medium",
+    prefix: str | None = None,
 ) -> str:
+    """prefix: optional stable start of the user prompt, cached separately (see _content)."""
     _check_key(_llm is anthropic_llm)
+    extra = {"prefix": prefix} if prefix else {}
     return _llm(
         system=system,
         prompt=prompt,
         model=model or get_settings().bookforge_model_analysis,
         max_tokens=max_tokens,
         effort=effort,
+        **extra,
     )
 
 

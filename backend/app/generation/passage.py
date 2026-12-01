@@ -10,6 +10,7 @@ from collections.abc import Iterator
 
 from app.chapters import store as chapters
 from app.chapters.models import ChapterDetail, PassageAccept, PassageRequest
+from app.config import get_settings
 from app.errors import AppError, bad_request
 from app.generation import context
 from app.generation.pipeline import _event, _Guard, _no_translation
@@ -55,13 +56,19 @@ def _validate(data: PassageRequest) -> str:
 
 
 def passage_prompt(slug: str, number: int, data: PassageRequest) -> tuple[str, str]:
+    system, chapter_context, rest = passage_parts(slug, number, data)
+    return system, f"{chapter_context}\n\n{rest}"
+
+
+def passage_parts(slug: str, number: int, data: PassageRequest) -> tuple[str, str, str]:
+    """System prompt, chapter context (stable within a chapter, cacheable) and the
+    passage-specific rest of the prompt."""
     project = projects.get_project(slug)
     t = T[project.language]
     passage = _validate(data)
     before = data.content[: data.start].strip()
     after = data.content[data.end :].strip()
     parts = [
-        context.chapter_context(project, number),
         f"## {t['before']}\n\n{_tail(before, BEFORE_WORDS) if before else t['start']}",
         f"## {t['passage']}\n\n<passage>\n{passage.strip()}\n</passage>",
         f"## {t['after']}\n\n{_head(after, AFTER_WORDS) if after else t['end']}",
@@ -69,7 +76,11 @@ def passage_prompt(slug: str, number: int, data: PassageRequest) -> tuple[str, s
         genres.review_section(project),
         t["task"].format(number=number, words=len(words(passage))),
     ]
-    return context.system_prompt(project), "\n\n".join(p for p in parts if p)
+    return (
+        context.system_prompt(project),
+        context.chapter_context(project, number),
+        "\n\n".join(p for p in parts if p),
+    )
 
 
 def _clean(text: str) -> str:
@@ -78,6 +89,33 @@ def _clean(text: str) -> str:
     for marker in ("<passage>", "</passage>"):
         text = text.replace(marker, "")
     return text.strip()
+
+
+def rewrite_passage(
+    slug: str,
+    number: int,
+    data: PassageRequest,
+    *,
+    model: str | None = None,
+    effort: llm.Effort = "medium",
+) -> str:
+    """Non-streamed passage rewrite for automated flows (M19 autopilot). Stores nothing.
+    The chapter context is sent as a cached prefix, so several passages of the same chapter
+    in a row pay only the cache-read price for it."""
+    system, chapter_context, rest = passage_parts(slug, number, data)
+    text = _clean(
+        llm.complete(
+            system=system,
+            prompt=rest,
+            prefix=chapter_context,
+            model=model or get_settings().bookforge_model_writer,
+            max_tokens=16000,
+            effort=effort,
+        )
+    )
+    if not text:
+        raise AppError(502, "llm.empty")
+    return text
 
 
 def stream_passage(slug: str, number: int, data: PassageRequest) -> Iterator[str]:
