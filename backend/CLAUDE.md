@@ -15,10 +15,10 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 ## Storage
 - Project metadata: `data/projects/<slug>/project.yaml` via `app/projects/store.py`. `project_dir(slug)` validates the slug and raises `project.not_found`.
 - Per-project SQLite: `project.db` via `app/projects/db.py` `connect(slug)` (context manager; applies pending migrations, commits on exit, `row_factory = sqlite3.Row`).
-- Every database has one numbered `MIGRATIONS` list: `app/db.py` (global), `app/projects/db.py` (project, incl. outline, timeline and marketing tables), `app/series/db.py` (series). `app/migrations.py` applies pending steps on `connect()` and tracks the version in `PRAGMA user_version`.
+- Every database has one folder of numbered migration files: `app/migrations/global_db/` (global), `app/migrations/project_db/` (project, incl. outline, timeline and marketing tables), `app/migrations/series_db/` (series). `load_migrations()` in `app/migrations/__init__.py` reads them in number order into `MIGRATIONS` (in `app/db.py`, `app/projects/db.py`, `app/series/db.py`); `migrate()` applies pending steps on `connect()` and tracks the version in `PRAGMA user_version` (version N = file `NNNN_*.py`).
 - Global data (library, passages, learned rules, fine-tune jobs, style templates, sync state): `data/global.db` via `app/db.py`.
 - Series (M18): `data/series/<slug>/series.yaml` plus `series.db` via `app/series/db.py` `connect(slug)`. Volume-scoped data is keyed by project slug.
-- Schema change = append a step (an SQL string or a function taking the connection) to the end of the list; never edit or reorder existing steps. New columns use `add_column(conn, table, column, decl)`. Tests for upgrades of old databases: `tests/test_migrations.py`.
+- Schema change = add a file `NNNN_<name>.py` with the next free number that defines either `SQL` (a script) or `up(conn)`; never edit, rename or renumber existing files. A duplicate number or a gap makes the import fail; after a merge, rename your own file to the next free number. New columns use `add_column(conn, table, column, decl)`. Tests for upgrades of old databases: `tests/test_migrations.py`.
 - Lists and dicts go into `TEXT` columns as JSON: write with `json.dumps(value, ensure_ascii=False)`, read with `row_to_dict(row, json_fields=(...), bool_fields=(...))` from `app/db.py`. Timestamps are `datetime.now(UTC).isoformat()` strings.
 - Larger per-chapter results are JSON files in the project folder, written through a `.tmp` file and `replace()` (e.g. `craft/chapter-<n>.json`, `script_review.json`).
 
