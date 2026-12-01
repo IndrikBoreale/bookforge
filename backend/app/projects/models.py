@@ -9,7 +9,7 @@ Anglicisms = Literal["low", "medium", "high"]
 
 
 class StyleTargets(BaseModel):
-    """Zahlenvorgaben für den Stil. Werden ab M2 mit dem Stilprofil ergänzt."""
+    """Numeric style targets. Extended with the style profile from M2 onwards."""
 
     sentence_length_target: int = Field(default=14, ge=3, le=80)
     sentence_length_max: int = Field(default=30, ge=5, le=150)
@@ -30,7 +30,7 @@ class StyleSource(BaseModel):
 
 
 class StyleProfile(BaseModel):
-    """Stilprofil: gewählte Quellen, Wortlisten und die qualitative Stilrichtlinie."""
+    """Style profile: selected sources, word lists and the qualitative style guide."""
 
     sources: list[StyleSource] = Field(default_factory=list)
     preferred_words: list[str] = Field(default_factory=list)
@@ -40,7 +40,7 @@ class StyleProfile(BaseModel):
 
 
 class BookInfo(BaseModel):
-    """Angaben für Titelei und Anhang des fertigen Buchs."""
+    """Details for the front matter and back matter of the finished book."""
 
     author: str = Field(default="", max_length=200)
     subtitle: str = Field(default="", max_length=300)
@@ -51,7 +51,7 @@ class BookInfo(BaseModel):
 
 
 class GenreSettings(BaseModel):
-    """Projekteinstellungen zum Genre. Die Standard-Richtlinien liegen in app/genres/data."""
+    """Project settings for the genre. The default guidelines live in app/genres/data."""
 
     subgenre: str | None = Field(default=None, max_length=40)
     anglicisms: Anglicisms = "medium"

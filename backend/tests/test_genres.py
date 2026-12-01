@@ -12,7 +12,7 @@ from app.projects.store import get_project
 
 
 def _strip_genre(tmp_path, slug, remove=True):
-    """Projekt-YAML wie ein Altprojekt ohne Genre aussehen lassen."""
+    """Make the project YAML look like an older project without a genre."""
     path = tmp_path / "data" / "projects" / slug / "project.yaml"
     data = yaml.safe_load(path.read_text("utf-8"))
     if remove:
@@ -34,7 +34,7 @@ def test_yaml_files_are_complete_and_aligned(genre):
         for items in (info.subgenres, info.guidelines, info.review_criteria):
             ids = [i.id for i in items]
             assert len(ids) == len(set(ids))
-    # Gleiche IDs in beiden Sprachen, damit Projekteinstellungen bei Übersetzungen passen
+    # Same IDs in both languages so project settings fit translations
     assert [s.id for s in de.subgenres] == [s.id for s in en.subgenres]
     assert [g.id for g in de.guidelines] == [g.id for g in en.guidelines]
     assert [c.id for c in de.review_criteria] == [c.id for c in en.review_criteria]
@@ -63,7 +63,7 @@ def test_legacy_project_without_genre_still_loads(client, project, tmp_path):
     legacy = client.get(f"/api/projects/{slug}").json()
     assert legacy["genre"] is None
     assert "Genre-Richtlinien" not in system_prompt(get_project(slug))
-    # Das Stilmodell braucht ein Genre
+    # The style model needs a genre
     response = client.post(f"/api/projects/{slug}/style-rewrite", json={"text": "x"})
     assert response.json()["detail"]["code"] == "project.genre_missing"
     fixed = client.patch(f"/api/projects/{slug}", json={"genre": "scifi"}).json()
@@ -80,7 +80,7 @@ def test_settings_validation_and_genre_switch(client, project):
         json={"genre_settings": {"subgenre": "grimdark", "disabled": ["senses"]}},
     ).json()
     assert ok["genre_settings"]["subgenre"] == "grimdark"
-    # Genrewechsel setzt Subgenre und abgewählte Richtlinien zurück
+    # Changing the genre resets subgenre and deselected guidelines
     switched = client.patch(f"/api/projects/{slug}", json={"genre": "scifi"}).json()
     assert switched["genre_settings"]["subgenre"] is None
     assert switched["genre_settings"]["disabled"] == []
@@ -111,7 +111,7 @@ def test_prompt_section_respects_settings(client, project):
     assert "zwei konkreten Sinneseindrücken" not in prompt
     assert "„das Weben“" in prompt
     assert "Anglizismen vermeiden" in prompt
-    # Der Genre-Abschnitt steht vor Script und Bible (stabiler Cache-Präfix)
+    # The genre section comes before script and Bible (stable cache prefix)
     assert prompt.index("## Genre-Richtlinien") < prompt.index("## Script")
 
 
@@ -160,7 +160,7 @@ def test_dataset_filters_by_genre(client):
     assert len(dataset.correction_pairs("de", "fantasy")) == 1
     assert len(dataset.correction_pairs("de", "scifi")) == 1
 
-    # Eigene Texte: mit Genre nur dort, ohne Genre für beide
+    # Own texts: with a genre only there, without a genre for both
     files = [("files", ("eigen.txt", ("Ein Satz über das Meer. " * 200).encode()))]
     item = client.post("/api/library", files=files, data={"kind": "own"}).json()[0]
     assert item["genre"] is None
@@ -183,7 +183,7 @@ def test_style_model_url_per_genre(client, project, monkeypatch):
 
     def fake_get(url, timeout=None, **kw):
         seen.append(url)
-        # Am Fantasy-Port läuft versehentlich das SciFi-Modell
+        # The sci-fi model is accidentally running on the fantasy port
         return httpx.Response(
             200,
             json={"status": "ok", "language": "de", "genre": "scifi"},

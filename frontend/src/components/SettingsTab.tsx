@@ -46,7 +46,7 @@ export default function SettingsTab({
   function changeGenre(next: Genre) {
     setGenre(next)
     if (next !== project.genre) {
-      // Subgenre und abgewählte Richtlinien gehören zum bisherigen Genre
+      // Subgenre and deselected guidelines belong to the previous genre
       setSubgenre('')
       setDisabled([])
     }

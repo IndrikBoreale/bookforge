@@ -14,7 +14,7 @@ def test_upload_txt_detects_language_metrics_and_indexes(client):
     assert item["language"] == "de"
     assert item["word_count"] > 300
 
-    # Hintergrundaufgabe läuft im TestClient direkt nach der Antwort
+    # Background task runs in the TestClient right after the response
     detail = client.get(f"/api/library/{item['id']}").json()
     assert detail["index_status"] == "ready"
     assert detail["metrics"]["dialogue_ratio"] > 0

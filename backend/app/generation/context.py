@@ -1,4 +1,4 @@
-"""Baut den Kontext für Claude: stabiler Systemteil (gecacht) und kapitelbezogene Anfrage."""
+"""Builds the context for Claude: stable system part (cached) and chapter-specific request."""
 
 import logging
 
@@ -50,7 +50,7 @@ def script_text(slug: str, lang: str) -> str:
 
 
 def system_prompt(project: Project) -> str:
-    """Bleibt für alle Aufrufe zu einem Kapitel gleich, damit der Prompt-Cache greift."""
+    """Stays the same for all calls for a chapter so the prompt cache applies."""
     lang = project.language
     t = T[lang]
     profile = project.style_profile
@@ -92,7 +92,7 @@ def _tail(text: str, n_words: int) -> str:
 
 
 def chapter_context(project: Project, number: int, include_examples: bool = True) -> str:
-    """Kapitelbezogener Teil: frühere Kapitel, Notizen, Szenenplan, Stilbeispiele."""
+    """Chapter-specific part: previous chapters, notes, scene plan, style examples."""
     slug = project.slug
     lang = project.language
     t = T[lang]
@@ -139,8 +139,8 @@ def style_examples(project: Project, query: str) -> list[str]:
     try:
         hits = search(query, item_ids, limit=EXAMPLE_COUNT)
     except Exception:
-        # Ohne Embedding-Modell geht es ohne Beispiele weiter.
-        log.warning("Stilbeispiele nicht verfügbar", exc_info=True)
+        # Without an embedding model, continue without examples.
+        log.warning("Style examples not available", exc_info=True)
         return []
     return [h["text"] for h in hits]
 

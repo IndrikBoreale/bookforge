@@ -1,5 +1,5 @@
-"""Lernen aus Korrekturen: Unterschiede zwischen Claudes Fassung und der freigegebenen
-Fassung plus Rückmeldungen werden zu allgemeinen, projektübergreifenden Stilregeln."""
+"""Learning from corrections: differences between Claude's version and the approved
+version plus feedback become general, cross-project style rules."""
 
 import difflib
 import json
@@ -22,7 +22,7 @@ MIN_CHANGED_SENTENCES = 2
 MAX_PROMPT_RULES = 30
 
 
-# --- Regeln ----------------------------------------------------------------------
+# --- Rules ----------------------------------------------------------------------
 
 
 def _row(row) -> LearnedRule:
@@ -35,7 +35,7 @@ def _row(row) -> LearnedRule:
 def list_rules(
     language: str | None = None, status: str | None = None, genre: str | None = None
 ) -> list[LearnedRule]:
-    """Mit genre: allgemeine Regeln plus die Regeln dieses Genres."""
+    """With genre: general rules plus the rules of this genre."""
     query = "SELECT * FROM learned_rules WHERE 1=1"
     params: list = []
     if language:
@@ -107,18 +107,18 @@ def delete_rule(rule_id: int) -> None:
 
 
 def active_rules(language: str, genre: str | None = None) -> list[LearnedRule]:
-    """Ohne Genre (Altprojekte) nur die allgemeinen Regeln."""
+    """Without genre (older projects) only the general rules."""
     rules = list_rules(language, "active", genre)
     if genre is None:
         rules = [r for r in rules if r.genre is None]
     return rules[:MAX_PROMPT_RULES]
 
 
-# --- Unterschiede -------------------------------------------------------------------
+# --- Differences ----------------------------------------------------------------
 
 
 def changed_pairs(before: str, after: str) -> list[tuple[str, str]]:
-    """Satzweise Unterschiede: (vorher, nachher); leere Seite = gelöscht bzw. eingefügt."""
+    """Sentence-level differences: (before, after); an empty side = deleted or inserted."""
     a = [s for _, s in sentence_spans(before)]
     b = [s for _, s in sentence_spans(after)]
     pairs: list[tuple[str, str]] = []
@@ -126,7 +126,7 @@ def changed_pairs(before: str, after: str) -> list[tuple[str, str]]:
         if tag == "equal":
             continue
         if tag == "replace" and i2 - i1 == j2 - j1:
-            # Gleich viele Sätze ersetzt: Satz für Satz gegenüberstellen
+            # Same number of sentences replaced: compare sentence by sentence
             pairs.extend((x, y) for x, y in zip(a[i1:i2], b[j1:j2], strict=True) if x != y)
         else:
             pairs.append((" ".join(a[i1:i2]), " ".join(b[j1:j2])))
@@ -134,7 +134,7 @@ def changed_pairs(before: str, after: str) -> list[tuple[str, str]]:
 
 
 def _learning_material(slug: str, number: int) -> tuple[list[tuple[str, str]], list[str]]:
-    versions = chapters.list_versions(slug, number)  # neueste zuerst
+    versions = chapters.list_versions(slug, number)  # newest first
     final = chapters.current_content(slug, number)
     feedback = [v.feedback.strip() for v in reversed(versions) if v.feedback.strip()]
     last_ai = next((v for v in versions if v.kind in AI_KINDS), None)
@@ -311,11 +311,11 @@ def learn_from_chapter(slug: str, number: int) -> LearningRun:
 
 
 def learn_safely(slug: str, number: int) -> None:
-    """Für Hintergrundaufgaben: Fehler protokollieren statt die Freigabe zu stören."""
+    """For background tasks: log errors instead of disrupting the approval."""
     try:
         learn_from_chapter(slug, number)
     except Exception as exc:
-        log.exception("Lernen aus Kapitel %s fehlgeschlagen", number)
+        log.exception("Learning from chapter %s failed", number)
         detail = getattr(exc, "detail", None)
         code = detail.get("code") if isinstance(detail, dict) else "unknown"
         _record_run(slug, number, "failed", error=code)

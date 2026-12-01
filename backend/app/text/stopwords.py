@@ -1,5 +1,5 @@
 # ruff: noqa: SIM905, E501
-"""Kompakte Stoppwortlisten für Spracherkennung und Häufigkeitsanalysen."""
+"""Compact stop word lists for language detection and frequency analysis."""
 
 DE = frozenset(
     """

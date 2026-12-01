@@ -44,7 +44,7 @@ class RewriteRequest(BaseModel):
 
 
 def _paragraph_spans(text: str) -> list[tuple[int, str]]:
-    """Absätze mit Startposition, ohne umgebenden Leerraum und ohne Szenenwechsel."""
+    """Paragraphs with start position, without surrounding whitespace and without scene breaks."""
     spans = []
     for m in re.finditer(r"(?:(?!\n\s*\n).)+", text, flags=re.S):
         raw = m.group(0)

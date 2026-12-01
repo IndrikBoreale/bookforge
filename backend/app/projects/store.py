@@ -1,4 +1,4 @@
-"""Ablage der Projekte im Dateisystem: data/projects/<slug>/project.yaml und script/."""
+"""Storage of projects in the file system: data/projects/<slug>/project.yaml and script/."""
 
 import re
 import tempfile
@@ -15,7 +15,7 @@ from app.projects.models import Project, ProjectCreate, ProjectUpdate, ScriptFil
 PROJECT_FILE = "project.yaml"
 SCRIPT_DIR = "script"
 ALLOWED_SCRIPT_SUFFIXES = {".md", ".txt"}
-# EPUB und PDF werden beim Hochladen in Text umgewandelt und als .md abgelegt.
+# EPUB and PDF are converted to text on upload and stored as .md.
 CONVERTED_SCRIPT_SUFFIXES = {".epub", ".pdf"}
 UPLOAD_SCRIPT_SUFFIXES = ALLOWED_SCRIPT_SUFFIXES | CONVERTED_SCRIPT_SUFFIXES
 MAX_SCRIPT_BYTES = 5 * 1024 * 1024
@@ -98,7 +98,7 @@ def update_project(slug: str, data: ProjectUpdate) -> Project:
     merged = {**project.model_dump(mode="json"), **changes, "updated_at": datetime.now(UTC)}
     updated = Project.model_validate(merged)
     if "genre" in changes and "genre_settings" not in changes and updated.genre != project.genre:
-        # Subgenre und abgewählte Richtlinien gehören zum alten Genre
+        # Subgenre and deselected guidelines belong to the old genre
         updated.genre_settings = updated.genre_settings.model_copy(
             update={"subgenre": None, "disabled": []}
         )
@@ -107,7 +107,7 @@ def update_project(slug: str, data: ProjectUpdate) -> Project:
     return updated
 
 
-# --- Script-Dateien -------------------------------------------------------
+# --- Script files ---------------------------------------------------------
 
 
 def _script_dir(slug: str) -> Path:
@@ -143,7 +143,7 @@ def list_script_files(slug: str) -> list[ScriptFile]:
 
 
 def _convert_document(filename: str, content: bytes) -> str:
-    """EPUB/PDF in Text umwandeln (gleiche Extraktion wie in der Bibliothek)."""
+    """Convert EPUB/PDF to text (same extraction as in the library)."""
     from app.ingest import extract
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
@@ -189,7 +189,7 @@ def delete_script_file(slug: str, name: str) -> None:
 
 
 def set_translation_of(slug: str, source_slug: str) -> Project:
-    """Projekt als Übersetzung eines anderen markieren."""
+    """Mark a project as a translation of another one."""
     project = get_project(slug).model_copy(
         update={"translation_of": source_slug, "updated_at": datetime.now(UTC)}
     )

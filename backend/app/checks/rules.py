@@ -1,4 +1,4 @@
-"""Eigene Prüfungen ohne LanguageTool: Satzlänge, verbotene Wörter, Namen, Typografie."""
+"""Own checks without LanguageTool: sentence length, forbidden words, names, typography."""
 
 import re
 from collections import Counter
@@ -10,11 +10,11 @@ GERMAN_ENDINGS = r"(?:e|en|em|er|es|n|s)?"
 
 
 def sentence_spans(text: str) -> list[tuple[int, str]]:
-    """Sätze mit Startposition im Originaltext."""
+    """Sentences with start position in the original text."""
     spans: list[tuple[int, str]] = []
     for para in re.finditer(r"(?:(?!\n\s*\n).)+", text, flags=re.S):
         raw = para.group(0)
-        flat = raw.replace("\n", " ")  # gleiche Länge, Positionen bleiben gültig
+        flat = raw.replace("\n", " ")  # same length, positions stay valid
         cursor = 0
         for sentence in split_sentences(flat):
             idx = flat.find(sentence, cursor)
@@ -80,7 +80,7 @@ def _levenshtein(a: str, b: str) -> int:
 
 
 def name_parts(names: list[str]) -> set[str]:
-    """Einzelwörter aller Namen und Aliase, z.B. 'Mara Lindqvist' -> Mara, Lindqvist."""
+    """Single words of all names and aliases, e.g. 'Mara Lindqvist' -> Mara, Lindqvist."""
     parts = set()
     for name in names:
         for part in words(name):
@@ -90,7 +90,7 @@ def name_parts(names: list[str]) -> set[str]:
 
 
 def word_variants(word: str) -> set[str]:
-    """Genitiv- und Pluralformen von Namen: Maras, Skarviks, Lindqvist's."""
+    """Genitive and plural forms of names: Maras, Skarviks, Lindqvist's."""
     w = word.strip("’'")
     variants = {w}
     for suffix in ("’s", "'s", "s", "es", "n"):
@@ -105,7 +105,7 @@ def is_known(word: str, known: set[str]) -> bool:
 
 
 def closest_name(word: str, parts: set[str]) -> str | None:
-    """Ähnlichsten Namen finden, wenn das Wort wie ein Tippfehler davon aussieht."""
+    """Find the most similar name if the word looks like a typo of it."""
     if len(word) < 4:
         return None
     best: tuple[int, str] | None = None
@@ -120,7 +120,7 @@ def closest_name(word: str, parts: set[str]) -> str | None:
 
 
 def name_typos_heuristic(text: str, parts: set[str], known: set[str]) -> list[Issue]:
-    """Fallback ohne LanguageTool: großgeschriebene, seltene Wörter nahe an einem Namen."""
+    """Fallback without LanguageTool: capitalized, rare words close to a name."""
     counts = Counter(m.group(0) for m in re.finditer(r"\b[A-ZÄÖÜ][\wäöüß]+", text))
     issues = []
     for m in re.finditer(r"\b[A-ZÄÖÜ][\wäöüß]+", text):
@@ -165,7 +165,7 @@ def typography(text: str, language: str) -> list[Issue]:
     for m in re.finditer(r'"', text):
         add(m, "straight_quote")
     if language == "de":
-        # Englische öffnende Anführungszeichen vor einem Wort statt „
+        # English opening quotation marks before a word instead of „
         for m in re.finditer(r"(?:(?<=\s)|^)“(?=\w)", text, flags=re.M):
             add(m, "wrong_quote", "„")
     else:

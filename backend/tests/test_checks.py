@@ -15,7 +15,7 @@ TEXT = (
 
 
 def lt_response(text):
-    """Simulierte LanguageTool-Antwort: markiert Lindqvist, Maras, Lindquist und Fehlr."""
+    """Simulated LanguageTool response: flags Lindqvist, Maras, Lindquist and Fehlr."""
     matches = []
     for word, replacements in [
         ("Lindqvist", []),
@@ -88,7 +88,7 @@ def test_check_with_languagetool(client, chapter, fake_lt):
     assert report["languagetool"] == "ok"
     assert fake_lt[0]["language"] == "de-DE"
     found = kinds(report)
-    # Bekannte Namen inklusive Genitiv sind keine Fehler
+    # Known names including genitive are not errors
     assert not any(t in {"Lindqvist", "Maras"} for _, t in found)
     assert ("spelling", "Fehlr") in found
     assert ("name", "Lindquist") in found
@@ -102,13 +102,11 @@ def test_check_with_languagetool(client, chapter, fake_lt):
     long_sentence = next(i for i in report["issues"] if i["kind"] == "sentence_length")
     assert long_sentence["text"].startswith("Sie sah")
     assert long_sentence["message_params"]["max"] == 25
-    # Positionen zeigen exakt auf den Text
+    # Positions point exactly at the text
     content = client.get(f"/api/projects/{chapter}/chapters/1").json()["content"]
     for issue in report["issues"]:
         assert content[issue["offset"] : issue["offset"] + issue["length"]] == issue["text"]
-    assert (
-        report["counts"]["typography"] == 4
-    )  # zwei gerade Anführungszeichen, …, Doppel-Leerzeichen
+    assert report["counts"]["typography"] == 4  # two straight quotation marks, …, double space
 
 
 def test_dictionary_and_ignore(client, chapter, fake_lt):

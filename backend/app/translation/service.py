@@ -1,4 +1,4 @@
-"""Übersetzungsprojekt: anlegen, Glossar, Batch-Übersetzung, Neuübersetzung einzelner Kapitel."""
+"""Translation project: create, glossary, batch translation, retranslating single chapters."""
 
 import json
 import logging
@@ -28,7 +28,7 @@ log = logging.getLogger(__name__)
 TARGET_LANGUAGE = "en"
 
 
-# --- Projekt -----------------------------------------------------------------
+# --- Project -----------------------------------------------------------------
 
 
 def require_translation(slug: str) -> tuple[Project, Project]:
@@ -73,7 +73,7 @@ def create_translation(source_slug: str) -> Project:
     return projects.set_translation_of(target.slug, source_slug)
 
 
-# --- Glossar -----------------------------------------------------------------
+# --- Glossary ----------------------------------------------------------------
 
 
 def _row_to_entry(row) -> GlossaryEntry:
@@ -171,7 +171,7 @@ def generate_glossary(slug: str) -> list[GlossaryEntry]:
                     p.get("reason", ""),
                 ),
             )
-        # Einträge, die es im Original nicht mehr gibt, entfernen (außer bestätigte)
+        # Remove entries that no longer exist in the original (except confirmed ones)
         ids = [e.id for e in entities]
         conn.execute(
             f"DELETE FROM glossary WHERE status = 'proposed' AND source_id NOT IN"
@@ -219,7 +219,7 @@ def confirm_all(slug: str) -> list[GlossaryEntry]:
 
 
 def _sync_entity(slug: str, source_id: int) -> None:
-    """Bestätigten Glossareintrag als Story-Bible-Eintrag des Übersetzungsprojekts anlegen."""
+    """Create a confirmed glossary entry as a Story Bible entry of the translation project."""
     entry = {e.source_id: e for e in list_glossary(slug)}[source_id]
     aliases = [a for a in entry.aliases if a.casefold() != entry.name.casefold()]
     try:
@@ -247,12 +247,12 @@ def _sync_entity(slug: str, source_id: int) -> None:
             )
     except AppError as exc:
         if exc.status_code == 409:
-            log.info("Glossareintrag %s kollidiert mit bestehendem Namen", entry.name)
+            log.info("Glossary entry %s collides with an existing name", entry.name)
             return
         raise
 
 
-# --- Übersetzung ----------------------------------------------------------------
+# --- Translation ----------------------------------------------------------------
 
 
 def system_prompt(slug: str) -> str:
@@ -383,7 +383,7 @@ def start_batch(slug: str) -> TranslationJob:
         )
         for n in numbers
     ]
-    # Titel und Buchangaben werden immer mit übersetzt
+    # Title and book details are always translated too
     requests.append(
         llm.batch_request(
             "book",
@@ -408,7 +408,7 @@ def start_batch(slug: str) -> TranslationJob:
 
 
 def poll(slug: str) -> TranslationJob | None:
-    """Batch-Status abfragen und fertige Ergebnisse übernehmen."""
+    """Query the batch status and take over finished results."""
     require_translation(slug)
     job = latest_job(slug)
     if job is None or job.status == "ended":
@@ -462,7 +462,7 @@ def _save_translation(slug: str, number: int, data: dict) -> None:
         raise AppError(502, "llm.empty")
     chapter = chapters.get_chapter(slug, number)
     if chapter.status == "approved":
-        return  # Freigegebene Übersetzungen nicht überschreiben
+        return  # Don't overwrite approved translations
     chapters.add_version(slug, number, text, "translated")
     title = str(data.get("title", "")).strip()
     if title:

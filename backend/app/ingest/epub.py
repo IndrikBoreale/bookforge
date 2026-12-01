@@ -16,7 +16,7 @@ def _html_to_text(html: bytes) -> str:
         tag.decompose()
     blocks = []
     for el in soup.find_all(BLOCK_TAGS):
-        # Nur innerste Blöcke nehmen, damit Text nicht doppelt erscheint.
+        # Only take innermost blocks so text doesn't appear twice.
         if el.find(BLOCK_TAGS):
             continue
         text = " ".join(el.get_text(" ").split())

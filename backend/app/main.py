@@ -25,7 +25,7 @@ from app.sync.service import pull_on_startup
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    # Kontext beim Start holen, ohne den Start zu blockieren.
+    # Pull the context on startup without blocking the start.
     threading.Thread(target=pull_on_startup, name="sync-pull", daemon=True).start()
     yield
 

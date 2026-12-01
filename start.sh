@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Startet LanguageTool (Docker), Backend und Frontend.
+# Starts LanguageTool (Docker), backend and frontend.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 if [ ! -f .env ]; then
   echo "ANTHROPIC_API_KEY=" > .env
-  echo "Hinweis: .env angelegt. Bitte ANTHROPIC_API_KEY eintragen."
+  echo "Note: .env created. Please add your ANTHROPIC_API_KEY (open -e .env), then start again."
 fi
 
 if command -v docker >/dev/null 2>&1; then
-  docker compose up -d languagetool || echo "Warnung: LanguageTool konnte nicht gestartet werden."
+  docker compose up -d languagetool || echo "Warning: LanguageTool could not be started (is Docker running?)."
 else
-  echo "Warnung: Docker nicht gefunden, Rechtschreibprüfung ist deaktiviert."
+  echo "Warning: Docker not found, spell check is disabled."
 fi
 
 (cd backend && uv sync -q && uv run uvicorn app.main:app --port 8000) &

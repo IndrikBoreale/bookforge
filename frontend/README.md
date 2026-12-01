@@ -1,32 +1,18 @@
-# React + TypeScript + Vite
+# BookForge frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The BookForge user interface: React + TypeScript, built with Vite and linted with Oxlint.
 
-Currently, two official plugins are available:
+You normally don't start it on its own. The start scripts in the repository root (`start.sh`, `start.cmd`, `start.ps1`) start the backend and the frontend together. See the [main README](../README.md).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Development
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev      # dev server at http://localhost:5173, expects the backend at http://localhost:8000
+npm run lint
+npm run build
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Translations
+
+All UI texts live in `src/i18n/de.json` and `src/i18n/en.json`. Never hard-code visible text in components; add a key to both files instead. Backend errors arrive as `{code, params}` and are translated via the `errors.*` keys.

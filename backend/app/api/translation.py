@@ -17,7 +17,7 @@ router = APIRouter(prefix="/api/projects/{slug}", tags=["translation"])
 
 @router.post("/translations", status_code=201)
 def create_translation(slug: str) -> Project:
-    """Englisches Übersetzungsprojekt zu einem deutschen Projekt anlegen."""
+    """Create an English translation project for a German project."""
     return service.create_translation(slug)
 
 
