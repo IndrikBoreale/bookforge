@@ -215,9 +215,9 @@ def update(slug: str, data: MarketingUpdate) -> MarketingOverview:
     changes = data.model_dump(exclude_unset=True)
     if "keywords" in changes and changes["keywords"] is not None:
         changes["keywords"] = [k.strip() for k in changes["keywords"]]
-    merged = texts.model_copy(update={k: v for k, v in changes.items() if v is not None})
-    # model_copy does not validate nested dicts back into models
-    merged = MarketingTexts.model_validate(merged.model_dump())
+    merged = MarketingTexts.model_validate(
+        {**texts.model_dump(), **{k: v for k, v in changes.items() if v is not None}}
+    )
     _save(slug, merged)
     return overview(slug)
 
