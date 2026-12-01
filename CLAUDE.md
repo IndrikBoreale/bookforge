@@ -18,6 +18,11 @@ Every pull request follows this structure:
 - **Merge risks:** a dedicated "Risks" section points the reviewer to the risks of merging this PR (e.g. breaking changes, data or migration impact, config or setup changes, affected areas without tests). If there are none known, say so explicitly.
 - **Dependencies:** a PR that is one slice of several has `[n/m]` in its title and names its predecessor ("Depends on PR #N, merge after it") and successor.
 
+### Splitting pull requests
+- Split by concern, not by line count. What only works together stays together (e.g. a migration and the code that needs it).
+- Never mix refactors or mechanical changes (renames, moves, i18n extraction, formatting, generated files other than the feature's own) with new logic, neither in the plan nor in a PR. They get their own PR, merged first.
+- If a task mixes both, or the new logic exceeds about 500 lines, propose a split before starting.
+
 ### Work that needs several pull requests
 - Announce it before writing any code: list each slice (content, dependencies) and the required merge order, and wait for approval.
 - Each slice is a vertical slice (one usable piece end to end) and runs in its own fresh session. Follow [docs/multi-pr.md](docs/multi-pr.md).
