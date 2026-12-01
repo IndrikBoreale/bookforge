@@ -6,6 +6,8 @@ Layout:
     project/project.db   consistent snapshot of the project database (chapters with all
                          versions, Story Bible, checks, glossary, translation jobs, ...)
     project/...          every other file of data/projects/<slug>/ (script, chapters, export)
+    series/...           only for a volume of a series (M18): the series folder
+                         data/series/<slug>/ with series.yaml and a snapshot of series.db
 
 The project database is copied as a whole, so its internal IDs (chapter numbers,
 entity IDs, glossary source IDs) stay consistent. Only references to things outside
@@ -13,6 +15,13 @@ the project are remapped on import: the project slug and the library items of th
 style profile (resolved via sync ID or text fingerprint, like style templates).
 Reference books and model weights live outside the project folder and are never
 included.
+
+Series: imported with its original slug, a volume rejoins its series. If the series does
+not exist on this device, it is created from the archive with its full volume list, so
+volume numbers stay right; missing volumes keep their place until they are imported too.
+An existing series is never overwritten: it is shared with other volumes and usually
+newer. Imported under another slug, the project becomes a standalone book that keeps
+the series settings it had.
 """
 
 import hashlib
@@ -24,7 +33,7 @@ import uuid
 import zipfile
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
-from typing import BinaryIO
+from typing import TYPE_CHECKING, BinaryIO
 
 from app import __version__
 from app.backup.models import (
@@ -35,6 +44,7 @@ from app.backup.models import (
     Manifest,
     ManifestFile,
     ManifestProject,
+    ManifestSeries,
     ManifestSource,
     ManifestStats,
     Notice,
@@ -43,11 +53,17 @@ from app.backup.models import (
 from app.config import get_settings
 from app.errors import bad_request, conflict
 from app.projects import store as projects
-from app.projects.models import Project, StyleSource
+from app.projects.models import SHARED_FIELDS, Project, StyleProfile, StyleSource
+
+if TYPE_CHECKING:
+    from app.series.models import Series
 
 MANIFEST = "manifest.json"
 PREFIX = "project/"
 DB_FILE = "project.db"
+SERIES_PREFIX = "series/"
+SERIES_FILE = "series.yaml"
+SERIES_DB = "series.db"
 # Never archived: SQLite side files and leftovers of atomic writes.
 SKIP_SUFFIXES = ("-journal", "-wal", "-shm", ".tmp", ".part")
 # Upper bound for the unpacked size, protects against zip bombs.
@@ -117,12 +133,12 @@ def _db_summary(path: Path) -> tuple[dict[str, int], ManifestStats]:
     return tables, stats
 
 
-def _style_sources(project: Project) -> list[ManifestSource]:
+def _style_sources(profile: StyleProfile) -> list[ManifestSource]:
     from app.db import connect
     from app.library import store as library
 
     sources = []
-    for source in project.style_profile.sources:
+    for source in profile.sources:
         with connect() as conn:
             row = conn.execute(
                 "SELECT title, kind, sync_id FROM library_items WHERE id = ?", (source.item_id,)
@@ -142,12 +158,44 @@ def _style_sources(project: Project) -> list[ManifestSource]:
     return sources
 
 
-def _project_files(folder: Path) -> list[Path]:
-    return sorted(
-        p
-        for p in folder.rglob("*")
-        if p.is_file() and p.name != DB_FILE and not p.name.endswith(SKIP_SUFFIXES)
+def _folder_entries(folder: Path, db_name: str, work: Path) -> list[tuple[str, Path]]:
+    """All files of a folder as (archive name, source path); the database as a snapshot."""
+    entries = [
+        (p.relative_to(folder).as_posix(), p)
+        for p in sorted(folder.rglob("*"))
+        if p.is_file() and p.name != db_name and not p.name.endswith(SKIP_SUFFIXES)
+    ]
+    if (folder / db_name).is_file():
+        work.mkdir(parents=True, exist_ok=True)
+        _snapshot_db(folder / db_name, work / db_name)
+        entries.append((db_name, work / db_name))
+    return entries
+
+
+def _file_list(entries: list[tuple[str, Path]]) -> list[ManifestFile]:
+    return [
+        ManifestFile(path=name, size=path.stat().st_size, sha256=_sha256(path))
+        for name, path in entries
+    ]
+
+
+def _series_entries(slug: str, work: Path) -> tuple[ManifestSeries | None, list[tuple[str, Path]]]:
+    """The series folder of a volume (M18), or nothing for a standalone book."""
+    from app.series import store as series_store
+
+    series = series_store.find_series_of(slug)
+    if series is None:
+        return None, []
+    entries = _folder_entries(series_store.series_dir(series.slug), SERIES_DB, work)
+    manifest = ManifestSeries(
+        slug=series.slug,
+        title=series.title,
+        volume=series.volumes.index(slug) + 1,
+        volumes=list(series.volumes),
+        style_sources=_style_sources(series.style_profile),
+        files=_file_list(entries),
     )
+    return manifest, entries
 
 
 def write_archive(slug: str, target: Path, reason: BackupReason = "manual") -> Manifest:
@@ -159,15 +207,9 @@ def write_archive(slug: str, target: Path, reason: BackupReason = "manual") -> M
     work.mkdir()
     partial = target.with_name(target.name + ".part")
     try:
-        snapshot = work / DB_FILE
-        if (folder / DB_FILE).is_file():
-            _snapshot_db(folder / DB_FILE, snapshot)
-        tables, stats = _db_summary(snapshot)
-        entries: list[tuple[str, Path]] = [
-            (p.relative_to(folder).as_posix(), p) for p in _project_files(folder)
-        ]
-        if snapshot.is_file():
-            entries.append((DB_FILE, snapshot))
+        entries = _folder_entries(folder, DB_FILE, work / "project")
+        tables, stats = _db_summary(work / "project" / DB_FILE)
+        series, series_entries = _series_entries(slug, work / "series")
         manifest = Manifest(
             format=ARCHIVE_FORMAT,
             format_version=FORMAT_VERSION,
@@ -184,16 +226,16 @@ def write_archive(slug: str, target: Path, reason: BackupReason = "manual") -> M
             ),
             stats=stats,
             tables=tables,
-            style_sources=_style_sources(project),
-            files=[
-                ManifestFile(path=name, size=path.stat().st_size, sha256=_sha256(path))
-                for name, path in entries
-            ],
+            style_sources=_style_sources(project.style_profile),
+            files=_file_list(entries),
+            series=series,
         )
         with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED) as zf:
             zf.writestr(MANIFEST, manifest.model_dump_json(indent=2))
             for name, path in entries:
                 zf.write(path, PREFIX + name)
+            for name, path in series_entries:
+                zf.write(path, SERIES_PREFIX + name)
         partial.replace(target)
         return manifest
     finally:
@@ -257,35 +299,40 @@ def inspect(source: BinaryIO | Path) -> ArchiveInfo:
     return ArchiveInfo(manifest=manifest, exists=exists, suggested_slug=free_slug(slug))
 
 
-def _safe_member(name: str) -> str:
-    """Relative path inside the project folder, or an error for anything odd."""
+def _safe_member(name: str) -> tuple[str, str]:
+    """(prefix, relative path) of an archive member, or an error for anything odd."""
     path = PurePosixPath(name)
+    prefix = next((p for p in (PREFIX, SERIES_PREFIX) if name.startswith(p)), None)
     if (
-        not name.startswith(PREFIX)
+        prefix is None
         or "\\" in name
         or path.is_absolute()
         or any(part in ("", ".", "..") for part in path.parts)
         or ":" in name
     ):
         raise bad_request("backup.corrupt", path=name)
-    return name[len(PREFIX) :]
+    return prefix, name[len(prefix) :]
 
 
-def _extract(zf: zipfile.ZipFile, manifest: Manifest, target: Path) -> None:
-    expected = {f.path: f for f in manifest.files}
-    seen: set[str] = set()
+def _extract(zf: zipfile.ZipFile, groups: dict[str, tuple[list[ManifestFile], Path]]) -> None:
+    """Extract every member and verify it against the file list of its group (by prefix)."""
+    expected = {
+        (prefix, f.path): (f, target) for prefix, (files, target) in groups.items() for f in files
+    }
+    seen: set[tuple[str, str]] = set()
     total = 0
     for info in zf.infolist():
         if info.filename == MANIFEST or info.is_dir():
             continue
-        relative = _safe_member(info.filename)
-        entry = expected.get(relative)
-        if entry is None or info.file_size != entry.size:
-            raise bad_request("backup.corrupt", path=relative)
+        key = _safe_member(info.filename)
+        found = expected.get(key)
+        if found is None or info.file_size != found[0].size:
+            raise bad_request("backup.corrupt", path=info.filename)
+        entry, target = found
         total += info.file_size
         if total > MAX_UNPACKED_BYTES:
             raise bad_request("backup.too_large")
-        destination = target / relative
+        destination = target / key[1]
         destination.parent.mkdir(parents=True, exist_ok=True)
         digest = hashlib.sha256()
         with zf.open(info) as src, destination.open("wb") as dst:
@@ -293,34 +340,34 @@ def _extract(zf: zipfile.ZipFile, manifest: Manifest, target: Path) -> None:
                 digest.update(block)
                 dst.write(block)
         if digest.hexdigest() != entry.sha256:
-            raise bad_request("backup.corrupt", path=relative)
-        seen.add(relative)
+            raise bad_request("backup.corrupt", path=info.filename)
+        seen.add(key)
     missing = sorted(set(expected) - seen)
     if missing:
-        raise bad_request("backup.corrupt", path=missing[0])
-    if projects.PROJECT_FILE not in seen:
-        raise bad_request("backup.corrupt", path=projects.PROJECT_FILE)
+        raise bad_request("backup.corrupt", path="".join(missing[0]))
+    if (PREFIX, projects.PROJECT_FILE) not in seen:
+        raise bad_request("backup.corrupt", path=PREFIX + projects.PROJECT_FILE)
+    if SERIES_PREFIX in groups and (SERIES_PREFIX, SERIES_FILE) not in seen:
+        raise bad_request("backup.corrupt", path=SERIES_PREFIX + SERIES_FILE)
 
 
-def _check_db(path: Path) -> None:
+def _check_db(path: Path, schema: str) -> None:
     """Integrity check and schema upgrade of an older backup's database."""
-    from app.projects.db import SCHEMA
-
     if not path.is_file():
         return
     conn = sqlite3.connect(path)
     try:
         if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
-            raise bad_request("backup.corrupt", path=DB_FILE)
-        conn.executescript(SCHEMA)
+            raise bad_request("backup.corrupt", path=path.name)
+        conn.executescript(schema)
         conn.commit()
     except sqlite3.DatabaseError:
-        raise bad_request("backup.corrupt", path=DB_FILE) from None
+        raise bad_request("backup.corrupt", path=path.name) from None
     finally:
         conn.close()
 
 
-def _remap_sources(manifest: Manifest) -> tuple[list[StyleSource], list[str]]:
+def _remap_sources(archived: list[ManifestSource]) -> tuple[list[StyleSource], list[str]]:
     from app.sync.templates import TemplateSource, _resolve
 
     sources = [
@@ -331,50 +378,102 @@ def _remap_sources(manifest: Manifest) -> tuple[list[StyleSource], list[str]]:
             kind="own" if s.kind == "own" else "reference",
             weight=s.weight,
         )
-        for s in manifest.style_sources
+        for s in archived
     ]
     return _resolve(sources)
 
 
-def _prepare_project(folder: Path, manifest: Manifest, slug: str) -> tuple[Project, list[Notice]]:
+def _read_yaml(path: Path, model):
     import yaml
 
     try:
-        data = yaml.safe_load((folder / projects.PROJECT_FILE).read_text("utf-8"))
-        project = Project.model_validate(data)
-    except (ValueError, yaml.YAMLError):
-        raise bad_request("backup.corrupt", path=projects.PROJECT_FILE) from None
-    warnings: list[Notice] = []
-    resolved, missing = _remap_sources(manifest)
-    if missing:
-        warnings.append(
-            Notice(code="backup.missing_sources", params={"titles": ", ".join(missing)})
-        )
-    if (
-        project.translation_of
-        and not (
-            projects.projects_root() / project.translation_of / projects.PROJECT_FILE
-        ).is_file()
-    ):
-        warnings.append(
-            Notice(
-                code="backup.translation_source_missing", params={"slug": project.translation_of}
-            )
-        )
-    project = project.model_copy(
-        update={
-            "slug": slug,
-            "updated_at": datetime.now(UTC),
-            "style_profile": project.style_profile.model_copy(update={"sources": resolved}),
-        }
+        return model.model_validate(yaml.safe_load(path.read_text("utf-8")))
+    except (OSError, ValueError, yaml.YAMLError):
+        raise bad_request("backup.corrupt", path=path.name) from None
+
+
+def _write_yaml(path: Path, data: dict) -> None:
+    import yaml
+
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), "utf-8")
+    tmp.replace(path)
+
+
+def _prepare_series(folder: Path, manifest: ManifestSeries) -> tuple["Series", list[str]]:
+    """Check the archived series and map its style sources to this device."""
+    from app.series.db import SCHEMA
+    from app.series.models import Series
+
+    _check_db(folder / SERIES_DB, SCHEMA)
+    series = _read_yaml(folder / SERIES_FILE, Series)
+    resolved, missing = _remap_sources(manifest.style_sources)
+    profile = series.style_profile.model_copy(update={"sources": resolved})
+    return series.model_copy(update={"style_profile": profile}), missing
+
+
+def _prepare_project(
+    folder: Path, manifest: Manifest, slug: str, standalone_of: "Series | None"
+) -> tuple[Project, list[str]]:
+    """Check project.yaml and the database, remap slug and style sources. A volume
+    imported under another slug (`standalone_of` = its archived series) keeps the series
+    settings it had, like a volume removed from its series."""
+    from app.projects.db import SCHEMA
+
+    _check_db(folder / DB_FILE, SCHEMA)
+    project = _read_yaml(folder / projects.PROJECT_FILE, Project)
+    resolved, missing = _remap_sources(manifest.style_sources)
+    update: dict[str, object] = {
+        "slug": slug,
+        "updated_at": datetime.now(UTC),
+        "style_profile": project.style_profile.model_copy(update={"sources": resolved}),
+    }
+    if standalone_of is not None:
+        series = standalone_of
+        update.update(language=series.language, genre=series.genre, series_overrides=[])
+        for field in SHARED_FIELDS:
+            if field not in project.series_overrides:
+                update[field] = getattr(series, field)
+        update.update(series=None, volume=None)
+    project = project.model_copy(update=update)
+    _write_yaml(folder / projects.PROJECT_FILE, project.model_dump(mode="json"))
+    return project, missing
+
+
+def _attach_series(
+    series: "Series", folder: Path, manifest: ManifestSeries, slug: str
+) -> list[Notice]:
+    """Make the restored project a volume of its series again (see module docstring)."""
+    from app.series import store as series_store
+
+    order = manifest.volumes
+    target = series_store.series_root() / series.slug
+    if (target / SERIES_FILE).is_file():
+        local = series_store.get_series(series.slug)
+        if slug in local.volumes:
+            return []
+        volumes = list(local.volumes)
+        later = [v for v in order[order.index(slug) + 1 :] if v in volumes]
+        volumes.insert(volumes.index(later[0]) if later else len(volumes), slug)
+        series_store._write(local.model_copy(update={"volumes": volumes}))
+        return []
+    # New on this device: other volumes keep their place, unless their slug belongs to an
+    # unrelated project here.
+    root = projects.projects_root()
+    volumes = [v for v in order if v == slug or not (root / v / projects.PROJECT_FILE).is_file()]
+    _write_yaml(
+        folder / SERIES_FILE, series.model_copy(update={"volumes": volumes}).model_dump(mode="json")
     )
-    tmp = folder / (projects.PROJECT_FILE + ".tmp")
-    tmp.write_text(
-        yaml.safe_dump(project.model_dump(mode="json"), allow_unicode=True, sort_keys=False),
-        "utf-8",
-    )
-    tmp.replace(folder / projects.PROJECT_FILE)
-    return project, warnings
+    folder.replace(target)
+    absent = [v for v in order if v != slug]
+    if not absent:
+        return []
+    return [
+        Notice(
+            code="backup.series_volumes_missing",
+            params={"series": series.title, "volumes": ", ".join(absent)},
+        )
+    ]
 
 
 def restore(
@@ -398,12 +497,44 @@ def restore(
         exists = destination.exists()
         if exists and not replace:
             raise conflict("backup.slug_taken", slug=slug, suggestion=free_slug(slug))
-        work = _staging_root() / f"import-{uuid.uuid4().hex}"
-        work.mkdir()
+        staging = _staging_root() / f"import-{uuid.uuid4().hex}"
+        work, series_work = staging / "project", staging / "series"
+        work.mkdir(parents=True)
         try:
-            _extract(zf, manifest, work)
-            _check_db(work / DB_FILE)
-            project, warnings = _prepare_project(work, manifest, slug)
+            groups = {PREFIX: (manifest.files, work)}
+            if manifest.series:
+                groups[SERIES_PREFIX] = (manifest.series.files, series_work)
+            _extract(zf, groups)
+
+            series, missing = None, []
+            if manifest.series:
+                series, missing = _prepare_series(series_work, manifest.series)
+            joins = series is not None and slug == manifest.project.slug
+            project, missing_own = _prepare_project(work, manifest, slug, None if joins else series)
+
+            warnings: list[Notice] = []
+            missing = list(dict.fromkeys([*missing_own, *missing]))
+            if missing:
+                warnings.append(
+                    Notice(code="backup.missing_sources", params={"titles": ", ".join(missing)})
+                )
+            if (
+                project.translation_of
+                and not (
+                    projects.projects_root() / project.translation_of / projects.PROJECT_FILE
+                ).is_file()
+            ):
+                warnings.append(
+                    Notice(
+                        code="backup.translation_source_missing",
+                        params={"slug": project.translation_of},
+                    )
+                )
+            if series is not None and not joins:
+                warnings.append(
+                    Notice(code="backup.series_not_joined", params={"series": series.title})
+                )
+
             (work / projects.SCRIPT_DIR).mkdir(exist_ok=True)
             safety = None
             if exists:
@@ -419,9 +550,16 @@ def restore(
                 shutil.rmtree(old, ignore_errors=True)
             else:
                 work.replace(destination)
+            if joins and series is not None and manifest.series is not None:
+                warnings += _attach_series(series, series_work, manifest.series, slug)
         finally:
-            shutil.rmtree(work, ignore_errors=True)
-    return RestoreResult(project=project, replaced=exists, warnings=warnings, safety_backup=safety)
+            shutil.rmtree(staging, ignore_errors=True)
+    return RestoreResult(
+        project=projects.get_project(slug),
+        replaced=exists,
+        warnings=warnings,
+        safety_backup=safety,
+    )
 
 
 def after_restore(slug: str) -> None:

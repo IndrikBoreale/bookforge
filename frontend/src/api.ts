@@ -462,6 +462,7 @@ export type BackupManifest = {
   device: string
   project: { slug: string; title: string; language: BookLanguage; genre: Genre | null; translation_of: string | null }
   stats: BackupStats
+  series: { slug: string; title: string; volume: number; volumes: string[] } | null
 }
 export type ArchiveInfo = { manifest: BackupManifest; exists: boolean; suggested_slug: string }
 export type Notice = { code: string; params: Record<string, unknown> }

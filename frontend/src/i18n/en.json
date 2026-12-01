@@ -367,7 +367,9 @@
       "folder_invalid": "BookForge cannot write to the backup folder “{{folder}}”. Use a full path to an existing, writable folder.",
       "not_found": "Backup “{{name}}” was not found.",
       "missing_sources": "These style sources are missing on this device and were removed from the style profile: {{titles}}",
-      "translation_source_missing": "This is a translation of “{{slug}}”, which does not exist on this device. Import the original project too."
+      "translation_source_missing": "This is a translation of “{{slug}}”, which does not exist on this device. Import the original project too.",
+      "series_volumes_missing": "The series “{{series}}” was created on this device from the archive. Its other volumes are not here yet ({{volumes}}); import them to complete the series.",
+      "series_not_joined": "Imported under a different name, so the book is no longer a volume of the series “{{series}}”. It keeps the series settings, but not the series Bible. Import it under its original name to keep it in the series."
     },
     "outline": {
       "thread_not_found": "Plot thread not found.",
@@ -820,7 +822,8 @@
     "import": "Import",
     "confirmReplace": "Replace the existing project “{{title}}” with the archive? The current state is backed up first.",
     "imported": "Project imported:",
-    "replaced": "Project replaced:"
+    "replaced": "Project replaced:",
+    "seriesVolume": "Volume {{volume}} of the series “{{series}}” (the series is included)"
   },
   "marketing": {
     "heading": "KDP listing texts",

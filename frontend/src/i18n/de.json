@@ -367,7 +367,9 @@
       "folder_invalid": "BookForge kann nicht in den Sicherungsordner „{{folder}}“ schreiben. Bitte einen vollständigen Pfad zu einem beschreibbaren Ordner angeben.",
       "not_found": "Sicherung „{{name}}“ nicht gefunden.",
       "missing_sources": "Diese Stilquellen fehlen auf diesem Gerät und wurden aus dem Stilprofil entfernt: {{titles}}",
-      "translation_source_missing": "Das ist eine Übersetzung von „{{slug}}“, das es auf diesem Gerät nicht gibt. Bitte auch das Originalprojekt importieren."
+      "translation_source_missing": "Das ist eine Übersetzung von „{{slug}}“, das es auf diesem Gerät nicht gibt. Bitte auch das Originalprojekt importieren.",
+      "series_volumes_missing": "Die Reihe „{{series}}“ wurde auf diesem Gerät aus dem Archiv angelegt. Ihre anderen Bände fehlen noch ({{volumes}}); importiere sie, um die Reihe zu vervollständigen.",
+      "series_not_joined": "Unter anderem Namen importiert, daher ist das Buch kein Band der Reihe „{{series}}“ mehr. Es behält die Einstellungen der Reihe, aber nicht die Reihen-Bible. Unter dem ursprünglichen Namen importieren, um es in der Reihe zu halten."
     },
     "outline": {
       "thread_not_found": "Handlungsfaden nicht gefunden.",
@@ -820,7 +822,8 @@
     "import": "Importieren",
     "confirmReplace": "Das bestehende Projekt „{{title}}“ durch das Archiv ersetzen? Der aktuelle Stand wird vorher gesichert.",
     "imported": "Projekt importiert:",
-    "replaced": "Projekt ersetzt:"
+    "replaced": "Projekt ersetzt:",
+    "seriesVolume": "Band {{volume}} der Reihe „{{series}}“ (die Reihe ist enthalten)"
   },
   "marketing": {
     "heading": "KDP-Verkaufstexte",
