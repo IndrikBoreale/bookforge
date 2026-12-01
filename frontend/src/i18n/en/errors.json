@@ -166,6 +166,11 @@
       "no_content": "Write chapters first: there are no chapter summaries or chapter texts yet.",
       "no_text": "There is no chapter text yet for a reading excerpt."
     },
+    "autopilot": {
+      "translation": "The autopilot is not available for translations.",
+      "no_beats": "Chapter {{number}} has no scene plan yet. The autopilot needs your scene plan.",
+      "running": "The autopilot is already running for chapter {{number}}."
+    },
     "passage": {
       "invalid_range": "The selected range is invalid. Please select it again.",
       "empty": "The selected passage contains no text.",

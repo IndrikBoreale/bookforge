@@ -166,6 +166,11 @@
       "no_content": "Schreibe zuerst Kapitel: Es gibt noch keine Zusammenfassungen oder Kapiteltexte.",
       "no_text": "Es gibt noch keinen Kapiteltext für eine Leseprobe."
     },
+    "autopilot": {
+      "translation": "Der Autopilot ist für Übersetzungen nicht verfügbar.",
+      "no_beats": "Kapitel {{number}} hat noch keinen Szenenplan. Der Autopilot braucht deinen Szenenplan.",
+      "running": "Für Kapitel {{number}} läuft der Autopilot bereits."
+    },
     "passage": {
       "invalid_range": "Die markierte Stelle ist ungültig. Bitte neu markieren.",
       "empty": "Die markierte Passage enthält keinen Text.",

@@ -1,0 +1,103 @@
+{
+  "autopilot": {
+    "heading": "Autopilot",
+    "intro": "Der Autopilot schreibt (falls nötig) den Entwurf, prüft das Kapitel mit deinen Qualitätsschwellen und überarbeitet gezielt einzelne Passagen, bis die Schwellen erfüllt sind, die Runden aufgebraucht sind oder das Kostenlimit erreicht ist. Jede Runde wird als eigene Version gespeichert. Freigeben musst du weiterhin selbst.",
+    "estimate": "Geschätzte Kosten: typisch {{typical}}, höchstens {{max}}.",
+    "exceedsBudget": "Das kann das Projektbudget überschreiten.",
+    "confirmStart": "Autopilot starten? Geschätzte Kosten: typisch {{typical}}, höchstens {{max}}.",
+    "startDraft": "Mit Autopilot schreiben",
+    "startRevise": "Autopilot starten",
+    "cancel": "Autopilot abbrechen",
+    "progress": "{{step}} · Runde {{round}} von höchstens {{max}} · bisher {{cost}}",
+    "summary": "{{rounds}} Runden, Kosten {{cost}} (Limit {{limit}})",
+    "approveHint": "Prüfe das Ergebnis und gib das Kapitel wie gewohnt frei, wenn es dir gefällt.",
+    "round": "Runde {{n}}",
+    "penalty": "Mängelwert {{value}}",
+    "gate": "Prüfung",
+    "value": "Wert",
+    "limit": "Schwelle",
+    "skipped": "übersprungen",
+    "findings": "Befunde",
+    "show": "Zeigen",
+    "openNotes": "Nicht automatisch behebbar (für dich)",
+    "changes": "{{n}} Änderungen",
+    "typographyFix": "Typografie",
+    "showDiff": "Änderungen anzeigen (Version {{from}} → {{to}})",
+    "gates": {
+      "language": "Rechtschreibung/Grammatik pro 1000 Wörter",
+      "typography": "Typografie, verbotene Wörter",
+      "sentence_length": "Zu lange Sätze",
+      "craft": "Lektorat (hoch + mittel)",
+      "continuity": "Kontinuität",
+      "outline": "Outline-Passung",
+      "style": "Anteil Absätze unter Stil-Score"
+    },
+    "source": {
+      "craft": "Lektorat",
+      "continuity": "Kontinuität",
+      "outline": "Outline"
+    },
+    "severity": {
+      "high": "hoch",
+      "medium": "mittel",
+      "low": "gering"
+    },
+    "by": {
+      "claude": "Claude",
+      "style_model": "Stilmodell",
+      "rule": "Regel"
+    },
+    "step": {
+      "draft": "Entwurf wird geschrieben",
+      "check": "Prüfungen laufen",
+      "review": "Claude begutachtet",
+      "rewrite": "Passagen werden überarbeitet",
+      "verify": "Überarbeitung wird nachgeprüft",
+      "final_review": "Abschließende Prüfung",
+      "done": "Fertig"
+    },
+    "stop": {
+      "passed": "Alle Schwellen erfüllt.",
+      "max_iterations": "Maximale Rundenzahl erreicht.",
+      "run_budget": "Kostenlimit des Laufs erreicht.",
+      "project_budget": "Projektbudget aufgebraucht.",
+      "no_progress": "Keine weitere Verbesserung möglich.",
+      "cancelled": "Abgebrochen.",
+      "text_changed": "Abgebrochen: Der Text wurde während des Laufs geändert.",
+      "failed": "Fehlgeschlagen.",
+      "interrupted": "Unterbrochen (die App wurde neu gestartet).",
+      "running": "Läuft.",
+      "finished": "Beendet."
+    },
+    "settings": {
+      "heading": "Einstellungen",
+      "gatesIntro": "Qualitätsschwellen: Ein Kapitel besteht, wenn jede aktive Prüfung ihre Schwelle einhält.",
+      "language_enabled": "Rechtschreibung/Grammatik",
+      "language_max_per_1000": "höchstens pro 1000 Wörter",
+      "typography_enabled": "Typografie, verbotene Wörter",
+      "typography_max": "höchstens",
+      "sentence_length_enabled": "Zu lange Sätze",
+      "sentence_length_max": "höchstens",
+      "craft_enabled": "Lektorat",
+      "craft_max_high": "höchstens hoch",
+      "craft_max_medium": "höchstens mittel",
+      "continuity_enabled": "Kontinuität (Zustand, Zeitlinie)",
+      "continuity_max": "höchstens",
+      "outline_enabled": "Outline, Fäden, Vorbereitungen",
+      "outline_max": "höchstens",
+      "style_enabled": "Stilmodell (falls erreichbar)",
+      "style_min_score": "Mindest-Score",
+      "style_max_low_share": "höchstens Anteil darunter",
+      "max_iterations": "Max. Runden",
+      "max_passages": "Max. Passagen pro Runde",
+      "max_cost_usd": "Kostenlimit pro Lauf (USD)",
+      "review_model": "Gutachter-Modell",
+      "verify_model": "Modell für Nachprüfungen",
+      "defaultModel": "Standard aus der Konfiguration",
+      "final_review": "Abschließende Vollprüfung durch den Gutachter",
+      "local_style_rewrite": "Reine Stil-Absätze mit dem lokalen Stilmodell überarbeiten",
+      "save": "Einstellungen speichern",
+      "saved": "Gespeichert."
+    }
+  }
+}

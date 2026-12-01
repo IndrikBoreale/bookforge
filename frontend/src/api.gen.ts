@@ -606,6 +606,26 @@ export interface paths {
     /** Estimate */
     get: operations["estimate_api_projects__slug__costs_estimate_get"];
   };
+  "/api/projects/{slug}/autopilot/settings": {
+    /** Get Settings */
+    get: operations["get_settings_api_projects__slug__autopilot_settings_get"];
+    /** Save Settings */
+    put: operations["save_settings_api_projects__slug__autopilot_settings_put"];
+  };
+  "/api/projects/{slug}/chapters/{number}/autopilot": {
+    /** Status */
+    get: operations["status_api_projects__slug__chapters__number__autopilot_get"];
+    /** Start */
+    post: operations["start_api_projects__slug__chapters__number__autopilot_post"];
+  };
+  "/api/projects/{slug}/chapters/{number}/autopilot/estimate": {
+    /** Estimate */
+    get: operations["estimate_api_projects__slug__chapters__number__autopilot_estimate_get"];
+  };
+  "/api/projects/{slug}/chapters/{number}/autopilot/cancel": {
+    /** Cancel */
+    post: operations["cancel_api_projects__slug__chapters__number__autopilot_cancel_post"];
+  };
 }
 
 export type webhooks = Record<string, never>;
@@ -659,6 +679,233 @@ export interface components {
       exists: boolean;
       /** Suggested Slug */
       suggested_slug: string;
+    };
+    /** AutopilotEstimate */
+    AutopilotEstimate: {
+      /** Draft Usd */
+      draft_usd: number;
+      /** Review Usd */
+      review_usd: number;
+      /** Passage Usd */
+      passage_usd: number;
+      /** Typical Usd */
+      typical_usd: number;
+      /** Max Usd */
+      max_usd: number;
+      budget: components["schemas"]["Budget"];
+      /** Exceeds Budget */
+      exceeds_budget: boolean;
+    };
+    /** AutopilotFinding */
+    AutopilotFinding: {
+      /**
+       * Source
+       * @enum {string}
+       */
+      source: "craft" | "continuity" | "outline";
+      /** Category */
+      category: string;
+      /**
+       * Severity
+       * @enum {string}
+       */
+      severity: "low" | "medium" | "high";
+      /** Quote */
+      quote: string;
+      /** Comment */
+      comment: string;
+      /**
+       * Suggestion
+       * @default
+       */
+      suggestion?: string;
+      /** Offset */
+      offset?: number | null;
+      /**
+       * Length
+       * @default 0
+       */
+      length?: number;
+    };
+    /** AutopilotRun */
+    AutopilotRun: {
+      /** Chapter */
+      chapter: number;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "running" | "finished" | "cancelled" | "failed" | "interrupted";
+      /**
+       * Step
+       * @default check
+       * @enum {string}
+       */
+      step?: "draft" | "check" | "review" | "rewrite" | "verify" | "final_review" | "done";
+      /** Stop Reason */
+      stop_reason?: ("passed" | "max_iterations" | "run_budget" | "project_budget" | "no_progress" | "cancelled" | "text_changed" | "failed" | "interrupted") | null;
+      /** Error */
+      error?: {
+        [key: string]: unknown;
+      } | null;
+      /** Start Version */
+      start_version?: number | null;
+      /** End Version */
+      end_version?: number | null;
+      /** Best Round */
+      best_round?: number | null;
+      /** Rounds */
+      rounds?: components["schemas"]["Round"][];
+      /**
+       * Cost Usd
+       * @default 0
+       */
+      cost_usd?: number;
+      /**
+       * Max Cost Usd
+       * @default 0
+       */
+      max_cost_usd?: number;
+      /**
+       * Max Iterations
+       * @default 0
+       */
+      max_iterations?: number;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /** Finished At */
+      finished_at?: string | null;
+    };
+    /**
+     * AutopilotSettings
+     * @description Quality thresholds and limits per project (autopilot/settings.json).
+     */
+    AutopilotSettings: {
+      /**
+       * Language Enabled
+       * @default true
+       */
+      language_enabled?: boolean;
+      /**
+       * Language Max Per 1000
+       * @default 2
+       */
+      language_max_per_1000?: number;
+      /**
+       * Typography Enabled
+       * @default true
+       */
+      typography_enabled?: boolean;
+      /**
+       * Typography Max
+       * @default 0
+       */
+      typography_max?: number;
+      /**
+       * Sentence Length Enabled
+       * @default true
+       */
+      sentence_length_enabled?: boolean;
+      /**
+       * Sentence Length Max
+       * @default 3
+       */
+      sentence_length_max?: number;
+      /**
+       * Craft Enabled
+       * @default true
+       */
+      craft_enabled?: boolean;
+      /**
+       * Craft Max High
+       * @default 0
+       */
+      craft_max_high?: number;
+      /**
+       * Craft Max Medium
+       * @default 2
+       */
+      craft_max_medium?: number;
+      /**
+       * Continuity Enabled
+       * @default true
+       */
+      continuity_enabled?: boolean;
+      /**
+       * Continuity Max
+       * @default 0
+       */
+      continuity_max?: number;
+      /**
+       * Outline Enabled
+       * @default true
+       */
+      outline_enabled?: boolean;
+      /**
+       * Outline Max
+       * @default 0
+       */
+      outline_max?: number;
+      /**
+       * Style Enabled
+       * @default true
+       */
+      style_enabled?: boolean;
+      /**
+       * Style Min Score
+       * @default 50
+       */
+      style_min_score?: number;
+      /**
+       * Style Max Low Share
+       * @default 0.1
+       */
+      style_max_low_share?: number;
+      /**
+       * Max Iterations
+       * @default 3
+       */
+      max_iterations?: number;
+      /**
+       * Max Passages
+       * @default 4
+       */
+      max_passages?: number;
+      /**
+       * Max Cost Usd
+       * @default 2
+       */
+      max_cost_usd?: number;
+      /**
+       * Review Model
+       * @default
+       */
+      review_model?: string;
+      /**
+       * Verify Model
+       * @default claude-haiku-5-5
+       */
+      verify_model?: string;
+      /**
+       * Final Review
+       * @default true
+       */
+      final_review?: boolean;
+      /**
+       * Local Style Rewrite
+       * @default false
+       */
+      local_style_rewrite?: boolean;
+    };
+    /**
+     * AutopilotState
+     * @description Status of the last run of a chapter (None if there was none).
+     */
+    AutopilotState: {
+      run: components["schemas"]["AutopilotRun"] | null;
     };
     /** BackupInfo */
     BackupInfo: {
@@ -1496,6 +1743,25 @@ export interface components {
        */
       fields?: (("extra_genres" | "genre_settings" | "style" | "style_profile" | "naming_rules")[]) | null;
     };
+    /** GateResult */
+    GateResult: {
+      /**
+       * Key
+       * @enum {string}
+       */
+      key: "language" | "typography" | "sentence_length" | "craft" | "continuity" | "outline" | "style";
+      /** Value */
+      value: number;
+      /** Limit */
+      limit: number;
+      /** Passed */
+      passed: boolean;
+      /**
+       * Skipped
+       * @default false
+       */
+      skipped?: boolean;
+    };
     /** GenerateRequest */
     GenerateRequest: {
       /** Fields */
@@ -2267,6 +2533,22 @@ export interface components {
       /** Replacement */
       replacement: string;
     };
+    /** PassageChange */
+    PassageChange: {
+      /** Offset */
+      offset: number;
+      /** Before */
+      before: string;
+      /** After */
+      after: string;
+      /** Reasons */
+      reasons: string[];
+      /**
+       * By
+       * @enum {string}
+       */
+      by: "claude" | "style_model" | "rule";
+    };
     /**
      * PassageRequest
      * @description The passage is content[start:end]; content is the text the author sees in the editor.
@@ -2614,6 +2896,31 @@ export interface components {
     RewriteRequest: {
       /** Text */
       text: string;
+    };
+    /** Round */
+    Round: {
+      /** Index */
+      index: number;
+      /** Version */
+      version?: number | null;
+      /** Gates */
+      gates?: components["schemas"]["GateResult"][];
+      /** Findings */
+      findings?: components["schemas"]["AutopilotFinding"][];
+      /**
+       * Penalty
+       * @default 0
+       */
+      penalty?: number;
+      /** Changes */
+      changes?: components["schemas"]["PassageChange"][];
+      /** Open Notes */
+      open_notes?: string[];
+      /**
+       * Cost Usd
+       * @default 0
+       */
+      cost_usd?: number;
     };
     /** RuleCreate */
     RuleCreate: {
@@ -3763,7 +4070,7 @@ export interface components {
        * Kind
        * @enum {string}
        */
-      kind: "generated" | "regenerated" | "edited" | "translated" | "passage";
+      kind: "generated" | "regenerated" | "edited" | "translated" | "passage" | "autopilot";
       /** Feedback */
       feedback: string;
       /** Word Count */
@@ -3784,7 +4091,7 @@ export interface components {
        * Kind
        * @enum {string}
        */
-      kind: "generated" | "regenerated" | "edited" | "translated" | "passage";
+      kind: "generated" | "regenerated" | "edited" | "translated" | "passage" | "autopilot";
       /** Feedback */
       feedback: string;
       /** Word Count */
@@ -7736,6 +8043,147 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["Estimate"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Settings */
+  get_settings_api_projects__slug__autopilot_settings_get: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AutopilotSettings"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Save Settings */
+  save_settings_api_projects__slug__autopilot_settings_put: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AutopilotSettings"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AutopilotSettings"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Status */
+  status_api_projects__slug__chapters__number__autopilot_get: {
+    parameters: {
+      path: {
+        slug: string;
+        number: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AutopilotState"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Start */
+  start_api_projects__slug__chapters__number__autopilot_post: {
+    parameters: {
+      path: {
+        slug: string;
+        number: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AutopilotRun"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Estimate */
+  estimate_api_projects__slug__chapters__number__autopilot_estimate_get: {
+    parameters: {
+      path: {
+        slug: string;
+        number: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AutopilotEstimate"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Cancel */
+  cancel_api_projects__slug__chapters__number__autopilot_cancel_post: {
+    parameters: {
+      path: {
+        slug: string;
+        number: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AutopilotState"];
         };
       };
       /** @description Validation Error */
