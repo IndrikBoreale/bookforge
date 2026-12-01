@@ -1,0 +1,39 @@
+{
+  "library": {
+    "heading": "Bibliothek",
+    "intro": "Hier liegen deine eigenen Texte und Referenzbücher anderer Autoren (PDF, EPUB, TXT, MD). Sie bleiben nur auf deinem Rechner. Aus ihnen entstehen die Stilprofile deiner Projekte. Eigene Texte zählen standardmäßig dreifach.",
+    "kind": "Art",
+    "language": "Sprache",
+    "weight": "Gewicht",
+    "upload": "Dateien hochladen",
+    "uploading": "Wird verarbeitet …",
+    "empty": "Noch keine Texte in der Bibliothek.",
+    "words_one": "{{n}} Wort",
+    "words_other": "{{n}} Wörter",
+    "reindex": "Neu indexieren",
+    "excerpt": "Textanfang",
+    "confirmDelete": "„{{title}}“ aus der Bibliothek löschen?",
+    "fromChapters": "aus freigegebenen Kapiteln",
+    "genre": "Genre"
+  },
+  "libraryKind": {
+    "own": "Eigener Text",
+    "reference": "Referenzbuch"
+  },
+  "indexStatus": {
+    "pending": "wird indexiert …",
+    "ready": "bereit",
+    "failed": "Fehler beim Indexieren",
+    "unavailable": "Beispielsuche nicht verfügbar"
+  },
+  "metrics": {
+    "words": "Wörter",
+    "sentenceLength": "Satzlänge (Wörter)",
+    "sentenceLengthValue": "Ø {{mean}} · Median {{median}} · 90 % bis {{p90}}",
+    "paragraphLength": "Absatzlänge Ø (Wörter)",
+    "dialogue": "Dialoganteil",
+    "variety": "Wortschatzbreite",
+    "topWords": "Häufige Wörter",
+    "histogram": "Verteilung der Satzlängen"
+  }
+}

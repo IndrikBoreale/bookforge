@@ -3,19 +3,18 @@ version plus feedback become general, cross-project style rules."""
 
 import difflib
 import json
-import logging
 from datetime import UTC, datetime
 
 from app.chapters import store as chapters
 from app.chapters.history import author_segments
 from app.checks.rules import sentence_spans
-from app.db import connect
+from app.db import connect, row_to_dict
 from app.errors import not_found
 from app.learning.models import LearnedRule, LearningRun, RuleCreate, RuleUpdate
 from app.llm import client as llm
+from app.llm.tasks import run_safely
 from app.projects import store as projects
-
-log = logging.getLogger(__name__)
+from app.prompts import load_prompts
 
 MAX_PAIRS = 40
 MIN_CHANGED_SENTENCES = 2
@@ -26,10 +25,7 @@ MAX_PROMPT_RULES = 30
 
 
 def _row(row) -> LearnedRule:
-    data = dict(row)
-    data["examples"] = json.loads(data["examples"])
-    data["sources"] = json.loads(data["sources"])
-    return LearnedRule.model_validate(data)
+    return LearnedRule.model_validate(row_to_dict(row, json_fields=("examples", "sources")))
 
 
 def list_rules(
@@ -169,58 +165,11 @@ LEARN_SCHEMA = {
     "additionalProperties": False,
 }
 
-SYSTEM = {
-    "de": (
-        "Du analysierst, wie eine Autorin oder ein Autor die Texte einer KI korrigiert, und "
-        "leitest daraus allgemeine, wiederverwendbare Stilregeln ab. Du formulierst nur Muster, "
-        "die über dieses Kapitel hinaus gelten, nie inhaltliche Einzelentscheidungen."
-    ),
-    "en": (
-        "You analyse how an author corrects an AI's texts and derive general, reusable style "
-        "rules from it. You only state patterns that apply beyond this chapter, never one-off "
-        "content decisions."
-    ),
-}
+SYSTEM = load_prompts("learning", "system")
 
-HEADINGS = {
-    "de": (
-        "Bestehende Regeln",
-        "Rückmeldungen",
-        "Korrekturen (KI-Fassung → Fassung des Autors)",
-        "VORHER",
-        "NACHHER",
-        "(nichts)",
-        "(gestrichen)",
-    ),
-    "en": (
-        "Existing rules",
-        "Feedback",
-        "Corrections (AI version → author's version)",
-        "BEFORE",
-        "AFTER",
-        "(nothing)",
-        "(deleted)",
-    ),
-}
+HEADINGS = load_prompts("learning", "headings")
 
-TASK = {
-    "de": (
-        "Leite aus den Korrekturen und Rückmeldungen höchstens 5 Stilregeln ab. Jede Regel ist "
-        "eine kurze, prüfbare Anweisung an die KI (z. B. „Dialogbegleitsätze knapp halten, "
-        "meist nur ‚sagte sie‘“). Entspricht eine Regel einer bestehenden Regel oben, gib deren "
-        "Nummer als existing_rule_id an, sonst null. Gib je Regel ein kurzes Beispiel vorher und "
-        "nachher aus den Korrekturen. Gibt es kein klares Muster (z. B. nur Tippfehler oder "
-        "Handlungsänderungen), liefere eine leere Liste. Regeln auf Deutsch."
-    ),
-    "en": (
-        "Derive at most 5 style rules from the corrections and feedback. Each rule is a short, "
-        "checkable instruction to the AI (e.g. “Keep dialogue tags short, mostly ‘she said’”). "
-        "If a rule matches an existing rule above, give its number as existing_rule_id, "
-        "otherwise null. Give a short before and after example from the corrections for each "
-        "rule. If there is no clear pattern (e.g. only typos or plot changes), return an empty "
-        "list. Rules in English."
-    ),
-}
+TASK = load_prompts("learning", "task")
 
 
 def _record_run(slug: str, number: int, status: str, **values) -> LearningRun:
@@ -315,13 +264,11 @@ def learn_from_chapter(slug: str, number: int) -> LearningRun:
 
 def learn_safely(slug: str, number: int) -> None:
     """For background tasks: log errors instead of disrupting the approval."""
-    try:
-        learn_from_chapter(slug, number)
-    except Exception as exc:
-        log.exception("Learning from chapter %s failed", number)
-        detail = getattr(exc, "detail", None)
-        code = detail.get("code") if isinstance(detail, dict) else "unknown"
-        _record_run(slug, number, "failed", error=code)
+    run_safely(
+        lambda: learn_from_chapter(slug, number),
+        f"Learning from chapter {number} failed",
+        on_error=lambda code: _record_run(slug, number, "failed", error=code),
+    )
 
 
 def list_runs(limit: int = 20) -> list[LearningRun]:

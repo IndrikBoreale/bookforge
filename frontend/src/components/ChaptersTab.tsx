@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import { api, type Chapter, type Project } from '../api'
+import { api, type Project } from '../api'
+import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import ScriptGateHint from './ScriptGateHint'
 
@@ -9,15 +10,11 @@ export default function ChaptersTab({ project }: { project: Project }) {
   const slug = project.slug
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const [chapters, setChapters] = useState<Chapter[]>([])
+  const { data, error: loadError } = useApiData(() => api.listChapters(slug), [slug])
+  const chapters = data ?? []
   const [title, setTitle] = useState('')
   const [brief, setBrief] = useState('')
-  const [error, setError] = useState<unknown>(null)
-
-  const reload = useCallback(() => api.listChapters(slug).then(setChapters).catch(setError), [slug])
-  useEffect(() => {
-    void reload()
-  }, [reload])
+  const { run, error } = useAction()
 
   const openChapter = chapters.find((c) => c.status !== 'approved')
   const totalWords = chapters.reduce((sum, c) => sum + c.word_count, 0)
@@ -25,13 +22,8 @@ export default function ChaptersTab({ project }: { project: Project }) {
 
   async function create(e: FormEvent) {
     e.preventDefault()
-    setError(null)
-    try {
-      const chapter = await api.createChapter(slug, { title: title.trim(), brief })
-      navigate(`/projects/${encodeURIComponent(slug)}/chapters/${chapter.number}`)
-    } catch (err) {
-      setError(err)
-    }
+    const chapter = await run(() => api.createChapter(slug, { title: title.trim(), brief }))
+    if (chapter) navigate(`/projects/${encodeURIComponent(slug)}/chapters/${chapter.number}`)
   }
 
   return (
@@ -76,7 +68,7 @@ export default function ChaptersTab({ project }: { project: Project }) {
           </div>
         </form>
       )}
-      <ErrorMessage error={error} />
+      <ErrorMessage error={error ?? loadError} />
     </section>
   )
 }

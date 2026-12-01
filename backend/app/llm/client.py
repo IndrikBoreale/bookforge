@@ -1,12 +1,17 @@
 """Thin wrapper around the Anthropic API. Replaceable in tests via set_llm()/set_stream_llm()."""
 
 import json
+import logging
+import re
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import Any, Literal
 
 from app.config import get_settings
+from app.costs import tracker
 from app.errors import AppError
+
+log = logging.getLogger(__name__)
 
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
 
@@ -72,6 +77,20 @@ def status_error(status: int, message: str) -> AppError:
     return AppError(502, "llm.api_error", status=status)
 
 
+def report_usage(
+    model: str, usage: Any, *, batch: bool = False, chapter: int | None = None
+) -> None:
+    """Record the tokens of one call (M13). Tracking errors never break the actual call."""
+    try:
+        tracker.record(model, usage, batch=batch, chapter=chapter)
+    except Exception:
+        log.exception("Recording LLM usage failed")
+
+
+def _report_message(message, model: str) -> None:
+    report_usage(getattr(message, "model", None) or model, message.usage)
+
+
 def _text_of(message) -> str:
     if message.stop_reason == "refusal":
         raise AppError(422, "llm.refused")
@@ -97,7 +116,9 @@ def anthropic_llm(
         schema=schema,
     )
     with _translate_errors(model), client.beta.messages.stream(**params) as stream:
-        return _text_of(stream.get_final_message())
+        message = stream.get_final_message()
+    _report_message(message, model)
+    return _text_of(message)
 
 
 def anthropic_stream_llm(
@@ -110,6 +131,7 @@ def anthropic_stream_llm(
     with _translate_errors(model), client.beta.messages.stream(**params) as stream:
         yield from stream.text_stream
         final = stream.get_final_message()
+    _report_message(final, model)
     if final.stop_reason == "refusal":
         raise AppError(422, "llm.refused")
     if final.stop_reason == "max_tokens":
@@ -140,6 +162,7 @@ def reset_llm() -> None:
 def _check_key(real: bool) -> None:
     if real and not get_settings().api_key_configured:
         raise AppError(400, "llm.no_api_key")
+    tracker.check_budget()
 
 
 def complete(
@@ -194,13 +217,27 @@ def stream(
     effort: Effort = "high",
 ) -> Iterator[str]:
     _check_key(_stream_llm is anthropic_stream_llm)
-    return _stream_llm(
+    inner = _stream_llm(
         system=system,
         prompt=prompt,
         model=model or get_settings().bookforge_model_writer,
         max_tokens=max_tokens,
         effort=effort,
     )
+    return _with_context(inner, tracker.current())
+
+
+def _with_context(inner: Iterator[str], ctx: tracker.UsageContext) -> Iterator[str]:
+    """Each step of a streaming response may run in a fresh context copy (threadpool), so
+    the usage context captured at call time is restored around every step."""
+    it = iter(inner)
+    while True:
+        with tracker.usage_context(ctx):
+            try:
+                piece = next(it)
+            except StopIteration:
+                return
+        yield piece
 
 
 # --- Batch API (half price, asynchronous, for translating whole books) -------------
@@ -260,12 +297,16 @@ def anthropic_batch_poll(batch_id: str) -> dict[str, Any]:
             if result.type == "succeeded":
                 message = result.message
                 if message.stop_reason == "refusal":
-                    results[item.custom_id] = {"ok": False, "error": "llm.refused"}
+                    entry = {"ok": False, "error": "llm.refused"}
                 elif message.stop_reason == "max_tokens":
-                    results[item.custom_id] = {"ok": False, "error": "llm.too_long"}
+                    entry = {"ok": False, "error": "llm.too_long"}
                 else:
                     text = "".join(b.text for b in message.content if b.type == "text")
-                    results[item.custom_id] = {"ok": True, "text": text}
+                    entry = {"ok": True, "text": text}
+                # Billed in every case, so the usage travels along for cost tracking.
+                entry["model"] = message.model
+                entry["usage"] = tracker.usage_dict(message.usage)
+                results[item.custom_id] = entry
             else:
                 results[item.custom_id] = {"ok": False, "error": f"batch.{result.type}"}
         info["results"] = results
@@ -287,6 +328,21 @@ def batch_submit(requests: list[dict[str, Any]]) -> str:
     return _batch_submit(requests)
 
 
+_CHAPTER_ID = re.compile(r"^ch-(\d+)$")
+
+
 def batch_poll(batch_id: str) -> dict[str, Any]:
-    _check_key(_batch_poll is anthropic_batch_poll)
-    return _batch_poll(batch_id)
+    """Results are fetched once when the batch has ended; their usage is recorded then."""
+    if _batch_poll is anthropic_batch_poll and not get_settings().api_key_configured:
+        raise AppError(400, "llm.no_api_key")
+    info = _batch_poll(batch_id)
+    for custom_id, result in (info.get("results") or {}).items():
+        if result.get("usage"):
+            match = _CHAPTER_ID.match(custom_id)
+            report_usage(
+                result.get("model") or "",
+                result["usage"],
+                batch=True,
+                chapter=int(match[1]) if match else None,
+            )
+    return info

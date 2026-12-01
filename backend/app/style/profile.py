@@ -11,6 +11,7 @@ from app.library.models import LibraryItem
 from app.llm.client import complete
 from app.projects import store as projects
 from app.projects.models import Project, ProjectUpdate, StyleProfile, StyleTargets
+from app.prompts import load_prompts
 from app.style.metrics import AggregatedMetrics, aggregate
 from app.style.passages import chunk_passages
 
@@ -114,34 +115,10 @@ def _excerpts(sources: list[StyleSourceView]) -> list[tuple[str, str]]:
     return excerpts
 
 
-SYSTEM_PROMPT = {
-    "de": (
-        "Du bist Lektorin für Belletristik. Du beschreibst Schreibstile so präzise, dass eine "
-        "Autorin oder ein Sprachmodell daran neue Kapitel im selben Stil schreiben kann. "
-        "Du kopierst keine Formulierungen aus den Auszügen, sondern beschreibst Muster."
-    ),
-    "en": (
-        "You are a fiction editor. You describe writing styles precisely enough that an author "
-        "or a language model can write new chapters in the same style. You never copy phrases "
-        "from the excerpts; you describe patterns."
-    ),
-}
+SYSTEM_PROMPT = load_prompts("style", "system")
 
-INSTRUCTIONS = {
-    "de": (
-        "Erstelle eine Stilrichtlinie auf Deutsch als Markdown mit diesen Abschnitten: "
-        "Erzählperspektive und Zeitform, Satzbau und Rhythmus, Wortwahl, Dialoge, "
-        "Beschreibungen und Bildsprache, Tempo und Absatzgestaltung, Dos and Don'ts. "
-        "Jeder Abschnitt hat 2 bis 5 knappe, prüfbare Regeln. Eigene Texte des Autors "
-        "(Art: eigener Text) haben Vorrang vor Referenzbüchern."
-    ),
-    "en": (
-        "Write a style guide in English as Markdown with these sections: point of view and "
-        "tense, sentence structure and rhythm, word choice, dialogue, description and imagery, "
-        "pacing and paragraphing, dos and don'ts. Each section has 2 to 5 concise, checkable "
-        "rules. The author's own texts (kind: own text) take precedence over reference books."
-    ),
-}
+INSTRUCTIONS = load_prompts("style", "instructions")
+KIND_LABEL = load_prompts("style", "kind_label")
 
 
 def generate_guideline(slug: str) -> StyleOverview:
@@ -151,10 +128,7 @@ def generate_guideline(slug: str) -> StyleOverview:
         raise bad_request("style.no_sources")
     lang = project.language
     agg = data.aggregated
-    kind_label = {
-        "de": {"own": "eigener Text", "reference": "Referenzbuch"},
-        "en": {"own": "own text", "reference": "reference book"},
-    }[lang]
+    kind_label = KIND_LABEL[lang]
 
     lines = [f"Buchsprache: {lang}"]
     for i, genre in enumerate(project.genres):

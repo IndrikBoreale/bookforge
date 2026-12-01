@@ -1,0 +1,188 @@
+{
+  "errors": {
+    "costs": {
+      "budget_exceeded": "The project budget is used up ({{spent}} of {{limit}} USD).",
+      "chapter_required": "Please choose a chapter."
+    },
+    "network": "Backend not reachable. Is it running?",
+    "validation": "The input is invalid.",
+    "unknown": "Unknown error.",
+    "project": {
+      "not_found": "Project “{{slug}}” was not found.",
+      "slug_taken": "A project with the ID “{{slug}}” already exists.",
+      "genre_missing": "This project has no genre yet. Choose one in the settings."
+    },
+    "script": {
+      "invalid_type": "Only .md, .txt, .epub and .pdf files are allowed.",
+      "invalid_name": "Invalid file name.",
+      "too_large": "File is larger than {{max_mb}} MB.",
+      "not_utf8": "The file is not UTF-8 encoded.",
+      "not_found": "File “{{name}}” not found.",
+      "empty": "There are no script files yet.",
+      "analysis_busy": "The script is already being analysed.",
+      "not_analyzed": "The script has not been analysed yet. Analyse it in the Script tab before writing.",
+      "changed": "The script changed. Analyse it again in the Script tab before writing.",
+      "unresolved_contradictions_one": "{{count}} contradiction in the script is still open. Resolve it in the Script tab before writing.",
+      "unresolved_contradictions_other": "{{count}} contradictions in the script are still open. Resolve them in the Script tab before writing.",
+      "contradiction_not_found": "Contradiction not found. Reload the page.",
+      "decision_not_found": "Decision not found."
+    },
+    "bible": {
+      "name_conflict": "“{{name}}” is already used as name or alias of “{{entity}}”.",
+      "entity_not_found": "Entry not found."
+    },
+    "library": {
+      "invalid_type": "Only PDF, EPUB, TXT and MD are supported.",
+      "too_large": "File is larger than {{max_mb}} MB.",
+      "unreadable": "The file could not be read.",
+      "no_text": "No text found. Scanned PDFs without a text layer are not supported.",
+      "not_found": "Entry not found."
+    },
+    "style": {
+      "unknown_source": "A selected source no longer exists.",
+      "no_sources": "Select and save at least one style source first."
+    },
+    "llm": {
+      "no_api_key": "No Anthropic API key configured. Add it to the .env file and restart.",
+      "auth_failed": "The API key was rejected. Please check .env. Guide: docs/troubleshooting.md",
+      "permission_denied": "The API key is not allowed to make this request.",
+      "model_not_found": "Model “{{model}}” not found. Check the model ID in .env.",
+      "rate_limited": "Too many requests to Claude. Please wait a moment.",
+      "api_error": "Claude reported an error (HTTP {{status}}). Guide: docs/troubleshooting.md",
+      "credits_exhausted": "Your Anthropic credit balance is used up. Buy new credits at console.anthropic.com under Settings → Billing, then try again. Guide: docs/troubleshooting.md",
+      "overloaded": "Claude is currently overloaded. Please try again in a few minutes.",
+      "connection_error": "No connection to the Claude API.",
+      "refused": "Claude declined the request.",
+      "too_long": "Claude hit the maximum length. Reduce the chapter length in the settings.",
+      "empty": "Claude returned no text.",
+      "invalid_json": "Claude returned an invalid answer. Please try again."
+    },
+    "chapter": {
+      "not_found": "Chapter {{number}} not found.",
+      "version_not_found": "Version not found.",
+      "previous_not_approved": "Chapter {{number}} is not approved yet.",
+      "locked": "Chapter {{number}} is approved and locked.",
+      "not_approved": "Chapter {{number}} is not approved.",
+      "has_later": "This only works for the last chapter.",
+      "busy": "A request for chapter {{number}} is already running.",
+      "empty": "The chapter text is empty.",
+      "no_draft": "There is no text to approve yet.",
+      "extraction_failed": "The text is saved, but the search for new names failed. You can run it again."
+    },
+    "book": {
+      "no_text": "There is no chapter with text yet."
+    },
+    "export": {
+      "no_chapters": "There is no approved chapter yet.",
+      "empty_chapter": "Chapter {{number}} is empty.",
+      "no_title": "The book has no title.",
+      "no_author": "Enter an author name above.",
+      "skipped_chapters": "Chapters not approved are left out: {{numbers}}.",
+      "no_imprint": "The imprint is missing.",
+      "open_proposals": "{{count}} story bible proposals are still open.",
+      "untitled_chapters": "Chapters without title (number only): {{numbers}}.",
+      "review_findings": "The last full review shows {{count}} notes.",
+      "blocked": "Export not possible. Please fix the errors above.",
+      "pandoc_missing": "EPUB could not be created (Pandoc missing).",
+      "open_threads": "{{count}} plot threads are still open: {{titles}}.",
+      "open_setups": "{{count}} setups have not been paid off yet."
+    },
+    "translation": {
+      "not_translation": "This project is not a translation.",
+      "is_translation": "A translation cannot be translated again.",
+      "only_german": "Only German projects can be translated.",
+      "exists": "A translation already exists ({{slug}}).",
+      "glossary_not_found": "Glossary entry not found.",
+      "glossary_open": "Confirm all glossary entries first.",
+      "job_running": "A translation is already running.",
+      "no_source_chapters": "The original has no approved chapters yet.",
+      "source_not_approved": "Chapter {{number}} is not approved in the original.",
+      "chapters_from_source": "In translations, chapters come from the original.",
+      "use_retranslate": "In translations please use “Retranslate”."
+    },
+    "batch": {
+      "errored": "Batch processing error.",
+      "canceled": "Canceled.",
+      "expired": "Expired.",
+      "missing": "No result received."
+    },
+    "learning": {
+      "rule_not_found": "Rule not found."
+    },
+    "finetune": {
+      "job_running": "A job is already running.",
+      "no_own_texts": "No own texts in this language. Upload them under Library.",
+      "no_pairs": "No training pairs yet. Create neutral versions first."
+    },
+    "style_model": {
+      "unavailable": "The local style model is not reachable.",
+      "error": "The style model reported an error ({{status}}).",
+      "genre_mismatch": "The style model server is running the wrong model (expected {{expected}}, found {{found}})."
+    },
+    "sync": {
+      "not_configured": "Context sync is not set up (BOOKFORGE_SYNC_REPO in .env).",
+      "git_missing": "Git is not installed or not on the PATH.",
+      "auth_failed": "GitHub denied access. Check the repo address and your Git login (see docs/sync.md).",
+      "offline": "GitHub is not reachable. Are you online?",
+      "push_rejected": "Another device uploaded at the same time. Please try again.",
+      "git_failed": "Git reported an error: {{detail}}"
+    },
+    "template": {
+      "not_found": "Style template not found."
+    },
+    "genre": {
+      "unknown": "Unknown genre \"{{genre}}\".",
+      "unknown_subgenre": "The subgenre \"{{subgenre}}\" does not match the genre."
+    },
+    "backup": {
+      "invalid_archive": "This file is not a BookForge project archive.",
+      "too_new": "The archive was created by a newer BookForge version (format {{version}}, this version supports {{supported}}). Please update BookForge first.",
+      "corrupt": "The archive is damaged or incomplete ({{path}}). Nothing was imported.",
+      "too_large": "The archive is too large.",
+      "slug_taken": "A project “{{slug}}” already exists. Import it as “{{suggestion}}” or replace the existing project.",
+      "invalid_slug": "“{{slug}}” is not a valid project name.",
+      "folder_invalid": "BookForge cannot write to the backup folder “{{folder}}”. Use a full path to an existing, writable folder.",
+      "not_found": "Backup “{{name}}” was not found.",
+      "missing_sources": "These style sources are missing on this device and were removed from the style profile: {{titles}}",
+      "translation_source_missing": "This is a translation of “{{slug}}”, which does not exist on this device. Import the original project too.",
+      "series_volumes_missing": "The series “{{series}}” was created on this device from the archive. Its other volumes are not here yet ({{volumes}}); import them to complete the series.",
+      "series_not_joined": "Imported under a different name, so the book is no longer a volume of the series “{{series}}”. It keeps the series settings, but not the series Bible. Import it under its original name to keep it in the series."
+    },
+    "outline": {
+      "thread_not_found": "Plot thread not found.",
+      "setup_not_found": "Setup not found.",
+      "translation": "Translations have no outline of their own.",
+      "empty": "Claude did not return an outline. Please try again."
+    },
+    "marketing": {
+      "no_content": "Write chapters first: there are no chapter summaries or chapter texts yet.",
+      "no_text": "There is no chapter text yet for a reading excerpt."
+    },
+    "passage": {
+      "invalid_range": "The selected range is invalid. Please select it again.",
+      "empty": "The selected passage contains no text.",
+      "too_long": "The passage is too long (at most {{max}} words). Revise the whole chapter for larger changes."
+    },
+    "timeline": {
+      "state_not_found": "State entry {{id}} not found.",
+      "state_exists": "“{{entity}}” already has an entry in chapter {{number}}.",
+      "no_state": "No state or time recorded yet. Confirm proposals of an earlier chapter first.",
+      "script_busy": "The timeline is already being created from the script."
+    },
+    "series": {
+      "not_found": "Series “{{slug}}” was not found.",
+      "slug_taken": "A series with the ID “{{slug}}” already exists.",
+      "translation_volume": "A translation cannot be a volume of a series.",
+      "already_volume": "This book is already a volume of the series “{{series}}”.",
+      "genre_required": "Choose a genre for the series.",
+      "volumes_mismatch": "The new order must contain exactly the volumes of the series.",
+      "volume_not_found": "“{{slug}}” is not a volume of this series.",
+      "language_mismatch": "The book is written in a different language than the series.",
+      "genre_mismatch": "The book has a different genre than the series.",
+      "shared_setting": "Genre and book language are set by the series.",
+      "name_conflict": "“{{name}}” is already used in the series Bible (“{{entity}}”).",
+      "promote_unconfirmed": "Confirm “{{name}}” before moving it to the series.",
+      "no_approved_chapters": "The volume has no approved chapters yet."
+    }
+  }
+}

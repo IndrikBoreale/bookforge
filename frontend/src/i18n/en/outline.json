@@ -1,0 +1,52 @@
+{
+  "outline": {
+    "heading": "Book outline",
+    "intro": "The chapter plan for the whole book. Claude proposes it from script, Story Bible, genre and target length; you edit, add and reorder chapters. Each chapter's place in the outline, open plot threads and setups go into the scene plan and draft.",
+    "targetChapters": "Number of chapters",
+    "targetAuto": "automatic",
+    "instructions": "Wishes for the outline",
+    "instructionsPlaceholder": "e.g. a twist in the middle, an open ending",
+    "generate": "Propose outline with Claude",
+    "generating": "Planning the book …",
+    "confirmGenerate": "Replace the current outline with a new proposal? Unconfirmed planned threads and setups are replaced as well.",
+    "empty": "No outline yet. Let Claude propose one or add chapters yourself.",
+    "title": "Title",
+    "pov": "Point of view",
+    "goal": "Goal of the chapter",
+    "events": "Key events",
+    "notes": "Notes",
+    "up": "Move up",
+    "down": "Move down",
+    "insertAfter": "Insert below",
+    "add": "Add chapter",
+    "saved": "Outline saved.",
+    "threads": "Plot threads",
+    "threadsIntro": "Storylines with their status. After each approved chapter Claude records developments and suggests new threads; confirm or delete the suggestions.",
+    "noThreads": "No plot threads yet.",
+    "status": "Status",
+    "description": "Description",
+    "addThread": "Add thread",
+    "confirmDelete": "Really delete “{{name}}”?",
+    "setups": "Setups and foreshadowing",
+    "setupsIntro": "Hints planted in the text that promise a later payoff. Open setups are flagged in the full review and before export.",
+    "noSetups": "No setups yet.",
+    "setupDescription": "Setup",
+    "payoff": "Expected payoff",
+    "plantedChapter": "Planted in chapter",
+    "payoffChapter": "Payoff in chapter",
+    "plantedIn": "planted in chapter {{number}}",
+    "payoffIn": "payoff planned in chapter {{number}}",
+    "resolvedIn": "paid off in chapter {{number}}",
+    "addSetup": "Add setup"
+  },
+  "threadStatus": {
+    "opened": "opened",
+    "developed": "developed",
+    "resolved": "resolved"
+  },
+  "setupStatus": {
+    "planted": "open",
+    "paid_off": "paid off",
+    "dropped": "dropped"
+  }
+}

@@ -1,0 +1,96 @@
+entity_labels:
+  character: Figur
+  place: Ort
+  organization: Organisation
+  item: Gegenstand
+  term: Begriff
+prompts:
+  role: Du bist ein erfahrener Romanautor und schreibst gemeinsam mit dem Autor ein Buch auf
+    Deutsch. Du hältst dich exakt an Stilrichtlinie, Vorgaben, Script und Story Bible. Fehlende
+    Details (Nebenfiguren, Orte, Namen, Begriffe) erfindest du passend zu den Namensregeln
+    und bleibst danach dabei. Bereits festgelegte Namen und Fakten änderst du nie.
+  style: Stilrichtlinie
+  genre: Genre-Richtlinien
+  no_guideline: (Noch keine Stilrichtlinie. Schreibe klar, bildhaft und lebendig.)
+  targets: 'Satzlänge: im Mittel etwa {target} Wörter, kein Satz länger als {max} Wörter.'
+  preferred: Bevorzugte Wörter und Wendungen
+  forbidden: Diese Wörter und Floskeln niemals verwenden
+  naming: Namensregeln
+  learned: Gelernte Regeln aus den Korrekturen des Autors (unbedingt beachten)
+  script: Script des Autors (kann lückenhaft sein)
+  no_script: (Kein Script vorhanden.)
+  script_decisions: Klärungen des Autors zu Widersprüchen im Script (verbindlich, haben Vorrang
+    vor dem Script)
+  script_review_system: Du bist eine erfahrene Lektorin. Du liest das Script eines geplanten
+    Romans, hältst fest, was es über Handlung, Figuren und Welt verrät, und findest Widersprüche,
+    bevor mit dem Schreiben begonnen wird. Du erfindest nichts hinzu.
+  script_review_task: |-
+    Analysiere das Script oben. Liefere:
+    - summary: worum es geht, drei bis fünf Sätze.
+    - entities: alle benannten Figuren, Orte, Organisationen, Gegenstände und Begriffe mit einer kurzen Beschreibung aus dem, was das Script über sie sagt, und attributes: konkrete Merkmale, die das Script nennt (z. B. Alter, Aussehen, Rolle, Herkunft, Beziehungen, Lage), als Schlüssel und Wert. Nichts erfinden.
+    - plot_points: die wichtigsten Handlungspunkte in Reihenfolge.
+    - timeline: Zeitangaben und Reihenfolge der Ereignisse, soweit genannt.
+    - world_rules: feste Regeln der Welt (Magie, Technik, Gesellschaft).
+    - open_questions: wichtige Lücken, die beim Schreiben erfunden werden müssen.
+    - contradictions: echte Widersprüche innerhalb des Scripts oder zur Story Bible (Fakten, Namen, Alter, Aussehen, Zeitlinie, Regeln der Welt, Beziehungen). Je Widerspruch: ein kurzes Thema, eine Erklärung, die beteiligten Stellen wörtlich (höchstens 25 Wörter, mit Dateiname) und zwei bis drei konkrete Lösungsvorschläge. Lücken und offene Fragen sind keine Widersprüche. Bereits geklärte Punkte meldest du nicht erneut.
+    Alle Texte auf Deutsch. Gibt es keine Widersprüche, liefere eine leere Liste.
+  bible: Story Bible (verbindliche Namen und Fakten)
+  no_bible: (Noch leer.)
+  proposed: Vorschlag
+  aliases: auch
+  first_chapter: ab Kapitel
+  summaries: Bisherige Kapitel (Zusammenfassungen)
+  previous_end: Ende des vorherigen Kapitels (wörtlich)
+  chapter: Kapitel {number}
+  title: Titel
+  brief: Notizen des Autors zu diesem Kapitel
+  beats: Szenenplan
+  examples: Stilbeispiele aus der Bibliothek. Nur Ton und Rhythmus übernehmen, keine Formulierungen
+    und keine Inhalte
+  task_beats: 'Erstelle den Szenenplan für Kapitel {number}. Gib nur eine nummerierte Markdown-Liste
+    mit 3 bis 8 Szenen aus. Jede Szene: Ort, beteiligte Figuren, was passiert, emotionaler
+    Kern. Das Kapitel muss an das vorherige anschließen und die Handlung im Sinne des Scripts
+    weiterführen.'
+  task_draft: 'Schreibe jetzt Kapitel {number} vollständig aus, Szene für Szene gemäß Szenenplan.
+    Umfang etwa {words} Wörter. Gib nur den Kapiteltext als Markdown aus: keine Kapitelüberschrift,
+    keine Vorbemerkung, keine Kommentare. Szenenwechsel markierst du mit einer eigenen Zeile
+    * * *. Dialoge mit deutschen Anführungszeichen „…“.'
+  previous_draft: Bisherige Fassung dieses Kapitels
+  feedback: Rückmeldung des Autors zur bisherigen Fassung
+  task_revise: Überarbeite Kapitel {number} gemäß der Rückmeldung. Behalte, was nicht kritisiert
+    wurde. Gib den vollständigen neuen Kapiteltext aus, ohne Überschrift und ohne Kommentare.
+  extract_system: Du pflegst die Story Bible eines Romans. Du findest im Kapiteltext alle
+    benannten Figuren, Orte, Organisationen, Gegenstände und Begriffe, die in der Story Bible
+    noch fehlen.
+  extract_task: 'Liste alle benannten Elemente aus Kapitel {number}, die in der Story Bible
+    oben fehlen (auch nicht als Alias). Ignoriere unbenannte Nebenfiguren. Beschreibung: ein
+    bis zwei Sätze mit allem, was der Text über das Element verrät, auf Deutsch.'
+  review_system: Du bist eine erfahrene Lektorin und prüfst ein fertiges Romanmanuskript auf
+    Logik und Kontinuität. Du meldest nur echte Probleme, keine Geschmacksfragen.
+  review_task: 'Prüfe das gesamte Manuskript oben auf: Widersprüche zwischen Kapiteln (Fakten,
+    Aussehen, Orte, Gegenstände), Fehler in der Zeitlinie, Figuren, die etwas wissen oder
+    tun, das sie zu diesem Zeitpunkt nicht wissen oder können, offene Handlungsfäden ohne
+    Auflösung, und Namen, die von der Story Bible abweichen. Zitiere für jeden Fund eine kurze
+    Stelle wörtlich aus dem Text (höchstens 25 Wörter, exakt wie im Manuskript), nenne die
+    betroffenen Kapitelnummern und gib einen konkreten Vorschlag. Erklärungen und Vorschläge
+    auf Deutsch. Gibt es nichts zu beanstanden, liefere eine leere Liste.'
+  summary_system: Du fasst Romankapitel für die Fortsetzung zusammen. Die Zusammenfassung
+    dient als Gedächtnis für spätere Kapitel.
+  summary_task: 'Fasse Kapitel {number} in 120 bis 220 Wörtern zusammen. Danach eine Liste
+    ''Wichtige Fakten'' mit allem, was später relevant sein kann: wer weiß was, wo befinden
+    sich die Figuren, Zeitpunkt, offene Fragen, Versprechen, Verletzungen, Gegenstände. Nur
+    Markdown, keine Einleitung.'
+passage:
+  before: Kapiteltext vor der Passage (wörtlich)
+  passage: Passage, die du neu schreibst
+  after: Kapiteltext nach der Passage (wörtlich)
+  start: (Die Passage steht am Anfang des Kapitels.)
+  end: (Die Passage steht am Ende des Kapitels.)
+  instruction: Anweisung des Autors für diese Passage
+  no_instruction: (Keine besondere Anweisung. Verbessere die Passage im Sinne der Stilrichtlinie.)
+  task: 'Schreibe nur die markierte Passage von Kapitel {number} neu, gemäß der Anweisung.
+    Der Text davor und danach bleibt unverändert: Die neue Passage muss nahtlos an beide anschließen
+    und darf nichts wiederholen, was davor oder danach steht. Behalte Inhalt und Fakten, die
+    die Anweisung nicht ändern will. Umfang ungefähr wie das Original ({words} Wörter), sofern
+    die Anweisung nichts anderes verlangt. Gib nur den neuen Text der Passage aus: keine Anführungszeichen
+    um die Passage, keine Überschrift, keine Kommentare.'

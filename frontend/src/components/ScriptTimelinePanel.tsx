@@ -68,7 +68,7 @@ const toDraft = (e: ScriptEvent): Draft => ({
   chapter: e.chapter ? String(e.chapter) : '',
 })
 
-const fromDraft = (d: Draft): Omit<ScriptEventInput, 'status'> => ({
+const fromDraft = (d: Draft): Omit<ScriptEventInput, 'id' | 'status'> => ({
   time_anchor: d.time_anchor.trim(),
   event: d.event.trim(),
   chapter: d.chapter ? Number(d.chapter) : null,

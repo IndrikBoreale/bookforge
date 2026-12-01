@@ -1,0 +1,97 @@
+{
+  "craft": {
+    "heading": "Lektorat",
+    "intro": "Optionales Feedback zum Handwerk vor der Freigabe: Dialoganteil, Tempo, Erzählperspektive, Adverbien, Filterwörter und Wiederholungen im Vergleich mit deinem Stilprofil und dem Rest des Buchs. Auf Wunsch ergänzt Claude einen Lektoratskommentar zu Spannung, Zeigen statt Erzählen, Perspektivbrüchen, Tempo und Szenenzielen.",
+    "analyze": "Kapitel messen",
+    "analyzeAgain": "Erneut messen",
+    "analyzing": "Messe …",
+    "review": "Lektoratskommentar von Claude",
+    "reviewAgain": "Neuer Lektoratskommentar",
+    "reviewing": "Claude liest …",
+    "stale": "Der Text hat sich seit der Analyse geändert. Bitte erneut messen.",
+    "metricsHeading": "Kennzahlen",
+    "col": {
+      "chapter": "Dieses Kapitel",
+      "profile": "Stilprofil",
+      "book": "Buchschnitt ({{n}} Kap.)",
+      "words": "Wörter",
+      "pov": "Perspektive",
+      "scene": "Ziel, Konflikt, Ausgang"
+    },
+    "metric": {
+      "dialogue_ratio": "Dialoganteil",
+      "sentence_length_mean": "Mittlere Satzlänge",
+      "sentence_length_p90": "Lange Sätze (90. Perzentil)",
+      "paragraph_length_mean": "Mittlere Absatzlänge",
+      "lexical_variety": "Wortschatzvielfalt",
+      "adverbs_per_1000": "Adverbien pro 1000 Wörter",
+      "filter_words_per_1000": "Filterwörter pro 1000 Wörter",
+      "repetitions_per_1000": "Wiederholungen pro 1000 Wörter"
+    },
+    "person": "Geschätzte Erzählperspektive: {{person}}",
+    "personValue": {
+      "first": "Ich-Form",
+      "third": "dritte Person",
+      "unknown": "unklar"
+    },
+    "deviationHint": "Hervorgehobene Werte weichen um mehr als 25 % vom Stilprofil oder vom Buchschnitt ab.",
+    "chart": {
+      "title": "Tempo und Spannung",
+      "pace": "Mittlere Satzlänge",
+      "dialogue": "Dialoganteil",
+      "tension": "Spannung (Claude)",
+      "segmentTip": "Abschnitt {{n}}: {{len}} Wörter pro Satz, {{dialogue}} % Dialog",
+      "sceneTip": "Szene {{n}}: Spannung {{tension}}/10"
+    },
+    "scene": "S{{n}}",
+    "scenesHeading": "Szenen",
+    "pacing": {
+      "slow": "langsam",
+      "balanced": "ausgewogen",
+      "rushed": "gehetzt"
+    },
+    "goal": "Ziel",
+    "conflict": "Konflikt",
+    "outcome": "Ausgang",
+    "personIn": {
+      "first": "der Ich-Form",
+      "third": "der dritten Person",
+      "unknown": "unklarer Perspektive"
+    },
+    "markersHeading": "Stellen im Text",
+    "noMarkers": "Keine auffälligen Stellen gefunden.",
+    "markerKind": {
+      "pov": "Perspektive",
+      "filter_word": "Filterwörter",
+      "adverb": "Adverbien",
+      "repetition": "Wiederholungen",
+      "sentence_start": "Gleiche Satzanfänge"
+    },
+    "marker": {
+      "adverb": "Adverb „{{word}}“: Wäre ein stärkeres Verb besser?",
+      "filter_word": "Das Filterwort „{{word}}“ schiebt Abstand zwischen Leser und Erleben.",
+      "repetition": "„{{word}}“ wiederholt sich schon nach {{distance}} Wörtern.",
+      "sentence_start": "Dritter Satz in Folge, der mit „{{word}}“ beginnt.",
+      "pov_person": "Szene {{scene}} ist in {{person}} erzählt, der Rest des Kapitels in {{expected}}."
+    },
+    "reviewHeading": "Lektoratskommentar",
+    "category": {
+      "tension": "Spannung",
+      "show_tell": "Zeigen statt erzählen",
+      "pov": "Perspektive",
+      "pacing": "Tempo",
+      "scene_goal": "Szenenziel",
+      "dialogue": "Dialog",
+      "genre": "Genre",
+      "other": "Sonstiges"
+    },
+    "severity": {
+      "low": "gering",
+      "medium": "mittel",
+      "high": "wichtig"
+    },
+    "notFound": "Stelle im aktuellen Text nicht gefunden",
+    "useFeedback": "Als Feedback übernehmen",
+    "useAllFeedback": "Alle Befunde als Feedback übernehmen"
+  }
+}

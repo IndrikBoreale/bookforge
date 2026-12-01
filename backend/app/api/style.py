@@ -29,6 +29,8 @@ def generate_guideline(slug: str) -> profile.StyleOverview:
 
 
 @router.get("/examples")
-def examples(slug: str, q: str = Query(min_length=2), limit: int = Query(5, ge=1, le=20)):
+def examples(
+    slug: str, q: str = Query(min_length=2), limit: int = Query(5, ge=1, le=20)
+) -> list[dict]:
     item_ids = [s.item_id for s in get_project(slug).style_profile.sources]
     return search(q, item_ids, limit)
