@@ -157,7 +157,10 @@
       "thread_not_found": "Handlungsfaden nicht gefunden.",
       "setup_not_found": "Vorausdeutung nicht gefunden.",
       "translation": "Übersetzungen haben keinen eigenen Buchplan.",
-      "empty": "Claude hat keinen Buchplan geliefert. Bitte erneut versuchen."
+      "empty": "Claude hat keinen Buchplan geliefert. Bitte erneut versuchen.",
+      "no_script": "Das Projekt hat noch kein Script. Lade zuerst ein Script hoch.",
+      "resolve_before_open": "Die Auflösung kann nicht vor der Eröffnung des Handlungsfadens liegen.",
+      "payoff_before_planted": "Die Auflösung kann nicht vor dem Kapitel liegen, in dem die Vorausdeutung gesetzt wird."
     },
     "marketing": {
       "no_content": "Schreibe zuerst Kapitel: Es gibt noch keine Zusammenfassungen oder Kapiteltexte.",
@@ -171,7 +174,8 @@
     "timeline": {
       "state_not_found": "Zustandseintrag {{id}} nicht gefunden.",
       "state_exists": "Für „{{entity}}“ gibt es in Kapitel {{number}} schon einen Eintrag.",
-      "no_state": "Noch kein Zustand oder Zeitpunkt erfasst. Bestätige erst Vorschläge eines früheren Kapitels."
+      "no_state": "Noch kein Zustand oder Zeitpunkt erfasst. Bestätige erst Vorschläge eines früheren Kapitels.",
+      "script_busy": "Die Zeitlinie wird bereits aus dem Script erstellt."
     },
     "series": {
       "not_found": "Reihe „{{slug}}“ wurde nicht gefunden.",

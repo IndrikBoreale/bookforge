@@ -27,7 +27,7 @@ prompts:
   script_review_task: |-
     Analysiere das Script oben. Liefere:
     - summary: worum es geht, drei bis fünf Sätze.
-    - entities: alle benannten Figuren, Orte, Organisationen, Gegenstände und Begriffe mit einer kurzen Beschreibung aus dem, was das Script über sie sagt.
+    - entities: alle benannten Figuren, Orte, Organisationen, Gegenstände und Begriffe mit einer kurzen Beschreibung aus dem, was das Script über sie sagt, und attributes: konkrete Merkmale, die das Script nennt (z. B. Alter, Aussehen, Rolle, Herkunft, Beziehungen, Lage), als Schlüssel und Wert. Nichts erfinden.
     - plot_points: die wichtigsten Handlungspunkte in Reihenfolge.
     - timeline: Zeitangaben und Reihenfolge der Ereignisse, soweit genannt.
     - world_rules: feste Regeln der Welt (Magie, Technik, Gesellschaft).

@@ -191,7 +191,7 @@ def test_legacy_project_db_upgrades(client, project, with_feature_tables):
 
 
 def test_chapter_workflow_migration(client, project):
-    """Step 5 (M3.1): chapters with text in the old 'draft' status need the review again."""
+    """Step 6 (M3.1): chapters with text in the old 'draft' status need the review again."""
     slug = project["slug"]
     path = get_settings().bookforge_data / "projects" / slug / "project.db"
     with project_db.connect(slug):
@@ -204,7 +204,7 @@ def test_chapter_workflow_migration(client, project):
             "INSERT INTO chapters (number, status, created_at, updated_at) VALUES (?, ?, ?, ?)",
             (number, status, now, now),
         )
-    conn.execute("PRAGMA user_version = 4")
+    conn.execute("PRAGMA user_version = 5")
     conn.commit()
     conn.close()
 

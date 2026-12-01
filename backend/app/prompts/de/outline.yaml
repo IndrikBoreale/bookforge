@@ -31,13 +31,7 @@ outline_system: 'Du bist ein erfahrener Romanautor und Plot-Architekt. Du entwir
 written: Bereits geschriebene Kapitel (Zusammenfassungen, verbindlich)
 current_outline: Bisheriger Buchplan des Autors (als Ausgangspunkt verwenden)
 author_wishes: Wünsche des Autors zum Buchplan
-outline_task: 'Entwirf den vollständigen Kapitelplan für das ganze Buch auf Deutsch. {count}
-  Jedes Kapitel hat etwa {words} Wörter. Die bereits geschriebenen Kapitel übernimmst du unverändert
-  als erste Einträge. Pro Kapitel: Titel, Ziel (was sich für Handlung und Figuren ändert,
-  ein bis zwei Sätze), Schlüsselereignisse (Markdown-Liste) und Perspektivfigur. Fülle Lücken
-  im Script sinnvoll und im Sinne des Genres. Liste außerdem die wichtigsten Handlungsfäden
-  (mit Kapitel, in dem sie eröffnet und aufgelöst werden) und geplante Vorausdeutungen (Kapitel,
-  in dem sie gesetzt werden, erwartete Auflösung und deren Kapitel).'
+outline_task: "Entwirf den vollständigen Kapitelplan für das ganze Buch auf Deutsch. {count} Jedes Kapitel hat etwa {words} Wörter. Die bereits geschriebenen Kapitel übernimmst du unverändert als erste Einträge. Pro Kapitel: Titel, Ziel (was sich für Handlung und Figuren ändert, ein bis zwei Sätze), Schlüsselereignisse (Markdown-Liste) und Perspektivfigur. Das Script ist die Grundlage: Übernimm seine Handlung, Plotpunkte und Reihenfolge so vollständig wie möglich und verteile sie auf die Kapitel. Erfinde nur dort, wo das Script Lücken lässt, und dann im Sinne des Genres. Liste außerdem die Handlungsfäden des Scripts (opened_chapter und resolved_chapter: Kapitel, in dem sie eröffnet und aufgelöst werden) und die Vorausdeutungen (Kapitel, in dem sie gesetzt werden, erwartete Auflösung und deren Kapitel). Ist ein Kapitel nicht sinnvoll festzulegen, gib 0 an (flexibel)."
 count_fixed: Das Buch hat genau {n} Kapitel.
 count_free: Wähle eine passende Kapitelanzahl für einen Roman dieses Genres.
 track_system: Du bist Lektorin und führst Buch über die Handlungsfäden und Vorausdeutungen
@@ -54,3 +48,13 @@ track_task: 'Analysiere Kapitel {number}. thread_events: bekannte Fäden, die in
   eingelöst werden. Alle Texte kurz und auf Deutsch. Leere Listen, wenn nichts zutrifft.'
 review_plan: Vom Autor verfolgte Handlungsfäden und Vorausdeutungen (prüfe, ob sie im Manuskript
   aufgelöst werden)
+script_basis: "Ergebnis der Script-Analyse"
+plot_points: "Plotpunkte"
+timeline: "Zeitleiste"
+open_questions: "Offene Fragen und Lücken"
+known_plan: "Bereits erfasste Handlungsfäden und Vorausdeutungen (nicht wiederholen)"
+derive_system: "Du bist ein erfahrener Lektor und Plot-Architekt. Du liest ein Script und hältst die Handlungsfäden und Vorausdeutungen fest, die es anlegt."
+derive_task: "Leite aus dem Script die Handlungsfäden (Erzählstränge, Konflikte, Geheimnisse, Beziehungen, die über mehrere Kapitel laufen) und die Vorausdeutungen (Hinweise, Andeutungen, Tschechows Gewehre mit späterer Auflösung) ab. Halte dich an das, was das Script anlegt; ergänze nur Vorausdeutungen, die eine im Script vorhandene Wendung oder Enthüllung vorbereiten. Ordne sie den Kapiteln des Buchplans zu (opened_chapter, resolved_chapter, planted_chapter, payoff_chapter). Wo das nicht eindeutig ist oder es keinen Buchplan gibt, gib 0 an (flexibel). Bereits erfasste Fäden und Vorausdeutungen nicht wiederholen. Alle Texte kurz und auf Deutsch."
+to_open: "In diesem Kapitel zu eröffnen (Handlungsfaden)"
+open_planned: "Eröffnung geplant in Kapitel {number}"
+resolve_planned: "Auflösung geplant in Kapitel {number}"

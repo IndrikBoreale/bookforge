@@ -170,6 +170,7 @@ export type Setup = Model<'Setup'>
 export type SetupStatus = Setup['status']
 export const SETUP_STATUSES: SetupStatus[] = ['planted', 'paid_off', 'dropped']
 export type SetupInput = Model<'SetupInput'>
+export type DeriveResult = Model<'DeriveResult'>
 export type PlanStatus = Model<'PlanStatus'>
 
 // M12: in-story timeline and per-chapter entity state
@@ -192,6 +193,11 @@ export type MergedState = Model<'MergedState'>
 export type StateAsOf = Model<'StateAsOf'>
 export type StateConflict = Model<'StateConflict'>
 export type StateCheckReport = Model<'StateCheckReport'>
+// Story timeline built from the script
+export type ScriptEvent = Model<'ScriptEvent'>
+export type ScriptEventInput = Body<'ScriptEventInput'>
+export type ScriptTimeline = Model<'ScriptTimeline'>
+export type AdoptResult = Model<'AdoptResult'>
 
 // M17: editorial craft review
 export type CraftOverview = Model<'CraftOverview'>
@@ -441,6 +447,8 @@ export const api = {
     request<Outline>(`${p(slug)}/outline`, json('PUT', { entries, target_chapters })),
   generateOutline: (slug: string, target_chapters: number | null, instructions: string) =>
     request<Outline>(`${p(slug)}/outline/generate`, json('POST', { target_chapters, instructions })),
+  derivePlan: (slug: string, instructions: string) =>
+    request<DeriveResult>(`${p(slug)}/outline/derive`, json('POST', { instructions })),
   getPlanStatus: (slug: string) => request<PlanStatus>(`${p(slug)}/outline/status`),
   trackChapter: (slug: string, n: number) =>
     request<unknown>(`${p(slug)}/outline/track/${n}`, { method: 'POST' }),
@@ -667,6 +675,15 @@ export const api = {
     request<Entity>(`${p(slug)}/bible/${id}`, json('PATCH', data)),
   deleteEntity: (slug: string, id: number) =>
     request<void>(`${p(slug)}/bible/${id}`, { method: 'DELETE' }),
+  bibleFromScript: (slug: string) =>
+    request<AdoptResult>(`${p(slug)}/bible/from-script`, { method: 'POST' }),
+  getScriptTimeline: (slug: string) => request<ScriptTimeline>(`${p(slug)}/script-timeline`),
+  saveScriptTimeline: (slug: string, events: ScriptEventInput[]) =>
+    request<ScriptTimeline>(`${p(slug)}/script-timeline`, json('PUT', { events })),
+  generateScriptTimeline: (slug: string) =>
+    request<ScriptTimeline>(`${p(slug)}/script-timeline/generate`, { method: 'POST' }),
+  confirmScriptTimeline: (slug: string) =>
+    request<ScriptTimeline>(`${p(slug)}/script-timeline/confirm`, { method: 'POST' }),
 
   // M12: timeline and state
   getTimeline: (slug: string) => request<TimelineOverview>(`${p(slug)}/timeline`),

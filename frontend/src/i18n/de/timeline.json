@@ -42,6 +42,25 @@
       "possession": "Besitz",
       "time": "Zeitlinie",
       "other": "Sonstiges"
-    }
+    },
+    "chapterTitle": "Zeitlinie nach Kapiteln"
+  },
+  "scriptTimeline": {
+    "title": "Zeitlinie aus dem Script",
+    "intro": "Claude ordnet die Ereignisse des Scripts chronologisch in der Erzählwelt. Du bearbeitest, sortierst, ergänzt und bestätigst sie. Bestätigte Ereignisse bleiben beim erneuten Erstellen erhalten. Ereignisse mit Kapitelnummer werden als Zeitpunkt-Vorschlag in die passenden Kapitel übernommen, sofern dort noch nichts bestätigt ist.",
+    "generate": "Aus dem Script erstellen",
+    "regenerate": "Neu erstellen",
+    "generating": "Claude liest das Script …",
+    "stale": "Das Script hat sich seit dem Erstellen geändert. Erstelle die Zeitlinie neu, um die Änderungen zu übernehmen.",
+    "insufficient": "Das Script enthält nicht genug Zeitangaben für eine belastbare Zeitlinie.",
+    "applied": "Als Zeitpunkt-Vorschlag übernommen in Kapitel {{chapters}}.",
+    "noEvents": "Im Script wurden keine Ereignisse mit Zeitbezug gefunden.",
+    "notGenerated": "Noch keine Zeitlinie. Lass sie aus dem Script erstellen oder füge Ereignisse selbst hinzu.",
+    "noAnchor": "Zeitpunkt offen",
+    "chapter": "Kapitel",
+    "event": "Ereignis",
+    "add": "Ereignis hinzufügen",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten"
   }
 }
