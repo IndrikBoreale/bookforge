@@ -90,6 +90,8 @@ The dashboard then shows the **Context sync** tile. Repeat steps 2 and 3 on ever
 
 ## Troubleshooting
 
+More error messages and step-by-step fixes: [troubleshooting.md](troubleshooting.md#context-sync).
+
 | Problem | Solution |
 |---|---|
 | "GitHub denied access" | Check the address in `.env` and repeat step 2 on this device. |
