@@ -166,6 +166,44 @@ export type Project = {
 
 export type ScriptFile = { name: string; size: number; updated_at: string }
 
+export type ScriptReviewStatus = 'no_script' | 'not_analyzed' | 'stale' | 'needs_resolution' | 'ready'
+export type ContradictionStatus = 'open' | 'resolved' | 'dismissed'
+
+export type Contradiction = {
+  id: string
+  topic: string
+  explanation: string
+  passages: { file: string; quote: string }[]
+  options: string[]
+  status: ContradictionStatus
+  resolution: string
+  resolved_at: string | null
+}
+
+export type ScriptExtraction = {
+  summary: string
+  entities: { type: EntityType; name: string; aliases: string[]; description: string; in_bible: boolean }[]
+  plot_points: string[]
+  timeline: string[]
+  world_rules: string[]
+  open_questions: string[]
+}
+
+export type ScriptDecision = { id: string; topic: string; resolution: string; created_at: string }
+
+export type ScriptReview = {
+  status: ScriptReviewStatus
+  open_count: number
+  analysis: {
+    fingerprint: string
+    files: string[]
+    analyzed_at: string
+    extraction: ScriptExtraction
+    contradictions: Contradiction[]
+  } | null
+  decisions: ScriptDecision[]
+}
+
 export const ENTITY_TYPES = ['character', 'place', 'organization', 'item', 'term'] as const
 export type EntityType = (typeof ENTITY_TYPES)[number]
 export type EntityStatus = 'proposed' | 'confirmed'
@@ -570,6 +608,33 @@ export const api = {
     request<{ name: string; content: string }>(`${p(slug)}/script/${encodeURIComponent(name)}`),
   deleteScript: (slug: string, name: string) =>
     request<void>(`${p(slug)}/script/${encodeURIComponent(name)}`, { method: 'DELETE' }),
+  getScriptReview: (slug: string) => request<ScriptReview>(`${p(slug)}/script-review`),
+  analyzeScript: (slug: string) =>
+    request<ScriptReview>(`${p(slug)}/script-review/analyze`, { method: 'POST' }),
+  resolveContradiction: (slug: string, id: string, resolution: string) =>
+    request<ScriptReview>(
+      `${p(slug)}/script-review/contradictions/${encodeURIComponent(id)}/resolve`,
+      json('POST', { resolution }),
+    ),
+  dismissContradiction: (slug: string, id: string) =>
+    request<ScriptReview>(
+      `${p(slug)}/script-review/contradictions/${encodeURIComponent(id)}/dismiss`,
+      { method: 'POST' },
+    ),
+  reopenContradiction: (slug: string, id: string) =>
+    request<ScriptReview>(
+      `${p(slug)}/script-review/contradictions/${encodeURIComponent(id)}/reopen`,
+      { method: 'POST' },
+    ),
+  deleteScriptDecision: (slug: string, id: string) =>
+    request<ScriptReview>(`${p(slug)}/script-review/decisions/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+  adoptScriptEntities: (slug: string, names: string[]) =>
+    request<{ created: string[]; skipped: string[] }>(
+      `${p(slug)}/script-review/entities`,
+      json('POST', { names }),
+    ),
 
   listLibrary: () => request<LibraryItem[]>('/api/library'),
   uploadLibrary: (files: File[], kind: LibraryKind) => {
