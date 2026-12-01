@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, ApiError, type ChapterDetail, type CheckReport, type Issue, type Project } from '../api'
 import CheckPanel from './CheckPanel'
 import StylePanel from './StylePanel'
+import { useCostEstimate } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
 
@@ -34,6 +35,7 @@ export default function ChapterView({ project, number }: Props) {
   const [error, setError] = useState<unknown>(null)
   const [viewVersion, setViewVersion] = useState<{ version: number; content: string } | null>(null)
   const abortRef = useRef<AbortController | null>(null)
+  const rewriteCost = useCostEstimate(slug, 'rewrite', number, !!chapter?.version_count && chapter.status !== 'approved')
   const editorRef = useRef<HTMLTextAreaElement | null>(null)
   const [report, setReport] = useState<CheckReport | null>(null)
   const [checkedContent, setCheckedContent] = useState<string | null>(null)
@@ -176,6 +178,7 @@ export default function ChapterView({ project, number }: Props) {
   }
 
   async function write(withFeedback: boolean) {
+    if (chapter?.version_count && !rewriteCost.confirmBudget()) return
     setError(null)
     setNotice(null)
     setBusy('draft')
@@ -213,6 +216,7 @@ export default function ChapterView({ project, number }: Props) {
   const stale = report !== null && checkedContent !== null && content !== checkedContent
 
   async function retranslateChapter() {
+    if (!rewriteCost.confirmBudget()) return
     await run('retranslate', async () => {
       if (dirtyMeta) await saveMeta()
       if (dirtyContent && chapter!.content) await api.saveChapterContent(slug, number, content)
@@ -409,6 +413,7 @@ export default function ChapterView({ project, number }: Props) {
         <section className="card stack">
           <h3>{t('translation.retranslate')}</h3>
           <textarea rows={3} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t('translation.feedbackPlaceholder')} />
+          {rewriteCost.hint}
           <div className="row">
             <button className="secondary" disabled={!!busy} onClick={() => void retranslateChapter()}>
               {busy === 'retranslate' ? t('chapter.working') : feedback.trim() ? t('translation.retranslateWithFeedback') : t('translation.retranslateFresh')}
@@ -421,6 +426,7 @@ export default function ChapterView({ project, number }: Props) {
         <section className="card stack">
           <h3>{t('chapter.revise')}</h3>
           <textarea rows={4} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t('chapter.feedbackPlaceholder')} />
+          {rewriteCost.hint}
           <div className="row">
             <button className="secondary" disabled={!!busy || !feedback.trim()} onClick={() => void write(true)}>
               {t('chapter.rewrite')}

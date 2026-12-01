@@ -43,6 +43,7 @@ A locally running tool that writes books chapter by chapter, using the author's 
 | M8 | Fine-tuning a local model | done (training locally in WSL2) |
 | M9 | Genre per project (fantasy/sci-fi), genre guidelines, style model per genre | done |
 | M10 | Context sync between devices via a private GitHub repository | done (guide: docs/sync.md) |
+| M13 | Cost and token tracking: every Claude call recorded, price table, estimates, project budget | done |
 
 ## Planned features in detail
 
@@ -90,6 +91,14 @@ A locally running tool that writes books chapter by chapter, using the author's 
 - Pull on start, upload via button. Merging happens in the database; per entry the newer change wins, deletions are transferred as tombstones.
 - Style templates make a project's style profile reusable for new projects. Sources are resolved via sync ID or text fingerprint.
 
+
+### M13 Cost and token tracking
+- Every Claude call (normal, streamed, batch) is recorded in `data/global.db` (`llm_usage`): model, input/output/cache-read/cache-write tokens, batch flag, cost in USD at the time of the call, project, chapter and action (draft, rewrite, beats, entities, approval, review, translation, retranslation, glossary, style, ...).
+- Attribution comes from the URL: an ASGI middleware (`app/costs/tracker.py`) derives project, chapter and action per request, so new features are tracked without code changes. Unknown routes use their last path segment as the action. Code can refine the action with `usage_context(action=...)` (used for draft vs. rewrite).
+- Price table per model in `app/costs/pricing.py` (Anthropic prices as of 2026-11; cache writes 1.25x input, model-specific cache reads, batch factor 0.5). Editable in the UI (Costs page); overrides are stored in `data/pricing.json`.
+- UI: "Costs" tab per project (totals, by action, by model, per chapter, budget) and a global "Costs" page (all projects, price table).
+- Estimates before rewrite/retranslation, whole-book review and batch translation, computed from the actual prompt size (characters / 3.5, plus an allowance for thinking tokens, no cache savings, so on the safe side).
+- Optional budget per project: warning from 80 %. Once used up, every further Claude call of that project is blocked (`costs.budget_exceeded`) until the author confirms it; the UI asks and repeats the request with the header `X-BookForge-Budget-Confirmed`. Actions whose estimate would exceed the budget also ask first.
 ## Open questions
 
 Collect here what needs to be clarified before a milestone. Store planning results from other sessions as a separate file under `docs/` and link them here.

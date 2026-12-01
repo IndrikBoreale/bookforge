@@ -10,6 +10,7 @@ import {
   type Preflight,
   type Project,
 } from '../api'
+import { useCostEstimate } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
 
@@ -29,6 +30,7 @@ export default function BookTab({ project, onSaved }: Props) {
   const [report, setReport] = useState<BookReport | null>(null)
   const [preflight, setPreflight] = useState<Preflight | null>(null)
   const [withClaude, setWithClaude] = useState(true)
+  const reviewCost = useCostEstimate(project.slug, 'review', undefined, withClaude)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [reviewError, setReviewError] = useState<unknown>(null)
@@ -58,6 +60,7 @@ export default function BookTab({ project, onSaved }: Props) {
   }
 
   async function review() {
+    if (withClaude && !reviewCost.confirmBudget()) return
     setReviewError(null)
     setBusy('review')
     try {
@@ -156,6 +159,7 @@ export default function BookTab({ project, onSaved }: Props) {
           </div>
         </div>
         <p className="muted">{t('book.reviewIntro')}</p>
+        {reviewCost.hint}
         <ErrorMessage error={reviewError} />
         {report && (
           <div className="stack">
