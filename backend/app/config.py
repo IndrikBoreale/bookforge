@@ -1,5 +1,6 @@
 """Zentrale Konfiguration. Werte kommen aus Umgebungsvariablen bzw. der Datei .env."""
 
+import platform
 from functools import lru_cache
 from pathlib import Path
 
@@ -28,6 +29,15 @@ class Settings(BaseSettings):
     style_model_url_fantasy: str = "http://localhost:8020"
     style_model_url_scifi: str = "http://localhost:8021"
     default_book_language: str = "de"
+
+    # Kontext-Sync über ein privates Git-Repo (leer = aus), siehe docs/sync.md.
+    bookforge_sync_repo: str = ""
+    bookforge_sync_branch: str = "main"
+    bookforge_device_name: str = Field(default_factory=platform.node)
+
+    @property
+    def sync_configured(self) -> bool:
+        return bool(self.bookforge_sync_repo.strip())
 
     def style_model_url_for(self, genre: str) -> str:
         if self.style_model_url:

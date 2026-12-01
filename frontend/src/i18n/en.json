@@ -55,8 +55,8 @@
     "translation": "Translation"
   },
   "script": {
-    "intro": "Upload your script as Markdown or text files. Gaps are fine, the tool fills them in later.",
-    "upload": "Upload files (.md, .txt)",
+    "intro": "Upload your script as Markdown, text, EPUB or PDF files. EPUB and PDF are converted to text and saved as .md. Gaps are fine, the tool fills them in later.",
+    "upload": "Upload files (.md, .txt, .epub, .pdf)",
     "empty": "No script files yet.",
     "confirmDelete": "Really delete “{{name}}”?"
   },
@@ -126,7 +126,7 @@
       "genre_missing": "This project has no genre yet. Choose one in the settings."
     },
     "script": {
-      "invalid_type": "Only .md and .txt files are allowed.",
+      "invalid_type": "Only .md, .txt, .epub and .pdf files are allowed.",
       "invalid_name": "Invalid file name.",
       "too_large": "File is larger than {{max_mb}} MB.",
       "not_utf8": "The file is not UTF-8 encoded.",
@@ -219,6 +219,17 @@
       "unavailable": "The local style model is not reachable.",
       "error": "The style model reported an error ({{status}}).",
       "genre_mismatch": "The style model server is running the wrong model (expected {{expected}}, found {{found}})."
+    },
+    "sync": {
+      "not_configured": "Context sync is not set up (BOOKFORGE_SYNC_REPO in .env).",
+      "git_missing": "Git is not installed or not on the PATH.",
+      "auth_failed": "GitHub denied access. Check the repo address and your Git login (see docs/sync.md).",
+      "offline": "GitHub is not reachable. Are you online?",
+      "push_rejected": "Another device uploaded at the same time. Please try again.",
+      "git_failed": "Git reported an error: {{detail}}"
+    },
+    "template": {
+      "not_found": "Style template not found."
     },
     "genre": {
       "unknown": "Unknown genre \"{{genre}}\".",
@@ -556,6 +567,37 @@
     "genre": "Genre",
     "genreIntro": "Each genre has its own model. Own texts without a genre (library) count for both, corrections only for projects of the selected genre.",
     "server": "BookForge expects this model at {{url}}."
+  },
+  "sync": {
+    "heading": "Context sync",
+    "intro": "Learned rules, your own texts and style templates are shared with your other devices through your private GitHub repo. Reference books and projects stay on this device.",
+    "off": "Not set up. Add BOOKFORGE_SYNC_REPO to the .env file (guide: docs/sync.md) and restart.",
+    "repo": "Repo",
+    "device": "Device",
+    "lastPull": "Last pulled",
+    "lastPush": "Last uploaded",
+    "never": "never",
+    "pending": "Local changes",
+    "pendingNone": "none",
+    "pendingCount": "{{count}} files not uploaded yet",
+    "busy": "Sync running …",
+    "pull": "Pull now",
+    "push": "Upload",
+    "lastError": "Last error",
+    "result": "{{added}} new, {{updated}} updated, {{deleted}} deleted",
+    "resultPushed": "Uploaded. Taken from the repo: {{added}} new, {{updated}} updated, {{deleted}} deleted",
+    "resultNothing": "Nothing new to upload. Taken from the repo: {{added}} new, {{updated}} updated, {{deleted}} deleted"
+  },
+  "templates": {
+    "heading": "Style template",
+    "intro": "Saves sources, word lists, style guide, sentence lengths and naming rules as a template for new projects. Templates are synced with your other devices.",
+    "name": "Template name",
+    "save": "Save as style template",
+    "saved": "Template “{{name}}” saved.",
+    "missing": "Missing on this device: {{titles}}",
+    "choose": "Style template",
+    "none": "No template",
+    "delete": "Delete template"
   },
   "genre": {
     "label": "Genre",

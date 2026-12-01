@@ -55,8 +55,8 @@
     "translation": "Übersetzung"
   },
   "script": {
-    "intro": "Lade hier dein Script als Markdown- oder Textdateien hoch. Es darf lückenhaft sein, Fehlendes ergänzt das Tool später.",
-    "upload": "Dateien hochladen (.md, .txt)",
+    "intro": "Lade hier dein Script als Markdown-, Text-, EPUB- oder PDF-Dateien hoch. EPUB und PDF werden in Text umgewandelt und als .md gespeichert. Es darf lückenhaft sein, Fehlendes ergänzt das Tool später.",
+    "upload": "Dateien hochladen (.md, .txt, .epub, .pdf)",
     "empty": "Noch keine Script-Dateien.",
     "confirmDelete": "„{{name}}“ wirklich löschen?"
   },
@@ -126,7 +126,7 @@
       "genre_missing": "Diesem Projekt ist noch kein Genre zugeordnet. Wähle es in den Einstellungen."
     },
     "script": {
-      "invalid_type": "Nur .md- und .txt-Dateien sind erlaubt.",
+      "invalid_type": "Nur .md-, .txt-, .epub- und .pdf-Dateien sind erlaubt.",
       "invalid_name": "Ungültiger Dateiname.",
       "too_large": "Datei ist größer als {{max_mb}} MB.",
       "not_utf8": "Die Datei ist nicht UTF-8-kodiert.",
@@ -219,6 +219,17 @@
       "unavailable": "Das lokale Stilmodell ist nicht erreichbar.",
       "error": "Das Stilmodell hat einen Fehler gemeldet ({{status}}).",
       "genre_mismatch": "Am Stilmodell-Server läuft das falsche Modell (erwartet {{expected}}, gefunden {{found}})."
+    },
+    "sync": {
+      "not_configured": "Der Kontext-Sync ist nicht eingerichtet (BOOKFORGE_SYNC_REPO in .env).",
+      "git_missing": "Git ist nicht installiert oder nicht im PATH.",
+      "auth_failed": "GitHub hat den Zugriff abgelehnt. Prüfe die Repo-Adresse und dein Git-Login (siehe docs/sync.md).",
+      "offline": "GitHub ist nicht erreichbar. Bist du online?",
+      "push_rejected": "Ein anderes Gerät hat gleichzeitig hochgeladen. Bitte erneut versuchen.",
+      "git_failed": "Git meldet einen Fehler: {{detail}}"
+    },
+    "template": {
+      "not_found": "Stilvorlage nicht gefunden."
     },
     "genre": {
       "unknown": "Unbekanntes Genre „{{genre}}“.",
@@ -556,6 +567,37 @@
     "genre": "Genre",
     "genreIntro": "Für jedes Genre gibt es ein eigenes Modell. Eigene Texte ohne Genre (Bibliothek) zählen für beide, Korrekturen nur für Projekte des gewählten Genres.",
     "server": "BookForge erwartet dieses Modell unter {{url}}."
+  },
+  "sync": {
+    "heading": "Kontext-Sync",
+    "intro": "Gelernte Regeln, eigene Texte und Stilvorlagen werden über dein privates GitHub-Repo mit deinen anderen Geräten abgeglichen. Referenzbücher und Projekte bleiben auf diesem Gerät.",
+    "off": "Nicht eingerichtet. Trage BOOKFORGE_SYNC_REPO in die Datei .env ein (Anleitung: docs/sync.md) und starte neu.",
+    "repo": "Repo",
+    "device": "Gerät",
+    "lastPull": "Zuletzt geholt",
+    "lastPush": "Zuletzt hochgeladen",
+    "never": "noch nie",
+    "pending": "Lokale Änderungen",
+    "pendingNone": "keine",
+    "pendingCount": "{{count}} Dateien noch nicht hochgeladen",
+    "busy": "Sync läuft …",
+    "pull": "Jetzt holen",
+    "push": "Hochladen",
+    "lastError": "Letzter Fehler",
+    "result": "{{added}} neu, {{updated}} aktualisiert, {{deleted}} gelöscht",
+    "resultPushed": "Hochgeladen. Vom Repo übernommen: {{added}} neu, {{updated}} aktualisiert, {{deleted}} gelöscht",
+    "resultNothing": "Nichts Neues zum Hochladen. Vom Repo übernommen: {{added}} neu, {{updated}} aktualisiert, {{deleted}} gelöscht"
+  },
+  "templates": {
+    "heading": "Stilvorlage",
+    "intro": "Speichert Quellen, Wortlisten, Stilrichtlinie, Satzlängen und Namensregeln als Vorlage für neue Projekte. Vorlagen werden mit deinen anderen Geräten synchronisiert.",
+    "name": "Name der Vorlage",
+    "save": "Als Stilvorlage speichern",
+    "saved": "Vorlage „{{name}}“ gespeichert.",
+    "missing": "Fehlt auf diesem Gerät: {{titles}}",
+    "choose": "Stilvorlage",
+    "none": "Ohne Vorlage",
+    "delete": "Vorlage löschen"
   },
   "genre": {
     "label": "Genre",

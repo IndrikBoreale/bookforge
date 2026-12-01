@@ -84,6 +84,7 @@ class ProjectBase(BaseModel):
 class ProjectCreate(ProjectBase):
     genre: Genre
     slug: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9-]{0,62}$")
+    template_id: str | None = Field(default=None, description="Stilvorlage übernehmen.")
 
 
 class ProjectUpdate(BaseModel):

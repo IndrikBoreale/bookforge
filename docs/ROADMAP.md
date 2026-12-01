@@ -20,7 +20,7 @@ Ein lokal laufendes Tool, das mit dem Stil des Autors, einem (lückenhaften) Scr
 | Oberfläche | Lokale Web-UI (React + Vite), Deutsch und Englisch umschaltbar |
 | Backend | Python 3.12, FastAPI, uv |
 | Buchsprache | Primär Deutsch, Übersetzung DE nach EN als eigene Funktion |
-| Script | Markdown- oder Textdateien |
+| Script | Markdown-, Text-, EPUB- oder PDF-Dateien (EPUB/PDF werden beim Hochladen in Markdown umgewandelt) |
 | Eigener Stil | Eigene Texte zählen standardmäßig dreifach gegenüber Referenzbüchern |
 | Hardware für Fine-Tuning | RTX 3060 mit 12 GB |
 | Daten | Alles in `data/` (gitignored). Bücher, Manuskripte und Keys kommen nie ins Repo |
@@ -41,6 +41,7 @@ Ein lokal laufendes Tool, das mit dem Stil des Autors, einem (lückenhaften) Scr
 | M7 | Lernen aus Feedback | erledigt |
 | M8 | Fine-Tuning eines lokalen Modells | erledigt (Training lokal in WSL2) |
 | M9 | Genre pro Projekt (Fantasy/SciFi), Genre-Richtlinien, Stilmodell je Genre | erledigt |
+| M10 | Kontext-Sync zwischen Geräten über ein privates GitHub-Repo | erledigt (Anleitung: docs/sync.md) |
 
 ## Geplante Funktionen im Detail
 
@@ -82,6 +83,10 @@ Ein lokal laufendes Tool, das mit dem Stil des Autors, einem (lückenhaften) Scr
 - Pro Projekt: Subgenre, Anglizismen-Toleranz, Info-Dump-Schwelle, einzelne Richtlinien abwählen, eigene ergänzen.
 - Einsatz: Richtlinien im System-Prompt, Prüfkriterien beim Neu schreiben und in der Gesamtprüfung, Bible-Hinweise bei der Entitäten-Extraktion, Genre in Stilrichtlinien-Erzeugung und Übersetzung.
 - Stilmodell: ein Adapter je Sprache und Genre, eigener Server-Port je Genre (8020/8021). Lernregeln optional pro Genre.
+### M10 Kontext-Sync
+- Gelernte Regeln, eigene Texte (inkl. freigegebener Kapitel) und Stilvorlagen liegen zusätzlich in einem privaten Git-Repo und werden auf allen Geräten abgeglichen.
+- Holen beim Start, Hochladen per Knopf. Zusammengeführt wird in der Datenbank, pro Eintrag gewinnt die neuere Änderung, Löschungen werden als Grabsteine übertragen.
+- Stilvorlagen machen das Stilprofil eines Projekts für neue Projekte wiederverwendbar. Quellen werden über Sync-ID bzw. Text-Fingerabdruck aufgelöst.
 
 ## Offene Fragen
 
@@ -90,6 +95,7 @@ Hier sammeln, was vor einem Meilenstein geklärt werden muss. Planungsergebnisse
 - M6 entschieden: US-Englisch, Claude schlägt Namensübersetzungen vor (Personennamen bleiben), Übersetzung aller Kapitel per Batch-API, Freigabe pro Kapitel.
 - M5 entschieden: nur E-Book, Überschrift „Kapitel N“ mit Titel, Szenenwechsel * * *, Zusatzseiten Impressum, Danksagung, Über den Autor.
 - M9 entschieden: nur Fantasy und SciFi als Pflichtauswahl, Adapter pro Genre, Lernregeln optional pro Genre, Recherche-Inhalte vollständig übernommen (Freigabe im Chat, pro Projekt in der App anpassbar).
+- M10 entschieden: eigenes privates Repo (nicht das Code-Repo), kein Git LFS. Referenzbücher, Projekte und Modellgewichte werden nicht synchronisiert. Anmeldung über das Git-Login des Geräts, kein Token in BookForge.
 - M8 entschieden: Stil-Überarbeiter und Stil-Bewertung, Training in WSL2, Textmenge zeigt BookForge mit Ampel an. Standard-Basismodell in finetune/train.py, über --base-model änderbar.
 
 ## Hinweise für parallele Sessions
