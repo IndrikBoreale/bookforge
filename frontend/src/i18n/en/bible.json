@@ -15,7 +15,15 @@
     "proposed": "Proposal",
     "confirm": "Confirm",
     "empty": "No entries yet.",
-    "confirmDelete": "Delete “{{name}}” from the Story Bible?"
+    "confirmDelete": "Delete “{{name}}” from the Story Bible?",
+    "fromScript": "Create from script",
+    "fromScriptBusy": "Claude is reading the script …",
+    "fromScriptHint": "Adds every character, place, organization, item and term from the script that is still missing, with description and traits, as a proposal. Existing entries stay unchanged, rejected proposals do not come back. If the script has not been analysed yet, it is analysed first.",
+    "fromScriptDone_one": "{{count}} new proposal from the script ({{skipped}} already present or rejected). Review and confirm it below.",
+    "fromScriptDone_other": "{{count}} new proposals from the script ({{skipped}} already present or rejected). Review and confirm them below.",
+    "fromScriptNothing": "The script has no new entries. Everything is already in the story bible or was rejected.",
+    "confirmAll_one": "Confirm {{count}} proposal",
+    "confirmAll_other": "Confirm all {{count}} proposals"
   },
   "entityType": {
     "character": "Character",

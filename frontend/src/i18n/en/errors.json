@@ -169,7 +169,8 @@
     "timeline": {
       "state_not_found": "State entry {{id}} not found.",
       "state_exists": "“{{entity}}” already has an entry in chapter {{number}}.",
-      "no_state": "No state or time recorded yet. Confirm proposals of an earlier chapter first."
+      "no_state": "No state or time recorded yet. Confirm proposals of an earlier chapter first.",
+      "script_busy": "The timeline is already being created from the script."
     },
     "series": {
       "not_found": "Series “{{slug}}” was not found.",

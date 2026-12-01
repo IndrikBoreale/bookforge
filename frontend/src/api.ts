@@ -181,6 +181,11 @@ export type MergedState = Model<'MergedState'>
 export type StateAsOf = Model<'StateAsOf'>
 export type StateConflict = Model<'StateConflict'>
 export type StateCheckReport = Model<'StateCheckReport'>
+// Story timeline built from the script
+export type ScriptEvent = Model<'ScriptEvent'>
+export type ScriptEventInput = Body<'ScriptEventInput'>
+export type ScriptTimeline = Model<'ScriptTimeline'>
+export type AdoptResult = Model<'AdoptResult'>
 
 // M17: editorial craft review
 export type CraftOverview = Model<'CraftOverview'>
@@ -644,6 +649,15 @@ export const api = {
     request<Entity>(`${p(slug)}/bible/${id}`, json('PATCH', data)),
   deleteEntity: (slug: string, id: number) =>
     request<void>(`${p(slug)}/bible/${id}`, { method: 'DELETE' }),
+  bibleFromScript: (slug: string) =>
+    request<AdoptResult>(`${p(slug)}/bible/from-script`, { method: 'POST' }),
+  getScriptTimeline: (slug: string) => request<ScriptTimeline>(`${p(slug)}/script-timeline`),
+  saveScriptTimeline: (slug: string, events: ScriptEventInput[]) =>
+    request<ScriptTimeline>(`${p(slug)}/script-timeline`, json('PUT', { events })),
+  generateScriptTimeline: (slug: string) =>
+    request<ScriptTimeline>(`${p(slug)}/script-timeline/generate`, { method: 'POST' }),
+  confirmScriptTimeline: (slug: string) =>
+    request<ScriptTimeline>(`${p(slug)}/script-timeline/confirm`, { method: 'POST' }),
 
   // M12: timeline and state
   getTimeline: (slug: string) => request<TimelineOverview>(`${p(slug)}/timeline`),
