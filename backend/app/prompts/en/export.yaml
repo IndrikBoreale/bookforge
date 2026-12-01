@@ -1,0 +1,6 @@
+chapter: Chapter {number}
+acknowledgements: Acknowledgements
+about_book: About This Book
+about_author: About the Author
+copyright: © {year} {author}
+rights: All rights reserved.

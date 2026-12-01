@@ -25,6 +25,7 @@ Every pull request follows this structure:
 - Frontend: `cd frontend && npm run lint && npm run build`
 - API types: `frontend/src/api.gen.ts` is generated from the backend's OpenAPI schema. After changing backend models or routes, run `cd frontend && npm run gen:api` and commit the result (CI fails if it is stale).
 - UI texts always go through i18n keys in `frontend/src/i18n/de/<feature>.json` and `en/<feature>.json`, never hard-coded (`npm run lint` checks that both languages have the same keys). Backend errors as `{code, params}` (see `backend/app/errors.py`).
+- Prompt and label texts for Claude live in `backend/app/prompts/<lang>/<feature>.yaml`, not in Python.
 - Side-specific conventions: [backend/CLAUDE.md](backend/CLAUDE.md) and [frontend/CLAUDE.md](frontend/CLAUDE.md).
 - Plan, decisions and milestones: `docs/ROADMAP.md` (read first). Update the status there at every milestone. Feature specs: `docs/features/<area>.md`, open only the one you need.
 - User-facing setup guide: `docs/setup.md` (Windows and macOS in one file). Keep it in sync when setup steps, start scripts or requirements change, for both systems.
@@ -61,7 +62,7 @@ Backend paths are under `backend/app/`, routers under `backend/app/api/`, fronte
 1. **Spec and status:** write `docs/features/<area>.md` and add a row to the milestone table in `docs/ROADMAP.md`.
 2. **Models:** Pydantic models in `backend/app/<feature>/models.py`.
 3. **Storage:** project data goes into `project.db`. Shared tables live in `SCHEMA` in `backend/app/projects/db.py`; a self-contained feature keeps its own `SCHEMA` in `<feature>/store.py` and runs it in its own `connect()` (see `outline/store.py`, `timeline/store.py`). Global data (library, rules, sync) goes into `backend/app/db.py`. Use `CREATE TABLE IF NOT EXISTS`; there are no migrations.
-4. **Service:** logic in `<feature>/service.py`, prompts in `<feature>/prompts.py`, Claude calls via `app.llm.client` (see [backend/CLAUDE.md](backend/CLAUDE.md)).
+4. **Service:** logic in `<feature>/service.py`, prompt texts in `backend/app/prompts/de/<feature>.yaml` and `en/<feature>.yaml` (loaded with `load_prompts`), Claude calls via `app.llm.client` (see [backend/CLAUDE.md](backend/CLAUDE.md)).
 5. **Errors:** raise `not_found`/`conflict`/`bad_request`/`AppError` from `backend/app/errors.py` with a dotted code, and add the text under `errors.<code>` in `frontend/src/i18n/de/errors.json` and `en/errors.json`.
 6. **Router:** `backend/app/api/<feature>.py` with `APIRouter(prefix="/api/projects/{slug}/<feature>")`, then import it and add `app.include_router(...)` in `backend/app/main.py`.
 7. **Frontend API:** run `npm run gen:api` in `frontend/`, alias the new schemas in `frontend/src/api.ts` (`export type X = Model<'X'>`) and add the calls inside `export const api = {...}`, using `request<T>()`. A large self-contained area may get its own file importing `request`/`json` from `api.ts` (see `src/seriesApi.ts`).
