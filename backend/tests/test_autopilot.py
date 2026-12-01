@@ -99,6 +99,7 @@ def chapter(client, book):  # noqa: F811
         f"/api/projects/{slug}/chapters/1",
         json={"beats": "1. Mara zündet die Lampe an.\n2. Jonas winkt."},
     )
+    assert client.post(f"/api/projects/{slug}/chapters/1/plan/approve").status_code == 200
     return slug
 
 
@@ -134,8 +135,9 @@ def test_drafts_and_passes_without_findings(client, chapter):
     gate_keys = {g["key"]: g for g in result["rounds"][0]["gates"]}
     # No LanguageTool and no style model in tests: both gates are skipped, not failed
     assert gate_keys["language"]["skipped"] and gate_keys["style"]["skipped"]
-    # The autopilot never approves
-    assert client.get(f"/api/projects/{chapter}/chapters/1").json()["status"] == "draft"
+    # The autopilot never approves; it records the automatic check on its result
+    status = client.get(f"/api/projects/{chapter}/chapters/1").json()["status"]
+    assert status == "auto_checked"
 
 
 def test_rewrites_flagged_passage_and_verifies(client, chapter):
@@ -232,6 +234,14 @@ def test_requires_scene_plan_and_original(client, book):  # noqa: F811
     response = client.post(f"/api/projects/{book}/chapters/1/autopilot")
     assert response.status_code == 400
     assert response.json()["detail"]["code"] == "autopilot.no_beats"
+
+
+def test_draft_needs_approved_plan(client, book):  # noqa: F811
+    client.post(f"/api/projects/{book}/chapters", json={"title": "Das Licht"})
+    client.patch(f"/api/projects/{book}/chapters/1", json={"beats": "1. Mara."})
+    response = client.post(f"/api/projects/{book}/chapters/1/autopilot")
+    assert response.status_code == 409
+    assert response.json()["detail"]["code"] == "chapter.plan_not_approved"
 
 
 def test_failure_is_logged_and_releases_the_chapter(client, chapter):

@@ -5,7 +5,14 @@ from pydantic import BaseModel, Field
 
 from app.bible.models import Entity
 
-ChapterStatus = Literal["planned", "draft", "approved"]
+# Workflow of a chapter:
+# planned: plan (title, notes, scene plan) prepared, still editable
+# plan_approved: plan fixed by the author, the chapter may be written
+# review_pending: text written or changed, the checks are still due
+# auto_checked: the automatic check ran on the current text
+# approved: the author's own (human) review is done, the chapter is accepted
+ChapterStatus = Literal["planned", "plan_approved", "review_pending", "auto_checked", "approved"]
+IssueStatus = Literal["open", "fixed", "dismissed"]
 # passage: Claude rewrote one selected passage (M16), the rest is unchanged
 # autopilot: the autopilot (M19) rewrote passages; its notes are not the author's feedback
 VersionKind = Literal["generated", "regenerated", "edited", "translated", "passage", "autopilot"]
@@ -34,6 +41,35 @@ class Chapter(BaseModel):
     created_at: datetime
     updated_at: datetime
     approved_at: datetime | None
+    open_issues: int = 0  # Open logic problems from the whole-book check
+
+
+class LogicIssue(BaseModel):
+    """A contradiction or error found by a later whole-book check."""
+
+    id: int
+    chapters: list[int]
+    category: str
+    severity: str
+    quote: str
+    explanation: str
+    suggestion: str
+    status: IssueStatus
+    fixed_chapter: int | None
+    created_at: datetime
+    resolved_at: datetime | None
+
+
+class PlanningStatus(BaseModel):
+    """Whether chapters may be planned ahead and which outline entries have no chapter yet."""
+
+    script: str  # Status of the script review: ready, no_script, not_analyzed, ...
+    outline_entries: int
+    bible_entries: int  # Confirmed Story Bible entries
+    timeline_entries: int  # Timeline from the script analysis plus chapter time anchors
+    missing: list[str]  # Unmet prerequisites: script, outline, bible, timeline
+    ready: bool
+    unplanned: list[int]  # Outline entries without a chapter
 
 
 class VersionInfo(BaseModel):
@@ -52,6 +88,7 @@ class ChapterDetail(Chapter):
     content: str
     versions: list[VersionInfo]
     proposed_entities: list[Entity]
+    issues: list[LogicIssue] = Field(default_factory=list)  # Open logic problems
 
 
 class ContentUpdate(BaseModel):

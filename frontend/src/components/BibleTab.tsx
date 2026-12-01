@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, ENTITY_TYPES, type Entity, type EntityInput, type EntityType } from '../api'
+import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
 const emptyDraft = (type: EntityType = 'character'): EntityInput => ({
@@ -33,24 +34,16 @@ function textToAttributes(text: string) {
 
 export default function BibleTab({ slug }: { slug: string }) {
   const { t } = useTranslation()
-  const [entities, setEntities] = useState<Entity[]>([])
+  const { data, error: loadError, reload } = useApiData(() => api.listEntities(slug), [slug])
+  const entities = data ?? []
   const [filter, setFilter] = useState<EntityType | 'all'>('all')
   const [editingId, setEditingId] = useState<number | 'new' | null>(null)
   const [draft, setDraft] = useState<EntityInput>(emptyDraft())
   const [aliasText, setAliasText] = useState('')
   const [attrText, setAttrText] = useState('')
-  const [error, setError] = useState<unknown>(null)
-  const [busy, setBusy] = useState(false)
+  const { run, busyKey, error, clearError } = useAction<'fromScript'>()
+  const busy = busyKey === 'fromScript'
   const [notice, setNotice] = useState('')
-
-  const reload = useCallback(
-    () => api.listEntities(slug).then(setEntities).catch(setError),
-    [slug],
-  )
-
-  useEffect(() => {
-    void reload()
-  }, [reload])
 
   function startNew() {
     const d = emptyDraft(filter === 'all' ? 'character' : filter)
@@ -58,7 +51,7 @@ export default function BibleTab({ slug }: { slug: string }) {
     setAliasText('')
     setAttrText('')
     setEditingId('new')
-    setError(null)
+    clearError()
   }
 
   function startEdit(entity: Entity) {
@@ -66,12 +59,11 @@ export default function BibleTab({ slug }: { slug: string }) {
     setAliasText(entity.aliases.join(', '))
     setAttrText(attributesToText(entity.attributes))
     setEditingId(entity.id)
-    setError(null)
+    clearError()
   }
 
   async function save(e: FormEvent) {
     e.preventDefault()
-    setError(null)
     const payload: EntityInput = {
       ...draft,
       aliases: aliasText
@@ -80,41 +72,33 @@ export default function BibleTab({ slug }: { slug: string }) {
         .filter(Boolean),
       attributes: textToAttributes(attrText),
     }
-    try {
+    await run(async () => {
       if (editingId === 'new') await api.createEntity(slug, payload)
       else if (editingId !== null) await api.updateEntity(slug, editingId, payload)
       setEditingId(null)
       await reload()
-    } catch (err) {
-      setError(err)
-    }
+    })
   }
 
   async function confirmEntity(entity: Entity) {
-    try {
+    await run(async () => {
       await api.updateEntity(slug, entity.id, { status: 'confirmed' })
       await reload()
-    } catch (err) {
-      setError(err)
-    }
+    })
   }
 
   async function remove(entity: Entity) {
     if (!confirm(t('bible.confirmDelete', { name: entity.name }))) return
-    try {
+    await run(async () => {
       await api.deleteEntity(slug, entity.id)
       if (editingId === entity.id) setEditingId(null)
       await reload()
-    } catch (err) {
-      setError(err)
-    }
+    })
   }
 
   async function fromScript() {
-    setBusy(true)
-    setError(null)
     setNotice('')
-    try {
+    await run(async () => {
       const result = await api.bibleFromScript(slug)
       setNotice(
         result.created.length === 0
@@ -125,20 +109,14 @@ export default function BibleTab({ slug }: { slug: string }) {
             }),
       )
       await reload()
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(false)
-    }
+    }, 'fromScript')
   }
 
   async function confirmAll(items: Entity[]) {
-    setError(null)
-    try {
+    await run(async () => {
       for (const entity of items) await api.updateEntity(slug, entity.id, { status: 'confirmed' })
-    } catch (err) {
-      setError(err)
-    }
+    })
+    // Reload even after an error: some entries may already be confirmed.
     await reload()
   }
 
@@ -173,7 +151,7 @@ export default function BibleTab({ slug }: { slug: string }) {
       </div>
       <p className="muted small-text">{t('bible.fromScriptHint')}</p>
       {notice && <p className="hint">{notice}</p>}
-      <ErrorMessage error={error} />
+      <ErrorMessage error={error ?? loadError} />
 
       {editingId !== null && (
         <form className="stack entity-form" onSubmit={save}>
@@ -243,7 +221,7 @@ export default function BibleTab({ slug }: { slug: string }) {
             <button type="submit">{t('common.save')}</button>
             <button type="button" className="secondary" onClick={() => {
                 setEditingId(null)
-                setError(null)
+                clearError()
               }}>
               {t('common.cancel')}
             </button>

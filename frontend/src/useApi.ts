@@ -54,13 +54,22 @@ export function useApiData<T>(load: () => Promise<T>, deps: DependencyList) {
 /**
  * State for user-triggered API calls (buttons, forms): `run` sets `busy`, clears and
  * catches `error`, and returns the result or undefined on failure.
+ * Calls without a response (DELETE) cannot signal success through the result: put the
+ * follow-up into the action instead, e.g. `run(async () => { await api.x(); await reload() })`.
+ * Optional `key`: `run(action, 'save')` sets `busyKey` to 'save' while it runs, so several
+ * buttons can share one error slot and still show which of them is working
+ * (`busyKey === 'save' ? t('…working') : …`). For actions with separate error messages,
+ * call `useAction()` once per action. `clearError()` hides the error, e.g. when a form is
+ * closed; `setError` lets child components report their own errors into the same slot.
  */
-export function useAction() {
+export function useAction<K extends string = string>() {
+  const [busyKey, setBusyKey] = useState<K | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
 
-  const run = useCallback(async <T>(action: () => Promise<T>): Promise<T | undefined> => {
+  const run = useCallback(async <T>(action: () => Promise<T>, key?: K): Promise<T | undefined> => {
     setBusy(true)
+    setBusyKey(key ?? null)
     setError(null)
     try {
       return await action()
@@ -69,8 +78,11 @@ export function useAction() {
       return undefined
     } finally {
       setBusy(false)
+      setBusyKey(null)
     }
   }, [])
 
-  return { run, busy, error, setError }
+  const clearError = useCallback(() => setError(null), [])
+
+  return { run, busy, busyKey, error, setError, clearError }
 }

@@ -60,14 +60,19 @@
     "chapter": {
       "not_found": "Chapter {{number}} not found.",
       "version_not_found": "Version not found.",
-      "previous_not_approved": "Chapter {{number}} is not approved yet.",
-      "locked": "Chapter {{number}} is approved and locked.",
-      "not_approved": "Chapter {{number}} is not approved.",
+      "previous_not_approved": "Chapter {{number}} is not accepted yet. Chapters are written in order.",
+      "locked": "Chapter {{number}} is accepted and locked.",
+      "not_approved": "Chapter {{number}} is not accepted.",
       "has_later": "This only works for the last chapter.",
       "busy": "A request for chapter {{number}} is already running.",
       "empty": "The chapter text is empty.",
-      "no_draft": "There is no text to approve yet.",
-      "extraction_failed": "The text is saved, but the search for new names failed. You can run it again."
+      "no_draft": "There is no chapter text yet.",
+      "extraction_failed": "The text is saved, but the search for new names failed. You can run it again.",
+      "plan_locked": "The plan of chapter {{number}} is approved and can no longer be changed.",
+      "plan_not_approved": "Approve the plan of chapter {{number}} first.",
+      "plan_has_text": "The plan of chapter {{number}} can only be reopened while there is no text.",
+      "no_plan": "Chapter {{number}} has no plan yet. Write notes or let Claude create a scene plan.",
+      "auto_check_missing": "Run the automatic check for chapter {{number}} first."
     },
     "book": {
       "no_text": "There is no chapter with text yet."
@@ -191,6 +196,14 @@
       "name_conflict": "“{{name}}” is already used in the series Bible (“{{entity}}”).",
       "promote_unconfirmed": "Confirm “{{name}}” before moving it to the series.",
       "no_approved_chapters": "The volume has no approved chapters yet."
+    },
+    "planning": {
+      "not_ready": "Something is still missing for planning. See the list in the “Chapters” tab."
+    },
+    "issue": {
+      "not_found": "Error not found. Reload the page.",
+      "not_open": "This error has already been dealt with.",
+      "other_chapter": "This error does not belong to chapter {{number}}."
     }
   }
 }

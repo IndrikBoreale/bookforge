@@ -38,6 +38,7 @@ Detailed specs live in `docs/features/`, one file per area. Read only the one yo
 | M1 | Projects, script import, Story Bible, German/English UI; script review | done | [script-review](features/script-review.md) |
 | M2 | Library (PDF/EPUB/TXT/MD), style metrics, style profile, style guide | done | |
 | M3 | Chapter pipeline: scene plan, draft, revision, approval | done | [chapters](features/chapters.md) |
+| M3.1 | Chapter planning ahead, review workflow per chapter, fixing logic errors from the whole-book check | in review | [chapters](features/chapters.md#m31-chapter-planning-ahead-and-review-workflow) |
 | M4 | Per-chapter checks: LanguageTool, sentence lengths, word lists, names | done | [checks](features/checks.md) |
 | M5 | Whole-book checks and Kindle Create export | done | [export](features/export.md) |
 | M6 | Translation German to English with glossary | done | [translation](features/translation.md) |

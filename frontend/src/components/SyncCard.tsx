@@ -1,21 +1,16 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError, api, type SyncResult, type SyncStatus } from '../api'
+import { ApiError, api } from '../api'
+import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
 /** Context sync with the private GitHub repo: status, pull and upload. */
 export default function SyncCard({ onSynced }: { onSynced?: () => void }) {
   const { t, i18n } = useTranslation()
-  const [status, setStatus] = useState<SyncStatus | null>(null)
-  const [running, setRunning] = useState<'pull' | 'push' | null>(null)
+  const { data: status, error: statusError, reload: refresh } = useApiData(() => api.syncStatus(), [])
+  const { run: act, busyKey: running, error: actionError } = useAction<'pull' | 'push'>()
+  const error = actionError ?? statusError
   const [message, setMessage] = useState('')
-  const [error, setError] = useState<unknown>(null)
-
-  const refresh = useCallback(() => {
-    api.syncStatus().then(setStatus).catch(setError)
-  }, [])
-
-  useEffect(refresh, [refresh])
 
   // On startup the backend pulls in the background; reload the status while it runs.
   useEffect(() => {
@@ -27,20 +22,14 @@ export default function SyncCard({ onSynced }: { onSynced?: () => void }) {
   if (!status) return null
 
   async function run(kind: 'pull' | 'push') {
-    setRunning(kind)
-    setError(null)
     setMessage('')
-    try {
-      const result: SyncResult = kind === 'pull' ? await api.syncPull() : await api.syncPush()
+    const result = await act(() => (kind === 'pull' ? api.syncPull() : api.syncPush()), kind)
+    if (result) {
       const key = kind === 'pull' ? 'sync.result' : result.pushed ? 'sync.resultPushed' : 'sync.resultNothing'
       setMessage(t(key, { ...result }))
       onSynced?.()
-    } catch (err) {
-      setError(err)
-    } finally {
-      setRunning(null)
-      refresh()
     }
+    void refresh()
   }
 
   const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })

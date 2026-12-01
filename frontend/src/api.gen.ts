@@ -131,6 +131,30 @@ export interface paths {
     /** Create Chapter */
     post: operations["create_chapter_api_projects__slug__chapters_post"];
   };
+  "/api/projects/{slug}/chapters/planning": {
+    /** Planning Status */
+    get: operations["planning_status_api_projects__slug__chapters_planning_get"];
+    /**
+     * Plan Chapters
+     * @description Creates planned chapters for all outline entries without a chapter.
+     */
+    post: operations["plan_chapters_api_projects__slug__chapters_planning_post"];
+  };
+  "/api/projects/{slug}/chapters/issues": {
+    /** List Issues */
+    get: operations["list_issues_api_projects__slug__chapters_issues_get"];
+  };
+  "/api/projects/{slug}/chapters/issues/{issue_id}/dismiss": {
+    /**
+     * Dismiss Issue
+     * @description The author keeps the passage as it is (intended or not an error).
+     */
+    post: operations["dismiss_issue_api_projects__slug__chapters_issues__issue_id__dismiss_post"];
+  };
+  "/api/projects/{slug}/chapters/issues/{issue_id}/reopen": {
+    /** Reopen Issue */
+    post: operations["reopen_issue_api_projects__slug__chapters_issues__issue_id__reopen_post"];
+  };
   "/api/projects/{slug}/chapters/{number}": {
     /** Get Chapter */
     get: operations["get_chapter_api_projects__slug__chapters__number__get"];
@@ -142,6 +166,18 @@ export interface paths {
   "/api/projects/{slug}/chapters/{number}/beats": {
     /** Generate Beats */
     post: operations["generate_beats_api_projects__slug__chapters__number__beats_post"];
+  };
+  "/api/projects/{slug}/chapters/{number}/plan/approve": {
+    /** Approve Plan */
+    post: operations["approve_plan_api_projects__slug__chapters__number__plan_approve_post"];
+  };
+  "/api/projects/{slug}/chapters/{number}/plan/reopen": {
+    /** Reopen Plan */
+    post: operations["reopen_plan_api_projects__slug__chapters__number__plan_reopen_post"];
+  };
+  "/api/projects/{slug}/chapters/{number}/issues/{issue_id}/fix": {
+    /** Stream Fix */
+    post: operations["stream_fix_api_projects__slug__chapters__number__issues__issue_id__fix_post"];
   };
   "/api/projects/{slug}/chapters/{number}/draft": {
     /** Stream Draft */
@@ -180,7 +216,10 @@ export interface paths {
     post: operations["reopen_api_projects__slug__chapters__number__reopen_post"];
   };
   "/api/projects/{slug}/chapters/{number}/check": {
-    /** Check */
+    /**
+     * Check
+     * @description The automatic check. Afterwards the chapter waits for the author's own review.
+     */
     post: operations["check_api_projects__slug__chapters__number__check_post"];
   };
   "/api/projects/{slug}/book/review": {
@@ -1070,7 +1109,7 @@ export interface components {
        * Status
        * @enum {string}
        */
-      status: "planned" | "draft" | "approved";
+      status: "planned" | "plan_approved" | "review_pending" | "auto_checked" | "approved";
       /** Summary */
       summary: string;
       /** Word Count */
@@ -1089,6 +1128,11 @@ export interface components {
       updated_at: string;
       /** Approved At */
       approved_at: string | null;
+      /**
+       * Open Issues
+       * @default 0
+       */
+      open_issues?: number;
     };
     /** ChapterCheck */
     ChapterCheck: {
@@ -1130,7 +1174,7 @@ export interface components {
        * Status
        * @enum {string}
        */
-      status: "planned" | "draft" | "approved";
+      status: "planned" | "plan_approved" | "review_pending" | "auto_checked" | "approved";
       /** Summary */
       summary: string;
       /** Word Count */
@@ -1149,12 +1193,19 @@ export interface components {
       updated_at: string;
       /** Approved At */
       approved_at: string | null;
+      /**
+       * Open Issues
+       * @default 0
+       */
+      open_issues?: number;
       /** Content */
       content: string;
       /** Versions */
       versions: components["schemas"]["VersionInfo"][];
       /** Proposed Entities */
       proposed_entities: components["schemas"]["Entity"][];
+      /** Issues */
+      issues?: components["schemas"]["LogicIssue"][];
     };
     /** ChapterTimeline */
     ChapterTimeline: {
@@ -1162,8 +1213,11 @@ export interface components {
       number: number;
       /** Title */
       title: string;
-      /** Chapter Status */
-      chapter_status: string;
+      /**
+       * Chapter Status
+       * @enum {string}
+       */
+      chapter_status: "planned" | "plan_approved" | "review_pending" | "auto_checked" | "approved";
       timeline: components["schemas"]["TimelineEntry"] | null;
       /** States */
       states: components["schemas"]["EntityState"][];
@@ -2004,6 +2058,40 @@ export interface components {
       /** Weight */
       weight?: number | null;
     };
+    /**
+     * LogicIssue
+     * @description A contradiction or error found by a later whole-book check.
+     */
+    LogicIssue: {
+      /** Id */
+      id: number;
+      /** Chapters */
+      chapters: number[];
+      /** Category */
+      category: string;
+      /** Severity */
+      severity: string;
+      /** Quote */
+      quote: string;
+      /** Explanation */
+      explanation: string;
+      /** Suggestion */
+      suggestion: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "open" | "fixed" | "dismissed";
+      /** Fixed Chapter */
+      fixed_chapter: number | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Resolved At */
+      resolved_at: string | null;
+    };
     /** Manifest */
     Manifest: {
       /** Format */
@@ -2502,6 +2590,26 @@ export interface components {
       overdue_setups: components["schemas"]["Setup"][];
       /** Missing Chapters */
       missing_chapters: number[];
+    };
+    /**
+     * PlanningStatus
+     * @description Whether chapters may be planned ahead and which outline entries have no chapter yet.
+     */
+    PlanningStatus: {
+      /** Script */
+      script: string;
+      /** Outline Entries */
+      outline_entries: number;
+      /** Bible Entries */
+      bible_entries: number;
+      /** Timeline Entries */
+      timeline_entries: number;
+      /** Missing */
+      missing: string[];
+      /** Ready */
+      ready: boolean;
+      /** Unplanned */
+      unplanned: number[];
     };
     /** PlotThread */
     PlotThread: {
@@ -5002,6 +5110,127 @@ export interface operations {
       };
     };
   };
+  /** Planning Status */
+  planning_status_api_projects__slug__chapters_planning_get: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["PlanningStatus"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Plan Chapters
+   * @description Creates planned chapters for all outline entries without a chapter.
+   */
+  plan_chapters_api_projects__slug__chapters_planning_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Chapter"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Issues */
+  list_issues_api_projects__slug__chapters_issues_get: {
+    parameters: {
+      query?: {
+        status?: ("open" | "fixed" | "dismissed") | null;
+      };
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["LogicIssue"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Dismiss Issue
+   * @description The author keeps the passage as it is (intended or not an error).
+   */
+  dismiss_issue_api_projects__slug__chapters_issues__issue_id__dismiss_post: {
+    parameters: {
+      path: {
+        slug: string;
+        issue_id: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["LogicIssue"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Reopen Issue */
+  reopen_issue_api_projects__slug__chapters_issues__issue_id__reopen_post: {
+    parameters: {
+      path: {
+        slug: string;
+        issue_id: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["LogicIssue"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   /** Get Chapter */
   get_chapter_api_projects__slug__chapters__number__get: {
     parameters: {
@@ -5087,6 +5316,76 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["ChapterDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Approve Plan */
+  approve_plan_api_projects__slug__chapters__number__plan_approve_post: {
+    parameters: {
+      path: {
+        slug: string;
+        number: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ChapterDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Reopen Plan */
+  reopen_plan_api_projects__slug__chapters__number__plan_reopen_post: {
+    parameters: {
+      path: {
+        slug: string;
+        number: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ChapterDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Stream Fix */
+  stream_fix_api_projects__slug__chapters__number__issues__issue_id__fix_post: {
+    parameters: {
+      path: {
+        slug: string;
+        number: number;
+        issue_id: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": unknown;
         };
       };
       /** @description Validation Error */
@@ -5330,7 +5629,10 @@ export interface operations {
       };
     };
   };
-  /** Check */
+  /**
+   * Check
+   * @description The automatic check. Afterwards the chapter waits for the author's own review.
+   */
   check_api_projects__slug__chapters__number__check_post: {
     parameters: {
       path: {

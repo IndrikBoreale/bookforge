@@ -91,6 +91,28 @@ CREATE TABLE IF NOT EXISTS chapter_versions (
 );
 """
 
+# M3.1 chapter workflow: planned -> plan_approved -> review_pending -> auto_checked ->
+# approved. Older projects used 'draft' for a chapter with text, now 'review_pending'.
+# chapter_issues: logic problems found by a later whole-book check, shown at every chapter
+# involved.
+CHAPTER_WORKFLOW_SCHEMA = """
+UPDATE chapters SET status = 'review_pending' WHERE status = 'draft';
+
+CREATE TABLE IF NOT EXISTS chapter_issues (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    chapters TEXT NOT NULL DEFAULT '[]',
+    category TEXT NOT NULL,
+    severity TEXT NOT NULL,
+    quote TEXT NOT NULL DEFAULT '',
+    explanation TEXT NOT NULL DEFAULT '',
+    suggestion TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'open',
+    fixed_chapter INTEGER,
+    created_at TEXT NOT NULL,
+    resolved_at TEXT
+);
+"""
+
 # Feature tables (outline, timeline, marketing), formerly created on demand by their modules.
 OUTLINE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS outline_entries (
@@ -179,6 +201,7 @@ MIGRATIONS: list[Migration] = [
     TIMELINE_SCHEMA,
     MARKETING_SCHEMA,
     _planned_thread_chapters,
+    CHAPTER_WORKFLOW_SCHEMA,
 ]
 
 

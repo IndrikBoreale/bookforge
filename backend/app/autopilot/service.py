@@ -25,6 +25,7 @@ from app.autopilot.models import (
 from app.autopilot.prompts import REWRITE
 from app.chapters import store as chapters
 from app.chapters.models import PassageRequest
+from app.checks import runner
 from app.config import get_settings
 from app.costs import pricing, tracker
 from app.costs.estimate import THINKING_ALLOWANCE, TOKENS_PER_WORD, tokens
@@ -188,9 +189,12 @@ def _require_startable(slug: str, number: int, check_busy: bool = True) -> None:
     if project.translation_of:
         raise bad_request("autopilot.translation")
     chapter = chapters.require_editable(slug, number)
-    script_review.require_ready(slug)
     if not chapter.beats.strip():
         raise bad_request("autopilot.no_beats", number=number)
+    if chapter.version_count == 0:
+        # Drafting follows the chapter workflow: approved plan, previous chapters accepted
+        chapters.require_writable(slug, number)
+    script_review.require_ready(slug)
     if check_busy:
         with _lock:
             if (slug, number) in _running:
@@ -262,6 +266,8 @@ def _execute(slug: str, number: int, cfg: AutopilotSettings, run: AutopilotRun, 
         run.stop_reason = "failed"
         run.error = {"code": "unknown", "params": {}}
     finally:
+        if run.status == "finished":
+            _mark_checked(slug, number)
         try:
             run.cost_usd = round(
                 tracker.spent_since(slug, number, run.started_at.isoformat(), ACTION), 6
@@ -276,6 +282,17 @@ def _execute(slug: str, number: int, cfg: AutopilotSettings, run: AutopilotRun, 
             _running.discard(key)
             _cancelled.discard(key)
         guard.__exit__()
+
+
+def _mark_checked(slug: str, number: int) -> None:
+    """The autopilot ran the automatic check (M4) on its result: record it like the check
+    endpoint does, so the chapter waits for the author's own review and approval."""
+    try:
+        report = runner.check_chapter(slug, number)
+        if report.content_hash == runner.content_hash(chapters.current_content(slug, number)):
+            chapters.mark_auto_checked(slug, number)
+    except Exception:
+        log.exception("Recording the automatic check after the autopilot failed")
 
 
 class _Runner:

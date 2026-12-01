@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import {
@@ -6,11 +6,9 @@ import {
   GENRES,
   type BookLanguage,
   type Genre,
-  type Health,
-  type Project,
-  type StyleTemplate,
 } from '../api'
 import { ErrorMessage } from '../components/ErrorMessage'
+import { useAction, useApiData } from '../useApi'
 import ImportCard from '../components/ImportCard'
 import SeriesCard from '../components/SeriesCard'
 import SyncCard from '../components/SyncCard'
@@ -18,24 +16,20 @@ import SyncCard from '../components/SyncCard'
 export default function Dashboard() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const [health, setHealth] = useState<Health | null>(null)
-  const [offline, setOffline] = useState(false)
-  const [projects, setProjects] = useState<Project[]>([])
+  const healthData = useApiData(() => api.health(), [])
+  const health = healthData.data
+  const offline = !!healthData.error
+  const projectsData = useApiData(() => api.listProjects(), [])
+  const projects = projectsData.data ?? []
   const [title, setTitle] = useState('')
   const [language, setLanguage] = useState<BookLanguage>('de')
   const [genre, setGenre] = useState<Genre | ''>('')
   const [extraGenres, setExtraGenres] = useState<Genre[]>([])
-  const [templates, setTemplates] = useState<StyleTemplate[]>([])
+  const templatesData = useApiData(() => api.listTemplates(), [])
+  const templates = templatesData.data ?? []
   const [templateId, setTemplateId] = useState('')
-  const [error, setError] = useState<unknown>(null)
-
-  const loadTemplates = () => api.listTemplates().then(setTemplates).catch(setError)
-
-  useEffect(() => {
-    api.health().then(setHealth).catch(() => setOffline(true))
-    api.listProjects().then(setProjects).catch(setError)
-    loadTemplates()
-  }, [])
+  const { run, error: createError } = useAction()
+  const error = createError ?? projectsData.error ?? templatesData.error
 
   const available = templates.filter((tpl) => tpl.language === language)
   const chosen = available.find((tpl) => tpl.id === templateId)
@@ -43,19 +37,16 @@ export default function Dashboard() {
   async function create(e: FormEvent) {
     e.preventDefault()
     if (!genre) return
-    setError(null)
-    try {
-      const project = await api.createProject({
+    const project = await run(() =>
+      api.createProject({
         title: title.trim(),
         language,
         genre,
         extra_genres: extraGenres.filter((g) => g !== genre),
         template_id: chosen?.id,
-      })
-      navigate(`/projects/${project.slug}`)
-    } catch (err) {
-      setError(err)
-    }
+      }),
+    )
+    if (project) navigate(`/projects/${project.slug}`)
   }
 
   const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' })
@@ -153,9 +144,9 @@ export default function Dashboard() {
 
       <SeriesCard projects={projects} />
 
-      <ImportCard onImported={() => void api.listProjects().then(setProjects).catch(setError)} />
+      <ImportCard onImported={() => void projectsData.reload()} />
 
-      <SyncCard onSynced={() => void loadTemplates()} />
+      <SyncCard onSynced={() => void templatesData.reload()} />
 
       <section className="card">
         <h2>{t('status.heading')}</h2>

@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 from app.bible.models import EntityType
+from app.chapters.models import ChapterStatus
 
 StateStatus = Literal["proposed", "confirmed"]
 
@@ -77,7 +78,7 @@ class EntityRef(BaseModel):
 class ChapterTimeline(BaseModel):
     number: int
     title: str
-    chapter_status: str
+    chapter_status: ChapterStatus
     timeline: TimelineEntry | None
     states: list[EntityState]
 

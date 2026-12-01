@@ -1,15 +1,14 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   api,
   ApiError,
   type BookInfo,
-  type BookReport,
   type ExportFormat,
-  type Preflight,
   type Project,
 } from '../api'
+import { useAction, useApiData } from '../useApi'
 import { useCostEstimate } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
@@ -20,63 +19,53 @@ export default function BookTab({ project, onSaved }: Props) {
   const { t, i18n } = useTranslation()
   const errorText = useErrorText()
   const navigate = useNavigate()
-  const [translation, setTranslation] = useState<Project | null>(null)
-  const [translationError, setTranslationError] = useState<unknown>(null)
   const slug = project.slug
   const base = `/projects/${encodeURIComponent(slug)}`
+  const hasTranslation = !project.translation_of && project.language === 'de'
+  const translationData = useApiData(
+    () => (hasTranslation ? api.getTranslationOf(slug) : Promise.resolve(null)),
+    [slug, hasTranslation],
+  )
+  const translation = translationData.data
+  const createAction = useAction()
   const [info, setInfo] = useState<BookInfo>(project.book)
   const [currentYear] = useState(() => new Date().getFullYear())
   const [saved, setSaved] = useState(false)
-  const [report, setReport] = useState<BookReport | null>(null)
-  const [preflight, setPreflight] = useState<Preflight | null>(null)
+  const reviewData = useApiData(() => api.getBookReview(slug), [slug])
+  const report = reviewData.data
+  const preflightData = useApiData(() => api.getPreflight(slug), [slug])
+  const preflight = preflightData.data
   const [withClaude, setWithClaude] = useState(true)
   const reviewCost = useCostEstimate(project.slug, 'review', undefined, withClaude)
-  const [busy, setBusy] = useState<string | null>(null)
-  const [error, setError] = useState<unknown>(null)
-  const [reviewError, setReviewError] = useState<unknown>(null)
-  const [exportError, setExportError] = useState<unknown>(null)
-
-  const loadPreflight = useCallback(() => api.getPreflight(slug).then(setPreflight).catch(setExportError), [slug])
-
-  useEffect(() => {
-    api.getBookReview(slug).then(setReport).catch(setReviewError)
-    if (!project.translation_of && project.language === 'de') {
-      api.getTranslationOf(slug).then(setTranslation).catch(setTranslationError)
-    }
-    void loadPreflight()
-  }, [slug, loadPreflight, project.translation_of, project.language])
+  const saveAction = useAction()
+  const reviewAction = useAction()
+  const exportAction = useAction<ExportFormat>()
+  const busy = reviewAction.busy || exportAction.busy
+  const error = saveAction.error
+  const reviewError = reviewAction.error ?? reviewData.error
+  const exportError = exportAction.error ?? preflightData.error
+  const translationError = createAction.error ?? translationData.error
 
   async function saveInfo(e: FormEvent) {
     e.preventDefault()
-    setError(null)
     setSaved(false)
-    try {
-      onSaved(await api.updateProject(slug, { book: info }))
-      setSaved(true)
-      await loadPreflight()
-    } catch (err) {
-      setError(err)
-    }
+    const updated = await saveAction.run(() => api.updateProject(slug, { book: info }))
+    if (!updated) return
+    onSaved(updated)
+    setSaved(true)
+    await preflightData.reload()
   }
 
   async function review() {
     if (withClaude && !reviewCost.confirmBudget()) return
-    setReviewError(null)
-    setBusy('review')
-    try {
-      setReport(await api.runBookReview(slug, withClaude))
-      await loadPreflight()
-    } catch (err) {
-      setReviewError(err)
-    } finally {
-      setBusy(null)
-    }
+    await reviewAction.run(async () => {
+      reviewData.setData(await api.runBookReview(slug, withClaude))
+      await preflightData.reload()
+    })
   }
 
   async function download(fmt: ExportFormat) {
-    setExportError(null)
-    setBusy(fmt)
-    try {
+    await exportAction.run(async () => {
       const { blob, filename } = await api.exportBook(slug, fmt)
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -84,11 +73,7 @@ export default function BookTab({ project, onSaved }: Props) {
       a.download = filename
       a.click()
       URL.revokeObjectURL(url)
-    } catch (err) {
-      setExportError(err)
-    } finally {
-      setBusy(null)
-    }
+    }, fmt)
   }
 
   const field = (key: keyof BookInfo) => ({
@@ -153,8 +138,8 @@ export default function BookTab({ project, onSaved }: Props) {
               <input type="checkbox" checked={withClaude} onChange={(e) => setWithClaude(e.target.checked)} />
               {t('book.withClaude')}
             </label>
-            <button className="secondary" disabled={!!busy} onClick={() => void review()}>
-              {busy === 'review' ? t('book.reviewing') : t('book.runReview')}
+            <button className="secondary" disabled={busy} onClick={() => void review()}>
+              {reviewAction.busy ? t('book.reviewing') : t('book.runReview')}
             </button>
           </div>
         </div>
@@ -333,13 +318,13 @@ export default function BookTab({ project, onSaved }: Props) {
           </>
         )}
         <div className="row">
-          <button disabled={!!busy || !preflight?.ok} onClick={() => void download('docx')}>
-            {busy === 'docx' ? t('book.exporting') : t('book.exportDocx')}
+          <button disabled={busy || !preflight?.ok} onClick={() => void download('docx')}>
+            {exportAction.busyKey === 'docx' ? t('book.exporting') : t('book.exportDocx')}
           </button>
-          <button className="secondary" disabled={!!busy || !preflight?.ok} onClick={() => void download('epub')}>
+          <button className="secondary" disabled={busy || !preflight?.ok} onClick={() => void download('epub')}>
             {t('book.exportEpub')}
           </button>
-          <button className="secondary" disabled={!!busy || !preflight?.ok} onClick={() => void download('md')}>
+          <button className="secondary" disabled={busy || !preflight?.ok} onClick={() => void download('md')}>
             {t('book.exportMd')}
           </button>
         </div>
@@ -347,7 +332,7 @@ export default function BookTab({ project, onSaved }: Props) {
         <ErrorMessage error={exportError} />
       </section>
 
-      {!project.translation_of && project.language === 'de' && (
+      {hasTranslation && (
         <section className="card stack">
           <h3>{t('translation.englishEdition')}</h3>
           {translation ? (
@@ -362,12 +347,10 @@ export default function BookTab({ project, onSaved }: Props) {
               <div className="row">
                 <button
                   className="secondary"
-                  onClick={() =>
-                    void api
-                      .createTranslation(slug)
-                      .then((p) => navigate(`/projects/${encodeURIComponent(p.slug)}/translation`))
-                      .catch(setTranslationError)
-                  }
+                  onClick={async () => {
+                    const created = await createAction.run(() => api.createTranslation(slug))
+                    if (created) navigate(`/projects/${encodeURIComponent(created.slug)}/translation`)
+                  }}
                 >
                   {t('translation.create')}
                 </button>
