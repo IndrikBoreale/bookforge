@@ -1,10 +1,9 @@
 """Outline generation, generation context, tracking after approval, open-item status."""
 
-import logging
-
 from app.chapters import store as chapters
 from app.errors import bad_request, conflict
 from app.llm import client as llm
+from app.llm.tasks import run_safely
 from app.outline import store
 from app.outline.models import (
     THREAD_ORDER,
@@ -25,8 +24,6 @@ from app.outline.prompts import T
 from app.projects import store as projects
 from app.projects.models import Project
 from app.script_review import service as script_review
-
-log = logging.getLogger(__name__)
 
 NEXT_ENTRIES = 2
 
@@ -526,12 +523,12 @@ def _apply_tracking(
 
 def track_safely(slug: str, number: int) -> None:
     """Background task after approval: errors must not affect the approval."""
-    try:
-        if projects.get_project(slug).translation_of:
-            return
-        track_chapter(slug, number)
-    except Exception:
-        log.exception("Tracking plot threads failed for chapter %s", number)
+
+    def task() -> None:
+        if not projects.get_project(slug).translation_of:
+            track_chapter(slug, number)
+
+    run_safely(task, f"Tracking plot threads failed for chapter {number}")
 
 
 # --- Open items (review and export) ----------------------------------------------------
