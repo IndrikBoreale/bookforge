@@ -52,8 +52,8 @@
     "translation": "Translation"
   },
   "script": {
-    "intro": "Upload your script as Markdown or text files. Gaps are fine, the tool fills them in later.",
-    "upload": "Upload files (.md, .txt)",
+    "intro": "Upload your script as Markdown, text, EPUB or PDF files. EPUB and PDF are converted to text and saved as .md. Gaps are fine, the tool fills them in later.",
+    "upload": "Upload files (.md, .txt, .epub, .pdf)",
     "empty": "No script files yet.",
     "confirmDelete": "Really delete “{{name}}”?"
   },
@@ -101,7 +101,7 @@
       "slug_taken": "A project with the ID “{{slug}}” already exists."
     },
     "script": {
-      "invalid_type": "Only .md and .txt files are allowed.",
+      "invalid_type": "Only .md, .txt, .epub and .pdf files are allowed.",
       "invalid_name": "Invalid file name.",
       "too_large": "File is larger than {{max_mb}} MB.",
       "not_utf8": "The file is not UTF-8 encoded.",

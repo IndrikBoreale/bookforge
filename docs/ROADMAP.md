@@ -20,7 +20,7 @@ Ein lokal laufendes Tool, das mit dem Stil des Autors, einem (lückenhaften) Scr
 | Oberfläche | Lokale Web-UI (React + Vite), Deutsch und Englisch umschaltbar |
 | Backend | Python 3.12, FastAPI, uv |
 | Buchsprache | Primär Deutsch, Übersetzung DE nach EN als eigene Funktion |
-| Script | Markdown- oder Textdateien |
+| Script | Markdown-, Text-, EPUB- oder PDF-Dateien (EPUB/PDF werden beim Hochladen in Markdown umgewandelt) |
 | Eigener Stil | Eigene Texte zählen standardmäßig dreifach gegenüber Referenzbüchern |
 | Hardware für Fine-Tuning | RTX 3060 mit 12 GB |
 | Daten | Alles in `data/` (gitignored). Bücher, Manuskripte und Keys kommen nie ins Repo |
