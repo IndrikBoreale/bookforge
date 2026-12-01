@@ -9,6 +9,7 @@ from app.chapters.models import ChapterCreate
 from app.learning import service
 from app.llm import client as llm
 from tests.test_chapters import CHAPTER_ONE, FakeClaude, draft, sse
+from tests.workflow import accept
 
 
 def rebuild(segments, side):
@@ -163,7 +164,7 @@ def test_accept_validates_selection(client, chapter):
 
 
 def test_passage_rewrite_blocked_when_approved(client, chapter):
-    client.post(f"/api/projects/{chapter}/chapters/1/approve")
+    accept(client, chapter, 1)
     events = sse(
         client.post(
             f"/api/projects/{chapter}/chapters/1/passage",

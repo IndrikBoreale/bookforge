@@ -283,14 +283,19 @@
     "chapter": {
       "not_found": "Kapitel {{number}} nicht gefunden.",
       "version_not_found": "Version nicht gefunden.",
-      "previous_not_approved": "Kapitel {{number}} ist noch nicht freigegeben.",
-      "locked": "Kapitel {{number}} ist freigegeben und gesperrt.",
-      "not_approved": "Kapitel {{number}} ist nicht freigegeben.",
+      "previous_not_approved": "Kapitel {{number}} ist noch nicht akzeptiert. Kapitel werden der Reihe nach geschrieben.",
+      "locked": "Kapitel {{number}} ist akzeptiert und gesperrt.",
+      "not_approved": "Kapitel {{number}} ist nicht akzeptiert.",
       "has_later": "Das geht nur beim letzten Kapitel.",
       "busy": "Für Kapitel {{number}} läuft bereits eine Anfrage.",
       "empty": "Der Kapiteltext ist leer.",
-      "no_draft": "Es gibt noch keinen Text zum Freigeben.",
-      "extraction_failed": "Der Text ist gespeichert, aber die Suche nach neuen Namen ist fehlgeschlagen. Du kannst sie erneut starten."
+      "no_draft": "Es gibt noch keinen Kapiteltext.",
+      "extraction_failed": "Der Text ist gespeichert, aber die Suche nach neuen Namen ist fehlgeschlagen. Du kannst sie erneut starten.",
+      "plan_locked": "Der Plan von Kapitel {{number}} ist freigegeben und lässt sich nicht mehr ändern.",
+      "plan_not_approved": "Gib zuerst den Plan von Kapitel {{number}} frei.",
+      "plan_has_text": "Der Plan von Kapitel {{number}} lässt sich nur wieder öffnen, solange es keinen Text gibt.",
+      "no_plan": "Kapitel {{number}} hat noch keinen Plan. Schreib Notizen oder lass Claude einen Szenenplan erstellen.",
+      "auto_check_missing": "Lass zuerst die automatische Prüfung für Kapitel {{number}} laufen."
     },
     "book": {
       "no_text": "Es gibt noch kein Kapitel mit Text."
@@ -376,6 +381,14 @@
       "state_not_found": "Zustandseintrag {{id}} nicht gefunden.",
       "state_exists": "Für „{{entity}}“ gibt es in Kapitel {{number}} schon einen Eintrag.",
       "no_state": "Noch kein Zustand oder Zeitpunkt erfasst. Bestätige erst Vorschläge eines früheren Kapitels."
+    },
+    "planning": {
+      "not_ready": "Für die Planung fehlt noch etwas. Siehe die Liste im Tab „Kapitel“."
+    },
+    "issue": {
+      "not_found": "Fehler nicht gefunden. Lade die Seite neu.",
+      "not_open": "Dieser Fehler ist bereits erledigt.",
+      "other_chapter": "Dieser Fehler gehört nicht zu Kapitel {{number}}."
     }
   },
   "nav": {
@@ -442,8 +455,10 @@
   },
   "chapterStatus": {
     "planned": "geplant",
-    "draft": "Entwurf",
-    "approved": "freigegeben"
+    "approved": "menschlich geprüft · akzeptiert",
+    "plan_approved": "Plan freigegeben",
+    "review_pending": "Prüfung nötig",
+    "auto_checked": "automatisch geprüft"
   },
   "versionKind": {
     "generated": "geschrieben",
@@ -458,18 +473,20 @@
     }
   },
   "chapters": {
-    "intro": "Kapitel entstehen der Reihe nach. Ein neues Kapitel kannst du anlegen, sobald alle vorherigen freigegeben sind.",
+    "intro": "Kapitel lassen sich vorausplanen. Geschrieben wird ein Kapitel erst, wenn sein Plan freigegeben ist und alle vorherigen Kapitel akzeptiert sind. Danach folgen die automatische Prüfung und deine eigene Prüfung.",
     "empty": "Noch keine Kapitel.",
     "label": "Kapitel {{number}}",
     "words": "{{n}} Wörter",
     "total": "Insgesamt {{n}} Wörter",
-    "finishFirst": "Gib zuerst Kapitel {{number}} frei, dann kannst du das nächste anlegen.",
-    "new": "Kapitel {{number}} anlegen",
+    "new": "Kapitel {{number}} von Hand planen",
     "title": "Titel",
     "titlePlaceholder": "Optional, z.B. Das Licht",
     "brief": "Notizen für dieses Kapitel",
     "briefPlaceholder": "Was soll passieren? Was ist dir wichtig? Darf leer bleiben, dann richtet sich Claude nach dem Script.",
-    "create": "Kapitel anlegen"
+    "create": "Kapitel anlegen",
+    "issuesBadge_one": "{{count}} Logikfehler",
+    "issuesBadge_other": "{{count}} Logikfehler",
+    "fixIssue": "Fehler beheben"
   },
   "chapter": {
     "back": "Alle Kapitel",
@@ -498,15 +515,29 @@
     "versions": "Versionen",
     "version": "Version {{v}}",
     "restore": "In den Editor übernehmen",
-    "approveIntro": "Bei der Freigabe erstellt Claude eine Zusammenfassung als Gedächtnis für die folgenden Kapitel. Außerdem lernt BookForge aus deinen Korrekturen und Rückmeldungen (Seite „Lernen“). Danach ist das Kapitel gesperrt und das nächste kann entstehen.",
-    "approve": "Kapitel freigeben",
-    "confirmApprove": "Kapitel {{number}} freigeben? Danach ist es gesperrt.",
+    "approveIntro": "Deine eigene Prüfung schließt das Kapitel ab. Claude erstellt eine Zusammenfassung als Gedächtnis für die folgenden Kapitel, und BookForge lernt aus deinen Korrekturen (Seite „Lernen“). Danach ist das Kapitel akzeptiert und gesperrt.",
+    "approve": "Menschliche Prüfung abschließen und akzeptieren",
+    "confirmApprove": "Menschliche Prüfung von Kapitel {{number}} abschließen und das Kapitel akzeptieren? Danach ist es gesperrt.",
     "saveBeforeApprove": "Es gibt ungespeicherte Änderungen. Speichern und freigeben?",
     "delete": "Kapitel löschen",
     "confirmDelete": "Kapitel {{number}} mit allen Versionen löschen?",
     "summary": "Zusammenfassung",
     "reopen": "Wieder öffnen",
-    "confirmApproveWithIssues": "Kapitel {{number}} freigeben? Die Prüfung zeigt noch {{n}} offene Hinweise."
+    "confirmApproveWithIssues": "Kapitel {{number}} akzeptieren? Die automatische Prüfung zeigt noch {{n}} offene Hinweise.",
+    "approvePlan": "Plan freigeben",
+    "approvePlanIntro": "Prüfe Titel, Notizen und Szenenplan. Mit der Freigabe ist der Plan fix und das Kapitel kann geschrieben werden.",
+    "confirmApprovePlan": "Plan von Kapitel {{number}} freigeben? Danach lassen sich Notizen und Szenenplan nicht mehr ändern.",
+    "reopenPlan": "Plan wieder bearbeiten",
+    "planLocked": "Der Plan ist freigegeben und fix.",
+    "planFirst": "Gib zuerst den Plan frei, dann kann Claude das Kapitel schreiben.",
+    "autoCheckFirst": "Lass zuerst die automatische Prüfung laufen (Abschnitt „Prüfung“). Danach folgt deine eigene Prüfung.",
+    "issues": "Logikfehler aus der Gesamtprüfung",
+    "issuesIntro": "Die Prüfung des ganzen Buches hat hier Widersprüche oder Fehler gefunden. „Fehler beheben“ lässt Claude das Kapitel gezielt überarbeiten. Ein akzeptiertes Kapitel wird dafür wieder geöffnet und muss beide Prüfungen erneut durchlaufen.",
+    "issueChapters": "Betrifft Kapitel {{numbers}}",
+    "issueSuggestion": "Vorschlag",
+    "fixIssue": "Fehler beheben",
+    "confirmFix": "Claude überarbeitet Kapitel {{number}}, um diesen Fehler zu beheben. Danach sind die automatische und deine eigene Prüfung erneut nötig. Fortfahren?",
+    "dismissIssue": "Ist so gewollt"
   },
   "issueKind": {
     "spelling": "Rechtschreibung",
@@ -975,5 +1006,31 @@
     "notFound": "Stelle im aktuellen Text nicht gefunden",
     "useFeedback": "Als Feedback übernehmen",
     "useAllFeedback": "Alle Befunde als Feedback übernehmen"
+  },
+  "planning": {
+    "heading": "Kapitel vorausplanen",
+    "intro": "Sobald Script, Buchplan, Story Bible und Zeitlinie stehen, legt BookForge für jeden Eintrag im Buchplan ein geplantes Kapitel an und lässt Claude die Szenenpläne erstellen. Erst wenn du einen Plan freigibst, ist das Kapitel fix und kann geschrieben werden.",
+    "req": {
+      "script": "Script analysiert, keine offenen Widersprüche",
+      "outline": "Buchplan mit Kapiteln ({{n}})",
+      "bible": "Story Bible mit bestätigten Einträgen ({{n}})",
+      "timeline": "Zeitlinie aus dem Script oder Zeitanker ({{n}})"
+    },
+    "unplanned_one": "{{count}} Eintrag im Buchplan hat noch kein Kapitel.",
+    "unplanned_other": "{{count}} Einträge im Buchplan haben noch kein Kapitel.",
+    "allPlanned": "Alle Einträge im Buchplan haben ein Kapitel.",
+    "create": "Kapitel aus dem Buchplan anlegen",
+    "beats_one": "Szenenplan für {{count}} Kapitel erstellen",
+    "beats_other": "Szenenpläne für {{count}} Kapitel erstellen",
+    "progress": "Claude plant Kapitel {{number}} ({{done}} von {{total}}) …",
+    "stop": "Anhalten",
+    "done": "Planung abgeschlossen. Prüfe die Pläne und gib sie einzeln frei."
+  },
+  "workflow": {
+    "planned": "Geplant",
+    "plan_approved": "Plan freigegeben",
+    "review_pending": "Prüfung nötig",
+    "auto_checked": "Automatisch geprüft",
+    "approved": "Menschlich geprüft"
   }
 }

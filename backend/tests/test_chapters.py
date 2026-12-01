@@ -5,6 +5,7 @@ import pytest
 from app.errors import AppError
 from app.llm import client as llm
 from tests.fixtures import DE_PARAGRAPHS, long_text
+from tests.workflow import accept, ready_to_write
 
 CHAPTER_ONE = (
     "Mara Lindqvist stieg zum Leuchtturm hinauf.\n\n"
@@ -104,6 +105,7 @@ def sse(response):
 
 
 def draft(client, slug, number, feedback=""):
+    ready_to_write(client, slug, number)
     response = client.post(
         f"/api/projects/{slug}/chapters/{number}/draft", json={"feedback": feedback}
     )
@@ -118,11 +120,15 @@ def test_chapters_are_created_in_order(client, book, claude):
     assert first.json()["number"] == 1
     assert first.json()["status"] == "planned"
 
-    blocked = client.post(f"/api/projects/{book}/chapters", json={})
-    assert blocked.status_code == 409
-    assert blocked.json()["detail"]["code"] == "chapter.previous_not_approved"
+    # Chapters may be planned ahead, but not written before the previous one is accepted
+    second = client.post(f"/api/projects/{book}/chapters", json={"brief": "Sturm"})
+    assert second.status_code == 201
+    assert second.json()["number"] == 2 and second.json()["status"] == "planned"
+    ready_to_write(client, book, 2)
+    blocked = draft(client, book, 2)
+    assert blocked[-1]["code"] == "chapter.previous_not_approved"
 
-    no_draft = client.post(f"/api/projects/{book}/chapters/1/approve")
+    no_draft = accept(client, book, 1)
     assert no_draft.json()["detail"]["code"] == "chapter.no_draft"
 
 
@@ -136,7 +142,7 @@ def test_full_chapter_flow(client, book, claude, tmp_path):
     assert [e["type"] for e in events][-1] == "done"
     assert "".join(e["text"] for e in events if e["type"] == "text") == CHAPTER_ONE
     chapter = events[-1]["chapter"]
-    assert chapter["status"] == "draft"
+    assert chapter["status"] == "review_pending"
     assert chapter["content"] == CHAPTER_ONE
     assert chapter["versions"][0]["kind"] == "generated"
     assert {e["name"] for e in chapter["proposed_entities"]} == {"Jonas Brekke", "Skarvik"}
@@ -171,7 +177,7 @@ def test_full_chapter_flow(client, book, claude, tmp_path):
     # Skarvik no longer appears in the new text and disappears as a suggestion
     assert [e["name"] for e in chapter["proposed_entities"]] == ["Jonas Brekke"]
 
-    approved = client.post(f"/api/projects/{book}/chapters/1/approve").json()
+    approved = accept(client, book, 1).json()
     assert approved["status"] == "approved"
     assert approved["summary"].startswith("Mara entzündet")
     assert approved["proposed_entities"] == []
@@ -201,7 +207,7 @@ def test_next_chapter_gets_previous_context(client, book, claude):
     client.post(f"/api/projects/{book}/chapters", json={"title": "Das Licht"})
     claude.chapter_text = long_text(DE_PARAGRAPHS, repeat=30)
     draft(client, book, 1)
-    client.post(f"/api/projects/{book}/chapters/1/approve")
+    accept(client, book, 1)
 
     second = client.post(f"/api/projects/{book}/chapters", json={"brief": "Sturm"})
     assert second.json()["number"] == 2
@@ -236,7 +242,7 @@ def test_style_examples_from_sources(client, book, claude):
 def test_reopen_and_delete_rules(client, book, claude, tmp_path):
     client.post(f"/api/projects/{book}/chapters", json={"title": "Eins"})
     draft(client, book, 1)
-    client.post(f"/api/projects/{book}/chapters/1/approve")
+    accept(client, book, 1)
     client.post(f"/api/projects/{book}/chapters", json={})
 
     blocked = client.post(f"/api/projects/{book}/chapters/1/reopen")
@@ -244,7 +250,7 @@ def test_reopen_and_delete_rules(client, book, claude, tmp_path):
 
     assert client.delete(f"/api/projects/{book}/chapters/2").status_code == 204
     reopened = client.post(f"/api/projects/{book}/chapters/1/reopen").json()
-    assert reopened["status"] == "draft"
+    assert reopened["status"] == "review_pending"
     assert not (tmp_path / "data" / "projects" / book / "chapters" / "01-eins.md").exists()
     assert client.delete(f"/api/projects/{book}/chapters/1").status_code == 204
     assert client.get(f"/api/projects/{book}/chapters").json() == []
@@ -262,7 +268,7 @@ def test_stream_failure_saves_nothing(client, book, claude):
     assert events[0] == {"type": "text", "text": "Anfang"}
     assert events[-1] == {"type": "error", "code": "llm.rate_limited", "params": {}}
     chapter = client.get(f"/api/projects/{book}/chapters/1").json()
-    assert chapter["versions"] == [] and chapter["status"] == "planned"
+    assert chapter["versions"] == [] and chapter["status"] == "plan_approved"
 
 
 def test_extraction_failure_keeps_draft(client, book, claude):
@@ -282,10 +288,10 @@ def test_extraction_failure_keeps_draft(client, book, claude):
 
 def test_without_api_key(client, book):
     client.post(f"/api/projects/{book}/chapters", json={})
-    events = draft(client, book, 1)
-    assert events == [{"type": "error", "code": "llm.no_api_key", "params": {}}]
     beats = client.post(f"/api/projects/{book}/chapters/1/beats")
     assert beats.json()["detail"]["code"] == "llm.no_api_key"
+    events = draft(client, book, 1)
+    assert events == [{"type": "error", "code": "llm.no_api_key", "params": {}}]
 
 
 def test_busy_guard(book):
@@ -308,3 +314,178 @@ def test_rejected_proposals_do_not_return(client, book, claude):
     # A manually created entry with that name is still possible
     manual = client.post(f"/api/projects/{book}/bible", json={"type": "place", "name": "Skarvik"})
     assert manual.status_code == 201
+
+
+# --- Planning ahead, review order and logic fixes ---------------------------------------
+
+
+def _script_with_timeline(client, slug):
+    """Re-analyses the script so that it yields a timeline."""
+    analysis = {**EMPTY_SCRIPT_ANALYSIS, "timeline": ["Herbst: Mara übernimmt den Leuchtturm"]}
+    previous = llm._llm
+    llm.set_llm(lambda **kwargs: json.dumps(analysis))
+    assert client.post(f"/api/projects/{slug}/script-review/analyze").status_code == 200
+    llm.set_llm(previous)
+
+
+def test_chapters_are_planned_from_the_outline(client, book, claude):
+    planning = client.get(f"/api/projects/{book}/chapters/planning").json()
+    assert planning["ready"] is False
+    assert planning["missing"] == ["outline", "timeline"]
+    blocked = client.post(f"/api/projects/{book}/chapters/planning")
+    assert blocked.status_code == 409
+    assert blocked.json()["detail"] == {
+        "code": "planning.not_ready",
+        "params": {"missing": "outline, timeline"},
+    }
+
+    client.put(
+        f"/api/projects/{book}/outline",
+        json={
+            "entries": [
+                {"title": "Das Licht", "goal": "Mara übernimmt den Turm", "events": "Sturm"},
+                {"title": "Der Fremde", "goal": "Ein Schiff strandet"},
+                {"title": "Finale", "goal": "Das Signal"},
+            ]
+        },
+    )
+    _script_with_timeline(client, book)
+    planning = client.get(f"/api/projects/{book}/chapters/planning").json()
+    assert planning["ready"] is True and planning["unplanned"] == [1, 2, 3]
+
+    created = client.post(f"/api/projects/{book}/chapters/planning").json()
+    assert [(c["number"], c["title"], c["status"]) for c in created] == [
+        (1, "Das Licht", "planned"),
+        (2, "Der Fremde", "planned"),
+        (3, "Finale", "planned"),
+    ]
+    assert "Mara übernimmt den Turm" in created[0]["brief"] and "Sturm" in created[0]["brief"]
+    assert client.post(f"/api/projects/{book}/chapters/planning").json() == []
+
+    # A later chapter can be planned before the earlier ones are written
+    beats = client.post(f"/api/projects/{book}/chapters/2/beats")
+    assert beats.status_code == 200
+    prompt = claude.calls[-1]["prompt"]
+    assert "noch nicht geschrieben, nur geplant" in prompt
+    assert "Mara übernimmt den Turm" in prompt
+    assert "Ende des vorherigen Kapitels" not in prompt
+
+    # Writing needs an approved plan; after approval the plan is fixed
+    events = client.post(f"/api/projects/{book}/chapters/1/draft", json={}).text
+    assert "chapter.plan_not_approved" in events
+    approved = client.post(f"/api/projects/{book}/chapters/1/plan/approve").json()
+    assert approved["status"] == "plan_approved"
+    locked = client.patch(f"/api/projects/{book}/chapters/1", json={"beats": "Neu"})
+    assert locked.json()["detail"]["code"] == "chapter.plan_locked"
+    assert client.post(f"/api/projects/{book}/chapters/1/beats").status_code == 409
+    reopened = client.post(f"/api/projects/{book}/chapters/1/plan/reopen").json()
+    assert reopened["status"] == "planned"
+
+    # An empty plan cannot be approved
+    client.post(f"/api/projects/{book}/chapters", json={})
+    empty = client.post(f"/api/projects/{book}/chapters/4/plan/approve")
+    assert empty.json()["detail"]["code"] == "chapter.no_plan"
+
+
+def test_automatic_check_comes_before_human_review(client, book, claude):
+    client.post(f"/api/projects/{book}/chapters", json={"title": "Das Licht", "brief": "Abend"})
+    assert draft(client, book, 1)[-1]["chapter"]["status"] == "review_pending"
+
+    early = client.post(f"/api/projects/{book}/chapters/1/approve")
+    assert early.status_code == 409
+    assert early.json()["detail"]["code"] == "chapter.auto_check_missing"
+
+    assert client.post(f"/api/projects/{book}/chapters/1/check").status_code == 200
+    assert client.get(f"/api/projects/{book}/chapters/1").json()["status"] == "auto_checked"
+
+    # Changed text needs a new automatic check
+    edited = CHAPTER_ONE.replace("Lampe", "alte Lampe")
+    saved = client.put(f"/api/projects/{book}/chapters/1/content", json={"content": edited})
+    assert saved.json()["status"] == "review_pending"
+    assert client.post(f"/api/projects/{book}/chapters/1/approve").status_code == 409
+
+    approved = accept(client, book, 1).json()
+    assert approved["status"] == "approved"
+    # Plan reopening is only possible before any text exists
+    assert client.post(f"/api/projects/{book}/chapters/1/plan/reopen").status_code == 409
+
+
+def test_logic_issues_from_book_review_can_be_fixed(client, book, claude, tmp_path):
+    for number, title in ((1, "Eins"), (2, "Zwei")):
+        client.post(f"/api/projects/{book}/chapters", json={"title": title, "brief": "Abend"})
+        draft(client, book, number)
+        assert accept(client, book, number).json()["status"] == "approved"
+
+    findings = [
+        {
+            "category": "contradiction",
+            "severity": "high",
+            "chapters": [1],
+            "quote": "Sie zündete die Lampe an.",
+            "explanation": "Die Lampe ist laut Story Bible elektrisch.",
+            "suggestion": "Sie schaltet das Licht ein.",
+        },
+        {
+            "category": "timeline",
+            "severity": "low",
+            "chapters": [2, 99],
+            "quote": "",
+            "explanation": "Zwischen den Kapiteln fehlt eine Nacht.",
+            "suggestion": "",
+        },
+        {
+            "category": "name",
+            "severity": "low",
+            "chapters": [],
+            "quote": "",
+            "explanation": "Nur im Bericht.",
+            "suggestion": "",
+        },
+    ]
+
+    def reviewer(**kwargs):
+        schema = kwargs.get("schema")
+        if schema and "findings" in schema["properties"]:
+            return json.dumps({"findings": findings})
+        return claude(**kwargs)
+
+    llm.set_llm(reviewer)
+    assert client.post(f"/api/projects/{book}/book/review", json={}).status_code == 200
+
+    listed = client.get(f"/api/projects/{book}/chapters").json()
+    assert [c["open_issues"] for c in listed] == [1, 1]
+    issues = client.get(f"/api/projects/{book}/chapters/issues", params={"status": "open"}).json()
+    assert [i["chapters"] for i in issues] == [[1], [2]]  # unknown chapter 99 dropped
+    first, second = issues
+    detail = client.get(f"/api/projects/{book}/chapters/1").json()
+    assert [i["id"] for i in detail["issues"]] == [first["id"]]
+
+    wrong = client.post(f"/api/projects/{book}/chapters/2/issues/{first['id']}/fix").text
+    assert "issue.other_chapter" in wrong
+
+    claude.chapter_text = "Mara schaltete das Licht ein."
+    events = sse(client.post(f"/api/projects/{book}/chapters/1/issues/{first['id']}/fix"))
+    assert events[-1]["type"] == "done"
+    chapter = events[-1]["chapter"]
+    # An accepted chapter is unlocked for the fix and has to pass both checks again
+    assert chapter["status"] == "review_pending" and chapter["issues"] == []
+    assert chapter["versions"][0]["kind"] == "regenerated"
+    assert "Die Lampe ist laut Story Bible elektrisch." in chapter["versions"][0]["feedback"]
+    assert "Sie zündete die Lampe an." in claude.stream_calls[-1]["prompt"]
+    assert not (tmp_path / "data" / "projects" / book / "chapters" / "01-eins.md").exists()
+    assert client.get(f"/api/projects/{book}/chapters/2").json()["status"] == "approved"
+
+    fixed = client.get(f"/api/projects/{book}/chapters/issues").json()[0]
+    assert fixed["status"] == "fixed" and fixed["fixed_chapter"] == 1
+    again = client.post(f"/api/projects/{book}/chapters/1/issues/{first['id']}/fix").text
+    assert "issue.not_open" in again
+
+    dismissed = client.post(f"/api/projects/{book}/chapters/issues/{second['id']}/dismiss")
+    assert dismissed.json()["status"] == "dismissed"
+    assert accept(client, book, 1).json()["status"] == "approved"
+
+    # A new book review replaces only open problems, fixed and dismissed ones stay
+    findings[:] = findings[:1]
+    client.post(f"/api/projects/{book}/book/review", json={})
+    statuses = [i["status"] for i in client.get(f"/api/projects/{book}/chapters/issues").json()]
+    assert statuses == ["fixed", "dismissed", "open"]

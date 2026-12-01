@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   api,
+  PLAN_STATUSES,
   STATE_FIELDS,
   type ChapterTimeline,
   type EntityState,
@@ -135,7 +136,7 @@ function ChapterBlock({
           {hasProposals && <span className="badge proposed">{t('bible.proposed')}</span>}
         </h3>
         <div className="row">
-          {chapter.chapter_status !== 'planned' && (
+          {!PLAN_STATUSES.includes(chapter.chapter_status) && (
             <button
               className="small secondary"
               disabled={!!busy}
@@ -326,7 +327,7 @@ function ChapterBlock({
         </div>
       )}
 
-      {chapter.chapter_status !== 'planned' && chapter.number > 1 && (
+      {!PLAN_STATUSES.includes(chapter.chapter_status) && chapter.number > 1 && (
         <StateCheckPanel slug={slug} number={chapter.number} />
       )}
     </li>

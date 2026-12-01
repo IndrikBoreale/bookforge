@@ -44,7 +44,7 @@ def _since(thread: PlotThread) -> str:
     return str(thread.events[0].chapter) if thread.events else "?"
 
 
-def _entry_text(entry: OutlineEntry, t: dict) -> str:
+def entry_text(entry: OutlineEntry, t: dict) -> str:
     lines = []
     if entry.goal:
         lines.append(f"**{t['goal']}:** {entry.goal}")
@@ -121,7 +121,7 @@ def context_section(project: Project, number: int) -> str:
             body = [t["position"].format(number=number, total=total)]
             if entry.title:
                 body.append(f"**{entry.title}**")
-            body.append(_entry_text(entry, t))
+            body.append(entry_text(entry, t))
             upcoming = [e for e in outline.entries if number < e.number <= number + NEXT_ENTRIES]
             if upcoming:
                 body.append(
@@ -249,7 +249,7 @@ def generate_outline(
             _section(
                 t["current_outline"],
                 "\n\n".join(
-                    f"### {e.number}. {e.title}".rstrip(". ") + f"\n\n{_entry_text(e, t)}"
+                    f"### {e.number}. {e.title}".rstrip(". ") + f"\n\n{entry_text(e, t)}"
                     for e in current.entries
                 ),
             )
@@ -434,7 +434,7 @@ def track_chapter(slug: str, number: int) -> TrackResult:
             )
         )
     if entry:
-        parts.append(_section(f"{t['outline']}: {number}", _entry_text(entry, t)))
+        parts.append(_section(f"{t['outline']}: {number}", entry_text(entry, t)))
     parts.append(_section(t["known_threads"], thread_lines(threads, t, with_ids=True) or t["none"]))
     parts.append(
         _section(
