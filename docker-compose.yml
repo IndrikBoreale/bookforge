@@ -7,9 +7,9 @@ services:
     environment:
       - Java_Xms=512m
       - Java_Xmx=2g
-      # Optional: n-gram-Daten für bessere Prüfung. Ordner ./data/ngrams anlegen,
-      # Daten von https://languagetool.org/download/ngram-data/ entpacken
-      # und die zwei Zeilen unten aktivieren.
+      # Optional: n-gram data for better checks. Create the folder ./data/ngrams,
+      # extract the data from https://languagetool.org/download/ngram-data/ into it
+      # and uncomment the two lines below.
       # - langtool_languageModel=/ngrams
     # volumes:
     #   - ./data/ngrams:/ngrams:ro

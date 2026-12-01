@@ -1,47 +1,104 @@
-# Kontext-Sync zwischen Geräten
+# Context sync between devices
 
-BookForge kann deinen Schreibkontext über ein **eigenes privates GitHub-Repo** mit allen Geräten teilen, auf denen BookForge läuft. Auf einem neuen Gerät startest du damit sofort ein Projekt mit deinem Stil. Was du auf einem Gerät dazulernst, kommt auf den anderen an.
+BookForge can share your writing context with every device that runs BookForge, through a **private GitHub repository of your own**. On a new device you can start a project in your style right away. What BookForge learns on one device arrives on the others.
 
-Kosten: keine. GitHub Free erlaubt beliebig viele private Repos, und die synchronisierten Daten sind nur wenige MB groß (kein Git LFS nötig).
+Cost: none. GitHub Free allows any number of private repositories, and the synced data is only a few MB (no Git LFS needed).
 
-## Was synchronisiert wird
+This feature is optional. BookForge works fine on a single device without it.
 
-| Wird geteilt | Bleibt auf dem Gerät |
+## What is synced
+
+| Shared | Stays on the device |
 |---|---|
-| Gelernte Stilregeln (vorgeschlagen, aktiv, abgelehnt) | Referenzbücher (Urheberrecht), nur ihr Fingerabdruck steht in Vorlagen |
-| Eigene Texte und freigegebene Kapitel als Stilbeispiele (nur der Text, nicht PDF/EPUB) | Projekte mit Script, Story Bible, Kapiteln |
-| Stilvorlagen (Quellen, Wortlisten, Stilrichtlinie, Satzlängen, Namensregeln) | Fine-Tuning-Gewichte, Trainingsdaten, Embedding-Modell |
+| Learned style rules (suggested, active, rejected) | Reference books (copyright); templates only store their fingerprint |
+| Your own texts and approved chapters as style examples (text only, not PDF/EPUB) | Projects with script, Story Bible and chapters |
+| Style templates (sources, word lists, style guide, sentence lengths, naming rules) | Fine-tuning weights, training data, embedding model |
 
-Die Suchindizes (Embeddings) baut jedes Gerät nach dem Holen selbst auf.
+Each device rebuilds the search indexes (embeddings) itself after pulling.
 
-## Einrichten (einmalig)
+## Setup (once)
 
-1. Auf GitHub ein neues **privates** Repo anlegen, z. B. `bookforge-context`. Lass es leer (kein README).
-2. Auf jedem Gerät muss Git Zugriff auf GitHub haben, und zwar ohne Rückfrage im Terminal:
-   - **Windows:** Git für Windows bringt den Git Credential Manager mit. Einmal in einem Terminal `git ls-remote https://github.com/<dein-name>/bookforge-context.git` ausführen und im Browserfenster anmelden. Danach HTTPS-Adresse verwenden.
-   - **SSH (alle Systeme):** SSH-Key bei GitHub hinterlegen und einmal `ssh -T git@github.com` ausführen, damit der Host bekannt ist. Danach die SSH-Adresse verwenden.
-3. In der Datei `.env` im BookForge-Ordner eintragen und BookForge neu starten:
+### 1. Create the sync repository
 
+1. Sign in to https://github.com and click **+** (top right) → **New repository**.
+2. Name: `bookforge-context` (or anything you like).
+3. Select **Private**.
+4. Leave everything else empty: **no** README, **no** .gitignore, **no** license.
+5. Click **Create repository** and copy the HTTPS address shown, e.g. `https://github.com/<your-name>/bookforge-context.git`.
+
+### 2. Give Git access to GitHub on every device
+
+Git must be able to access GitHub **without asking for a password in the terminal**, because BookForge runs Git in the background.
+
+**Windows (recommended: HTTPS)**
+
+1. Install [Git for Windows](https://git-scm.com/download/win) with the default settings. It includes the Git Credential Manager.
+2. Open PowerShell and run once (with your address):
+
+   ```powershell
+   git ls-remote https://github.com/<your-name>/bookforge-context.git
    ```
-   BOOKFORGE_SYNC_REPO=https://github.com/<dein-name>/bookforge-context.git
-   # optional
-   BOOKFORGE_SYNC_BRANCH=main
-   BOOKFORGE_DEVICE_NAME=Laptop
+
+3. A browser window opens. Sign in to GitHub and allow access. From now on, Git remembers the login.
+4. Use the **HTTPS address** in step 3.
+
+**macOS (recommended: SSH)**
+
+1. Create an SSH key (press Return at every question):
+
+   ```bash
+   ssh-keygen -t ed25519
    ```
 
-Auf dem Dashboard erscheint dann die Kachel **Kontext-Sync**.
+2. Copy the public key:
 
-## Arbeiten mit mehreren Geräten
+   ```bash
+   pbcopy < ~/.ssh/id_ed25519.pub
+   ```
 
-- **Beim Start** holt BookForge automatisch den aktuellen Stand. Ohne Internet startet es trotzdem normal.
-- **Hochladen** schickt deine Änderungen ins Repo. Vorher wird immer erst geholt, damit nichts verloren geht. Die Kachel zeigt, wie viele lokale Änderungen noch nicht hochgeladen sind.
-- **Gleichzeitige Änderungen:** Pro Regel, Text oder Vorlage gewinnt die neuere Änderung. Löschen wird ebenfalls übertragen.
-- **Stilvorlagen:** Im Stil-Tab eines Projekts „Als Stilvorlage speichern“ wählen. Beim Anlegen eines neuen Projekts die Vorlage auswählen. Fehlt ein Referenzbuch der Vorlage auf diesem Gerät, zeigt BookForge das an. Lädst du dasselbe Buch hier in die Bibliothek, erkennt die Vorlage es automatisch.
-- Ein eigener Text, den du auf „Referenz“ umstellst, wird auf den anderen Geräten entfernt.
+3. On GitHub, go to **Settings → SSH and GPG keys → New SSH key**, paste it and save.
+4. Run once and confirm with `yes`, so the host is known:
 
-## Technik
+   ```bash
+   ssh -T git@github.com
+   ```
 
-- Der lokale Klon liegt in `data/sync/repo/`. Die Datenbank ist der Punkt, an dem zusammengeführt wird. Git dient nur zum Transport, deshalb gibt es keine Merge-Konflikte zum Auflösen.
-- Aufbau des Repos: `rules/<id>.json`, `texts/<id>/meta.json` + `text.md`, `templates/<id>.json`, `manifest.json`.
-- BookForge speichert kein Token. Die Anmeldung läuft über das Git-Login des Geräts.
-- Code: `backend/app/sync/`, API unter `/api/sync` und `/api/style-templates`.
+5. Use the **SSH address** in step 3: `git@github.com:<your-name>/bookforge-context.git`.
+
+SSH works the same way on Windows and Linux if you prefer it there.
+
+### 3. Configure BookForge
+
+Add to the `.env` file in the BookForge folder and restart BookForge:
+
+```
+BOOKFORGE_SYNC_REPO=https://github.com/<your-name>/bookforge-context.git
+# optional
+BOOKFORGE_SYNC_BRANCH=main
+BOOKFORGE_DEVICE_NAME=Laptop
+```
+
+The dashboard then shows the **Context sync** tile. Repeat steps 2 and 3 on every device.
+
+## Working with several devices
+
+- **On start**, BookForge automatically pulls the current state. Without internet it still starts normally.
+- **Upload** sends your changes to the repository. It always pulls first, so nothing gets lost. The tile shows how many local changes have not been uploaded yet.
+- **Simultaneous changes:** per rule, text or template, the newer change wins. Deletions are synced too.
+- **Style templates:** in a project's **Style** tab, choose **Save as style template**. When creating a new project, select the template. If a reference book of the template is missing on this device, BookForge tells you. If you upload the same book to the library here, the template recognizes it automatically.
+- An own text that you switch to "reference" is removed on the other devices.
+
+## Troubleshooting
+
+| Problem | Solution |
+|---|---|
+| "GitHub denied access" | Check the address in `.env` and repeat step 2 on this device. |
+| The tile says "Not set up" | `BOOKFORGE_SYNC_REPO` is missing in `.env`, or BookForge was not restarted. |
+| `git` not found | Install Git (Windows: Git for Windows; macOS: run `git --version` once and install the Command Line Developer Tools). |
+
+## Technical details
+
+- The local clone lives in `data/sync/repo/`. The database is where data is merged. Git is only used for transport, so there are never merge conflicts to resolve.
+- Repository layout: `rules/<id>.json`, `texts/<id>/meta.json` + `text.md`, `templates/<id>.json`, `manifest.json`.
+- BookForge does not store any token. Authentication uses the device's Git login.
+- Code: `backend/app/sync/`, API under `/api/sync` and `/api/style-templates`.

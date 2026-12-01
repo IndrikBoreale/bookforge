@@ -1,15 +1,20 @@
-# BookForge: Arbeitsregeln für Claude
+# BookForge: working rules for Claude
 
-## Git und Pull Requests
-- Niemals direkt auf `main` committen oder pushen. Jede Änderung läuft über einen eigenen Branch und eine Pull Request.
-- Pull Requests **niemals selbst mergen**, auch nicht, wenn GitHub es technisch erlaubt (das Repo läuft auf GitHub Free, dort wird die Branch-Regel nicht erzwungen). Gemergt wird ausschließlich vom Repo-Owner nach seinem Approval.
-- Kein Force-Push auf `main`.
+## Language
+- Everything in the repository and on GitHub is written in English: documentation, PR titles, PR descriptions, review and PR comments, commit messages and technical notes.
+- Exception: the German UI texts in `frontend/src/i18n/de.json` and German book content.
 
-## Daten
-- `data/`, `.env`, Referenzbücher, Manuskripte und Modellgewichte niemals committen.
+## Git and pull requests
+- Never commit or push directly to `main`. Every change goes through its own branch and a pull request.
+- **Never merge pull requests yourself**, even if GitHub technically allows it (the repository runs on GitHub Free, where the branch rule is not enforced). Only the repository owner merges, after their approval.
+- No force push to `main`.
+
+## Data
+- Never commit `data/`, `.env`, reference books, manuscripts or model weights.
 
 ## Code
 - Backend: `cd backend && uv run ruff format . && uv run ruff check . && uv run pytest`
 - Frontend: `cd frontend && npm run lint && npm run build`
-- Texte in der Oberfläche immer über i18n-Keys in `frontend/src/i18n/de.json` und `en.json`, nie fest verdrahtet. Fehler aus dem Backend als `{code, params}` (siehe `backend/app/errors.py`).
-- Plan, Entscheidungen und Meilensteine: `docs/ROADMAP.md` (zuerst lesen). Den Stand dort bei jedem Meilenstein aktualisieren.
+- UI texts always go through i18n keys in `frontend/src/i18n/de.json` and `en.json`, never hard-coded. Backend errors as `{code, params}` (see `backend/app/errors.py`).
+- Plan, decisions and milestones: `docs/ROADMAP.md` (read first). Update the status there at every milestone.
+- User-facing setup guides: `docs/setup-windows.md` and `docs/setup-macos.md`. Keep them in sync when setup steps, start scripts or requirements change.
