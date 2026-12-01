@@ -22,6 +22,7 @@ class SeriesBase(BaseModel):
     description: str = ""
     language: BookLanguage = "de"
     genre: Genre
+    extra_genres: list[Genre] = Field(default_factory=list, description="Mixed-in genres.")
     # Shared with all volumes unless a volume overrides the field (Project.series_overrides).
     genre_settings: GenreSettings = Field(default_factory=GenreSettings)
     style: StyleTargets = Field(default_factory=StyleTargets)
@@ -43,6 +44,7 @@ class SeriesCreate(BaseModel):
 class SeriesUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = None
+    extra_genres: list[Genre] | None = None
     genre_settings: GenreSettings | None = None
     style: StyleTargets | None = None
     style_profile: StyleProfile | None = None

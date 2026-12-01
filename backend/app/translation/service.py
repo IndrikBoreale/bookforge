@@ -61,6 +61,7 @@ def create_translation(source_slug: str) -> Project:
             title=source.title,
             language=TARGET_LANGUAGE,
             genre=source.genre,
+            extra_genres=source.extra_genres,
             genre_settings=source.genre_settings,
             description=source.description,
             style=source.style,
