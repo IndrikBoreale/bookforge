@@ -1,17 +1,19 @@
 {
   "chapters": {
-    "intro": "Chapters are written in order. You can add a new chapter once all previous ones are approved.",
+    "intro": "Chapters can be planned ahead. A chapter is only written once its plan is approved and all previous chapters are accepted. Then the automatic check and your own review follow.",
     "empty": "No chapters yet.",
     "label": "Chapter {{number}}",
     "words": "{{n}} words",
     "total": "{{n}} words in total",
-    "finishFirst": "Approve chapter {{number}} first, then you can add the next one.",
-    "new": "Add chapter {{number}}",
+    "new": "Plan chapter {{number}} by hand",
     "title": "Title",
     "titlePlaceholder": "Optional, e.g. The Light",
     "brief": "Notes for this chapter",
     "briefPlaceholder": "What should happen? What matters to you? Can stay empty, then Claude follows the script.",
-    "create": "Create chapter"
+    "create": "Create chapter",
+    "issuesBadge_one": "{{count}} logic error",
+    "issuesBadge_other": "{{count}} logic errors",
+    "fixIssue": "Fix error"
   },
   "chapter": {
     "back": "All chapters",
@@ -40,20 +42,36 @@
     "versions": "Versions",
     "version": "Version {{v}}",
     "restore": "Load into editor",
-    "approveIntro": "On approval, Claude writes a summary as memory for the following chapters. BookForge also learns from your corrections and feedback (Learning page). The chapter is then locked and the next one can be written.",
-    "approve": "Approve chapter",
-    "confirmApprove": "Approve chapter {{number}}? It will be locked afterwards.",
+    "approveIntro": "Your own review completes the chapter. Claude writes a summary as memory for the following chapters, and BookForge learns from your corrections (page “Learning”). The chapter is then accepted and locked.",
+    "approve": "Complete human check and accept",
+    "confirmApprove": "Complete the human check of chapter {{number}} and accept it? It will be locked afterwards.",
     "saveBeforeApprove": "There are unsaved changes. Save and approve?",
     "delete": "Delete chapter",
     "confirmDelete": "Delete chapter {{number}} with all versions?",
     "summary": "Summary",
     "reopen": "Reopen",
-    "confirmApproveWithIssues": "Approve chapter {{number}}? The check still shows {{n}} open notes."
+    "confirmApproveWithIssues": "Accept chapter {{number}}? The automatic check still shows {{n}} open hints.",
+    "approvePlan": "Approve plan",
+    "approvePlanIntro": "Review title, notes and scene plan. Approving fixes the plan and the chapter can be written.",
+    "confirmApprovePlan": "Approve the plan of chapter {{number}}? Notes and scene plan can no longer be changed afterwards.",
+    "reopenPlan": "Edit plan again",
+    "planLocked": "The plan is approved and fixed.",
+    "planFirst": "Approve the plan first, then Claude can write the chapter.",
+    "autoCheckFirst": "Run the automatic check first (section “Check”). Your own review follows after that.",
+    "issues": "Logic errors from the whole-book check",
+    "issuesIntro": "The check of the whole book found contradictions or errors here. “Fix error” lets Claude revise the chapter specifically. An accepted chapter is reopened for this and has to pass both checks again.",
+    "issueChapters": "Concerns chapters {{numbers}}",
+    "issueSuggestion": "Suggestion",
+    "fixIssue": "Fix error",
+    "confirmFix": "Claude revises chapter {{number}} to fix this error. The automatic check and your own review are needed again afterwards. Continue?",
+    "dismissIssue": "Intended"
   },
   "chapterStatus": {
     "planned": "planned",
-    "draft": "draft",
-    "approved": "approved"
+    "approved": "human check done · accepted",
+    "plan_approved": "plan approved",
+    "review_pending": "review needed",
+    "auto_checked": "automatic check done"
   },
   "versionKind": {
     "generated": "written",
@@ -116,5 +134,31 @@
     "sentence_length": "Sentence length",
     "typography": "Typography",
     "style": "Style"
+  },
+  "planning": {
+    "heading": "Plan chapters ahead",
+    "intro": "Once script, outline, story bible and timeline are in place, BookForge creates a planned chapter for every outline entry and lets Claude write the scene plans. Only when you approve a plan is the chapter fixed and ready to be written.",
+    "req": {
+      "script": "Script analysed, no open contradictions",
+      "outline": "Outline with chapters ({{n}})",
+      "bible": "Story bible with confirmed entries ({{n}})",
+      "timeline": "Timeline from the script or time anchors ({{n}})"
+    },
+    "unplanned_one": "{{count}} outline entry has no chapter yet.",
+    "unplanned_other": "{{count}} outline entries have no chapter yet.",
+    "allPlanned": "Every outline entry has a chapter.",
+    "create": "Create chapters from the outline",
+    "beats_one": "Create the scene plan for {{count}} chapter",
+    "beats_other": "Create scene plans for {{count}} chapters",
+    "progress": "Claude is planning chapter {{number}} ({{done}} of {{total}}) …",
+    "stop": "Stop",
+    "done": "Planning finished. Review the plans and approve them one by one."
+  },
+  "workflow": {
+    "planned": "Planned",
+    "plan_approved": "Plan approved",
+    "review_pending": "Review needed",
+    "auto_checked": "Automatic check done",
+    "approved": "Human check done"
   }
 }

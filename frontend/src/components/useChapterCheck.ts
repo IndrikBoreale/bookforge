@@ -10,10 +10,12 @@ type Options = {
   locked: boolean
   apply: (detail: ChapterDetail) => void
   setBusy: (label: string | null) => void
+  /** Called after a successful check: the chapter status changes to auto_checked (M3.1) */
+  onChecked?: () => void
 }
 
 /** State and actions of the chapter check (M4): run, apply fixes, ignore, add to dictionary. */
-export function useChapterCheck({ slug, number, chapter, content, setContent, locked, apply, setBusy }: Options) {
+export function useChapterCheck({ slug, number, chapter, content, setContent, locked, apply, setBusy, onChecked }: Options) {
   const [report, setReport] = useState<CheckReport | null>(null)
   const [checkedContent, setCheckedContent] = useState<string | null>(null)
   const [checkError, setCheckError] = useState<unknown>(null)
@@ -30,6 +32,7 @@ export function useChapterCheck({ slug, number, chapter, content, setContent, lo
       }
       setReport(await api.checkChapter(slug, number))
       setCheckedContent(current)
+      onChecked?.()
     } catch (err) {
       setCheckError(err)
     } finally {

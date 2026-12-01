@@ -13,6 +13,7 @@ from app.library import store as library
 from app.projects import store as projects
 from tests.fixtures import DE_PARAGRAPHS, long_text
 from tests.test_chapters import FakeClaude, draft
+from tests.workflow import accept
 
 
 @pytest.fixture
@@ -45,7 +46,7 @@ def book(client, project, claude):
     client.post(f"/api/projects/{slug}/chapters", json={"title": "Das Licht"})
     draft(client, slug, 1)
     client.put(f"/api/projects/{slug}/chapters/1/content", json={"content": "Bearbeitet."})
-    client.post(f"/api/projects/{slug}/chapters/1/approve")
+    accept(client, slug, 1)
     return slug
 
 
@@ -225,7 +226,7 @@ def test_auto_backup_on_approval_with_retention(client, book, claude, tmp_path):
     for number in (2, 3, 4):
         client.post(f"/api/projects/{book}/chapters", json={"title": f"Kapitel {number}"})
         draft(client, book, number)
-        client.post(f"/api/projects/{book}/chapters/{number}/approve")
+        accept(client, book, number)
 
     backups = client.get(f"/api/projects/{book}/backups").json()
     assert len(backups) == 2

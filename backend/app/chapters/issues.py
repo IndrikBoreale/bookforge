@@ -1,0 +1,146 @@
+"""Logic problems found by a later whole-book check (contradictions, timeline and
+knowledge errors). Each problem is shown at every chapter it involves and can be fixed
+from there: Claude rewrites the chapter with the explanation as feedback."""
+
+import json
+from collections import Counter
+from datetime import UTC, datetime
+
+from app.chapters.models import IssueStatus, LogicIssue
+from app.errors import conflict, not_found
+from app.projects.db import connect
+
+FIX_TEXT = {
+    "de": {
+        "intro": (
+            "Eine spätere Logikprüfung des ganzen Buches hat in diesem Kapitel einen Fehler "
+            "gefunden. Behebe genau diesen Fehler und ändere sonst so wenig wie möglich."
+        ),
+        "category": "Art",
+        "chapters": "Betroffene Kapitel",
+        "quote": "Textstelle",
+        "explanation": "Erklärung",
+        "suggestion": "Vorschlag",
+        "quotes": ("„", "“"),
+    },
+    "en": {
+        "intro": (
+            "A later logic check of the whole book found an error in this chapter. Fix exactly "
+            "this error and change as little else as possible."
+        ),
+        "category": "Kind",
+        "chapters": "Chapters involved",
+        "quote": "Passage",
+        "explanation": "Explanation",
+        "suggestion": "Suggestion",
+        "quotes": ("“", "”"),
+    },
+}
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat()
+
+
+def _issue(row) -> LogicIssue:
+    data = dict(row)
+    data["chapters"] = json.loads(data["chapters"])
+    return LogicIssue(**data)
+
+
+def list_issues(
+    slug: str, status: IssueStatus | None = None, chapter: int | None = None
+) -> list[LogicIssue]:
+    with connect(slug) as conn:
+        if status:
+            rows = conn.execute(
+                "SELECT * FROM chapter_issues WHERE status = ? ORDER BY id", (status,)
+            ).fetchall()
+        else:
+            rows = conn.execute("SELECT * FROM chapter_issues ORDER BY id").fetchall()
+    issues = [_issue(r) for r in rows]
+    if chapter is not None:
+        issues = [i for i in issues if chapter in i.chapters]
+    return issues
+
+
+def open_counts(conn) -> Counter[int]:
+    """Number of open problems per chapter, for the chapter list."""
+    counts: Counter[int] = Counter()
+    for row in conn.execute("SELECT chapters FROM chapter_issues WHERE status = 'open'"):
+        for number in set(json.loads(row["chapters"])):
+            counts[number] += 1
+    return counts
+
+
+def get_issue(slug: str, issue_id: int) -> LogicIssue:
+    with connect(slug) as conn:
+        row = conn.execute("SELECT * FROM chapter_issues WHERE id = ?", (issue_id,)).fetchone()
+    if row is None:
+        raise not_found("issue.not_found", id=issue_id)
+    return _issue(row)
+
+
+def require_open(slug: str, issue_id: int, number: int) -> LogicIssue:
+    issue = get_issue(slug, issue_id)
+    if issue.status != "open":
+        raise conflict("issue.not_open", id=issue_id)
+    if number not in issue.chapters:
+        raise conflict("issue.other_chapter", id=issue_id, number=number)
+    return issue
+
+
+def replace_from_review(slug: str, findings, existing: set[int]) -> int:
+    """Open problems of the previous whole-book check are replaced by the new findings.
+    Fixed and dismissed problems stay as history. Findings without a known chapter are
+    only part of the report."""
+    now = _now()
+    created = 0
+    with connect(slug) as conn:
+        conn.execute("DELETE FROM chapter_issues WHERE status = 'open'")
+        for finding in findings:
+            numbers = sorted({n for n in finding.chapters if n in existing})
+            if not numbers:
+                continue
+            conn.execute(
+                "INSERT INTO chapter_issues (chapters, category, severity, quote, explanation,"
+                " suggestion, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'open', ?)",
+                (
+                    json.dumps(numbers),
+                    finding.category,
+                    finding.severity,
+                    finding.quote,
+                    finding.explanation,
+                    finding.suggestion,
+                    now,
+                ),
+            )
+            created += 1
+    return created
+
+
+def set_status(
+    slug: str, issue_id: int, status: IssueStatus, fixed_chapter: int | None = None
+) -> LogicIssue:
+    get_issue(slug, issue_id)
+    with connect(slug) as conn:
+        conn.execute(
+            "UPDATE chapter_issues SET status = ?, fixed_chapter = ?, resolved_at = ? WHERE id = ?",
+            (status, fixed_chapter, None if status == "open" else _now(), issue_id),
+        )
+    return get_issue(slug, issue_id)
+
+
+def fix_feedback(issue: LogicIssue, lang: str) -> str:
+    """Revision instruction for Claude, stored as the feedback of the new version."""
+    t = FIX_TEXT.get(lang, FIX_TEXT["en"])
+    lines = [t["intro"], "", f"{t['category']}: {issue.category} ({issue.severity})"]
+    if len(issue.chapters) > 1:
+        lines.append(f"{t['chapters']}: {', '.join(map(str, issue.chapters))}")
+    if issue.quote.strip():
+        left, right = t["quotes"]
+        lines.append(f"{t['quote']}: {left}{issue.quote.strip()}{right}")
+    lines.append(f"{t['explanation']}: {issue.explanation.strip()}")
+    if issue.suggestion.strip():
+        lines.append(f"{t['suggestion']}: {issue.suggestion.strip()}")
+    return "\n".join(lines)

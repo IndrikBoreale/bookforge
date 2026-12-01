@@ -229,7 +229,9 @@ def test_batch_translation(client, source, fakes, tmp_path):
     for n in (1, 2):
         approved = client.post(f"/api/projects/{slug}/chapters/{n}/approve").json()
         assert approved["status"] == "approved" and approved["summary"] == ""
-    assert client.post(f"/api/projects/{slug}/chapters/1/reopen").json()["status"] == "draft"
+    assert (
+        client.post(f"/api/projects/{slug}/chapters/1/reopen").json()["status"] == "review_pending"
+    )
     client.post(f"/api/projects/{slug}/chapters/1/approve")
 
     doc = Document(io.BytesIO(client.post(f"/api/projects/{slug}/book/export/docx").content))

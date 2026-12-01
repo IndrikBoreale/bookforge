@@ -5,6 +5,7 @@ import pytest
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
 from app.llm import client as llm
+from tests.workflow import accept
 
 OUTLINE = {
     "chapters": [
@@ -177,7 +178,7 @@ def test_tracking_after_approval(client, project, claude):
     }
     chapters.create_chapter(slug, ChapterCreate(title="Zwei"))
     chapters.add_version(slug, 2, "Text", "generated")
-    approved = client.post(f"/api/projects/{slug}/chapters/2/approve")
+    approved = accept(client, slug, 2)
     assert approved.status_code == 200
 
     threads = {t["title"]: t for t in client.get(f"/api/projects/{slug}/threads").json()}
