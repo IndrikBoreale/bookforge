@@ -50,7 +50,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pytest ruff
+      - run: pip install pytest ruff pyyaml
       - run: ruff check .
       - run: ruff format --check .
       - run: python -m pytest -q tests
