@@ -8,6 +8,7 @@ import ChaptersTab from '../components/ChaptersTab'
 import ChapterView from '../components/ChapterView'
 import { ErrorMessage } from '../components/ErrorMessage'
 import MarketingTab from '../components/MarketingTab'
+import OutlineTab from '../components/OutlineTab'
 import ScriptTab from '../components/ScriptTab'
 import SettingsTab from '../components/SettingsTab'
 import StyleTab from '../components/StyleTab'
@@ -45,6 +46,7 @@ export default function ProjectPage() {
       <nav className="tabs">
         <NavLink to={`${base}/chapters`}>{t('tabs.chapters')}</NavLink>
         {!project.translation_of && <NavLink to={`${base}/script`}>{t('tabs.script')}</NavLink>}
+        {!project.translation_of && <NavLink to={`${base}/outline`}>{t('tabs.outline')}</NavLink>}
         <NavLink to={`${base}/bible`}>{t('tabs.bible')}</NavLink>
         {project.translation_of ? (
           <NavLink to={`${base}/translation`}>{t('tabs.translation')}</NavLink>
@@ -62,6 +64,7 @@ export default function ProjectPage() {
         <Route path="chapters/:number" element={<ChapterRoute project={project} />} />
         <Route path="script" element={<ScriptTab slug={slug} />} />
         <Route path="bible" element={<BibleTab slug={slug} />} />
+        <Route path="outline" element={<OutlineTab slug={slug} />} />
         <Route path="style" element={<StyleTab slug={slug} />} />
         <Route path="book" element={<BookTab project={project} onSaved={setProject} />} />
         <Route path="marketing" element={<MarketingTab project={project} onSaved={setProject} />} />
