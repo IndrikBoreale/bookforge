@@ -125,6 +125,12 @@ def chapter_context(project: Project, number: int, include_examples: bool = True
         parts.append(_section(t["brief"], chapter.brief))
     if chapter.beats.strip():
         parts.append(_section(t["beats"], chapter.beats))
+    # M12: timeline and character state as of the previous chapter
+    from app.timeline.service import context_section
+
+    state = context_section(project, number)
+    if state:
+        parts.append(state)
 
     if include_examples:
         examples = style_examples(project, chapter.beats or chapter.brief)
