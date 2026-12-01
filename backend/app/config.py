@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     # Model IDs are configurable on purpose so new models can be used without code changes.
     bookforge_model_writer: str = "claude-opus-5-5"
     bookforge_model_analysis: str = "claude-opus-5-5"
+    # Cheaper model for evaluation steps (M19 autopilot review)
+    bookforge_model_review: str = "claude-sonnet-5-5"
 
     bookforge_data: Path = Field(default=REPO_ROOT / "data")
     languagetool_url: str = "http://localhost:8010"

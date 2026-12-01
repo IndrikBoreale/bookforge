@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
 from app.api import (
+    autopilot,
     backup,
     book,
     chapters,
@@ -73,6 +74,7 @@ def create_app() -> FastAPI:
     app.include_router(series.router)
     app.include_router(backup.router)
     app.include_router(costs.router)
+    app.include_router(autopilot.router)
     return app
 
 
