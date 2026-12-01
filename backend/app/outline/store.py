@@ -9,6 +9,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 
+from app.db import row_to_dict
 from app.errors import not_found
 from app.outline.models import (
     THREAD_ORDER,
@@ -136,9 +137,7 @@ def get_entry(slug: str, number: int) -> OutlineEntry | None:
 
 
 def _thread(row: sqlite3.Row) -> PlotThread:
-    data = dict(row)
-    data["events"] = json.loads(data["events"])
-    data["proposed"] = bool(data["proposed"])
+    data = row_to_dict(row, json_fields=("events",), bool_fields=("proposed",))
     return PlotThread.model_validate(data)
 
 

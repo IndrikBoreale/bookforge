@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 
 from app.bible import store as bible
 from app.chapters import store as chapters
+from app.db import row_to_dict
 from app.errors import conflict, not_found
 from app.projects.db import connect as project_connect
 from app.timeline.models import (
@@ -70,9 +71,7 @@ def _now() -> str:
 
 
 def _entry(row: sqlite3.Row) -> TimelineEntry:
-    data = dict(row)
-    data["events"] = json.loads(data["events"])
-    return TimelineEntry.model_validate(data)
+    return TimelineEntry.model_validate(row_to_dict(row, json_fields=("events",)))
 
 
 def _state(row: sqlite3.Row) -> EntityState:

@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.db import connect
+from app.db import connect, row_to_dict
 from app.errors import not_found
 from app.library import store as library
 from app.projects import store as projects
@@ -74,14 +74,15 @@ def _resolve(sources: list[TemplateSource]) -> tuple[list[StyleSource], list[str
 
 
 def _row(row, with_missing: bool = True) -> StyleTemplate:
-    profile = TemplateProfile.model_validate(json.loads(row["profile"]))
+    row = row_to_dict(row, json_fields=("profile", "style", "naming_rules"))
+    profile = TemplateProfile.model_validate(row["profile"])
     return StyleTemplate(
         id=row["sync_id"],
         name=row["name"],
         language=row["language"],
         profile=profile,
-        style=StyleTargets.model_validate(json.loads(row["style"])),
-        naming_rules=json.loads(row["naming_rules"]),
+        style=StyleTargets.model_validate(row["style"]),
+        naming_rules=row["naming_rules"],
         created_at=row["created_at"],
         updated_at=row["updated_at"],
         missing=_resolve(profile.sources)[1] if with_missing else [],

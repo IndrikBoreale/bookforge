@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from app.chapters import store as chapters
 from app.chapters.history import author_segments
 from app.checks.rules import sentence_spans
-from app.db import connect
+from app.db import connect, row_to_dict
 from app.errors import not_found
 from app.learning.models import LearnedRule, LearningRun, RuleCreate, RuleUpdate
 from app.llm import client as llm
@@ -26,10 +26,7 @@ MAX_PROMPT_RULES = 30
 
 
 def _row(row) -> LearnedRule:
-    data = dict(row)
-    data["examples"] = json.loads(data["examples"])
-    data["sources"] = json.loads(data["sources"])
-    return LearnedRule.model_validate(data)
+    return LearnedRule.model_validate(row_to_dict(row, json_fields=("examples", "sources")))
 
 
 def list_rules(
