@@ -32,12 +32,18 @@ def _row(row) -> LearnedRule:
     return LearnedRule.model_validate(data)
 
 
-def list_rules(language: str | None = None, status: str | None = None) -> list[LearnedRule]:
+def list_rules(
+    language: str | None = None, status: str | None = None, genre: str | None = None
+) -> list[LearnedRule]:
+    """Mit genre: allgemeine Regeln plus die Regeln dieses Genres."""
     query = "SELECT * FROM learned_rules WHERE 1=1"
     params: list = []
     if language:
         query += " AND language = ?"
         params.append(language)
+    if genre:
+        query += " AND (genre IS NULL OR genre = ?)"
+        params.append(genre)
     if status:
         query += " AND status = ?"
         params.append(status)
@@ -58,9 +64,17 @@ def create_rule(data: RuleCreate, source: str = "manual") -> LearnedRule:
     now = datetime.now(UTC).isoformat()
     with connect() as conn:
         cur = conn.execute(
-            "INSERT INTO learned_rules (language, text, status, sources, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, ?, ?)",
-            (data.language, data.text.strip(), data.status, json.dumps([source]), now, now),
+            "INSERT INTO learned_rules (language, genre, text, status, sources, created_at,"
+            " updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (
+                data.language,
+                data.genre,
+                data.text.strip(),
+                data.status,
+                json.dumps([source]),
+                now,
+                now,
+            ),
         )
         rule_id = cur.lastrowid
     return get_rule(rule_id)
@@ -68,11 +82,20 @@ def create_rule(data: RuleCreate, source: str = "manual") -> LearnedRule:
 
 def update_rule(rule_id: int, data: RuleUpdate) -> LearnedRule:
     rule = get_rule(rule_id)
-    merged = rule.model_copy(update=data.model_dump(exclude_unset=True, exclude_none=True))
+    changes = data.model_dump(exclude_unset=True, exclude_none=True)
+    if "genre" in changes:
+        changes["genre"] = None if changes["genre"] == "general" else changes["genre"]
+    merged = rule.model_copy(update=changes)
     with connect() as conn:
         conn.execute(
-            "UPDATE learned_rules SET text = ?, status = ?, updated_at = ? WHERE id = ?",
-            (merged.text.strip(), merged.status, datetime.now(UTC).isoformat(), rule_id),
+            "UPDATE learned_rules SET text = ?, status = ?, genre = ?, updated_at = ? WHERE id = ?",
+            (
+                merged.text.strip(),
+                merged.status,
+                merged.genre,
+                datetime.now(UTC).isoformat(),
+                rule_id,
+            ),
         )
     return get_rule(rule_id)
 
@@ -83,8 +106,12 @@ def delete_rule(rule_id: int) -> None:
         conn.execute("DELETE FROM learned_rules WHERE id = ?", (rule_id,))
 
 
-def active_rules(language: str) -> list[LearnedRule]:
-    return list_rules(language, "active")[:MAX_PROMPT_RULES]
+def active_rules(language: str, genre: str | None = None) -> list[LearnedRule]:
+    """Ohne Genre (Altprojekte) nur die allgemeinen Regeln."""
+    rules = list_rules(language, "active", genre)
+    if genre is None:
+        rules = [r for r in rules if r.genre is None]
+    return rules[:MAX_PROMPT_RULES]
 
 
 # --- Unterschiede -------------------------------------------------------------------
@@ -221,7 +248,7 @@ def learn_from_chapter(slug: str, number: int) -> LearningRun:
     if len(pairs) < MIN_CHANGED_SENTENCES and not feedback:
         return _record_run(slug, number, "skipped", changes=len(pairs))
 
-    existing = [r for r in list_rules(lang) if r.status != "rejected"]
+    existing = [r for r in list_rules(lang, genre=project.genre) if r.status != "rejected"]
     h_rules, h_feedback, h_pairs, before, after, nothing, deleted = HEADINGS[lang]
     parts = []
     if existing:
@@ -265,10 +292,11 @@ def learn_from_chapter(slug: str, number: int) -> LearningRun:
                 updated += 1
             else:
                 conn.execute(
-                    "INSERT INTO learned_rules (language, text, status, examples, sources,"
-                    " created_at, updated_at) VALUES (?, ?, 'proposed', ?, ?, ?, ?)",
+                    "INSERT INTO learned_rules (language, genre, text, status, examples,"
+                    " sources, created_at, updated_at) VALUES (?, ?, ?, 'proposed', ?, ?, ?, ?)",
                     (
                         lang,
+                        project.genre,
                         text,
                         json.dumps([example], ensure_ascii=False),
                         json.dumps([source]),

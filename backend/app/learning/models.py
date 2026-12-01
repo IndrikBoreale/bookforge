@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 RuleStatus = Literal["proposed", "active", "rejected"]
+RuleGenre = Literal["fantasy", "scifi"]
 
 
 class RuleExample(BaseModel):
@@ -14,6 +15,7 @@ class RuleExample(BaseModel):
 class LearnedRule(BaseModel):
     id: int
     language: Literal["de", "en"]
+    genre: RuleGenre | None = None  # None = gilt für alle Genres
     text: str
     status: RuleStatus
     evidence_count: int
@@ -25,6 +27,7 @@ class LearnedRule(BaseModel):
 
 class RuleCreate(BaseModel):
     language: Literal["de", "en"] = "de"
+    genre: RuleGenre | None = None
     text: str = Field(min_length=3, max_length=500)
     status: RuleStatus = "active"
 
@@ -32,6 +35,9 @@ class RuleCreate(BaseModel):
 class RuleUpdate(BaseModel):
     text: str | None = Field(default=None, min_length=3, max_length=500)
     status: RuleStatus | None = None
+    genre: RuleGenre | Literal["general"] | None = Field(
+        default=None, description="'general' macht die Regel genreübergreifend."
+    )
 
 
 class LearningRun(BaseModel):

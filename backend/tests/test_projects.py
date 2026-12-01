@@ -6,7 +6,7 @@ def test_create_project_derives_slug_and_defaults(client, project, tmp_path):
 
 
 def test_slug_conflict(client, project):
-    response = client.post("/api/projects", json={"title": "Die Nebelküste"})
+    response = client.post("/api/projects", json={"title": "Die Nebelküste", "genre": "fantasy"})
     assert response.status_code == 409
     assert response.json()["detail"]["code"] == "project.slug_taken"
 

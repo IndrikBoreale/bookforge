@@ -27,6 +27,7 @@ T = {
             "änderst du nie."
         ),
         "style": "Stilrichtlinie",
+        "genre": "Genre-Richtlinien",
         "no_guideline": "(Noch keine Stilrichtlinie. Schreibe klar, bildhaft und lebendig.)",
         "targets": (
             "Satzlänge: im Mittel etwa {target} Wörter, kein Satz länger als {max} Wörter."
@@ -116,6 +117,7 @@ T = {
             "established."
         ),
         "style": "Style guide",
+        "genre": "Genre guidelines",
         "no_guideline": "(No style guide yet. Write clearly, vividly and concretely.)",
         "targets": (
             "Sentence length: about {target} words on average, no sentence longer than {max} words."
