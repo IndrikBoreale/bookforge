@@ -1,0 +1,27 @@
+{
+  "bible": {
+    "intro": "The Story Bible records characters, places and terms. Every name and alias is unique within the project. Entries invented by the tool show up as proposals until you confirm them.",
+    "filter": "Filter by type",
+    "allTypes": "All types",
+    "add": "Add entry",
+    "type": "Type",
+    "name": "Name",
+    "aliases": "Aliases",
+    "aliasesPlaceholder": "Comma separated, e.g. Mara, the keeper",
+    "description": "Description",
+    "attributes": "Attributes",
+    "attributesPlaceholder": "One attribute per line, e.g. Age: 34",
+    "firstChapter": "First chapter",
+    "proposed": "Proposal",
+    "confirm": "Confirm",
+    "empty": "No entries yet.",
+    "confirmDelete": "Delete “{{name}}” from the Story Bible?"
+  },
+  "entityType": {
+    "character": "Character",
+    "place": "Place",
+    "organization": "Organization",
+    "item": "Item",
+    "term": "Term"
+  }
+}

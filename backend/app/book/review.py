@@ -1,7 +1,6 @@
 """Whole-book check: continuity (Claude), chapter checks, style drift,
 repetitions. The result is stored in project.db."""
 
-import json
 from collections import Counter, defaultdict
 from datetime import UTC, datetime
 from typing import Literal
@@ -10,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from app.chapters import store as chapters
 from app.checks import runner
+from app.db import row_to_dict
 from app.errors import bad_request
 from app.generation import context
 from app.generation.prompts import T
@@ -26,7 +26,9 @@ from app.text.stopwords import BY_LANGUAGE
 DRIFT_THRESHOLD = 0.25
 LENGTH_THRESHOLD = 0.4
 
-Category = Literal["contradiction", "timeline", "knowledge", "open_thread", "name"]
+Category = Literal[
+    "contradiction", "timeline", "knowledge", "open_thread", "name", "earlier_volume"
+]
 
 
 class Finding(BaseModel):
@@ -88,7 +90,14 @@ REVIEW_SCHEMA = {
                 "properties": {
                     "category": {
                         "type": "string",
-                        "enum": ["contradiction", "timeline", "knowledge", "open_thread", "name"],
+                        "enum": [
+                            "contradiction",
+                            "timeline",
+                            "knowledge",
+                            "open_thread",
+                            "name",
+                            "earlier_volume",
+                        ],
                     },
                     "severity": {"type": "string", "enum": ["high", "medium", "low"]},
                     "chapters": {"type": "array", "items": {"type": "integer"}},
@@ -130,14 +139,20 @@ def continuity(slug: str, book: list[tuple[int, str, str]]) -> list[Finding]:
         f"# {t['chapter'].format(number=n)}" + (f": {title}" if title else "") + f"\n\n{text}"
         for n, title, text in book
     )
+    from app.series import recap
+
     prompt = "\n\n".join(
-        [
+        part
+        for part in [
+            recap.recap_section(project),
             f"## {t['bible']}\n\n{context.bible_text(slug, lang)}",
             f"## {'Manuskript' if lang == 'de' else 'Manuscript'}\n\n{manuscript}",
             genres.review_section(project),
             outline.review_section(slug, lang),
             t["review_task"],
+            recap.review_task(project),
         ]
+        if part
     )
     result = llm.complete_json(
         system=t["review_system"], prompt=prompt, schema=REVIEW_SCHEMA, effort="high"
@@ -300,4 +315,6 @@ def latest(slug: str) -> BookReport | None:
     projects.get_project(slug)
     with connect(slug) as conn:
         row = conn.execute("SELECT data FROM book_reports ORDER BY id DESC LIMIT 1").fetchone()
-    return BookReport.model_validate(json.loads(row["data"])) if row else None
+    if row is None:
+        return None
+    return BookReport.model_validate(row_to_dict(row, json_fields=("data",))["data"])

@@ -425,19 +425,23 @@ def test_context_uses_planned_thread_chapters(client, project, claude):
 
 
 def test_old_databases_get_planned_thread_columns(client, project):
-    from app.projects import db as project_db
+    import sqlite3
+
+    from app.projects import store as projects
 
     slug = project["slug"]
-    with project_db.connect(slug) as conn:
-        conn.execute(
-            "CREATE TABLE plot_threads (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL,"
-            " description TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'opened',"
-            " events TEXT NOT NULL DEFAULT '[]', proposed INTEGER NOT NULL DEFAULT 0,"
-            " created_at TEXT NOT NULL, updated_at TEXT NOT NULL)"
-        )
-        conn.execute(
-            "INSERT INTO plot_threads (title, created_at, updated_at)"
-            " VALUES ('Alt', '2026-01-01T00:00:00', '2026-01-01T00:00:00')"
-        )
+    client.get(f"/api/projects/{slug}/threads")  # Creates project.db at the latest version
+    path = projects.project_dir(slug) / "project.db"
+    conn = sqlite3.connect(path)
+    # Back to the schema before the planned chapters (migration step 4)
+    conn.execute("ALTER TABLE plot_threads DROP COLUMN planned_open_chapter")
+    conn.execute("ALTER TABLE plot_threads DROP COLUMN planned_resolve_chapter")
+    conn.execute(
+        "INSERT INTO plot_threads (title, created_at, updated_at)"
+        " VALUES ('Alt', '2026-01-01T00:00:00', '2026-01-01T00:00:00')"
+    )
+    conn.execute("PRAGMA user_version = 4")
+    conn.commit()
+    conn.close()
     threads = client.get(f"/api/projects/{slug}/threads").json()
     assert threads[0]["title"] == "Alt" and threads[0]["planned_open_chapter"] is None

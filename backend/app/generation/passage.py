@@ -16,6 +16,7 @@ from app.generation.pipeline import _event, _Guard, _no_translation
 from app.genres import service as genres
 from app.llm import client as llm
 from app.projects import store as projects
+from app.prompts import load_prompts
 from app.text.analysis import words
 
 log = logging.getLogger(__name__)
@@ -24,46 +25,7 @@ BEFORE_WORDS = 1500
 AFTER_WORDS = 600
 MAX_PASSAGE_WORDS = 1500
 
-T = {
-    "de": {
-        "before": "Kapiteltext vor der Passage (wörtlich)",
-        "passage": "Passage, die du neu schreibst",
-        "after": "Kapiteltext nach der Passage (wörtlich)",
-        "start": "(Die Passage steht am Anfang des Kapitels.)",
-        "end": "(Die Passage steht am Ende des Kapitels.)",
-        "instruction": "Anweisung des Autors für diese Passage",
-        "no_instruction": (
-            "(Keine besondere Anweisung. Verbessere die Passage im Sinne der Stilrichtlinie.)"
-        ),
-        "task": (
-            "Schreibe nur die markierte Passage von Kapitel {number} neu, gemäß der Anweisung. "
-            "Der Text davor und danach bleibt unverändert: Die neue Passage muss nahtlos an "
-            "beide anschließen und darf nichts wiederholen, was davor oder danach steht. Behalte "
-            "Inhalt und Fakten, die die Anweisung nicht ändern will. Umfang ungefähr wie das "
-            "Original ({words} Wörter), sofern die Anweisung nichts anderes verlangt. Gib nur den "
-            "neuen Text der Passage aus: keine Anführungszeichen um die Passage, keine "
-            "Überschrift, keine Kommentare."
-        ),
-    },
-    "en": {
-        "before": "Chapter text before the passage (verbatim)",
-        "passage": "Passage you rewrite",
-        "after": "Chapter text after the passage (verbatim)",
-        "start": "(The passage is at the start of the chapter.)",
-        "end": "(The passage is at the end of the chapter.)",
-        "instruction": "Author's instruction for this passage",
-        "no_instruction": "(No specific instruction. Improve the passage following the style "
-        "guide.)",
-        "task": (
-            "Rewrite only the marked passage of chapter {number}, following the instruction. "
-            "The text before and after stays unchanged: the new passage must connect seamlessly "
-            "to both and must not repeat anything that comes before or after. Keep content and "
-            "facts the instruction does not ask to change. Length roughly like the original "
-            "({words} words) unless the instruction says otherwise. Output only the new text of "
-            "the passage: no quotation marks around it, no heading, no comments."
-        ),
-    },
-}
+T = load_prompts("generation", "passage")
 
 
 def _head(text: str, n_words: int) -> str:

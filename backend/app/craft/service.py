@@ -18,6 +18,7 @@ from app.craft.prompts import T
 from app.errors import bad_request
 from app.genres import service as genres
 from app.llm import client as llm
+from app.llm.tasks import valid_items
 from app.projects import store as projects
 from app.projects.models import Project
 
@@ -337,20 +338,12 @@ def run_review(slug: str, number: int) -> CraftOverview:
         effort="medium",
     )
     scene_count = len(view.metrics.scenes)
-    scenes = []
-    for raw in result.get("scenes", []):
-        try:
-            scene = SceneReview.model_validate(raw)
-        except ValueError:
-            continue
-        if 1 <= scene.index <= scene_count:
-            scenes.append(scene.model_copy(update={"tension": max(1, min(10, scene.tension))}))
-    findings = []
-    for raw in result.get("findings", [])[:MAX_FINDINGS]:
-        try:
-            findings.append(Finding.model_validate(raw))
-        except ValueError:
-            continue
+    scenes = [
+        scene.model_copy(update={"tension": max(1, min(10, scene.tension))})
+        for scene in valid_items(result.get("scenes", []), SceneReview)
+        if 1 <= scene.index <= scene_count
+    ]
+    findings = valid_items(result.get("findings", [])[:MAX_FINDINGS], Finding)
     review = CraftReview(
         chapter=number,
         content_hash=view.content_hash,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import {
@@ -7,12 +7,11 @@ import {
   GENRES,
   type BookLanguage,
   type Genre,
-  type LearnedRule,
-  type LearningRun,
   type RuleStatus,
 } from '../api'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { useErrorText } from '../components/useErrorText'
+import { useAction, useApiData } from '../useApi'
 
 const GROUPS: RuleStatus[] = ['proposed', 'active', 'rejected']
 
@@ -25,28 +24,23 @@ export default function LearningPage() {
   const { t, i18n } = useTranslation()
   const errorText = useErrorText()
   const [language, setLanguage] = useState<BookLanguage>('de')
-  const [rules, setRules] = useState<LearnedRule[]>([])
-  const [runs, setRuns] = useState<LearningRun[]>([])
+  const rulesData = useApiData(() => api.listRules(language), [language])
+  const runsData = useApiData(() => api.learningRuns(), [language])
+  const rules = rulesData.data ?? []
+  const runs = runsData.data ?? []
   const [newRule, setNewRule] = useState('')
   const [editing, setEditing] = useState<{ id: number; text: string } | null>(null)
-  const [error, setError] = useState<unknown>(null)
-
-  const reload = useCallback(() => {
-    api.listRules(language).then(setRules).catch(setError)
-    api.learningRuns().then(setRuns).catch(setError)
-  }, [language])
-
-  useEffect(() => {
-    reload()
-  }, [reload])
+  const { run: runAction, error: actionError } = useAction()
+  const error = actionError ?? rulesData.error ?? runsData.error
 
   async function act(action: () => Promise<unknown>) {
-    setError(null)
-    try {
+    const done = await runAction(async () => {
       await action()
-      reload()
-    } catch (err) {
-      setError(err)
+      return true
+    })
+    if (done) {
+      void rulesData.reload()
+      void runsData.reload()
     }
   }
 

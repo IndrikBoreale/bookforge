@@ -11,7 +11,7 @@ This feature is optional. BookForge works fine on a single device without it.
 | Shared | Stays on the device |
 |---|---|
 | Learned style rules (suggested, active, rejected) | Reference books (copyright); templates only store their fingerprint |
-| Your own texts and approved chapters as style examples (text only, not PDF/EPUB) | Projects with script, Story Bible and chapters |
+| Your own texts and approved chapters as style examples (text only, not PDF/EPUB) | Projects with script, Story Bible and chapters (move them with a project backup, see below) |
 | Style templates (sources, word lists, style guide, sentence lengths, naming rules) | Fine-tuning weights, training data, embedding model |
 
 Each device rebuilds the search indexes (embeddings) itself after pulling.
@@ -104,3 +104,9 @@ More error messages and step-by-step fixes: [troubleshooting.md](troubleshooting
 - Repository layout: `rules/<id>.json`, `texts/<id>/meta.json` + `text.md`, `templates/<id>.json`, `manifest.json`.
 - BookForge does not store any token. Authentication uses the device's Git login.
 - Code: `backend/app/sync/`, API under `/api/sync` and `/api/style-templates`.
+
+## Moving projects to another device
+
+Projects are not part of the sync. To continue a book on another device, open the project's **Settings** tab, choose **Export project**, and import the `.bookforge.zip` file on the start page of the other device. Automatic backups are written after every chapter approval; if you point the backup folder to a cloud-synced folder (OneDrive, Dropbox, iCloud Drive), the backups are also available on your other devices.
+
+For a book in a series, the backup also contains the series (shared settings, series Bible, volume recaps). Import each volume under its original name: the first one recreates the series on the new device and the others join it in their place.

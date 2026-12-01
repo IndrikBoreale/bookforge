@@ -1,0 +1,298 @@
+# Setting up BookForge (step by step, Windows and macOS)
+
+This guide is for people who have never worked with GitHub or a terminal before. It goes through every step. Plan about 30 to 45 minutes for the first setup. After that, starting BookForge is a double-click (Windows) or one command (macOS).
+
+Most steps are the same on both systems. Where they differ, the step has a **Windows** and a **macOS** part: follow only the one for your computer. Comfortable with Git and a terminal? The [Quick start in the README](../README.md#quick-start) is shorter.
+
+**What you need**
+
+- **Windows:** Windows 10 or 11, 64-bit
+- **macOS:** a Mac with macOS 13 (Ventura) or newer, Apple Silicon (M1 or later) or Intel
+- About 5 GB of free disk space (more if you use the spell check)
+- An internet connection
+- A GitHub account with access to the BookForge repository (the repository is private; ask the owner to invite you)
+- A payment method for the Anthropic API (BookForge uses Claude to write, and Anthropic bills by usage)
+
+> Not sure which chip your Mac has? Click the **Apple menu** → **About This Mac**. It shows "Chip: Apple M…" (Apple Silicon) or "Processor: Intel…".
+
+---
+
+## Step 1: Open a terminal window
+
+Some steps ask you to type a command into a window where you type text commands. On Windows it is called **PowerShell**, on macOS **Terminal**.
+
+**Windows**
+
+1. Press the **Windows key**, type `PowerShell` and press **Enter**.
+2. A window with a blinking cursor opens. To run a command, copy it from this guide, paste it into the window with a **right-click** (or `Ctrl+V`) and press **Enter**.
+
+**macOS**
+
+1. Press `Cmd+Space`, type `Terminal` and press **Return**.
+2. A window with a blinking cursor opens. To run a command, copy it from this guide, paste it with `Cmd+V` and press **Return**.
+
+When a command asks for your **password**, type your Mac login password and press Return. The Terminal shows nothing while you type; that is normal.
+
+You can keep this window open for the next steps.
+
+## Step 2: Install uv (runs the BookForge backend)
+
+uv installs and manages Python for BookForge. You don't need to install Python yourself.
+
+1. Paste the command for your system into the window and press **Enter** (Windows) or **Return** (macOS):
+
+   **Windows (PowerShell)**
+
+   ```powershell
+   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+   ```
+
+   **macOS (Terminal)**
+
+   ```bash
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
+
+2. Wait until it says that uv was installed.
+3. **Close the window and open a new one** (Step 1). On Windows, close the PowerShell window; on macOS, quit the Terminal with `Cmd+Q`. New programs are only found in new windows.
+4. Check that it worked:
+
+   ```
+   uv --version
+   ```
+
+   You should see something like `uv 0.x.y`. On Windows, if you see "not recognized", restart your computer and try again.
+
+## Step 3: Install Node.js (runs the BookForge interface)
+
+1. Go to https://nodejs.org.
+2. Download the version labeled **LTS**: on Windows the **Windows Installer** (`.msi`), on macOS the **macOS Installer** (`.pkg`).
+3. Open the downloaded file and click through the installer (**Next** on Windows, **Continue** on macOS). Keep all default settings. On Windows, you do **not** need the option "Automatically install the necessary tools".
+4. Close the terminal window, open a new one and check:
+
+   ```
+   node --version
+   ```
+
+   You should see `v22.x.x` or higher.
+
+## Step 4: Install Docker Desktop (optional, for spell checking)
+
+BookForge uses a program called LanguageTool for spell and grammar checking. It runs inside Docker. **You can skip this step**: BookForge then works without the spell check, and you can add it later.
+
+**Windows**
+
+1. Go to https://www.docker.com/products/docker-desktop/ and download **Docker Desktop for Windows**.
+2. Run the installer. Keep the option **Use WSL 2** checked.
+3. Restart your computer when asked.
+4. Open **Docker Desktop** from the Start menu once. Accept the terms of service. You can skip signing in (there is a "Skip" or "Continue without signing in" option).
+
+**macOS**
+
+1. Go to https://www.docker.com/products/docker-desktop/ and download **Docker Desktop for Mac**. Choose **Apple Silicon** or **Intel** to match your Mac.
+2. Open the downloaded `.dmg` file and drag **Docker** into the **Applications** folder.
+3. Open **Docker** from the Applications folder. Confirm the security prompt, accept the terms of service and enter your password when asked. You can skip signing in.
+
+**Both:** optional: in Docker Desktop under **Settings → General**, turn on **Start Docker Desktop when you sign in to your computer**. Otherwise, open Docker Desktop yourself before starting BookForge.
+
+The first time BookForge starts, Docker downloads LanguageTool (about 1 GB). This happens only once.
+
+## Step 5: Download BookForge
+
+**Option A: download as ZIP (easiest)**
+
+1. Sign in to https://github.com and open the BookForge repository (the link the owner sent you).
+2. Click the green **Code** button, then **Download ZIP**.
+3. Open your **Downloads** folder and extract the ZIP file:
+   - **Windows:** right-click the ZIP file and choose **Extract All…**.
+   - **macOS:** double-click the ZIP file. macOS extracts it.
+4. Rename the extracted folder to `bookforge` and move it to a permanent place, for example your **Documents** folder.
+
+   > Don't leave BookForge in the Downloads folder. Your books are stored inside this folder. On Windows, also avoid cloud-synced folders like OneDrive.
+
+**Option B: with Git (makes updates easier)**
+
+**Windows:** if you have [Git for Windows](https://git-scm.com/download/win) installed, run in PowerShell:
+
+```powershell
+cd $HOME\Documents
+```
+
+```powershell
+git clone https://github.com/IndrikBoreale/bookforge.git
+```
+
+A browser window may open asking you to sign in to GitHub. Afterwards you have the folder `Documents\bookforge`.
+
+**macOS:** run in the Terminal:
+
+```bash
+cd ~/Documents
+```
+
+```bash
+git clone https://github.com/IndrikBoreale/bookforge.git
+```
+
+If Git is not installed yet, macOS offers to install the **Command Line Developer Tools**. Click **Install**, wait until it finishes and run the `git clone` command again. Git asks for your GitHub username and a password: use a [personal access token](https://github.com/settings/tokens) as the password, not your GitHub password. If that sounds complicated, use Option A.
+
+## Step 6: Get your Anthropic API key
+
+1. Go to https://console.anthropic.com and create an account (or sign in).
+2. Add credits under **Billing** (Anthropic bills by usage; writing a whole book usually costs a few to a few dozen dollars, depending on length and how often you rewrite).
+3. Open **API Keys** and click **Create Key**. Give it a name like `BookForge`.
+4. Copy the key. It starts with `sk-ant-`. **You only see it once**, so keep the window open until Step 8.
+
+> Treat this key like a password. Don't share it and don't post it anywhere.
+
+## Step 7: Start BookForge for the first time
+
+**Windows**
+
+1. Open the `bookforge` folder in File Explorer.
+2. Double-click **`start.cmd`**. If file extensions are hidden, it is shown as `start` with the type **Windows Command Script**.
+
+   > If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. This appears because the file was downloaded from the internet.
+
+3. A black window opens. On the very first start, BookForge installs its components; this can take a few minutes.
+4. It shows the note that `.env` was created and asks you to add your API key. Your browser opens BookForge, but writing won't work until the key is added.
+5. Close the black window (or press `Ctrl+C` in it). This stops BookForge.
+
+**macOS**
+
+1. In the Terminal, go to the BookForge folder:
+
+   ```bash
+   cd ~/Documents/bookforge
+   ```
+
+2. Start BookForge:
+
+   ```bash
+   bash start.sh
+   ```
+
+3. On the very first start, BookForge installs its components; this can take a few minutes.
+4. It shows the note that `.env` was created and asks you to add your API key. Your browser opens BookForge, but writing won't work until the key is added.
+5. Press `Ctrl+C` in the Terminal (Control, not Command). This stops BookForge.
+
+## Step 8: Add your API key
+
+In the `bookforge` folder, there is now a file called **`.env`**. Open it:
+
+- **Windows:** right-click it, choose **Open with** → **Notepad**.
+
+  > If you don't see the `.env` file: in File Explorer, click **View → Show → File name extensions** and make sure the file is not called `.env.txt`. It must be exactly `.env`.
+
+- **macOS:** files starting with a dot are hidden in Finder, so open it from the Terminal (still in the `bookforge` folder). TextEdit opens:
+
+  ```bash
+  open -e .env
+  ```
+
+  > Want to see hidden files in Finder? Press `Cmd+Shift+.` (period) in a Finder window.
+
+The file contains one line:
+
+```
+ANTHROPIC_API_KEY=
+```
+
+Paste your key directly after the `=`, without spaces or quotes:
+
+```
+ANTHROPIC_API_KEY=sk-ant-api03-...
+```
+
+Save (`Ctrl+S` on Windows, `Cmd+S` on macOS) and close the editor.
+
+## Step 9: Start BookForge
+
+1. If you installed Docker: start **Docker Desktop** and wait until it says it is running.
+2. Start BookForge:
+   - **Windows:** double-click **`start.cmd`**.
+   - **macOS:** in the Terminal, run these two commands:
+
+     ```bash
+     cd ~/Documents/bookforge
+     ```
+
+     ```bash
+     bash start.sh
+     ```
+
+3. Your browser opens http://localhost:5173. If not, open that address yourself.
+4. On the start page, the **System status** box should show:
+   - Backend: **reachable**
+   - Anthropic API key: **configured**
+   - Spell check (LanguageTool): **running** (or "not reachable" if you skipped Docker; that is fine)
+5. To switch the interface to English, use the **Language** selector at the top.
+
+**Keep the window open while you use BookForge** (the black window on Windows, the Terminal on macOS). Closing it, or pressing `Ctrl+C` in it, stops BookForge. Your work is saved automatically.
+
+## Everyday use
+
+**Windows**
+
+- **Start:** (start Docker Desktop if needed,) double-click `start.cmd`.
+- **Stop:** close the black window.
+- **Tip:** right-click `start.cmd` → **Show more options** → **Send to** → **Desktop (create shortcut)** for a desktop shortcut.
+
+**macOS**
+
+- **Start:** (open Docker if needed,) open the Terminal and run `cd ~/Documents/bookforge` and then `bash start.sh`.
+- **Stop:** press `Ctrl+C` in the Terminal, or close the window.
+
+## Updating BookForge
+
+**If you downloaded the ZIP:**
+
+1. Stop BookForge.
+2. Download the new ZIP (Step 5) and extract it.
+3. Copy the **`data`** folder and the **`.env`** file from your old `bookforge` folder into the new one. **Without these, your books and settings are missing.** On macOS, `.env` is hidden: press `Cmd+Shift+.` in Finder to see it.
+4. Replace the old folder with the new one.
+
+**If you used Git:** open the terminal window and run the two commands for your system.
+
+Windows (PowerShell):
+
+```powershell
+cd $HOME\Documents\bookforge
+```
+
+```powershell
+git pull
+```
+
+macOS (Terminal):
+
+```bash
+cd ~/Documents/bookforge
+```
+
+```bash
+git pull
+```
+
+## Back up your books
+
+Everything you create is stored in the **`data`** folder inside `bookforge`. Copy this folder to an external drive or cloud storage now and then. On macOS, Time Machine backs it up automatically if it is in your Documents folder.
+
+## Troubleshooting
+
+Error messages inside BookForge (credits used up, sync not set up, connection problems and more) are explained in **[troubleshooting.md](troubleshooting.md)**.
+
+| Problem | Solution |
+|---|---|
+| Windows: "Error: 'uv' is not installed or not in PATH" | Repeat Step 2, then restart your computer. |
+| Windows: "Error: 'npm' is not installed or not in PATH" | Repeat Step 3, then restart your computer. |
+| macOS: `uv: command not found` | Quit and reopen the Terminal. If it persists, repeat Step 2. |
+| macOS: `npm: command not found` | Repeat Step 3, then quit and reopen the Terminal. |
+| Windows: the black window says "BookForge has stopped" right away | Scroll up in the window and read the red error message above it. The rows in this table cover the most common ones. |
+| macOS: `No such file or directory` after `cd` | The folder is somewhere else or has a different name. Type `cd ` (with a space), drag the `bookforge` folder from Finder into the Terminal window and press Return. |
+| macOS: `permission denied: ./start.sh` | Use `bash start.sh` instead of `./start.sh`. |
+| "Anthropic API key: missing" | Check Step 8. The line must start with `ANTHROPIC_API_KEY=` and the file must be called `.env` (on Windows, not `.env.txt`). Restart BookForge afterwards. |
+| "The API key was rejected" | The key is wrong or was deleted. Create a new one (Step 6). If your credits are used up, see [Credits used up](troubleshooting.md#credits-used-up). |
+| "Spell check: not reachable" | Start Docker Desktop, wait until it runs, then restart BookForge. |
+| "Backend not reachable. Is it running?" | The black window (Windows) or Terminal window (macOS) must stay open. Look in it for an error message. If port 8000 is in use by another program, close that program. |
+| The browser does not open | Open http://localhost:5173 yourself. |
