@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type ScriptEvent, type ScriptEventInput, type ScriptTimeline } from '../api'
+import { timelineApi, type ScriptEvent, type ScriptEventInput, type ScriptTimeline } from '../timelineApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
@@ -82,7 +82,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
 }) {
   const { t } = useTranslation()
   const { data: timeline, setData: setTimeline, error: loadError } = useApiData(
-    () => api.getScriptTimeline(slug),
+    () => timelineApi.getScriptTimeline(slug),
     [slug],
   )
   const [editing, setEditing] = useState<string | 'new' | null>(null)
@@ -99,7 +99,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
   const events = timeline?.events ?? []
 
   function save(next: ScriptEventInput[]) {
-    return run('save', () => api.saveScriptTimeline(slug, next))
+    return run('save', () => timelineApi.saveScriptTimeline(slug, next))
   }
 
   function move(index: number, delta: number) {
@@ -110,7 +110,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
   }
 
   async function generate() {
-    if (await run('generate', () => api.generateScriptTimeline(slug))) await onChaptersChanged()
+    if (await run('generate', () => timelineApi.generateScriptTimeline(slug))) await onChaptersChanged()
   }
 
   const hasProposals = events.some((e) => e.status === 'proposed')
@@ -131,7 +131,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
             <button
               className="small"
               disabled={busy}
-              onClick={() => void run('confirm', () => api.confirmScriptTimeline(slug))}
+              onClick={() => void run('confirm', () => timelineApi.confirmScriptTimeline(slug))}
             >
               {t('timeline.confirmAll')}
             </button>

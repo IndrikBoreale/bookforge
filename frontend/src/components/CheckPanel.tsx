@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { CheckReport, Issue, IssueKind } from '../api'
+import type { CheckReport, Issue, IssueKind } from '../checksApi'
 
 const KIND_ORDER: IssueKind[] = [
   'spelling',

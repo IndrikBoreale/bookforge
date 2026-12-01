@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { ApiError, api, type ArchiveInfo, type RestoreResult } from '../api'
+import { ApiError } from '../api'
+import { backupApi, type ArchiveInfo, type RestoreResult } from '../backupApi'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
 import { useAction } from '../useApi'
@@ -21,14 +22,14 @@ export default function ImportCard({ onImported }: { onImported?: () => void }) 
     setResult(null)
     clearError()
     if (!selected) return
-    const inspected = await act(() => api.inspectArchive(selected))
+    const inspected = await act(() => backupApi.inspectArchive(selected))
     if (inspected) setInfo(inspected)
   }
 
   async function run(slug: string, replace: boolean) {
     if (!file || !info) return
     if (replace && !window.confirm(t('backup.confirmReplace', { title: info.manifest.project.title }))) return
-    const imported = await act(() => api.importArchive(file, slug, replace))
+    const imported = await act(() => backupApi.importArchive(file, slug, replace))
     if (!imported) return
     setResult(imported)
     setInfo(null)

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { api, saveBlob, type BackupInfo, type Project } from '../api'
+import { saveBlob, type Project } from '../api'
+import { backupApi, type BackupInfo } from '../backupApi'
 import { ErrorMessage } from './ErrorMessage'
 import { useAction, useApiData } from '../useApi'
 
@@ -10,9 +11,9 @@ export default function BackupCard({ project }: { project: Project }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const slug = project.slug
-  const backupList = useApiData(() => api.listBackups(slug), [slug])
+  const backupList = useApiData(() => backupApi.listBackups(slug), [slug])
   const backups = backupList.data ?? []
-  const settingsData = useApiData(() => api.backupSettings(), [])
+  const settingsData = useApiData(() => backupApi.backupSettings(), [])
   const settings = settingsData.data
   const setSettings = settingsData.setData
   const [message, setMessage] = useState('')
@@ -30,13 +31,13 @@ export default function BackupCard({ project }: { project: Project }) {
 
   const exportNow = () =>
     act(async () => {
-      const { blob, filename } = await api.exportProject(slug)
+      const { blob, filename } = await backupApi.exportProject(slug)
       saveBlob(blob, filename)
     })
 
   const backupNow = () =>
     act(async () => {
-      await api.createBackup(slug)
+      await backupApi.createBackup(slug)
       void backupList.reload()
       setMessage(t('backup.createdNow'))
     })
@@ -45,7 +46,7 @@ export default function BackupCard({ project }: { project: Project }) {
     if (mode === 'replace' && !window.confirm(t('backup.confirmRestore', { date: fmt(backup.created_at) })))
       return
     void act(async () => {
-      const result = await api.restoreBackup(slug, backup.name, mode)
+      const result = await backupApi.restoreBackup(slug, backup.name, mode)
       if (mode === 'replace') {
         // Every tab holds project data; reload everything from the restored state.
         window.location.reload()
@@ -60,7 +61,7 @@ export default function BackupCard({ project }: { project: Project }) {
     if (!settings) return
     void act(async () => {
       const { enabled, folder, keep } = settings
-      setSettings(await api.saveBackupSettings({ enabled, folder, keep }))
+      setSettings(await backupApi.saveBackupSettings({ enabled, folder, keep }))
       setMessage(t('common.saved'))
     })
   }

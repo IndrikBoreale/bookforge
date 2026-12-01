@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { AggregatedMetrics, TextMetrics } from '../api'
+import type { AggregatedMetrics, TextMetrics } from '../libraryApi'
 
 type Props = { metrics: TextMetrics | AggregatedMetrics }
 

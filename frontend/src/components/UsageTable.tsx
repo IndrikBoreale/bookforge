@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { UsageRow } from '../api'
+import type { UsageRow } from '../costsApi'
 import { useMoney } from './useCosts'
 
 /** Token and cost breakdown; `label` turns a row key into display text. */

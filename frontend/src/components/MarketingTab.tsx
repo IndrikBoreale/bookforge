@@ -1,13 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  api,
-  MARKETING_FIELDS,
-  type BlurbPlacement,
-  type MarketingField,
-  type MarketingTexts,
-  type Project,
-} from '../api'
+import { type Project } from '../api'
+import { marketingApi, MARKETING_FIELDS, type BlurbPlacement, type MarketingField, type MarketingTexts } from '../marketingApi'
+import { projectsApi } from '../projectsApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
@@ -68,7 +63,7 @@ export default function MarketingTab({ project, onSaved }: Props) {
     error: loadError,
   } = useApiData(
     () =>
-      api.getMarketing(slug).then((o) => {
+      marketingApi.getMarketing(slug).then((o) => {
         setDraft(o.texts)
         return o
       }),
@@ -94,7 +89,7 @@ export default function MarketingTab({ project, onSaved }: Props) {
     if (!draft) return
     const o = await run(
       () =>
-        api.saveMarketing(slug, {
+        marketingApi.saveMarketing(slug, {
           blurb: draft.blurb,
           tagline: draft.tagline,
           keywords: draft.keywords,
@@ -114,7 +109,7 @@ export default function MarketingTab({ project, onSaved }: Props) {
 
   async function generate(fields: MarketingField[], key: MarketingField | 'all') {
     setSaved(false)
-    const o = await run(() => api.generateMarketing(slug, fields, key === 'all' ? '' : (feedback[key] ?? '')), key)
+    const o = await run(() => marketingApi.generateMarketing(slug, fields, key === 'all' ? '' : (feedback[key] ?? '')), key)
     if (!o) return
     setOverview(o)
     // Keep unsaved edits of the other fields
@@ -131,7 +126,7 @@ export default function MarketingTab({ project, onSaved }: Props) {
   async function applyBioAsAbout() {
     if (!draft) return
     const updated = await run(
-      () => api.updateProject(slug, { book: { ...project.book, about_author: draft.author_bio } }),
+      () => projectsApi.updateProject(slug, { book: { ...project.book, about_author: draft.author_bio } }),
       'bio',
     )
     if (!updated) return

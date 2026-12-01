@@ -1,13 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import {
-  api,
-  ApiError,
-  type BookInfo,
-  type ExportFormat,
-  type Project,
-} from '../api'
+import { ApiError, type Project } from '../api'
+import { bookApi, type ExportFormat } from '../bookApi'
+import { projectsApi, type BookInfo } from '../projectsApi'
+import { translationApi } from '../translationApi'
 import { useAction, useApiData } from '../useApi'
 import { useCostEstimate } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
@@ -23,7 +20,7 @@ export default function BookTab({ project, onSaved }: Props) {
   const base = `/projects/${encodeURIComponent(slug)}`
   const hasTranslation = !project.translation_of && project.language === 'de'
   const translationData = useApiData(
-    () => (hasTranslation ? api.getTranslationOf(slug) : Promise.resolve(null)),
+    () => (hasTranslation ? translationApi.getTranslationOf(slug) : Promise.resolve(null)),
     [slug, hasTranslation],
   )
   const translation = translationData.data
@@ -31,9 +28,9 @@ export default function BookTab({ project, onSaved }: Props) {
   const [info, setInfo] = useState<BookInfo>(project.book)
   const [currentYear] = useState(() => new Date().getFullYear())
   const [saved, setSaved] = useState(false)
-  const reviewData = useApiData(() => api.getBookReview(slug), [slug])
+  const reviewData = useApiData(() => bookApi.getBookReview(slug), [slug])
   const report = reviewData.data
-  const preflightData = useApiData(() => api.getPreflight(slug), [slug])
+  const preflightData = useApiData(() => bookApi.getPreflight(slug), [slug])
   const preflight = preflightData.data
   const [withClaude, setWithClaude] = useState(true)
   const reviewCost = useCostEstimate(project.slug, 'review', undefined, withClaude)
@@ -49,7 +46,7 @@ export default function BookTab({ project, onSaved }: Props) {
   async function saveInfo(e: FormEvent) {
     e.preventDefault()
     setSaved(false)
-    const updated = await saveAction.run(() => api.updateProject(slug, { book: info }))
+    const updated = await saveAction.run(() => projectsApi.updateProject(slug, { book: info }))
     if (!updated) return
     onSaved(updated)
     setSaved(true)
@@ -59,14 +56,14 @@ export default function BookTab({ project, onSaved }: Props) {
   async function review() {
     if (withClaude && !reviewCost.confirmBudget()) return
     await reviewAction.run(async () => {
-      reviewData.setData(await api.runBookReview(slug, withClaude))
+      reviewData.setData(await bookApi.runBookReview(slug, withClaude))
       await preflightData.reload()
     })
   }
 
   async function download(fmt: ExportFormat) {
     await exportAction.run(async () => {
-      const { blob, filename } = await api.exportBook(slug, fmt)
+      const { blob, filename } = await bookApi.exportBook(slug, fmt)
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
@@ -348,7 +345,7 @@ export default function BookTab({ project, onSaved }: Props) {
                 <button
                   className="secondary"
                   onClick={async () => {
-                    const created = await createAction.run(() => api.createTranslation(slug))
+                    const created = await createAction.run(() => translationApi.createTranslation(slug))
                     if (created) navigate(`/projects/${encodeURIComponent(created.slug)}/translation`)
                   }}
                 >

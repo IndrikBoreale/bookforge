@@ -1,21 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  api,
-  GENRES,
-  type BookLanguage,
-  type Genre,
-  type LibraryItem,
-  type LibraryItemDetail,
-  type LibraryKind,
-} from '../api'
+import { GENRES, type BookLanguage, type Genre } from '../api'
+import { libraryApi, type LibraryItem, type LibraryItemDetail, type LibraryKind } from '../libraryApi'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { useAction, useApiData } from '../useApi'
 import MetricsView from '../components/MetricsView'
 
 export default function LibraryPage() {
   const { t, i18n } = useTranslation()
-  const { data: library, error: loadError, reload } = useApiData(() => api.listLibrary(), [])
+  const { data: library, error: loadError, reload } = useApiData(() => libraryApi.listLibrary(), [])
   const items = library ?? []
   const [kind, setKind] = useState<LibraryKind>('reference')
   const [open, setOpen] = useState<LibraryItemDetail | null>(null)
@@ -33,7 +26,7 @@ export default function LibraryPage() {
   async function upload(list: FileList | null) {
     if (!list?.length) return
     await run(async () => {
-      await api.uploadLibrary(Array.from(list), kind)
+      await libraryApi.uploadLibrary(Array.from(list), kind)
       await reload()
     }, 'upload')
   }
@@ -43,22 +36,22 @@ export default function LibraryPage() {
     data: Partial<Omit<LibraryItem, 'genre'>> & { genre?: Genre | 'both' },
   ) {
     await run(async () => {
-      await api.updateLibraryItem(item.id, data)
+      await libraryApi.updateLibraryItem(item.id, data)
       await reload()
-      if (open?.id === item.id) setOpen(await api.getLibraryItem(item.id))
+      if (open?.id === item.id) setOpen(await libraryApi.getLibraryItem(item.id))
     })
   }
 
   async function toggle(item: LibraryItem) {
     if (open?.id === item.id) return setOpen(null)
-    const detail = await run(() => api.getLibraryItem(item.id))
+    const detail = await run(() => libraryApi.getLibraryItem(item.id))
     if (detail) setOpen(detail)
   }
 
   async function remove(item: LibraryItem) {
     if (!confirm(t('library.confirmDelete', { title: item.title }))) return
     await run(async () => {
-      await api.deleteLibraryItem(item.id)
+      await libraryApi.deleteLibraryItem(item.id)
       if (open?.id === item.id) setOpen(null)
       await reload()
     })
@@ -169,7 +162,7 @@ export default function LibraryPage() {
                   {(item.index_status === 'failed' || item.index_status === 'unavailable') && (
                     <button
                       className="small secondary"
-                      onClick={() => void api.reindexLibraryItem(item.id).then(reload)}
+                      onClick={() => void libraryApi.reindexLibraryItem(item.id).then(reload)}
                     >
                       {t('library.reindex')}
                     </button>

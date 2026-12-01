@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type ScriptReview } from '../api'
+import { projectsApi } from '../projectsApi'
+import { scriptReviewApi, type ScriptReview } from '../scriptReviewApi'
 import { ErrorMessage } from './ErrorMessage'
 import ScriptReviewPanel from './ScriptReviewPanel'
 import { useAction, useApiData } from '../useApi'
@@ -10,7 +11,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
   const [selected, setSelected] = useState<string | null>(null)
   const [content, setContent] = useState('')
   const { data, setData, error: loadError, reload } = useApiData(
-    () => Promise.all([api.listScript(slug), api.getScriptReview(slug)]),
+    () => Promise.all([projectsApi.listScript(slug), scriptReviewApi.getScriptReview(slug)]),
     [slug],
   )
   const files = data?.[0] ?? []
@@ -20,13 +21,13 @@ export default function ScriptTab({ slug }: { slug: string }) {
   const { run: runAnalysis, busy: analyzing, error: reviewError } = useAction()
 
   async function analyze() {
-    const result = await runAnalysis(() => api.analyzeScript(slug))
+    const result = await runAnalysis(() => scriptReviewApi.analyzeScript(slug))
     if (result) setReview(result)
   }
 
   async function open(name: string) {
     await run(async () => {
-      setContent((await api.readScript(slug, name)).content)
+      setContent((await projectsApi.readScript(slug, name)).content)
       setSelected(name)
     })
   }
@@ -34,7 +35,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
   async function upload(list: FileList | null) {
     if (!list?.length) return
     await run(async () => {
-      await api.uploadScript(slug, Array.from(list))
+      await projectsApi.uploadScript(slug, Array.from(list))
       await reload()
       // Show right away what was extracted and where the script contradicts itself
       await analyze()
@@ -44,7 +45,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
   async function remove(name: string) {
     if (!confirm(t('script.confirmDelete', { name }))) return
     await run(async () => {
-      await api.deleteScript(slug, name)
+      await projectsApi.deleteScript(slug, name)
       if (selected === name) setSelected(null)
       await reload()
     })
