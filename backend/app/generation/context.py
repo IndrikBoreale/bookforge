@@ -26,7 +26,7 @@ def bible_text(slug: str, lang: str) -> str:
     t = T[lang]
     labels = ENTITY_LABELS[lang]
     lines = []
-    for e in bible.list_entities(slug):
+    for e in bible.list_entities(slug) + series_entities(slug):
         line = f"- **{e.name}** ({labels[e.type]}"
         if e.status == "proposed":
             line += f", {t['proposed']}"
@@ -41,6 +41,14 @@ def bible_text(slug: str, lang: str) -> str:
             line += " " + "; ".join(f"{k}: {v}" for k, v in e.attributes.items())
         lines.append(line)
     return "\n".join(lines) or t["no_bible"]
+
+
+def series_entities(slug: str) -> list:
+    """M18: series Bible entries visible in this volume; the volume's own entries win."""
+    from app.series.bible import as_entities, for_project
+
+    local = {n.casefold() for e in bible.list_entities(slug) for n in [e.name, *e.aliases]}
+    return [e for e in as_entities(for_project(slug)) if e.name.casefold() not in local]
 
 
 def script_text(slug: str, lang: str) -> str:
@@ -75,6 +83,11 @@ def system_prompt(project: Project) -> str:
     if learned:
         parts.append(_section(t["learned"], "\n".join(f"- {r}" for r in learned)))
     parts.append(_section(t["script"], script_text(project.slug, lang)))
+    from app.series.recap import recap_section
+
+    recap = recap_section(project)
+    if recap:
+        parts.append(recap)
     parts.append(_section(t["bible"], bible_text(project.slug, lang)))
     return "\n\n".join(parts)
 

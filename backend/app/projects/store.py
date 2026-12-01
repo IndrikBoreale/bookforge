@@ -63,7 +63,16 @@ def _write(project: Project) -> None:
 
 
 def _read(path: Path) -> Project:
-    return Project.model_validate(yaml.safe_load((path / PROJECT_FILE).read_text("utf-8")))
+    project = Project.model_validate(yaml.safe_load((path / PROJECT_FILE).read_text("utf-8")))
+    # M18: a volume takes the shared settings from its series.
+    from app.series.store import resolve
+
+    return resolve(project)
+
+
+def replace_project(project: Project) -> None:
+    """Write a project as it is (used by the series module to detach volumes)."""
+    _write(project)
 
 
 def list_projects() -> list[Project]:
@@ -102,9 +111,13 @@ def update_project(slug: str, data: ProjectUpdate) -> Project:
         updated.genre_settings = updated.genre_settings.model_copy(
             update={"subgenre": None, "disabled": []}
         )
+    if project.series:
+        from app.series.store import track_overrides
+
+        updated = track_overrides(project, updated, changes)
     _validate_genre(updated)
     _write(updated)
-    return updated
+    return get_project(slug)
 
 
 # --- Script files ---------------------------------------------------------
