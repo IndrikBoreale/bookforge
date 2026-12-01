@@ -722,6 +722,9 @@ export const api = {
     request<string[]>(`${p(slug)}/dictionary`, json('POST', { word })),
   ignoreIssue: (slug: string, rule_id: string, text: string) =>
     request<void>(`${p(slug)}/ignored-issues`, json('POST', { rule_id, text })),
+  getCraft: (slug: string, n: number) => request<CraftOverview>(`${p(slug)}/chapters/${n}/craft`),
+  runCraftReview: (slug: string, n: number) =>
+    request<CraftOverview>(`${p(slug)}/chapters/${n}/craft/review`, { method: 'POST' }),
 
   getBookReview: (slug: string) => request<BookReport | null>(`${p(slug)}/book/review`),
   runBookReview: (slug: string, continuity: boolean) =>
@@ -818,4 +821,104 @@ export const api = {
     request<MarketingOverview>(`${p(slug)}/marketing`, json('PUT', data)),
   generateMarketing: (slug: string, fields: MarketingField[], feedback = '') =>
     request<MarketingOverview>(`${p(slug)}/marketing/generate`, json('POST', { fields, feedback })),
+}
+
+// --- M17 editorial craft review ---
+
+export type CraftMarkerKind = 'adverb' | 'filter_word' | 'repetition' | 'sentence_start' | 'pov'
+export type Person = 'first' | 'third' | 'unknown'
+
+export type CraftMarker = {
+  kind: CraftMarkerKind
+  offset: number
+  length: number
+  text: string
+  message_key: string
+  message_params: Record<string, unknown>
+}
+
+export type CraftScene = {
+  index: number
+  offset: number
+  length: number
+  word_count: number
+  dialogue_ratio: number
+  sentence_length_mean: number
+  paragraph_count: number
+  person: Person
+  viewpoint: string | null
+}
+
+export type CraftSegment = {
+  index: number
+  offset: number
+  word_count: number
+  sentence_length_mean: number
+  dialogue_ratio: number
+  paragraph_length_mean: number
+}
+
+export type CraftMetrics = {
+  word_count: number
+  sentence_count: number
+  paragraph_count: number
+  dialogue_ratio: number
+  sentence_length_mean: number
+  sentence_length_p90: number
+  sentence_length_histogram: Record<string, number>
+  paragraph_length_mean: number
+  lexical_variety: number
+  adverbs_per_1000: number
+  filter_words_per_1000: number
+  repetitions_per_1000: number
+  person: Person
+  scenes: CraftScene[]
+  segments: CraftSegment[]
+  top_adverbs: [string, number][]
+  top_filter_words: [string, number][]
+  top_repetitions: [string, number][]
+  markers: CraftMarker[]
+}
+
+export type CraftComparison = { key: string; value: number; profile: number | null; book: number | null }
+
+export type SceneReview = {
+  index: number
+  tension: number
+  pacing: 'slow' | 'balanced' | 'rushed'
+  goal: string
+  conflict: string
+  outcome: string
+  note: string
+}
+
+export type FindingCategory = 'tension' | 'show_tell' | 'pov' | 'pacing' | 'scene_goal' | 'dialogue' | 'genre' | 'other'
+
+export type CraftFinding = {
+  category: FindingCategory
+  severity: 'low' | 'medium' | 'high'
+  quote: string
+  comment: string
+  suggestion: string
+  offset: number | null
+  length: number
+}
+
+export type CraftReview = {
+  chapter: number
+  content_hash: string
+  summary: string
+  scenes: SceneReview[]
+  findings: CraftFinding[]
+  created_at: string
+}
+
+export type CraftOverview = {
+  chapter: number
+  content_hash: string
+  metrics: CraftMetrics
+  comparisons: CraftComparison[]
+  book_chapters: number
+  review: CraftReview | null
+  review_stale: boolean
 }
