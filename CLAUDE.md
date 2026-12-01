@@ -9,6 +9,13 @@
 - **Never merge pull requests yourself**, even if GitHub technically allows it (the repository runs on GitHub Free, where the branch rule is not enforced). Only the repository owner merges, after their approval.
 - No force push to `main`.
 
+### Pull request structure
+Every pull request follows this structure:
+- **Number:** PRs are referred to as `PR #<number>`. Numbering is sequential (the GitHub-assigned number); always reference PRs by it.
+- **Title:** unambiguous and self-explanatory, stating what changes and where. No cryptic titles such as "Gateways adjusted"; prefer e.g. "Add retry with backoff to the export gateway".
+- **Summary:** the description opens with exactly three sentences that make the core content of the PR clear (what changes, why, and the effect).
+- **Merge risks:** a dedicated "Risks" section points the reviewer to the risks of merging this PR (e.g. breaking changes, data or migration impact, config or setup changes, affected areas without tests). If there are none known, say so explicitly.
+
 ## Data
 - Never commit `data/`, `.env`, reference books, manuscripts or model weights.
 
