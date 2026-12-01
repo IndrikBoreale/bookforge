@@ -45,6 +45,7 @@ A locally running tool that writes books chapter by chapter, using the author's 
 | M9.1 | Mixed genres: main genre plus mixed-in genres (e.g. LitRPG) | done |
 | M10 | Context sync between devices via a private GitHub repository | done (guide: docs/sync.md) |
 | M11 | Book outline, plot threads and setups (foreshadowing) | in review |
+| M12 | Timeline and character state per chapter | in review |
 | M15 | KDP listing texts: blurb, tagline, keywords, categories, author bio, excerpt | in review (rules: docs/kdp-marketing.md) |
 | M16 | Version diff and passage rewrite | in review |
 
@@ -108,6 +109,15 @@ A locally running tool that writes books chapter by chapter, using the author's 
 - Generation context (scene plan and draft): the chapter's place in the outline ("chapter N of M", goal, key events, POV, the next two entries), open threads, open setups (marked due or overdue) and setups to plant in this chapter.
 - Whole-book review: open threads and setups are listed in the report and passed to the continuity check. Export preflight warns about open threads and unpaid setups.
 - Data lives in the project database (`outline_entries`, `outline_meta`, `plot_threads`, `setups`), created by `app/outline/store.py`. Translation projects have no outline.
+
+### M12 Timeline and character state
+- Every chapter gets an in-story time anchor (free text, so fantasy and sci-fi calendars work), a duration and key events.
+- Per chapter and Story Bible entity, a state snapshot records what changed: location, condition (injuries etc.), knowledge and secrets, possessions, relationships, and magic/tech state. Empty fields mean "unchanged"; the state as of chapter N is the fold over all snapshots up to N.
+- After each approval, Claude proposes timeline and state changes in the background. The author confirms, edits or deletes them in the new Timeline tab (re-proposing never overwrites confirmed entries).
+- The state as of the previous chapter, the last time anchors and the author's time anchor for the new chapter are part of the chapter context for scene plan and draft.
+- Per-chapter check against that state (knowledge, location, travel time, injuries, possessions, timeline), in the chapter view and the Timeline tab.
+- Timeline tab: per-chapter view with the merged state at each chapter's end, and a per-entity view of all changes.
+- Storage: tables `chapter_timeline` and `entity_states` in `project.db`, created by `backend/app/timeline/store.py`.
 
 ### M15 KDP listing texts
 - New project tab "KDP texts": book description (KDP HTML), tagline, 7 keywords, 3 category suggestions, author bio draft, reading excerpt.
