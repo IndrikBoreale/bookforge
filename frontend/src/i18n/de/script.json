@@ -1,0 +1,62 @@
+{
+  "script": {
+    "intro": "Lade hier dein Script als Markdown-, Text-, EPUB- oder PDF-Dateien hoch. EPUB und PDF werden in Text umgewandelt und als .md gespeichert. Es darf lückenhaft sein, Fehlendes ergänzt das Tool später.",
+    "upload": "Dateien hochladen (.md, .txt, .epub, .pdf)",
+    "empty": "Noch keine Script-Dateien.",
+    "confirmDelete": "„{{name}}“ wirklich löschen?"
+  },
+  "scriptReview": {
+    "title": "Was aus dem Script erkannt wurde",
+    "analyze": "Script analysieren",
+    "reanalyze": "Erneut analysieren",
+    "analyzing": "Claude liest das Script …",
+    "analyzedAt": "Analysiert am {{date}} · Dateien: {{files}}",
+    "status": {
+      "not_analyzed": "Das Script wurde noch nicht analysiert. Vor dem Schreiben muss es einmal geprüft werden.",
+      "stale": "Das Script hat sich seit der letzten Analyse geändert. Analysiere es erneut, bevor du weiterschreibst.",
+      "needs_resolution_one": "Im Script gibt es noch {{count}} offenen Widerspruch. Löse ihn, bevor das Script zum Schreiben genutzt wird.",
+      "needs_resolution_other": "Im Script gibt es noch {{count}} offene Widersprüche. Löse sie, bevor das Script zum Schreiben genutzt wird.",
+      "ready": "Keine offenen Widersprüche. Das Script ist bereit zum Schreiben.",
+      "no_script": ""
+    },
+    "blocked": {
+      "not_analyzed": "Das Script muss vor dem Schreiben analysiert werden.",
+      "stale": "Das Script hat sich geändert und muss erneut analysiert werden.",
+      "needs_resolution_one": "Im Script ist noch {{count}} Widerspruch offen.",
+      "needs_resolution_other": "Im Script sind noch {{count}} Widersprüche offen."
+    },
+    "openScript": "Zum Script",
+    "contradictions_one": "Widersprüche ({{count}})",
+    "contradictions_other": "Widersprüche ({{count}})",
+    "noContradictions": "Claude hat keine Widersprüche gefunden.",
+    "state": {
+      "open": "offen",
+      "resolved": "gelöst",
+      "dismissed": "beabsichtigt"
+    },
+    "chooseResolution": "Wie soll es sein?",
+    "ownResolution": "Eigene Lösung",
+    "ownPlaceholder": "Beschreibe, was gelten soll …",
+    "resolve": "Lösung übernehmen",
+    "dismiss": "Ist so gewollt",
+    "reopen": "Wieder öffnen",
+    "earlierDecisions": "Frühere Entscheidungen",
+    "earlierDecisionsHint": "Diese Klärungen stammen aus einer früheren Analyse und gelten weiter beim Schreiben.",
+    "withdraw": "Zurückziehen",
+    "extracted": "Zusammenfassung",
+    "entities_one": "Namen ({{count}})",
+    "entities_other": "Namen ({{count}})",
+    "inBible": "in der Story Bible",
+    "aliases": "auch: {{aliases}}",
+    "select": "„{{name}}“ auswählen",
+    "selectAll": "Alle neuen auswählen",
+    "adopt_one": "{{count}} Eintrag in die Story Bible übernehmen",
+    "adopt_other": "{{count}} Einträge in die Story Bible übernehmen",
+    "adopted": "{{created}} übernommen, {{skipped}} übersprungen (Name schon vergeben).",
+    "plotPoints": "Handlung",
+    "timeline": "Zeitlinie",
+    "worldRules": "Regeln der Welt",
+    "openQuestions": "Offene Lücken (werden beim Schreiben ergänzt)",
+    "none": "Nichts gefunden."
+  }
+}

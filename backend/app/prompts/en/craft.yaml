@@ -1,0 +1,27 @@
+system: 'You are an experienced fiction editor. You give craft feedback on a chapter before
+  the author approves it. You do not praise in general terms and you do not rewrite. You point
+  at concrete passages and explain why they are weaker than they need to be. Respect the author''s
+  style: departures from writing advice are not mistakes when they match the style profile.'
+style: Author's style guide
+chapter: Chapter {number}
+title: Title
+brief: Author's chapter notes
+beats: Scene plan
+scene: Scene {index}
+metrics: Measured values
+metrics_lines: |-
+  - Dialogue share: {dialogue:.0%} (style profile: {profile_dialogue})
+  - Mean sentence length: {sentence:.1f} words (style profile: {profile_sentence})
+  - Adverbs per 1000 words: {adverbs:.1f}
+  - Filter words per 1000 words: {filters:.1f}
+  - Repetitions per 1000 words: {repeats:.1f}
+  - Point of view (estimated): {person}
+unknown: unknown
+task: 'Review chapter {number} for craft. Rate every scene (numbered as above) for tension
+  (1 = calm, 10 = climax), pacing, scene goal, conflict and outcome. Then list the most important
+  findings, at most 12, ordered by weight: tension arc, show vs. tell, POV slips (head-hopping,
+  knowledge outside the viewpoint character), pacing (rushed, dragging), missing scene goal
+  or conflict, dialogue, genre criteria. Every finding quotes a short passage verbatim from
+  the chapter (at most 20 words, exactly as in the text so it can be found), or leaves the
+  quote empty if it concerns the whole chapter. The suggestion describes what the author could
+  change without rewriting the passage. Write everything in English.'

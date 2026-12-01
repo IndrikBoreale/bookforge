@@ -1,0 +1,47 @@
+{
+  "timeline": {
+    "intro": "The timeline records when each chapter takes place in the story world and how characters, places and items change: location, condition, knowledge, possessions, relationships, magic or technology. After each approval Claude proposes the changes, and you confirm or correct them. The state feeds into the next chapter.",
+    "view": "View",
+    "byChapter": "By chapter",
+    "byEntity": "By character or element",
+    "empty": "No chapters yet.",
+    "propose": "Create proposal",
+    "confirmAll": "Confirm all",
+    "anchor": "Time",
+    "anchorPlaceholder": "e.g. Day 3, evening or 14th of Frostmoon 1203",
+    "duration": "Duration",
+    "events": "Events (one per line)",
+    "noAnchor": "not set yet",
+    "changes": "Changes in this chapter",
+    "noChanges": "No changes recorded.",
+    "fieldsHint": "Only fill in what changes in this chapter. Empty fields stay as before.",
+    "entity": "Character or element",
+    "chooseEntity": "Choose character or element …",
+    "addChange": "Add change",
+    "showState": "Show state",
+    "hideState": "Hide state",
+    "stateAtEnd": "State at the end of chapter {{number}}",
+    "noState": "No state recorded yet.",
+    "since": "since ch. {{number}}",
+    "check": "Check against state",
+    "checkIntro": "Compares the chapter with the state at the end of the previous chapter: knowledge, locations, travel times, injuries.",
+    "noConflicts": "No contradictions with the recorded state found.",
+    "field": {
+      "location": "Location",
+      "condition": "Condition",
+      "knowledge": "Knowledge and secrets",
+      "possessions": "Possessions",
+      "relationships": "Relationships",
+      "special": "Magic/tech"
+    },
+    "conflict": {
+      "knowledge": "Knowledge",
+      "location": "Location",
+      "travel": "Travel time",
+      "injury": "Injury",
+      "possession": "Possession",
+      "time": "Timeline",
+      "other": "Other"
+    }
+  }
+}

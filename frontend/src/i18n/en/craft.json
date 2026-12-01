@@ -1,0 +1,97 @@
+{
+  "craft": {
+    "heading": "Editorial review",
+    "intro": "Optional feedback on craft before you approve: dialogue share, pacing, point of view, adverbs, filter words and repetitions compared with your style profile and the rest of the book. On request, Claude adds an editorial comment on tension, show vs. tell, POV slips, pacing and scene goals.",
+    "analyze": "Measure chapter",
+    "analyzeAgain": "Measure again",
+    "analyzing": "Measuring …",
+    "review": "Editorial comment from Claude",
+    "reviewAgain": "New editorial comment",
+    "reviewing": "Claude is reading …",
+    "stale": "The text changed since the analysis. Please measure again.",
+    "metricsHeading": "Metrics",
+    "col": {
+      "chapter": "This chapter",
+      "profile": "Style profile",
+      "book": "Book average ({{n}} ch.)",
+      "words": "Words",
+      "pov": "Point of view",
+      "scene": "Goal, conflict, outcome"
+    },
+    "metric": {
+      "dialogue_ratio": "Dialogue share",
+      "sentence_length_mean": "Mean sentence length",
+      "sentence_length_p90": "Long sentences (90th percentile)",
+      "paragraph_length_mean": "Mean paragraph length",
+      "lexical_variety": "Vocabulary variety",
+      "adverbs_per_1000": "Adverbs per 1000 words",
+      "filter_words_per_1000": "Filter words per 1000 words",
+      "repetitions_per_1000": "Repetitions per 1000 words"
+    },
+    "person": "Estimated point of view: {{person}}",
+    "personValue": {
+      "first": "first person",
+      "third": "third person",
+      "unknown": "unclear"
+    },
+    "deviationHint": "Highlighted values differ by more than 25 % from the style profile or the book average.",
+    "chart": {
+      "title": "Pacing and tension",
+      "pace": "Mean sentence length",
+      "dialogue": "Dialogue share",
+      "tension": "Tension (Claude)",
+      "segmentTip": "Section {{n}}: {{len}} words per sentence, {{dialogue}} % dialogue",
+      "sceneTip": "Scene {{n}}: tension {{tension}}/10"
+    },
+    "scene": "S{{n}}",
+    "scenesHeading": "Scenes",
+    "pacing": {
+      "slow": "slow",
+      "balanced": "balanced",
+      "rushed": "rushed"
+    },
+    "goal": "Goal",
+    "conflict": "Conflict",
+    "outcome": "Outcome",
+    "personIn": {
+      "first": "first person",
+      "third": "third person",
+      "unknown": "an unclear point of view"
+    },
+    "markersHeading": "Passages in the text",
+    "noMarkers": "No conspicuous passages found.",
+    "markerKind": {
+      "pov": "Point of view",
+      "filter_word": "Filter words",
+      "adverb": "Adverbs",
+      "repetition": "Repetitions",
+      "sentence_start": "Same sentence openings"
+    },
+    "marker": {
+      "adverb": "Adverb “{{word}}”: would a stronger verb do the job?",
+      "filter_word": "Filter word “{{word}}” puts distance between reader and experience.",
+      "repetition": "“{{word}}” repeats after only {{distance}} words.",
+      "sentence_start": "Third sentence in a row that opens with “{{word}}”.",
+      "pov_person": "Scene {{scene}} is told in {{person}}, the rest of the chapter in {{expected}}."
+    },
+    "reviewHeading": "Editorial comment",
+    "category": {
+      "tension": "Tension",
+      "show_tell": "Show vs. tell",
+      "pov": "Point of view",
+      "pacing": "Pacing",
+      "scene_goal": "Scene goal",
+      "dialogue": "Dialogue",
+      "genre": "Genre",
+      "other": "Other"
+    },
+    "severity": {
+      "low": "minor",
+      "medium": "medium",
+      "high": "important"
+    },
+    "notFound": "passage not found in the current text",
+    "useFeedback": "Use as feedback",
+    "useAllFeedback": "Use all findings as feedback"
+  }
+}

@@ -1,0 +1,59 @@
+outline: Place in the book outline
+position: Chapter {number} of {total} (planned).
+not_planned: Chapter {number} is not part of the book outline yet (so far {total} chapters).
+goal: Chapter goal
+events: Key events
+pov: Point of view
+notes: Notes
+next: Next in the outline
+follow: 'Follow the outline: the chapter reaches its goal and contains its key events. Do
+  not anticipate events planned for later chapters.'
+threads: Open plot threads
+thread_line: '{title} ({status}, since chapter {since})'
+proposal: proposal
+last: latest
+setups: Open setups (foreshadowing)
+setup_payoff: expected payoff
+planted: planted in chapter {number}
+payoff_planned: payoff planned in chapter {number}
+due: DUE NOW
+overdue: OVERDUE
+to_plant: To plant in this chapter (foreshadowing)
+threads_hint: Develop open threads where it fits and pay off setups that are due. Do not resolve
+  anything early that the outline plans for later.
+status:
+  opened: opened
+  developed: developed
+  resolved: resolved
+outline_system: 'You are an experienced novelist and plot architect. You design the chapter
+  outline of a whole novel: a clear arc, no aimless middle, every opened thread is resolved
+  and every setup paid off.'
+written: Chapters already written (summaries, binding)
+current_outline: The author's current outline (use as a starting point)
+author_wishes: The author's wishes for the outline
+outline_task: "Design the complete chapter outline for the whole book in English. {count} Each chapter has about {words} words. Keep the chapters already written unchanged as the first entries. Per chapter: title, goal (what changes for plot and characters, one or two sentences), key events (Markdown list) and point-of-view character. The script is the basis: take over its plot, plot points and order as completely as possible and distribute them over the chapters. Only invent where the script leaves gaps, and then true to the genre. Also list the script's plot threads (opened_chapter and resolved_chapter: the chapters where each opens and is resolved) and the setups (chapter where planted, expected payoff and its chapter). If a chapter cannot sensibly be fixed, give 0 (flexible)."
+count_fixed: The book has exactly {n} chapters.
+count_free: Choose a suitable number of chapters for a novel of this genre.
+track_system: You are an editor keeping track of a novel's plot threads and setups. You only
+  report what actually happens in the chapter text.
+known_threads: Known plot threads (with ID)
+known_setups: Open setups (with ID)
+none: (none)
+track_task: 'Analyse chapter {number}. thread_events: known threads that are developed (developed)
+  or resolved (resolved) in this chapter, with a short note. new_threads: new plot threads
+  this chapter opens that stay open beyond it. new_setups: new foreshadowing, hints or Chekhov''s
+  guns that promise a later payoff, with the expected payoff and, if the outline suggests
+  it, the chapter of the payoff (otherwise 0). payoffs: known setups paid off in this chapter.
+  All texts short and in English. Empty lists if nothing applies.'
+review_plan: Plot threads and setups tracked by the author (check whether the manuscript resolves
+  them)
+script_basis: "Result of the script analysis"
+plot_points: "Plot points"
+timeline: "Timeline"
+open_questions: "Open questions and gaps"
+known_plan: "Plot threads and setups already tracked (do not repeat)"
+derive_system: "You are an experienced editor and plot architect. You read a script and record the plot threads and setups it establishes."
+derive_task: "Derive the plot threads (storylines, conflicts, secrets, relationships running across several chapters) and the setups (hints, foreshadowing, Chekhov's guns with a later payoff) from the script. Stick to what the script establishes; only add setups that prepare a twist or reveal present in the script. Assign them to the chapters of the outline (opened_chapter, resolved_chapter, planted_chapter, payoff_chapter). Where that is not clear or there is no outline, give 0 (flexible). Do not repeat threads and setups already tracked. All texts short and in English."
+to_open: "To open in this chapter (plot thread)"
+open_planned: "opening planned in chapter {number}"
+resolve_planned: "resolution planned in chapter {number}"
