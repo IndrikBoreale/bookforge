@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   api,
@@ -11,6 +11,7 @@ import {
   type SetupStatus,
   type ThreadStatus,
 } from '../api'
+import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import ScriptGateHint from './ScriptGateHint'
 
@@ -24,25 +25,18 @@ function OutlineEditor({ slug, onGenerated }: { slug: string; onGenerated: () =>
   const [target, setTarget] = useState<number | null>(null)
   const [instructions, setInstructions] = useState('')
   const [dirty, setDirty] = useState(false)
-  const [busy, setBusy] = useState<'save' | 'generate' | null>(null)
+  const { run, busy, busyKey, error } = useAction<'save' | 'generate'>()
   const [saved, setSaved] = useState(false)
-  const [error, setError] = useState<unknown>(null)
 
-  const load = useCallback(
+  const { error: loadError, reload: load } = useApiData(
     () =>
-      api
-        .getOutline(slug)
-        .then((o) => {
-          setEntries(o.entries.map(({ title, goal, events, pov, notes }) => ({ title, goal, events, pov, notes })))
-          setTarget(o.target_chapters)
-          setDirty(false)
-        })
-        .catch(setError),
+      api.getOutline(slug).then((o) => {
+        setEntries(o.entries.map(({ title, goal, events, pov, notes }) => ({ title, goal, events, pov, notes })))
+        setTarget(o.target_chapters)
+        setDirty(false)
+      }),
     [slug],
   )
-  useEffect(() => {
-    void load()
-  }, [load])
 
   function change(index: number, patch: Partial<OutlineEntryInput>) {
     setEntries(entries.map((e, i) => (i === index ? { ...e, ...patch } : e)))
@@ -71,32 +65,20 @@ function OutlineEditor({ slug, onGenerated }: { slug: string; onGenerated: () =>
   }
 
   async function save() {
-    setBusy('save')
-    setError(null)
-    try {
+    await run(async () => {
       await api.saveOutline(slug, entries, target)
       await load()
       setSaved(true)
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(null)
-    }
+    }, 'save')
   }
 
   async function generate() {
     if (entries.length > 0 && !confirm(t('outline.confirmGenerate'))) return
-    setBusy('generate')
-    setError(null)
-    try {
+    await run(async () => {
       await api.generateOutline(slug, target, instructions)
       await load()
       await onGenerated()
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(null)
-    }
+    }, 'generate')
   }
 
   return (
@@ -128,11 +110,11 @@ function OutlineEditor({ slug, onGenerated }: { slug: string; onGenerated: () =>
               onChange={(e) => setInstructions(e.target.value)}
             />
           </label>
-          <button disabled={!!busy} onClick={() => void generate()}>
-            {busy === 'generate' ? t('outline.generating') : t('outline.generate')}
+          <button disabled={busy} onClick={() => void generate()}>
+            {busyKey === 'generate' ? t('outline.generating') : t('outline.generate')}
           </button>
         </div>
-        <ErrorMessage error={error} />
+        <ErrorMessage error={error ?? loadError} />
         {entries.length === 0 && <p className="muted">{t('outline.empty')}</p>}
         <ol className="outline-list">
           {entries.map((entry, i) => (
@@ -188,7 +170,7 @@ function OutlineEditor({ slug, onGenerated }: { slug: string; onGenerated: () =>
           <button className="secondary" onClick={() => insert(entries.length)}>
             {t('outline.add')}
           </button>
-          <button disabled={!!busy || !dirty} onClick={() => void save()}>
+          <button disabled={busy || !dirty} onClick={() => void save()}>
             {t('common.save')}
           </button>
           {saved && !dirty && <span className="good">{t('outline.saved')}</span>}
@@ -225,23 +207,16 @@ function ChapterField({ label, value, onChange }: { label: string; value: string
 function DeriveCard({ slug, reload }: { slug: string; reload: () => Promise<void> }) {
   const { t } = useTranslation()
   const [instructions, setInstructions] = useState('')
-  const [busy, setBusy] = useState(false)
+  const { run, busy, error } = useAction()
   const [result, setResult] = useState<DeriveResult | null>(null)
-  const [error, setError] = useState<unknown>(null)
 
   async function derive() {
     if (!confirm(t('outline.confirmDerive'))) return
-    setBusy(true)
-    setError(null)
     setResult(null)
-    try {
+    await run(async () => {
       setResult(await api.derivePlan(slug, instructions))
       await reload()
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(false)
-    }
+    })
   }
 
   return (
@@ -315,29 +290,26 @@ function ThreadsCard({ slug, threads, reload }: { slug: string; threads: PlotThr
   const { t } = useTranslation()
   const [draft, setDraft] = useState<ThreadDraft>(emptyThread)
   const [editing, setEditing] = useState<{ id: number; draft: ThreadDraft } | null>(null)
-  const [error, setError] = useState<unknown>(null)
+  const { run: act, error } = useAction()
 
-  async function run(action: () => Promise<unknown>) {
-    setError(null)
-    try {
+  // Runs an API call, reloads the list and then calls `onDone`; stops at the first error.
+  async function run(action: () => Promise<unknown>, onDone?: () => void) {
+    await act(async () => {
       await action()
       await reload()
-      return true
-    } catch (err) {
-      setError(err)
-      return false
-    }
+      onDone?.()
+    })
   }
 
   async function add(e: FormEvent) {
     e.preventDefault()
-    if (await run(() => api.createThread(slug, threadPayload(draft)))) setDraft(emptyThread())
+    await run(() => api.createThread(slug, threadPayload(draft)), () => setDraft(emptyThread()))
   }
 
   async function saveEdit(e: FormEvent) {
     e.preventDefault()
     if (!editing) return
-    if (await run(() => api.updateThread(slug, editing.id, threadPayload(editing.draft)))) setEditing(null)
+    await run(() => api.updateThread(slug, editing.id, threadPayload(editing.draft)), () => setEditing(null))
   }
 
   function startEdit(thread: PlotThread) {
@@ -528,29 +500,26 @@ function SetupsCard({
   const { t } = useTranslation()
   const [draft, setDraft] = useState<SetupDraft>(emptySetup)
   const [editing, setEditing] = useState<{ id: number; draft: SetupDraft } | null>(null)
-  const [error, setError] = useState<unknown>(null)
+  const { run: act, error } = useAction()
 
-  async function run(action: () => Promise<unknown>) {
-    setError(null)
-    try {
+  // Runs an API call, reloads the list and then calls `onDone`; stops at the first error.
+  async function run(action: () => Promise<unknown>, onDone?: () => void) {
+    await act(async () => {
       await action()
       await reload()
-      return true
-    } catch (err) {
-      setError(err)
-      return false
-    }
+      onDone?.()
+    })
   }
 
   async function add(e: FormEvent) {
     e.preventDefault()
-    if (await run(() => api.createSetup(slug, setupPayload(draft)))) setDraft(emptySetup())
+    await run(() => api.createSetup(slug, setupPayload(draft)), () => setDraft(emptySetup()))
   }
 
   async function saveEdit(e: FormEvent) {
     e.preventDefault()
     if (!editing) return
-    if (await run(() => api.updateSetup(slug, editing.id, setupPayload(editing.draft)))) setEditing(null)
+    await run(() => api.updateSetup(slug, editing.id, setupPayload(editing.draft)), () => setEditing(null))
   }
 
   function startEdit(setup: Setup) {
@@ -665,23 +634,11 @@ function SetupsCard({
 }
 
 export default function OutlineTab({ slug }: { slug: string }) {
-  const [threads, setThreads] = useState<PlotThread[]>([])
-  const [setups, setSetups] = useState<Setup[]>([])
-  const [error, setError] = useState<unknown>(null)
-
-  const reload = useCallback(
-    () =>
-      Promise.all([api.listThreads(slug), api.listSetups(slug)])
-        .then(([th, se]) => {
-          setThreads(th)
-          setSetups(se)
-        })
-        .catch(setError),
+  const { data, error, reload } = useApiData(
+    () => Promise.all([api.listThreads(slug), api.listSetups(slug)]),
     [slug],
   )
-  useEffect(() => {
-    void reload()
-  }, [reload])
+  const [threads, setups] = data ?? [[], []]
 
   return (
     <>

@@ -1,14 +1,14 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   api,
   MARKETING_FIELDS,
   type BlurbPlacement,
   type MarketingField,
-  type MarketingOverview,
   type MarketingTexts,
   type Project,
 } from '../api'
+import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
 type Props = { project: Project; onSaved: (p: Project) => void }
@@ -61,25 +61,25 @@ function Counter({ length, max }: { length: number; max: number }) {
 export default function MarketingTab({ project, onSaved }: Props) {
   const { t, i18n } = useTranslation()
   const slug = project.slug
-  const [overview, setOverview] = useState<MarketingOverview | null>(null)
   const [draft, setDraft] = useState<MarketingTexts | null>(null)
+  const {
+    data: overview,
+    setData: setOverview,
+    error: loadError,
+  } = useApiData(
+    () =>
+      api.getMarketing(slug).then((o) => {
+        setDraft(o.texts)
+        return o
+      }),
+    [slug],
+  )
   const [feedback, setFeedback] = useState<Partial<Record<MarketingField, string>>>({})
-  const [busy, setBusy] = useState<MarketingField | 'all' | 'save' | 'bio' | null>(null)
+  const { run, busy, busyKey, error } = useAction<MarketingField | 'all' | 'save' | 'bio'>()
   const [dirty, setDirty] = useState(false)
   const [saved, setSaved] = useState(false)
-  const [error, setError] = useState<unknown>(null)
 
-  useEffect(() => {
-    api
-      .getMarketing(slug)
-      .then((o) => {
-        setOverview(o)
-        setDraft(o.texts)
-      })
-      .catch(setError)
-  }, [slug])
-
-  if (!overview || !draft) return error ? <ErrorMessage error={error} /> : <p className="muted">…</p>
+  if (!overview || !draft) return loadError ? <ErrorMessage error={loadError} /> : <p className="muted">…</p>
 
   const limits = overview.limits
   const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
@@ -92,64 +92,51 @@ export default function MarketingTab({ project, onSaved }: Props) {
 
   async function save() {
     if (!draft) return
-    setError(null)
-    setBusy('save')
-    try {
-      const o = await api.saveMarketing(slug, {
-        blurb: draft.blurb,
-        tagline: draft.tagline,
-        keywords: draft.keywords,
-        categories: draft.categories,
-        author_bio: draft.author_bio,
-        excerpt: draft.excerpt,
-        blurb_in_export: draft.blurb_in_export,
-      })
-      setOverview(o)
-      setDraft(o.texts)
-      setDirty(false)
-      setSaved(true)
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(null)
-    }
+    const o = await run(
+      () =>
+        api.saveMarketing(slug, {
+          blurb: draft.blurb,
+          tagline: draft.tagline,
+          keywords: draft.keywords,
+          categories: draft.categories,
+          author_bio: draft.author_bio,
+          excerpt: draft.excerpt,
+          blurb_in_export: draft.blurb_in_export,
+        }),
+      'save',
+    )
+    if (!o) return
+    setOverview(o)
+    setDraft(o.texts)
+    setDirty(false)
+    setSaved(true)
   }
 
   async function generate(fields: MarketingField[], key: MarketingField | 'all') {
-    setError(null)
     setSaved(false)
-    setBusy(key)
-    try {
-      const o = await api.generateMarketing(slug, fields, key === 'all' ? '' : (feedback[key] ?? ''))
-      setOverview(o)
-      // Keep unsaved edits of the other fields
-      setDraft((d) => {
-        if (!d || key === 'all') return o.texts
-        const next = { ...d, generated_at: o.texts.generated_at }
-        if (key === 'excerpt') next.excerpt_chapter = o.texts.excerpt_chapter
-        return { ...next, [key]: o.texts[key] }
-      })
-      if (key === 'all') setDirty(false)
-      else setFeedback((f) => ({ ...f, [key]: '' }))
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(null)
-    }
+    const o = await run(() => api.generateMarketing(slug, fields, key === 'all' ? '' : (feedback[key] ?? '')), key)
+    if (!o) return
+    setOverview(o)
+    // Keep unsaved edits of the other fields
+    setDraft((d) => {
+      if (!d || key === 'all') return o.texts
+      const next = { ...d, generated_at: o.texts.generated_at }
+      if (key === 'excerpt') next.excerpt_chapter = o.texts.excerpt_chapter
+      return { ...next, [key]: o.texts[key] }
+    })
+    if (key === 'all') setDirty(false)
+    else setFeedback((f) => ({ ...f, [key]: '' }))
   }
 
   async function applyBioAsAbout() {
     if (!draft) return
-    setError(null)
-    setBusy('bio')
-    try {
-      onSaved(await api.updateProject(slug, { book: { ...project.book, about_author: draft.author_bio } }))
-      setSaved(true)
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(null)
-    }
+    const updated = await run(
+      () => api.updateProject(slug, { book: { ...project.book, about_author: draft.author_bio } }),
+      'bio',
+    )
+    if (!updated) return
+    onSaved(updated)
+    setSaved(true)
   }
 
   const issues = (field: MarketingField) =>
@@ -184,10 +171,10 @@ export default function MarketingTab({ project, onSaved }: Props) {
           <button
             type="button"
             className="secondary"
-            disabled={!!busy || (field === 'excerpt' && !overview?.has_text)}
+            disabled={busy || (field === 'excerpt' && !overview?.has_text)}
             onClick={() => void generate([field], field)}
           >
-            {busy === field ? t('marketing.generating') : generatedAt ? t('marketing.regenerate') : t('marketing.generate')}
+            {busyKey === field ? t('marketing.generating') : generatedAt ? t('marketing.regenerate') : t('marketing.generate')}
           </button>
         </div>
         {generatedAt && (
@@ -218,10 +205,10 @@ export default function MarketingTab({ project, onSaved }: Props) {
           <h3>{t('marketing.heading')}</h3>
           <button
             type="button"
-            disabled={!!busy || (!overview.has_summaries && !overview.has_text)}
+            disabled={busy || (!overview.has_summaries && !overview.has_text)}
             onClick={() => void generate([...MARKETING_FIELDS], 'all')}
           >
-            {busy === 'all' ? t('marketing.generating') : t('marketing.generateAll')}
+            {busyKey === 'all' ? t('marketing.generating') : t('marketing.generateAll')}
           </button>
         </div>
         <p className="muted">{t('marketing.intro', { marketplace: overview.marketplace })}</p>
@@ -316,7 +303,7 @@ export default function MarketingTab({ project, onSaved }: Props) {
         <button
           type="button"
           className="secondary small"
-          disabled={!!busy || !draft.author_bio.trim()}
+          disabled={busy || !draft.author_bio.trim()}
           onClick={() => void applyBioAsAbout()}
         >
           {t('marketing.useAsAbout')}
@@ -336,8 +323,8 @@ export default function MarketingTab({ project, onSaved }: Props) {
       )}
 
       <div className="row marketing-save">
-        <button type="button" disabled={!!busy || !dirty} onClick={() => void save()}>
-          {busy === 'save' ? '…' : t('common.save')}
+        <button type="button" disabled={busy || !dirty} onClick={() => void save()}>
+          {busyKey === 'save' ? '…' : t('common.save')}
         </button>
         {dirty && <span className="hint">{t('marketing.unsaved')}</span>}
         {saved && !dirty && <span className="good">{t('common.saved')}</span>}

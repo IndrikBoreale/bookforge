@@ -21,7 +21,7 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 
 ## Component pattern
 - New and reworked components use the hooks below. Template: `src/components/ChaptersTab.tsx` (load with `useApiData`, create with `useAction`, one `<ErrorMessage>`); further examples: `StyleTab.tsx`, `pages/LearningPage.tsx`.
-- Many older components still manage loading and errors by hand (`useEffect` plus `useState` for `busy`/`loading`/`error`, `setError(...)` in `catch`). Do not copy that pattern into new code. When you rework such a component anyway, move it to the hooks.
+- Only the streamed flows (`ChapterView` draft, `PassageRewrite`) still keep their own `busy`/`error` state; everything else uses the hooks.
 - Loading data: `useApiData(() => api.x(slug), [slug])` from `src/useApi.ts` gives `data`, `loading`, `error`, `reload`, `setData`. Buttons and forms: `const { run, busy, error } = useAction()`; `await run(() => api.y(...))` returns the result or `undefined` on failure. Streaming or multi-step flows keep their own `useState` for `busy` and `error: unknown`.
 - Show errors with `<ErrorMessage error={error} />`; for an error text inside other UI use `useErrorText()`. Both translate `ApiError` codes via `errors.<code>`.
 - Props: project tabs get `project` (and `onSaved` when they change it) or just `slug`; chapter panels get `slug` and `number`.

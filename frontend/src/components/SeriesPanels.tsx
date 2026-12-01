@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { api, type Project } from '../api'
-import { seriesApi, type VolumeEntity } from '../seriesApi'
+import { seriesApi } from '../seriesApi'
+import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
 /** Shown above the tabs of a volume: series link and the settings it overrides. */
@@ -14,24 +15,22 @@ export function SeriesBanner({
   onChanged: (p: Project) => void
 }) {
   const { t } = useTranslation()
-  const [title, setTitle] = useState(project.series ?? '')
-  const [error, setError] = useState<unknown>(null)
   const series = project.series
-
-  useEffect(() => {
-    if (series) seriesApi.get(series).then((s) => setTitle(s.title)).catch(() => undefined)
-  }, [series])
+  // Until the series is loaded (or if that fails) the link shows the series slug.
+  const { data: seriesDetail } = useApiData(
+    () => (series ? seriesApi.get(series) : Promise.resolve(null)),
+    [series],
+  )
+  const title = seriesDetail?.title ?? series ?? ''
+  const { run, error } = useAction()
 
   if (!series) return null
 
   async function act(action: () => Promise<unknown>) {
-    setError(null)
-    try {
+    await run(async () => {
       await action()
       onChanged(await api.getProject(project.slug))
-    } catch (err) {
-      setError(err)
-    }
+    })
   }
 
   const fields = project.series_overrides.map((f) => t(`series.field.${f}`)).join(', ')
@@ -66,47 +65,36 @@ export function SeriesBanner({
 /** Series Bible entries as a volume sees them, with per-volume overrides. */
 export function SeriesBiblePanel({ project }: { project: Project }) {
   const { t } = useTranslation()
-  const [entities, setEntities] = useState<VolumeEntity[]>([])
   const [editing, setEditing] = useState<number | null>(null)
   const [text, setText] = useState('')
   const [notice, setNotice] = useState('')
-  const [error, setError] = useState<unknown>(null)
   const series = project.series
-
-  const reload = useCallback(() => {
-    if (!series) return
-    seriesApi.volumeBible(series, project.slug).then(setEntities).catch(setError)
-  }, [series, project.slug])
-
-  useEffect(() => {
-    reload()
-  }, [reload])
+  const { data, error: loadError, reload } = useApiData(
+    () => (series ? seriesApi.volumeBible(series, project.slug) : Promise.resolve([])),
+    [series, project.slug],
+  )
+  const entities = data ?? []
+  const { run, error: actionError } = useAction()
+  const error = actionError ?? loadError
 
   if (!series) return null
 
   async function act(action: () => Promise<unknown>) {
-    setError(null)
-    try {
+    await run(async () => {
       await action()
       setEditing(null)
-      reload()
-    } catch (err) {
-      setError(err)
-    }
+      void reload()
+    })
   }
 
   async function promote() {
-    setError(null)
-    try {
-      const result = await seriesApi.promoteAll(series!, project.slug)
-      setNotice(
-        t('series.promoted', { count: result.promoted.length }) +
-          (result.conflicts.length ? ' ' + t('series.promoteConflicts', { names: result.conflicts.join(', ') }) : ''),
-      )
-      reload()
-    } catch (err) {
-      setError(err)
-    }
+    const result = await run(() => seriesApi.promoteAll(series!, project.slug))
+    if (!result) return
+    setNotice(
+      t('series.promoted', { count: result.promoted.length }) +
+        (result.conflicts.length ? ' ' + t('series.promoteConflicts', { names: result.conflicts.join(', ') }) : ''),
+    )
+    void reload()
   }
 
   return (
