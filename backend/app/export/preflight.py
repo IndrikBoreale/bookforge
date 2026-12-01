@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.bible import store as bible
 from app.export.book import BookData, collect
+from app.outline import service as outline
 
 Severity = Literal["error", "warning"]
 
@@ -50,6 +51,16 @@ def run(slug: str, review_issue_count: int | None = None) -> tuple[Preflight, Bo
     untitled = [c.number for c in book.chapters if not c.title.strip()]
     if untitled:
         add("warning", "export.untitled_chapters", numbers=", ".join(map(str, untitled)))
+    plan = outline.plan_status(slug)
+    if plan.open_threads:
+        add(
+            "warning",
+            "export.open_threads",
+            count=len(plan.open_threads),
+            titles=", ".join(t.title for t in plan.open_threads),
+        )
+    if plan.open_setups:
+        add("warning", "export.open_setups", count=len(plan.open_setups))
     if review_issue_count:
         add("warning", "export.review_findings", count=review_issue_count)
 
