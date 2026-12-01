@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 
-from app.errors import not_found
+from app.errors import bad_request, not_found
 from app.outline.models import (
     THREAD_ORDER,
     Outline,
@@ -45,6 +45,8 @@ CREATE TABLE IF NOT EXISTS plot_threads (
     description TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'opened',
     events TEXT NOT NULL DEFAULT '[]',
+    planned_open_chapter INTEGER,
+    planned_resolve_chapter INTEGER,
     proposed INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
@@ -65,6 +67,23 @@ CREATE TABLE IF NOT EXISTS setups (
 """
 
 
+# Columns added after the first release of the tables (older project databases).
+MIGRATIONS = {
+    "plot_threads": {
+        "planned_open_chapter": "INTEGER",
+        "planned_resolve_chapter": "INTEGER",
+    },
+}
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    for table, columns in MIGRATIONS.items():
+        existing = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
+        for name, kind in columns.items():
+            if name not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
+
+
 def _now() -> str:
     return datetime.now(UTC).isoformat()
 
@@ -74,6 +93,7 @@ def connect(slug: str) -> Iterator[sqlite3.Connection]:
     projects.get_project(slug)  # 404 for unknown projects
     with project_db.connect(slug) as conn:
         conn.executescript(SCHEMA)
+        _migrate(conn)
         yield conn
 
 
@@ -161,17 +181,27 @@ def get_thread(slug: str, thread_id: int) -> PlotThread:
     return _thread(row)
 
 
+def _check_thread_plan(data: ThreadInput) -> None:
+    start, end = data.planned_open_chapter, data.planned_resolve_chapter
+    if start and end and end < start:
+        raise bad_request("outline.resolve_before_open")
+
+
 def create_thread(slug: str, data: ThreadInput) -> PlotThread:
+    _check_thread_plan(data)
     now = _now()
     with connect(slug) as conn:
         cur = conn.execute(
-            "INSERT INTO plot_threads (title, description, status, events, proposed,"
-            " created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO plot_threads (title, description, status, events,"
+            " planned_open_chapter, planned_resolve_chapter, proposed, created_at, updated_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 data.title.strip(),
                 data.description.strip(),
                 data.status,
                 _events_json(data.events),
+                data.planned_open_chapter,
+                data.planned_resolve_chapter,
                 int(data.proposed),
                 now,
                 now,
@@ -183,18 +213,24 @@ def create_thread(slug: str, data: ThreadInput) -> PlotThread:
 
 def update_thread(slug: str, thread_id: int, data: ThreadUpdate) -> PlotThread:
     current = get_thread(slug, thread_id)
-    merged = ThreadInput.model_validate(
-        {**current.model_dump(), **data.model_dump(exclude_unset=True, exclude_none=True)}
-    )
+    changes = data.model_dump(exclude_unset=True)
+    # None clears the planned chapters (flexible); for the other fields it means "unchanged".
+    nullable = {"planned_open_chapter", "planned_resolve_chapter"}
+    changes = {k: v for k, v in changes.items() if v is not None or k in nullable}
+    merged = ThreadInput.model_validate({**current.model_dump(), **changes})
+    _check_thread_plan(merged)
     with connect(slug) as conn:
         conn.execute(
-            "UPDATE plot_threads SET title=?, description=?, status=?, events=?, proposed=?,"
+            "UPDATE plot_threads SET title=?, description=?, status=?, events=?,"
+            " planned_open_chapter=?, planned_resolve_chapter=?, proposed=?,"
             " updated_at=? WHERE id=?",
             (
                 merged.title.strip(),
                 merged.description.strip(),
                 merged.status,
                 _events_json(merged.events),
+                merged.planned_open_chapter,
+                merged.planned_resolve_chapter,
                 int(merged.proposed),
                 _now(),
                 thread_id,
@@ -254,13 +290,16 @@ def get_setup(slug: str, setup_id: int) -> Setup:
     return _setup(row)
 
 
-def _check_thread(slug: str, thread_id: int | None) -> None:
-    if thread_id is not None:
-        get_thread(slug, thread_id)
+def _check_setup(slug: str, data: SetupInput) -> None:
+    if data.thread_id is not None:
+        get_thread(slug, data.thread_id)
+    planted, payoff = data.planted_chapter, data.payoff_chapter
+    if planted and payoff and payoff < planted:
+        raise bad_request("outline.payoff_before_planted")
 
 
 def create_setup(slug: str, data: SetupInput) -> Setup:
-    _check_thread(slug, data.thread_id)
+    _check_setup(slug, data)
     now = _now()
     with connect(slug) as conn:
         cur = conn.execute(
@@ -278,7 +317,7 @@ def update_setup(slug: str, setup_id: int, data: SetupUpdate) -> Setup:
     merged = SetupInput.model_validate(
         {**current.model_dump(), **data.model_dump(exclude_unset=True)}
     )
-    _check_thread(slug, merged.thread_id)
+    _check_setup(slug, merged)
     sets = ", ".join(f"{f} = ?" for f in _SETUP_FIELDS)
     with connect(slug) as conn:
         conn.execute(
