@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type ParagraphScore } from '../api'
+import { styleModelApi, type ParagraphScore } from '../styleModelApi'
+import { systemApi } from '../systemApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
@@ -19,21 +20,21 @@ const SHOW = 8
 export default function StylePanel({ slug, number, content, locked, dirty, onShow, onReplace }: Props) {
   const { t } = useTranslation()
   // A failed health check counts as "style model unavailable", not as an error.
-  const health = useApiData(() => api.health(), [])
+  const health = useApiData(() => systemApi.health(), [])
   const available = health.data ? health.data.style_model === 'ok' : health.error ? false : null
   const [scores, setScores] = useState<ParagraphScore[] | null>(null)
   const [suggestions, setSuggestions] = useState<Record<number, string>>({})
   const { run, busy, busyKey, error } = useAction()
 
   async function score() {
-    const result = await run(() => api.styleScore(slug, number), 'score')
+    const result = await run(() => styleModelApi.styleScore(slug, number), 'score')
     if (!result) return
     setScores(result)
     setSuggestions({})
   }
 
   async function rewrite(p: ParagraphScore) {
-    const result = await run(() => api.styleRewrite(slug, p.text), `rw-${p.index}`)
+    const result = await run(() => styleModelApi.styleRewrite(slug, p.text), `rw-${p.index}`)
     if (result) setSuggestions((s) => ({ ...s, [p.index]: result.text }))
   }
 

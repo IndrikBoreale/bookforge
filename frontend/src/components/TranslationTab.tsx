@@ -1,7 +1,8 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { api, ApiError, type GlossaryEntry, type Project } from '../api'
+import { ApiError, type Project } from '../api'
+import { translationApi, type GlossaryEntry } from '../translationApi'
 import { useAction, useApiData } from '../useApi'
 import { useCostEstimate } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
@@ -14,7 +15,7 @@ export default function TranslationTab({ project }: { project: Project }) {
   const errorText = useErrorText()
   const slug = project.slug
   const base = `/projects/${encodeURIComponent(slug)}`
-  const { data, setData, error: loadError, reload } = useApiData(() => api.translationOverview(slug), [slug])
+  const { data, setData, error: loadError, reload } = useApiData(() => translationApi.translationOverview(slug), [slug])
   const { run: act, busy, busyKey, error: actionError } = useAction()
   const { run: poll, error: pollError } = useAction()
   const error = actionError ?? pollError ?? loadError
@@ -27,7 +28,7 @@ export default function TranslationTab({ project }: { project: Project }) {
   useEffect(() => {
     if (!running) return
     const timer = setInterval(async () => {
-      const j = await poll(() => api.pollTranslation(slug))
+      const j = await poll(() => translationApi.pollTranslation(slug))
       if (j !== undefined) setData((d) => (d ? { ...d, job: j } : d))
     }, POLL_MS)
     return () => clearInterval(timer)
@@ -41,7 +42,7 @@ export default function TranslationTab({ project }: { project: Project }) {
   }
 
   function patchEntry(entry: GlossaryEntry, changes: Partial<GlossaryEntry>) {
-    void run(`entry-${entry.source_id}`, () => api.updateGlossary(slug, entry.source_id, changes))
+    void run(`entry-${entry.source_id}`, () => translationApi.updateGlossary(slug, entry.source_id, changes))
   }
 
   if (!data) return <ErrorMessage error={error} />
@@ -56,11 +57,11 @@ export default function TranslationTab({ project }: { project: Project }) {
         <h3>1. {t('translation.glossary')}</h3>
         <p className="muted">{t('translation.glossaryIntro')}</p>
         <div className="row">
-          <button className="secondary" disabled={busy} onClick={() => void run('glossary', () => api.generateGlossary(slug))}>
+          <button className="secondary" disabled={busy} onClick={() => void run('glossary', () => translationApi.generateGlossary(slug))}>
             {busyKey === 'glossary' ? t('chapter.working') : glossary.length ? t('translation.regenerateGlossary') : t('translation.generateGlossary')}
           </button>
           {open > 0 && (
-            <button disabled={busy} onClick={() => void run('confirm', () => api.confirmGlossary(slug))}>
+            <button disabled={busy} onClick={() => void run('confirm', () => translationApi.confirmGlossary(slug))}>
               {t('translation.confirmAll', { n: open })}
             </button>
           )}
@@ -121,13 +122,13 @@ export default function TranslationTab({ project }: { project: Project }) {
           <button
             disabled={busy || running || open > 0 || data.source_chapters.length === 0}
             onClick={() => {
-              if (batchCost.confirmBudget()) void run('start', () => api.startTranslation(slug))
+              if (batchCost.confirmBudget()) void run('start', () => translationApi.startTranslation(slug))
             }}
           >
             {job ? t('translation.startAgain') : t('translation.start')}
           </button>
           {running && (
-            <button className="secondary" disabled={busy} onClick={() => void run('poll', () => api.pollTranslation(slug))}>
+            <button className="secondary" disabled={busy} onClick={() => void run('poll', () => translationApi.pollTranslation(slug))}>
               {t('translation.refresh')}
             </button>
           )}

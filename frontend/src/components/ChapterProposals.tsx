@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { ChapterDetail } from '../api'
+import type { ChapterDetail } from '../chaptersApi'
 
 type Props = {
   chapter: ChapterDetail

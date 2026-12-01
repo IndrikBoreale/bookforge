@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type CostAction, type CostEstimate } from '../api'
+import { costsApi, type CostAction, type CostEstimate } from '../costsApi'
 
 export function useMoney() {
   const { i18n } = useTranslation()
@@ -36,7 +36,7 @@ export function useCostEstimate(
   useEffect(() => {
     if (!enabled) return
     let active = true
-    api
+    costsApi
       .estimateCost(slug, action, chapter)
       .then((e) => active && setEstimate(e))
       // The estimate is only a hint; without it the action still works.

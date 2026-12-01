@@ -1,16 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import {
-  api,
-  ApiError,
-  CHAPTER_WORKFLOW,
-  type ChapterDetail,
-  type DraftEvent,
-  type Issue,
-  type LogicIssue,
-  type Project,
-} from '../api'
+import { ApiError, type Project } from '../api'
+import { bibleApi } from '../bibleApi'
+import { chaptersApi, CHAPTER_WORKFLOW, type ChapterDetail, type DraftEvent, type LogicIssue } from '../chaptersApi'
+import { type Issue } from '../checksApi'
+import { translationApi } from '../translationApi'
 import ChapterMeta from './ChapterMeta'
 import ChapterProposals from './ChapterProposals'
 import ChapterVersions from './ChapterVersions'
@@ -78,21 +73,21 @@ export default function ChapterView({ project, number }: Props) {
     apply,
     setBusy,
     // Only the status changes; title, notes and editor text stay as they are
-    onChecked: () => void api.getChapter(slug, number).then(setChapter).catch(setError),
+    onChecked: () => void chaptersApi.getChapter(slug, number).then(setChapter).catch(setError),
   })
 
   const reloadChapter = useCallback(() => {
-    api.getChapter(slug, number).then(apply).catch(setError)
+    chaptersApi.getChapter(slug, number).then(apply).catch(setError)
   }, [slug, number, apply])
 
   useEffect(() => {
-    api.getChapter(slug, number).then(apply).catch(setError)
+    chaptersApi.getChapter(slug, number).then(apply).catch(setError)
     return () => abortRef.current?.abort()
   }, [slug, number, apply])
 
   useEffect(() => {
     if (!isTranslation) return
-    api.sourceText(slug, number).then(setSource).catch(() => setSource(null))
+    translationApi.sourceText(slug, number).then(setSource).catch(() => setSource(null))
   }, [isTranslation, slug, number])
 
   useEffect(() => {
@@ -148,7 +143,7 @@ export default function ChapterView({ project, number }: Props) {
     }
   }
 
-  const saveMeta = () => api.updateChapter(slug, number, { title, brief, beats })
+  const saveMeta = () => chaptersApi.updateChapter(slug, number, { title, brief, beats })
 
   const showInEditor = (offset: number, length: number) =>
     selectInEditor(editorRef.current, offset, length, content.length)
@@ -188,8 +183,8 @@ export default function ChapterView({ project, number }: Props) {
     await runStream(
       async (onEvent, signal) => {
         if (dirtyMeta) apply(await saveMeta())
-        if (dirtyContent && chapter!.content) apply(await api.saveChapterContent(slug, number, content))
-        await api.streamDraft(slug, number, withFeedback ? feedback : '', onEvent, signal)
+        if (dirtyContent && chapter!.content) apply(await chaptersApi.saveChapterContent(slug, number, content))
+        await chaptersApi.streamDraft(slug, number, withFeedback ? feedback : '', onEvent, signal)
       },
       () => setFeedback(''),
     )
@@ -199,15 +194,15 @@ export default function ChapterView({ project, number }: Props) {
     if (!confirm(t('chapter.confirmFix', { number }))) return
     await runStream(async (onEvent, signal) => {
       // Unsaved edits of an open chapter are kept as their own version first
-      if (!locked && dirtyContent && chapter!.content) apply(await api.saveChapterContent(slug, number, content))
-      await api.streamFix(slug, number, issue.id, onEvent, signal)
+      if (!locked && dirtyContent && chapter!.content) apply(await chaptersApi.saveChapterContent(slug, number, content))
+      await chaptersApi.streamFix(slug, number, issue.id, onEvent, signal)
     })
   }
 
   async function dismissIssue(issue: LogicIssue) {
     await run('issue', async () => {
-      await api.dismissIssue(slug, issue.id)
-      return api.getChapter(slug, number)
+      await chaptersApi.dismissIssue(slug, issue.id)
+      return chaptersApi.getChapter(slug, number)
     })
   }
 
@@ -215,7 +210,7 @@ export default function ChapterView({ project, number }: Props) {
     if (!confirm(t('chapter.confirmApprovePlan', { number }))) return
     await run('plan', async () => {
       if (dirtyMeta) await saveMeta()
-      return api.approvePlan(slug, number)
+      return chaptersApi.approvePlan(slug, number)
     })
   }
 
@@ -223,8 +218,8 @@ export default function ChapterView({ project, number }: Props) {
     if (!rewriteCost.confirmBudget()) return
     await run('retranslate', async () => {
       if (dirtyMeta) await saveMeta()
-      if (dirtyContent && chapter!.content) await api.saveChapterContent(slug, number, content)
-      const result = await api.retranslate(slug, number, feedback)
+      if (dirtyContent && chapter!.content) await chaptersApi.saveChapterContent(slug, number, content)
+      const result = await translationApi.retranslate(slug, number, feedback)
       setFeedback('')
       setReport(null)
       return result
@@ -248,15 +243,15 @@ export default function ChapterView({ project, number }: Props) {
       return
     await run('approve', async () => {
       if (dirtyMeta) await saveMeta()
-      if (dirtyContent) await api.saveChapterContent(slug, number, content)
-      return api.approveChapter(slug, number)
+      if (dirtyContent) await chaptersApi.saveChapterContent(slug, number, content)
+      return chaptersApi.approveChapter(slug, number)
     })
   }
 
   async function removeChapter() {
     if (!confirm(t('chapter.confirmDelete', { number }))) return
     await run('delete', async () => {
-      await api.deleteChapter(slug, number)
+      await chaptersApi.deleteChapter(slug, number)
       navigate(`/projects/${encodeURIComponent(slug)}/chapters`)
     })
   }
@@ -334,11 +329,11 @@ export default function ChapterView({ project, number }: Props) {
         onGenerateBeats={() =>
           void run('beats', async () => {
             if (dirtyMeta) await saveMeta()
-            return api.generateBeats(slug, number)
+            return chaptersApi.generateBeats(slug, number)
           })
         }
         onApprovePlan={() => void approvePlan()}
-        onReopenPlan={() => void run('plan', () => api.reopenPlan(slug, number))}
+        onReopenPlan={() => void run('plan', () => chaptersApi.reopenPlan(slug, number))}
       />
 
       <section className="card stack">
@@ -381,7 +376,7 @@ export default function ChapterView({ project, number }: Props) {
             ) : !hasDraft ? (
               <button disabled={!!busy} onClick={() => void write(false)}>{t('chapter.write')}</button>
             ) : (
-              <button className="secondary" disabled={!!busy || !dirtyContent} onClick={() => void run('content', () => api.saveChapterContent(slug, number, content))}>
+              <button className="secondary" disabled={!!busy || !dirtyContent} onClick={() => void run('content', () => chaptersApi.saveChapterContent(slug, number, content))}>
                 {t('chapter.saveText')}
               </button>
             )}
@@ -415,7 +410,7 @@ export default function ChapterView({ project, number }: Props) {
             hasDraft={hasDraft}
             ensureSaved={async () => {
               if (dirtyMeta) apply(await saveMeta())
-              if (dirtyContent && chapter.content) apply(await api.saveChapterContent(slug, number, content))
+              if (dirtyContent && chapter.content) apply(await chaptersApi.saveChapterContent(slug, number, content))
             }}
             onRunningChange={setAutopilotRunning}
             onFinished={reloadChapter}
@@ -461,7 +456,7 @@ export default function ChapterView({ project, number }: Props) {
             locked={locked}
             ensureSaved={async () => {
               if (chapter && content.trim() !== chapter.content.trim() && !locked) {
-                const saved = await api.saveChapterContent(slug, number, content)
+                const saved = await chaptersApi.saveChapterContent(slug, number, content)
                 apply(saved)
                 return saved.content
               }
@@ -523,17 +518,17 @@ ${text}` : text))}
           chapter={chapter}
           locked={locked}
           busy={busy}
-          onExtract={() => void run('extract', () => api.extractEntities(slug, number))}
+          onExtract={() => void run('extract', () => chaptersApi.extractEntities(slug, number))}
           onConfirm={(id) =>
             void run('entity', async () => {
-              await api.updateEntity(slug, id, { status: 'confirmed' })
-              return api.getChapter(slug, number)
+              await bibleApi.updateEntity(slug, id, { status: 'confirmed' })
+              return chaptersApi.getChapter(slug, number)
             })
           }
           onReject={(id) =>
             void run('entity', async () => {
-              await api.deleteEntity(slug, id)
-              return api.getChapter(slug, number)
+              await bibleApi.deleteEntity(slug, id)
+              return chaptersApi.getChapter(slug, number)
             })
           }
         />
@@ -562,7 +557,7 @@ ${text}` : text))}
               </>
             )}
             <div className="row">
-              <button className="secondary" disabled={!!busy} onClick={() => void run('reopen', () => api.reopenChapter(slug, number))}>
+              <button className="secondary" disabled={!!busy} onClick={() => void run('reopen', () => chaptersApi.reopenChapter(slug, number))}>
                 {t('chapter.reopen')}
               </button>
             </div>

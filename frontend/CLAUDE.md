@@ -8,21 +8,22 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 
 ## Layout
 - `src/api.gen.ts`: generated from the backend's OpenAPI schema by `npm run gen:api` (needs `uv`; CI fails if the file is stale). Never edit it by hand.
-- `src/api.ts`: backend types and calls. Types first, as aliases of the generated schemas (`Model<'Name'>` for responses with every field present, `Body<'Name'>` for request bodies; only dict routes and streamed events are hand-written), then the `ApiError` class, the exported `request<T>()` and `json()` helpers and the `export const api = {...}` object. Series calls live separately in `src/seriesApi.ts` (`seriesApi`), built on the same helpers.
+- `src/api.ts`: only what all features share: the `Model<'Name'>` (response with every field present) and `Body<'Name'>` (request body) aliases of the generated schemas, `Project`/`BookLanguage`/`Genre`/`SharedField` with `GENRES`/`SHARED_FIELDS`, the `ApiError` class and the helpers `request<T>()`, `json()`, `p(slug)`, `download()`, `saveBlob()` and the budget confirmation. Feature PRs normally do not touch it.
+- `src/<feature>Api.ts` (`chaptersApi.ts`, `timelineApi.ts`, `seriesApi.ts`, ...): one file per backend feature with that feature's type aliases and an `export const <feature>Api = {...}` object of calls. A type lives in the file of the backend feature its model belongs to; other feature files import it from there. Only dict routes and streamed events are hand-written types.
 - `src/App.tsx`: top bar, language switch and top-level routes (`pages/Dashboard`, `LibraryPage`, `LearningPage`, `StyleModelPage`, `SeriesPage`, `ProjectPage`).
 - `src/pages/ProjectPage.tsx`: project tabs. Each tab is a `NavLink` plus a `Route`; tabs that make no sense for translation projects are hidden via `project.translation_of`.
 - `src/components/`: one default-exported component per file (`*Tab.tsx` for project tabs, `*Panel.tsx` for panels inside the chapter view).
 - `src/index.css`: the only stylesheet. Reuse its classes (`stack`, `row spread`, `muted`, `hint`, `good`, `issue-list`, `badge`, button classes `small secondary`, ...) instead of inline styles.
 
 ## Calling the backend
-- Add a call to `api` in `api.ts` using `request<T>(path, init)`. Use the `p(slug)` helper for project URLs and `json(method, data)` for JSON bodies.
+- Add a call to the feature's object in `src/<feature>Api.ts` (create the file for a new feature) using `request<T>(path, init)`; components import it directly (`import { chaptersApi } from '../chaptersApi'`). There is deliberately no combined `api` object, so parallel features never edit the same file. Use the `p(slug)` helper for project URLs and `json(method, data)` for JSON bodies.
 - `request` throws `ApiError(code, params)`: the backend's `{code, params}`, `network` when the backend is unreachable, `validation` for 422, otherwise `unknown`. 204 returns `undefined`.
-- Streamed endpoints (draft, passage rewrite) use `fetch` with a body reader and parse `data: <json>` events (see `streamDraft`/`streamPassage`).
+- Streamed endpoints (draft, passage rewrite) use `fetch` with a body reader and parse `data: <json>` events (see `streamDraft`/`streamPassage` in `chaptersApi.ts`).
 
 ## Component pattern
 - New and reworked components use the hooks below. Template: `src/components/SeriesCard.tsx` (load with `useApiData`, create with `useAction`, one `<ErrorMessage>`); further examples: `StateCheckPanel.tsx` (action only), `ScriptTab.tsx` (several actions), `pages/LearningPage.tsx`.
 - Only the streamed flows (`ChapterView` draft, `PassageRewrite`) and the scene-plan loop with progress and stop in `ChaptersTab` keep their own `busy` state; everything else uses the hooks. Such a loop can still report into a `useAction` error slot via its `setError`.
-- Loading data: `useApiData(() => api.x(slug), [slug])` from `src/useApi.ts` gives `data`, `loading`, `error`, `reload`, `setData`. Buttons and forms: `const { run, busy, error } = useAction()`; `await run(() => api.y(...))` returns the result or `undefined` on failure. Streaming or multi-step flows keep their own `useState` for `busy` and `error: unknown`.
+- Loading data: `useApiData(() => xApi.list(slug), [slug])` from `src/useApi.ts` gives `data`, `loading`, `error`, `reload`, `setData`. Buttons and forms: `const { run, busy, error } = useAction()`; `await run(() => xApi.save(...))` returns the result or `undefined` on failure. Streaming or multi-step flows keep their own `useState` for `busy` and `error: unknown`.
 - Show errors with `<ErrorMessage error={error} />`; for an error text inside other UI use `useErrorText()`. Both translate `ApiError` codes via `errors.<code>`.
 - Props: project tabs get `project` (and `onSaved` when they change it) or just `slug`; chapter panels get `slug` and `number`.
 

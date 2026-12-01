@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Navigate, Route, Routes, useParams } from 'react-router-dom'
-import { api, type Project } from '../api'
+import { type Project } from '../api'
+import { projectsApi } from '../projectsApi'
 import BackupCard from '../components/BackupCard'
 import BibleTab from '../components/BibleTab'
 import BookTab from '../components/BookTab'
@@ -26,7 +27,7 @@ function ChapterRoute({ project }: { project: Project }) {
 export default function ProjectPage() {
   const { slug = '' } = useParams()
   const { t } = useTranslation()
-  const { data: project, setData: setProject, error } = useApiData(() => api.getProject(slug), [slug])
+  const { data: project, setData: setProject, error } = useApiData(() => projectsApi.getProject(slug), [slug])
 
   const base = `/projects/${encodeURIComponent(slug)}`
 

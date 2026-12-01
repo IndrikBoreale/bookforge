@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type CraftMarker, type CraftMarkerKind, type CraftOverview, type CraftFinding } from '../api'
+import { craftApi, type CraftMarker, type CraftMarkerKind, type CraftOverview, type CraftFinding } from '../craftApi'
 import { useAction } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
@@ -122,7 +122,7 @@ export default function CraftPanel({ slug, number, content, language, locked, en
   async function load(kind: 'metrics' | 'review') {
     await run(async () => {
       const current = await ensureSaved()
-      setData(kind === 'review' ? await api.runCraftReview(slug, number) : await api.getCraft(slug, number))
+      setData(kind === 'review' ? await craftApi.runCraftReview(slug, number) : await craftApi.getCraft(slug, number))
       setAnalyzed(current)
     }, kind)
   }

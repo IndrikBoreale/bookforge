@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { api, ENTITY_TYPES, type EntityType } from '../api'
+import { ENTITY_TYPES, type EntityType } from '../bibleApi'
+import { projectsApi } from '../projectsApi'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { useAction, useApiData } from '../useApi'
 import {
@@ -282,7 +283,7 @@ export default function SeriesPage() {
     [slug],
   )
   const series = seriesData.data
-  const projectsData = useApiData(() => api.listProjects(), [slug])
+  const projectsData = useApiData(() => projectsApi.listProjects(), [slug])
   const projects = projectsData.data ?? []
   const { run, error: actionError } = useAction()
   const error = actionError ?? seriesData.error ?? projectsData.error

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { api, type ChapterDetail, type CheckReport, type Issue } from '../api'
+import { chaptersApi, type ChapterDetail } from '../chaptersApi'
+import { checksApi, type CheckReport, type Issue } from '../checksApi'
 
 type Options = {
   slug: string
@@ -26,11 +27,11 @@ export function useChapterCheck({ slug, number, chapter, content, setContent, lo
     try {
       let current = content
       if (chapter && current.trim() !== chapter.content.trim() && !locked) {
-        const saved = await api.saveChapterContent(slug, number, current)
+        const saved = await chaptersApi.saveChapterContent(slug, number, current)
         apply(saved)
         current = saved.content
       }
-      setReport(await api.checkChapter(slug, number))
+      setReport(await checksApi.checkChapter(slug, number))
       setCheckedContent(current)
       onChecked?.()
     } catch (err) {
@@ -68,7 +69,7 @@ export function useChapterCheck({ slug, number, chapter, content, setContent, lo
 
   async function ignoreIssue(issue: Issue) {
     try {
-      await api.ignoreIssue(slug, issue.rule_id, issue.text)
+      await checksApi.ignoreIssue(slug, issue.rule_id, issue.text)
       const key = issue.text.trim().toLowerCase()
       dropIssues((i) => i.rule_id === issue.rule_id && i.text.trim().toLowerCase() === key)
     } catch (err) {
@@ -78,7 +79,7 @@ export function useChapterCheck({ slug, number, chapter, content, setContent, lo
 
   async function addWord(issue: Issue) {
     try {
-      await api.addDictionaryWord(slug, issue.text)
+      await checksApi.addDictionaryWord(slug, issue.text)
       const key = issue.text.toLowerCase()
       dropIssues((i) => (i.kind === 'spelling' || i.kind === 'name') && i.text.toLowerCase() === key)
     } catch (err) {

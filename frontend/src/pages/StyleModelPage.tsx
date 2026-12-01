@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, GENRES, type BookLanguage, type Genre } from '../api'
+import { GENRES, type BookLanguage, type Genre } from '../api'
+import { styleModelApi } from '../styleModelApi'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { useAction, useApiData } from '../useApi'
 
@@ -10,7 +11,7 @@ export default function StyleModelPage() {
   const { t, i18n } = useTranslation()
   const [language, setLanguage] = useState<BookLanguage>('de')
   const [genre, setGenre] = useState<Genre>('fantasy')
-  const { data, error: loadError, reload } = useApiData(() => api.styleModelStatus(language, genre), [language, genre])
+  const { data, error: loadError, reload } = useApiData(() => styleModelApi.styleModelStatus(language, genre), [language, genre])
   const { run: act, busy, error: actionError } = useAction()
   const { run: poll, error: pollError } = useAction()
   const error = actionError ?? pollError ?? loadError
@@ -21,7 +22,7 @@ export default function StyleModelPage() {
     const timer = setInterval(
       () =>
         void poll(async () => {
-          await api.pollNeutralize(language, genre)
+          await styleModelApi.pollNeutralize(language, genre)
           await reload()
         }),
       POLL_MS,
@@ -105,15 +106,15 @@ export default function StyleModelPage() {
               {t('styleModel.dataIntro', { passages: data.passages, cost: money.format(data.estimated_cost_usd) })}
             </p>
             <div className="row">
-              <button className="secondary" disabled={busy || running || data.passages === 0} onClick={() => void run(() => api.startNeutralize(language, genre))}>
+              <button className="secondary" disabled={busy || running || data.passages === 0} onClick={() => void run(() => styleModelApi.startNeutralize(language, genre))}>
                 {t('styleModel.neutralize')}
               </button>
               {running && (
-                <button className="secondary" disabled={busy} onClick={() => void run(() => api.pollNeutralize(language, genre))}>
+                <button className="secondary" disabled={busy} onClick={() => void run(() => styleModelApi.pollNeutralize(language, genre))}>
                   {t('translation.refresh')}
                 </button>
               )}
-              <button disabled={busy || data.correction_pairs + data.neutral_pairs === 0} onClick={() => void run(() => api.exportStyleData(language, genre))}>
+              <button disabled={busy || data.correction_pairs + data.neutral_pairs === 0} onClick={() => void run(() => styleModelApi.exportStyleData(language, genre))}>
                 {t('styleModel.export')}
               </button>
             </div>

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, ApiError, type AutopilotRound, type AutopilotRun, type AutopilotSettings, type DiffResult } from '../api'
+import { ApiError } from '../api'
+import { autopilotApi, type AutopilotRound, type AutopilotRun, type AutopilotSettings } from '../autopilotApi'
+import { chaptersApi, type DiffResult } from '../chaptersApi'
 import { useAction, useApiData } from '../useApi'
 import { DiffText } from './DiffView'
 import { ErrorMessage } from './ErrorMessage'
@@ -58,7 +60,7 @@ const OPTIONS: BoolKey[] = ['final_review', 'local_style_rewrite']
 
 function SettingsForm({ slug, disabled, onSaved }: { slug: string; disabled: boolean; onSaved: () => void }) {
   const { t } = useTranslation()
-  const { data, setData, error } = useApiData(() => api.getAutopilotSettings(slug), [slug])
+  const { data, setData, error } = useApiData(() => autopilotApi.getAutopilotSettings(slug), [slug])
   const save = useAction()
   const [saved, setSaved] = useState(false)
   if (!data) return <ErrorMessage error={error} />
@@ -73,7 +75,7 @@ function SettingsForm({ slug, disabled, onSaved }: { slug: string; disabled: boo
   }
 
   async function submit() {
-    const result = await save.run(() => api.saveAutopilotSettings(slug, data!))
+    const result = await save.run(() => autopilotApi.saveAutopilotSettings(slug, data!))
     if (result) {
       setData(result)
       setSaved(true)
@@ -231,7 +233,7 @@ function ResultDiff({ slug, number, run }: { slug: string; number: number; run: 
   if (from == null || to == null || from === to) return null
 
   async function load() {
-    const result = await action.run(() => api.diffChapter(slug, number, { from_version: from, to_version: to }))
+    const result = await action.run(() => chaptersApi.diffChapter(slug, number, { from_version: from, to_version: to }))
     if (result) setDiff(result)
   }
 
@@ -257,8 +259,8 @@ export default function AutopilotPanel({ slug, number, hasDraft, ensureSaved, on
   const { t } = useTranslation()
   const money = useMoney()
   const errorText = useErrorText()
-  const state = useApiData(() => api.getAutopilot(slug, number), [slug, number])
-  const estimate = useApiData(() => api.estimateAutopilot(slug, number), [slug, number, hasDraft])
+  const state = useApiData(() => autopilotApi.getAutopilot(slug, number), [slug, number])
+  const estimate = useApiData(() => autopilotApi.estimateAutopilot(slug, number), [slug, number, hasDraft])
   const action = useAction()
   const run = state.data?.run ?? null
   const running = run?.status === 'running'
@@ -282,13 +284,13 @@ export default function AutopilotPanel({ slug, number, hasDraft, ensureSaved, on
     }
     const started = await action.run(async () => {
       await ensureSaved()
-      return api.startAutopilot(slug, number)
+      return autopilotApi.startAutopilot(slug, number)
     })
     if (started) state.setData({ run: started })
   }
 
   async function cancel() {
-    const result = await action.run(() => api.cancelAutopilot(slug, number))
+    const result = await action.run(() => autopilotApi.cancelAutopilot(slug, number))
     if (result) state.setData(result)
   }
 

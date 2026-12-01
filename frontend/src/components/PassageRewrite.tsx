@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, ApiError, type ChapterDetail, type DiffSegment } from '../api'
+import { ApiError } from '../api'
+import { chaptersApi, type ChapterDetail, type DiffSegment } from '../chaptersApi'
 import { DiffText } from './DiffView'
 import { ErrorMessage } from './ErrorMessage'
 
@@ -50,7 +51,7 @@ export default function PassageRewrite({ slug, number, content, selection, disab
     abortRef.current = controller
     let result: string | null = null
     try {
-      await api.streamPassage(slug, number, req, (event) => {
+      await chaptersApi.streamPassage(slug, number, req, (event) => {
         if (event.type === 'text') setStreamText((s) => (s ?? '') + event.text)
         else if (event.type === 'done') result = event.text
         else if (event.type === 'error') setError(new ApiError(event.code, event.params))
@@ -68,7 +69,7 @@ export default function PassageRewrite({ slug, number, content, selection, disab
     }
     setProposal(result)
     const original = req.content.slice(req.start, req.end).trim()
-    api.diffChapter(slug, number, { from_text: original, to_text: result }).then((r) => setDiff(r.segments)).catch(() => setDiff(null))
+    chaptersApi.diffChapter(slug, number, { from_text: original, to_text: result }).then((r) => setDiff(r.segments)).catch(() => setDiff(null))
   }
 
   async function accept() {
@@ -76,7 +77,7 @@ export default function PassageRewrite({ slug, number, content, selection, disab
     setBusy(true)
     setError(null)
     try {
-      const detail = await api.acceptPassage(slug, number, { ...request, replacement: proposal })
+      const detail = await chaptersApi.acceptPassage(slug, number, { ...request, replacement: proposal })
       setRequest(null)
       setProposal(null)
       setInstruction('')

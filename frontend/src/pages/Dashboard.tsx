@@ -1,12 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import {
-  api,
-  GENRES,
-  type BookLanguage,
-  type Genre,
-} from '../api'
+import { GENRES, type BookLanguage, type Genre } from '../api'
+import { projectsApi } from '../projectsApi'
+import { syncApi } from '../syncApi'
+import { systemApi } from '../systemApi'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { useAction, useApiData } from '../useApi'
 import ImportCard from '../components/ImportCard'
@@ -16,16 +14,16 @@ import SyncCard from '../components/SyncCard'
 export default function Dashboard() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const healthData = useApiData(() => api.health(), [])
+  const healthData = useApiData(() => systemApi.health(), [])
   const health = healthData.data
   const offline = !!healthData.error
-  const projectsData = useApiData(() => api.listProjects(), [])
+  const projectsData = useApiData(() => projectsApi.listProjects(), [])
   const projects = projectsData.data ?? []
   const [title, setTitle] = useState('')
   const [language, setLanguage] = useState<BookLanguage>('de')
   const [genre, setGenre] = useState<Genre | ''>('')
   const [extraGenres, setExtraGenres] = useState<Genre[]>([])
-  const templatesData = useApiData(() => api.listTemplates(), [])
+  const templatesData = useApiData(() => syncApi.listTemplates(), [])
   const templates = templatesData.data ?? []
   const [templateId, setTemplateId] = useState('')
   const { run, error: createError } = useAction()
@@ -38,7 +36,7 @@ export default function Dashboard() {
     e.preventDefault()
     if (!genre) return
     const project = await run(() =>
-      api.createProject({
+      projectsApi.createProject({
         title: title.trim(),
         language,
         genre,

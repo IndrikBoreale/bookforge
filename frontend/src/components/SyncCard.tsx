@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError, api } from '../api'
+import { ApiError } from '../api'
+import { syncApi } from '../syncApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
 /** Context sync with the private GitHub repo: status, pull and upload. */
 export default function SyncCard({ onSynced }: { onSynced?: () => void }) {
   const { t, i18n } = useTranslation()
-  const { data: status, error: statusError, reload: refresh } = useApiData(() => api.syncStatus(), [])
+  const { data: status, error: statusError, reload: refresh } = useApiData(() => syncApi.syncStatus(), [])
   const { run: act, busyKey: running, error: actionError } = useAction<'pull' | 'push'>()
   const error = actionError ?? statusError
   const [message, setMessage] = useState('')
@@ -23,7 +24,7 @@ export default function SyncCard({ onSynced }: { onSynced?: () => void }) {
 
   async function run(kind: 'pull' | 'push') {
     setMessage('')
-    const result = await act(() => (kind === 'pull' ? api.syncPull() : api.syncPush()), kind)
+    const result = await act(() => (kind === 'pull' ? syncApi.syncPull() : syncApi.syncPush()), kind)
     if (result) {
       const key = kind === 'pull' ? 'sync.result' : result.pushed ? 'sync.resultPushed' : 'sync.resultNothing'
       setMessage(t(key, { ...result }))
