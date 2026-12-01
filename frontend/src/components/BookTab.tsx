@@ -193,6 +193,40 @@ export default function BookTab({ project, onSaved }: Props) {
               </ul>
             )}
 
+            {report.plan && (
+              <>
+                <h4>{t('book.plan')}</h4>
+                {report.plan.open_threads.length === 0 && report.plan.open_setups.length === 0 ? (
+                  <p className="good">{t('book.planClear')}</p>
+                ) : (
+                  <ul className="issue-list">
+                    {report.plan.open_threads.map((th) => (
+                      <li key={`t${th.id}`} className="issue severity-medium">
+                        <div className="issue-head">
+                          <span className="badge">{t('findingCategory.open_thread')}</span>
+                          <span className="badge">{t(`threadStatus.${th.status}`)}</span>
+                        </div>
+                        <span>{th.title}</span>
+                        {th.description && <span className="muted">{th.description}</span>}
+                      </li>
+                    ))}
+                    {report.plan.open_setups.map((s) => (
+                      <li key={`s${s.id}`} className="issue severity-medium">
+                        <div className="issue-head">
+                          <span className="badge">{t('book.openSetup')}</span>
+                          {report.plan?.overdue_setups.some((o) => o.id === s.id) && (
+                            <span className="badge warn">{t('book.overdue')}</span>
+                          )}
+                        </div>
+                        <span>{s.description}</span>
+                        {s.payoff && <span className="muted">→ {s.payoff}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+
             <h4>{t('book.checks')}</h4>
             {report.languagetool === 'unavailable' && <p className="hint">{t('check.ltUnavailable')}</p>}
             <table className="table">

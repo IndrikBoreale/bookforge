@@ -1,0 +1,121 @@
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+ThreadStatus = Literal["opened", "developed", "resolved"]
+SetupStatus = Literal["planted", "paid_off", "dropped"]
+
+# Order of thread states: a thread only moves forward automatically.
+THREAD_ORDER: dict[str, int] = {"opened": 0, "developed": 1, "resolved": 2}
+
+
+class OutlineEntryInput(BaseModel):
+    title: str = Field(default="", max_length=200)
+    goal: str = ""
+    events: str = ""
+    pov: str = Field(default="", max_length=200)
+    notes: str = ""
+
+
+class OutlineEntry(OutlineEntryInput):
+    """One planned chapter. The chapter number is its position in the outline (1-based)."""
+
+    number: int
+
+
+class Outline(BaseModel):
+    entries: list[OutlineEntry]
+    target_chapters: int | None
+    generated_at: datetime | None
+    updated_at: datetime | None
+
+
+class OutlineSave(BaseModel):
+    entries: list[OutlineEntryInput] = Field(max_length=200)
+    target_chapters: int | None = Field(default=None, ge=1, le=200)
+
+
+class OutlineGenerate(BaseModel):
+    target_chapters: int | None = Field(default=None, ge=1, le=200)
+    instructions: str = ""
+
+
+class ThreadEvent(BaseModel):
+    chapter: int = Field(ge=1)
+    kind: ThreadStatus
+    note: str = ""
+    auto: bool = False  # Suggested by Claude after approval (replaced on re-approval)
+
+
+class ThreadInput(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    description: str = ""
+    status: ThreadStatus = "opened"
+    events: list[ThreadEvent] = Field(default_factory=list)
+    proposed: bool = False
+
+
+class ThreadUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = None
+    status: ThreadStatus | None = None
+    events: list[ThreadEvent] | None = None
+    proposed: bool | None = None
+
+
+class PlotThread(ThreadInput):
+    id: int
+    created_at: datetime
+    updated_at: datetime
+
+    @property
+    def chapters(self) -> list[int]:
+        return sorted({e.chapter for e in self.events})
+
+
+class SetupInput(BaseModel):
+    description: str = Field(min_length=1)
+    payoff: str = ""  # Expected payoff
+    planted_chapter: int | None = Field(default=None, ge=1)
+    payoff_chapter: int | None = Field(default=None, ge=1)  # Planned chapter of the payoff
+    status: SetupStatus = "planted"
+    resolved_chapter: int | None = Field(default=None, ge=1)  # Where it was actually paid off
+    thread_id: int | None = None
+    proposed: bool = False
+
+
+class SetupUpdate(BaseModel):
+    description: str | None = Field(default=None, min_length=1)
+    payoff: str | None = None
+    planted_chapter: int | None = None
+    payoff_chapter: int | None = None
+    status: SetupStatus | None = None
+    resolved_chapter: int | None = None
+    thread_id: int | None = None
+    proposed: bool | None = None
+
+
+class Setup(SetupInput):
+    id: int
+    created_at: datetime
+    updated_at: datetime
+
+
+class TrackResult(BaseModel):
+    """What the tracking after approving a chapter changed."""
+
+    chapter: int
+    new_threads: int = 0
+    updated_threads: int = 0
+    new_setups: int = 0
+    paid_off: int = 0
+
+
+class PlanStatus(BaseModel):
+    """Open threads and setups, for the whole-book review and the export check."""
+
+    open_threads: list[PlotThread]
+    open_setups: list[Setup]
+    overdue_setups: list[Setup]
+    missing_chapters: list[int]  # Outline entries without a written chapter
