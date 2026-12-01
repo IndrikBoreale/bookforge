@@ -1,5 +1,7 @@
-## Was ändert sich?
+<!-- Please write the title, description and all comments in English. -->
 
-## Meilenstein
+## What changes?
 
-## Wie getestet?
+## Milestone
+
+## How was it tested?

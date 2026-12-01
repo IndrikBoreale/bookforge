@@ -36,7 +36,7 @@ jobs:
       - run: npm run build
 
   finetune:
-    # Nur die Datenlogik ohne GPU und ohne ML-Bibliotheken
+    # Data logic only, without GPU and without ML libraries
     runs-on: ubuntu-latest
     defaults:
       run:

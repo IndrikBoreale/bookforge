@@ -1,4 +1,4 @@
-# Lokale Daten: Referenzbücher, Manuskripte, Datenbanken. Niemals committen.
+# Local data: reference books, manuscripts, databases. Never commit.
 /data/
 .env
 
@@ -13,7 +13,7 @@ __pycache__/
 node_modules/
 dist/
 
-# Fine-Tuning Artefakte
+# Fine-tuning artifacts
 /models/
 *.gguf
 *.safetensors
