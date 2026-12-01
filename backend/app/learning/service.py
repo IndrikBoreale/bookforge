@@ -106,11 +106,15 @@ def delete_rule(rule_id: int) -> None:
         conn.execute("DELETE FROM learned_rules WHERE id = ?", (rule_id,))
 
 
-def active_rules(language: str, genre: str | None = None) -> list[LearnedRule]:
-    """Without genre (older projects) only the general rules."""
-    rules = list_rules(language, "active", genre)
-    if genre is None:
-        rules = [r for r in rules if r.genre is None]
+def active_rules(
+    language: str, genre: str | None = None, extra_genres: list[str] | tuple = ()
+) -> list[LearnedRule]:
+    """General rules plus the rules of the genre and of mixed-in genres.
+
+    Without genre (older projects) only the general rules.
+    """
+    genres = {genre, *extra_genres} if genre else set()
+    rules = [r for r in list_rules(language, "active") if r.genre is None or r.genre in genres]
     return rules[:MAX_PROMPT_RULES]
 
 

@@ -54,7 +54,8 @@
     "book": "Book",
     "translation": "Translation",
     "outline": "Outline",
-    "marketing": "KDP texts"
+    "marketing": "KDP texts",
+    "timeline": "Timeline"
   },
   "outline": {
     "heading": "Book outline",
@@ -166,7 +167,10 @@
     "customPlaceholder": "One rule per line, e.g. magic is only ever called \"the weaving\"",
     "reviewCriteria": "Review criteria (revision and full-book check)",
     "bibleHints": "What Claude looks for in the story bible",
-    "languageNotes": "Language notes"
+    "languageNotes": "Language notes",
+    "mixHeading": "Genre blend",
+    "mixIntro": "Some books cannot be assigned to a single genre, for example LitRPG with fantasy elements (magic, elves, swords) and science fiction elements (internet, smartphones, spaceships). Mixed-in genres add their guidelines, review criteria and story bible hints. The main genre still decides the local style model.",
+    "extraSubgenre": "Subgenre {{genre}}"
   },
   "errors": {
     "network": "Backend not reachable. Is it running?",
@@ -303,6 +307,11 @@
       "invalid_range": "The selected range is invalid. Please select it again.",
       "empty": "The selected passage contains no text.",
       "too_long": "The passage is too long (at most {{max}} words). Revise the whole chapter for larger changes."
+    },
+    "timeline": {
+      "state_not_found": "State entry {{id}} not found.",
+      "state_exists": "“{{entity}}” already has an entry in chapter {{number}}.",
+      "no_state": "No state or time recorded yet. Confirm proposals of an earlier chapter first."
     }
   },
   "nav": {
@@ -680,7 +689,9 @@
     "choose": "Choose genre …",
     "none": "no genre",
     "general": "all genres",
-    "both": "both genres"
+    "both": "both genres",
+    "mixIn": "+ {{genre}}",
+    "mixHint": "Mix in a genre, e.g. for LitRPG"
   },
   "marketing": {
     "heading": "KDP listing texts",
@@ -760,6 +771,51 @@
     "accept": "Accept",
     "reject": "Discard",
     "again": "Try again"
+  },
+  "timeline": {
+    "intro": "The timeline records when each chapter takes place in the story world and how characters, places and items change: location, condition, knowledge, possessions, relationships, magic or technology. After each approval Claude proposes the changes, and you confirm or correct them. The state feeds into the next chapter.",
+    "view": "View",
+    "byChapter": "By chapter",
+    "byEntity": "By character or element",
+    "empty": "No chapters yet.",
+    "propose": "Create proposal",
+    "confirmAll": "Confirm all",
+    "anchor": "Time",
+    "anchorPlaceholder": "e.g. Day 3, evening or 14th of Frostmoon 1203",
+    "duration": "Duration",
+    "events": "Events (one per line)",
+    "noAnchor": "not set yet",
+    "changes": "Changes in this chapter",
+    "noChanges": "No changes recorded.",
+    "fieldsHint": "Only fill in what changes in this chapter. Empty fields stay as before.",
+    "entity": "Character or element",
+    "chooseEntity": "Choose character or element …",
+    "addChange": "Add change",
+    "showState": "Show state",
+    "hideState": "Hide state",
+    "stateAtEnd": "State at the end of chapter {{number}}",
+    "noState": "No state recorded yet.",
+    "since": "since ch. {{number}}",
+    "check": "Check against state",
+    "checkIntro": "Compares the chapter with the state at the end of the previous chapter: knowledge, locations, travel times, injuries.",
+    "noConflicts": "No contradictions with the recorded state found.",
+    "field": {
+      "location": "Location",
+      "condition": "Condition",
+      "knowledge": "Knowledge and secrets",
+      "possessions": "Possessions",
+      "relationships": "Relationships",
+      "special": "Magic/tech"
+    },
+    "conflict": {
+      "knowledge": "Knowledge",
+      "location": "Location",
+      "travel": "Travel time",
+      "injury": "Injury",
+      "possession": "Possession",
+      "time": "Timeline",
+      "other": "Other"
+    }
   },
   "craft": {
     "heading": "Editorial review",
