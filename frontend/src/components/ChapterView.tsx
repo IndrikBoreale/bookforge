@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, ApiError, type ChapterDetail, type CheckReport, type Issue, type Project } from '../api'
 import CheckPanel from './CheckPanel'
+import DiffView from './DiffView'
+import PassageRewrite from './PassageRewrite'
 import StylePanel from './StylePanel'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
@@ -38,6 +40,8 @@ export default function ChapterView({ project, number }: Props) {
   const [report, setReport] = useState<CheckReport | null>(null)
   const [checkedContent, setCheckedContent] = useState<string | null>(null)
   const [checkError, setCheckError] = useState<unknown>(null)
+  const [selection, setSelection] = useState<{ start: number; end: number } | null>(null)
+  const [passageActive, setPassageActive] = useState(false)
 
   const apply = useCallback((detail: ChapterDetail) => {
     setChapter(detail)
@@ -333,7 +337,18 @@ export default function ChapterView({ project, number }: Props) {
             <span className="cursor" />
           </div>
         ) : hasDraft ? (
-          <textarea ref={editorRef} className="editor" rows={24} value={content} readOnly={locked} onChange={(e) => setContent(e.target.value)} />
+          <textarea
+            ref={editorRef}
+            className="editor"
+            rows={24}
+            value={content}
+            readOnly={locked || passageActive}
+            onChange={(e) => setContent(e.target.value)}
+            onSelect={(e) => {
+              const el = e.currentTarget
+              setSelection(el.selectionEnd > el.selectionStart ? { start: el.selectionStart, end: el.selectionEnd } : null)
+            }}
+          />
         ) : (
           <p className="muted">{t('chapter.noText')}</p>
         )}
@@ -357,6 +372,21 @@ export default function ChapterView({ project, number }: Props) {
         )}
         {notice && <p className="hint">{notice}</p>}
         <ErrorMessage error={error} />
+        {!locked && hasDraft && !isTranslation && streamText === null && (
+          <PassageRewrite
+            slug={slug}
+            number={number}
+            content={content}
+            selection={selection}
+            disabled={!!busy}
+            onActiveChange={setPassageActive}
+            onAccepted={(detail) => {
+              apply(detail)
+              setSelection(null)
+              setReport(null)
+            }}
+          />
+        )}
       </section>
 
       {hasDraft && streamText === null && (
@@ -489,6 +519,12 @@ export default function ChapterView({ project, number }: Props) {
               </li>
             ))}
           </ul>
+          {chapter.versions.length > 1 || dirtyContent ? (
+            <details className="diff-details">
+              <summary>{t('diff.heading')}</summary>
+              <DiffView slug={slug} number={number} versions={chapter.versions} content={content} />
+            </details>
+          ) : null}
           {viewVersion && (
             <div className="stack version-preview">
               <div className="row spread">

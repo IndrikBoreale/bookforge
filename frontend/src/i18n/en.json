@@ -310,6 +310,11 @@
     "marketing": {
       "no_content": "Write chapters first: there are no chapter summaries or chapter texts yet.",
       "no_text": "There is no chapter text yet for a reading excerpt."
+    },
+    "passage": {
+      "invalid_range": "The selected range is invalid. Please select it again.",
+      "empty": "The selected passage contains no text.",
+      "too_long": "The passage is too long (at most {{max}} words). Revise the whole chapter for larger changes."
     }
   },
   "nav": {
@@ -383,7 +388,8 @@
     "generated": "written",
     "regenerated": "rewritten",
     "edited": "edited",
-    "translated": "translated"
+    "translated": "translated",
+    "passage": "passage rewritten"
   },
   "progress": {
     "chapter": {
@@ -780,5 +786,28 @@
       "keyword_in_title": "Keyword {{index}}: “{{words}}” is already in the title.",
       "keyword_duplicate": "Keyword {{index}} repeats an earlier keyword."
     }
+  },
+  "diff": {
+    "heading": "Compare versions",
+    "from": "From",
+    "to": "To",
+    "latestClaude": "Latest Claude version",
+    "currentText": "Current text in the editor",
+    "mode": {
+      "inline": "Inline",
+      "side": "Side by side"
+    },
+    "stats": "{{added}} words added, {{removed}} words removed",
+    "noChanges": "No differences."
+  },
+  "passage": {
+    "heading": "Rewrite passage",
+    "intro": "Select a passage in the text to have Claude rewrite only that part.",
+    "selected": "{{n}} words selected.",
+    "instructionPlaceholder": "Instruction, e.g. “tighter, more tension” (optional)",
+    "rewrite": "Rewrite selected passage",
+    "accept": "Accept",
+    "reject": "Discard",
+    "again": "Try again"
   }
 }
