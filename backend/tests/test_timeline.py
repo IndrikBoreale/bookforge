@@ -4,6 +4,7 @@ import pytest
 
 from app.llm import client as llm
 from tests.test_chapters import CHAPTER_ONE, draft, sse  # noqa: F401
+from tests.workflow import accept
 
 
 class TimelineClaude:
@@ -81,7 +82,7 @@ def approve_chapter(client, slug, number):
     if number > 1 or not client.get(f"/api/projects/{slug}/chapters").json():
         client.post(f"/api/projects/{slug}/chapters", json={"title": f"K{number}"})
     draft(client, slug, number)
-    response = client.post(f"/api/projects/{slug}/chapters/{number}/approve")
+    response = accept(client, slug, number)
     assert response.status_code == 200
 
 

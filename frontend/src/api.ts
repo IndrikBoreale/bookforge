@@ -280,7 +280,11 @@ export type StyleOverview = {
   targets: StyleTargets
 }
 
-export type ChapterStatus = 'planned' | 'draft' | 'approved'
+/** Workflow order: planned -> plan_approved -> review_pending -> auto_checked -> approved */
+export type ChapterStatus = 'planned' | 'plan_approved' | 'review_pending' | 'auto_checked' | 'approved'
+export const CHAPTER_WORKFLOW: ChapterStatus[] = ['planned', 'plan_approved', 'review_pending', 'auto_checked', 'approved']
+/** Statuses without chapter text */
+export const PLAN_STATUSES: ChapterStatus[] = ['planned', 'plan_approved']
 export type VersionKind = 'generated' | 'regenerated' | 'edited' | 'translated' | 'passage'
 
 export type Chapter = {
@@ -295,6 +299,31 @@ export type Chapter = {
   created_at: string
   updated_at: string
   approved_at: string | null
+  open_issues: number
+}
+
+export type LogicIssue = {
+  id: number
+  chapters: number[]
+  category: string
+  severity: 'high' | 'medium' | 'low'
+  quote: string
+  explanation: string
+  suggestion: string
+  status: 'open' | 'fixed' | 'dismissed'
+  fixed_chapter: number | null
+  created_at: string
+  resolved_at: string | null
+}
+
+export type PlanningStatus = {
+  script: string
+  outline_entries: number
+  bible_entries: number
+  timeline_entries: number
+  missing: ('script' | 'outline' | 'bible' | 'timeline')[]
+  ready: boolean
+  unplanned: number[]
 }
 
 export type VersionInfo = {
@@ -309,6 +338,7 @@ export type ChapterDetail = Chapter & {
   content: string
   versions: VersionInfo[]
   proposed_entities: Entity[]
+  issues: LogicIssue[]
 }
 
 export type DiffSegment = { op: 'equal' | 'insert' | 'delete'; text: string }
@@ -572,6 +602,40 @@ const json = (method: string, data: unknown): RequestInit => ({
 
 const p = (slug: string) => `/api/projects/${encodeURIComponent(slug)}`
 
+/** Reads server-sent events from a POST response (chapter drafts and fixes). */
+async function streamEvents(
+  url: string,
+  init: RequestInit,
+  onEvent: (event: DraftEvent) => void,
+  signal?: AbortSignal,
+) {
+  let response: Response
+  try {
+    response = await fetch(url, { ...init, signal })
+  } catch {
+    throw new ApiError('network')
+  }
+  if (!response.ok || !response.body) {
+    const body = await response.json().catch(() => null)
+    const detail = body?.detail
+    throw detail?.code ? new ApiError(detail.code, detail.params ?? {}) : new ApiError('unknown')
+  }
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    let idx
+    while ((idx = buffer.indexOf('\n\n')) >= 0) {
+      const block = buffer.slice(0, idx)
+      buffer = buffer.slice(idx + 2)
+      if (block.startsWith('data: ')) onEvent(JSON.parse(block.slice(6)) as DraftEvent)
+    }
+  }
+}
+
 export const api = {
   health: () => request<Health>('/api/health'),
   getGenre: (genre: Genre, language: BookLanguage) =>
@@ -702,43 +766,25 @@ export const api = {
     request<ChapterDetail>(`${p(slug)}/chapters/${n}/approve`, { method: 'POST' }),
   reopenChapter: (slug: string, n: number) =>
     request<ChapterDetail>(`${p(slug)}/chapters/${n}/reopen`, { method: 'POST' }),
+  planningStatus: (slug: string) => request<PlanningStatus>(`${p(slug)}/chapters/planning`),
+  planChapters: (slug: string) => request<Chapter[]>(`${p(slug)}/chapters/planning`, { method: 'POST' }),
+  approvePlan: (slug: string, n: number) =>
+    request<ChapterDetail>(`${p(slug)}/chapters/${n}/plan/approve`, { method: 'POST' }),
+  reopenPlan: (slug: string, n: number) =>
+    request<ChapterDetail>(`${p(slug)}/chapters/${n}/plan/reopen`, { method: 'POST' }),
+  listIssues: (slug: string, status?: LogicIssue['status']) =>
+    request<LogicIssue[]>(`${p(slug)}/chapters/issues${status ? `?status=${status}` : ''}`),
+  dismissIssue: (slug: string, id: number) =>
+    request<LogicIssue>(`${p(slug)}/chapters/issues/${id}/dismiss`, { method: 'POST' }),
 
   /** Generate chapter text as a stream (server-sent events over POST). */
-  async streamDraft(
-    slug: string,
-    n: number,
-    feedback: string,
-    onEvent: (event: DraftEvent) => void,
-    signal?: AbortSignal,
-  ) {
-    let response: Response
-    try {
-      response = await fetch(`${p(slug)}/chapters/${n}/draft`, {
-        ...json('POST', { feedback }),
-        signal,
-      })
-    } catch {
-      throw new ApiError('network')
-    }
-    if (!response.ok || !response.body) {
-      const body = await response.json().catch(() => null)
-      const detail = body?.detail
-      throw detail?.code ? new ApiError(detail.code, detail.params ?? {}) : new ApiError('unknown')
-    }
-    const reader = response.body.getReader()
-    const decoder = new TextDecoder()
-    let buffer = ''
-    for (;;) {
-      const { value, done } = await reader.read()
-      if (done) break
-      buffer += decoder.decode(value, { stream: true })
-      let idx
-      while ((idx = buffer.indexOf('\n\n')) >= 0) {
-        const block = buffer.slice(0, idx)
-        buffer = buffer.slice(idx + 2)
-        if (block.startsWith('data: ')) onEvent(JSON.parse(block.slice(6)) as DraftEvent)
-      }
-    }
+  streamDraft(slug: string, n: number, feedback: string, onEvent: (event: DraftEvent) => void, signal?: AbortSignal) {
+    return streamEvents(`${p(slug)}/chapters/${n}/draft`, json('POST', { feedback }), onEvent, signal)
+  },
+
+  /** Claude fixes a logic error from the whole-book check (same events as streamDraft). */
+  streamFix(slug: string, n: number, issueId: number, onEvent: (event: DraftEvent) => void, signal?: AbortSignal) {
+    return streamEvents(`${p(slug)}/chapters/${n}/issues/${issueId}/fix`, { method: 'POST' }, onEvent, signal)
   },
 
   diffChapter: (slug: string, n: number, data: DiffRequest) =>

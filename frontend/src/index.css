@@ -120,7 +120,23 @@ label.inline { display: flex; flex-direction: row; gap: 6px; align-items: center
 .chapter-list li { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .chapter-list a { font-size: 1.05rem; }
 .badge.chapter-approved { color: var(--good); border-color: var(--good); }
-.badge.chapter-draft { color: #c9a227; border-color: #c9a227; }
+.badge.chapter-plan_approved { color: var(--accent, #3b6ea5); border-color: var(--accent, #3b6ea5); }
+.badge.chapter-review_pending { color: #c9a227; border-color: #c9a227; }
+.badge.chapter-auto_checked { color: #8a7a1f; border-color: #8a7a1f; }
+.badge.chapter-issue { color: var(--bad); border-color: var(--bad); }
+.chapter-list .issue-list { flex-basis: 100%; }
+.issue-list { list-style: none; padding-left: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.issue-list li { border-left: 3px solid var(--bad); padding-left: 10px; }
+.issue-list li.highlight { background: color-mix(in srgb, var(--bad) 8%, transparent); }
+.issue-list p { margin: 4px 0; }
+.planning { border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 12px; }
+.requirements { list-style: none; padding-left: 0; margin: 0; font-family: system-ui, sans-serif; font-size: 0.9rem; }
+.requirements li.ok span { color: var(--good); }
+.requirements li.missing { color: var(--bad); }
+.workflow-steps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; font-family: system-ui, sans-serif; font-size: 0.8rem; }
+.workflow-steps li { padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+.workflow-steps li.done { color: var(--good); border-color: var(--good); }
+.workflow-steps li.current { color: inherit; border-color: currentColor; font-weight: 600; }
 .new-chapter { margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--border); }
 .chapter-head { justify-content: space-between; align-items: center; font-family: system-ui, sans-serif; }
 .row.spread { justify-content: space-between; align-items: center; }

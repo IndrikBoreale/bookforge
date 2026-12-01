@@ -288,6 +288,12 @@ def run_review(slug: str, with_continuity: bool = True) -> BookReport:
         repetitions=repetitions(slug, book),
         plan=outline.plan_status(slug),
     )
+    if findings is not None:
+        # Logic problems are shown and fixed at the chapters they involve
+        from app.chapters import issues
+
+        known = {c.number for c in chapters.list_chapters(slug)}
+        issues.replace_from_review(slug, findings, known)
     with connect(slug) as conn:
         conn.execute(
             "INSERT INTO book_reports (data, created_at) VALUES (?, ?)",

@@ -88,6 +88,25 @@ CREATE TABLE IF NOT EXISTS chapter_versions (
     created_at TEXT NOT NULL,
     UNIQUE (chapter, version)
 );
+
+-- Chapter workflow: planned -> plan_approved -> review_pending -> auto_checked -> approved.
+-- Older projects used 'draft' for a chapter with text, which is now 'review_pending'.
+UPDATE chapters SET status = 'review_pending' WHERE status = 'draft';
+
+-- Logic problems found by a later whole-book check, shown at every chapter involved.
+CREATE TABLE IF NOT EXISTS chapter_issues (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    chapters TEXT NOT NULL DEFAULT '[]',
+    category TEXT NOT NULL,
+    severity TEXT NOT NULL,
+    quote TEXT NOT NULL DEFAULT '',
+    explanation TEXT NOT NULL DEFAULT '',
+    suggestion TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'open',
+    fixed_chapter INTEGER,
+    created_at TEXT NOT NULL,
+    resolved_at TEXT
+);
 """
 
 
