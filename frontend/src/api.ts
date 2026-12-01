@@ -81,6 +81,37 @@ export type PreflightItem = { severity: 'error' | 'warning'; code: string; param
 export type Preflight = { ok: boolean; items: PreflightItem[]; chapters: number; words: number }
 export type ExportFormat = 'docx' | 'epub' | 'md'
 
+export const MARKETING_FIELDS = ['blurb', 'tagline', 'keywords', 'categories', 'author_bio', 'excerpt'] as const
+export type MarketingField = (typeof MARKETING_FIELDS)[number]
+export type BlurbPlacement = 'none' | 'front' | 'back'
+export type CategorySuggestion = { path: string; reason: string }
+export type MarketingTexts = {
+  blurb: string
+  tagline: string
+  keywords: string[]
+  categories: CategorySuggestion[]
+  author_bio: string
+  excerpt: string
+  excerpt_chapter: number | null
+  blurb_in_export: BlurbPlacement
+  generated_at: Partial<Record<MarketingField, string>>
+  updated_at: string | null
+}
+export type MarketingIssue = { code: string; params: Record<string, unknown> }
+export type MarketingOverview = {
+  texts: MarketingTexts
+  issues: Partial<Record<MarketingField, MarketingIssue[]>>
+  language: BookLanguage
+  marketplace: string
+  limits: { description: number; keyword: number; keywords: number; categories: number; tagline: number }
+  blurb_length: number
+  has_summaries: boolean
+  has_text: boolean
+}
+export type MarketingUpdate = Partial<
+  Pick<MarketingTexts, 'blurb' | 'tagline' | 'keywords' | 'categories' | 'author_bio' | 'excerpt' | 'blurb_in_export'>
+>
+
 export type GlossaryEntry = {
   source_id: number
   type: EntityType
@@ -650,4 +681,10 @@ export const api = {
     request<Entity>(`${p(slug)}/bible/${id}`, json('PATCH', data)),
   deleteEntity: (slug: string, id: number) =>
     request<void>(`${p(slug)}/bible/${id}`, { method: 'DELETE' }),
+
+  getMarketing: (slug: string) => request<MarketingOverview>(`${p(slug)}/marketing`),
+  saveMarketing: (slug: string, data: MarketingUpdate) =>
+    request<MarketingOverview>(`${p(slug)}/marketing`, json('PUT', data)),
+  generateMarketing: (slug: string, fields: MarketingField[], feedback = '') =>
+    request<MarketingOverview>(`${p(slug)}/marketing/generate`, json('POST', { fields, feedback })),
 }

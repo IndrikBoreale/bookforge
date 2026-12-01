@@ -53,7 +53,8 @@
     "chapters": "Kapitel",
     "book": "Buch",
     "translation": "Übersetzung",
-    "outline": "Buchplan"
+    "outline": "Buchplan",
+    "marketing": "KDP-Texte"
   },
   "outline": {
     "heading": "Buchplan",
@@ -293,6 +294,10 @@
       "setup_not_found": "Vorausdeutung nicht gefunden.",
       "translation": "Übersetzungen haben keinen eigenen Buchplan.",
       "empty": "Claude hat keinen Buchplan geliefert. Bitte erneut versuchen."
+    },
+    "marketing": {
+      "no_content": "Schreibe zuerst Kapitel: Es gibt noch keine Zusammenfassungen oder Kapiteltexte.",
+      "no_text": "Es gibt noch keinen Kapiteltext für eine Leseprobe."
     }
   },
   "nav": {
@@ -670,5 +675,61 @@
     "none": "ohne Genre",
     "general": "alle Genres",
     "both": "beide Genres"
+  },
+  "marketing": {
+    "heading": "KDP-Verkaufstexte",
+    "intro": "Texte für die Veröffentlichung über Amazon KDP ({{marketplace}}), erstellt aus Story Bible, Kapitelzusammenfassungen, Stilrichtlinie und Genre. Du kannst sie frei bearbeiten, einzelne Felder mit Rückmeldung neu erstellen lassen und in KDP kopieren.",
+    "rulesHint": "Grenzen und Regeln stammen aus den KDP-Hilfeseiten (siehe docs/kdp-marketing.md). Prüfe sie vor der Veröffentlichung in KDP.",
+    "noSummaries": "Noch keine Kapitelzusammenfassungen. Gib zuerst Kapitel frei, damit Claude die Geschichte kennt.",
+    "generateAll": "Alle Texte erstellen",
+    "generate": "Erstellen",
+    "regenerate": "Neu erstellen",
+    "generating": "Wird erstellt …",
+    "generatedAt": "Erstellt: {{date}}",
+    "feedbackPlaceholder": "Rückmeldung für die Neufassung (optional), z.B. „geheimnisvoller, weniger Handlung“",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "preview": "Vorschau",
+    "blurbInExport": "Im Buchexport aufnehmen:",
+    "placement": {
+      "none": "nein",
+      "front": "vorne",
+      "back": "hinten"
+    },
+    "categoryPath": "Kategoriepfad",
+    "useAsAbout": "Als „Über den Autor“ übernehmen",
+    "excerptFrom": "Passage aus Kapitel {{number}}",
+    "words": "{{count}} Wörter",
+    "unsaved": "Ungespeicherte Änderungen",
+    "field": {
+      "blurb": "Buchbeschreibung (Klappentext)",
+      "tagline": "Tagline / Pitch",
+      "keywords": "Schlüsselwörter",
+      "categories": "Kategorievorschläge",
+      "author_bio": "Autorenbiografie",
+      "excerpt": "Leseprobe"
+    },
+    "help": {
+      "blurb": "HTML für die Ansicht „Quelle“ im KDP-Beschreibungseditor. Höchstens {{description}} Zeichen inklusive Tags; erlaubt: <p> <br> <b> <i> <em> <u> <h4>–<h6> <ul> <ol> <li>.",
+      "tagline": "Ein Satz für Werbung, Social Media oder A+-Inhalte (höchstens {{tagline}} Zeichen).",
+      "keywords": "{{keywords}} Schlüsselwortfelder mit je höchstens {{keyword}} Zeichen. Vermeide Wörter aus dem Titel, Autorennamen, „kostenlos“, „Neuerscheinung“ und Anführungszeichen.",
+      "categories": "In KDP wählst du {{categories}} Kategorien aus der eigenen Liste. Dies sind Vorschläge: Wähle die passenden Einträge in der KDP-Kategorieauswahl.",
+      "author_bio": "Entwurf für Amazon Author Central. Ersetze Platzhalter in eckigen Klammern durch echte Angaben.",
+      "excerpt": "Eine wörtliche Passage vom Anfang des Buches für Website, Newsletter oder Social Media."
+    },
+    "issue": {
+      "too_long": "Zu lang: {{length}} von höchstens {{max}} Zeichen.",
+      "tags": "Von KDP nicht unterstützte Tags: {{tags}}",
+      "contact": "Enthält einen Link, eine E-Mail-Adresse oder Telefonnummer. KDP erlaubt das nicht.",
+      "emoji": "Enthält Emojis. KDP erlaubt das nicht.",
+      "count": "{{count}} Schlüsselwörter, KDP erlaubt {{max}}.",
+      "unused": "Nur {{count}} von {{max}} Schlüsselwortfeldern genutzt.",
+      "keyword_too_long": "Schlüsselwort {{index}}: {{length}} von höchstens {{max}} Zeichen.",
+      "keyword_quotes": "Schlüsselwort {{index}}: keine Anführungszeichen.",
+      "keyword_html": "Schlüsselwort {{index}}: kein HTML.",
+      "keyword_banned": "Schlüsselwort {{index}}: „{{term}}“ ist in Schlüsselwörtern nicht erlaubt oder nutzlos.",
+      "keyword_in_title": "Schlüsselwort {{index}}: „{{words}}“ steht bereits im Titel.",
+      "keyword_duplicate": "Schlüsselwort {{index}} wiederholt ein früheres."
+    }
   }
 }
