@@ -1,3 +1,7 @@
+import threading
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -11,16 +15,25 @@ from app.api import (
     library,
     projects,
     style,
+    sync,
     translation,
 )
 from app.config import get_settings
+from app.sync.service import pull_on_startup
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    # Kontext beim Start holen, ohne den Start zu blockieren.
+    threading.Thread(target=pull_on_startup, name="sync-pull", daemon=True).start()
+    yield
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
     settings.bookforge_data.mkdir(parents=True, exist_ok=True)
 
-    app = FastAPI(title="BookForge", version=__version__)
+    app = FastAPI(title="BookForge", version=__version__, lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -36,6 +49,7 @@ def create_app() -> FastAPI:
     app.include_router(translation.router)
     app.include_router(learning.router)
     app.include_router(finetune.router)
+    app.include_router(sync.router)
     return app
 
 
