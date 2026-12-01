@@ -13,6 +13,7 @@ from app.config import get_settings
 from app.errors import AppError, bad_request, conflict
 from app.generation import context
 from app.generation.prompts import T
+from app.genres import service as genres
 from app.llm import client as llm
 from app.projects import store as projects
 
@@ -76,6 +77,7 @@ def _draft_prompt(slug: str, number: int, feedback: str) -> tuple[str, str, str]
             [
                 f"## {t['previous_draft']}\n\n{previous}",
                 f"## {t['feedback']}\n\n{feedback.strip()}",
+                genres.review_section(project),
                 t["task_revise"].format(number=number),
             ]
         )
@@ -171,6 +173,7 @@ def extract_entities(slug: str, number: int) -> int:
         [
             f"## {t['bible']}\n\n{context.bible_text(slug, project.language)}",
             f"## {t['chapter'].format(number=number)}\n\n{chapters.current_content(slug, number)}",
+            genres.bible_section(project),
             t["extract_task"].format(number=number),
         ]
     )

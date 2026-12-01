@@ -41,6 +41,7 @@ A locally running tool that writes books chapter by chapter, using the author's 
 | M6 | Translation German to English with glossary | done |
 | M7 | Learning from feedback | done |
 | M8 | Fine-tuning a local model | done (training locally in WSL2) |
+| M9 | Genre per project (fantasy/sci-fi), genre guidelines, style model per genre | done |
 | M10 | Context sync between devices via a private GitHub repository | done (guide: docs/sync.md) |
 
 ## Planned features in detail
@@ -77,6 +78,13 @@ A locally running tool that writes books chapter by chapter, using the author's 
 - QLoRA on a 7-8B model on the RTX 3060, trained mainly on own and approved texts.
 - Used as a local style reviser and style rater. Claude remains the main author.
 
+### M9 Genre
+- When creating a project, the genre is required: fantasy or science fiction. Older projects without a genre keep working but get a notice and no genre guidelines.
+- Genre knowledge from research (docs/GENRES.md) is stored as approved default guidelines in `backend/app/genres/data/*.yaml`: subgenre tone, author guidelines, review criteria, Story Bible notes, language notes.
+- Per project: subgenre, anglicism tolerance, info-dump threshold, deselect individual guidelines, add your own.
+- Used in: guidelines in the system prompt, review criteria when rewriting and in the whole-book check, Bible notes during entity extraction, genre in style guide generation and translation.
+- Style model: one adapter per language and genre, separate server port per genre (8020/8021). Learned rules optionally per genre.
+
 ### M10 Context sync
 - Learned rules, own texts (including approved chapters) and style templates are additionally stored in a private Git repository and kept in sync across all devices.
 - Pull on start, upload via button. Merging happens in the database; per entry the newer change wins, deletions are transferred as tombstones.
@@ -88,6 +96,7 @@ Collect here what needs to be clarified before a milestone. Store planning resul
 
 - M6 decided: US English, Claude suggests name translations (personal names stay), all chapters translated via the Batch API, approval per chapter.
 - M5 decided: e-book only, heading "Chapter N" with title, scene breaks * * *, extra pages: imprint, acknowledgments, about the author.
+- M9 decided: only fantasy and sci-fi as a required choice, one adapter per genre, learned rules optionally per genre, research content adopted in full (approved in chat, adjustable per project in the app).
 - M10 decided: separate private repository (not the code repository), no Git LFS. Reference books, projects and model weights are not synced. Authentication via the device's Git login, no token in BookForge.
 - M8 decided: style reviser and style rating, training in WSL2, BookForge shows the amount of text with a traffic light. Default base model in finetune/train.py, changeable via --base-model.
 

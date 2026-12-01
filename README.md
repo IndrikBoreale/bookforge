@@ -56,7 +56,9 @@ After the first run, put your API key into `.env` (`ANTHROPIC_API_KEY=sk-ant-...
 | `BOOKFORGE_MODEL_ANALYSIS` | `claude-opus-5-5` | Model for checks and analysis. |
 | `BOOKFORGE_DATA` | `./data` | Where books, texts and databases are stored. |
 | `LANGUAGETOOL_URL` | `http://localhost:8010` | LanguageTool server. |
-| `STYLE_MODEL_URL` | `http://localhost:8020` | Optional local style model, see [docs/style-model.md](docs/style-model.md). |
+| `STYLE_MODEL_URL_FANTASY` | `http://localhost:8020` | Optional local style model for fantasy projects, see [docs/style-model.md](docs/style-model.md). |
+| `STYLE_MODEL_URL_SCIFI` | `http://localhost:8021` | Optional local style model for science fiction projects. |
+| `STYLE_MODEL_URL` | (empty) | If set, overrides both style model URLs. |
 | `BOOKFORGE_SYNC_REPO` | (empty = off) | Private Git repo for the context sync, see [docs/sync.md](docs/sync.md). |
 | `BOOKFORGE_SYNC_BRANCH` | `main` | Branch for the context sync. |
 | `BOOKFORGE_DEVICE_NAME` | computer name | Device name shown in the sync. |
@@ -83,6 +85,7 @@ Learned rules, your own texts and style templates can be shared with your other 
 - [Step-by-step setup on macOS](docs/setup-macos.md)
 - [Context sync between devices](docs/sync.md)
 - [Local style model (fine-tuning)](docs/style-model.md)
+- [Genre guide: fantasy and science fiction](docs/GENRES.md)
 - [Roadmap and design decisions](docs/ROADMAP.md)
 
 ## Development
@@ -107,4 +110,5 @@ cd frontend && npm run lint && npm run build
 - [x] M6 Translation German to English
 - [x] M7 Learning from feedback
 - [x] M8 Fine-tuning (guide: [docs/style-model.md](docs/style-model.md))
+- [x] M9 Genre per project (fantasy/sci-fi), genre guidelines and a style model per genre (see [docs/GENRES.md](docs/GENRES.md))
 - [x] M10 Context sync between devices (guide: [docs/sync.md](docs/sync.md))

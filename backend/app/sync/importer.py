@@ -82,6 +82,7 @@ def import_rules(repo: Path, result: ImportResult) -> None:
             action = _decide(conn, "rule", sid, remote_at, local["updated_at"] if local else None)
             values = (
                 data["language"],
+                data.get("genre"),
                 data["text"],
                 data["status"],
                 int(data.get("evidence_count", 1)),
@@ -92,15 +93,16 @@ def import_rules(repo: Path, result: ImportResult) -> None:
             )
             if action == "insert":
                 conn.execute(
-                    "INSERT INTO learned_rules (language, text, status, evidence_count, examples,"
-                    " sources, created_at, updated_at, sync_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO learned_rules (language, genre, text, status, evidence_count,"
+                    " examples, sources, created_at, updated_at, sync_id)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (*values, sid),
                 )
                 _clear_tombstone(conn, "rule", sid)
                 result.added += 1
             elif action == "update":
                 conn.execute(
-                    "UPDATE learned_rules SET language = ?, text = ?, status = ?,"
+                    "UPDATE learned_rules SET language = ?, genre = ?, text = ?, status = ?,"
                     " evidence_count = ?, examples = ?, sources = ?, created_at = ?,"
                     " updated_at = ? WHERE id = ?",
                     (*values, local["id"]),
@@ -144,6 +146,7 @@ def import_texts(repo: Path, result: ImportResult) -> None:
                 data["title"],
                 data.get("author", ""),
                 data["language"],
+                data.get("genre"),
                 float(data["weight"]),
                 data.get("filename") or library.TEXT_FILE,
                 int(data.get("word_count", 0)),
@@ -155,10 +158,10 @@ def import_texts(repo: Path, result: ImportResult) -> None:
             )
             if action == "insert":
                 cur = conn.execute(
-                    "INSERT INTO library_items (title, author, language, weight, filename,"
-                    " word_count, metrics, source_project, fingerprint, created_at, updated_at,"
-                    " kind, index_status, sync_id)"
-                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'own', 'pending', ?)",
+                    "INSERT INTO library_items (title, author, language, genre, weight,"
+                    " filename, word_count, metrics, source_project, fingerprint, created_at,"
+                    " updated_at, kind, index_status, sync_id)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'own', 'pending', ?)",
                     (*values, sid),
                 )
                 item_id = cur.lastrowid
@@ -167,7 +170,8 @@ def import_texts(repo: Path, result: ImportResult) -> None:
             else:
                 item_id = local["id"]
                 conn.execute(
-                    "UPDATE library_items SET title = ?, author = ?, language = ?, weight = ?,"
+                    "UPDATE library_items SET title = ?, author = ?, language = ?, genre = ?,"
+                    " weight = ?,"
                     " filename = ?, word_count = ?, metrics = ?, source_project = ?,"
                     " fingerprint = ?, created_at = ?, updated_at = ?, kind = 'own',"
                     " index_status = 'pending' WHERE id = ?",

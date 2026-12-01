@@ -32,7 +32,8 @@
     "ltOk": "running",
     "ltMissing": "not reachable (start Docker Desktop)",
     "styleModel": "Local style model",
-    "styleModelOff": "not running (optional)"
+    "styleModelOff": "not running (optional)",
+    "styleModelPerGenre": "{{genre}}: {{state}}"
   },
   "projects": {
     "heading": "Your book projects",
@@ -40,7 +41,9 @@
     "title": "Title",
     "titlePlaceholder": "Working title of the book",
     "bookLanguage": "Book language",
-    "create": "Create project"
+    "create": "Create project",
+    "genre": "Genre",
+    "legacyHint": "Some projects have no genre yet. Assign one in the project settings so genre guidelines and the style model apply."
   },
   "tabs": {
     "script": "Script",
@@ -90,7 +93,28 @@
     "namingRulesPlaceholder": "One rule per line, e.g. Character names sound Scandinavian",
     "chapterWords": "Chapter length (words)",
     "dictionary": "Custom dictionary",
-    "dictionaryPlaceholder": "Words the spell check should not flag. Story bible names are included automatically."
+    "dictionaryPlaceholder": "Words the spell check should not flag. Story bible names are included automatically.",
+    "genreHeading": "Genre",
+    "genreIntro": "The genre controls the genre guidelines in Claude's context, the review criteria for revisions and the full-book check, and the local style model.",
+    "genreMissing": "This project has no genre yet. Choose one so genre guidelines and the style model apply.",
+    "genreChange": "Changing the genre resets the subgenre and deselected guidelines.",
+    "subgenre": "Subgenre",
+    "subgenreNone": "none in particular",
+    "anglicisms": "Loanwords and slang",
+    "anglicismsLevel": {
+      "low": "avoid",
+      "medium": "sparingly",
+      "high": "welcome"
+    },
+    "infoDump": "Info-dump threshold (words)",
+    "infoDumpHint": "Pure exposition paragraphs of this length or longer count as a problem.",
+    "guidelines": "Genre guidelines",
+    "guidelinesIntro": "These rules go into every writing request. Deselected rules do not apply to this project.",
+    "custom": "Custom genre rules",
+    "customPlaceholder": "One rule per line, e.g. magic is only ever called \"the weaving\"",
+    "reviewCriteria": "Review criteria (revision and full-book check)",
+    "bibleHints": "What Claude looks for in the story bible",
+    "languageNotes": "Language notes"
   },
   "errors": {
     "network": "Backend not reachable. Is it running?",
@@ -98,7 +122,8 @@
     "unknown": "Unknown error.",
     "project": {
       "not_found": "Project “{{slug}}” was not found.",
-      "slug_taken": "A project with the ID “{{slug}}” already exists."
+      "slug_taken": "A project with the ID “{{slug}}” already exists.",
+      "genre_missing": "This project has no genre yet. Choose one in the settings."
     },
     "script": {
       "invalid_type": "Only .md, .txt, .epub and .pdf files are allowed.",
@@ -192,7 +217,8 @@
     },
     "style_model": {
       "unavailable": "The local style model is not reachable.",
-      "error": "The style model reported an error ({{status}})."
+      "error": "The style model reported an error ({{status}}).",
+      "genre_mismatch": "The style model server is running the wrong model (expected {{expected}}, found {{found}})."
     },
     "sync": {
       "not_configured": "Context sync is not set up (BOOKFORGE_SYNC_REPO in .env).",
@@ -204,6 +230,10 @@
     },
     "template": {
       "not_found": "Style template not found."
+    },
+    "genre": {
+      "unknown": "Unknown genre \"{{genre}}\".",
+      "unknown_subgenre": "The subgenre \"{{subgenre}}\" does not match the genre."
     }
   },
   "nav": {
@@ -236,7 +266,8 @@
     "reindex": "Re-index",
     "excerpt": "Opening",
     "confirmDelete": "Delete “{{title}}” from the library?",
-    "fromChapters": "from approved chapters"
+    "fromChapters": "from approved chapters",
+    "genre": "Genre"
   },
   "metrics": {
     "words": "Words",
@@ -494,7 +525,9 @@
     "confirmDelete": "Delete this rule permanently?",
     "runs": "Recent learning runs",
     "runDone": "{{changes}} changed passages, {{created}} new and {{updated}} confirmed rules",
-    "runSkipped": "Hardly any changes, nothing learned"
+    "runSkipped": "Hardly any changes, nothing learned",
+    "genre": "Applies to",
+    "genreIntro": "New rules belong to the genre of the project they were learned from. \"All genres\" makes a rule apply across genres."
   },
   "styleModel": {
     "heading": "Local style model",
@@ -519,7 +552,7 @@
     "trainingIntro": "Run these one after another in Ubuntu (WSL2). The guide explains the first-time setup.",
     "guide": "Guide with all steps and troubleshooting: docs/style-model.md",
     "status": "Status",
-    "running": "Style model running ({{lang}}, base {{base}}, {{examples}} training examples).",
+    "running": "Style model running ({{lang}}, {{genre}}, base {{base}}, {{examples}} training examples).",
     "notRunning": "No style model reachable. Start serve.py in WSL2 (step 3).",
     "panel": "Style model",
     "panelUnavailable": "The local style model is not running. See the Style model page.",
@@ -530,7 +563,10 @@
     "rewrite": "Revise",
     "again": "New suggestion",
     "accept": "Accept",
-    "suggestion": "Style model suggestion"
+    "suggestion": "Style model suggestion",
+    "genre": "Genre",
+    "genreIntro": "Each genre has its own model. Own texts without a genre (library) count for both, corrections only for projects of the selected genre.",
+    "server": "BookForge expects this model at {{url}}."
   },
   "sync": {
     "heading": "Context sync",
@@ -562,5 +598,14 @@
     "choose": "Style template",
     "none": "No template",
     "delete": "Delete template"
+  },
+  "genre": {
+    "label": "Genre",
+    "fantasy": "Fantasy",
+    "scifi": "Science fiction",
+    "choose": "Choose genre …",
+    "none": "no genre",
+    "general": "all genres",
+    "both": "both genres"
   }
 }

@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from pydantic import BaseModel
 
 from app.errors import bad_request
+from app.genres import service as genres
 from app.library import store as library
 from app.library.models import LibraryItem
 from app.llm.client import complete
@@ -155,8 +156,14 @@ def generate_guideline(slug: str) -> StyleOverview:
         "en": {"own": "own text", "reference": "reference book"},
     }[lang]
 
-    lines = [
-        f"Buchsprache: {lang}",
+    lines = [f"Buchsprache: {lang}"]
+    if project.genre:
+        info = genres.load(project.genre, lang)
+        sub = next((s for s in info.subgenres if s.id == project.genre_settings.subgenre), None)
+        lines.append(f"Genre: {info.label}" + (f" ({sub.label})" if sub else ""))
+        if sub:
+            lines.append(f"Ton des Subgenres: {sub.tone}")
+    lines += [
         "Quellen:",
         *[
             f"- {s.item.title} ({kind_label[s.item.kind]}, Gewicht {s.weight:g})"
