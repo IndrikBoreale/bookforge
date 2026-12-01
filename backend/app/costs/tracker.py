@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel
 
@@ -313,7 +313,7 @@ class Budget(BaseModel):
     limit_usd: float | None
     spent_usd: float
     remaining_usd: float | None
-    state: str  # none | ok | warning | exceeded
+    state: Literal["none", "ok", "warning", "exceeded"]
 
 
 ProjectUsage.model_rebuild()

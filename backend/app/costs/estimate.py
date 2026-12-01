@@ -25,7 +25,7 @@ PROMPT_OVERHEAD = 1500  # task texts and genre notes not built here
 
 
 class Estimate(BaseModel):
-    action: str
+    action: Action
     model: str
     batch: bool
     calls: int
