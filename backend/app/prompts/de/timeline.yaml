@@ -38,3 +38,10 @@ prompts:
     Widersprüche zum Stand (other). Zitiere jeweils eine kurze Stelle wörtlich (höchstens
     25 Wörter, exakt wie im Text), nenne die betroffene Figur und gib einen konkreten Vorschlag.
     Erklärungen auf Deutsch. Gibt es keine Widersprüche, liefere eine leere Liste.'
+  outline: Kapitelplan
+  confirmed_events: 'Vom Autor bestätigte Ereignisse (Index: Zeitpunkt – Ereignis)'
+  script_system: Du erstellst aus dem Script eines geplanten Romans die Zeitlinie der Erzählwelt.
+    Du übernimmst nur, was das Script angibt oder eindeutig daraus folgt, und erfindest keine
+    Daten.
+  script_task: |-
+    Erstelle die Zeitlinie der Geschichte in chronologischer Reihenfolge der Erzählwelt (nicht der Erzählreihenfolge). Je Ereignis: time_anchor (Zeitpunkt in der Zeitrechnung des Buchs, z. B. Datum, Tag 3, Winter 1203, oder relativ wie „zwei Tage später“; leer, wenn unbekannt), event (ein kurzer Satz), chapter (Kapitelnummer laut Script oder Kapitelplan, 0 wenn unbekannt) und keep (Index eines bestätigten Ereignisses von oben, das an dieser Stelle steht, sonst -1). Jedes bestätigte Ereignis kommt genau einmal vor, unverändert. sufficient: true nur, wenn das Script genug Zeitangaben oder eine klare Reihenfolge enthält, um eine belastbare Zeitlinie zu bilden. note: bei false kurz, welche Angaben fehlen, sonst eine knappe Anmerkung oder leer. Alles auf Deutsch.

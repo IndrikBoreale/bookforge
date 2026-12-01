@@ -17,7 +17,7 @@ Specs for M3, M3.1 and M16. Status and decisions: [ROADMAP](../ROADMAP.md).
 - Scene plans for later chapters use the plans of earlier chapters that are not written yet ("not written yet, only planned") instead of a summary.
 - Logic errors: the whole-book continuity check stores its findings as problems per chapter (table `chapter_issues`); a new check replaces only the open ones. The chapter list and chapter view show each problem with explanation, passage and suggestion. "Fix error" lets Claude rewrite the chapter with the problem as feedback (streamed, stored as version `regenerated`); an accepted chapter is unlocked for this only once the new text exists and has to pass both checks again. "Intended" dismisses a problem.
 - API: `GET/POST /api/projects/{slug}/chapters/planning`, `POST .../chapters/{n}/plan/approve`, `POST .../chapters/{n}/plan/reopen`, `GET .../chapters/issues`, `POST .../chapters/issues/{id}/dismiss`, `POST .../chapters/{n}/issues/{id}/fix` (SSE). `POST .../chapters/{n}/check` marks the automatic check as done.
-- Migration step 5 of the project database: existing chapters with status `draft` become `review_pending` (they need the automatic check before approval) and the `chapter_issues` table is created.
+- Migration step 6 of the project database: existing chapters with status `draft` become `review_pending` (they need the automatic check before approval) and the `chapter_issues` table is created.
 
 ## M16 Version diff and passage rewrite
 - Diff between any two chapter versions (or the unsaved editor text) in the chapter editor, inline or side by side. Default: latest Claude version vs. current text.

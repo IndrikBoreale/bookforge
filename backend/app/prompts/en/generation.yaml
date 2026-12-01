@@ -28,7 +28,7 @@ prompts:
   script_review_task: |-
     Analyse the script above. Return:
     - summary: what the story is about, three to five sentences.
-    - entities: all named characters, places, organizations, items and terms with a short description based on what the script says about them.
+    - entities: all named characters, places, organizations, items and terms with a short description based on what the script says about them, and attributes: concrete traits the script states (e.g. age, appearance, role, origin, relationships, location) as key and value. Invent nothing.
     - plot_points: the main plot points in order.
     - timeline: dates and order of events, as far as stated.
     - world_rules: fixed rules of the world (magic, technology, society).
