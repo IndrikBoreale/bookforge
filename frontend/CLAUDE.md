@@ -1,0 +1,30 @@
+# Frontend conventions (React 19, Vite, TypeScript)
+
+Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
+
+## Commands
+- Lint and build (type check): `npm run lint && npm run build` (run in `frontend/`). Lint is oxlint (`.oxlintrc.json`). There are no frontend tests.
+- Dev server: `npm run dev` (Vite on port 5173, `/api` is proxied to the backend). Normally started by `start.cmd`/`start.ps1`/`start.sh` in the repo root.
+
+## Layout
+- `src/api.ts`: all backend types and calls. Types first, then the `ApiError` class, the `request<T>()` helper and the single `export const api = {...}` object.
+- `src/App.tsx`: top bar, language switch and top-level routes (`pages/Dashboard`, `LibraryPage`, `LearningPage`, `StyleModelPage`, `ProjectPage`).
+- `src/pages/ProjectPage.tsx`: project tabs. Each tab is a `NavLink` plus a `Route`; tabs that make no sense for translation projects are hidden via `project.translation_of`.
+- `src/components/`: one default-exported component per file (`*Tab.tsx` for project tabs, `*Panel.tsx` for panels inside the chapter view).
+- `src/index.css`: the only stylesheet. Reuse its classes (`stack`, `row spread`, `muted`, `hint`, `good`, `issue-list`, `badge`, button classes `small secondary`, ...) instead of inline styles.
+
+## Calling the backend
+- Add a call to `api` in `api.ts` using `request<T>(path, init)`. Use the `p(slug)` helper for project URLs and `json(method, data)` for JSON bodies.
+- `request` throws `ApiError(code, params)`: the backend's `{code, params}`, `network` when the backend is unreachable, `validation` for 422, otherwise `unknown`. 204 returns `undefined`.
+- Streamed endpoints (draft, passage rewrite) use `fetch` with a body reader and parse `data: <json>` events (see `streamDraft`/`streamPassage`).
+
+## Component pattern
+- Local state with `useState`: the data, `busy` and `error: unknown`. Async handlers do `setBusy(true); setError(null); try { ... } catch (err) { setError(err) } finally { setBusy(false) }`.
+- Show errors with `<ErrorMessage error={error} />`; for an error text inside other UI use `useErrorText()`. Both translate `ApiError` codes via `errors.<code>`.
+- Props: project tabs get `project` (and `onSaved` when they change it) or just `slug`; chapter panels get `slug` and `number`.
+
+## i18n
+- Every visible text goes through `const { t } = useTranslation()` and a key in **both** `src/i18n/de.json` and `src/i18n/en.json`. Never hard-code UI text.
+- Keys are grouped by area (`chapter.*`, `timeline.*`, `marketing.*`, ...). Backend error texts live under `errors.<area>.<reason>` and use `{{param}}` placeholders matching the backend params.
+- Enum-like values are translated with dynamic keys, e.g. ``t(`entityType.${type}`)``.
+- The UI language (de/en) is stored in `localStorage` (`src/i18n/index.ts`); the book language is separate (`project.language`).
