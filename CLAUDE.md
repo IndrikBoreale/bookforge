@@ -16,6 +16,11 @@ Every pull request follows this structure:
 - **Title:** unambiguous and self-explanatory, stating what changes and where. No cryptic titles such as "Gateways adjusted"; prefer e.g. "Add retry with backoff to the export gateway".
 - **Summary:** the description opens with exactly three sentences that make the core content of the PR clear (what changes, why, and the effect).
 - **Merge risks:** a dedicated "Risks" section points the reviewer to the risks of merging this PR (e.g. breaking changes, data or migration impact, config or setup changes, affected areas without tests). If there are none known, say so explicitly.
+- **Dependencies:** a PR that is one slice of several has `[n/m]` in its title and names its predecessor ("Depends on PR #N, merge after it") and successor.
+
+### Work that needs several pull requests
+- Announce it before writing any code: list each slice (content, dependencies) and the required merge order, and wait for approval.
+- Each slice is a vertical slice (one usable piece end to end) and runs in its own fresh session. Follow [docs/multi-pr.md](docs/multi-pr.md).
 
 ## Data
 - Never commit `data/`, `.env`, reference books, manuscripts or model weights.

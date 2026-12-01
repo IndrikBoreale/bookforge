@@ -73,5 +73,5 @@ Collect here what needs to be clarified before a milestone. Store planning resul
 
 ## Notes for parallel sessions
 
-- Code is written sequentially, not in parallel, to avoid conflicts between PRs.
+- Code is written sequentially. Work that needs several PRs follows [multi-pr.md](multi-pr.md) (slices, merge order, migrations).
 - Research and planning for independent topics (export, fine-tuning) can run in parallel. Submit results as a file under `docs/` via PR.
