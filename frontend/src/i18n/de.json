@@ -166,7 +166,10 @@
     "customPlaceholder": "Eine Regel pro Zeile, z.B. Magie heißt in dieser Welt nur „das Weben“",
     "reviewCriteria": "Prüfkriterien (Überarbeiten und Gesamtprüfung)",
     "bibleHints": "Darauf achtet Claude in der Story Bible",
-    "languageNotes": "Sprachhinweise"
+    "languageNotes": "Sprachhinweise",
+    "mixHeading": "Genremix",
+    "mixIntro": "Manche Bücher lassen sich nicht klar einem Genre zuordnen, etwa LitRPG mit Fantasy-Elementen (Magie, Elfen, Schwerter) und Science-Fiction-Elementen (Internet, Smartphones, Raumschiffe). Beigemischte Genres bringen ihre Richtlinien, Prüfkriterien und Story-Bible-Hinweise mit. Das Hauptgenre bestimmt weiterhin das lokale Stilmodell.",
+    "extraSubgenre": "Subgenre {{genre}}"
   },
   "errors": {
     "network": "Backend nicht erreichbar. Läuft es?",
@@ -696,7 +699,9 @@
     "choose": "Genre wählen …",
     "none": "ohne Genre",
     "general": "alle Genres",
-    "both": "beide Genres"
+    "both": "beide Genres",
+    "mixIn": "+ {{genre}}",
+    "mixHint": "Genre beimischen, z.B. für LitRPG"
   },
   "marketing": {
     "heading": "KDP-Verkaufstexte",
@@ -803,7 +808,7 @@
     "fromVolume": "ab Band {{number}}",
     "overrideIn": "In „{{title}}“",
     "settingsHeading": "Einstellungen der Reihe",
-    "settingsIntro": "Genre, Stilprofil, Stilvorgaben, Genre-Einstellungen und Namensregeln gelten für alle Bände. Ändert ein Band sie in seinen eigenen Reitern, behält er seine eigenen Werte.",
+    "settingsIntro": "Genre, beigemischte Genres, Stilprofil, Stilvorgaben, Genre-Einstellungen und Namensregeln gelten für alle Bände. Ändert ein Band sie in seinen eigenen Reitern, behält er seine eigenen Werte.",
     "description": "Beschreibung",
     "delete": "Reihe löschen",
     "confirmDelete": "Reihe „{{title}}“ löschen? Die Bände bleiben als einzelne Bücher erhalten und behalten die Bible-Einträge, die sie sehen konnten.",
@@ -811,6 +816,7 @@
     "chapterCount": "{{approved}} von {{total}} Kapiteln freigegeben",
     "overrides": "eigene: {{fields}}",
     "field": {
+      "extra_genres": "beigemischte Genres",
       "genre_settings": "Genre-Einstellungen",
       "style": "Stilvorgaben",
       "style_profile": "Stilprofil",

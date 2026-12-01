@@ -14,6 +14,7 @@ export type Series = {
   description: string
   language: BookLanguage
   genre: Genre
+  extra_genres: Genre[]
   naming_rules: string[]
   volumes: string[]
   created_at: string

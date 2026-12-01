@@ -9,6 +9,7 @@ export type GenreSettings = {
   info_dump_words: number
   disabled: string[]
   custom: string[]
+  extra_subgenres: Record<string, string>
 }
 
 export type GenreInfo = {
@@ -150,6 +151,7 @@ export type Project = {
   title: string
   language: BookLanguage
   genre: Genre | null
+  extra_genres: Genre[]
   genre_settings: GenreSettings
   description: string
   style: StyleTargets
@@ -165,7 +167,7 @@ export type Project = {
   updated_at: string
 }
 
-export const SHARED_FIELDS = ['genre_settings', 'style', 'style_profile', 'naming_rules'] as const
+export const SHARED_FIELDS = ['extra_genres', 'genre_settings', 'style', 'style_profile', 'naming_rules'] as const
 export type SharedField = (typeof SHARED_FIELDS)[number]
 
 export type ScriptFile = { name: string; size: number; updated_at: string }
@@ -508,6 +510,7 @@ export const api = {
     title: string
     language: BookLanguage
     genre: Genre
+    extra_genres?: Genre[]
     description?: string
     template_id?: string
   }) =>

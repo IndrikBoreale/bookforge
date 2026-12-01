@@ -7,8 +7,9 @@ BookLanguage = Literal["de", "en"]
 Genre = Literal["fantasy", "scifi"]
 Anglicisms = Literal["low", "medium", "high"]
 # M18: project fields a series shares with its volumes (a volume can override each one).
-SharedField = Literal["genre_settings", "style", "style_profile", "naming_rules"]
+SharedField = Literal["extra_genres", "genre_settings", "style", "style_profile", "naming_rules"]
 SHARED_FIELDS: tuple[SharedField, ...] = (
+    "extra_genres",
     "genre_settings",
     "style",
     "style_profile",
@@ -68,12 +69,21 @@ class GenreSettings(BaseModel):
         default_factory=list, description="IDs abgewählter Standard-Richtlinien."
     )
     custom: list[str] = Field(default_factory=list, description="Eigene Zusatzregeln.")
+    extra_subgenres: dict[str, str] = Field(
+        default_factory=dict,
+        description="Subgenre per mixed-in genre, e.g. {'scifi': 'cyberpunk'}.",
+    )
 
 
 class ProjectBase(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     language: BookLanguage = "de"
     genre: Genre | None = Field(default=None, description="None nur bei Altprojekten.")
+    extra_genres: list[Genre] = Field(
+        default_factory=list,
+        description="Mixed-in genres (e.g. LitRPG: fantasy with sci-fi elements). The main "
+        "genre still decides the style model.",
+    )
     genre_settings: GenreSettings = Field(default_factory=GenreSettings)
     description: str = ""
     style: StyleTargets = Field(default_factory=StyleTargets)
@@ -88,6 +98,25 @@ class ProjectBase(BaseModel):
     )
     book: BookInfo = Field(default_factory=BookInfo)
 
+    @model_validator(mode="after")
+    def _normalize_extra_genres(self) -> "ProjectBase":
+        # Without a main genre there is nothing to mix into; no duplicates, not the main genre
+        extras = [] if self.genre is None else self.extra_genres
+        self.extra_genres = [
+            g for i, g in enumerate(extras) if g != self.genre and g not in extras[:i]
+        ]
+        subs = self.genre_settings.extra_subgenres
+        if any(g not in self.extra_genres for g in subs):
+            self.genre_settings.extra_subgenres = {
+                g: s for g, s in subs.items() if g in self.extra_genres
+            }
+        return self
+
+    @property
+    def genres(self) -> list[Genre]:
+        """Main genre first, then the mixed-in genres. Empty for older projects."""
+        return [] if self.genre is None else [self.genre, *self.extra_genres]
+
 
 class ProjectCreate(ProjectBase):
     genre: Genre
@@ -99,6 +128,7 @@ class ProjectUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     language: BookLanguage | None = None
     genre: Genre | None = None
+    extra_genres: list[Genre] | None = None
     genre_settings: GenreSettings | None = None
     description: str | None = None
     style: StyleTargets | None = None

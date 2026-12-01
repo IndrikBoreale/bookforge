@@ -308,3 +308,26 @@ def test_translation_glossary_shared_across_series(client, series, project):
     assert mara2["name"] == "Mara Lindquist" and mara2["status"] == "confirmed"
     # Claude wasn't asked about Mara again
     assert len(fake.prompts) == 1
+
+
+def test_genre_mix_is_shared_and_overridable(client):
+    mixed = client.post(
+        "/api/projects", json={"title": "LitRPG", "genre": "fantasy", "extra_genres": ["scifi"]}
+    ).json()
+    series = client.post(
+        "/api/series", json={"title": "Systemsaga", "from_project": mixed["slug"]}
+    ).json()
+    assert series["extra_genres"] == ["scifi"]
+    second = client.post(
+        f"/api/series/{series['slug']}/volumes/next", json={"title": "Level Zwei"}
+    ).json()
+    assert second["extra_genres"] == ["scifi"]
+
+    data = client.patch(f"/api/projects/{second['slug']}", json={"extra_genres": []}).json()
+    assert data["extra_genres"] == [] and data["series_overrides"] == ["extra_genres"]
+    assert client.get(f"/api/projects/{mixed['slug']}").json()["extra_genres"] == ["scifi"]
+    # The main genre is dropped from the mix of the series
+    updated = client.patch(
+        f"/api/series/{series['slug']}", json={"extra_genres": ["fantasy", "scifi"]}
+    ).json()
+    assert updated["extra_genres"] == ["scifi"]

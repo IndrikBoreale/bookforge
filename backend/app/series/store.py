@@ -173,7 +173,9 @@ def update_series(slug: str, data: SeriesUpdate) -> Series:
     )
     from app.genres.service import validate_settings
 
-    validate_settings(merged.genre, merged.genre_settings, merged.language)
+    extras = [g for g in merged.extra_genres if g != merged.genre]
+    merged.extra_genres = [g for i, g in enumerate(extras) if g not in extras[:i]]
+    validate_settings(merged.genre, merged.genre_settings, merged.language, merged.extra_genres)
     _write(merged)
     return merged
 
