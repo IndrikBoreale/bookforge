@@ -218,6 +218,47 @@ def test_adopt_extracted_entities_into_bible(client, scripted):
     )
 
 
+def test_bible_from_script_proposes_new_entities(client, scripted):
+    slug = scripted
+    client.post(
+        f"/api/projects/{slug}/bible",
+        json={"type": "place", "name": "Skarvik", "aliases": [], "description": "Dorf."},
+    )
+    result = analysis([])
+    result["entities"][0]["attributes"] = [
+        {"key": "Alter", "value": "30"},
+        {"key": "alter", "value": "doppelt"},  # duplicate key is dropped
+        {"key": "Beruf", "value": ""},  # empty value is dropped
+    ]
+    result["entities"].append(
+        {"type": "term", "name": "Nebelzoll", "aliases": [], "description": "", "attributes": []}
+    )
+    fake = FakeAnalyst(result)
+    llm.set_llm(fake)
+
+    # Not analysed yet: the import runs the analysis first.
+    imported = client.post(f"/api/projects/{slug}/bible/from-script").json()
+    assert imported == {"created": ["Mara", "Nebelzoll"], "skipped": ["Skarvik"]}
+    assert len(fake.calls) == 1
+    entities = {e["name"]: e for e in client.get(f"/api/projects/{slug}/bible").json()}
+    assert entities["Mara"]["status"] == "proposed"
+    assert entities["Mara"]["attributes"] == {"Alter": "30"}
+    assert entities["Mara"]["aliases"] == ["Mara Lindqvist"]
+    assert entities["Skarvik"]["description"] == "Dorf."  # existing entry untouched
+
+    # A rejected proposal is not proposed again; the current analysis is reused.
+    client.delete(f"/api/projects/{slug}/bible/{entities['Nebelzoll']['id']}")
+    again = client.post(f"/api/projects/{slug}/bible/from-script").json()
+    assert again == {"created": [], "skipped": ["Mara", "Skarvik", "Nebelzoll"]}
+    assert len(fake.calls) == 1
+
+
+def test_bible_from_script_without_script(client, project):
+    response = client.post(f"/api/projects/{project['slug']}/bible/from-script")
+    assert response.status_code == 400
+    assert response.json()["detail"]["code"] == "script.empty"
+
+
 def test_analysis_without_api_key(client, scripted):
     response = client.post(url(scripted, "/analyze"))
     assert response.status_code == 400

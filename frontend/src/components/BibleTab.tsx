@@ -41,7 +41,9 @@ export default function BibleTab({ slug }: { slug: string }) {
   const [draft, setDraft] = useState<EntityInput>(emptyDraft())
   const [aliasText, setAliasText] = useState('')
   const [attrText, setAttrText] = useState('')
-  const { run, error, clearError } = useAction()
+  const { run, busyKey, error, clearError } = useAction<'fromScript'>()
+  const busy = busyKey === 'fromScript'
+  const [notice, setNotice] = useState('')
 
   function startNew() {
     const d = emptyDraft(filter === 'all' ? 'character' : filter)
@@ -94,7 +96,32 @@ export default function BibleTab({ slug }: { slug: string }) {
     })
   }
 
+  async function fromScript() {
+    setNotice('')
+    await run(async () => {
+      const result = await api.bibleFromScript(slug)
+      setNotice(
+        result.created.length === 0
+          ? t('bible.fromScriptNothing')
+          : t('bible.fromScriptDone', {
+              count: result.created.length,
+              skipped: result.skipped.length,
+            }),
+      )
+      await reload()
+    }, 'fromScript')
+  }
+
+  async function confirmAll(items: Entity[]) {
+    await run(async () => {
+      for (const entity of items) await api.updateEntity(slug, entity.id, { status: 'confirmed' })
+    })
+    // Reload even after an error: some entries may already be confirmed.
+    await reload()
+  }
+
   const visible = entities.filter((e) => filter === 'all' || e.type === filter)
+  const proposed = visible.filter((e) => e.status === 'proposed')
 
   return (
     <section className="card">
@@ -113,7 +140,17 @@ export default function BibleTab({ slug }: { slug: string }) {
           ))}
         </select>
         <button onClick={startNew}>{t('bible.add')}</button>
+        <button className="secondary" disabled={busy} onClick={() => void fromScript()}>
+          {busy ? t('bible.fromScriptBusy') : t('bible.fromScript')}
+        </button>
+        {proposed.length > 0 && (
+          <button className="secondary" disabled={busy} onClick={() => void confirmAll(proposed)}>
+            {t('bible.confirmAll', { count: proposed.length })}
+          </button>
+        )}
       </div>
+      <p className="muted small-text">{t('bible.fromScriptHint')}</p>
+      {notice && <p className="hint">{notice}</p>}
       <ErrorMessage error={error ?? loadError} />
 
       {editingId !== null && (
@@ -209,6 +246,16 @@ export default function BibleTab({ slug }: { slug: string }) {
                 )}
               </div>
               {entity.description && <p>{entity.description}</p>}
+              {Object.keys(entity.attributes).length > 0 && (
+                <p className="small-text">
+                  {Object.entries(entity.attributes).map(([key, value], i) => (
+                    <span key={key}>
+                      {i > 0 && ' · '}
+                      <span className="muted">{key}:</span> {value}
+                    </span>
+                  ))}
+                </p>
+              )}
               <div className="row">
                 {entity.status === 'proposed' && (
                   <button className="small" onClick={() => void confirmEntity(entity)}>
