@@ -1,0 +1,85 @@
+"""Base schema: story bible, ignored issues, book reports, translation, chapters."""
+
+SQL = """
+CREATE TABLE IF NOT EXISTS entities (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    type TEXT NOT NULL,
+    name TEXT NOT NULL,
+    aliases TEXT NOT NULL DEFAULT '[]',
+    description TEXT NOT NULL DEFAULT '',
+    attributes TEXT NOT NULL DEFAULT '{}',
+    first_chapter INTEGER,
+    status TEXT NOT NULL DEFAULT 'confirmed',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_entities_type ON entities(type);
+
+-- Name suggestions rejected by the author: not suggested again during extraction.
+CREATE TABLE IF NOT EXISTS rejected_names (
+    name_key TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+-- Check findings ignored by the author (rule + passage); apply project-wide.
+CREATE TABLE IF NOT EXISTS ignored_issues (
+    issue_key TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS book_reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    data TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+-- Translation projects only: names from the original's story bible and their translation.
+CREATE TABLE IF NOT EXISTS glossary (
+    source_id INTEGER PRIMARY KEY,
+    type TEXT NOT NULL,
+    source_name TEXT NOT NULL,
+    source_aliases TEXT NOT NULL DEFAULT '[]',
+    name TEXT NOT NULL,
+    aliases TEXT NOT NULL DEFAULT '[]',
+    description TEXT NOT NULL DEFAULT '',
+    keep INTEGER NOT NULL DEFAULT 0,
+    reason TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'proposed',
+    target_entity_id INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS translation_jobs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    batch_id TEXT NOT NULL,
+    status TEXT NOT NULL,
+    chapters TEXT NOT NULL,
+    results TEXT NOT NULL DEFAULT '{}',
+    counts TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    finished_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS chapters (
+    number INTEGER PRIMARY KEY,
+    title TEXT NOT NULL DEFAULT '',
+    brief TEXT NOT NULL DEFAULT '',
+    beats TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'planned',
+    summary TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    approved_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS chapter_versions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    chapter INTEGER NOT NULL REFERENCES chapters(number) ON DELETE CASCADE,
+    version INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    content TEXT NOT NULL,
+    feedback TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    UNIQUE (chapter, version)
+);
+"""
