@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type DiffRequest, type DiffResult, type DiffSegment, type VersionInfo } from '../api'
+import { api, type DiffRequest, type DiffSegment, type VersionInfo } from '../api'
+import { useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
 export type DiffMode = 'inline' | 'side'
@@ -45,8 +46,7 @@ export default function DiffView({ slug, number, versions, content }: Props) {
   const [from, setFrom] = useState(AUTO)
   const [to, setTo] = useState(CURRENT)
   const [mode, setMode] = useState<DiffMode>('inline')
-  const [result, setResult] = useState<DiffResult | null>(null)
-  const [error, setError] = useState<unknown>(null)
+  const [request, setRequest] = useState<{ slug: string; number: number; data: DiffRequest } | null>(null)
 
   useEffect(() => {
     const data: DiffRequest = {
@@ -55,11 +55,14 @@ export default function DiffView({ slug, number, versions, content }: Props) {
       to_text: to === CURRENT ? content : null,
     }
     // Debounce so typing in the editor doesn't fire a request per key
-    const timer = setTimeout(() => {
-      api.diffChapter(slug, number, data).then((r) => { setResult(r); setError(null) }).catch(setError)
-    }, 400)
+    const timer = setTimeout(() => setRequest({ slug, number, data }), 400)
     return () => clearTimeout(timer)
   }, [slug, number, from, to, content])
+
+  const { data: result, error } = useApiData(
+    () => (request ? api.diffChapter(request.slug, request.number, request.data) : Promise.resolve(null)),
+    [request],
+  )
 
   const label = (v: VersionInfo) => `${t('chapter.version', { v: v.version })} · ${t(`versionKind.${v.kind}`)}`
   const changed = result?.segments.some((s) => s.op !== 'equal')
