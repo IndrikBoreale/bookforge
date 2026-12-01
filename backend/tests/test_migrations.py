@@ -1,12 +1,13 @@
 """Schema migrations: fresh databases and databases created before user_version existed."""
 
+import re
 import sqlite3
 
 import pytest
 
 from app import db
 from app.config import get_settings
-from app.migrations import migrate
+from app.migrations import MigrationError, load_migrations, migrate
 from app.projects import db as project_db
 
 
@@ -167,10 +168,10 @@ def test_legacy_project_db_upgrades(client, project, with_feature_tables):
     # Rebuild the file as an older version would have left it.
     path.unlink()
     conn = sqlite3.connect(path)
-    conn.executescript(project_db.SCHEMA)
+    conn.executescript(project_db.MIGRATIONS[0])  # 0001_base_schema
     if with_feature_tables:
-        conn.executescript(project_db.OUTLINE_SCHEMA)
-        conn.executescript(project_db.MARKETING_SCHEMA)
+        conn.executescript(project_db.MIGRATIONS[1])  # 0002_outline
+        conn.executescript(project_db.MIGRATIONS[3])  # 0004_marketing
     conn.execute(
         "INSERT INTO entities (type, name, created_at, updated_at)"
         " VALUES ('character', 'Mara', '2024-01-01T00:00:00+00:00', '2024-01-01T00:00:00+00:00')"
@@ -191,7 +192,8 @@ def test_legacy_project_db_upgrades(client, project, with_feature_tables):
 
 
 def test_chapter_workflow_migration(client, project):
-    """Step 6 (M3.1): chapters with text in the old 'draft' status need the review again."""
+    """Step 0006_chapter_workflow (M3.1): chapters with text in the old 'draft' status
+    need the review again."""
     slug = project["slug"]
     path = get_settings().bookforge_data / "projects" / slug / "project.db"
     with project_db.connect(slug):
@@ -267,7 +269,7 @@ def test_legacy_series_db_upgrades(client, project):
 
     path.unlink()
     conn = sqlite3.connect(path)
-    conn.executescript(series_db.SCHEMA)
+    conn.executescript(series_db.MIGRATIONS[0])  # 0001_base_schema
     conn.execute(
         "INSERT INTO entities (type, name, aliases, attributes, created_at, updated_at)"
         " VALUES ('character', 'Mara', '[\"M.\"]', '{\"Alter\": \"30\"}',"
@@ -285,3 +287,87 @@ def test_legacy_series_db_upgrades(client, project):
     bible = client.get(f"/api/series/{slug}/bible")
     assert bible.status_code == 200, bible.text
     assert any(e["name"] == "Mara" and e["aliases"] == ["M."] for e in bible.json())
+
+
+# Steps that existing databases and backups already carry in their user_version. Their
+# files must keep their number and name; new steps only add files after them, so this
+# list does not need to grow with every feature.
+RELEASED = {
+    "global_db": [
+        "0001_base_schema",
+        "0002_genre_columns",
+        "0003_sync_columns",
+        "0004_sync_triggers",
+        "0005_backfill_sync_ids",
+        "0006_costs",
+    ],
+    "project_db": [
+        "0001_base_schema",
+        "0002_outline",
+        "0003_timeline",
+        "0004_marketing",
+        "0005_planned_thread_chapters",
+        "0006_chapter_workflow",
+    ],
+    "series_db": ["0001_base_schema"],
+}
+
+
+@pytest.mark.parametrize("folder", sorted(RELEASED))
+def test_migration_folders_are_numbered_without_gaps(folder):
+    from pathlib import Path
+
+    import app.migrations
+
+    root = Path(app.migrations.__file__).parent / folder
+    names = sorted(p.stem for p in root.glob("*.py") if p.name != "__init__.py")
+    assert [int(n[:4]) for n in names] == list(range(1, len(names) + 1))
+    assert names[: len(RELEASED[folder])] == RELEASED[folder]
+    assert len(load_migrations(folder)) == len(names)
+
+
+def _folder(tmp_path, files: dict[str, str]):
+    folder = tmp_path / "steps"
+    folder.mkdir()
+    for name, text in files.items():
+        (folder / name).write_text(text, "utf-8")
+    return folder
+
+
+def test_load_migrations_in_number_order(tmp_path):
+    _folder(
+        tmp_path,
+        {
+            "0002_second.py": "def up(conn):\n    conn.execute('CREATE TABLE b (x)')\n",
+            "0001_first.py": "SQL = 'CREATE TABLE a (x);'\n",
+        },
+    )
+    steps = load_migrations("steps", root=tmp_path)
+    assert steps[0] == "CREATE TABLE a (x);" and callable(steps[1])
+    conn = sqlite3.connect(tmp_path / "t.db")
+    migrate(conn, steps)
+    assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
+    conn.close()
+
+
+@pytest.mark.parametrize(
+    ("files", "message"),
+    [
+        (
+            {"0001_a.py": "SQL = ''\n", "0001_b.py": "SQL = ''\n"},
+            "duplicate migration number 0001 in steps: 0001_a.py and 0001_b.py",
+        ),
+        ({"0001_a.py": "SQL = ''\n", "0003_c.py": "SQL = ''\n"}, "missing 0002"),
+        ({"0002_b.py": "SQL = ''\n"}, "missing 0001"),
+        ({"1_a.py": "SQL = ''\n"}, "1_a.py: expected a name like 0001_name.py"),
+        ({"0001_a.py": "X = 1\n"}, "0001_a.py must define exactly one of SQL or up(conn)"),
+        (
+            {"0001_a.py": "SQL = ''\ndef up(conn):\n    pass\n"},
+            "0001_a.py must define exactly one of SQL or up(conn)",
+        ),
+    ],
+)
+def test_load_migrations_rejects_inconsistent_folders(tmp_path, files, message):
+    _folder(tmp_path, files)
+    with pytest.raises(MigrationError, match=re.escape(message)):
+        load_migrations("steps", root=tmp_path)
