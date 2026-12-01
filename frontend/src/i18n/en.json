@@ -53,7 +53,58 @@
     "chapters": "Chapters",
     "book": "Book",
     "translation": "Translation",
+    "outline": "Outline",
     "timeline": "Timeline"
+  },
+  "outline": {
+    "heading": "Book outline",
+    "intro": "The chapter plan for the whole book. Claude proposes it from script, Story Bible, genre and target length; you edit, add and reorder chapters. Each chapter's place in the outline, open plot threads and setups go into the scene plan and draft.",
+    "targetChapters": "Number of chapters",
+    "targetAuto": "automatic",
+    "instructions": "Wishes for the outline",
+    "instructionsPlaceholder": "e.g. a twist in the middle, an open ending",
+    "generate": "Propose outline with Claude",
+    "generating": "Planning the book …",
+    "confirmGenerate": "Replace the current outline with a new proposal? Unconfirmed planned threads and setups are replaced as well.",
+    "empty": "No outline yet. Let Claude propose one or add chapters yourself.",
+    "title": "Title",
+    "pov": "Point of view",
+    "goal": "Goal of the chapter",
+    "events": "Key events",
+    "notes": "Notes",
+    "up": "Move up",
+    "down": "Move down",
+    "insertAfter": "Insert below",
+    "add": "Add chapter",
+    "saved": "Outline saved.",
+    "threads": "Plot threads",
+    "threadsIntro": "Storylines with their status. After each approved chapter Claude records developments and suggests new threads; confirm or delete the suggestions.",
+    "noThreads": "No plot threads yet.",
+    "status": "Status",
+    "description": "Description",
+    "addThread": "Add thread",
+    "confirmDelete": "Really delete “{{name}}”?",
+    "setups": "Setups and foreshadowing",
+    "setupsIntro": "Hints planted in the text that promise a later payoff. Open setups are flagged in the full review and before export.",
+    "noSetups": "No setups yet.",
+    "setupDescription": "Setup",
+    "payoff": "Expected payoff",
+    "plantedChapter": "Planted in chapter",
+    "payoffChapter": "Payoff in chapter",
+    "plantedIn": "planted in chapter {{number}}",
+    "payoffIn": "payoff planned in chapter {{number}}",
+    "resolvedIn": "paid off in chapter {{number}}",
+    "addSetup": "Add setup"
+  },
+  "threadStatus": {
+    "opened": "opened",
+    "developed": "developed",
+    "resolved": "resolved"
+  },
+  "setupStatus": {
+    "planted": "open",
+    "paid_off": "paid off",
+    "dropped": "dropped"
   },
   "script": {
     "intro": "Upload your script as Markdown, text, EPUB or PDF files. EPUB and PDF are converted to text and saved as .md. Gaps are fine, the tool fills them in later.",
@@ -187,7 +238,9 @@
       "untitled_chapters": "Chapters without title (number only): {{numbers}}.",
       "review_findings": "The last full review shows {{count}} notes.",
       "blocked": "Export not possible. Please fix the errors above.",
-      "pandoc_missing": "EPUB could not be created (Pandoc missing)."
+      "pandoc_missing": "EPUB could not be created (Pandoc missing).",
+      "open_threads": "{{count}} plot threads are still open: {{titles}}.",
+      "open_setups": "{{count}} setups have not been paid off yet."
     },
     "translation": {
       "not_translation": "This project is not a translation.",
@@ -235,6 +288,12 @@
     "genre": {
       "unknown": "Unknown genre \"{{genre}}\".",
       "unknown_subgenre": "The subgenre \"{{subgenre}}\" does not match the genre."
+    },
+    "outline": {
+      "thread_not_found": "Plot thread not found.",
+      "setup_not_found": "Setup not found.",
+      "translation": "Translations have no outline of their own.",
+      "empty": "Claude did not return an outline. Please try again."
     },
     "timeline": {
       "state_not_found": "State entry {{id}} not found.",
@@ -438,7 +497,11 @@
     "exportEpub": "EPUB",
     "exportMd": "Markdown",
     "exporting": "Creating file …",
-    "kindleHint": "In Kindle Create choose “New project from file”, open the Word file and confirm the suggested chapters. Then mark the title page and copyright page as such."
+    "kindleHint": "In Kindle Create choose “New project from file”, open the Word file and confirm the suggested chapters. Then mark the title page and copyright page as such.",
+    "plan": "Open plot threads and setups",
+    "planClear": "All tracked threads and setups are resolved.",
+    "openSetup": "Open setup",
+    "overdue": "overdue"
   },
   "findingCategory": {
     "contradiction": "Contradiction",

@@ -83,8 +83,10 @@ def extract_entities(slug: str, number: int) -> ChapterDetail:
 def _after_approval(slug: str, number: int) -> None:
     from app.learning import exemplars
     from app.learning.service import learn_safely
+    from app.outline.service import track_safely
 
     learn_safely(slug, number)
+    track_safely(slug, number)
     # M12: Claude proposes timeline and state changes for the author to confirm
     from app.timeline.service import propose_safely
 
