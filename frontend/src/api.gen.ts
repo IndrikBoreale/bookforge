@@ -39,6 +39,14 @@ export interface paths {
     /** Create Entity */
     post: operations["create_entity_api_projects__slug__bible_post"];
   };
+  "/api/projects/{slug}/bible/from-script": {
+    /**
+     * Bible From Script
+     * @description Proposes every character, place, organization, item and term from the script that
+     * is not in the Bible yet. Analyses the script first if needed.
+     */
+    post: operations["bible_from_script_api_projects__slug__bible_from_script_post"];
+  };
   "/api/projects/{slug}/bible/{entity_id}": {
     /** Delete Entity */
     delete: operations["delete_entity_api_projects__slug__bible__entity_id__delete"];
@@ -405,6 +413,23 @@ export interface paths {
     delete: operations["delete_state_api_projects__slug__timeline_states__state_id__delete"];
     /** Update State */
     patch: operations["update_state_api_projects__slug__timeline_states__state_id__patch"];
+  };
+  "/api/projects/{slug}/script-timeline": {
+    /** Get Timeline */
+    get: operations["get_timeline_api_projects__slug__script_timeline_get"];
+    /** Save Events */
+    put: operations["save_events_api_projects__slug__script_timeline_put"];
+  };
+  "/api/projects/{slug}/script-timeline/generate": {
+    /**
+     * Generate
+     * @description Claude builds the story timeline from the script (replaces only proposals).
+     */
+    post: operations["generate_api_projects__slug__script_timeline_generate_post"];
+  };
+  "/api/projects/{slug}/script-timeline/confirm": {
+    /** Confirm All */
+    post: operations["confirm_all_api_projects__slug__script_timeline_confirm_post"];
   };
   "/api/projects/{slug}/chapters/{number}/craft": {
     /**
@@ -1398,6 +1423,10 @@ export interface components {
        * @default
        */
       description?: string;
+      /** Attributes */
+      attributes?: {
+        [key: string]: string;
+      };
       /**
        * In Bible
        * @description Computed on read, not stored.
@@ -2575,6 +2604,46 @@ export interface components {
       /** Contradictions */
       contradictions?: components["schemas"]["Contradiction"][];
     };
+    /** ScriptEvent */
+    ScriptEvent: {
+      /** Id */
+      id: string;
+      /**
+       * Time Anchor
+       * @default
+       */
+      time_anchor?: string;
+      /** Event */
+      event: string;
+      /** Chapter */
+      chapter?: number | null;
+      /**
+       * Status
+       * @default confirmed
+       * @enum {string}
+       */
+      status?: "proposed" | "confirmed";
+    };
+    /** ScriptEventInput */
+    ScriptEventInput: {
+      /** Id */
+      id?: string | null;
+      /**
+       * Time Anchor
+       * @default
+       */
+      time_anchor?: string;
+      /** Event */
+      event: string;
+      /** Chapter */
+      chapter?: number | null;
+      /**
+       * Status
+       * @default confirmed
+       * @enum {string}
+       */
+      status?: "proposed" | "confirmed";
+    };
     /** ScriptExtraction */
     ScriptExtraction: {
       /**
@@ -2633,6 +2702,38 @@ export interface components {
       analysis?: components["schemas"]["ScriptAnalysis"] | null;
       /** Decisions */
       decisions?: components["schemas"]["Decision"][];
+    };
+    /** ScriptTimeline */
+    ScriptTimeline: {
+      /** Events */
+      events?: components["schemas"]["ScriptEvent"][];
+      /** Sufficient */
+      sufficient?: boolean | null;
+      /**
+       * Note
+       * @default
+       */
+      note?: string;
+      /**
+       * Fingerprint
+       * @default
+       */
+      fingerprint?: string;
+      /** Generated At */
+      generated_at?: string | null;
+      /** Applied Chapters */
+      applied_chapters?: number[];
+      /**
+       * Stale
+       * @description Script changed since the generation.
+       * @default false
+       */
+      stale?: boolean;
+    };
+    /** ScriptTimelineSave */
+    ScriptTimelineSave: {
+      /** Events */
+      events: components["schemas"]["ScriptEventInput"][];
     };
     /**
      * Segment
@@ -3995,6 +4096,32 @@ export interface operations {
       201: {
         content: {
           "application/json": components["schemas"]["Entity"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Bible From Script
+   * @description Proposes every character, place, organization, item and term from the script that
+   * is not in the Bible yet. Analyses the script first if needed.
+   */
+  bible_from_script_api_projects__slug__bible_from_script_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AdoptResult"];
         };
       };
       /** @description Validation Error */
@@ -6353,6 +6480,102 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["EntityState"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Timeline */
+  get_timeline_api_projects__slug__script_timeline_get: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ScriptTimeline"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Save Events */
+  save_events_api_projects__slug__script_timeline_put: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ScriptTimelineSave"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ScriptTimeline"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Generate
+   * @description Claude builds the story timeline from the script (replaces only proposals).
+   */
+  generate_api_projects__slug__script_timeline_generate_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ScriptTimeline"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Confirm All */
+  confirm_all_api_projects__slug__script_timeline_confirm_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ScriptTimeline"];
         };
       };
       /** @description Validation Error */

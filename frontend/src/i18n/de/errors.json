@@ -169,7 +169,8 @@
     "timeline": {
       "state_not_found": "Zustandseintrag {{id}} nicht gefunden.",
       "state_exists": "Für „{{entity}}“ gibt es in Kapitel {{number}} schon einen Eintrag.",
-      "no_state": "Noch kein Zustand oder Zeitpunkt erfasst. Bestätige erst Vorschläge eines früheren Kapitels."
+      "no_state": "Noch kein Zustand oder Zeitpunkt erfasst. Bestätige erst Vorschläge eines früheren Kapitels.",
+      "script_busy": "Die Zeitlinie wird bereits aus dem Script erstellt."
     },
     "series": {
       "not_found": "Reihe „{{slug}}“ wurde nicht gefunden.",
