@@ -65,4 +65,4 @@ cd frontend && npm run lint && npm run build
 - [x] M6 Übersetzung DE nach EN
 - [x] M7 Lernen aus Feedback
 - [x] M8 Fine-Tuning (Anleitung: docs/stilmodell.md)
-- [x] M9 Kontext-Sync zwischen Geräten (Anleitung: docs/sync.md)
+- [x] M10 Kontext-Sync zwischen Geräten (Anleitung: docs/sync.md)
