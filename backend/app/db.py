@@ -154,6 +154,10 @@ def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
 
 def _migrate(conn: sqlite3.Connection) -> None:
     """Ältere Datenbanken um neue Spalten ergänzen."""
+    # M9: Genre (NULL = gilt für alle Genres)
+    for table in ("library_items", "learned_rules", "finetune_jobs"):
+        if "genre" not in _columns(conn, table):
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN genre TEXT")
     library = _columns(conn, "library_items")
     for column in ("source_project", "sync_id", "updated_at", "fingerprint"):
         if column not in library:

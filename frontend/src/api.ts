@@ -1,4 +1,27 @@
 export type BookLanguage = 'de' | 'en'
+export const GENRES = ['fantasy', 'scifi'] as const
+export type Genre = (typeof GENRES)[number]
+export type Anglicisms = 'low' | 'medium' | 'high'
+
+export type GenreSettings = {
+  subgenre: string | null
+  anglicisms: Anglicisms
+  info_dump_words: number
+  disabled: string[]
+  custom: string[]
+}
+
+export type GenreInfo = {
+  genre: Genre
+  language: BookLanguage
+  label: string
+  subgenres: { id: string; label: string; tone: string }[]
+  guidelines: { id: string; text: string }[]
+  review_criteria: { id: string; text: string }[]
+  bible_hints: string[]
+  language_notes: string[]
+  anglicisms: Record<Anglicisms, string>
+}
 
 export type StyleTargets = {
   sentence_length_target: number
@@ -94,6 +117,8 @@ export type Project = {
   slug: string
   title: string
   language: BookLanguage
+  genre: Genre | null
+  genre_settings: GenreSettings
   description: string
   style: StyleTargets
   naming_rules: string[]
@@ -135,6 +160,7 @@ export type LibraryItem = {
   author: string
   kind: LibraryKind
   language: BookLanguage
+  genre: Genre | null
   weight: number
   filename: string
   word_count: number
@@ -254,6 +280,7 @@ export type RuleStatus = 'proposed' | 'active' | 'rejected'
 export type LearnedRule = {
   id: number
   language: BookLanguage
+  genre: Genre | null
   text: string
   status: RuleStatus
   evidence_count: number
@@ -277,6 +304,8 @@ export type LearningRun = {
 
 export type StyleModelStatus = {
   language: BookLanguage
+  genre: Genre
+  server_url: string
   own_words: number
   chapter_words: number
   total_words: number
@@ -288,7 +317,7 @@ export type StyleModelStatus = {
   estimated_cost_usd: number
   job: { status: 'in_progress' | 'ended'; passages: number; done: number; failed: number; created_at: string } | null
   export: { train: number; val: number; created_at: string; folder: string } | null
-  model: { status: string; language: string; base_model: string; trained_at?: string; train_examples?: number } | null
+  model: { status: string; language: string; genre?: string | null; base_model: string; trained_at?: string; train_examples?: number } | null
 }
 
 export type ParagraphScore = { index: number; offset: number; length: number; text: string; score: number }
@@ -300,6 +329,7 @@ export type Health = {
   data_dir: string
   languagetool: 'ok' | 'unavailable'
   style_model: 'ok' | 'unavailable'
+  style_models: Record<Genre, 'ok' | 'unavailable'>
 }
 
 export type SyncStatus = {
@@ -364,6 +394,8 @@ const p = (slug: string) => `/api/projects/${encodeURIComponent(slug)}`
 
 export const api = {
   health: () => request<Health>('/api/health'),
+  getGenre: (genre: Genre, language: BookLanguage) =>
+    request<GenreInfo>(`/api/genres/${genre}?language=${language}`),
   syncStatus: () => request<SyncStatus>('/api/sync'),
   syncPull: () => request<SyncResult>('/api/sync/pull', { method: 'POST' }),
   syncPush: () => request<SyncResult>('/api/sync/push', { method: 'POST' }),
@@ -376,6 +408,7 @@ export const api = {
   createProject: (data: {
     title: string
     language: BookLanguage
+    genre: Genre
     description?: string
     template_id?: string
   }) =>
@@ -403,7 +436,7 @@ export const api = {
     return request<LibraryItem[]>('/api/library', { method: 'POST', body: form })
   },
   getLibraryItem: (id: number) => request<LibraryItemDetail>(`/api/library/${id}`),
-  updateLibraryItem: (id: number, data: Partial<LibraryItem>) =>
+  updateLibraryItem: (id: number, data: Partial<Omit<LibraryItem, 'genre'>> & { genre?: Genre | 'both' }) =>
     request<LibraryItem>(`/api/library/${id}`, json('PATCH', data)),
   reindexLibraryItem: (id: number) =>
     request<LibraryItem>(`/api/library/${id}/reindex`, { method: 'POST' }),
@@ -525,19 +558,21 @@ export const api = {
 
   listRules: (language?: BookLanguage) =>
     request<LearnedRule[]>(`/api/learning/rules${language ? `?language=${language}` : ''}`),
-  createRule: (data: { language: BookLanguage; text: string }) =>
+  createRule: (data: { language: BookLanguage; text: string; genre?: Genre | null }) =>
     request<LearnedRule>('/api/learning/rules', json('POST', data)),
-  updateRule: (id: number, data: { text?: string; status?: RuleStatus }) =>
+  updateRule: (id: number, data: { text?: string; status?: RuleStatus; genre?: Genre | 'general' }) =>
     request<LearnedRule>(`/api/learning/rules/${id}`, json('PATCH', data)),
   deleteRule: (id: number) => request<void>(`/api/learning/rules/${id}`, { method: 'DELETE' }),
   learningRuns: () => request<LearningRun[]>('/api/learning/runs'),
 
-  styleModelStatus: (language: BookLanguage) => request<StyleModelStatus>(`/api/style-model/${language}`),
-  startNeutralize: (language: BookLanguage) =>
-    request<unknown>(`/api/style-model/${language}/neutralize`, { method: 'POST' }),
-  pollNeutralize: (language: BookLanguage) => request<unknown>(`/api/style-model/${language}/job`),
-  exportStyleData: (language: BookLanguage) =>
-    request<unknown>(`/api/style-model/${language}/export`, { method: 'POST' }),
+  styleModelStatus: (language: BookLanguage, genre: Genre) =>
+    request<StyleModelStatus>(`/api/style-model/${language}/${genre}`),
+  startNeutralize: (language: BookLanguage, genre: Genre) =>
+    request<unknown>(`/api/style-model/${language}/${genre}/neutralize`, { method: 'POST' }),
+  pollNeutralize: (language: BookLanguage, genre: Genre) =>
+    request<unknown>(`/api/style-model/${language}/${genre}/job`),
+  exportStyleData: (language: BookLanguage, genre: Genre) =>
+    request<unknown>(`/api/style-model/${language}/${genre}/export`, { method: 'POST' }),
   styleScore: (slug: string, n: number) =>
     request<ParagraphScore[]>(`${p(slug)}/chapters/${n}/style-score`, { method: 'POST' }),
   styleRewrite: (slug: string, text: string) =>

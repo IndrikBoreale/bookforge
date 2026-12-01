@@ -12,8 +12,9 @@ router = APIRouter(prefix="/api/learning", tags=["learning"])
 def list_rules(
     language: Literal["de", "en"] | None = None,
     status: Literal["proposed", "active", "rejected"] | None = None,
+    genre: Literal["fantasy", "scifi"] | None = None,
 ) -> list[LearnedRule]:
-    return service.list_rules(language, status)
+    return service.list_rules(language, status, genre)
 
 
 @router.post("/rules", status_code=201)

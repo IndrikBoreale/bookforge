@@ -1,0 +1,136 @@
+# Genre-Richtlinien Science Fiction (Deutsch). Quellen und Begründungen: docs/GENRES.md
+label: Science Fiction
+subgenres:
+  - id: hard
+    label: Hard SF
+    tone: >-
+      Hard SF: Physik und Technik plausibel, die Wissenschaft treibt den Plot. Präzise,
+      sachliche Prosa, ideengetriebenes Erzählen, keine Abkürzungen über die Naturgesetze.
+  - id: space_opera
+    label: Space Opera
+    tone: >-
+      Space Opera: große Zivilisationen, interstellare Konflikte, Spektakel und Pathos. Hohes
+      Tempo, mehrere Perspektiven möglich, Wissenschaft eher Kulisse als Thema.
+  - id: cyberpunk
+    label: Cyberpunk
+    tone: >-
+      Cyberpunk: „High tech, low life“, Konzern-Dystopie, Augmentierung, Netz. Dichte, schnelle,
+      slanglastige Prosa voller greller Detailbilder, enge Noir-Perspektive.
+  - id: military
+    label: Military SF
+    tone: >-
+      Military SF: Taktik, Hierarchie, Kampfrealismus und Kameradschaft. Knappe Sprache,
+      Fachjargon und Dienstgrade konsistent, oft Ich-Form oder eng personal.
+  - id: social
+    label: Social / Soft SF
+    tone: >-
+      Social SF: Gesellschaft, Psychologie und Kultur im Zentrum. Literarische, introspektive
+      Prosa; die Technik dient der Frage, wie Menschen sich verändern.
+  - id: climate
+    label: Climate Fiction
+    tone: >-
+      Climate Fiction: Leben mit dem Klimawandel, Anpassung oder Kollaps. Realistisch und
+      gegenwartsnah erzählt, oft mehrere Perspektiven, konkrete Alltagsfolgen.
+guidelines:
+  - id: novum
+    text: >-
+      Bestimme das zentrale Novum der Geschichte und leite alle Fremdheit der Welt konsequent
+      daraus ab.
+  - id: extrapolation
+    text: >-
+      Zeige die Folgen der Technik im Alltag: Arbeit, Wohnen, Essen, Recht, Beziehungen,
+      Sprache.
+  - id: no_lectures
+    text: >-
+      Vermittle Technik und Welt über Handlung und Wahrnehmung der Figuren. Keine Vorträge und
+      keine Szenen, in denen ein Bordcomputer alles erklärt. Reine Erklärabsätze über
+      {info_dump_words} Wörter sind tabu.
+  - id: as_you_know_bob
+    text: >-
+      Figuren erklären einander nie, was beide wissen. Wenn erklärt werden muss, dann einem
+      plausibel Unwissenden oder unter Konfliktdruck.
+  - id: jargon_natural
+    text: >-
+      Verwende Fachbegriffe so selbstverständlich wie die Figuren. Ihre Bedeutung muss aus
+      Kontext oder Wortbestandteilen erschließbar sein.
+  - id: rules_consistent
+    text: >-
+      Halte die Physik- und Technikregeln der Story Bible strikt ein (Überlicht,
+      Kommunikationsverzögerung, Energie, Biologie).
+  - id: tech_cost
+    text: >-
+      Jede Technologie hat Kosten, Grenzen und Fehlermodi. Nutze sie für Spannung.
+  - id: no_fuzz
+    text: >-
+      Ersetze vage Erklärungen („irgendwie“, „eine fortschrittliche Technologie“) durch ein
+      konkretes, plausibles Detail oder lass die Erklärung bewusst weg. Kein Technobabble.
+  - id: grounding
+    text: >-
+      Verankere jede Szene sinnlich und räumlich: Materialien, Geräusche, Gerüche,
+      Schwerkraft, Licht. Keine Szene im leeren Raum.
+  - id: wonder
+    text: >-
+      Erzeuge Staunen durch Maßstab, Perspektivwechsel und präzise Einzelbilder, nicht durch
+      Adjektivhäufung.
+  - id: pov_metaphors
+    text: >-
+      Nutze nur Metaphern und Vergleiche aus der Erfahrungswelt der Perspektivfigur.
+  - id: subgenre_tone
+    text: >-
+      Passe die Prosa an das Subgenre an und bleibe im ganzen Buch dabei.
+  - id: term_consistency
+    text: >-
+      Halte erfundene Begriffe im ganzen Buch identisch: Schreibung, Genus, Plural.
+  - id: world_beyond
+    text: >-
+      Lass die Welt über die Handlung hinaus existieren: Deute Geschichte, Politik und andere
+      Orte an, ohne sie auszuerzählen.
+review_criteria:
+  - id: novum_coherence
+    text: >-
+      Novum-Kohärenz: Lassen sich die neuartigen Elemente der Szene logisch begründen und auf
+      das etablierte Novum oder die Regeln zurückführen?
+  - id: info_dump
+    text: >-
+      Info-Dump: Gibt es Erklärpassagen über {info_dump_words} Wörter ohne Handlung?
+  - id: as_you_know_bob
+    text: >-
+      Lexikondialog: Erklären sich Figuren gegenseitig etwas, das beide längst wissen?
+  - id: technobabble
+    text: >-
+      Technobabble: Gibt es vage oder pseudowissenschaftliche Erklärungen ohne Gehalt?
+  - id: rule_consistency
+    text: >-
+      Regelkonsistenz: Widerspricht die Szene den Technik-, Überlicht- oder Physikregeln aus
+      der Story Bible?
+  - id: extrapolation_depth
+    text: >-
+      Extrapolation: Zeigt die Szene soziale oder alltägliche Folgen der Technik?
+  - id: term_introduction
+    text: >-
+      Begriffseinführung: Sind neue Fachbegriffe aus dem Kontext verständlich und konsistent
+      geschrieben?
+  - id: white_room
+    text: >-
+      Räumliche Verankerung: Ist die Szene konkret verortet, oder spielt sie in einem leeren
+      Raum?
+bible_hints:
+  - "Zentrales Novum in einem Satz und die daraus abgeleiteten Folgen"
+  - "Technikstand je Bereich (Antrieb, Energie, Medizin, KI, Waffen, Kommunikation, Netz) mit Grenzen und Kosten"
+  - "Überlichtregeln: gibt es Überlicht, wie schnell, Kommunikationsverzögerung, Zeitdilatation"
+  - "Zeitleiste von der Gegenwart bis zur Handlungszeit, Datumsformat und Kalender"
+  - "Schauplätze, Planeten und Habitate mit Schwerkraft, Atmosphäre, Klima und Tageslänge"
+  - "Fraktionen, Staaten und Konzerne mit ihren Zielen, politische und wirtschaftliche Ordnung"
+  - "Spezies und Lebensformen mit Biologie und Kommunikation"
+  - "Glossar mit Fachbegriffen, Slang, Akronymen (Genus, Plural, Ersterwähnung) sowie Dienstgrade und Hierarchien"
+  - "Ausdrücklich ausgeschlossene Technik: was es in dieser Welt nicht gibt"
+language_notes:
+  - "Erfundene Begriffe bevorzugt als deutsche Komposita bilden, die sich selbst erklären („Sprungtor“, „Kälteschlafkammer“). Genus und Plural jedes Kunstworts festlegen und beibehalten."
+  - "Bindestrich bei Abkürzungen und Eigennamen („KI-Kern“, „FTL-Sprung“), sonst zusammenschreiben, durchgehend einheitlich."
+  - "Bei Akronymen einmal entscheiden, ob deutsch oder englisch (KI oder AI), und dabei bleiben."
+  - "Klassische deutsche Genrewörter („Hyperraum“, „Transmitter“) sind eine bewusste Wahl, kein Muss."
+  - "SI-Einheiten verwenden, solange die Welt nichts anderes begründet."
+anglicisms:
+  low: "Anglizismen vermeiden. Gegenwartsanglizismen veralten in ferner Zukunft schnell; lieber deutsche oder neutrale Neubildungen."
+  medium: "Anglizismen dort, wo sie realistisch sind (Fachsprache, naher Zukunft), sonst deutsche Neubildungen. Konsistent bleiben."
+  high: "Anglizismen und englischer Slang sind ausdrücklich erwünscht (etwa im Cyberpunk oder in naher Zukunft), aber konsistent in Schreibung und Genus."

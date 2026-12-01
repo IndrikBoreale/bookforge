@@ -1,0 +1,142 @@
+# Genre-Richtlinien Fantasy (Deutsch). Quellen und Begründungen: docs/GENRES.md
+label: Fantasy
+subgenres:
+  - id: epic
+    label: Epic / High Fantasy
+    tone: >-
+      Epic Fantasy: ernster, teils elegischer Ton, gehobenes und leicht archaisierendes, aber
+      gut lesbares Register. Breite Spannungsbögen, Schicksal ganzer Völker, mehrere personale
+      Perspektiven möglich.
+  - id: sword_sorcery
+    label: Sword & Sorcery
+    tone: >-
+      Sword & Sorcery: persönliche statt weltumspannende Ziele, korrupte Städte und Ruinen.
+      Hohes Tempo, episodische Kapitel, kraftvolle, körperliche und sinnliche Prosa.
+  - id: grimdark
+    label: Grimdark
+    tone: >-
+      Grimdark: düster, moralisch grau, Gewalt mit Folgen. Lakonische, harte, auch derbe
+      Sprache, enge personale Perspektive, Antihelden statt strahlender Helden.
+  - id: urban
+    label: Urban Fantasy
+    tone: >-
+      Urban Fantasy: Übernatürliches in einer realen Großstadt der Gegenwart. Oft Ich-Form,
+      umgangssprachlich und schlagfertig, Tempo wie im Krimi. Moderne Sprache ist hier erlaubt.
+  - id: low
+    label: Low Fantasy
+    tone: >-
+      Low Fantasy: Magie ist selten, gefährlich und randständig. Quasi-historische, politisch
+      realistische Welt, nüchterner Erzählton.
+  - id: mythic
+    label: Märchenhaft / Mythisch
+    tone: >-
+      Märchenhafte Phantastik: lyrischer, symbolischer Ton, weiche Magie, die Staunen erzeugt
+      statt Probleme zu lösen. Bilder und Rhythmus wichtiger als Erklärungen.
+guidelines:
+  - id: incluing
+    text: >-
+      Vermittle Weltwissen beiläufig über Handlung, Sinneseindrücke und Reaktionen der Figuren.
+      Halte die Szene nie für Erklärungen an. Reine Erklärabsätze über {info_dump_words} Wörter
+      sind tabu.
+  - id: terms_in_context
+    text: >-
+      Führe jeden erfundenen Begriff so ein, dass seine Bedeutung aus dem Kontext erschließbar
+      ist. Definiere höchstens nachträglich und knapp.
+  - id: no_smeerp
+    text: >-
+      Benenne gewöhnliche Dinge nicht um: Ein Pferd bleibt ein Pferd, Brot bleibt Brot. Ein
+      neues Wort nur, wenn die Sache sich wirklich unterscheidet.
+  - id: magic_cost
+    text: >-
+      Jede Anwendung von Magie hat einen spürbaren Preis (Erschöpfung, Schmerz, Ressource,
+      soziales Risiko) und folgt den Regeln aus der Story Bible.
+  - id: no_deus_ex_machina
+    text: >-
+      Löse keinen Konflikt mit einer Fähigkeit, die nicht vorher eingeführt und begrenzt wurde.
+      Je besser der Leser eine Magie versteht, desto eher darf sie Probleme lösen.
+  - id: register
+    text: >-
+      Halte das Register konsistent mit der Welt: keine modernen Redewendungen,
+      Technik-Metaphern oder Anglizismen in vormodernen Settings.
+  - id: senses
+    text: >-
+      Verankere jede Szene mit mindestens zwei konkreten Sinneseindrücken (Geruch, Geräusch,
+      Material, Wetter, Licht).
+  - id: culture_details
+    text: >-
+      Zeige Kulturen über Alltagsdetails wie Essen, Gruß, Fluch, Glauben und Arbeit statt über
+      Erzählerkommentar.
+  - id: iceberg
+    text: >-
+      Du weißt mehr, als du schreibst. Deute Geschichte, Mythen und ferne Orte an, statt sie
+      auszuerzählen.
+  - id: faction_goals
+    text: >-
+      Fraktionen und Figuren haben eigene, nachvollziehbare Ziele. Kein Böses um des Bösen
+      willen, außer das Subgenre verlangt es ausdrücklich.
+  - id: subgenre_tone
+    text: >-
+      Passe Ton und Prosa an das Subgenre an und bleibe im ganzen Buch dabei.
+  - id: name_phonetics
+    text: >-
+      Halte Namen pro Kultur phonetisch konsistent (gleiche Lautmuster, Endungen,
+      Silbenstruktur) und gut aussprechbar, ohne Häufung von Apostrophen und Sonderzeichen.
+  - id: wonder
+    text: >-
+      Erzeuge Staunen durch Andeutung, Maßstab und präzise Einzelbilder, nicht durch
+      Superlative und Adjektivhäufung.
+  - id: pov_discipline
+    text: >-
+      Halte die gewählte Perspektive strikt: Die Perspektivfigur kann nur wissen und benennen,
+      was sie kennt.
+review_criteria:
+  - id: info_dump
+    text: >-
+      Info-Dump: Gibt es Absätze mit mehr als {info_dump_words} Wörtern reiner
+      Weltbeschreibung ohne Handlung, Konflikt oder Figurenreaktion?
+  - id: term_introduction
+    text: >-
+      Begriffseinführung: Ist jeder neue Eigenname oder erfundene Begriff aus dem Kontext
+      verständlich?
+  - id: magic_consistency
+    text: >-
+      Magiekonsistenz: Widerspricht eine Magieanwendung den Regeln oder Kosten aus der Story
+      Bible, oder bleibt sie ohne Preis?
+  - id: anachronisms
+    text: >-
+      Register und Anachronismen: Gibt es Wörter oder Metaphern, die nicht zum Technik- und
+      Kulturstand der Welt passen?
+  - id: as_you_know_bob
+    text: >-
+      „Wie du weißt …“: Erklären sich Figuren gegenseitig etwas, das beide längst wissen?
+  - id: sensory_grounding
+    text: >-
+      Sinnliche Verankerung: Hat jede Szene konkrete Sinneseindrücke, oder spielt sie in einem
+      leeren Raum?
+  - id: smeerp
+    text: >-
+      Umbenennung: Werden Alltagsdinge ohne Not mit erfundenen Wörtern bezeichnet?
+  - id: subgenre_tone
+    text: >-
+      Subgenre-Ton: Passt die Tonlage zum gewählten Subgenre und bleibt sie stabil?
+bible_hints:
+  - "Magiesystem: Quelle, Regeln, Kosten, Grenzen, wer es nutzen kann, gesellschaftlicher Status und alle bereits gezeigten Anwendungen"
+  - "Geografie: Reiche, Städte, Reisezeiten, Klima"
+  - "Völker, Kulturen, Religionen und Fraktionen mit ihren Zielen, Bündnissen und Konflikten"
+  - "Sprachen und Namenskonventionen pro Kultur (Lautmuster, Endungen) sowie Anredeformen (Du, Ihr, Sie) nach Stand"
+  - "Glossar erfundener Begriffe mit Definition, Genus, Plural und Kapitel der Ersterwähnung"
+  - "Zeitleiste und Mythen: was ist geschichtliche Wahrheit, was Legende"
+  - "Technikstand (Waffen, Medizin, Transport, Schrift) und ausdrücklich verbotene Anachronismen"
+  - "Zeit- und Maßeinheiten, Kalender, Währung"
+  - "Artefakte und Kreaturen mit ihren Fähigkeiten und Grenzen"
+language_notes:
+  - "Gehobenes, aber modern lesbares Register. Keine Pseudo-Archaismen als Dauerfüllsel („fürwahr“, „gar wohl“)."
+  - "Keine modernen Anglizismen („okay“, „Job“, „cool“, „Team“), keine Behördensprache („Logistik“, „Management“) und keine Technik-Metaphern („wie ferngesteuert“, „Akku leer“), sofern das Setting sie nicht begründet."
+  - "Erfundene Begriffe bevorzugt als deutsche Komposita bilden, die sich selbst erklären („Nebelweber“). Genus und Plural einmal festlegen und beibehalten."
+  - "Anrede (Du, Ihr, Sie) pro Kultur und Stand konsistent verwenden, wie in der Story Bible festgelegt."
+  - "Bei Elfenwesen die im Projekt gewählte Schreibweise (Elben oder Elfen) durchhalten."
+  - "Vormoderne Maßeinheiten (Meile, Elle, Stundenglas) bevorzugen. Minute und Stunde sind tolerierbar, wenn das Projekt sie zulässt."
+anglicisms:
+  low: "Anglizismen vermeiden. Erfundene Begriffe als deutsche Wörter oder Komposita bilden."
+  medium: "Anglizismen nur sparsam und nur, wo sie zur Welt passen. Im Zweifel ein deutsches Wort wählen."
+  high: "Anglizismen sind erlaubt, wo sie zum Ton passen (etwa in Urban Fantasy), aber konsistent schreiben."

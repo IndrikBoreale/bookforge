@@ -1,7 +1,10 @@
-"""Lokaler Server für das Stilmodell. BookForge spricht ihn über STYLE_MODEL_URL an.
+"""Lokaler Server für ein Stilmodell (ein Adapter je Sprache und Genre).
+
+BookForge spricht ihn über STYLE_MODEL_URL_FANTASY bzw. STYLE_MODEL_URL_SCIFI an.
 
 Beispiel:
-    uv run python serve.py --model ../data/models/style-de --port 8020
+    uv run python serve.py --model ../data/models/style-de-fantasy --port 8020
+    uv run python serve.py --model ../data/models/style-de-scifi --port 8021
 """
 
 import argparse
@@ -39,6 +42,7 @@ def health() -> dict:
     return {
         "status": "ok",
         "language": info["language"],
+        "genre": info.get("genre"),
         "base_model": info["base_model"],
         "trained_at": info.get("trained_at"),
         "train_examples": info.get("train_examples"),
