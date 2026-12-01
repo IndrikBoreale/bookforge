@@ -11,6 +11,7 @@ import {
   type StyleTemplate,
 } from '../api'
 import { ErrorMessage } from '../components/ErrorMessage'
+import ImportCard from '../components/ImportCard'
 import SeriesCard from '../components/SeriesCard'
 import SyncCard from '../components/SyncCard'
 
@@ -151,6 +152,8 @@ export default function Dashboard() {
       </section>
 
       <SeriesCard projects={projects} />
+
+      <ImportCard onImported={() => void api.listProjects().then(setProjects).catch(setError)} />
 
       <SyncCard onSynced={() => void loadTemplates()} />
 
