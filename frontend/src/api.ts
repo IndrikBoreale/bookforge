@@ -158,6 +158,7 @@ export type Setup = Model<'Setup'>
 export type SetupStatus = Setup['status']
 export const SETUP_STATUSES: SetupStatus[] = ['planted', 'paid_off', 'dropped']
 export type SetupInput = Model<'SetupInput'>
+export type DeriveResult = Model<'DeriveResult'>
 export type PlanStatus = Model<'PlanStatus'>
 
 // M12: in-story timeline and per-chapter entity state
@@ -429,6 +430,8 @@ export const api = {
     request<Outline>(`${p(slug)}/outline`, json('PUT', { entries, target_chapters })),
   generateOutline: (slug: string, target_chapters: number | null, instructions: string) =>
     request<Outline>(`${p(slug)}/outline/generate`, json('POST', { target_chapters, instructions })),
+  derivePlan: (slug: string, instructions: string) =>
+    request<DeriveResult>(`${p(slug)}/outline/derive`, json('POST', { instructions })),
   getPlanStatus: (slug: string) => request<PlanStatus>(`${p(slug)}/outline/status`),
   trackChapter: (slug: string, n: number) =>
     request<unknown>(`${p(slug)}/outline/track/${n}`, { method: 'POST' }),
