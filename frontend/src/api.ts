@@ -50,7 +50,7 @@ export type BookInfo = {
 }
 
 export type Finding = {
-  category: 'contradiction' | 'timeline' | 'knowledge' | 'open_thread' | 'name'
+  category: 'contradiction' | 'timeline' | 'knowledge' | 'open_thread' | 'name' | 'earlier_volume'
   severity: 'high' | 'medium' | 'low'
   chapters: number[]
   quote: string
@@ -160,9 +160,15 @@ export type Project = {
   dictionary: string[]
   book: BookInfo
   translation_of: string | null
+  series: string | null
+  volume: number | null
+  series_overrides: SharedField[]
   created_at: string
   updated_at: string
 }
+
+export const SHARED_FIELDS = ['extra_genres', 'genre_settings', 'style', 'style_profile', 'naming_rules'] as const
+export type SharedField = (typeof SHARED_FIELDS)[number]
 
 export type ScriptFile = { name: string; size: number; updated_at: string }
 
@@ -575,7 +581,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response
   try {
     response = await fetch(path, init)
@@ -622,7 +628,7 @@ export function saveBlob(blob: Blob, filename: string) {
   URL.revokeObjectURL(url)
 }
 
-const json = (method: string, data: unknown): RequestInit => ({
+export const json = (method: string, data: unknown): RequestInit => ({
   method,
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(data),
