@@ -230,4 +230,11 @@ def approve(slug: str, number: int) -> Chapter:
     for entity in bible.list_entities(slug):
         if entity.status == "proposed" and entity.first_chapter == number:
             bible.update_entity(slug, entity.id, EntityUpdate(status="confirmed"))
-    return chapters.mark_approved(slug, number, summary)
+    approved = chapters.mark_approved(slug, number, summary)
+    try:
+        from app.series.bible import promote_chapter
+
+        promote_chapter(slug, number)
+    except Exception:
+        log.exception("Promoting entities to the series Bible failed")
+    return approved

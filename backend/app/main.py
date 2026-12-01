@@ -16,6 +16,7 @@ from app.api import (
     library,
     outline,
     projects,
+    series,
     style,
     sync,
     translation,
@@ -54,6 +55,7 @@ def create_app() -> FastAPI:
     app.include_router(genres.router)
     app.include_router(sync.router)
     app.include_router(outline.router)
+    app.include_router(series.router)
     return app
 
 

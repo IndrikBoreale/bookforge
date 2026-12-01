@@ -9,6 +9,7 @@ import ChapterView from '../components/ChapterView'
 import { ErrorMessage } from '../components/ErrorMessage'
 import OutlineTab from '../components/OutlineTab'
 import ScriptTab from '../components/ScriptTab'
+import { SeriesBanner, SeriesBiblePanel } from '../components/SeriesPanels'
 import SettingsTab from '../components/SettingsTab'
 import StyleTab from '../components/StyleTab'
 import TranslationTab from '../components/TranslationTab'
@@ -42,6 +43,7 @@ export default function ProjectPage() {
           <Link to={`/projects/${encodeURIComponent(project.translation_of)}`}>{project.translation_of}</Link>
         </p>
       )}
+      <SeriesBanner project={project} onChanged={setProject} />
       <nav className="tabs">
         <NavLink to={`${base}/chapters`}>{t('tabs.chapters')}</NavLink>
         {!project.translation_of && <NavLink to={`${base}/script`}>{t('tabs.script')}</NavLink>}
@@ -61,8 +63,16 @@ export default function ProjectPage() {
         <Route path="translation" element={<TranslationTab project={project} />} />
         <Route path="chapters/:number" element={<ChapterRoute project={project} />} />
         <Route path="script" element={<ScriptTab slug={slug} />} />
-        <Route path="bible" element={<BibleTab slug={slug} />} />
         <Route path="outline" element={<OutlineTab slug={slug} />} />
+        <Route
+          path="bible"
+          element={
+            <>
+              <BibleTab slug={slug} />
+              <SeriesBiblePanel project={project} />
+            </>
+          }
+        />
         <Route path="style" element={<StyleTab slug={slug} />} />
         <Route path="book" element={<BookTab project={project} onSaved={setProject} />} />
         <Route
