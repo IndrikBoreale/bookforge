@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type Contradiction, type ScriptReview } from '../api'
+import { useAction } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
 type Props = {
@@ -13,7 +14,7 @@ type Props = {
 
 export default function ScriptReviewPanel({ slug, review, analyzing, onAnalyze, onChange }: Props) {
   const { t, i18n } = useTranslation()
-  const [error, setError] = useState<unknown>(null)
+  const { run: act, error } = useAction()
 
   if (!review || review.status === 'no_script') return null
   const analysis = review.analysis
@@ -25,12 +26,8 @@ export default function ScriptReviewPanel({ slug, review, analyzing, onAnalyze, 
   const earlierDecisions = review.decisions.filter((d) => !currentIds.has(d.id))
 
   async function run(action: () => Promise<ScriptReview>) {
-    setError(null)
-    try {
-      onChange(await action())
-    } catch (err) {
-      setError(err)
-    }
+    const result = await act(action)
+    if (result) onChange(result)
   }
 
   return (
@@ -129,17 +126,9 @@ function OpenContradiction({
   const { t } = useTranslation()
   const [choice, setChoice] = useState<string>(item.options.length ? '0' : 'own')
   const [own, setOwn] = useState('')
-  const [busy, setBusy] = useState(false)
+  // Errors are shown by the parent panel; `run` only tracks `busy` here.
+  const { run: act, busy } = useAction()
   const resolution = choice === 'own' ? own.trim() : (item.options[Number(choice)] ?? '')
-
-  async function act(action: () => Promise<void>) {
-    setBusy(true)
-    try {
-      await action()
-    } finally {
-      setBusy(false)
-    }
-  }
 
   return (
     <li className="contradiction open">
@@ -209,7 +198,7 @@ function Extraction({
   const { t } = useTranslation()
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [notice, setNotice] = useState<string | null>(null)
-  const [error, setError] = useState<unknown>(null)
+  const { run, error } = useAction()
   const extraction = review.analysis!.extraction
   const missing = extraction.entities.filter((e) => !e.in_bible)
 
@@ -223,15 +212,11 @@ function Extraction({
   }
 
   async function adopt() {
-    setError(null)
-    try {
-      const result = await api.adoptScriptEntities(slug, [...selected])
-      setNotice(t('scriptReview.adopted', { created: result.created.length, skipped: result.skipped.length }))
-      setSelected(new Set())
-      onAdopted()
-    } catch (err) {
-      setError(err)
-    }
+    const result = await run(() => api.adoptScriptEntities(slug, [...selected]))
+    if (!result) return
+    setNotice(t('scriptReview.adopted', { created: result.created.length, skipped: result.skipped.length }))
+    setSelected(new Set())
+    onAdopted()
   }
 
   const lists: [string, string[]][] = [

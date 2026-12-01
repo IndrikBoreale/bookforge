@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type CraftMarker, type CraftMarkerKind, type CraftOverview, type CraftFinding } from '../api'
+import { useAction } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
 type Props = {
@@ -115,22 +116,15 @@ export default function CraftPanel({ slug, number, content, language, locked, en
   const { t } = useTranslation()
   const [data, setData] = useState<CraftOverview | null>(null)
   const [analyzed, setAnalyzed] = useState<string | null>(null)
-  const [busy, setBusy] = useState<'metrics' | 'review' | null>(null)
-  const [error, setError] = useState<unknown>(null)
+  const { run, busy, busyKey, error } = useAction<'metrics' | 'review'>()
   const [markerKind, setMarkerKind] = useState<CraftMarkerKind | null>(null)
 
   async function load(kind: 'metrics' | 'review') {
-    setError(null)
-    setBusy(kind)
-    try {
+    await run(async () => {
       const current = await ensureSaved()
       setData(kind === 'review' ? await api.runCraftReview(slug, number) : await api.getCraft(slug, number))
       setAnalyzed(current)
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(null)
-    }
+    }, kind)
   }
 
   const stale = analyzed !== null && analyzed !== content
@@ -159,11 +153,11 @@ export default function CraftPanel({ slug, number, content, language, locked, en
   return (
     <div className="craft-panel stack">
       <div className="row">
-        <button className="small secondary" disabled={!!busy} onClick={() => void load('metrics')}>
-          {busy === 'metrics' ? t('craft.analyzing') : data ? t('craft.analyzeAgain') : t('craft.analyze')}
+        <button className="small secondary" disabled={busy} onClick={() => void load('metrics')}>
+          {busyKey === 'metrics' ? t('craft.analyzing') : data ? t('craft.analyzeAgain') : t('craft.analyze')}
         </button>
-        <button className="small" disabled={!!busy} onClick={() => void load('review')}>
-          {busy === 'review' ? t('craft.reviewing') : data?.review ? t('craft.reviewAgain') : t('craft.review')}
+        <button className="small" disabled={busy} onClick={() => void load('review')}>
+          {busyKey === 'review' ? t('craft.reviewing') : data?.review ? t('craft.reviewAgain') : t('craft.review')}
         </button>
       </div>
       {!data && <p className="muted">{t('craft.intro')}</p>}

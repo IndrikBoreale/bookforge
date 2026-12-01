@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type ScriptEvent, type ScriptEventInput, type ScriptTimeline } from '../api'
+import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
 type Draft = { time_anchor: string; event: string; chapter: string }
@@ -80,32 +81,19 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
   onChaptersChanged: () => Promise<unknown>
 }) {
   const { t } = useTranslation()
-  const [timeline, setTimeline] = useState<ScriptTimeline | null>(null)
-  const [editing, setEditing] = useState<string | 'new' | null>(null)
-  const [busy, setBusy] = useState<string | null>(null)
-  const [error, setError] = useState<unknown>(null)
-
-  const reload = useCallback(
-    () => api.getScriptTimeline(slug).then(setTimeline).catch(setError),
+  const { data: timeline, setData: setTimeline, error: loadError } = useApiData(
+    () => api.getScriptTimeline(slug),
     [slug],
   )
+  const [editing, setEditing] = useState<string | 'new' | null>(null)
+  const { run: act, busy, busyKey, error: actionError } = useAction<'save' | 'generate' | 'confirm'>()
+  const error = actionError ?? loadError
 
-  useEffect(() => {
-    void reload()
-  }, [reload])
-
-  async function run(key: string, fn: () => Promise<ScriptTimeline>) {
-    setBusy(key)
-    setError(null)
-    try {
-      setTimeline(await fn())
-      return true
-    } catch (err) {
-      setError(err)
-      return false
-    } finally {
-      setBusy(null)
-    }
+  // Returns true when the call succeeded and the timeline was updated.
+  async function run(key: 'save' | 'generate' | 'confirm', fn: () => Promise<ScriptTimeline>) {
+    const result = await act(fn, key)
+    if (result) setTimeline(result)
+    return !!result
   }
 
   const events = timeline?.events ?? []
@@ -132,8 +120,8 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
       <div className="row spread">
         <h3>{t('scriptTimeline.title')}</h3>
         <div className="row">
-          <button className="small secondary" disabled={!!busy} onClick={() => void generate()}>
-            {busy === 'generate'
+          <button className="small secondary" disabled={busy} onClick={() => void generate()}>
+            {busyKey === 'generate'
               ? t('scriptTimeline.generating')
               : timeline?.generated_at
                 ? t('scriptTimeline.regenerate')
@@ -142,7 +130,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
           {hasProposals && (
             <button
               className="small"
-              disabled={!!busy}
+              disabled={busy}
               onClick={() => void run('confirm', () => api.confirmScriptTimeline(slug))}
             >
               {t('timeline.confirmAll')}
@@ -208,7 +196,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
                     {ev.status === 'proposed' && (
                       <button
                         className="small"
-                        disabled={!!busy}
+                        disabled={busy}
                         onClick={() =>
                           void save(
                             events.map((e) => (e.id === ev.id ? { ...e, status: 'confirmed' } : e)),
@@ -225,7 +213,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
                       className="small secondary"
                       aria-label={t('scriptTimeline.moveUp')}
                       title={t('scriptTimeline.moveUp')}
-                      disabled={!!busy || i === 0}
+                      disabled={busy || i === 0}
                       onClick={() => void move(i, -1)}
                     >
                       ↑
@@ -234,14 +222,14 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
                       className="small secondary"
                       aria-label={t('scriptTimeline.moveDown')}
                       title={t('scriptTimeline.moveDown')}
-                      disabled={!!busy || i === events.length - 1}
+                      disabled={busy || i === events.length - 1}
                       onClick={() => void move(i, 1)}
                     >
                       ↓
                     </button>
                     <button
                       className="small danger"
-                      disabled={!!busy}
+                      disabled={busy}
                       onClick={() => void save(events.filter((e) => e.id !== ev.id))}
                     >
                       {t('common.delete')}

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   api,
@@ -9,6 +9,7 @@ import {
   type GenreInfo,
   type Project,
 } from '../api'
+import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
 export default function SettingsTab({
@@ -36,21 +37,22 @@ export default function SettingsTab({
   const [custom, setCustom] = useState(gs.custom.join('\n'))
   const [extraGenres, setExtraGenres] = useState<Genre[]>(project.extra_genres ?? [])
   const [extraSubgenres, setExtraSubgenres] = useState<Record<string, string>>(gs.extra_subgenres ?? {})
-  const [info, setInfo] = useState<GenreInfo | null>(null)
-  const [extraInfos, setExtraInfos] = useState<Partial<Record<Genre, GenreInfo>>>({})
-  const [error, setError] = useState<unknown>(null)
+  const infoData = useApiData(
+    () => (genre ? api.getGenre(genre, language) : Promise.resolve(null)),
+    [genre, language],
+  )
+  const info = infoData.data
+  const extraData = useApiData(
+    () =>
+      Promise.all(extraGenres.map((g) => api.getGenre(g, language))).then(
+        (infos): Partial<Record<Genre, GenreInfo>> => Object.fromEntries(infos.map((i) => [i.genre, i])),
+      ),
+    [extraGenres, language],
+  )
+  const extraInfos = extraData.data ?? {}
+  const { run, error: saveError } = useAction()
+  const error = saveError ?? infoData.error ?? extraData.error
   const [saved, setSaved] = useState(false)
-
-  useEffect(() => {
-    if (!genre) return
-    api.getGenre(genre, language).then(setInfo).catch(setError)
-  }, [genre, language])
-
-  useEffect(() => {
-    Promise.all(extraGenres.map((g) => api.getGenre(g, language)))
-      .then((infos) => setExtraInfos(Object.fromEntries(infos.map((i) => [i.genre, i]))))
-      .catch(setError)
-  }, [extraGenres, language])
 
   function changeGenre(next: Genre) {
     setGenre(next)
@@ -102,10 +104,9 @@ export default function SettingsTab({
 
   async function save(e: FormEvent) {
     e.preventDefault()
-    setError(null)
     setSaved(false)
-    try {
-      const updated = await api.updateProject(project.slug, {
+    const updated = await run(() =>
+      api.updateProject(project.slug, {
         title,
         language,
         ...(genre
@@ -137,12 +138,11 @@ export default function SettingsTab({
           .split(/[\n,]/)
           .map((w) => w.trim())
           .filter(Boolean),
-      })
-      onSaved(updated)
-      setSaved(true)
-    } catch (err) {
-      setError(err)
-    }
+      }),
+    )
+    if (!updated) return
+    onSaved(updated)
+    setSaved(true)
   }
 
   return (

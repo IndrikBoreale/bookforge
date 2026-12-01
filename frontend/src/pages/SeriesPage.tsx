@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { api, ENTITY_TYPES, type EntityType, type Project } from '../api'
+import { api, ENTITY_TYPES, type EntityType } from '../api'
 import { ErrorMessage } from '../components/ErrorMessage'
+import { useAction, useApiData } from '../useApi'
 import {
   seriesApi,
   type SeriesDetail,
@@ -22,30 +23,21 @@ const emptyEntity = (): SeriesEntityInput => ({
 function VolumeRow({
   series,
   volume,
-  onChanged,
-  onError,
+  onUpdate,
 }: {
   series: SeriesDetail
   volume: VolumeInfo
-  onChanged: (s: SeriesDetail | null) => void
-  onError: (e: unknown) => void
+  onUpdate: (action: () => Promise<SeriesDetail | null>) => Promise<void>
 }) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
   const [summary, setSummary] = useState(volume.summary)
-  const [busy, setBusy] = useState(false)
+  // Errors are shown by the page; `track` only marks this row as busy.
+  const { run: track, busy } = useAction()
   const last = series.volumes.length
 
   async function run(action: () => Promise<SeriesDetail | null>) {
-    setBusy(true)
-    onError(null)
-    try {
-      onChanged(await action())
-    } catch (err) {
-      onError(err)
-    } finally {
-      setBusy(false)
-    }
+    await track(() => onUpdate(action))
   }
 
   function move(delta: number) {
@@ -141,25 +133,19 @@ function VolumeRow({
 
 function SeriesBible({ series }: { series: SeriesDetail }) {
   const { t } = useTranslation()
-  const [entities, setEntities] = useState<SeriesEntity[]>([])
+  const { data, error: loadError, reload } = useApiData(() => seriesApi.bible(series.slug), [series.slug])
+  const entities = data ?? []
   const [editingId, setEditingId] = useState<number | 'new' | null>(null)
   const [draft, setDraft] = useState<SeriesEntityInput>(emptyEntity())
   const [aliasText, setAliasText] = useState('')
-  const [error, setError] = useState<unknown>(null)
-
-  const reload = useCallback(
-    () => seriesApi.bible(series.slug).then(setEntities).catch(setError),
-    [series.slug],
-  )
-  useEffect(() => {
-    void reload()
-  }, [reload])
+  const { run, error: actionError, clearError } = useAction()
+  const error = actionError ?? loadError
 
   const titleOf = (slug: string) =>
     series.volume_info.find((v) => v.slug === slug)?.title ?? slug
 
   function startEdit(entity: SeriesEntity | null) {
-    setError(null)
+    clearError()
     setDraft(entity ? { ...entity } : emptyEntity())
     setAliasText(entity ? entity.aliases.join(', ') : '')
     setEditingId(entity ? entity.id : 'new')
@@ -174,24 +160,20 @@ function SeriesBible({ series }: { series: SeriesDetail }) {
         .map((a) => a.trim())
         .filter(Boolean),
     }
-    try {
+    await run(async () => {
       if (editingId === 'new') await seriesApi.createEntity(series.slug, payload)
       else if (editingId !== null) await seriesApi.updateEntity(series.slug, editingId, payload)
       setEditingId(null)
       await reload()
-    } catch (err) {
-      setError(err)
-    }
+    })
   }
 
   async function remove(entity: SeriesEntity) {
     if (!confirm(t('bible.confirmDelete', { name: entity.name }))) return
-    try {
+    await run(async () => {
       await seriesApi.deleteEntity(series.slug, entity.id)
       await reload()
-    } catch (err) {
-      setError(err)
-    }
+    })
   }
 
   return (
@@ -288,27 +270,27 @@ export default function SeriesPage() {
   const { slug = '' } = useParams()
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [series, setSeries] = useState<SeriesDetail | null>(null)
-  const [projects, setProjects] = useState<Project[]>([])
   const [addSlug, setAddSlug] = useState('')
   const [nextTitle, setNextTitle] = useState('')
   const [description, setDescription] = useState('')
-  const [error, setError] = useState<unknown>(null)
-
-  const load = useCallback(() => {
-    seriesApi
-      .get(slug)
-      .then((s) => {
-        setSeries(s)
+  const seriesData = useApiData(
+    () =>
+      seriesApi.get(slug).then((s) => {
         setDescription(s.description)
-      })
-      .catch(setError)
-    api.listProjects().then(setProjects).catch(setError)
-  }, [slug])
+        return s
+      }),
+    [slug],
+  )
+  const series = seriesData.data
+  const projectsData = useApiData(() => api.listProjects(), [slug])
+  const projects = projectsData.data ?? []
+  const { run, error: actionError } = useAction()
+  const error = actionError ?? seriesData.error ?? projectsData.error
 
-  useEffect(() => {
-    load()
-  }, [load])
+  function load() {
+    void seriesData.reload()
+    void projectsData.reload()
+  }
 
   if (!series) return error ? <ErrorMessage error={error} /> : <p className="muted">…</p>
 
@@ -321,13 +303,17 @@ export default function SeriesPage() {
   )
 
   async function act(action: () => Promise<unknown>) {
-    setError(null)
-    try {
+    await run(async () => {
       await action()
       load()
-    } catch (err) {
-      setError(err)
-    }
+    })
+  }
+
+  async function updateVolume(action: () => Promise<SeriesDetail | null>) {
+    const updated = await run(action)
+    if (updated === undefined) return
+    if (updated) seriesData.setData(updated)
+    else load()
   }
 
   return (
@@ -350,8 +336,7 @@ export default function SeriesPage() {
                 key={volume.slug}
                 series={series}
                 volume={volume}
-                onChanged={(s) => (s ? setSeries(s) : load())}
-                onError={setError}
+                onUpdate={updateVolume}
               />
             ))}
           </ul>
