@@ -205,6 +205,11 @@ button.small { padding: 2px 10px; font-size: 0.85rem; }
 /* M11 outline */
 .outline-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
 .outline-list > li.card { display: flex; flex-direction: column; gap: 8px; }
+/* M12 timeline and state */
+.timeline-list > li h3 { margin: 0; font-size: 1.05rem; }
+.timeline-list > li h4 { margin: 8px 0 0; font-size: 0.95rem; }
+.state-lines { margin: 4px 0; padding-left: 18px; font-size: 0.9rem; }
+.table tr.proposed td:first-child { border-left: 3px solid #c9a227; }
 
 /* M16: version diff and passage rewrite */
 .diff-text { white-space: pre-wrap; line-height: 1.6; padding: 12px; background: var(--bg); border-radius: 6px; max-height: 60vh; overflow: auto; }

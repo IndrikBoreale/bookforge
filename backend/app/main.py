@@ -20,6 +20,7 @@ from app.api import (
     projects,
     style,
     sync,
+    timeline,
     translation,
 )
 from app.config import get_settings
@@ -60,6 +61,7 @@ def create_app() -> FastAPI:
     app.include_router(sync.router)
     app.include_router(marketing.router)
     app.include_router(outline.router)
+    app.include_router(timeline.router)
     app.include_router(costs.router)
     return app
 
