@@ -1,10 +1,10 @@
 """KDP listing texts (M15): generate with Claude, store per project, check against KDP rules."""
 
-import json
 import re
 from datetime import UTC, datetime
 
 from app.chapters import store as chapters
+from app.db import row_to_dict
 from app.errors import bad_request
 from app.export.book import SCENE_BREAK, paragraphs
 from app.generation import context
@@ -194,7 +194,9 @@ def get_texts(slug: str) -> MarketingTexts:
     with connect(slug) as conn:
         conn.executescript(SCHEMA)
         row = conn.execute("SELECT data FROM marketing WHERE id = 1").fetchone()
-    return MarketingTexts.model_validate(json.loads(row["data"])) if row else MarketingTexts()
+    if row is None:
+        return MarketingTexts()
+    return MarketingTexts.model_validate(row_to_dict(row, json_fields=("data",))["data"])
 
 
 def _save(slug: str, texts: MarketingTexts) -> MarketingTexts:

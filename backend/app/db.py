@@ -1,7 +1,8 @@
 """Global SQLite database data/global.db (library, passages, rules, sync)."""
 
+import json
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 
 from app.config import get_settings
@@ -146,6 +147,20 @@ BEGIN
     VALUES ('template', OLD.sync_id, {NOW_SQL});
 END;
 """
+
+
+def row_to_dict(
+    row: sqlite3.Row, json_fields: Iterable[str] = (), bool_fields: Iterable[str] = ()
+) -> dict:
+    """Convert a row to a dict, decoding JSON text columns and 0/1 flag columns.
+
+    A NULL or empty JSON column becomes None."""
+    data = dict(row)
+    for key in json_fields:
+        data[key] = json.loads(data[key]) if data[key] else None
+    for key in bool_fields:
+        data[key] = bool(data[key])
+    return data
 
 
 def _columns(conn: sqlite3.Connection, table: str) -> set[str]:

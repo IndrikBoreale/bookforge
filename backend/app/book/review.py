@@ -1,7 +1,6 @@
 """Whole-book check: continuity (Claude), chapter checks, style drift,
 repetitions. The result is stored in project.db."""
 
-import json
 from collections import Counter, defaultdict
 from datetime import UTC, datetime
 from typing import Literal
@@ -10,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from app.chapters import store as chapters
 from app.checks import runner
+from app.db import row_to_dict
 from app.errors import bad_request
 from app.generation import context
 from app.generation.prompts import T
@@ -300,4 +300,6 @@ def latest(slug: str) -> BookReport | None:
     projects.get_project(slug)
     with connect(slug) as conn:
         row = conn.execute("SELECT data FROM book_reports ORDER BY id DESC LIMIT 1").fetchone()
-    return BookReport.model_validate(json.loads(row["data"])) if row else None
+    if row is None:
+        return None
+    return BookReport.model_validate(row_to_dict(row, json_fields=("data",))["data"])

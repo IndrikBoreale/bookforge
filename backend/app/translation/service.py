@@ -9,6 +9,7 @@ from app.bible.models import EntityCreate, EntityUpdate
 from app.chapters import store as chapters
 from app.chapters.models import ChapterUpdate
 from app.config import get_settings
+from app.db import row_to_dict
 from app.errors import AppError, bad_request, conflict
 from app.generation.prompts import ENTITY_LABELS
 from app.genres import service as genres
@@ -78,10 +79,7 @@ def create_translation(source_slug: str) -> Project:
 
 
 def _row_to_entry(row) -> GlossaryEntry:
-    data = dict(row)
-    for key in ("aliases", "source_aliases"):
-        data[key] = json.loads(data[key])
-    data["keep"] = bool(data["keep"])
+    data = row_to_dict(row, json_fields=("aliases", "source_aliases"), bool_fields=("keep",))
     return GlossaryEntry.model_validate(data)
 
 
@@ -353,10 +351,8 @@ def _approved_source_chapters(source_slug: str) -> list[int]:
 
 
 def _row_to_job(row) -> TranslationJob:
-    data = dict(row)
-    data["chapters"] = json.loads(data["chapters"])
-    data["errors"] = json.loads(data["results"])
-    data["counts"] = json.loads(data["counts"])
+    data = row_to_dict(row, json_fields=("chapters", "results", "counts"))
+    data["errors"] = data["results"]
     return TranslationJob.model_validate(data)
 
 
