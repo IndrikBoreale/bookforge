@@ -12,6 +12,16 @@ CHAPTER_ONE = (
     "Sie zündete die Lampe an."
 )
 
+EMPTY_SCRIPT_ANALYSIS = {
+    "summary": "",
+    "entities": [],
+    "plot_points": [],
+    "timeline": [],
+    "world_rules": [],
+    "open_questions": [],
+    "contradictions": [],
+}
+
 
 class FakeClaude:
     """Answers depending on the task in the prompt and records all calls."""
@@ -35,7 +45,10 @@ class FakeClaude:
     def __call__(self, **kwargs):
         self.calls.append(kwargs)
         prompt = kwargs["prompt"]
-        if kwargs.get("schema"):
+        schema = kwargs.get("schema")
+        if schema and "contradictions" in schema["properties"]:
+            return json.dumps(EMPTY_SCRIPT_ANALYSIS)
+        if schema:
             return json.dumps({"entities": self.entities})
         if "Szenenplan für Kapitel" in prompt:
             return "1. Leuchtturm: Mara bereitet die Nacht vor.\n2. Hafen: Jonas ruft."
@@ -65,6 +78,11 @@ def book(client, project):
         f"/api/projects/{slug}/script",
         files=[("files", ("plot.md", "# Plot\nMara hütet den Leuchtturm von Skarvik.".encode()))],
     )
+    # The script must be analysed before it may be used for writing
+    previous = llm._llm
+    llm.set_llm(FakeClaude())
+    assert client.post(f"/api/projects/{slug}/script-review/analyze").status_code == 200
+    llm.set_llm(previous)
     client.post(
         f"/api/projects/{slug}/bible",
         json={
