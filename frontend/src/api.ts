@@ -9,6 +9,7 @@ export type GenreSettings = {
   info_dump_words: number
   disabled: string[]
   custom: string[]
+  extra_subgenres: Record<string, string>
 }
 
 export type GenreInfo = {
@@ -150,6 +151,7 @@ export type Project = {
   title: string
   language: BookLanguage
   genre: Genre | null
+  extra_genres: Genre[]
   genre_settings: GenreSettings
   description: string
   style: StyleTargets
@@ -502,6 +504,7 @@ export const api = {
     title: string
     language: BookLanguage
     genre: Genre
+    extra_genres?: Genre[]
     description?: string
     template_id?: string
   }) =>
