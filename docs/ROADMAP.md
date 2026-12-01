@@ -54,6 +54,7 @@ Detailed specs live in `docs/features/`, one file per area. Read only the one yo
 | M16 | Version diff and passage rewrite | in review | [chapters](features/chapters.md#m16-version-diff-and-passage-rewrite) |
 | M17 | Editorial craft review per chapter: metrics, pacing chart, Claude's editorial comment | in review | [craft](features/craft.md) |
 | M18 | Series support: volumes, shared settings and series Bible, recap of earlier volumes, shared translation glossary | in review | [series](features/series.md) |
+| M19 | Autopilot per chapter: draft, checks, combined Claude review, targeted passage rewrites until quality gates, rounds or cost limit stop it; approval stays manual | in review | [autopilot](features/autopilot.md) |
 
 New milestone: add a row here and a spec under `docs/features/` (see "Adding a feature" in `CLAUDE.md`).
 
@@ -66,6 +67,7 @@ Collect here what needs to be clarified before a milestone. Store planning resul
 - M9.1 decided: mixed genres as main genre plus mixed-in genres (not a list of equal genres), so the style model and fine-tuning data stay unambiguous.
 - M9 decided: only fantasy and sci-fi as a required choice, one adapter per genre, learned rules optionally per genre, research content adopted in full (approved in chat, adjustable per project in the app).
 - M10 decided: separate private repository (not the code repository), no Git LFS. Reference books, projects and model weights are not synced. Authentication via the device's Git login, no token in BookForge.
+- M19 decided: autopilot per chapter only (approval stays mandatory), runs in a background thread with a JSON log per chapter, Sonnet as reviewer and Haiku for verifying rewritten passages by default, Opus writes; new version kind `autopilot` so learning (M7) ignores its notes; scene plan required.
 - M8 decided: style reviser and style rating, training in WSL2, BookForge shows the amount of text with a traffic light. Default base model in finetune/train.py, changeable via --base-model.
 
 ## Notes for parallel sessions

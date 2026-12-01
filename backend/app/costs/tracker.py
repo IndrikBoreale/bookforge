@@ -239,6 +239,17 @@ def project_spent(slug: str) -> float:
         return _totals(conn, "WHERE project = ?", (slug,)).cost_usd
 
 
+def spent_since(slug: str, chapter: int, since: str, action_prefix: str) -> float:
+    """Cost of one chapter's calls of one feature since a timestamp (e.g. an autopilot run)."""
+    with _db() as conn:
+        row = conn.execute(
+            "SELECT COALESCE(SUM(cost_usd), 0) FROM llm_usage"
+            " WHERE project = ? AND chapter = ? AND created_at >= ? AND action LIKE ?",
+            (slug, chapter, since, f"{action_prefix}%"),
+        ).fetchone()
+    return float(row[0])
+
+
 def project_usage(slug: str) -> ProjectUsage:
     where, params = "WHERE project = ?", (slug,)
     with _db() as conn:

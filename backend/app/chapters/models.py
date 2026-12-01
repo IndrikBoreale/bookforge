@@ -7,7 +7,8 @@ from app.bible.models import Entity
 
 ChapterStatus = Literal["planned", "draft", "approved"]
 # passage: Claude rewrote one selected passage (M16), the rest is unchanged
-VersionKind = Literal["generated", "regenerated", "edited", "translated", "passage"]
+# autopilot: the autopilot (M19) rewrote passages; its notes are not the author's feedback
+VersionKind = Literal["generated", "regenerated", "edited", "translated", "passage", "autopilot"]
 
 
 class ChapterCreate(BaseModel):

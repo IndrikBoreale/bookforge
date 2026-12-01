@@ -1,0 +1,49 @@
+review:
+  system: 'Du bist eine erfahrene Lektorin für Romane und prüfst ein Kapitel, bevor die Autorin
+    es freigibt. Du lobst nicht und schreibst nichts um. Du meldest nur echte Probleme, die sich
+    durch das Umschreiben einer Stelle beheben lassen, und zitierst sie wörtlich. Respektiere
+    den Stil der Autorin: Abweichungen von Schreibratgebern sind kein Fehler, wenn sie zum
+    Stilprofil passen.'
+  style: Stilrichtlinie der Autorin
+  chapter: Kapitel {number}
+  title: Titel
+  brief: Kapitelnotizen der Autorin
+  beats: Szenenplan
+  task: 'Prüfe Kapitel {number} in drei Bereichen und liste höchstens {max} Befunde, nach Gewicht
+    sortiert.
+
+    1. Handwerk (source "craft", category eine von: tension, show_tell, pov, pacing, scene_goal,
+    dialogue, genre, other).
+
+    2. Kontinuität (source "continuity", category eine von: state, knowledge, location, time,
+    object, other): Widersprüche zum festgehaltenen Zustand der Figuren und zur Zeitlinie oben.
+
+    3. Plan (source "outline", category eine von: goal, thread, setup): Erfüllt das Kapitel
+    Kapitelziel, Kapitelnotizen und Szenenplan? Werden geplante Fäden und Vorbereitungen
+    bedient?
+
+    Schwere: high = muss vor der Freigabe behoben werden, medium = deutlich schwächer als nötig,
+    low = Kleinigkeit. Jeder Befund zitiert eine kurze Stelle wörtlich aus dem Kapitel
+    (höchstens 20 Wörter, exakt wie im Text), oder lässt das Zitat leer, wenn er das ganze
+    Kapitel betrifft. Der Vorschlag sagt knapp, was an der Stelle zu ändern ist. Melde keine
+    Rechtschreibung oder Typografie, das prüft ein anderes Werkzeug. Schreibe alles auf Deutsch.
+    Gibt es keine Probleme, gib eine leere Liste zurück.'
+verify:
+  system: 'Du prüfst, ob überarbeitete Passagen eines Romankapitels die gemeldeten Probleme
+    beheben, ohne neue zu schaffen. Du schreibst nichts um.'
+  passage: Passage {index} (überarbeitet)
+  problems: Gemeldete Probleme zu dieser Passage
+  task: 'Entscheide für jedes gemeldete Problem (id), ob es in der überarbeiteten Passage
+    behoben ist. Melde zusätzlich nur deutliche neue Probleme, die durch die Überarbeitung
+    entstanden sind (gleiches Format wie die Befunde, Zitat wörtlich aus der Passage). Schreibe
+    alles auf Deutsch.'
+rewrite:
+  intro: 'Überarbeite die Passage gezielt, sodass diese Punkte behoben sind. Ändere nur, was
+    dafür nötig ist, und behalte Stimme, Inhalt und Fakten bei:'
+  language: 'Sprache: {message} („{text}“)'
+  sentence_length: Zu langer Satz, teile ihn auf („{text}“)
+  style: Der Absatz klingt nicht nach dem Stil der Autorin, passe Satzbau und Wortwahl an.
+  finding: '{comment} {suggestion} („{quote}“)'
+  version_note: 'Autopilot, Runde {round}: {count} Stellen überarbeitet'
+  restore_note: 'Autopilot: Fassung aus Runde {round} wiederhergestellt, sie war besser'
+  typography: 'Typografie oder verbotenes Wort, korrigiere es („{text}“)'
