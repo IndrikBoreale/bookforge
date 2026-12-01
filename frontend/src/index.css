@@ -196,6 +196,9 @@ textarea:disabled, input:disabled { opacity: 0.75; }
 .genre-settings h4 { margin: 8px 0 0; }
 .genre-settings details ul { margin: 6px 0; padding-left: 20px; }
 
+/* M11 outline */
+.outline-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.outline-list > li.card { display: flex; flex-direction: column; gap: 8px; }
 /* M12 timeline and state */
 .timeline-list > li h3 { margin: 0; font-size: 1.05rem; }
 .timeline-list > li h4 { margin: 8px 0 0; font-size: 0.95rem; }
