@@ -52,7 +52,59 @@
     "style": "Style",
     "chapters": "Chapters",
     "book": "Book",
-    "translation": "Translation"
+    "translation": "Translation",
+    "outline": "Outline",
+    "marketing": "KDP texts"
+  },
+  "outline": {
+    "heading": "Book outline",
+    "intro": "The chapter plan for the whole book. Claude proposes it from script, Story Bible, genre and target length; you edit, add and reorder chapters. Each chapter's place in the outline, open plot threads and setups go into the scene plan and draft.",
+    "targetChapters": "Number of chapters",
+    "targetAuto": "automatic",
+    "instructions": "Wishes for the outline",
+    "instructionsPlaceholder": "e.g. a twist in the middle, an open ending",
+    "generate": "Propose outline with Claude",
+    "generating": "Planning the book …",
+    "confirmGenerate": "Replace the current outline with a new proposal? Unconfirmed planned threads and setups are replaced as well.",
+    "empty": "No outline yet. Let Claude propose one or add chapters yourself.",
+    "title": "Title",
+    "pov": "Point of view",
+    "goal": "Goal of the chapter",
+    "events": "Key events",
+    "notes": "Notes",
+    "up": "Move up",
+    "down": "Move down",
+    "insertAfter": "Insert below",
+    "add": "Add chapter",
+    "saved": "Outline saved.",
+    "threads": "Plot threads",
+    "threadsIntro": "Storylines with their status. After each approved chapter Claude records developments and suggests new threads; confirm or delete the suggestions.",
+    "noThreads": "No plot threads yet.",
+    "status": "Status",
+    "description": "Description",
+    "addThread": "Add thread",
+    "confirmDelete": "Really delete “{{name}}”?",
+    "setups": "Setups and foreshadowing",
+    "setupsIntro": "Hints planted in the text that promise a later payoff. Open setups are flagged in the full review and before export.",
+    "noSetups": "No setups yet.",
+    "setupDescription": "Setup",
+    "payoff": "Expected payoff",
+    "plantedChapter": "Planted in chapter",
+    "payoffChapter": "Payoff in chapter",
+    "plantedIn": "planted in chapter {{number}}",
+    "payoffIn": "payoff planned in chapter {{number}}",
+    "resolvedIn": "paid off in chapter {{number}}",
+    "addSetup": "Add setup"
+  },
+  "threadStatus": {
+    "opened": "opened",
+    "developed": "developed",
+    "resolved": "resolved"
+  },
+  "setupStatus": {
+    "planted": "open",
+    "paid_off": "paid off",
+    "dropped": "dropped"
   },
   "script": {
     "intro": "Upload your script as Markdown, text, EPUB or PDF files. EPUB and PDF are converted to text and saved as .md. Gaps are fine, the tool fills them in later.",
@@ -189,7 +241,9 @@
       "untitled_chapters": "Chapters without title (number only): {{numbers}}.",
       "review_findings": "The last full review shows {{count}} notes.",
       "blocked": "Export not possible. Please fix the errors above.",
-      "pandoc_missing": "EPUB could not be created (Pandoc missing)."
+      "pandoc_missing": "EPUB could not be created (Pandoc missing).",
+      "open_threads": "{{count}} plot threads are still open: {{titles}}.",
+      "open_setups": "{{count}} setups have not been paid off yet."
     },
     "translation": {
       "not_translation": "This project is not a translation.",
@@ -237,6 +291,16 @@
     "genre": {
       "unknown": "Unknown genre \"{{genre}}\".",
       "unknown_subgenre": "The subgenre \"{{subgenre}}\" does not match the genre."
+    },
+    "outline": {
+      "thread_not_found": "Plot thread not found.",
+      "setup_not_found": "Setup not found.",
+      "translation": "Translations have no outline of their own.",
+      "empty": "Claude did not return an outline. Please try again."
+    },
+    "marketing": {
+      "no_content": "Write chapters first: there are no chapter summaries or chapter texts yet.",
+      "no_text": "There is no chapter text yet for a reading excerpt."
     }
   },
   "nav": {
@@ -435,7 +499,11 @@
     "exportEpub": "EPUB",
     "exportMd": "Markdown",
     "exporting": "Creating file …",
-    "kindleHint": "In Kindle Create choose “New project from file”, open the Word file and confirm the suggested chapters. Then mark the title page and copyright page as such."
+    "kindleHint": "In Kindle Create choose “New project from file”, open the Word file and confirm the suggested chapters. Then mark the title page and copyright page as such.",
+    "plan": "Open plot threads and setups",
+    "planClear": "All tracked threads and setups are resolved.",
+    "openSetup": "Open setup",
+    "overdue": "overdue"
   },
   "findingCategory": {
     "contradiction": "Contradiction",
@@ -612,5 +680,61 @@
     "both": "both genres",
     "mixIn": "+ {{genre}}",
     "mixHint": "Mix in a genre, e.g. for LitRPG"
+  },
+  "marketing": {
+    "heading": "KDP listing texts",
+    "intro": "Texts for publishing on Amazon KDP ({{marketplace}}), generated from the Story Bible, chapter summaries, style guide and genre. Edit them freely, regenerate single fields with feedback and copy them into KDP.",
+    "rulesHint": "Limits and rules are based on the KDP help pages (see docs/kdp-marketing.md). Check them in KDP before publishing.",
+    "noSummaries": "No chapter summaries yet. Approve chapters first so Claude knows the story.",
+    "generateAll": "Generate all texts",
+    "generate": "Generate",
+    "regenerate": "Regenerate",
+    "generating": "Generating …",
+    "generatedAt": "Generated: {{date}}",
+    "feedbackPlaceholder": "Feedback for regenerating (optional), e.g. “more mysterious, less plot”",
+    "copy": "Copy",
+    "copied": "Copied",
+    "preview": "Preview",
+    "blurbInExport": "Include in the book export:",
+    "placement": {
+      "none": "no",
+      "front": "front matter",
+      "back": "back matter"
+    },
+    "categoryPath": "Category path",
+    "useAsAbout": "Use as “About the author”",
+    "excerptFrom": "Passage from chapter {{number}}",
+    "words": "{{count}} words",
+    "unsaved": "Unsaved changes",
+    "field": {
+      "blurb": "Book description (blurb)",
+      "tagline": "Tagline / pitch",
+      "keywords": "Keywords",
+      "categories": "Category suggestions",
+      "author_bio": "Author bio",
+      "excerpt": "Reading excerpt"
+    },
+    "help": {
+      "blurb": "HTML for the “Source” view of the KDP description editor. At most {{description}} characters including tags; allowed: <p> <br> <b> <i> <em> <u> <h4>–<h6> <ul> <ol> <li>.",
+      "tagline": "One line for ads, social media or A+ content (at most {{tagline}} characters).",
+      "keywords": "{{keywords}} keyword boxes with at most {{keyword}} characters each. Avoid words from the title, author names, “free”, “new release” and quotation marks.",
+      "categories": "KDP lets you pick {{categories}} categories from its own list. These are suggestions: choose the matching entries in the KDP category picker.",
+      "author_bio": "Draft for Amazon Author Central. Replace placeholders in square brackets with real facts.",
+      "excerpt": "A verbatim passage from the beginning of the book for your website, newsletter or social media."
+    },
+    "issue": {
+      "too_long": "Too long: {{length}} of at most {{max}} characters.",
+      "tags": "Tags KDP does not support: {{tags}}",
+      "contact": "Contains a link, email address or phone number. KDP does not allow these.",
+      "emoji": "Contains emojis. KDP does not allow these.",
+      "count": "{{count}} keywords, KDP allows {{max}}.",
+      "unused": "Only {{count}} of {{max}} keyword boxes used.",
+      "keyword_too_long": "Keyword {{index}}: {{length}} of at most {{max}} characters.",
+      "keyword_quotes": "Keyword {{index}}: no quotation marks.",
+      "keyword_html": "Keyword {{index}}: no HTML.",
+      "keyword_banned": "Keyword {{index}}: “{{term}}” is not allowed or not useful in keywords.",
+      "keyword_in_title": "Keyword {{index}}: “{{words}}” is already in the title.",
+      "keyword_duplicate": "Keyword {{index}} repeats an earlier keyword."
+    }
   }
 }

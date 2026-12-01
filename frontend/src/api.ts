@@ -75,11 +75,43 @@ export type BookReport = {
   }[]
   book_means: Record<string, number>
   repetitions: { phrase: string; total: number; chapters: number[]; continues: boolean }[]
+  plan?: PlanStatus | null
 }
 
 export type PreflightItem = { severity: 'error' | 'warning'; code: string; params: Record<string, unknown> }
 export type Preflight = { ok: boolean; items: PreflightItem[]; chapters: number; words: number }
 export type ExportFormat = 'docx' | 'epub' | 'md'
+
+export const MARKETING_FIELDS = ['blurb', 'tagline', 'keywords', 'categories', 'author_bio', 'excerpt'] as const
+export type MarketingField = (typeof MARKETING_FIELDS)[number]
+export type BlurbPlacement = 'none' | 'front' | 'back'
+export type CategorySuggestion = { path: string; reason: string }
+export type MarketingTexts = {
+  blurb: string
+  tagline: string
+  keywords: string[]
+  categories: CategorySuggestion[]
+  author_bio: string
+  excerpt: string
+  excerpt_chapter: number | null
+  blurb_in_export: BlurbPlacement
+  generated_at: Partial<Record<MarketingField, string>>
+  updated_at: string | null
+}
+export type MarketingIssue = { code: string; params: Record<string, unknown> }
+export type MarketingOverview = {
+  texts: MarketingTexts
+  issues: Partial<Record<MarketingField, MarketingIssue[]>>
+  language: BookLanguage
+  marketplace: string
+  limits: { description: number; keyword: number; keywords: number; categories: number; tagline: number }
+  blurb_length: number
+  has_summaries: boolean
+  has_text: boolean
+}
+export type MarketingUpdate = Partial<
+  Pick<MarketingTexts, 'blurb' | 'tagline' | 'keywords' | 'categories' | 'author_bio' | 'excerpt' | 'blurb_in_export'>
+>
 
 export type GlossaryEntry = {
   source_id: number
@@ -356,6 +388,47 @@ export type StyleTemplate = {
   updated_at: string
 }
 
+// M11: book outline, plot threads, setups
+export type OutlineEntryInput = { title: string; goal: string; events: string; pov: string; notes: string }
+export type OutlineEntry = OutlineEntryInput & { number: number }
+export type Outline = {
+  entries: OutlineEntry[]
+  target_chapters: number | null
+  generated_at: string | null
+  updated_at: string | null
+}
+export type ThreadStatus = 'opened' | 'developed' | 'resolved'
+export const THREAD_STATUSES: ThreadStatus[] = ['opened', 'developed', 'resolved']
+export type ThreadEvent = { chapter: number; kind: ThreadStatus; note: string; auto: boolean }
+export type PlotThread = {
+  id: number
+  title: string
+  description: string
+  status: ThreadStatus
+  events: ThreadEvent[]
+  proposed: boolean
+}
+export type SetupStatus = 'planted' | 'paid_off' | 'dropped'
+export const SETUP_STATUSES: SetupStatus[] = ['planted', 'paid_off', 'dropped']
+export type Setup = {
+  id: number
+  description: string
+  payoff: string
+  planted_chapter: number | null
+  payoff_chapter: number | null
+  status: SetupStatus
+  resolved_chapter: number | null
+  thread_id: number | null
+  proposed: boolean
+}
+export type SetupInput = Omit<Setup, 'id'>
+export type PlanStatus = {
+  open_threads: PlotThread[]
+  open_setups: Setup[]
+  overdue_setups: Setup[]
+  missing_chapters: number[]
+}
+
 /** Backend error with a message key, translated in the UI. */
 export class ApiError extends Error {
   code: string
@@ -453,6 +526,29 @@ export const api = {
     request<StyleOverview>(`${p(slug)}/style/apply-suggestion`, { method: 'POST' }),
   generateGuideline: (slug: string) =>
     request<StyleOverview>(`${p(slug)}/style/guideline`, { method: 'POST' }),
+
+  getOutline: (slug: string) => request<Outline>(`${p(slug)}/outline`),
+  saveOutline: (slug: string, entries: OutlineEntryInput[], target_chapters: number | null) =>
+    request<Outline>(`${p(slug)}/outline`, json('PUT', { entries, target_chapters })),
+  generateOutline: (slug: string, target_chapters: number | null, instructions: string) =>
+    request<Outline>(`${p(slug)}/outline/generate`, json('POST', { target_chapters, instructions })),
+  getPlanStatus: (slug: string) => request<PlanStatus>(`${p(slug)}/outline/status`),
+  trackChapter: (slug: string, n: number) =>
+    request<unknown>(`${p(slug)}/outline/track/${n}`, { method: 'POST' }),
+  listThreads: (slug: string) => request<PlotThread[]>(`${p(slug)}/threads`),
+  createThread: (slug: string, data: Partial<PlotThread>) =>
+    request<PlotThread>(`${p(slug)}/threads`, json('POST', data)),
+  updateThread: (slug: string, id: number, data: Partial<PlotThread>) =>
+    request<PlotThread>(`${p(slug)}/threads/${id}`, json('PATCH', data)),
+  deleteThread: (slug: string, id: number) =>
+    request<void>(`${p(slug)}/threads/${id}`, { method: 'DELETE' }),
+  listSetups: (slug: string) => request<Setup[]>(`${p(slug)}/setups`),
+  createSetup: (slug: string, data: Partial<SetupInput>) =>
+    request<Setup>(`${p(slug)}/setups`, json('POST', data)),
+  updateSetup: (slug: string, id: number, data: Partial<SetupInput>) =>
+    request<Setup>(`${p(slug)}/setups/${id}`, json('PATCH', data)),
+  deleteSetup: (slug: string, id: number) =>
+    request<void>(`${p(slug)}/setups/${id}`, { method: 'DELETE' }),
 
   listChapters: (slug: string) => request<Chapter[]>(`${p(slug)}/chapters`),
   createChapter: (slug: string, data: { title: string; brief: string }) =>
@@ -588,4 +684,10 @@ export const api = {
     request<Entity>(`${p(slug)}/bible/${id}`, json('PATCH', data)),
   deleteEntity: (slug: string, id: number) =>
     request<void>(`${p(slug)}/bible/${id}`, { method: 'DELETE' }),
+
+  getMarketing: (slug: string) => request<MarketingOverview>(`${p(slug)}/marketing`),
+  saveMarketing: (slug: string, data: MarketingUpdate) =>
+    request<MarketingOverview>(`${p(slug)}/marketing`, json('PUT', data)),
+  generateMarketing: (slug: string, fields: MarketingField[], feedback = '') =>
+    request<MarketingOverview>(`${p(slug)}/marketing/generate`, json('POST', { fields, feedback })),
 }
