@@ -5,6 +5,7 @@ import pytest
 from app.craft import metrics
 from app.craft.service import anchor
 from app.llm import client as llm
+from tests.workflow import accept
 
 TEXT_DE = (
     "Mara stieg langsam zum Leuchtturm. Sie sah das Licht. Sie hörte die Wellen. "
@@ -164,7 +165,7 @@ def test_metrics_endpoint_without_review(client, book):
 
 def test_book_average_uses_other_chapters(client, book):
     llm.set_llm(lambda **kwargs: "Zusammenfassung")
-    assert client.post(f"/api/projects/{book}/chapters/1/approve").status_code == 200
+    assert accept(client, book, 1).status_code == 200
     assert client.post(f"/api/projects/{book}/chapters", json={}).status_code == 201
     client.put(
         f"/api/projects/{book}/chapters/2/content",

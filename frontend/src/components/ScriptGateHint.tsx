@@ -1,26 +1,20 @@
-import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { api, type ScriptReviewStatus } from '../api'
+import { useApiData } from '../useApi'
 
 const BLOCKING: ScriptReviewStatus[] = ['not_analyzed', 'stale', 'needs_resolution']
 
 /** Shows why writing from the script is blocked, with a link to the Script tab. */
 export default function ScriptGateHint({ slug }: { slug: string }) {
   const { t } = useTranslation()
-  const [state, setState] = useState<{ status: ScriptReviewStatus; open: number } | null>(null)
+  // Errors are ignored: without the review status the hint simply stays hidden.
+  const { data: review } = useApiData(() => api.getScriptReview(slug), [slug])
 
-  useEffect(() => {
-    api
-      .getScriptReview(slug)
-      .then((r) => setState({ status: r.status, open: r.open_count }))
-      .catch(() => setState(null))
-  }, [slug])
-
-  if (!state || !BLOCKING.includes(state.status)) return null
+  if (!review || !BLOCKING.includes(review.status)) return null
   return (
     <p className="hint" role="status">
-      {t(`scriptReview.blocked.${state.status}`, { count: state.open })}{' '}
+      {t(`scriptReview.blocked.${review.status}`, { count: review.open_count })}{' '}
       <Link to={`/projects/${encodeURIComponent(slug)}/script`}>{t('scriptReview.openScript')}</Link>
     </p>
   )

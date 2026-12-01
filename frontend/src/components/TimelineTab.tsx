@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   api,
+  PLAN_STATUSES,
   STATE_FIELDS,
   type ChapterTimeline,
   type EntityState,
@@ -9,6 +10,7 @@ import {
   type StateFields,
   type TimelineOverview,
 } from '../api'
+import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import StateCheckPanel from './StateCheckPanel'
 import ScriptTimelinePanel from './ScriptTimelinePanel'
@@ -87,8 +89,8 @@ function ChapterBlock({
   const [events, setEvents] = useState('')
   const [editingState, setEditingState] = useState<number | 'new' | null>(null)
   const [newEntity, setNewEntity] = useState<number | ''>('')
-  const [busy, setBusy] = useState<string | null>(null)
-  const [error, setError] = useState<unknown>(null)
+  const { run: act, busy, busyKey, error } = useAction()
+  const asOfAction = useAction()
   const [asOf, setAsOf] = useState<StateAsOf | null>(null)
   const names = new Map(entities.map((e) => [e.id, e.name]))
   const entry = chapter.timeline
@@ -97,17 +99,11 @@ function ChapterBlock({
   const used = new Set(chapter.states.map((s) => s.entity_id))
 
   async function run(key: string, fn: () => Promise<unknown>) {
-    setBusy(key)
-    setError(null)
-    try {
+    await act(async () => {
       await fn()
       await onChanged()
       if (asOf) setAsOf(await api.stateAsOf(slug, chapter.number))
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(null)
-    }
+    }, key)
   }
 
   function startTime() {
@@ -119,11 +115,8 @@ function ChapterBlock({
 
   async function toggleAsOf() {
     if (asOf) return setAsOf(null)
-    try {
-      setAsOf(await api.stateAsOf(slug, chapter.number))
-    } catch (err) {
-      setError(err)
-    }
+    const state = await asOfAction.run(() => api.stateAsOf(slug, chapter.number))
+    if (state) setAsOf(state)
   }
 
   return (
@@ -136,19 +129,19 @@ function ChapterBlock({
           {hasProposals && <span className="badge proposed">{t('bible.proposed')}</span>}
         </h3>
         <div className="row">
-          {chapter.chapter_status !== 'planned' && (
+          {!PLAN_STATUSES.includes(chapter.chapter_status) && (
             <button
               className="small secondary"
-              disabled={!!busy}
+              disabled={busy}
               onClick={() => void run('propose', () => api.proposeTimeline(slug, chapter.number))}
             >
-              {busy === 'propose' ? t('chapter.working') : t('timeline.propose')}
+              {busyKey === 'propose' ? t('chapter.working') : t('timeline.propose')}
             </button>
           )}
           {hasProposals && (
             <button
               className="small"
-              disabled={!!busy}
+              disabled={busy}
               onClick={() => void run('confirm', () => api.confirmTimeline(slug, chapter.number))}
             >
               {t('timeline.confirmAll')}
@@ -156,7 +149,7 @@ function ChapterBlock({
           )}
         </div>
       </div>
-      <ErrorMessage error={error} />
+      <ErrorMessage error={error ?? asOfAction.error} />
 
       {editingTime ? (
         <form
@@ -327,7 +320,7 @@ function ChapterBlock({
         </div>
       )}
 
-      {chapter.chapter_status !== 'planned' && chapter.number > 1 && (
+      {!PLAN_STATUSES.includes(chapter.chapter_status) && chapter.number > 1 && (
         <StateCheckPanel slug={slug} number={chapter.number} />
       )}
     </li>
@@ -390,15 +383,8 @@ function EntityView({ overview }: { overview: TimelineOverview }) {
 
 export default function TimelineTab({ slug }: { slug: string }) {
   const { t } = useTranslation()
-  const [overview, setOverview] = useState<TimelineOverview | null>(null)
+  const { data: overview, error, reload } = useApiData(() => api.getTimeline(slug), [slug])
   const [view, setView] = useState<'chapters' | 'entity'>('chapters')
-  const [error, setError] = useState<unknown>(null)
-
-  const reload = useCallback(() => api.getTimeline(slug).then(setOverview).catch(setError), [slug])
-
-  useEffect(() => {
-    void reload()
-  }, [reload])
 
   return (
     <section className="card stack">

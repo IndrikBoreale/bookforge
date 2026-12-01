@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type ParagraphScore } from '../api'
+import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
 type Props = {
@@ -17,40 +18,23 @@ const SHOW = 8
 
 export default function StylePanel({ slug, number, content, locked, dirty, onShow, onReplace }: Props) {
   const { t } = useTranslation()
-  const [available, setAvailable] = useState<boolean | null>(null)
+  // A failed health check counts as "style model unavailable", not as an error.
+  const health = useApiData(() => api.health(), [])
+  const available = health.data ? health.data.style_model === 'ok' : health.error ? false : null
   const [scores, setScores] = useState<ParagraphScore[] | null>(null)
   const [suggestions, setSuggestions] = useState<Record<number, string>>({})
-  const [busy, setBusy] = useState<string | null>(null)
-  const [error, setError] = useState<unknown>(null)
-
-  useEffect(() => {
-    api.health().then((h) => setAvailable(h.style_model === 'ok')).catch(() => setAvailable(false))
-  }, [])
+  const { run, busy, busyKey, error } = useAction()
 
   async function score() {
-    setError(null)
-    setBusy('score')
-    try {
-      setScores(await api.styleScore(slug, number))
-      setSuggestions({})
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(null)
-    }
+    const result = await run(() => api.styleScore(slug, number), 'score')
+    if (!result) return
+    setScores(result)
+    setSuggestions({})
   }
 
   async function rewrite(p: ParagraphScore) {
-    setError(null)
-    setBusy(`rw-${p.index}`)
-    try {
-      const result = await api.styleRewrite(slug, p.text)
-      setSuggestions((s) => ({ ...s, [p.index]: result.text }))
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(null)
-    }
+    const result = await run(() => api.styleRewrite(slug, p.text), `rw-${p.index}`)
+    if (result) setSuggestions((s) => ({ ...s, [p.index]: result.text }))
   }
 
   const lowest = scores ? [...scores].sort((a, b) => a.score - b.score).slice(0, SHOW) : []
@@ -60,8 +44,8 @@ export default function StylePanel({ slug, number, content, locked, dirty, onSho
     <div className="stack">
       {available === false && <p className="hint">{t('styleModel.panelUnavailable')}</p>}
       <div className="row">
-        <button className="small secondary" disabled={!available || !!busy || dirty} onClick={() => void score()}>
-          {busy === 'score' ? t('chapter.working') : t('styleModel.score')}
+        <button className="small secondary" disabled={!available || busy || dirty} onClick={() => void score()}>
+          {busyKey === 'score' ? t('chapter.working') : t('styleModel.score')}
         </button>
         {dirty && <span className="muted small-text">{t('styleModel.saveFirst')}</span>}
       </div>
@@ -99,8 +83,8 @@ export default function StylePanel({ slug, number, content, locked, dirty, onSho
                         </button>
                       </>
                     ) : (
-                      <button className="small secondary" disabled={!available || !!busy} onClick={() => void rewrite(p)}>
-                        {busy === `rw-${p.index}` ? t('chapter.working') : t('styleModel.rewrite')}
+                      <button className="small secondary" disabled={!available || busy} onClick={() => void rewrite(p)}>
+                        {busyKey === `rw-${p.index}` ? t('chapter.working') : t('styleModel.rewrite')}
                       </button>
                     )}
                   </div>

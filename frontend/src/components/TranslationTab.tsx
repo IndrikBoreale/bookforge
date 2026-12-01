@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { api, ApiError, type GlossaryEntry, type Project, type TranslationOverview } from '../api'
+import { api, ApiError, type GlossaryEntry, type Project } from '../api'
+import { useAction, useApiData } from '../useApi'
 import { useCostEstimate } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
@@ -13,15 +14,11 @@ export default function TranslationTab({ project }: { project: Project }) {
   const errorText = useErrorText()
   const slug = project.slug
   const base = `/projects/${encodeURIComponent(slug)}`
-  const [data, setData] = useState<TranslationOverview | null>(null)
-  const [busy, setBusy] = useState<string | null>(null)
-  const [error, setError] = useState<unknown>(null)
+  const { data, setData, error: loadError, reload } = useApiData(() => api.translationOverview(slug), [slug])
+  const { run: act, busy, busyKey, error: actionError } = useAction()
+  const { run: poll, error: pollError } = useAction()
+  const error = actionError ?? pollError ?? loadError
   const batchCost = useCostEstimate(slug, 'translation', undefined, (data?.source_chapters.length ?? 0) > 0)
-
-  const reload = useCallback(() => api.translationOverview(slug).then(setData).catch(setError), [slug])
-  useEffect(() => {
-    void reload()
-  }, [reload])
 
   const job = data?.job ?? null
   const running = job?.status === 'in_progress'
@@ -29,26 +26,18 @@ export default function TranslationTab({ project }: { project: Project }) {
   // Poll the status regularly while the batch is running
   useEffect(() => {
     if (!running) return
-    const timer = setInterval(() => {
-      api
-        .pollTranslation(slug)
-        .then((j) => setData((d) => (d ? { ...d, job: j } : d)))
-        .catch(setError)
+    const timer = setInterval(async () => {
+      const j = await poll(() => api.pollTranslation(slug))
+      if (j !== undefined) setData((d) => (d ? { ...d, job: j } : d))
     }, POLL_MS)
     return () => clearInterval(timer)
-  }, [running, slug])
+  }, [running, slug, poll, setData])
 
   async function run(label: string, action: () => Promise<unknown>) {
-    setError(null)
-    setBusy(label)
-    try {
+    await act(async () => {
       await action()
       await reload()
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(null)
-    }
+    }, label)
   }
 
   function patchEntry(entry: GlossaryEntry, changes: Partial<GlossaryEntry>) {
@@ -67,11 +56,11 @@ export default function TranslationTab({ project }: { project: Project }) {
         <h3>1. {t('translation.glossary')}</h3>
         <p className="muted">{t('translation.glossaryIntro')}</p>
         <div className="row">
-          <button className="secondary" disabled={!!busy} onClick={() => void run('glossary', () => api.generateGlossary(slug))}>
-            {busy === 'glossary' ? t('chapter.working') : glossary.length ? t('translation.regenerateGlossary') : t('translation.generateGlossary')}
+          <button className="secondary" disabled={busy} onClick={() => void run('glossary', () => api.generateGlossary(slug))}>
+            {busyKey === 'glossary' ? t('chapter.working') : glossary.length ? t('translation.regenerateGlossary') : t('translation.generateGlossary')}
           </button>
           {open > 0 && (
-            <button disabled={!!busy} onClick={() => void run('confirm', () => api.confirmGlossary(slug))}>
+            <button disabled={busy} onClick={() => void run('confirm', () => api.confirmGlossary(slug))}>
               {t('translation.confirmAll', { n: open })}
             </button>
           )}
@@ -130,7 +119,7 @@ export default function TranslationTab({ project }: { project: Project }) {
         {batchCost.hint}
         <div className="row">
           <button
-            disabled={!!busy || running || open > 0 || data.source_chapters.length === 0}
+            disabled={busy || running || open > 0 || data.source_chapters.length === 0}
             onClick={() => {
               if (batchCost.confirmBudget()) void run('start', () => api.startTranslation(slug))
             }}
@@ -138,7 +127,7 @@ export default function TranslationTab({ project }: { project: Project }) {
             {job ? t('translation.startAgain') : t('translation.start')}
           </button>
           {running && (
-            <button className="secondary" disabled={!!busy} onClick={() => void run('poll', () => api.pollTranslation(slug))}>
+            <button className="secondary" disabled={busy} onClick={() => void run('poll', () => api.pollTranslation(slug))}>
               {t('translation.refresh')}
             </button>
           )}

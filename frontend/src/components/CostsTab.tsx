@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type Budget, type ProjectUsage } from '../api'
+import { api, type Budget } from '../api'
+import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import { UsageTable } from './UsageTable'
 import { useActionLabel, useMoney } from './useCosts'
@@ -9,13 +10,8 @@ import { useActionLabel, useMoney } from './useCosts'
 export function BudgetBanner({ slug }: { slug: string }) {
   const { t } = useTranslation()
   const money = useMoney()
-  const [budget, setBudget] = useState<Budget | null>(null)
-  useEffect(() => {
-    api
-      .projectCosts(slug)
-      .then((u) => setBudget(u.budget))
-      .catch(() => setBudget(null))
-  }, [slug])
+  // Errors are ignored here: the banner simply stays hidden.
+  const budget = useApiData(() => api.projectCosts(slug), [slug]).data?.budget
   if (!budget || (budget.state !== 'warning' && budget.state !== 'exceeded')) return null
   const params = { spent: money(budget.spent_usd), limit: money(budget.limit_usd ?? 0) }
   return (
@@ -29,36 +25,29 @@ export default function CostsTab({ slug }: { slug: string }) {
   const { t } = useTranslation()
   const money = useMoney()
   const actionLabel = useActionLabel()
-  const [usage, setUsage] = useState<ProjectUsage | null>(null)
   const [limit, setLimit] = useState('')
-  const [error, setError] = useState<unknown>(null)
-  const [saved, setSaved] = useState(false)
-
-  useEffect(() => {
-    api
-      .projectCosts(slug)
-      .then((u) => {
-        setUsage(u)
+  const { data: usage, setData: setUsage, error: loadError } = useApiData(
+    () =>
+      api.projectCosts(slug).then((u) => {
         setLimit(u.budget.limit_usd != null ? String(u.budget.limit_usd) : '')
-      })
-      .catch(setError)
-  }, [slug])
+        return u
+      }),
+    [slug],
+  )
+  const { run, error } = useAction()
+  const [saved, setSaved] = useState(false)
 
   async function saveBudget(e: FormEvent) {
     e.preventDefault()
-    setError(null)
     setSaved(false)
-    try {
-      const value = limit.trim() ? Number(limit.replace(',', '.')) : null
-      const budget = await api.setBudget(slug, value)
-      setUsage((u) => (u ? { ...u, budget } : u))
-      setSaved(true)
-    } catch (err) {
-      setError(err)
-    }
+    const value = limit.trim() ? Number(limit.replace(',', '.')) : null
+    const budget = await run(() => api.setBudget(slug, value))
+    if (!budget) return
+    setUsage((u) => (u ? { ...u, budget } : u))
+    setSaved(true)
   }
 
-  if (!usage) return error ? <ErrorMessage error={error} /> : <p className="muted">…</p>
+  if (!usage) return loadError ? <ErrorMessage error={loadError} /> : <p className="muted">…</p>
   const { budget } = usage
 
   return (

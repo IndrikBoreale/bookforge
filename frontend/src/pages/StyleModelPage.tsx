@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, GENRES, type BookLanguage, type Genre, type StyleModelStatus } from '../api'
+import { api, GENRES, type BookLanguage, type Genre } from '../api'
 import { ErrorMessage } from '../components/ErrorMessage'
+import { useAction, useApiData } from '../useApi'
 
 const POLL_MS = 30_000
 
@@ -9,36 +10,30 @@ export default function StyleModelPage() {
   const { t, i18n } = useTranslation()
   const [language, setLanguage] = useState<BookLanguage>('de')
   const [genre, setGenre] = useState<Genre>('fantasy')
-  const [data, setData] = useState<StyleModelStatus | null>(null)
-  const [busy, setBusy] = useState<string | null>(null)
-  const [error, setError] = useState<unknown>(null)
-
-  const reload = useCallback(
-    () => api.styleModelStatus(language, genre).then(setData).catch(setError),
-    [language, genre],
-  )
-  useEffect(() => {
-    void reload()
-  }, [reload])
+  const { data, error: loadError, reload } = useApiData(() => api.styleModelStatus(language, genre), [language, genre])
+  const { run: act, busy, error: actionError } = useAction()
+  const { run: poll, error: pollError } = useAction()
+  const error = actionError ?? pollError ?? loadError
 
   const running = data?.job?.status === 'in_progress'
   useEffect(() => {
     if (!running) return
-    const timer = setInterval(() => void api.pollNeutralize(language, genre).then(reload).catch(setError), POLL_MS)
+    const timer = setInterval(
+      () =>
+        void poll(async () => {
+          await api.pollNeutralize(language, genre)
+          await reload()
+        }),
+      POLL_MS,
+    )
     return () => clearInterval(timer)
-  }, [running, language, genre, reload])
+  }, [running, language, genre, reload, poll])
 
-  async function run(label: string, action: () => Promise<unknown>) {
-    setError(null)
-    setBusy(label)
-    try {
+  async function run(action: () => Promise<unknown>) {
+    await act(async () => {
       await action()
       await reload()
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(null)
-    }
+    })
   }
 
   const num = new Intl.NumberFormat(i18n.language)
@@ -110,15 +105,15 @@ export default function StyleModelPage() {
               {t('styleModel.dataIntro', { passages: data.passages, cost: money.format(data.estimated_cost_usd) })}
             </p>
             <div className="row">
-              <button className="secondary" disabled={!!busy || running || data.passages === 0} onClick={() => void run('neutral', () => api.startNeutralize(language, genre))}>
+              <button className="secondary" disabled={busy || running || data.passages === 0} onClick={() => void run(() => api.startNeutralize(language, genre))}>
                 {t('styleModel.neutralize')}
               </button>
               {running && (
-                <button className="secondary" disabled={!!busy} onClick={() => void run('poll', () => api.pollNeutralize(language, genre))}>
+                <button className="secondary" disabled={busy} onClick={() => void run(() => api.pollNeutralize(language, genre))}>
                   {t('translation.refresh')}
                 </button>
               )}
-              <button disabled={!!busy || data.correction_pairs + data.neutral_pairs === 0} onClick={() => void run('export', () => api.exportStyleData(language, genre))}>
+              <button disabled={busy || data.correction_pairs + data.neutral_pairs === 0} onClick={() => void run(() => api.exportStyleData(language, genre))}>
                 {t('styleModel.export')}
               </button>
             </div>

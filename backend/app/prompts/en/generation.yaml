@@ -41,6 +41,7 @@ prompts:
   aliases: also
   first_chapter: from chapter
   summaries: Previous chapters (summaries)
+  planned_only: not written yet, only planned
   previous_end: End of the previous chapter (verbatim)
   chapter: Chapter {number}
   title: Title

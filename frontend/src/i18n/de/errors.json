@@ -60,14 +60,19 @@
     "chapter": {
       "not_found": "Kapitel {{number}} nicht gefunden.",
       "version_not_found": "Version nicht gefunden.",
-      "previous_not_approved": "Kapitel {{number}} ist noch nicht freigegeben.",
-      "locked": "Kapitel {{number}} ist freigegeben und gesperrt.",
-      "not_approved": "Kapitel {{number}} ist nicht freigegeben.",
+      "previous_not_approved": "Kapitel {{number}} ist noch nicht akzeptiert. Kapitel werden der Reihe nach geschrieben.",
+      "locked": "Kapitel {{number}} ist akzeptiert und gesperrt.",
+      "not_approved": "Kapitel {{number}} ist nicht akzeptiert.",
       "has_later": "Das geht nur beim letzten Kapitel.",
       "busy": "Für Kapitel {{number}} läuft bereits eine Anfrage.",
       "empty": "Der Kapiteltext ist leer.",
-      "no_draft": "Es gibt noch keinen Text zum Freigeben.",
-      "extraction_failed": "Der Text ist gespeichert, aber die Suche nach neuen Namen ist fehlgeschlagen. Du kannst sie erneut starten."
+      "no_draft": "Es gibt noch keinen Kapiteltext.",
+      "extraction_failed": "Der Text ist gespeichert, aber die Suche nach neuen Namen ist fehlgeschlagen. Du kannst sie erneut starten.",
+      "plan_locked": "Der Plan von Kapitel {{number}} ist freigegeben und lässt sich nicht mehr ändern.",
+      "plan_not_approved": "Gib zuerst den Plan von Kapitel {{number}} frei.",
+      "plan_has_text": "Der Plan von Kapitel {{number}} lässt sich nur wieder öffnen, solange es keinen Text gibt.",
+      "no_plan": "Kapitel {{number}} hat noch keinen Plan. Schreib Notizen oder lass Claude einen Szenenplan erstellen.",
+      "auto_check_missing": "Lass zuerst die automatische Prüfung für Kapitel {{number}} laufen."
     },
     "book": {
       "no_text": "Es gibt noch kein Kapitel mit Text."
@@ -191,6 +196,14 @@
       "name_conflict": "„{{name}}“ wird in der Reihen-Bible schon verwendet („{{entity}}“).",
       "promote_unconfirmed": "Bestätige „{{name}}“, bevor du es in die Reihe übernimmst.",
       "no_approved_chapters": "Der Band hat noch keine freigegebenen Kapitel."
+    },
+    "planning": {
+      "not_ready": "Für die Planung fehlt noch etwas. Siehe die Liste im Tab „Kapitel“."
+    },
+    "issue": {
+      "not_found": "Fehler nicht gefunden. Lade die Seite neu.",
+      "not_open": "Dieser Fehler ist bereits erledigt.",
+      "other_chapter": "Dieser Fehler gehört nicht zu Kapitel {{number}}."
     }
   }
 }

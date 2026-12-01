@@ -1,33 +1,23 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type ScriptFile, type ScriptReview } from '../api'
+import { api, type ScriptReview } from '../api'
 import { ErrorMessage } from './ErrorMessage'
 import ScriptReviewPanel from './ScriptReviewPanel'
-import { useAction } from '../useApi'
+import { useAction, useApiData } from '../useApi'
 
 export default function ScriptTab({ slug }: { slug: string }) {
   const { t } = useTranslation()
-  const [files, setFiles] = useState<ScriptFile[]>([])
   const [selected, setSelected] = useState<string | null>(null)
   const [content, setContent] = useState('')
-  const [review, setReview] = useState<ScriptReview | null>(null)
-  const [error, setError] = useState<unknown>(null)
-  const { run: runAnalysis, busy: analyzing, error: reviewError } = useAction()
-
-  const reload = useCallback(
-    () =>
-      Promise.all([api.listScript(slug), api.getScriptReview(slug)])
-        .then(([list, rev]) => {
-          setFiles(list)
-          setReview(rev)
-        })
-        .catch(setError),
+  const { data, setData, error: loadError, reload } = useApiData(
+    () => Promise.all([api.listScript(slug), api.getScriptReview(slug)]),
     [slug],
   )
-
-  useEffect(() => {
-    void reload()
-  }, [reload])
+  const files = data?.[0] ?? []
+  const review = data?.[1] ?? null
+  const setReview = (rev: ScriptReview) => setData((d) => (d ? [d[0], rev] : d))
+  const { run, error } = useAction()
+  const { run: runAnalysis, busy: analyzing, error: reviewError } = useAction()
 
   async function analyze() {
     const result = await runAnalysis(() => api.analyzeScript(slug))
@@ -35,38 +25,29 @@ export default function ScriptTab({ slug }: { slug: string }) {
   }
 
   async function open(name: string) {
-    setError(null)
-    try {
+    await run(async () => {
       setContent((await api.readScript(slug, name)).content)
       setSelected(name)
-    } catch (err) {
-      setError(err)
-    }
+    })
   }
 
   async function upload(list: FileList | null) {
     if (!list?.length) return
-    setError(null)
-    try {
+    await run(async () => {
       await api.uploadScript(slug, Array.from(list))
       await reload()
-    } catch (err) {
-      setError(err)
-      return
-    }
-    // Show right away what was extracted and where the script contradicts itself
-    await analyze()
+      // Show right away what was extracted and where the script contradicts itself
+      await analyze()
+    })
   }
 
   async function remove(name: string) {
     if (!confirm(t('script.confirmDelete', { name }))) return
-    try {
+    await run(async () => {
       await api.deleteScript(slug, name)
       if (selected === name) setSelected(null)
       await reload()
-    } catch (err) {
-      setError(err)
-    }
+    })
   }
 
   return (
@@ -86,7 +67,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
             }}
           />
         </label>
-        <ErrorMessage error={error} />
+        <ErrorMessage error={error ?? loadError} />
 
         {files.length === 0 ? (
           <p className="muted">{t('script.empty')}</p>

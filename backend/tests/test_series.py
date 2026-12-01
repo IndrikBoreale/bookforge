@@ -8,6 +8,7 @@ from app.chapters.models import ChapterCreate
 from app.generation import context
 from app.llm import client as llm
 from app.projects import store as projects
+from tests.workflow import accept
 
 
 def write_book(slug, texts, approve=True):
@@ -185,7 +186,7 @@ def test_chapter_approval_promotes_entities(client, series, project):
         json={"type": "place", "name": "Skarvik", "first_chapter": 1, "status": "proposed"},
     )
     llm.set_llm(lambda **kw: "Kapitelzusammenfassung.")
-    response = client.post(f"/api/projects/{slug}/chapters/1/approve")
+    response = accept(client, slug, 1)
     assert response.status_code == 200, response.text
     names = [e["name"] for e in client.get(f"/api/series/{s}/bible").json()]
     assert "Skarvik" in names
