@@ -16,6 +16,7 @@ from app.generation.prompts import T
 from app.genres import service as genres
 from app.llm import client as llm
 from app.projects import store as projects
+from app.script_review import service as script_review
 
 log = logging.getLogger(__name__)
 
@@ -50,6 +51,7 @@ def generate_beats(slug: str, number: int) -> Chapter:
     chapters.require_editable(slug, number)
     project = projects.get_project(slug)
     _no_translation(project)
+    script_review.require_ready(slug)
     t = T[project.language]
     with _Guard(slug, number):
         prompt = "\n\n".join(
@@ -97,6 +99,7 @@ def stream_draft(slug: str, number: int, feedback: str = "") -> Iterator[str]:
     try:
         chapters.require_editable(slug, number)
         _no_translation(projects.get_project(slug))
+        script_review.require_ready(slug)
         guard = _Guard(slug, number)
         guard.__enter__()
     except AppError as exc:

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, type Chapter, type Project } from '../api'
 import { ErrorMessage } from './ErrorMessage'
+import ScriptGateHint from './ScriptGateHint'
 
 export default function ChaptersTab({ project }: { project: Project }) {
   const slug = project.slug
@@ -36,6 +37,7 @@ export default function ChaptersTab({ project }: { project: Project }) {
   return (
     <section className="card">
       <p className="muted">{project.translation_of ? t('translation.chaptersIntro') : t('chapters.intro')}</p>
+      {!project.translation_of && <ScriptGateHint slug={slug} />}
       {chapters.length === 0 ? (
         <p className="muted">{t('chapters.empty')}</p>
       ) : (
