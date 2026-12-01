@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { api, type LibraryItem, type StyleOverview, type StyleSource } from '../api'
 import { ErrorMessage } from './ErrorMessage'
 import MetricsView from './MetricsView'
+import { useAction } from '../useApi'
 
 const toLines = (words: string[]) => words.join('\n')
 const fromLines = (text: string) =>
@@ -19,13 +20,12 @@ export default function StyleTab({ slug }: { slug: string }) {
   const [preferred, setPreferred] = useState('')
   const [forbidden, setForbidden] = useState('')
   const [guideline, setGuideline] = useState('')
-  const [generating, setGenerating] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<unknown>(null)
-  const [guidelineError, setGuidelineError] = useState<unknown>(null)
+  const { run: runGenerate, busy: generating, error: guidelineError } = useAction()
   const [templateName, setTemplateName] = useState('')
   const [templateSaved, setTemplateSaved] = useState('')
-  const [templateError, setTemplateError] = useState<unknown>(null)
+  const { run: runTemplate, error: templateError } = useAction()
 
   const apply = useCallback((overview: StyleOverview) => {
     setData(overview)
@@ -78,30 +78,21 @@ export default function StyleTab({ slug }: { slug: string }) {
   })
 
   async function generate() {
-    setGenerating(true)
-    setGuidelineError(null)
-    try {
+    await runGenerate(async () => {
       // Save unsaved sources and word lists first, then generate.
       await api.saveStyle(slug, profile())
       apply(await api.generateGuideline(slug))
-    } catch (err) {
-      setGuidelineError(err)
-    } finally {
-      setGenerating(false)
-    }
+    })
   }
 
   async function saveTemplate() {
-    setTemplateError(null)
     setTemplateSaved('')
-    try {
+    await runTemplate(async () => {
       // The template is created from the saved profile, so save first.
       apply(await api.saveStyle(slug, profile()))
       const template = await api.saveTemplate(slug, templateName.trim())
       setTemplateSaved(template.name)
-    } catch (err) {
-      setTemplateError(err)
-    }
+    })
   }
 
   const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
