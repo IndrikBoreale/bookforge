@@ -52,7 +52,58 @@
     "style": "Stil",
     "chapters": "Kapitel",
     "book": "Buch",
-    "translation": "Übersetzung"
+    "translation": "Übersetzung",
+    "outline": "Buchplan"
+  },
+  "outline": {
+    "heading": "Buchplan",
+    "intro": "Der Kapitelplan für das ganze Buch. Claude schlägt ihn aus Script, Story Bible, Genre und Ziellänge vor; du bearbeitest, ergänzt und sortierst die Kapitel. Der Platz jedes Kapitels im Plan, offene Handlungsfäden und Vorausdeutungen fließen in Szenenplan und Entwurf ein.",
+    "targetChapters": "Anzahl Kapitel",
+    "targetAuto": "automatisch",
+    "instructions": "Wünsche zum Buchplan",
+    "instructionsPlaceholder": "z. B. Wendung in der Mitte, offenes Ende",
+    "generate": "Buchplan von Claude vorschlagen lassen",
+    "generating": "Plane das Buch …",
+    "confirmGenerate": "Den aktuellen Buchplan durch einen neuen Vorschlag ersetzen? Nicht bestätigte geplante Fäden und Vorausdeutungen werden ebenfalls ersetzt.",
+    "empty": "Noch kein Buchplan. Lass Claude einen vorschlagen oder lege Kapitel selbst an.",
+    "title": "Titel",
+    "pov": "Perspektive",
+    "goal": "Ziel des Kapitels",
+    "events": "Schlüsselereignisse",
+    "notes": "Notizen",
+    "up": "Nach oben",
+    "down": "Nach unten",
+    "insertAfter": "Darunter einfügen",
+    "add": "Kapitel hinzufügen",
+    "saved": "Buchplan gespeichert.",
+    "threads": "Handlungsfäden",
+    "threadsIntro": "Erzählstränge mit ihrem Stand. Nach jedem freigegebenen Kapitel hält Claude Entwicklungen fest und schlägt neue Fäden vor; bestätige oder lösche die Vorschläge.",
+    "noThreads": "Noch keine Handlungsfäden.",
+    "status": "Stand",
+    "description": "Beschreibung",
+    "addThread": "Faden hinzufügen",
+    "confirmDelete": "„{{name}}“ wirklich löschen?",
+    "setups": "Vorausdeutungen (Setups)",
+    "setupsIntro": "Im Text gesetzte Hinweise, die eine spätere Auflösung versprechen. Offene Vorausdeutungen werden in der Gesamtprüfung und vor dem Export gemeldet.",
+    "noSetups": "Noch keine Vorausdeutungen.",
+    "setupDescription": "Vorausdeutung",
+    "payoff": "Erwartete Auflösung",
+    "plantedChapter": "Gesetzt in Kapitel",
+    "payoffChapter": "Auflösung in Kapitel",
+    "plantedIn": "gesetzt in Kapitel {{number}}",
+    "payoffIn": "Auflösung geplant in Kapitel {{number}}",
+    "resolvedIn": "eingelöst in Kapitel {{number}}",
+    "addSetup": "Vorausdeutung hinzufügen"
+  },
+  "threadStatus": {
+    "opened": "eröffnet",
+    "developed": "entwickelt",
+    "resolved": "aufgelöst"
+  },
+  "setupStatus": {
+    "planted": "offen",
+    "paid_off": "eingelöst",
+    "dropped": "verworfen"
   },
   "script": {
     "intro": "Lade hier dein Script als Markdown-, Text-, EPUB- oder PDF-Dateien hoch. EPUB und PDF werden in Text umgewandelt und als .md gespeichert. Es darf lückenhaft sein, Fehlendes ergänzt das Tool später.",
@@ -248,7 +299,9 @@
       "untitled_chapters": "Kapitel ohne Titel (nur Nummer als Überschrift): {{numbers}}.",
       "review_findings": "Die letzte Gesamtprüfung zeigt {{count}} Hinweise.",
       "blocked": "Export nicht möglich. Bitte die Fehler oben beheben.",
-      "pandoc_missing": "EPUB konnte nicht erzeugt werden (Pandoc fehlt)."
+      "pandoc_missing": "EPUB konnte nicht erzeugt werden (Pandoc fehlt).",
+      "open_threads": "{{count}} Handlungsfäden sind noch offen: {{titles}}.",
+      "open_setups": "{{count}} Vorausdeutungen sind noch nicht eingelöst."
     },
     "translation": {
       "not_translation": "Dieses Projekt ist keine Übersetzung.",
@@ -296,6 +349,12 @@
     "genre": {
       "unknown": "Unbekanntes Genre „{{genre}}“.",
       "unknown_subgenre": "Das Subgenre „{{subgenre}}“ passt nicht zum Genre."
+    },
+    "outline": {
+      "thread_not_found": "Handlungsfaden nicht gefunden.",
+      "setup_not_found": "Vorausdeutung nicht gefunden.",
+      "translation": "Übersetzungen haben keinen eigenen Buchplan.",
+      "empty": "Claude hat keinen Buchplan geliefert. Bitte erneut versuchen."
     }
   },
   "nav": {
@@ -494,7 +553,11 @@
     "exportEpub": "EPUB",
     "exportMd": "Markdown",
     "exporting": "Erstelle Datei …",
-    "kindleHint": "In Kindle Create „Neues Projekt aus Datei“ wählen, die Word-Datei öffnen und die vorgeschlagenen Kapitel bestätigen. Danach Titelseite und Impressum als solche markieren."
+    "kindleHint": "In Kindle Create „Neues Projekt aus Datei“ wählen, die Word-Datei öffnen und die vorgeschlagenen Kapitel bestätigen. Danach Titelseite und Impressum als solche markieren.",
+    "plan": "Offene Handlungsfäden und Vorausdeutungen",
+    "planClear": "Alle verfolgten Fäden und Vorausdeutungen sind aufgelöst.",
+    "openSetup": "Offene Vorausdeutung",
+    "overdue": "überfällig"
   },
   "findingCategory": {
     "contradiction": "Widerspruch",

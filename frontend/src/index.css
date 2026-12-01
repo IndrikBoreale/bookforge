@@ -207,3 +207,7 @@ textarea:disabled, input:disabled { opacity: 0.75; }
 .resolution-options label { display: flex; gap: 8px; align-items: baseline; }
 .hint.status-ready { border-left-color: var(--good); }
 .hint.status-needs_resolution, .hint.status-stale, .hint.status-not_analyzed { border-left-color: var(--bad); }
+
+/* M11 outline */
+.outline-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.outline-list > li.card { display: flex; flex-direction: column; gap: 8px; }
