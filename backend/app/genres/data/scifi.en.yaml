@@ -1,0 +1,134 @@
+# Genre guidelines Science Fiction (English). Sources and reasoning: docs/GENRES.md
+label: Science Fiction
+subgenres:
+  - id: hard
+    label: Hard SF
+    tone: >-
+      Hard SF: plausible physics and technology, science drives the plot. Precise, matter-of-
+      fact prose, idea-driven storytelling, no shortcuts around natural law.
+  - id: space_opera
+    label: Space Opera
+    tone: >-
+      Space opera: vast civilisations, interstellar conflict, spectacle and pathos. Fast pace,
+      multiple viewpoints possible, science as backdrop rather than subject.
+  - id: cyberpunk
+    label: Cyberpunk
+    tone: >-
+      Cyberpunk: high tech, low life, corporate dystopia, augmentation, the net. Dense, fast,
+      slang-heavy prose full of vivid detail, tight noir viewpoint.
+  - id: military
+    label: Military SF
+    tone: >-
+      Military SF: tactics, hierarchy, combat realism and camaraderie. Terse language, jargon
+      and ranks kept consistent, often first person or tight third.
+  - id: social
+    label: Social / Soft SF
+    tone: >-
+      Social SF: society, psychology and culture at the centre. Literary, introspective prose;
+      technology serves the question of how people change.
+  - id: climate
+    label: Climate Fiction
+    tone: >-
+      Climate fiction: living with climate change, adaptation or collapse. Realistic and close
+      to the present, often multiple viewpoints, concrete everyday consequences.
+guidelines:
+  - id: novum
+    text: >-
+      Identify the story's central novum and derive all of the world's strangeness from it
+      consistently.
+  - id: extrapolation
+    text: >-
+      Show the consequences of technology in everyday life: work, housing, food, law,
+      relationships, language.
+  - id: no_lectures
+    text: >-
+      Convey technology and world through action and the characters' perception. No lectures
+      and no scenes where the ship's computer explains everything. Pure exposition paragraphs
+      over {info_dump_words} words are off limits.
+  - id: as_you_know_bob
+    text: >-
+      Characters never explain to each other what both know. If something must be explained,
+      explain it to someone plausibly ignorant or under the pressure of conflict.
+  - id: jargon_natural
+    text: >-
+      Use technical terms as casually as the characters would. Their meaning must be
+      inferable from context or word parts.
+  - id: rules_consistent
+    text: >-
+      Follow the physics and technology rules in the story bible strictly (FTL, communication
+      delay, energy, biology).
+  - id: tech_cost
+    text: >-
+      Every technology has costs, limits and failure modes. Use them for tension.
+  - id: no_fuzz
+    text: >-
+      Replace vague explanations ("somehow", "an advanced technology") with one concrete,
+      plausible detail, or leave the explanation out on purpose. No technobabble.
+  - id: grounding
+    text: >-
+      Anchor every scene in senses and space: materials, sounds, smells, gravity, light. No
+      scene in an empty white room.
+  - id: wonder
+    text: >-
+      Create wonder through scale, shifts of perspective and precise single images, not
+      stacked adjectives.
+  - id: pov_metaphors
+    text: >-
+      Use only metaphors and comparisons drawn from the viewpoint character's own experience.
+  - id: subgenre_tone
+    text: >-
+      Match the prose to the subgenre and keep it throughout the book.
+  - id: term_consistency
+    text: >-
+      Keep invented terms identical throughout the book: spelling, capitalisation, plural.
+  - id: world_beyond
+    text: >-
+      Let the world exist beyond the plot: hint at history, politics and other places without
+      spelling them out.
+review_criteria:
+  - id: novum_coherence
+    text: >-
+      Novum coherence: can the scene's novel elements be justified logically and traced back
+      to the established novum or rules?
+  - id: info_dump
+    text: >-
+      Info dump: are there explanatory passages over {info_dump_words} words without action?
+  - id: as_you_know_bob
+    text: >-
+      Encyclopedia dialogue: do characters explain to each other what both already know?
+  - id: technobabble
+    text: >-
+      Technobabble: are there vague or pseudo-scientific explanations without substance?
+  - id: rule_consistency
+    text: >-
+      Rule consistency: does the scene contradict the technology, FTL or physics rules in the
+      story bible?
+  - id: extrapolation_depth
+    text: >-
+      Extrapolation: does the scene show social or everyday consequences of the technology?
+  - id: term_introduction
+    text: >-
+      Term introduction: are new technical terms understandable from context and spelled
+      consistently?
+  - id: white_room
+    text: >-
+      Spatial grounding: is the scene concretely located, or does it happen in an empty room?
+bible_hints:
+  - "Central novum in one sentence and the consequences derived from it"
+  - "Technology level per field (propulsion, energy, medicine, AI, weapons, communication, networks) with limits and costs"
+  - "FTL rules: is there FTL, how fast, communication delay, time dilation"
+  - "Timeline from the present to the story's time, date format and calendar"
+  - "Settings, planets and habitats with gravity, atmosphere, climate and day length"
+  - "Factions, states and corporations with their goals, political and economic order"
+  - "Species and life forms with biology and communication"
+  - "Glossary of technical terms, slang and acronyms with first mention, plus ranks and hierarchies"
+  - "Explicitly excluded technology: what does not exist in this world"
+language_notes:
+  - "Prefer transparent compounds for invented terms (\"jumpgate\", \"cryo-berth\") and keep spelling, hyphenation and plural fixed."
+  - "Decide once how acronyms are written and expanded, and stay with it."
+  - "Classic genre words (\"hyperspace\", \"transmitter\") are a deliberate choice, not a must."
+  - "Use SI units unless the world justifies something else."
+anglicisms:
+  low: "Avoid present-day slang and brand-like coinages; they date quickly in far-future settings."
+  medium: "Use present-day jargon where it is realistic (technical language, near future), otherwise neutral coinages. Stay consistent."
+  high: "Slang and jargon are explicitly welcome (for example cyberpunk or near future), but keep them consistent."

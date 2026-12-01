@@ -78,6 +78,21 @@ def test_rule_travels_to_second_device(device):
     assert _rules() == {"Dialogbegleitsätze knapp halten.": "active"}
 
 
+def test_rule_and_text_genre_travel(device):
+    device("a")
+    learning.create_rule(RuleCreate(text="Magie kostet immer etwas.", genre="fantasy"))
+    item_id = _add_text(long_text(DE_PARAGRAPHS, 5), "own", "eigen.txt")
+    from app.library.models import LibraryItemUpdate
+
+    library.update_item(item_id, LibraryItemUpdate(genre="scifi"))
+    sync.push()
+
+    device("b")
+    sync.pull()
+    assert [r.genre for r in learning.list_rules()] == ["fantasy"]
+    assert [i.genre for i in library.list_items()] == ["scifi"]
+
+
 def test_newer_change_wins(device):
     device("a")
     rule = learning.create_rule(RuleCreate(text="Kurze Sätze bevorzugen."))
@@ -179,7 +194,9 @@ def test_template_resolves_sources_on_other_device(device, client):
     device("a")
     own = _add_text(OWN_TEXT, "own", "kapitel.txt")
     ref = _add_text(REFERENCE_TEXT, "reference", "fremdes-buch.txt")
-    slug = client.post("/api/projects", json={"title": "Erstes Buch"}).json()["slug"]
+    slug = client.post("/api/projects", json={"title": "Erstes Buch", "genre": "fantasy"}).json()[
+        "slug"
+    ]
     client.put(
         f"/api/projects/{slug}/style",
         json={
@@ -199,7 +216,8 @@ def test_template_resolves_sources_on_other_device(device, client):
     assert template["missing"] == ["fremdes-buch"]
 
     created = client.post(
-        "/api/projects", json={"title": "Zweites Buch", "template_id": template["id"]}
+        "/api/projects",
+        json={"title": "Zweites Buch", "genre": "fantasy", "template_id": template["id"]},
     )
     assert created.status_code == 201
     profile = created.json()["style_profile"]
@@ -216,7 +234,7 @@ def test_template_resolves_sources_on_other_device(device, client):
 
 def test_template_deletion_syncs(device, client):
     device("a")
-    slug = client.post("/api/projects", json={"title": "Buch"}).json()["slug"]
+    slug = client.post("/api/projects", json={"title": "Buch", "genre": "scifi"}).json()["slug"]
     template = templates.save_from_project(slug, templates.TemplateSave(name="Vorlage"))
     sync.push()
     device("b")
@@ -231,7 +249,9 @@ def test_template_deletion_syncs(device, client):
 
 
 def test_unknown_template_rejected(client):
-    response = client.post("/api/projects", json={"title": "Buch", "template_id": "nope"})
+    response = client.post(
+        "/api/projects", json={"title": "Buch", "genre": "scifi", "template_id": "nope"}
+    )
     assert response.status_code == 404
     assert response.json()["detail"]["code"] == "template.not_found"
     assert client.get("/api/projects").json() == []

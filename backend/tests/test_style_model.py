@@ -51,7 +51,7 @@ def test_status_counts_own_texts_only(client):
     add_own(client, long_text(DE_PARAGRAPHS, 20))
     files = [("files", ("fremd.txt", long_text(DE_PARAGRAPHS, 20).encode()))]
     client.post("/api/library", files=files, data={"kind": "reference"})
-    status = client.get("/api/style-model/de").json()
+    status = client.get("/api/style-model/de/fantasy").json()
     assert status["own_words"] > 1000
     assert status["chapter_words"] == 0
     assert status["readiness"] == "too_little"
@@ -59,7 +59,7 @@ def test_status_counts_own_texts_only(client):
     assert status["passages"] > 3
     assert status["estimated_cost_usd"] > 0
     assert status["model"] is None
-    assert client.get("/api/style-model/en").json()["total_words"] == 0
+    assert client.get("/api/style-model/en/fantasy").json()["total_words"] == 0
 
 
 def test_correction_pairs_from_versions(client, project):
@@ -76,43 +76,43 @@ def test_correction_pairs_from_versions(client, project):
     chapters.add_version(slug, 1, ai, "generated")
     chapters.add_version(slug, 1, final, "edited")
     chapters.mark_approved(slug, 1, "")
-    pairs = dataset.correction_pairs("de")
+    pairs = dataset.correction_pairs("de", "fantasy")
     assert pairs == [(ai.split("\n\n")[0], final.split("\n\n")[0])]
 
 
 def test_neutralize_and_export(client, batch, tmp_path):
     add_own(client, long_text(DE_PARAGRAPHS, 20))
-    job = client.post("/api/style-model/de/neutralize").json()
+    job = client.post("/api/style-model/de/fantasy/neutralize").json()
     assert job["status"] == "in_progress"
     first = batch["requests"][0]["params"]
     assert "neutrale" in first["system"][0]["text"]
     assert "fallbacks" not in first
 
-    again = client.post("/api/style-model/de/neutralize")
+    again = client.post("/api/style-model/de/fantasy/neutralize")
     assert again.json()["detail"]["code"] == "finetune.job_running"
 
-    assert client.get("/api/style-model/de/job").json()["status"] == "in_progress"
-    done = client.get("/api/style-model/de/job").json()
+    assert client.get("/api/style-model/de/fantasy/job").json()["status"] == "in_progress"
+    done = client.get("/api/style-model/de/fantasy/job").json()
     assert done["status"] == "ended"
     assert done["failed"] == 1 and done["done"] == done["passages"] - 1
 
-    meta = client.post("/api/style-model/de/export").json()
+    meta = client.post("/api/style-model/de/fantasy/export").json()
     assert meta["neutral_pairs"] == done["done"]
     assert meta["train"] + meta["val"] == done["done"]
     assert meta["val"] >= 1
-    folder = tmp_path / "data" / "finetune" / "de"
+    folder = tmp_path / "data" / "finetune" / "de-fantasy"
     rows = [json.loads(line) for line in (folder / "train.jsonl").read_text("utf-8").splitlines()]
     roles = [m["role"] for m in rows[0]["messages"]]
     assert roles == ["system", "user", "assistant"]
     assert rows[0]["messages"][1]["content"].startswith("Neutral: ")
     assert not rows[0]["messages"][2]["content"].startswith("Neutral")
-    assert client.get("/api/style-model/de").json()["export"]["train"] == meta["train"]
+    assert client.get("/api/style-model/de/fantasy").json()["export"]["train"] == meta["train"]
 
 
 def test_export_without_pairs(client):
-    response = client.post("/api/style-model/de/export")
+    response = client.post("/api/style-model/de/fantasy/export")
     assert response.json()["detail"]["code"] == "finetune.no_pairs"
-    neutral = client.post("/api/style-model/de/neutralize")
+    neutral = client.post("/api/style-model/de/fantasy/neutralize")
     assert neutral.json()["detail"]["code"] == "finetune.no_own_texts"
 
 

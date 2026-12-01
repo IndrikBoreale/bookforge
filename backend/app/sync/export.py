@@ -25,6 +25,7 @@ def _rule(row) -> dict:
     return {
         "sync_id": row["sync_id"],
         "language": row["language"],
+        "genre": row["genre"],
         "text": row["text"],
         "status": row["status"],
         "evidence_count": row["evidence_count"],
@@ -41,6 +42,7 @@ def _text_meta(row, fingerprint: str | None) -> dict:
         "title": row["title"],
         "author": row["author"],
         "language": row["language"],
+        "genre": row["genre"],
         "weight": row["weight"],
         "filename": row["filename"],
         "word_count": row["word_count"],

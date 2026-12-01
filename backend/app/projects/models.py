@@ -4,6 +4,8 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 BookLanguage = Literal["de", "en"]
+Genre = Literal["fantasy", "scifi"]
+Anglicisms = Literal["low", "medium", "high"]
 
 
 class StyleTargets(BaseModel):
@@ -48,9 +50,23 @@ class BookInfo(BaseModel):
     about_author: str = ""
 
 
+class GenreSettings(BaseModel):
+    """Projekteinstellungen zum Genre. Die Standard-Richtlinien liegen in app/genres/data."""
+
+    subgenre: str | None = Field(default=None, max_length=40)
+    anglicisms: Anglicisms = "medium"
+    info_dump_words: int = Field(default=120, ge=40, le=400)
+    disabled: list[str] = Field(
+        default_factory=list, description="IDs abgewählter Standard-Richtlinien."
+    )
+    custom: list[str] = Field(default_factory=list, description="Eigene Zusatzregeln.")
+
+
 class ProjectBase(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     language: BookLanguage = "de"
+    genre: Genre | None = Field(default=None, description="None nur bei Altprojekten.")
+    genre_settings: GenreSettings = Field(default_factory=GenreSettings)
     description: str = ""
     style: StyleTargets = Field(default_factory=StyleTargets)
     naming_rules: list[str] = Field(
@@ -66,6 +82,7 @@ class ProjectBase(BaseModel):
 
 
 class ProjectCreate(ProjectBase):
+    genre: Genre
     slug: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9-]{0,62}$")
     template_id: str | None = Field(default=None, description="Stilvorlage übernehmen.")
 
@@ -73,6 +90,8 @@ class ProjectCreate(ProjectBase):
 class ProjectUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     language: BookLanguage | None = None
+    genre: Genre | None = None
+    genre_settings: GenreSettings | None = None
     description: str | None = None
     style: StyleTargets | None = None
     naming_rules: list[str] | None = None

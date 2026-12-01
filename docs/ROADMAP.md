@@ -40,6 +40,7 @@ Ein lokal laufendes Tool, das mit dem Stil des Autors, einem (lückenhaften) Scr
 | M6 | Übersetzung DE nach EN mit Glossar | erledigt |
 | M7 | Lernen aus Feedback | erledigt |
 | M8 | Fine-Tuning eines lokalen Modells | erledigt (Training lokal in WSL2) |
+| M9 | Genre pro Projekt (Fantasy/SciFi), Genre-Richtlinien, Stilmodell je Genre | erledigt |
 | M10 | Kontext-Sync zwischen Geräten über ein privates GitHub-Repo | erledigt (Anleitung: docs/sync.md) |
 
 ## Geplante Funktionen im Detail
@@ -76,6 +77,12 @@ Ein lokal laufendes Tool, das mit dem Stil des Autors, einem (lückenhaften) Scr
 - QLoRA auf einem 7-8B-Modell auf der RTX 3060, trainiert vor allem auf eigenen und freigegebenen Texten.
 - Einsatz als lokaler Stil-Überarbeiter und Stil-Bewerter. Claude bleibt der Hauptautor.
 
+### M9 Genre
+- Beim Anlegen eines Projekts ist das Genre Pflicht: Fantasy oder Science Fiction. Altprojekte ohne Genre laufen weiter, bekommen aber einen Hinweis und keine Genre-Richtlinien.
+- Genre-Wissen aus einer Recherche (docs/GENRES.md) liegt als freigegebene Standard-Richtlinien in `backend/app/genres/data/*.yaml`: Subgenre-Ton, Autor-Richtlinien, Prüfkriterien, Story-Bible-Hinweise, Sprachhinweise.
+- Pro Projekt: Subgenre, Anglizismen-Toleranz, Info-Dump-Schwelle, einzelne Richtlinien abwählen, eigene ergänzen.
+- Einsatz: Richtlinien im System-Prompt, Prüfkriterien beim Neu schreiben und in der Gesamtprüfung, Bible-Hinweise bei der Entitäten-Extraktion, Genre in Stilrichtlinien-Erzeugung und Übersetzung.
+- Stilmodell: ein Adapter je Sprache und Genre, eigener Server-Port je Genre (8020/8021). Lernregeln optional pro Genre.
 ### M10 Kontext-Sync
 - Gelernte Regeln, eigene Texte (inkl. freigegebener Kapitel) und Stilvorlagen liegen zusätzlich in einem privaten Git-Repo und werden auf allen Geräten abgeglichen.
 - Holen beim Start, Hochladen per Knopf. Zusammengeführt wird in der Datenbank, pro Eintrag gewinnt die neuere Änderung, Löschungen werden als Grabsteine übertragen.
@@ -87,6 +94,7 @@ Hier sammeln, was vor einem Meilenstein geklärt werden muss. Planungsergebnisse
 
 - M6 entschieden: US-Englisch, Claude schlägt Namensübersetzungen vor (Personennamen bleiben), Übersetzung aller Kapitel per Batch-API, Freigabe pro Kapitel.
 - M5 entschieden: nur E-Book, Überschrift „Kapitel N“ mit Titel, Szenenwechsel * * *, Zusatzseiten Impressum, Danksagung, Über den Autor.
+- M9 entschieden: nur Fantasy und SciFi als Pflichtauswahl, Adapter pro Genre, Lernregeln optional pro Genre, Recherche-Inhalte vollständig übernommen (Freigabe im Chat, pro Projekt in der App anpassbar).
 - M10 entschieden: eigenes privates Repo (nicht das Code-Repo), kein Git LFS. Referenzbücher, Projekte und Modellgewichte werden nicht synchronisiert. Anmeldung über das Git-Login des Geräts, kein Token in BookForge.
 - M8 entschieden: Stil-Überarbeiter und Stil-Bewertung, Training in WSL2, Textmenge zeigt BookForge mit Ampel an. Standard-Basismodell in finetune/train.py, über --base-model änderbar.
 

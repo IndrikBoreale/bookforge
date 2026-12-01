@@ -54,10 +54,11 @@ def refresh(slug: str) -> int | None:
             )
             item_id = cur.lastrowid
         conn.execute(
-            "UPDATE library_items SET title = ?, word_count = ?, metrics = ?, index_status ="
-            " 'pending', fingerprint = NULL, updated_at = ? WHERE id = ?",
+            "UPDATE library_items SET title = ?, genre = ?, word_count = ?, metrics = ?,"
+            " index_status = 'pending', fingerprint = NULL, updated_at = ? WHERE id = ?",
             (
                 project.title,
+                project.genre,
                 metrics.word_count,
                 metrics.model_dump_json(),
                 datetime.now(UTC).isoformat(),

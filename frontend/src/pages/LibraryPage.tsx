@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   api,
+  GENRES,
   type BookLanguage,
+  type Genre,
   type LibraryItem,
   type LibraryItemDetail,
   type LibraryKind,
@@ -45,7 +47,10 @@ export default function LibraryPage() {
     }
   }
 
-  async function update(item: LibraryItem, data: Partial<LibraryItem>) {
+  async function update(
+    item: LibraryItem,
+    data: Partial<Omit<LibraryItem, 'genre'>> & { genre?: Genre | 'both' },
+  ) {
     setError(null)
     try {
       await api.updateLibraryItem(item.id, data)
@@ -147,6 +152,20 @@ export default function LibraryPage() {
                     >
                       <option value="de">{t('bookLanguage.de')}</option>
                       <option value="en">{t('bookLanguage.en')}</option>
+                    </select>
+                  </label>
+                  <label>
+                    {t('library.genre')}
+                    <select
+                      value={item.genre ?? 'both'}
+                      onChange={(e) => void update(item, { genre: e.target.value as Genre | 'both' })}
+                    >
+                      <option value="both">{t('genre.both')}</option>
+                      {GENRES.map((g) => (
+                        <option key={g} value={g}>
+                          {t(`genre.${g}`)}
+                        </option>
+                      ))}
                     </select>
                   </label>
                   <label>

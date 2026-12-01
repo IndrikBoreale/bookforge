@@ -20,6 +20,7 @@ from app.style.passages import chunk_passages
 from app.text.analysis import split_paragraphs, words
 
 Language = Literal["de", "en"]
+Genre = Literal["fantasy", "scifi"]
 Readiness = Literal["too_little", "first_try", "good"]
 
 FIRST_TRY_WORDS = 20_000
@@ -60,6 +61,7 @@ class SourceInfo(BaseModel):
 
 class DatasetStatus(BaseModel):
     language: Language
+    genre: Genre
     own_words: int
     chapter_words: int
     total_words: int
@@ -79,7 +81,8 @@ def readiness(total: int) -> Readiness:
     return "first_try" if total < GOOD_WORDS else "good"
 
 
-def own_sources(language: str) -> list[SourceInfo]:
+def own_sources(language: str, genre: str) -> list[SourceInfo]:
+    """Eigene Texte dieses Genres plus Texte ohne Genre (gelten für beide)."""
     return [
         SourceInfo(
             item_id=i.id,
@@ -88,13 +91,13 @@ def own_sources(language: str) -> list[SourceInfo]:
             from_chapters=bool(i.source_project),
         )
         for i in library.list_items()
-        if i.kind == "own" and i.language == language
+        if i.kind == "own" and i.language == language and i.genre in (None, genre)
     ]
 
 
-def own_passages(language: str) -> list[str]:
+def own_passages(language: str, genre: str) -> list[str]:
     passages: list[str] = []
-    for source in own_sources(language):
+    for source in own_sources(language, genre):
         passages.extend(chunk_passages(library.read_text(source.item_id)))
     return passages[:MAX_PASSAGES]
 
@@ -114,10 +117,10 @@ def _paragraph_pairs(before: str, after: str) -> list[tuple[str, str]]:
     return pairs
 
 
-def correction_pairs(language: str) -> list[tuple[str, str]]:
+def correction_pairs(language: str, genre: str) -> list[tuple[str, str]]:
     pairs: list[tuple[str, str]] = []
     for project in projects.list_projects():
-        if project.language != language or project.translation_of:
+        if project.language != language or project.genre != genre or project.translation_of:
             continue
         for chapter in chapters.list_chapters(project.slug):
             if chapter.status != "approved":
@@ -135,11 +138,12 @@ def correction_pairs(language: str) -> list[tuple[str, str]]:
 # --- Neutrale Fassungen per Batch -------------------------------------------------
 
 
-def _job_row(language: str):
+def _job_row(language: str, genre: str):
     with connect() as conn:
         return conn.execute(
-            "SELECT * FROM finetune_jobs WHERE language = ? ORDER BY id DESC LIMIT 1",
-            (language,),
+            "SELECT * FROM finetune_jobs WHERE language = ? AND genre IS ?"
+            " ORDER BY id DESC LIMIT 1",
+            (language, genre),
         ).fetchone()
 
 
@@ -157,11 +161,11 @@ def _job_info(row) -> dict | None:
     }
 
 
-def start_neutralize(language: str) -> dict:
-    row = _job_row(language)
+def start_neutralize(language: str, genre: str) -> dict:
+    row = _job_row(language, genre)
     if row and row["status"] == "in_progress":
         raise conflict("finetune.job_running")
-    passages = own_passages(language)
+    passages = own_passages(language, genre)
     if not passages:
         raise bad_request("finetune.no_own_texts")
     requests = [
@@ -177,20 +181,21 @@ def start_neutralize(language: str) -> dict:
     batch_id = llm.batch_submit(requests)
     with connect() as conn:
         conn.execute(
-            "INSERT INTO finetune_jobs (language, batch_id, status, passages, created_at)"
-            " VALUES (?, ?, 'in_progress', ?, ?)",
+            "INSERT INTO finetune_jobs (language, genre, batch_id, status, passages, created_at)"
+            " VALUES (?, ?, ?, 'in_progress', ?, ?)",
             (
                 language,
+                genre,
                 batch_id,
                 json.dumps(passages, ensure_ascii=False),
                 datetime.now(UTC).isoformat(),
             ),
         )
-    return _job_info(_job_row(language))
+    return _job_info(_job_row(language, genre))
 
 
-def poll_neutralize(language: str) -> dict | None:
-    row = _job_row(language)
+def poll_neutralize(language: str, genre: str) -> dict | None:
+    row = _job_row(language, genre)
     if row is None or row["status"] == "ended":
         return _job_info(row)
     info = llm.batch_poll(row["batch_id"])
@@ -214,18 +219,18 @@ def poll_neutralize(language: str) -> dict | None:
                 row["id"],
             ),
         )
-    return _job_info(_job_row(language))
+    return _job_info(_job_row(language, genre))
 
 
-def neutral_pairs(language: str) -> list[tuple[str, str]]:
-    row = _job_row(language)
+def neutral_pairs(language: str, genre: str) -> list[tuple[str, str]]:
+    row = _job_row(language, genre)
     if row is None or row["status"] != "ended":
         # Ein laufender Job kann ältere, fertige Ergebnisse nicht ersetzen
         with connect() as conn:
             row = conn.execute(
-                "SELECT * FROM finetune_jobs WHERE language = ? AND status = 'ended'"
-                " ORDER BY id DESC LIMIT 1",
-                (language,),
+                "SELECT * FROM finetune_jobs WHERE language = ? AND genre IS ?"
+                " AND status = 'ended' ORDER BY id DESC LIMIT 1",
+                (language, genre),
             ).fetchone()
     if row is None:
         return []
@@ -237,8 +242,8 @@ def neutral_pairs(language: str) -> list[tuple[str, str]]:
 # --- Export -------------------------------------------------------------------------
 
 
-def export_dir(language: str):
-    return get_settings().bookforge_data / "finetune" / language
+def export_dir(language: str, genre: str):
+    return get_settings().bookforge_data / "finetune" / f"{language}-{genre}"
 
 
 def _example(language: str, source: str, target: str) -> dict:
@@ -251,15 +256,16 @@ def _example(language: str, source: str, target: str) -> dict:
     }
 
 
-def export(language: str) -> dict:
-    pairs = correction_pairs(language) + neutral_pairs(language)
+def export(language: str, genre: str) -> dict:
+    corrections, neutral = correction_pairs(language, genre), neutral_pairs(language, genre)
+    pairs = corrections + neutral
     if not pairs:
         raise bad_request("finetune.no_pairs")
     examples = [_example(language, a, b) for a, b in pairs]
     random.Random(42).shuffle(examples)
     n_val = max(1, int(len(examples) * VALIDATION_SHARE)) if len(examples) > 1 else 0
     val, train = examples[:n_val], examples[n_val:]
-    folder = export_dir(language)
+    folder = export_dir(language, genre)
     folder.mkdir(parents=True, exist_ok=True)
     for name, rows in (("train.jsonl", train), ("val.jsonl", val)):
         with (folder / name).open("w", encoding="utf-8") as f:
@@ -267,10 +273,11 @@ def export(language: str) -> dict:
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
     meta = {
         "language": language,
+        "genre": genre,
         "train": len(train),
         "val": len(val),
-        "correction_pairs": len(correction_pairs(language)),
-        "neutral_pairs": len(neutral_pairs(language)),
+        "correction_pairs": len(corrections),
+        "neutral_pairs": len(neutral),
         "created_at": datetime.now(UTC).isoformat(),
         "folder": str(folder),
     }
@@ -278,30 +285,31 @@ def export(language: str) -> dict:
     return meta
 
 
-def last_export(language: str) -> dict | None:
-    path = export_dir(language) / "meta.json"
+def last_export(language: str, genre: str) -> dict | None:
+    path = export_dir(language, genre) / "meta.json"
     return json.loads(path.read_text("utf-8")) if path.is_file() else None
 
 
-def status(language: str) -> DatasetStatus:
-    sources = own_sources(language)
+def status(language: str, genre: str) -> DatasetStatus:
+    sources = own_sources(language, genre)
     own = sum(s.words for s in sources if not s.from_chapters)
     from_chapters = sum(s.words for s in sources if s.from_chapters)
     total = own + from_chapters
-    passages = own_passages(language)
+    passages = own_passages(language, genre)
     passage_words = sum(len(p.split()) for p in passages)
     cost = passage_words * TOKENS_PER_WORD * (BATCH_PRICE_IN + BATCH_PRICE_OUT) / 1_000_000
     return DatasetStatus(
         language=language,
+        genre=genre,
         own_words=own,
         chapter_words=from_chapters,
         total_words=total,
         readiness=readiness(total),
         sources=sources,
         passages=len(passages),
-        correction_pairs=len(correction_pairs(language)),
-        neutral_pairs=len(neutral_pairs(language)),
+        correction_pairs=len(correction_pairs(language, genre)),
+        neutral_pairs=len(neutral_pairs(language, genre)),
         estimated_cost_usd=round(cost, 2),
-        job=_job_info(_job_row(language)),
-        export=last_export(language),
+        job=_job_info(_job_row(language, genre)),
+        export=last_export(language, genre),
     )

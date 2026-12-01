@@ -149,6 +149,7 @@ def test_create_translation_project(client, source):
     assert target["book"]["imprint"] == "Ada\nStraße 1"
     assert target["book"]["subtitle"] == ""
     assert target["dictionary"] == ["Skarvik"]
+    assert target["genre"] == "fantasy"
     assert client.get(f"/api/projects/{source}/translations").json()["slug"] == target["slug"]
 
     again = client.post(f"/api/projects/{source}/translations")

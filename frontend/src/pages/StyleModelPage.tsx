@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type BookLanguage, type StyleModelStatus } from '../api'
+import { api, GENRES, type BookLanguage, type Genre, type StyleModelStatus } from '../api'
 import { ErrorMessage } from '../components/ErrorMessage'
 
 const POLL_MS = 30_000
@@ -8,11 +8,15 @@ const POLL_MS = 30_000
 export default function StyleModelPage() {
   const { t, i18n } = useTranslation()
   const [language, setLanguage] = useState<BookLanguage>('de')
+  const [genre, setGenre] = useState<Genre>('fantasy')
   const [data, setData] = useState<StyleModelStatus | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<unknown>(null)
 
-  const reload = useCallback(() => api.styleModelStatus(language).then(setData).catch(setError), [language])
+  const reload = useCallback(
+    () => api.styleModelStatus(language, genre).then(setData).catch(setError),
+    [language, genre],
+  )
   useEffect(() => {
     void reload()
   }, [reload])
@@ -20,9 +24,9 @@ export default function StyleModelPage() {
   const running = data?.job?.status === 'in_progress'
   useEffect(() => {
     if (!running) return
-    const timer = setInterval(() => void api.pollNeutralize(language).then(reload).catch(setError), POLL_MS)
+    const timer = setInterval(() => void api.pollNeutralize(language, genre).then(reload).catch(setError), POLL_MS)
     return () => clearInterval(timer)
-  }, [running, language, reload])
+  }, [running, language, genre, reload])
 
   async function run(label: string, action: () => Promise<unknown>) {
     setError(null)
@@ -40,11 +44,12 @@ export default function StyleModelPage() {
   const num = new Intl.NumberFormat(i18n.language)
   const money = new Intl.NumberFormat(i18n.language, { style: 'currency', currency: 'USD' })
   const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short', timeStyle: 'short' })
-  const lang = language
+  const key = `${language}-${genre}`
+  const port = data?.server_url.match(/:(\d+)/)?.[1] ?? (genre === 'scifi' ? '8021' : '8020')
   const commands = [
     'cd /mnt/f/GitHub/bookforge/finetune',
-    `uv run python train.py --language ${lang} --data ../data/finetune/${lang} --out ../data/models/style-${lang}`,
-    `uv run python serve.py --model ../data/models/style-${lang} --port 8020`,
+    `uv run python train.py --language ${language} --genre ${genre} --data ../data/finetune/${key} --out ../data/models/style-${key}`,
+    `uv run python serve.py --model ../data/models/style-${key} --port ${port}`,
   ]
 
   return (
@@ -60,7 +65,18 @@ export default function StyleModelPage() {
               <option value="en">{t('bookLanguage.en')}</option>
             </select>
           </label>
+          <label>
+            {t('styleModel.genre')}
+            <select value={genre} onChange={(e) => setGenre(e.target.value as Genre)}>
+              {GENRES.map((g) => (
+                <option key={g} value={g}>
+                  {t(`genre.${g}`)}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
+        <p className="muted">{t('styleModel.genreIntro')}</p>
         <ErrorMessage error={error} />
       </section>
 
@@ -94,15 +110,15 @@ export default function StyleModelPage() {
               {t('styleModel.dataIntro', { passages: data.passages, cost: money.format(data.estimated_cost_usd) })}
             </p>
             <div className="row">
-              <button className="secondary" disabled={!!busy || running || data.passages === 0} onClick={() => void run('neutral', () => api.startNeutralize(language))}>
+              <button className="secondary" disabled={!!busy || running || data.passages === 0} onClick={() => void run('neutral', () => api.startNeutralize(language, genre))}>
                 {t('styleModel.neutralize')}
               </button>
               {running && (
-                <button className="secondary" disabled={!!busy} onClick={() => void run('poll', () => api.pollNeutralize(language))}>
+                <button className="secondary" disabled={!!busy} onClick={() => void run('poll', () => api.pollNeutralize(language, genre))}>
                   {t('translation.refresh')}
                 </button>
               )}
-              <button disabled={!!busy || data.correction_pairs + data.neutral_pairs === 0} onClick={() => void run('export', () => api.exportStyleData(language))}>
+              <button disabled={!!busy || data.correction_pairs + data.neutral_pairs === 0} onClick={() => void run('export', () => api.exportStyleData(language, genre))}>
                 {t('styleModel.export')}
               </button>
             </div>
@@ -125,6 +141,7 @@ export default function StyleModelPage() {
             <h3>3. {t('styleModel.training')}</h3>
             <p className="muted">{t('styleModel.trainingIntro')}</p>
             <pre className="preview commands">{commands.join('\n')}</pre>
+            <p className="muted">{t('styleModel.server', { url: data.server_url })}</p>
             <p className="muted">{t('styleModel.guide')}</p>
           </section>
 
@@ -132,7 +149,12 @@ export default function StyleModelPage() {
             <h3>4. {t('styleModel.status')}</h3>
             {data.model ? (
               <p className="good">
-                {t('styleModel.running', { base: data.model.base_model, examples: data.model.train_examples ?? '?', lang: data.model.language })}
+                {t('styleModel.running', {
+                  base: data.model.base_model,
+                  examples: data.model.train_examples ?? '?',
+                  lang: data.model.language,
+                  genre: data.model.genre ? t(`genre.${data.model.genre}`) : '?',
+                })}
               </p>
             ) : (
               <p className="muted">{t('styleModel.notRunning')}</p>

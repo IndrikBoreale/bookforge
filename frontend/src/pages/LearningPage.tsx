@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { api, ApiError, type BookLanguage, type LearnedRule, type LearningRun, type RuleStatus } from '../api'
+import {
+  api,
+  ApiError,
+  GENRES,
+  type BookLanguage,
+  type Genre,
+  type LearnedRule,
+  type LearningRun,
+  type RuleStatus,
+} from '../api'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { useErrorText } from '../components/useErrorText'
 
@@ -55,6 +64,7 @@ export default function LearningPage() {
       <h2 className="project-title">{t('learning.heading')}</h2>
       <section className="card stack">
         <p className="muted">{t('learning.intro')}</p>
+        <p className="muted">{t('learning.genreIntro')}</p>
         <div className="row">
           <label>
             {t('learning.language')}
@@ -142,6 +152,22 @@ export default function LearningPage() {
                       </ul>
                     )}
                     <div className="row">
+                      <label className="inline">
+                        {t('learning.genre')}
+                        <select
+                          value={r.genre ?? 'general'}
+                          onChange={(e) =>
+                            void act(() => api.updateRule(r.id, { genre: e.target.value as Genre | 'general' }))
+                          }
+                        >
+                          <option value="general">{t('genre.general')}</option>
+                          {GENRES.map((g) => (
+                            <option key={g} value={g}>
+                              {t(`genre.${g}`)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
                       {r.status !== 'active' && (
                         <button className="small" onClick={() => void act(() => api.updateRule(r.id, { status: 'active' }))}>
                           {t('learning.activate')}
