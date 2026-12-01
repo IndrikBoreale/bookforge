@@ -15,7 +15,7 @@ class RuleExample(BaseModel):
 class LearnedRule(BaseModel):
     id: int
     language: Literal["de", "en"]
-    genre: RuleGenre | None = None  # None = gilt für alle Genres
+    genre: RuleGenre | None = None  # None = applies to all genres
     text: str
     status: RuleStatus
     evidence_count: int

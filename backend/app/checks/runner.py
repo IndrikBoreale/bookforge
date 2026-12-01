@@ -1,4 +1,4 @@
-"""Führt alle Prüfungen für ein Kapitel aus und filtert bekannte Namen und Ignoriertes."""
+"""Runs all checks for a chapter and filters out known names and ignored issues."""
 
 import hashlib
 import logging
@@ -46,9 +46,9 @@ def add_to_dictionary(slug: str, word: str) -> list[str]:
 def _spelling_against_names(
     issue: Issue, known: set[str], parts: set[str]
 ) -> tuple[bool, list[Issue]]:
-    """Rechtschreibtreffer mit der Story Bible abgleichen. Zusammensetzungen mit
-    Bindestrich (Lindqvist-Familie) werden Teil für Teil geprüft.
-    Rückgabe: (Treffer erledigt, stattdessen gemeldete Namenshinweise)."""
+    """Match spelling hits against the Story Bible. Hyphenated compounds
+    (Lindqvist-Familie) are checked part by part.
+    Returns: (hit handled, name notes reported instead)."""
     if rules.is_known(issue.text, known):
         return True, []
     pieces = []
@@ -72,7 +72,7 @@ def _spelling_against_names(
 
 
 def _glossary_issues(slug: str, text: str) -> list[Issue]:
-    """In Übersetzungen: deutsche Namen, die laut Glossar übersetzt werden, im Text finden."""
+    """In translations: find German names in the text that the glossary says to translate."""
     import re
 
     from app.translation.service import list_glossary
@@ -112,7 +112,7 @@ def check_text(slug: str, text: str) -> tuple[list[Issue], str]:
     try:
         lt_issues = languagetool.check(text, language)
     except languagetool.LanguageToolUnavailable:
-        log.info("LanguageTool nicht erreichbar, Prüfung ohne Rechtschreibung")
+        log.info("LanguageTool not reachable, checking without spelling")
         lt_status = "unavailable"
         lt_issues = []
 
@@ -129,7 +129,7 @@ def check_text(slug: str, text: str) -> tuple[list[Issue], str]:
     if project.translation_of:
         glossary_issues = _glossary_issues(slug, text)
         spans = {(i.offset, i.length) for i in glossary_issues}
-        # Glossarhinweis ersetzt den Rechtschreibtreffer an derselben Stelle
+        # A glossary note replaces the spelling match at the same position
         issues = [i for i in issues if (i.offset, i.length) not in spans]
         issues += glossary_issues
     issues += rules.sentence_length(text, project.style.sentence_length_max)
@@ -138,7 +138,7 @@ def check_text(slug: str, text: str) -> tuple[list[Issue], str]:
 
     ignored = ignored_keys(slug)
     issues = [i for i in issues if i.key not in ignored]
-    # Überlappende Treffer derselben Stelle nur einmal zeigen
+    # Show overlapping matches at the same position only once
     seen: set[tuple[int, int, str]] = set()
     unique = []
     for issue in sorted(issues, key=lambda i: (i.offset, i.length)):

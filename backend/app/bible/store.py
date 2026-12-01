@@ -1,4 +1,4 @@
-"""Story Bible pro Projekt in data/projects/<slug>/project.db (SQLite)."""
+"""Story Bible per project in data/projects/<slug>/project.db (SQLite)."""
 
 import json
 import sqlite3
@@ -22,7 +22,7 @@ def _all(conn: sqlite3.Connection) -> list[Entity]:
 
 
 def _check_names(conn: sqlite3.Connection, names: list[str], exclude_id: int | None) -> None:
-    """Naming-Konsistenz: Name und Aliase müssen projektweit eindeutig sein."""
+    """Naming consistency: names and aliases must be unique across the project."""
     wanted = {n.casefold(): n for n in names}
     for entity in _all(conn):
         if entity.id == exclude_id:
@@ -101,8 +101,8 @@ def update_entity(slug: str, entity_id: int, data: EntityUpdate) -> Entity:
 
 
 def delete_entity(slug: str, entity_id: int, remember_rejection: bool = False) -> None:
-    """Löscht einen Eintrag. Mit remember_rejection wird ein verworfener Vorschlag gemerkt,
-    damit Claude ihn nicht erneut vorschlägt."""
+    """Deletes an entry. With remember_rejection, a rejected suggestion is remembered
+    so that Claude does not suggest it again."""
     entity = get_entity(slug, entity_id)
     with connect(slug) as conn:
         conn.execute("DELETE FROM entities WHERE id = ?", (entity_id,))
@@ -121,7 +121,7 @@ def rejected_names(slug: str) -> set[str]:
 
 
 def known_names(slug: str) -> list[str]:
-    """Alle Namen und Aliase, z.B. für das Wörterbuch der Rechtschreibprüfung."""
+    """All names and aliases, e.g. for the spell check dictionary."""
     names: list[str] = []
     for entity in list_entities(slug):
         names.extend([entity.name, *entity.aliases])

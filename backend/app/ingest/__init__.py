@@ -1,4 +1,4 @@
-"""Textextraktion aus PDF, EPUB, TXT und Markdown."""
+"""Text extraction from PDF, EPUB, TXT and Markdown."""
 
 from dataclasses import dataclass
 from pathlib import Path

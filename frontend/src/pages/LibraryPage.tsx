@@ -26,7 +26,7 @@ export default function LibraryPage() {
     void reload()
   }, [reload])
 
-  // Solange Bücher indexiert werden, regelmäßig nachladen.
+  // Reload regularly while books are being indexed.
   useEffect(() => {
     if (!items.some((i) => i.index_status === 'pending')) return
     const timer = setInterval(() => void reload(), 3000)

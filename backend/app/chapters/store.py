@@ -1,5 +1,5 @@
-"""Kapitel und ihre Versionen. Regeln: Kapitel entstehen der Reihe nach, ein neues Kapitel
-erst nach Freigabe aller vorherigen, freigegebene Kapitel sind gesperrt."""
+"""Chapters and their versions. Rules: chapters are created in order, a new chapter
+only after all previous ones are approved, approved chapters are locked."""
 
 import re
 from datetime import UTC, datetime
@@ -125,7 +125,7 @@ def create_chapter(slug: str, data: ChapterCreate) -> Chapter:
 
 
 def ensure_chapter(slug: str, number: int, title: str = "") -> Chapter:
-    """Kapitel mit fester Nummer anlegen, falls es fehlt (Übersetzungsprojekte)."""
+    """Create a chapter with a fixed number if it is missing (translation projects)."""
     with connect(slug) as conn:
         now = _now()
         conn.execute(
@@ -219,7 +219,7 @@ def reopen(slug: str, number: int) -> Chapter:
     if chapter.status != "approved":
         raise conflict("chapter.not_approved", number=number)
     later = [c for c in list_chapters(slug) if c.number > number]
-    # In Übersetzungen hängen Kapitel nicht voneinander ab, jedes darf wieder geöffnet werden
+    # In translations chapters don't depend on each other, each one may be reopened
     if later and not _is_translation(slug):
         raise conflict("chapter.has_later", number=number)
     with connect(slug) as conn:

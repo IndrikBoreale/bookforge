@@ -1,4 +1,4 @@
-"""Globale SQLite-Datenbank data/global.db (Bibliothek, Passagen, Regeln, Sync)."""
+"""Global SQLite database data/global.db (library, passages, rules, sync)."""
 
 import sqlite3
 from collections.abc import Iterator
@@ -97,8 +97,8 @@ CREATE TABLE IF NOT EXISTS sync_state (
 NOW_SQL = "strftime('%Y-%m-%dT%H:%M:%f+00:00', 'now')"
 NEW_ID_SQL = "lower(hex(randomblob(16)))"
 
-# Trigger pflegen Sync-IDs, Änderungszeitpunkte und Grabsteine, damit der übrige Code
-# davon nichts wissen muss.
+# Triggers maintain sync IDs, change timestamps and tombstones so the rest of the code
+# doesn't need to know about them.
 TRIGGERS = f"""
 CREATE TRIGGER IF NOT EXISTS rules_sync_id AFTER INSERT ON learned_rules
 WHEN NEW.sync_id IS NULL
@@ -153,8 +153,8 @@ def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
 
 
 def _migrate(conn: sqlite3.Connection) -> None:
-    """Ältere Datenbanken um neue Spalten ergänzen."""
-    # M9: Genre (NULL = gilt für alle Genres)
+    """Add new columns to older databases."""
+    # M9: genre (NULL = applies to all genres)
     for table in ("library_items", "learned_rules", "finetune_jobs"):
         if "genre" not in _columns(conn, table):
             conn.execute(f"ALTER TABLE {table} ADD COLUMN genre TEXT")
@@ -165,7 +165,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
     if "sync_id" not in _columns(conn, "learned_rules"):
         conn.execute("ALTER TABLE learned_rules ADD COLUMN sync_id TEXT")
     conn.executescript(TRIGGERS)
-    # Altbestand bekommt einmalig Sync-IDs.
+    # Existing rows get sync IDs once.
     conn.execute(f"UPDATE learned_rules SET sync_id = {NEW_ID_SQL} WHERE sync_id IS NULL")
     conn.execute(
         f"UPDATE library_items SET sync_id = coalesce(sync_id, {NEW_ID_SQL}),"

@@ -1,7 +1,7 @@
-"""Genre-Wissen (Fantasy, SciFi) aus den YAML-Dateien und die Texte für Claudes Kontext.
+"""Genre knowledge (fantasy, sci-fi) from the YAML files and the texts for Claude's context.
 
-Die YAML-Dateien enthalten die freigegebenen Standard-Richtlinien. Pro Projekt lassen sich
-einzelne Richtlinien abwählen (genre_settings.disabled) und eigene ergänzen (custom).
+The YAML files contain the approved default guidelines. Per project, individual guidelines
+can be deselected (genre_settings.disabled) and custom ones added (custom).
 """
 
 from functools import cache
@@ -93,7 +93,7 @@ def _bullets(items: list[str]) -> str:
 
 
 def prompt_section(project: Project) -> str:
-    """Genre-Abschnitt für den System-Prompt. Leer bei Projekten ohne Genre."""
+    """Genre section for the system prompt. Empty for projects without a genre."""
     if project.genre is None:
         return ""
     lang = project.language
@@ -113,7 +113,7 @@ def prompt_section(project: Project) -> str:
 
 
 def review_section(project: Project) -> str:
-    """Prüfkriterien des Genres für Überarbeitung und Gesamtprüfung."""
+    """Review criteria of the genre for revision and the whole-book check."""
     if project.genre is None:
         return ""
     info = load(project.genre, project.language)

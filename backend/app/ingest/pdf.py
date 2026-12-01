@@ -8,12 +8,12 @@ from app.ingest.cleanup import dehyphenate, join_wrapped_lines, normalize_whites
 
 
 def _line_key(line: str) -> str:
-    """Seitenzahlen neutralisieren, damit 'Kapitel 3 · 12' und '· 13' gleich zählen."""
+    """Neutralize page numbers so 'Kapitel 3 · 12' and '· 13' count as the same."""
     return re.sub(r"\d+", "#", line.strip().lower())
 
 
 def _strip_running_lines(pages: list[list[str]]) -> list[list[str]]:
-    """Kopf-/Fußzeilen und Seitenzahlen entfernen, die auf vielen Seiten gleich sind."""
+    """Remove headers/footers and page numbers that are identical on many pages."""
     if len(pages) < 3:
         return [[ln for ln in p if not re.fullmatch(r"\s*\d+\s*", ln)] for p in pages]
     edge_counts: Counter[str] = Counter()
@@ -49,12 +49,12 @@ def extract_pdf(path: Path) -> Extracted:
             blocks = page.get_text("blocks", sort=True)
             lines: list[str] = []
             for block in blocks:
-                if block[6] != 0:  # kein Textblock
+                if block[6] != 0:  # no text block
                     continue
                 block_lines = [ln for ln in block[4].split("\n") if ln.strip()]
                 if block_lines:
                     lines.extend(block_lines)
-                    lines.append("")  # Blockgrenze = Absatzgrenze
+                    lines.append("")  # block boundary = paragraph boundary
             pages.append(lines)
         title = (doc.metadata or {}).get("title") or None
         author = (doc.metadata or {}).get("author") or None
@@ -64,6 +64,6 @@ def extract_pdf(path: Path) -> Extracted:
     text = normalize_whitespace(dehyphenate(text))
     text = join_wrapped_lines(text)
     if len(text.split()) < 20:
-        # Gescannte PDFs ohne Textebene
+        # Scanned PDFs without a text layer
         raise bad_request("library.no_text")
     return Extracted(text=text, title=title, author=author)

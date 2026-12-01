@@ -1,5 +1,5 @@
-"""Freigegebene Kapitel eines Projekts als eigener Bibliothekseintrag, damit spätere Kapitel
-passende Passagen aus dem bereits Geschriebenen als Stilbeispiele bekommen."""
+"""Approved chapters of a project as a separate library entry, so later chapters
+get matching passages from what has already been written as style examples."""
 
 from datetime import UTC, datetime
 
@@ -21,7 +21,7 @@ def item_for_project(slug: str) -> int | None:
 
 
 def refresh(slug: str) -> int | None:
-    """Bibliothekseintrag aus allen freigegebenen Kapiteln neu aufbauen und indexieren."""
+    """Rebuild and index the library entry from all approved chapters."""
     project = projects.get_project(slug)
     if project.translation_of:
         return None

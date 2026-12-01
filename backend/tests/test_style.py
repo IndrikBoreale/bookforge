@@ -92,12 +92,12 @@ def test_guideline_generation_with_mocked_claude(client, project):
     assert "eigener Text" in prompt
     assert "Verbotene Wörter: plötzlich" in prompt
     assert "<auszug>" in prompt
-    # Auszüge bleiben kurz
+    # Excerpts stay short
     excerpt = prompt.split("<auszug>\n")[1].split("\n</auszug>")[0]
     assert len(excerpt.split()) <= 200
     assert calls[0]["effort"] == "medium"
 
-    # Manuell bearbeitete Richtlinie behält den Generierungszeitpunkt
+    # A manually edited guide keeps its generation timestamp
     edited = client.put(
         f"/api/projects/{slug}/style",
         json={**result["profile"], "guideline": "Eigene Regeln", "guideline_generated_at": None},

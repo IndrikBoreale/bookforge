@@ -1,5 +1,5 @@
-"""Datenbank → Dateien im Sync-Repo. Nur eigene Texte, Regeln, Vorlagen und Grabsteine;
-Referenzbücher verlassen das Gerät nie."""
+"""Database -> files in the sync repo. Only own texts, rules, templates and tombstones;
+reference books never leave the device."""
 
 import json
 import shutil
@@ -82,7 +82,7 @@ def export_all(repo: Path) -> None:
         try:
             text = library.read_text(row["id"])
         except Exception:
-            continue  # Text fehlt lokal (z. B. Upload abgebrochen): nichts überschreiben.
+            continue  # Text missing locally (e.g. upload aborted): don't overwrite anything.
         folder = repo / TEXTS / row["sync_id"]
         write_if_changed(folder / TEXT, text)
         meta = _text_meta(row, library.fingerprint(row["id"]))

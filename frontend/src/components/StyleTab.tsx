@@ -81,7 +81,7 @@ export default function StyleTab({ slug }: { slug: string }) {
     setGenerating(true)
     setGuidelineError(null)
     try {
-      // Ungespeicherte Quellen und Wortlisten zuerst sichern, dann generieren.
+      // Save unsaved sources and word lists first, then generate.
       await api.saveStyle(slug, profile())
       apply(await api.generateGuideline(slug))
     } catch (err) {
@@ -95,7 +95,7 @@ export default function StyleTab({ slug }: { slug: string }) {
     setTemplateError(null)
     setTemplateSaved('')
     try {
-      // Die Vorlage entsteht aus dem gespeicherten Profil, also zuerst speichern.
+      // The template is created from the saved profile, so save first.
       apply(await api.saveStyle(slug, profile()))
       const template = await api.saveTemplate(slug, templateName.trim())
       setTemplateSaved(template.name)

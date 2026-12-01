@@ -1,4 +1,4 @@
-"""Anbindung an einen lokalen LanguageTool-Server (Docker, Port 8010)."""
+"""Connection to a local LanguageTool server (Docker, port 8010)."""
 
 import logging
 import re
@@ -28,7 +28,7 @@ def is_available() -> bool:
 
 
 def _chunks(text: str) -> list[tuple[int, str]]:
-    """Text an Absatzgrenzen in Stücke teilen, jeweils mit Startposition."""
+    """Split text at paragraph boundaries into chunks, each with its start position."""
     chunks: list[tuple[int, str]] = []
     start = 0
     while start < len(text):

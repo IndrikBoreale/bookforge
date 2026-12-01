@@ -1,7 +1,7 @@
-"""Kontext-Sync: Git ist nur der Transportweg, zusammengeführt wird in der Datenbank.
+"""Context sync: Git is only the transport, merging happens in the database.
 
-Holen:      fetch + reset auf den Remote-Stand, dann Dateien in die DB übernehmen.
-Hochladen:  holen, DB in Dateien schreiben, commit, push (ein Wiederholversuch).
+Pull:    fetch + reset to the remote state, then import the files into the DB.
+Upload:  pull, write the DB to files, commit, push (one retry).
 """
 
 import logging
@@ -126,7 +126,7 @@ def push() -> SyncResult:
 
 
 def _pending() -> int | None:
-    """Anzahl lokaler Änderungen gegenüber dem zuletzt geholten Stand."""
+    """Number of local changes compared to the last pulled state."""
     folder = repo_dir()
     if not (folder / ".git").is_dir():
         return None
@@ -134,7 +134,7 @@ def _pending() -> int | None:
         export_all(folder)
         return git.changed_files(folder)
     except Exception:
-        log.exception("Sync-Status nicht ermittelbar")
+        log.exception("Could not determine sync status")
         return None
 
 
@@ -164,10 +164,10 @@ def status() -> SyncStatus:
 
 
 def pull_on_startup() -> None:
-    """Beim Start im Hintergrund holen. Offline ist kein Fehler, nur ein Status."""
+    """Pull in the background on startup. Being offline is not an error, only a status."""
     if not get_settings().sync_configured:
         return
     try:
         pull()
     except Exception:
-        log.warning("Kontext-Sync beim Start nicht möglich", exc_info=True)
+        log.warning("Context sync on startup not possible", exc_info=True)

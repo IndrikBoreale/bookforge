@@ -1,5 +1,5 @@
-"""Dateien im Sync-Repo → Datenbank. Pro Eintrag gewinnt der neuere Stand; lokale, noch nicht
-hochgeladene Änderungen bleiben erhalten, wenn sie jünger sind."""
+"""Files in the sync repo -> database. Per entry, the newer state wins; local changes not yet
+uploaded are kept if they are newer."""
 
 import json
 import logging
@@ -36,12 +36,12 @@ def _load(path: Path) -> dict | None:
             return None
         return data
     except Exception:
-        log.warning("Sync-Datei übersprungen: %s", path)
+        log.warning("Sync file skipped: %s", path)
         return None
 
 
 def _decide(conn, kind: str, sync_id: str, remote_at: datetime, local_at: str | None) -> str:
-    """'skip', 'delete', 'insert' oder 'update' für einen Remote-Eintrag."""
+    """'skip', 'delete', 'insert' or 'update' for a remote entry."""
     tomb = conn.execute(
         "SELECT deleted_at FROM sync_tombstones WHERE kind = ? AND sync_id = ?", (kind, sync_id)
     ).fetchone()

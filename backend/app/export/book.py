@@ -1,4 +1,4 @@
-"""Buch zusammenstellen und exportieren: DOCX für Kindle Create, Markdown, EPUB."""
+"""Assemble and export the book: DOCX for Kindle Create, Markdown, EPUB."""
 
 import re
 from dataclasses import dataclass
@@ -54,7 +54,7 @@ class BookData:
 
 
 def collect(slug: str) -> BookData:
-    """Nur freigegebene Kapitel gehören ins Buch."""
+    """Only approved chapters belong in the book."""
     project = projects.get_project(slug)
     included, skipped = [], []
     for chapter in chapters.list_chapters(slug):
@@ -67,20 +67,20 @@ def collect(slug: str) -> BookData:
 
 
 def paragraphs(content: str) -> list[str]:
-    """Absätze; einfache Zeilenumbrüche innerhalb eines Absatzes werden zu Leerzeichen."""
+    """Paragraphs; single line breaks within a paragraph become spaces."""
     result = []
     for block in re.split(r"\n\s*\n", content.strip()):
         lines = [ln.strip() for ln in block.splitlines() if ln.strip()]
         if not lines:
             continue
         text = " ".join(lines)
-        text = re.sub(r"^#{1,6}\s+", "", text)  # Markdown-Überschriften im Text
+        text = re.sub(r"^#{1,6}\s+", "", text)  # Markdown headings in the text
         result.append(SCENE_BREAK if SCENE_BREAK_RE.match(text) else text)
     return result
 
 
 def inline_runs(text: str) -> list[tuple[str, bool, bool]]:
-    """Markdown-Kursiv und -Fett als (Text, fett, kursiv)."""
+    """Markdown italic and bold as (text, bold, italic)."""
     runs = []
     for part in INLINE_RE.split(text):
         if not part:
@@ -198,20 +198,20 @@ def build_docx(book: BookData, path: Path) -> Path:
     doc.core_properties.author = info.author
     doc.core_properties.language = {"de": "de-DE", "en": "en-US"}[lang]
 
-    # Titelseite
+    # Title page
     doc.add_paragraph(normalize(project.title, lang), style="Title")
     if info.subtitle:
         doc.add_paragraph(normalize(info.subtitle, lang), style="Subtitle")
     if info.author:
         doc.add_paragraph(info.author, style="Centered")
 
-    # Impressum auf eigener Seite
+    # Imprint on its own page
     year = info.copyright_year or datetime.now(UTC).year
     first_line = doc.add_paragraph(style="Centered")
     first_line.paragraph_format.page_break_before = True
     first_line.add_run(labels["copyright"].format(year=year, author=info.author).strip())
     doc.add_paragraph(labels["rights"], style="Centered")
-    # Impressum zeilenweise, damit Anschriften erhalten bleiben
+    # Imprint line by line so addresses are preserved
     for line in info.imprint.splitlines():
         if line.strip():
             doc.add_paragraph(normalize(line.strip(), lang), style="Centered")
@@ -231,7 +231,7 @@ def build_docx(book: BookData, path: Path) -> Path:
     return path
 
 
-# --- Markdown und EPUB ---------------------------------------------------
+# --- Markdown and EPUB --------------------------------------------------
 
 
 def build_markdown(book: BookData, title_page: bool = True) -> str:
@@ -265,7 +265,7 @@ def build_epub(book: BookData, path: Path) -> Path:
     import pypandoc
 
     project = book.project
-    # Titel und Autor kommen aus den Metadaten, nicht als erstes Kapitel
+    # Title and author come from the metadata, not as the first chapter
     body = build_markdown(book, title_page=False)
     path.parent.mkdir(parents=True, exist_ok=True)
     pypandoc.convert_text(

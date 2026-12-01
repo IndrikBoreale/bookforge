@@ -1,4 +1,4 @@
-"""Prüfung vor dem Export: Fehler sperren den Export, Warnungen nicht."""
+"""Check before export: errors block the export, warnings don't."""
 
 from typing import Literal
 

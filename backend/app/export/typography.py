@@ -1,4 +1,4 @@
-"""Typografische Korrekturen beim Export, je Buchsprache."""
+"""Typographic corrections on export, per book language."""
 
 import re
 
@@ -20,12 +20,12 @@ def _smart_quotes(text: str, language: str) -> str:
                 out.append(open_s)
                 single_open = True
             elif prev.isalnum() and nxt.isalnum():
-                out.append("’")  # Apostroph im Wort: Paul's, it's
+                out.append("’")  # Apostrophe inside a word: Paul's, it's
             elif single_open:
                 out.append(close_s)
                 single_open = False
             else:
-                out.append("’")  # Auslassung am Wortende: geht's, runnin'
+                out.append("’")  # Elision at the end of a word: geht's, runnin'
         else:
             out.append(ch)
     return "".join(out)
@@ -33,7 +33,7 @@ def _smart_quotes(text: str, language: str) -> str:
 
 def _fix_wrong_quotes(text: str, language: str) -> str:
     if language == "de":
-        # Englische öffnende Anführungszeichen vor einem Wort in deutsche umwandeln
+        # Convert English opening quotation marks before a word into German ones
         text = re.sub(r"(^|[\s(])“(?=\w)", r"\1„", text, flags=re.M)
         text = re.sub(r"(?<=[\w.!?,…])”", "“", text)
     else:

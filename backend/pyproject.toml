@@ -1,7 +1,7 @@
 [project]
 name = "bookforge-backend"
 version = "0.1.0"
-description = "BookForge backend: kapitelweises Schreiben von Büchern mit Claude"
+description = "BookForge backend: writing books chapter by chapter with Claude"
 requires-python = ">=3.12"
 dependencies = [
     "anthropic>=2.15.0",

@@ -76,7 +76,7 @@ def test_docx_structure_for_kindle_create(client, book):
     impressum = next(p for p in doc.paragraphs if p.text == "© 2027 Ada Autorin")
     assert impressum.paragraph_format.page_break_before is True
 
-    # Typografie und Szenenwechsel
+    # Typography and scene breaks
     assert "„Kommst du?“, rief Jonas – wie jeden Abend… Mara schwieg." in texts
     scene = next(p for p in doc.paragraphs if p.text == "* * *")
     assert scene.style.name == "Scene Break"
@@ -87,7 +87,7 @@ def test_docx_structure_for_kindle_create(client, book):
     assert after_scene.style.name == "Body First"
     assert any(p.style.name == "Normal" and p.text.startswith("„Kommst") for p in doc.paragraphs)
 
-    # Kursiv und fett als Zeichenformat, keine Markdown-Zeichen
+    # Italic and bold as character formatting, no Markdown characters
     alt = next(p for p in doc.paragraphs if "alten Leuchtturm" in p.text)
     assert alt.text == "Mara stieg zum alten Leuchtturm hinauf."
     assert [r.text for r in alt.runs if r.italic] == ["alten"]
@@ -95,7 +95,7 @@ def test_docx_structure_for_kindle_create(client, book):
     assert [r.text for r in niemand.runs if r.bold] == ["Niemand"]
     assert not any("*" in t for t in texts if t != "* * *")
 
-    # Keine Kopf-/Fußzeilen, kein Inhaltsverzeichnis
+    # No headers/footers, no table of contents
     for section in doc.sections:
         assert all(not p.text for p in section.header.paragraphs)
         assert all(not p.text for p in section.footer.paragraphs)
