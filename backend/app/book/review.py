@@ -15,6 +15,8 @@ from app.generation import context
 from app.generation.prompts import T
 from app.genres import service as genres
 from app.llm import client as llm
+from app.outline import service as outline
+from app.outline.models import PlanStatus
 from app.projects import store as projects
 from app.projects.db import connect
 from app.style.metrics import compute_metrics
@@ -69,6 +71,7 @@ class BookReport(BaseModel):
     drift: list[DriftRow]
     book_means: dict[str, float]
     repetitions: list[Repetition]
+    plan: PlanStatus | None = None  # M11: open threads and setups
 
     @property
     def issue_count(self) -> int:
@@ -132,6 +135,7 @@ def continuity(slug: str, book: list[tuple[int, str, str]]) -> list[Finding]:
             f"## {t['bible']}\n\n{context.bible_text(slug, lang)}",
             f"## {'Manuskript' if lang == 'de' else 'Manuscript'}\n\n{manuscript}",
             genres.review_section(project),
+            outline.review_section(slug, lang),
             t["review_task"],
         ]
     )
@@ -282,6 +286,7 @@ def run_review(slug: str, with_continuity: bool = True) -> BookReport:
         drift=rows,
         book_means=means,
         repetitions=repetitions(slug, book),
+        plan=outline.plan_status(slug),
     )
     with connect(slug) as conn:
         conn.execute(
