@@ -9,7 +9,7 @@ BookForge is a tool that runs on your own computer and writes books chapter by c
 
 | You are … | Read this |
 |---|---|
-| New to GitHub, the terminal or developer tools | Step-by-step guide for **[Windows](docs/setup-windows.md)** or **[macOS](docs/setup-macos.md)**. It explains every click. |
+| New to GitHub, the terminal or developer tools | **[Step-by-step setup guide](docs/setup.md)** for Windows and macOS. It explains every click. |
 | Comfortable with Git, a terminal and installing developer tools | The [Quick start](#quick-start) below. |
 
 ## Requirements
@@ -85,12 +85,11 @@ Learned rules, your own texts and style templates can be shared with your other 
 
 ## Documentation
 
-- [Step-by-step setup on Windows](docs/setup-windows.md)
-- [Step-by-step setup on macOS](docs/setup-macos.md)
+- [Step-by-step setup on Windows and macOS](docs/setup.md)
 - [Context sync between devices](docs/sync.md)
 - [Local style model (fine-tuning)](docs/style-model.md)
 - [Genre guide: fantasy and science fiction](docs/GENRES.md)
-- [Roadmap and design decisions](docs/ROADMAP.md)
+- [Roadmap and design decisions](docs/ROADMAP.md), feature specs in [docs/features/](docs/features/)
 
 ## Development
 
