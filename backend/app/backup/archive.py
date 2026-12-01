@@ -52,6 +52,7 @@ from app.backup.models import (
 )
 from app.config import get_settings
 from app.errors import bad_request, conflict
+from app.migrations import Migration, migrate
 from app.projects import store as projects
 from app.projects.models import SHARED_FIELDS, Project, StyleProfile, StyleSource
 
@@ -351,7 +352,7 @@ def _extract(zf: zipfile.ZipFile, groups: dict[str, tuple[list[ManifestFile], Pa
         raise bad_request("backup.corrupt", path=SERIES_PREFIX + SERIES_FILE)
 
 
-def _check_db(path: Path, schema: str) -> None:
+def _check_db(path: Path, migrations: list[Migration]) -> None:
     """Integrity check and schema upgrade of an older backup's database."""
     if not path.is_file():
         return
@@ -359,8 +360,7 @@ def _check_db(path: Path, schema: str) -> None:
     try:
         if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
             raise bad_request("backup.corrupt", path=path.name)
-        conn.executescript(schema)
-        conn.commit()
+        migrate(conn, migrations)
     except sqlite3.DatabaseError:
         raise bad_request("backup.corrupt", path=path.name) from None
     finally:
@@ -402,10 +402,10 @@ def _write_yaml(path: Path, data: dict) -> None:
 
 def _prepare_series(folder: Path, manifest: ManifestSeries) -> tuple["Series", list[str]]:
     """Check the archived series and map its style sources to this device."""
-    from app.series.db import SCHEMA
+    from app.series.db import MIGRATIONS
     from app.series.models import Series
 
-    _check_db(folder / SERIES_DB, SCHEMA)
+    _check_db(folder / SERIES_DB, MIGRATIONS)
     series = _read_yaml(folder / SERIES_FILE, Series)
     resolved, missing = _remap_sources(manifest.style_sources)
     profile = series.style_profile.model_copy(update={"sources": resolved})
@@ -418,9 +418,9 @@ def _prepare_project(
     """Check project.yaml and the database, remap slug and style sources. A volume
     imported under another slug (`standalone_of` = its archived series) keeps the series
     settings it had, like a volume removed from its series."""
-    from app.projects.db import SCHEMA
+    from app.projects.db import MIGRATIONS
 
-    _check_db(folder / DB_FILE, SCHEMA)
+    _check_db(folder / DB_FILE, MIGRATIONS)
     project = _read_yaml(folder / projects.PROJECT_FILE, Project)
     resolved, missing = _remap_sources(manifest.style_sources)
     update: dict[str, object] = {

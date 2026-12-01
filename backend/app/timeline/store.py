@@ -1,6 +1,6 @@
 """In-story timeline and per-chapter entity states in project.db.
 
-The tables are created here (not in app.projects.db) so the feature stays self-contained.
+The tables are created by the migrations in app/projects/db.py.
 A state row holds the *changes* of an entity during a chapter; empty fields mean
 "unchanged". The state as of chapter N is the fold over all rows up to N.
 """
@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 
 from app.bible import store as bible
 from app.chapters import store as chapters
+from app.db import row_to_dict
 from app.errors import conflict, not_found
 from app.projects.db import connect as project_connect
 from app.timeline.models import (
@@ -30,38 +31,10 @@ from app.timeline.models import (
     TimelineUpdate,
 )
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS chapter_timeline (
-    chapter INTEGER PRIMARY KEY,
-    time_anchor TEXT NOT NULL DEFAULT '',
-    duration TEXT NOT NULL DEFAULT '',
-    events TEXT NOT NULL DEFAULT '[]',
-    status TEXT NOT NULL DEFAULT 'confirmed',
-    updated_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS entity_states (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    chapter INTEGER NOT NULL,
-    entity_id INTEGER NOT NULL,
-    location TEXT NOT NULL DEFAULT '',
-    condition TEXT NOT NULL DEFAULT '',
-    knowledge TEXT NOT NULL DEFAULT '',
-    possessions TEXT NOT NULL DEFAULT '',
-    relationships TEXT NOT NULL DEFAULT '',
-    special TEXT NOT NULL DEFAULT '',
-    status TEXT NOT NULL DEFAULT 'confirmed',
-    updated_at TEXT NOT NULL,
-    UNIQUE (chapter, entity_id)
-);
-CREATE INDEX IF NOT EXISTS idx_entity_states_entity ON entity_states(entity_id);
-"""
-
 
 @contextmanager
 def connect(slug: str) -> Iterator[sqlite3.Connection]:
     with project_connect(slug) as conn:
-        conn.executescript(SCHEMA)
         yield conn
 
 
@@ -70,9 +43,7 @@ def _now() -> str:
 
 
 def _entry(row: sqlite3.Row) -> TimelineEntry:
-    data = dict(row)
-    data["events"] = json.loads(data["events"])
-    return TimelineEntry.model_validate(data)
+    return TimelineEntry.model_validate(row_to_dict(row, json_fields=("events",)))
 
 
 def _state(row: sqlite3.Row) -> EntityState:

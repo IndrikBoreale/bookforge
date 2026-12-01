@@ -20,7 +20,7 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 - Streamed endpoints (draft, passage rewrite) use `fetch` with a body reader and parse `data: <json>` events (see `streamDraft`/`streamPassage`).
 
 ## Component pattern
-- Local state with `useState`: the data, `busy` and `error: unknown`. Async handlers do `setBusy(true); setError(null); try { ... } catch (err) { setError(err) } finally { setBusy(false) }`.
+- Loading data: `useApiData(() => api.x(slug), [slug])` from `src/useApi.ts` gives `data`, `loading`, `error`, `reload`, `setData`. Buttons and forms: `const { run, busy, error } = useAction()`; `await run(() => api.y(...))` returns the result or `undefined` on failure. Streaming or multi-step flows keep their own `useState` for `busy` and `error: unknown`.
 - Show errors with `<ErrorMessage error={error} />`; for an error text inside other UI use `useErrorText()`. Both translate `ApiError` codes via `errors.<code>`.
 - Props: project tabs get `project` (and `onSaved` when they change it) or just `slug`; chapter panels get `slug` and `number`.
 

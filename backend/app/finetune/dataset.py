@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from app.chapters import store as chapters
 from app.chapters.history import author_segments
 from app.config import get_settings
-from app.db import connect
+from app.db import connect, row_to_dict
 from app.errors import bad_request, conflict
 from app.library import store as library
 from app.llm import client as llm
@@ -132,11 +132,12 @@ def _job_row(language: str, genre: str):
 def _job_info(row) -> dict | None:
     if row is None:
         return None
+    row = row_to_dict(row, json_fields=("passages", "results"))
     return {
         "id": row["id"],
         "status": row["status"],
-        "passages": len(json.loads(row["passages"])),
-        "done": len(json.loads(row["results"])),
+        "passages": len(row["passages"]),
+        "done": len(row["results"]),
         "failed": row["failed"],
         "created_at": row["created_at"],
         "finished_at": row["finished_at"],
@@ -216,8 +217,8 @@ def neutral_pairs(language: str, genre: str) -> list[tuple[str, str]]:
             ).fetchone()
     if row is None:
         return []
-    passages = json.loads(row["passages"])
-    results = json.loads(row["results"])
+    data = row_to_dict(row, json_fields=("passages", "results"))
+    passages, results = data["passages"], data["results"]
     return [(results[str(i)], p) for i, p in enumerate(passages) if str(i) in results]
 
 
