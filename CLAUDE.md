@@ -9,6 +9,8 @@
 - **Never open a pull request automatically.** A pull request is only created when the human explicitly approves it in chat, or when they start it themselves with the "Create PR" button. This also applies when Auto-fix is active (it is on by default): Auto-fix may only work on a pull request that already exists, never open a new one.
 - **Never merge pull requests yourself**, even if GitHub technically allows it (the repository runs on GitHub Free, where the branch rule is not enforced). Only the repository owner merges, after their approval.
 - No force push to `main`.
+- Keep branches short-lived: branch from the latest `main` when the work starts, and if `main` moved, rebase once before the final push instead of merging `main` repeatedly. Re-check migration step numbers after the rebase.
+- Run the lint, build and test commands from "Code" before every push; a red CI run wakes Auto-fix and costs a session.
 
 ### Pull request structure
 Every pull request follows this structure:
@@ -33,7 +35,7 @@ Every pull request follows this structure:
 ## Code
 - Backend: `cd backend && uv run ruff format . && uv run ruff check . && uv run pytest`
 - Frontend: `cd frontend && npm run lint && npm run build`
-- API types: `frontend/src/api.gen.ts` is generated from the backend's OpenAPI schema. After changing backend models or routes, run `cd frontend && npm run gen:api` and commit the result (CI fails if it is stale).
+- API types: `frontend/src/api.gen.ts` is generated from the backend's OpenAPI schema. After changing backend models or routes, run `cd frontend && npm run gen:api` and commit the result (CI fails if it is stale). Reviews skip it (marked `linguist-generated` in `.gitattributes`).
 - UI texts always go through i18n keys in `frontend/src/i18n/de/<feature>.json` and `en/<feature>.json`, never hard-coded (`npm run lint` checks that both languages have the same keys). Backend errors as `{code, params}` (see `backend/app/errors.py`).
 - Prompt and label texts for Claude live in `backend/app/prompts/<lang>/<feature>.yaml`, not in Python.
 - Side-specific conventions: [backend/CLAUDE.md](backend/CLAUDE.md) and [frontend/CLAUDE.md](frontend/CLAUDE.md).
