@@ -298,6 +298,11 @@
     "marketing": {
       "no_content": "Schreibe zuerst Kapitel: Es gibt noch keine Zusammenfassungen oder Kapiteltexte.",
       "no_text": "Es gibt noch keinen Kapiteltext für eine Leseprobe."
+    },
+    "passage": {
+      "invalid_range": "Die markierte Stelle ist ungültig. Bitte neu markieren.",
+      "empty": "Die markierte Passage enthält keinen Text.",
+      "too_long": "Die Passage ist zu lang (höchstens {{max}} Wörter). Für größere Änderungen das ganze Kapitel überarbeiten."
     }
   },
   "nav": {
@@ -371,7 +376,8 @@
     "generated": "geschrieben",
     "regenerated": "neu geschrieben",
     "edited": "bearbeitet",
-    "translated": "übersetzt"
+    "translated": "übersetzt",
+    "passage": "Passage neu geschrieben"
   },
   "progress": {
     "chapter": {
@@ -731,6 +737,29 @@
       "keyword_in_title": "Schlüsselwort {{index}}: „{{words}}“ steht bereits im Titel.",
       "keyword_duplicate": "Schlüsselwort {{index}} wiederholt ein früheres."
     }
+  },
+  "diff": {
+    "heading": "Versionen vergleichen",
+    "from": "Von",
+    "to": "Bis",
+    "latestClaude": "Letzte Fassung von Claude",
+    "currentText": "Aktueller Text im Editor",
+    "mode": {
+      "inline": "Im Text",
+      "side": "Nebeneinander"
+    },
+    "stats": "{{added}} Wörter hinzugefügt, {{removed}} Wörter entfernt",
+    "noChanges": "Keine Unterschiede."
+  },
+  "passage": {
+    "heading": "Passage neu schreiben",
+    "intro": "Markiere eine Passage im Text, um nur diese Stelle von Claude neu schreiben zu lassen.",
+    "selected": "{{n}} Wörter markiert.",
+    "instructionPlaceholder": "Anweisung, z. B. „knapper, mehr Spannung“ (optional)",
+    "rewrite": "Markierte Passage neu schreiben",
+    "accept": "Übernehmen",
+    "reject": "Verwerfen",
+    "again": "Noch einmal"
   },
   "craft": {
     "heading": "Lektorat",
