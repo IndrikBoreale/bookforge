@@ -1,0 +1,315 @@
+"""Storage of series in the file system: data/series/<slug>/series.yaml (+ series.db).
+
+The series is the single source of truth for which projects are its volumes and in which
+order. Projects only store which shared fields they override; everything else is resolved
+on read (see resolve())."""
+
+import logging
+import re
+import shutil
+from datetime import UTC, datetime
+from pathlib import Path
+
+import yaml
+
+from app.config import get_settings
+from app.errors import bad_request, conflict, not_found
+from app.projects import store as projects
+from app.projects.models import SHARED_FIELDS, BookInfo, Project, ProjectCreate, SharedField
+from app.series.models import (
+    NextVolume,
+    Series,
+    SeriesCreate,
+    SeriesDetail,
+    SeriesUpdate,
+    VolumeInfo,
+)
+
+log = logging.getLogger(__name__)
+
+SERIES_FILE = "series.yaml"
+
+
+def series_root() -> Path:
+    root = get_settings().bookforge_data / "series"
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+def series_dir(slug: str) -> Path:
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", slug):
+        raise not_found("series.not_found", slug=slug)
+    path = series_root() / slug
+    if not (path / SERIES_FILE).is_file():
+        raise not_found("series.not_found", slug=slug)
+    return path
+
+
+def _write(series: Series) -> None:
+    path = series_root() / series.slug
+    path.mkdir(parents=True, exist_ok=True)
+    data = series.model_dump(mode="json")
+    tmp = path / (SERIES_FILE + ".tmp")
+    tmp.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), "utf-8")
+    tmp.replace(path / SERIES_FILE)
+
+
+def _read(path: Path) -> Series:
+    return Series.model_validate(yaml.safe_load((path / SERIES_FILE).read_text("utf-8")))
+
+
+def list_series() -> list[Series]:
+    items = [_read(p) for p in series_root().iterdir() if (p / SERIES_FILE).is_file()]
+    return sorted(items, key=lambda s: s.updated_at, reverse=True)
+
+
+def get_series(slug: str) -> Series:
+    return _read(series_dir(slug))
+
+
+def find_series_of(project_slug: str) -> Series | None:
+    return next((s for s in list_series() if project_slug in s.volumes), None)
+
+
+def _touch(series: Series, **update: object) -> Series:
+    updated = series.model_copy(update={**update, "updated_at": datetime.now(UTC)})
+    _write(updated)
+    return updated
+
+
+# --- Resolving volumes --------------------------------------------------------
+
+
+def _shared_value(series: Series, field: SharedField) -> object:
+    value = getattr(series, field)
+    return value.model_copy(deep=True) if hasattr(value, "model_copy") else list(value)
+
+
+def resolve(project: Project) -> Project:
+    """Fill in series membership and the shared settings the volume doesn't override."""
+    series = find_series_of(project.slug)
+    if series is None:
+        if project.series is None and project.volume is None:
+            return project
+        return project.model_copy(update={"series": None, "volume": None})
+    update: dict[str, object] = {
+        "series": series.slug,
+        "volume": series.volumes.index(project.slug) + 1,
+        "language": series.language,
+        "genre": series.genre,
+    }
+    for field in SHARED_FIELDS:
+        if field not in project.series_overrides:
+            update[field] = _shared_value(series, field)
+    return project.model_copy(update=update)
+
+
+def track_overrides(before: Project, updated: Project, changes: dict) -> Project:
+    """A volume that changes a shared field overrides it for itself. Setting it back to
+    the series value removes the override again."""
+    series = get_series(before.series or "")
+    for key in ("language", "genre"):
+        if key in changes and getattr(updated, key) != getattr(series, key):
+            raise bad_request("series.shared_setting", field=key)
+    overrides = list(before.series_overrides)
+    for field in SHARED_FIELDS:
+        if field not in changes:
+            continue
+        if getattr(updated, field) == getattr(series, field):
+            if field in overrides:
+                overrides.remove(field)
+        elif field not in overrides:
+            overrides.append(field)
+    return updated.model_copy(update={"series_overrides": overrides})
+
+
+# --- Series CRUD ---------------------------------------------------------------
+
+
+def _standalone(project: Project) -> None:
+    if project.translation_of:
+        raise bad_request("series.translation_volume")
+    if project.series:
+        raise conflict("series.already_volume", series=project.series)
+
+
+def create_series(data: SeriesCreate) -> Series:
+    slug = data.slug or projects.slugify(data.title)
+    if (series_root() / slug).exists():
+        raise conflict("series.slug_taken", slug=slug)
+    base: dict[str, object] = {"title": data.title, "description": data.description}
+    volumes: list[str] = []
+    if data.from_project:
+        project = projects.get_project(data.from_project)
+        _standalone(project)
+        if project.genre is None:
+            raise bad_request("project.genre_missing")
+        base.update(language=project.language, genre=project.genre)
+        for field in SHARED_FIELDS:
+            base[field] = getattr(project, field)
+        volumes = [project.slug]
+    else:
+        if data.genre is None:
+            raise bad_request("series.genre_required")
+        base.update(language=data.language or "de", genre=data.genre)
+    series = Series(slug=slug, volumes=volumes, **base)
+    _write(series)
+    if volumes:
+        project = projects.get_project(volumes[0])
+        projects.replace_project(project.model_copy(update={"series_overrides": []}))
+    return series
+
+
+def update_series(slug: str, data: SeriesUpdate) -> Series:
+    series = get_series(slug)
+    changes = data.model_dump(exclude_unset=True)
+    if "volumes" in changes and (
+        changes["volumes"] is None or sorted(changes["volumes"]) != sorted(series.volumes)
+    ):
+        raise bad_request("series.volumes_mismatch")
+    changes = {k: v for k, v in changes.items() if v is not None}
+    merged = Series.model_validate(
+        {**series.model_dump(mode="json"), **changes, "updated_at": datetime.now(UTC)}
+    )
+    from app.genres.service import validate_settings
+
+    extras = [g for g in merged.extra_genres if g != merged.genre]
+    merged.extra_genres = [g for i, g in enumerate(extras) if g not in extras[:i]]
+    validate_settings(merged.genre, merged.genre_settings, merged.language, merged.extra_genres)
+    _write(merged)
+    return merged
+
+
+def delete_series(slug: str) -> None:
+    """Volumes become standalone books again; they keep the settings and the Bible
+    entries they see at this point."""
+    series = get_series(slug)
+    for volume in list(series.volumes):
+        remove_volume(slug, volume)
+    shutil.rmtree(series_dir(slug), ignore_errors=True)
+
+
+# --- Volumes -------------------------------------------------------------------
+
+
+def _volume(series: Series, project_slug: str) -> Project:
+    if project_slug not in series.volumes:
+        raise not_found("series.volume_not_found", slug=project_slug)
+    return projects.get_project(project_slug)
+
+
+def add_volume(slug: str, project_slug: str) -> Series:
+    series = get_series(slug)
+    project = projects.get_project(project_slug)
+    _standalone(project)
+    if project.language != series.language:
+        raise bad_request("series.language_mismatch")
+    if project.genre is not None and project.genre != series.genre:
+        raise bad_request("series.genre_mismatch")
+    # A finished book keeps its own settings where they differ from the series.
+    overrides = [f for f in SHARED_FIELDS if getattr(project, f) != getattr(series, f)]
+    projects.replace_project(
+        project.model_copy(update={"genre": series.genre, "series_overrides": overrides})
+    )
+    return _touch(series, volumes=[*series.volumes, project.slug])
+
+
+def remove_volume(slug: str, project_slug: str) -> Series:
+    from app.series import bible as series_bible
+    from app.series import recap
+
+    series = get_series(slug)
+    project = _volume(series, project_slug)
+    visible = series_bible.volume_entities(slug, project_slug)
+    updated = _touch(series, volumes=[v for v in series.volumes if v != project_slug])
+    # The project keeps the effective settings and the series entries it could see.
+    projects.replace_project(
+        project.model_copy(update={"series": None, "volume": None, "series_overrides": []})
+    )
+    series_bible.copy_to_project(visible, project_slug)
+    series_bible.forget_volume(slug, project_slug)
+    recap.forget_volume(slug, project_slug)
+    return updated
+
+
+def next_volume(slug: str, data: NextVolume) -> Project:
+    """Start a new volume after the last one: same series settings, same author details."""
+    from app.series import recap
+
+    series = get_series(slug)
+    previous = projects.get_project(series.volumes[-1]) if series.volumes else None
+    project = projects.create_project(
+        ProjectCreate(
+            title=data.title,
+            slug=data.slug,
+            language=series.language,
+            genre=series.genre,
+            description="",
+            book=BookInfo(
+                author=previous.book.author,
+                imprint=previous.book.imprint,
+                about_author=previous.book.about_author,
+            )
+            if previous
+            else BookInfo(),
+            dictionary=previous.dictionary if previous else [],
+        )
+    )
+    _touch(series, volumes=[*series.volumes, project.slug])
+    if previous is not None and not recap.get_summary(slug, previous.slug).summary:
+        try:
+            recap.generate_summary(slug, previous.slug)
+        except Exception:
+            # Optional: the recap falls back to the chapter summaries.
+            log.warning("Volume summary for %s not generated", previous.slug, exc_info=True)
+    return projects.get_project(project.slug)
+
+
+def adopt_settings(slug: str, project_slug: str, fields: list[SharedField] | None) -> Series:
+    """Make a volume's own settings the series settings (for all volumes without override)."""
+    series = get_series(slug)
+    project = _volume(series, project_slug)
+    chosen = fields if fields is not None else list(project.series_overrides)
+    update = {f: getattr(project, f) for f in chosen}
+    series = _touch(series, **update)
+    remaining = [f for f in project.series_overrides if f not in chosen]
+    projects.replace_project(project.model_copy(update={"series_overrides": remaining}))
+    return series
+
+
+def reset_overrides(slug: str, project_slug: str, fields: list[SharedField] | None) -> Project:
+    series = get_series(slug)
+    project = _volume(series, project_slug)
+    remaining = [f for f in project.series_overrides if fields is not None and f not in fields]
+    projects.replace_project(project.model_copy(update={"series_overrides": remaining}))
+    return projects.get_project(project_slug)
+
+
+def detail(series: Series) -> SeriesDetail:
+    from app.chapters import store as chapters
+    from app.series import recap
+
+    infos = []
+    for number, volume in enumerate(series.volumes, start=1):
+        try:
+            project = projects.get_project(volume)
+        except Exception:
+            log.warning("Volume %s of series %s is missing", volume, series.slug)
+            continue
+        chapter_list = chapters.list_chapters(volume)
+        approved = sum(1 for c in chapter_list if c.status == "approved")
+        summary = recap.get_summary(series.slug, volume)
+        infos.append(
+            VolumeInfo(
+                number=number,
+                slug=volume,
+                title=project.title,
+                chapters=len(chapter_list),
+                approved=approved,
+                overrides=project.series_overrides,
+                summary=summary.summary,
+                summary_generated=summary.generated,
+                summary_outdated=bool(summary.summary) and summary.approved_chapters != approved,
+            )
+        )
+    return SeriesDetail(**series.model_dump(), volume_info=infos)

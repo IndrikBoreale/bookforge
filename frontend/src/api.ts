@@ -52,7 +52,7 @@ export type BookInfo = {
 }
 
 export type Finding = {
-  category: 'contradiction' | 'timeline' | 'knowledge' | 'open_thread' | 'name'
+  category: 'contradiction' | 'timeline' | 'knowledge' | 'open_thread' | 'name' | 'earlier_volume'
   severity: 'high' | 'medium' | 'low'
   chapters: number[]
   quote: string
@@ -162,9 +162,15 @@ export type Project = {
   dictionary: string[]
   book: BookInfo
   translation_of: string | null
+  series: string | null
+  volume: number | null
+  series_overrides: SharedField[]
   created_at: string
   updated_at: string
 }
+
+export const SHARED_FIELDS = ['extra_genres', 'genre_settings', 'style', 'style_profile', 'naming_rules'] as const
+export type SharedField = (typeof SHARED_FIELDS)[number]
 
 export type ScriptFile = { name: string; size: number; updated_at: string }
 
@@ -506,6 +512,37 @@ function withBudgetHeader(init?: RequestInit): RequestInit {
   return { ...init, headers }
 }
 
+export type BackupReason = 'manual' | 'auto' | 'pre-restore'
+export type BackupStats = { chapters: number; approved: number; versions: number; entities: number; words: number }
+export type BackupManifest = {
+  format_version: number
+  app_version: string
+  created_at: string
+  reason: BackupReason
+  device: string
+  project: { slug: string; title: string; language: BookLanguage; genre: Genre | null; translation_of: string | null }
+  stats: BackupStats
+  series: { slug: string; title: string; volume: number; volumes: string[] } | null
+}
+export type ArchiveInfo = { manifest: BackupManifest; exists: boolean; suggested_slug: string }
+export type Notice = { code: string; params: Record<string, unknown> }
+export type RestoreResult = {
+  project: Project
+  replaced: boolean
+  warnings: Notice[]
+  safety_backup: string | null
+}
+export type BackupSettings = { enabled: boolean; folder: string; keep: number; resolved_folder: string }
+export type BackupInfo = {
+  name: string
+  created_at: string
+  reason: BackupReason
+  size: number
+  chapters: number
+  approved: number
+  words: number
+}
+
 // M11: book outline, plot threads, setups
 export type OutlineEntryInput = { title: string; goal: string; events: string; pov: string; notes: string }
 export type OutlineEntry = OutlineEntryInput & { number: number }
@@ -605,7 +642,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     return await send<T>(path, init)
   } catch (err) {
@@ -636,7 +673,35 @@ async function send<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T
 }
 
-const json = (method: string, data: unknown): RequestInit => ({
+/** POST that returns a file; filename from Content-Disposition. */
+async function download(path: string, fallback: string): Promise<{ blob: Blob; filename: string }> {
+  let response: Response
+  try {
+    response = await fetch(path, { method: 'POST' })
+  } catch {
+    throw new ApiError('network')
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    const detail = body?.detail
+    throw detail?.code ? new ApiError(detail.code, detail.params ?? {}) : new ApiError('unknown')
+  }
+  const disposition = response.headers.get('content-disposition') ?? ''
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)
+  return { blob: await response.blob(), filename: decodeURIComponent(match?.[1] ?? fallback) }
+}
+
+/** Offer a blob as a file download in the browser. */
+export function saveBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+export const json = (method: string, data: unknown): RequestInit => ({
   method,
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(data),
@@ -651,6 +716,26 @@ export const api = {
   syncStatus: () => request<SyncStatus>('/api/sync'),
   syncPull: () => request<SyncResult>('/api/sync/pull', { method: 'POST' }),
   syncPush: () => request<SyncResult>('/api/sync/push', { method: 'POST' }),
+  backupSettings: () => request<BackupSettings>('/api/backup/settings'),
+  saveBackupSettings: (data: Omit<BackupSettings, 'resolved_folder'>) =>
+    request<BackupSettings>('/api/backup/settings', json('PUT', data)),
+  inspectArchive: (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request<ArchiveInfo>('/api/backup/inspect', { method: 'POST', body: form })
+  },
+  importArchive: (file: File, slug: string, replace: boolean) => {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('slug', slug)
+    form.append('replace', String(replace))
+    return request<RestoreResult>('/api/backup/import', { method: 'POST', body: form })
+  },
+  listBackups: (slug: string) => request<BackupInfo[]>(`${p(slug)}/backups`),
+  createBackup: (slug: string) => request<BackupInfo>(`${p(slug)}/backups`, { method: 'POST' }),
+  restoreBackup: (slug: string, name: string, mode: 'replace' | 'copy') =>
+    request<RestoreResult>(`${p(slug)}/backups/${encodeURIComponent(name)}/restore`, json('POST', { mode })),
+  exportProject: (slug: string) => download(`${p(slug)}/backup/export`, `${slug}.bookforge.zip`),
   listTemplates: () => request<StyleTemplate[]>('/api/style-templates'),
   deleteTemplate: (id: string) =>
     request<void>(`/api/style-templates/${encodeURIComponent(id)}`, { method: 'DELETE' }),

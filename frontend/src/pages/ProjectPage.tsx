@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { api, type Project } from '../api'
+import BackupCard from '../components/BackupCard'
 import BibleTab from '../components/BibleTab'
 import BookTab from '../components/BookTab'
 import ChaptersTab from '../components/ChaptersTab'
@@ -11,6 +12,7 @@ import { ErrorMessage } from '../components/ErrorMessage'
 import MarketingTab from '../components/MarketingTab'
 import OutlineTab from '../components/OutlineTab'
 import ScriptTab from '../components/ScriptTab'
+import { SeriesBanner, SeriesBiblePanel } from '../components/SeriesPanels'
 import SettingsTab from '../components/SettingsTab'
 import StyleTab from '../components/StyleTab'
 import TimelineTab from '../components/TimelineTab'
@@ -45,6 +47,7 @@ export default function ProjectPage() {
           <Link to={`/projects/${encodeURIComponent(project.translation_of)}`}>{project.translation_of}</Link>
         </p>
       )}
+      <SeriesBanner project={project} onChanged={setProject} />
       <BudgetBanner slug={slug} />
       <nav className="tabs">
         <NavLink to={`${base}/chapters`}>{t('tabs.chapters')}</NavLink>
@@ -68,16 +71,29 @@ export default function ProjectPage() {
         <Route path="translation" element={<TranslationTab project={project} />} />
         <Route path="chapters/:number" element={<ChapterRoute project={project} />} />
         <Route path="script" element={<ScriptTab slug={slug} />} />
-        <Route path="bible" element={<BibleTab slug={slug} />} />
         <Route path="outline" element={<OutlineTab slug={slug} />} />
         <Route path="timeline" element={<TimelineTab slug={slug} />} />
+        <Route
+          path="bible"
+          element={
+            <>
+              <BibleTab slug={slug} />
+              <SeriesBiblePanel project={project} />
+            </>
+          }
+        />
         <Route path="costs" element={<CostsTab slug={slug} />} />
         <Route path="style" element={<StyleTab slug={slug} />} />
         <Route path="book" element={<BookTab project={project} onSaved={setProject} />} />
         <Route path="marketing" element={<MarketingTab project={project} onSaved={setProject} />} />
         <Route
           path="settings"
-          element={<SettingsTab project={project} onSaved={setProject} />}
+          element={
+            <>
+              <SettingsTab project={project} onSaved={setProject} />
+              <BackupCard project={project} />
+            </>
+          }
         />
       </Routes>
     </main>
