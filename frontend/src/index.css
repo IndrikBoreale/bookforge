@@ -195,3 +195,9 @@ textarea:disabled, input:disabled { opacity: 0.75; }
 .genre-settings legend { font-family: system-ui, sans-serif; padding: 0 6px; }
 .genre-settings h4 { margin: 8px 0 0; }
 .genre-settings details ul { margin: 6px 0; padding-left: 20px; }
+
+/* M12 timeline and state */
+.timeline-list > li h3 { margin: 0; font-size: 1.05rem; }
+.timeline-list > li h4 { margin: 8px 0 0; font-size: 0.95rem; }
+.state-lines { margin: 4px 0; padding-left: 18px; font-size: 0.9rem; }
+.table tr.proposed td:first-child { border-left: 3px solid #c9a227; }

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, ApiError, type ChapterDetail, type CheckReport, type Issue, type Project } from '../api'
 import CheckPanel from './CheckPanel'
+import StateCheckPanel from './StateCheckPanel'
 import StylePanel from './StylePanel'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
@@ -381,6 +382,7 @@ export default function ChapterView({ project, number }: Props) {
             />
           )}
           <ErrorMessage error={checkError} />
+          {!isTranslation && number > 1 && <StateCheckPanel slug={slug} number={number} />}
         </section>
       )}
 
