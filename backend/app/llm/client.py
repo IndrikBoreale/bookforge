@@ -62,9 +62,19 @@ def _translate_errors(model: str):
     except anthropic.RateLimitError:
         raise AppError(429, "llm.rate_limited") from None
     except anthropic.APIStatusError as exc:
-        raise AppError(502, "llm.api_error", status=exc.status_code) from None
+        raise status_error(exc.status_code, str(exc)) from None
     except anthropic.APIConnectionError:
         raise AppError(502, "llm.connection_error") from None
+
+
+def status_error(status: int, message: str) -> AppError:
+    """Maps an API status error that has no dedicated exception class to a message key."""
+    if status == 400 and "credit balance" in message.lower():
+        # The API reports exhausted prepaid credits as a plain 400 invalid_request_error.
+        return AppError(402, "llm.credits_exhausted")
+    if status == 529:
+        return AppError(503, "llm.overloaded")
+    return AppError(502, "llm.api_error", status=status)
 
 
 def report_usage(

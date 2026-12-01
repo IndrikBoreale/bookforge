@@ -38,6 +38,32 @@ T = {
         "learned": "Gelernte Regeln aus den Korrekturen des Autors (unbedingt beachten)",
         "script": "Script des Autors (kann lückenhaft sein)",
         "no_script": "(Kein Script vorhanden.)",
+        "script_decisions": (
+            "Klärungen des Autors zu Widersprüchen im Script (verbindlich, haben Vorrang vor "
+            "dem Script)"
+        ),
+        "script_review_system": (
+            "Du bist eine erfahrene Lektorin. Du liest das Script eines geplanten Romans, hältst "
+            "fest, was es über Handlung, Figuren und Welt verrät, und findest Widersprüche, "
+            "bevor mit dem Schreiben begonnen wird. Du erfindest nichts hinzu."
+        ),
+        "script_review_task": (
+            "Analysiere das Script oben. Liefere:\n"
+            "- summary: worum es geht, drei bis fünf Sätze.\n"
+            "- entities: alle benannten Figuren, Orte, Organisationen, Gegenstände und "
+            "Begriffe mit einer kurzen Beschreibung aus dem, was das Script über sie sagt.\n"
+            "- plot_points: die wichtigsten Handlungspunkte in Reihenfolge.\n"
+            "- timeline: Zeitangaben und Reihenfolge der Ereignisse, soweit genannt.\n"
+            "- world_rules: feste Regeln der Welt (Magie, Technik, Gesellschaft).\n"
+            "- open_questions: wichtige Lücken, die beim Schreiben erfunden werden müssen.\n"
+            "- contradictions: echte Widersprüche innerhalb des Scripts oder zur Story Bible "
+            "(Fakten, Namen, Alter, Aussehen, Zeitlinie, Regeln der Welt, Beziehungen). Je "
+            "Widerspruch: ein kurzes Thema, eine Erklärung, die beteiligten Stellen wörtlich "
+            "(höchstens 25 Wörter, mit Dateiname) und zwei bis drei konkrete Lösungsvorschläge. "
+            "Lücken und offene Fragen sind keine Widersprüche. Bereits geklärte Punkte meldest "
+            "du nicht erneut.\n"
+            "Alle Texte auf Deutsch. Gibt es keine Widersprüche, liefere eine leere Liste."
+        ),
         "bible": "Story Bible (verbindliche Namen und Fakten)",
         "no_bible": "(Noch leer.)",
         "proposed": "Vorschlag",
@@ -128,6 +154,31 @@ T = {
         "learned": "Rules learned from the author's corrections (always follow)",
         "script": "Author's script (may have gaps)",
         "no_script": "(No script yet.)",
+        "script_decisions": (
+            "The author's resolutions of contradictions in the script (binding, take precedence "
+            "over the script)"
+        ),
+        "script_review_system": (
+            "You are an experienced editor. You read the script of a planned novel, record what "
+            "it reveals about plot, characters and world, and find contradictions before the "
+            "writing starts. You do not invent anything."
+        ),
+        "script_review_task": (
+            "Analyse the script above. Return:\n"
+            "- summary: what the story is about, three to five sentences.\n"
+            "- entities: all named characters, places, organizations, items and terms with a "
+            "short description based on what the script says about them.\n"
+            "- plot_points: the main plot points in order.\n"
+            "- timeline: dates and order of events, as far as stated.\n"
+            "- world_rules: fixed rules of the world (magic, technology, society).\n"
+            "- open_questions: important gaps that must be invented while writing.\n"
+            "- contradictions: real contradictions within the script or against the story bible "
+            "(facts, names, ages, appearance, timeline, world rules, relationships). For each: a "
+            "short topic, an explanation, the passages involved verbatim (at most 25 words, with "
+            "file name) and two to three concrete ways to resolve it. Gaps and open questions are "
+            "not contradictions. Do not report points that were already resolved.\n"
+            "All texts in English. If there are no contradictions, return an empty list."
+        ),
         "bible": "Story bible (binding names and facts)",
         "no_bible": "(Empty so far.)",
         "proposed": "proposal",

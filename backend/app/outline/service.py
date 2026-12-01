@@ -24,6 +24,7 @@ from app.outline.models import (
 from app.outline.prompts import T
 from app.projects import store as projects
 from app.projects.models import Project
+from app.script_review import service as script_review
 
 log = logging.getLogger(__name__)
 
@@ -227,6 +228,8 @@ def generate_outline(
 
     project = projects.get_project(slug)
     _no_translation(project)
+    # The outline is built from the script: same gate as scene plans and drafts.
+    script_review.require_ready(slug)
     t = T[project.language]
     current = store.get_outline(slug)
     written = [c for c in chapters.list_chapters(slug) if c.status == "approved"]
