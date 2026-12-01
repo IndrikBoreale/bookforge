@@ -196,6 +196,10 @@ textarea:disabled, input:disabled { opacity: 0.75; }
 .genre-settings h4 { margin: 8px 0 0; }
 .genre-settings details ul { margin: 6px 0; padding-left: 20px; }
 
+/* M11 outline */
+.outline-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.outline-list > li.card { display: flex; flex-direction: column; gap: 8px; }
+
 /* M17 editorial craft review */
 .craft-chart { margin: 0; }
 .craft-chart svg { width: 100%; height: auto; display: block; font-family: system-ui, sans-serif; }
@@ -217,4 +221,3 @@ textarea:disabled, input:disabled { opacity: 0.75; }
 .issue.craft-pov { border-left-color: var(--bad); }
 .issue.craft-filter_word, .issue.craft-repetition { border-left-color: #c9a227; }
 .issue.severity-low { border-left-color: var(--border); }
-

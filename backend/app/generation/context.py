@@ -6,6 +6,7 @@ from app.bible import store as bible
 from app.chapters import store as chapters
 from app.generation.prompts import ENTITY_LABELS, T
 from app.genres import service as genres
+from app.outline import service as outline
 from app.projects import store as projects
 from app.projects.models import Project
 from app.style.passages import search
@@ -115,6 +116,9 @@ def chapter_context(project: Project, number: int, include_examples: bool = True
     if chapter.title:
         lines.append(f"{t['title']}: {chapter.title}")
     parts.append("\n".join(lines))
+    plan = outline.context_section(project, number)  # M11: outline, threads, setups
+    if plan:
+        parts.append(plan)
     if chapter.brief.strip():
         parts.append(_section(t["brief"], chapter.brief))
     if chapter.beats.strip():
