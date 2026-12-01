@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type LibraryItem, type StyleOverview, type StyleSource } from '../api'
 import { ErrorMessage } from './ErrorMessage'
 import MetricsView from './MetricsView'
-import { useAction } from '../useApi'
+import { useAction, useApiData } from '../useApi'
 
 const toLines = (words: string[]) => words.join('\n')
 const fromLines = (text: string) =>
@@ -14,31 +14,40 @@ const fromLines = (text: string) =>
 
 export default function StyleTab({ slug }: { slug: string }) {
   const { t, i18n } = useTranslation()
-  const [library, setLibrary] = useState<LibraryItem[]>([])
-  const [data, setData] = useState<StyleOverview | null>(null)
+  const libraryData = useApiData(() => api.listLibrary(), [])
+  const library = libraryData.data ?? []
   const [sources, setSources] = useState<StyleSource[]>([])
   const [preferred, setPreferred] = useState('')
   const [forbidden, setForbidden] = useState('')
   const [guideline, setGuideline] = useState('')
   const [saved, setSaved] = useState(false)
-  const [error, setError] = useState<unknown>(null)
+  const { run: runSave, error: saveError } = useAction()
   const { run: runGenerate, busy: generating, error: guidelineError } = useAction()
   const [templateName, setTemplateName] = useState('')
   const [templateSaved, setTemplateSaved] = useState('')
   const { run: runTemplate, error: templateError } = useAction()
 
-  const apply = useCallback((overview: StyleOverview) => {
-    setData(overview)
+  function applyFields(overview: StyleOverview) {
     setSources(overview.profile.sources)
     setPreferred(toLines(overview.profile.preferred_words))
     setForbidden(toLines(overview.profile.forbidden_words))
     setGuideline(overview.profile.guideline)
-  }, [])
+  }
+  const styleData = useApiData(
+    () =>
+      api.getStyle(slug).then((overview) => {
+        applyFields(overview)
+        return overview
+      }),
+    [slug],
+  )
+  const data = styleData.data
+  const error = saveError ?? libraryData.error ?? styleData.error
 
-  useEffect(() => {
-    api.listLibrary().then(setLibrary).catch(setError)
-    api.getStyle(slug).then(apply).catch(setError)
-  }, [slug, apply])
+  function apply(overview: StyleOverview) {
+    styleData.setData(overview)
+    applyFields(overview)
+  }
 
   if (!data) return <ErrorMessage error={error} />
 
@@ -59,14 +68,11 @@ export default function StyleTab({ slug }: { slug: string }) {
   }
 
   async function run(action: () => Promise<StyleOverview>, markSaved = false) {
-    setError(null)
     setSaved(false)
-    try {
-      apply(await action())
-      if (markSaved) setSaved(true)
-    } catch (err) {
-      setError(err)
-    }
+    const overview = await runSave(action)
+    if (!overview) return
+    apply(overview)
+    if (markSaved) setSaved(true)
   }
 
   const profile = () => ({
