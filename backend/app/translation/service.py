@@ -16,6 +16,7 @@ from app.llm import client as llm
 from app.projects import store as projects
 from app.projects.db import connect
 from app.projects.models import Project, ProjectCreate, ProjectUpdate
+from app.series import glossary as series_glossary
 from app.translation.models import (
     GlossaryEntry,
     GlossaryUpdate,
@@ -132,27 +133,56 @@ GLOSSARY_TASK = (
 
 def generate_glossary(slug: str) -> list[GlossaryEntry]:
     _target, source = require_translation(slug)
-    entities = bible.list_entities(source.slug)
+    # M18: series entries (negative IDs) whose English names were already confirmed in
+    # another volume's translation are taken over without asking Claude again.
+    entities = bible.list_entities(source.slug) + series_glossary.source_entities(source.slug)
     if not entities:
         return list_glossary(slug)
+    shared = series_glossary.shared_entries(source.slug)
     labels = ENTITY_LABELS["en"]
     lines = [
         f"- source_id {e.id} | {labels[e.type]} | {e.name}"
         + (f" (aliases: {', '.join(e.aliases)})" if e.aliases else "")
         + (f": {e.description}" if e.description else "")
         for e in entities
+        if e.id not in shared
     ]
-    result = llm.complete_json(
-        system=GLOSSARY_SYSTEM,
-        prompt="## Story bible (German)\n\n" + "\n".join(lines) + "\n\n" + GLOSSARY_TASK,
-        schema=GLOSSARY_SCHEMA,
-        effort="low",
+    result = (
+        llm.complete_json(
+            system=GLOSSARY_SYSTEM,
+            prompt="## Story bible (German)\n\n" + "\n".join(lines) + "\n\n" + GLOSSARY_TASK,
+            schema=GLOSSARY_SCHEMA,
+            effort="low",
+        )
+        if lines
+        else {}
     )
     proposals = {int(e["source_id"]): e for e in result.get("entries", [])}
     confirmed = {e.source_id for e in list_glossary(slug) if e.status == "confirmed"}
+    taken_over: list[int] = []
     with connect(slug) as conn:
         for entity in entities:
             if entity.id in confirmed:
+                continue
+            if entity.id in shared:
+                s = shared[entity.id]
+                conn.execute(
+                    "INSERT OR REPLACE INTO glossary (source_id, type, source_name,"
+                    " source_aliases, name, aliases, description, keep, reason, status) VALUES"
+                    " (?, ?, ?, ?, ?, ?, ?, ?, ?, 'confirmed')",
+                    (
+                        entity.id,
+                        entity.type,
+                        entity.name,
+                        json.dumps(entity.aliases, ensure_ascii=False),
+                        s["name"],
+                        json.dumps(s["aliases"], ensure_ascii=False),
+                        s["description"],
+                        int(s["keep"]),
+                        s["reason"],
+                    ),
+                )
+                taken_over.append(entity.id)
                 continue
             p = proposals.get(entity.id, {})
             keep = bool(p.get("keep", entity.type == "character"))
@@ -179,11 +209,13 @@ def generate_glossary(slug: str) -> list[GlossaryEntry]:
             f" ({','.join('?' * len(ids))})",
             ids,
         )
+    for source_id in taken_over:
+        _sync_entity(slug, source_id)
     return list_glossary(slug)
 
 
 def update_entry(slug: str, source_id: int, data: GlossaryUpdate) -> GlossaryEntry:
-    require_translation(slug)
+    _target, _source = require_translation(slug)
     entries = {e.source_id: e for e in list_glossary(slug)}
     if source_id not in entries:
         raise AppError(404, "translation.glossary_not_found", id=source_id)
@@ -207,15 +239,18 @@ def update_entry(slug: str, source_id: int, data: GlossaryUpdate) -> GlossaryEnt
         )
     if merged.status == "confirmed":
         _sync_entity(slug, source_id)
-    return {e.source_id: e for e in list_glossary(slug)}[source_id]
+    updated = {e.source_id: e for e in list_glossary(slug)}[source_id]
+    series_glossary.share(_target.translation_of or "", updated)
+    return updated
 
 
 def confirm_all(slug: str) -> list[GlossaryEntry]:
-    require_translation(slug)
+    target, _source = require_translation(slug)
     with connect(slug) as conn:
         conn.execute("UPDATE glossary SET status = 'confirmed'")
     for entry in list_glossary(slug):
         _sync_entity(slug, entry.source_id)
+        series_glossary.share(target.translation_of or "", entry)
     return list_glossary(slug)
 
 

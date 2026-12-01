@@ -3,8 +3,8 @@ name = "bookforge-finetune"
 version = "0.1.0"
 description = "Local style model for BookForge: QLoRA training and server (WSL2 with NVIDIA GPU)"
 requires-python = ">=3.11,<3.13"
-# Schwere ML-Abhängigkeiten nur hier, nicht im BookForge-Backend.
-# Unsloth bringt passende Versionen von PyTorch (CUDA), Transformers, PEFT und TRL mit.
+# Heavy ML dependencies live only here, not in the BookForge backend.
+# Unsloth brings matching versions of PyTorch (CUDA), Transformers, PEFT and TRL.
 dependencies = [
     "unsloth",
     "fastapi",
