@@ -43,6 +43,7 @@ A locally running tool that writes books chapter by chapter, using the author's 
 | M8 | Fine-tuning a local model | done (training locally in WSL2) |
 | M9 | Genre per project (fantasy/sci-fi), genre guidelines, style model per genre | done |
 | M10 | Context sync between devices via a private GitHub repository | done (guide: docs/sync.md) |
+| M14 | Project backup and restore: archive export/import, automatic backups after approval | in review |
 
 ## Planned features in detail
 
@@ -89,6 +90,15 @@ A locally running tool that writes books chapter by chapter, using the author's 
 - Learned rules, own texts (including approved chapters) and style templates are additionally stored in a private Git repository and kept in sync across all devices.
 - Pull on start, upload via button. Merging happens in the database; per entry the newer change wins, deletions are transferred as tombstones.
 - Style templates make a project's style profile reusable for new projects. Sources are resolved via sync ID or text fingerprint.
+
+### M14 Project backup and restore
+- Problem: the context sync (M10) deliberately leaves projects on one device. M14 makes a whole project portable and recoverable.
+- Archive: one `.bookforge.zip` with `manifest.json` (format `bookforge-project`, `format_version`, app version, device, statistics, row count per table, style sources, SHA-256 per file) and `project/` (the complete `data/projects/<slug>/` folder; `project.db` as a consistent SQLite backup snapshot). The database is copied as a whole, so chapters with all versions, Story Bible, checks, glossary and translation data, plus tables added by later milestones, are included without extra code. Reference books and model weights live outside the project folder and are never included.
+- Import as a new project, or replace an existing one after confirmation (a `pre-restore` backup of the current state is taken first). IDs inside the project database stay unchanged; remapped are the slug and the style profile's library sources (via sync ID or text fingerprint, like style templates). Missing sources and a missing original of a translation are reported as warnings.
+- Checks: archives with a newer `format_version` are rejected, file paths and checksums are verified, the database gets an integrity check and the current schema. Nothing is left behind when an import fails.
+- Automatic backup after every chapter approval into a configurable folder (e.g. a cloud-synced one), newest N per project are kept. Settings in `data/backup.json`, editable in the project settings.
+- UI: import on the start page, export, backup list with restore (replace or as copy) and backup settings in the project's settings tab.
+- Code: `backend/app/backup/`, API `backend/app/api/backup.py`.
 
 ## Open questions
 
