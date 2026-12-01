@@ -52,8 +52,20 @@ ANALYSIS_SCHEMA = {
                     "name": {"type": "string"},
                     "aliases": _STRINGS,
                     "description": {"type": "string"},
+                    "attributes": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "key": {"type": "string"},
+                                "value": {"type": "string"},
+                            },
+                            "required": ["key", "value"],
+                            "additionalProperties": False,
+                        },
+                    },
                 },
-                "required": ["type", "name", "aliases", "description"],
+                "required": ["type", "name", "aliases", "description", "attributes"],
                 "additionalProperties": False,
             },
         },
@@ -118,7 +130,7 @@ def _save(slug: str, stored: StoredReview) -> None:
     tmp.replace(path)
 
 
-def _script_files(slug: str) -> list[tuple[str, str]]:
+def script_files(slug: str) -> list[tuple[str, str]]:
     return [
         (f.name, projects.read_script_file(slug, f.name)) for f in projects.list_script_files(slug)
     ]
@@ -156,7 +168,7 @@ def _status(stored: StoredReview, files: list[tuple[str, str]]) -> tuple[str, in
 
 def get_review(slug: str) -> ScriptReview:
     stored = _load(slug)
-    status, open_count = _status(stored, _script_files(slug))
+    status, open_count = _status(stored, script_files(slug))
     analysis = stored.analysis
     if analysis is not None:
         known = _bible_keys(slug)
@@ -170,7 +182,7 @@ def get_review(slug: str) -> ScriptReview:
 
 def require_ready(slug: str) -> None:
     """Raises if the script must not be used for writing yet."""
-    status, open_count = _status(_load(slug), _script_files(slug))
+    status, open_count = _status(_load(slug), script_files(slug))
     if status == "not_analyzed":
         raise conflict("script.not_analyzed")
     if status == "stale":
@@ -204,6 +216,18 @@ def _clean(items: list) -> list[str]:
     return [s.strip() for s in items if isinstance(s, str) and s.strip()]
 
 
+def _attributes(items: list) -> dict[str, str]:
+    result: dict[str, str] = {}
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict):
+            continue
+        key = " ".join(str(item.get("key", "")).split())[:60]
+        value = " ".join(str(item.get("value", "")).split())
+        if key and value and key.casefold() not in {k.casefold() for k in result}:
+            result[key] = value
+    return result
+
+
 def _parse(raw: dict, file_names: set[str]) -> tuple[ScriptExtraction, list[Contradiction]]:
     entities = []
     seen: set[str] = set()
@@ -214,6 +238,7 @@ def _parse(raw: dict, file_names: set[str]) -> tuple[ScriptExtraction, list[Cont
                 name=" ".join(str(item["name"]).split()),
                 aliases=_clean(item.get("aliases", [])),
                 description=str(item.get("description", "")).strip(),
+                attributes=_attributes(item.get("attributes", [])),
             )
         except (KeyError, ValueError):
             continue
@@ -257,7 +282,7 @@ def analyze(slug: str) -> ScriptReview:
     project = projects.get_project(slug)
     if project.translation_of:
         raise bad_request("translation.use_retranslate")
-    files = _script_files(slug)
+    files = script_files(slug)
     if not files:
         raise bad_request("script.empty")
     with _busy_lock:
@@ -370,10 +395,56 @@ def adopt_entities(slug: str, names: list[str]) -> AdoptResult:
                     name=entity.name,
                     aliases=entity.aliases,
                     description=entity.description,
+                    attributes=entity.attributes,
                 ),
             )
             created.append(entity.name)
         except (AppError, ValueError):
             # Name already taken in the Bible: the existing entry wins.
             skipped.append(entity.name)
+    return AdoptResult(created=created, skipped=skipped)
+
+
+def import_to_bible(slug: str) -> AdoptResult:
+    """Story Bible from the script: every extracted character, place, organization, item
+    and term that is not in the Bible yet becomes a proposal the author confirms or edits.
+
+    Analyses the script first if there is no current analysis. Existing entries are never
+    changed, and suggestions the author already rejected are not proposed again.
+    """
+    status, _ = _status(_load(slug), script_files(slug))
+    if status == "no_script":
+        raise bad_request("script.empty")
+    if status in ("not_analyzed", "stale"):
+        analyze(slug)
+    stored = _load(slug)
+    if stored.analysis is None:
+        raise conflict("script.not_analyzed")
+    rejected = bible.rejected_names(slug)
+    known = _bible_keys(slug)
+    created: list[str] = []
+    skipped: list[str] = []
+    for entity in stored.analysis.extraction.entities:
+        names = [entity.name, *entity.aliases]
+        # A shared name or alias means the Bible already knows this entity.
+        if any(n.casefold() in known or n.casefold() in rejected for n in names):
+            skipped.append(entity.name)
+            continue
+        try:
+            bible.create_entity(
+                slug,
+                EntityCreate(
+                    type=entity.type,
+                    name=entity.name,
+                    aliases=entity.aliases,
+                    description=entity.description,
+                    attributes=entity.attributes,
+                    status="proposed",
+                ),
+            )
+        except (AppError, ValueError):
+            skipped.append(entity.name)
+            continue
+        created.append(entity.name)
+        known.update(n.casefold() for n in names)
     return AdoptResult(created=created, skipped=skipped)

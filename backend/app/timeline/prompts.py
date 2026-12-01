@@ -65,6 +65,25 @@ T = {
             "betroffene Figur und gib einen konkreten Vorschlag. Erklärungen auf Deutsch. "
             "Gibt es keine Widersprüche, liefere eine leere Liste."
         ),
+        "outline": "Kapitelplan",
+        "confirmed_events": "Vom Autor bestätigte Ereignisse (Index: Zeitpunkt – Ereignis)",
+        "script_system": (
+            "Du erstellst aus dem Script eines geplanten Romans die Zeitlinie der Erzählwelt. "
+            "Du übernimmst nur, was das Script angibt oder eindeutig daraus folgt, und "
+            "erfindest keine Daten."
+        ),
+        "script_task": (
+            "Erstelle die Zeitlinie der Geschichte in chronologischer Reihenfolge der "
+            "Erzählwelt (nicht der Erzählreihenfolge). Je Ereignis: time_anchor (Zeitpunkt in "
+            "der Zeitrechnung des Buchs, z. B. Datum, Tag 3, Winter 1203, oder relativ wie "
+            "„zwei Tage später“; leer, wenn unbekannt), event (ein kurzer Satz), chapter "
+            "(Kapitelnummer laut Script oder Kapitelplan, 0 wenn unbekannt) und keep (Index "
+            "eines bestätigten Ereignisses von oben, das an dieser Stelle steht, sonst -1). "
+            "Jedes bestätigte Ereignis kommt genau einmal vor, unverändert. "
+            "sufficient: true nur, wenn das Script genug Zeitangaben oder eine klare "
+            "Reihenfolge enthält, um eine belastbare Zeitlinie zu bilden. note: bei false kurz, "
+            "welche Angaben fehlen, sonst eine knappe Anmerkung oder leer. Alles auf Deutsch."
+        ),
     },
     "en": {
         "state_section": "Timeline and character state at the end of chapter {number}",
@@ -109,6 +128,25 @@ T = {
             "(at most 25 words, exactly as in the text), name the affected character and give "
             "a concrete suggestion. Explanations in English. If there are no contradictions, "
             "return an empty list."
+        ),
+        "outline": "Chapter outline",
+        "confirmed_events": "Events confirmed by the author (index: time – event)",
+        "script_system": (
+            "You build the in-story timeline of a planned novel from its script. You only "
+            "record what the script states or what clearly follows from it, and invent no "
+            "dates."
+        ),
+        "script_task": (
+            "Build the story timeline in chronological order of the story world (not the "
+            "order of narration). For each event: time_anchor (point in time in the book's "
+            "own calendar, e.g. a date, day 3, winter 1203, or relative like 'two days "
+            "later'; empty if unknown), event (one short sentence), chapter (chapter number "
+            "according to the script or outline, 0 if unknown) and keep (index of a confirmed "
+            "event from above that belongs at this position, otherwise -1). Every confirmed "
+            "event appears exactly once, unchanged. sufficient: true only if the script has "
+            "enough time references or a clear order to build a reliable timeline. note: if "
+            "false, briefly what information is missing, otherwise a short remark or empty. "
+            "Everything in English."
         ),
     },
 }

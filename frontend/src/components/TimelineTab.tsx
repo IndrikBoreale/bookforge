@@ -11,6 +11,7 @@ import {
 } from '../api'
 import { ErrorMessage } from './ErrorMessage'
 import StateCheckPanel from './StateCheckPanel'
+import ScriptTimelinePanel from './ScriptTimelinePanel'
 
 const emptyFields = (): StateFields => ({
   location: '',
@@ -401,6 +402,8 @@ export default function TimelineTab({ slug }: { slug: string }) {
 
   return (
     <section className="card stack">
+      <ScriptTimelinePanel slug={slug} onChaptersChanged={reload} />
+      <h3>{t('timeline.chapterTitle')}</h3>
       <p className="muted">{t('timeline.intro')}</p>
       <div className="row">
         <select
