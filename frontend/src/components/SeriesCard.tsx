@@ -1,40 +1,36 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { GENRES, type BookLanguage, type Genre, type Project } from '../api'
-import { seriesApi, type Series } from '../seriesApi'
+import { seriesApi } from '../seriesApi'
+import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
 /** Dashboard card: list of series and creating a new one (empty or from a book). */
 export default function SeriesCard({ projects }: { projects: Project[] }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const [series, setSeries] = useState<Series[]>([])
+  const seriesList = useApiData(() => seriesApi.list(), [])
+  const series = seriesList.data ?? []
   const [title, setTitle] = useState('')
   const [fromProject, setFromProject] = useState('')
   const [language, setLanguage] = useState<BookLanguage>('de')
   const [genre, setGenre] = useState<Genre | ''>('')
-  const [error, setError] = useState<unknown>(null)
-
-  useEffect(() => {
-    seriesApi.list().then(setSeries).catch(setError)
-  }, [])
+  const { run, error: actionError } = useAction()
+  const error = actionError ?? seriesList.error
 
   const standalone = projects.filter((p) => !p.series && !p.translation_of && p.genre)
 
   async function create(e: FormEvent) {
     e.preventDefault()
-    setError(null)
-    try {
-      const created = await seriesApi.create(
+    const created = await run(() =>
+      seriesApi.create(
         fromProject
           ? { title: title.trim(), from_project: fromProject }
           : { title: title.trim(), language, genre: genre || undefined },
-      )
-      navigate(`/series/${encodeURIComponent(created.slug)}`)
-    } catch (err) {
-      setError(err)
-    }
+      ),
+    )
+    if (created) navigate(`/series/${encodeURIComponent(created.slug)}`)
   }
 
   return (

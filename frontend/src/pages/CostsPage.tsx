@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type ModelPrice, type OverallUsage, type Pricing } from '../api'
+import { api, type ModelPrice, type Pricing } from '../api'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { UsageTable } from '../components/UsageTable'
 import { useActionLabel, useMoney } from '../components/useCosts'
+import { useAction, useApiData } from '../useApi'
 
 const PRICE_FIELDS: { key: keyof ModelPrice; label: string }[] = [
   { key: 'input', label: 'costs.input' },
@@ -16,16 +17,15 @@ export default function CostsPage() {
   const { t } = useTranslation()
   const money = useMoney()
   const actionLabel = useActionLabel()
-  const [usage, setUsage] = useState<OverallUsage | null>(null)
-  const [pricing, setPricing] = useState<Pricing | null>(null)
+  const usageData = useApiData(() => api.overallCosts(), [])
+  const usage = usageData.data
+  const pricingData = useApiData(() => api.getPricing(), [])
+  const pricing = pricingData.data
+  const setPricing = pricingData.setData
   const [newModel, setNewModel] = useState('')
-  const [error, setError] = useState<unknown>(null)
+  const { run, error: actionError } = useAction()
+  const error = actionError ?? usageData.error ?? pricingData.error
   const [saved, setSaved] = useState(false)
-
-  useEffect(() => {
-    api.overallCosts().then(setUsage).catch(setError)
-    api.getPricing().then(setPricing).catch(setError)
-  }, [])
 
   function setPrice(model: string, key: keyof ModelPrice, value: string) {
     if (!pricing) return
@@ -47,13 +47,10 @@ export default function CostsPage() {
   }
 
   async function save(action: () => Promise<Pricing>) {
-    setError(null)
-    try {
-      setPricing(await action())
-      setSaved(true)
-    } catch (err) {
-      setError(err)
-    }
+    const result = await run(action)
+    if (!result) return
+    setPricing(result)
+    setSaved(true)
   }
 
   return (
