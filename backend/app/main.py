@@ -19,6 +19,7 @@ from app.api import (
     outline,
     projects,
     script_review,
+    script_timeline,
     style,
     sync,
     timeline,
@@ -61,6 +62,7 @@ def create_app() -> FastAPI:
     app.include_router(marketing.router)
     app.include_router(outline.router)
     app.include_router(timeline.router)
+    app.include_router(script_timeline.router)
     app.include_router(craft.router)
     return app
 

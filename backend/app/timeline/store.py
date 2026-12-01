@@ -322,3 +322,27 @@ def recent_entries(slug: str, before: int, limit: int = 5) -> list[TimelineEntry
         ).fetchall()
     numbers = {c.number for c in chapters.list_chapters(slug)}
     return [_entry(r) for r in reversed(rows) if r["chapter"] in numbers]
+
+
+def propose_entry(slug: str, number: int, entry: TimelineUpdate) -> bool:
+    """Stores a proposed time anchor unless the author already confirmed one.
+    Returns whether the entry was written."""
+    with connect(slug) as conn:
+        row = conn.execute(
+            "SELECT status FROM chapter_timeline WHERE chapter = ?", (number,)
+        ).fetchone()
+        if row is not None and row["status"] != "proposed":
+            return False
+        conn.execute(
+            "INSERT OR REPLACE INTO chapter_timeline"
+            " (chapter, time_anchor, duration, events, status, updated_at)"
+            " VALUES (?, ?, ?, ?, 'proposed', ?)",
+            (
+                number,
+                (entry.time_anchor or "").strip(),
+                (entry.duration or "").strip(),
+                json.dumps(entry.events or [], ensure_ascii=False),
+                _now(),
+            ),
+        )
+    return True

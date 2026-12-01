@@ -30,6 +30,7 @@ class ExtractedEntity(BaseModel):
     name: str
     aliases: list[str] = Field(default_factory=list)
     description: str = ""
+    attributes: dict[str, str] = Field(default_factory=dict)
     in_bible: bool = Field(default=False, description="Computed on read, not stored.")
 
 

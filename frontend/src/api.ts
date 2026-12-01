@@ -182,7 +182,14 @@ export type Contradiction = {
 
 export type ScriptExtraction = {
   summary: string
-  entities: { type: EntityType; name: string; aliases: string[]; description: string; in_bible: boolean }[]
+  entities: {
+    type: EntityType
+    name: string
+    aliases: string[]
+    description: string
+    attributes: Record<string, string>
+    in_bible: boolean
+  }[]
   plot_points: string[]
   timeline: string[]
   world_rules: string[]
@@ -532,6 +539,24 @@ export type StateConflict = {
   explanation: string
   suggestion: string
 }
+// Story timeline built from the script
+export type ScriptEvent = {
+  id: string
+  time_anchor: string
+  event: string
+  chapter: number | null
+  status: StateStatus
+}
+export type ScriptEventInput = Omit<ScriptEvent, 'id'> & { id?: string }
+export type ScriptTimeline = {
+  events: ScriptEvent[]
+  sufficient: boolean | null
+  note: string
+  generated_at: string | null
+  applied_chapters: number[]
+  stale: boolean
+}
+export type AdoptResult = { created: string[]; skipped: string[] }
 export type StateCheckReport = { chapter: number; as_of: number; created_at: string; conflicts: StateConflict[] }
 
 /** Backend error with a message key, translated in the UI. */
@@ -853,6 +878,15 @@ export const api = {
     request<Entity>(`${p(slug)}/bible/${id}`, json('PATCH', data)),
   deleteEntity: (slug: string, id: number) =>
     request<void>(`${p(slug)}/bible/${id}`, { method: 'DELETE' }),
+  bibleFromScript: (slug: string) =>
+    request<AdoptResult>(`${p(slug)}/bible/from-script`, { method: 'POST' }),
+  getScriptTimeline: (slug: string) => request<ScriptTimeline>(`${p(slug)}/script-timeline`),
+  saveScriptTimeline: (slug: string, events: ScriptEventInput[]) =>
+    request<ScriptTimeline>(`${p(slug)}/script-timeline`, json('PUT', { events })),
+  generateScriptTimeline: (slug: string) =>
+    request<ScriptTimeline>(`${p(slug)}/script-timeline/generate`, { method: 'POST' }),
+  confirmScriptTimeline: (slug: string) =>
+    request<ScriptTimeline>(`${p(slug)}/script-timeline/confirm`, { method: 'POST' }),
 
   // M12: timeline and state
   getTimeline: (slug: string) => request<TimelineOverview>(`${p(slug)}/timeline`),

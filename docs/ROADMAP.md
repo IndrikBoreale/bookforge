@@ -58,6 +58,12 @@ A locally running tool that writes books chapter by chapter, using the author's 
 - Scene plans, drafts and the outline proposal (M11) are blocked (`script.not_analyzed`, `script.changed`, `script.unresolved_contradictions`) until the current script has been analysed and no contradiction is open. Projects without a script are not affected.
 - Resolutions are stored as decisions in `data/projects/<slug>/script_review.json`, survive a re-analysis and go into the system prompt, where they take precedence over the script.
 
+### Story Bible and timeline from the script (extends script review and M12, in review)
+- The analysis also extracts concrete traits per entity (age, appearance, role, origin, location …) as key/value attributes.
+- "Create from script" in the Story Bible tab adds every extracted character, place, organization, item and term that is not in the Bible yet as a proposal with description and traits. It analyses the script first if there is no current analysis. Existing entries (matched by name or alias) are never changed, rejected proposals do not come back. Proposals are edited and confirmed there, also all at once.
+- The timeline tab gets a "Timeline from the script": Claude orders the script's events chronologically in the story world (time anchor, event, chapter if known, using the outline) and states whether the script has enough time information. If not, the UI says so and shows what is missing. The author edits, reorders, adds, deletes and confirms events; a regeneration replaces only proposals and keeps confirmed events in Claude's chronology. Stored in `data/projects/<slug>/script_timeline.json`, marked as outdated when the script changes.
+- Events with a chapter number become proposed time anchors of existing chapters that have no confirmed anchor yet.
+
 ### M3 Chapter pipeline
 - Chapters are created in order. A new chapter is only possible once all previous chapters are approved.
 - Flow per chapter: chapter notes, scene plan (Claude suggests, the author edits), draft (streamed live), editing in the editor, rewriting with feedback, approval.
