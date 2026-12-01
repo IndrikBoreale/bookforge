@@ -25,6 +25,7 @@ LABELS = {
     "de": {
         "chapter": "Kapitel {number}",
         "acknowledgements": "Danksagung",
+        "about_book": "Über dieses Buch",
         "about_author": "Über den Autor",
         "copyright": "© {year} {author}",
         "rights": "Alle Rechte vorbehalten.",
@@ -32,6 +33,7 @@ LABELS = {
     "en": {
         "chapter": "Chapter {number}",
         "acknowledgements": "Acknowledgements",
+        "about_book": "About This Book",
         "about_author": "About the Author",
         "copyright": "© {year} {author}",
         "rights": "All rights reserved.",
@@ -51,6 +53,9 @@ class BookData:
     project: Project
     chapters: list[BookChapter]
     skipped: list[int]
+    # Blurb from the KDP texts (M15) as Markdown and where it goes: "none", "front", "back"
+    blurb: str = ""
+    blurb_placement: str = "none"
 
 
 def collect(slug: str) -> BookData:
@@ -63,7 +68,16 @@ def collect(slug: str) -> BookData:
             included.append(BookChapter(chapter.number, chapter.title, content))
         else:
             skipped.append(chapter.number)
-    return BookData(project=project, chapters=included, skipped=skipped)
+    from app.marketing.service import blurb_markdown  # late import: marketing uses this module
+
+    placement, blurb = blurb_markdown(slug)
+    return BookData(
+        project=project,
+        chapters=included,
+        skipped=skipped,
+        blurb=blurb,
+        blurb_placement=placement,
+    )
 
 
 def paragraphs(content: str) -> list[str]:
@@ -216,9 +230,17 @@ def build_docx(book: BookData, path: Path) -> Path:
         if line.strip():
             doc.add_paragraph(normalize(line.strip(), lang), style="Centered")
 
+    if book.blurb_placement == "front":
+        _add_heading(doc, labels["about_book"])
+        _add_body(doc, paragraphs(book.blurb), lang)
+
     for chapter in book.chapters:
         _add_heading(doc, *chapter_heading(lang, chapter))
         _add_body(doc, paragraphs(chapter.content), lang)
+
+    if book.blurb_placement == "back":
+        _add_heading(doc, labels["about_book"])
+        _add_body(doc, paragraphs(book.blurb), lang)
 
     for key in ("acknowledgements", "about_author"):
         text = getattr(info, key)
@@ -246,6 +268,13 @@ def build_markdown(book: BookData, title_page: bool = True) -> str:
             parts.append(f"*{normalize(info.subtitle, lang)}*")
         if info.author:
             parts.append(info.author)
+
+    def blurb_part() -> None:
+        parts.append(f"# {labels['about_book']}")
+        parts.extend(normalize(p, lang) for p in paragraphs(book.blurb))
+
+    if book.blurb_placement == "front":
+        blurb_part()
     for chapter in book.chapters:
         label, title = chapter_heading(lang, chapter)
         parts.append(f"# {label}" + (f": {title}" if title else ""))
@@ -253,6 +282,8 @@ def build_markdown(book: BookData, title_page: bool = True) -> str:
             normalize(p, lang) if p != SCENE_BREAK else SCENE_BREAK
             for p in paragraphs(chapter.content)
         ]
+    if book.blurb_placement == "back":
+        blurb_part()
     for key in ("acknowledgements", "about_author"):
         text = getattr(info, key)
         if text.strip():
