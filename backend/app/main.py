@@ -1,3 +1,5 @@
+import importlib
+import pkgutil
 import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -5,30 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app import __version__
-from app.api import (
-    autopilot,
-    backup,
-    book,
-    chapters,
-    costs,
-    craft,
-    finetune,
-    genres,
-    health,
-    learning,
-    library,
-    marketing,
-    outline,
-    projects,
-    script_review,
-    script_timeline,
-    series,
-    style,
-    sync,
-    timeline,
-    translation,
-)
+from app import __version__, api
 from app.config import get_settings
 from app.costs.tracker import UsageMiddleware
 from app.sync.service import pull_on_startup
@@ -39,6 +18,21 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Pull the context on startup without blocking the start.
     threading.Thread(target=pull_on_startup, name="sync-pull", daemon=True).start()
     yield
+
+
+def api_modules() -> list[str]:
+    """Names of all router modules in `app/api/`, sorted; helpers start with `_`."""
+    return sorted(m.name for m in pkgutil.iter_modules(api.__path__) if not m.name.startswith("_"))
+
+
+def include_routers(app: FastAPI) -> None:
+    """Register the `router` of every module in `app/api/`, so features never edit this file."""
+    for name in api_modules():
+        module = importlib.import_module(f"app.api.{name}")
+        router = getattr(module, "router", None)
+        if router is None:
+            raise AttributeError(f"app.api.{name} has no `router`; prefix helper modules with `_`")
+        app.include_router(router)
 
 
 def create_app() -> FastAPI:
@@ -54,27 +48,7 @@ def create_app() -> FastAPI:
     )
     # M13: attributes every Claude call to project, chapter and action
     app.add_middleware(UsageMiddleware)
-    app.include_router(health.router)
-    app.include_router(projects.router)
-    app.include_router(script_review.router)
-    app.include_router(library.router)
-    app.include_router(style.router)
-    app.include_router(chapters.router)
-    app.include_router(book.router)
-    app.include_router(translation.router)
-    app.include_router(learning.router)
-    app.include_router(finetune.router)
-    app.include_router(genres.router)
-    app.include_router(sync.router)
-    app.include_router(marketing.router)
-    app.include_router(outline.router)
-    app.include_router(timeline.router)
-    app.include_router(script_timeline.router)
-    app.include_router(craft.router)
-    app.include_router(series.router)
-    app.include_router(backup.router)
-    app.include_router(costs.router)
-    app.include_router(autopilot.router)
+    include_routers(app)
     return app
 
 
