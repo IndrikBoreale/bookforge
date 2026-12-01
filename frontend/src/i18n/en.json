@@ -114,7 +114,10 @@
     "customPlaceholder": "One rule per line, e.g. magic is only ever called \"the weaving\"",
     "reviewCriteria": "Review criteria (revision and full-book check)",
     "bibleHints": "What Claude looks for in the story bible",
-    "languageNotes": "Language notes"
+    "languageNotes": "Language notes",
+    "mixHeading": "Genre blend",
+    "mixIntro": "Some books cannot be assigned to a single genre, for example LitRPG with fantasy elements (magic, elves, swords) and science fiction elements (internet, smartphones, spaceships). Mixed-in genres add their guidelines, review criteria and story bible hints. The main genre still decides the local style model.",
+    "extraSubgenre": "Subgenre {{genre}}"
   },
   "errors": {
     "network": "Backend not reachable. Is it running?",
@@ -606,6 +609,8 @@
     "choose": "Choose genre …",
     "none": "no genre",
     "general": "all genres",
-    "both": "both genres"
+    "both": "both genres",
+    "mixIn": "+ {{genre}}",
+    "mixHint": "Mix in a genre, e.g. for LitRPG"
   }
 }
