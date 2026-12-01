@@ -6,6 +6,7 @@ import LearningPage from './pages/LearningPage'
 import LibraryPage from './pages/LibraryPage'
 import StyleModelPage from './pages/StyleModelPage'
 import ProjectPage from './pages/ProjectPage'
+import SeriesPage from './pages/SeriesPage'
 
 export default function App() {
   const { t, i18n } = useTranslation()
@@ -46,6 +47,7 @@ export default function App() {
           <Route path="/learning" element={<LearningPage />} />
           <Route path="/style-model" element={<StyleModelPage />} />
           <Route path="/projects/:slug/*" element={<ProjectPage />} />
+          <Route path="/series/:slug" element={<SeriesPage />} />
         </Routes>
       </div>
     </BrowserRouter>
