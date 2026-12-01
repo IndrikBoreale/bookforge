@@ -2,19 +2,23 @@ from fastapi import APIRouter, BackgroundTasks, Response
 from fastapi.responses import StreamingResponse
 
 from app.backup.auto import auto_backup_safely
-from app.chapters import store
+from app.chapters import diff, store
 from app.chapters.models import (
     Chapter,
     ChapterCreate,
     ChapterDetail,
     ChapterUpdate,
     ContentUpdate,
+    DiffRequest,
+    DiffResult,
     DraftRequest,
+    PassageAccept,
+    PassageRequest,
     Version,
 )
 from app.checks import runner
 from app.checks.models import CheckReport
-from app.generation import pipeline
+from app.generation import passage, pipeline
 
 router = APIRouter(prefix="/api/projects/{slug}/chapters", tags=["chapters"])
 
@@ -72,6 +76,27 @@ def save_content(slug: str, number: int, data: ContentUpdate) -> ChapterDetail:
 @router.get("/{number}/versions/{version}")
 def get_version(slug: str, number: int, version: int) -> Version:
     return store.get_version(slug, number, version)
+
+
+@router.post("/{number}/diff")
+def diff_versions(slug: str, number: int, data: DiffRequest) -> DiffResult:
+    store.get_chapter(slug, number)
+    return diff.chapter_diff(slug, number, data)
+
+
+@router.post("/{number}/passage")
+def stream_passage(slug: str, number: int, data: PassageRequest) -> StreamingResponse:
+    store.get_chapter(slug, number)  # 404 before streaming
+    return StreamingResponse(
+        passage.stream_passage(slug, number, data),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@router.post("/{number}/passage/accept")
+def accept_passage(slug: str, number: int, data: PassageAccept) -> ChapterDetail:
+    return passage.accept_passage(slug, number, data)
 
 
 @router.post("/{number}/extract-entities")

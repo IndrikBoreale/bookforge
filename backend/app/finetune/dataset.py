@@ -10,6 +10,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from app.chapters import store as chapters
+from app.chapters.history import author_segments
 from app.config import get_settings
 from app.db import connect
 from app.errors import bad_request, conflict
@@ -27,7 +28,6 @@ FIRST_TRY_WORDS = 20_000
 GOOD_WORDS = 50_000
 MAX_PASSAGES = 2_000
 VALIDATION_SHARE = 0.1
-AI_KINDS = {"generated", "regenerated", "translated"}
 # Batch price Claude Opus 5.5 (half the standard price), USD per million tokens
 BATCH_PRICE_IN, BATCH_PRICE_OUT = 2.0, 10.0
 TOKENS_PER_WORD = 1.5
@@ -125,13 +125,9 @@ def correction_pairs(language: str, genre: str) -> list[tuple[str, str]]:
         for chapter in chapters.list_chapters(project.slug):
             if chapter.status != "approved":
                 continue
-            versions = chapters.list_versions(project.slug, chapter.number)
-            last_ai = next((v for v in versions if v.kind in AI_KINDS), None)
-            if last_ai is None:
-                continue
-            ai_text = chapters.get_version(project.slug, chapter.number, last_ai.version).content
-            final = chapters.current_content(project.slug, chapter.number)
-            pairs.extend(_paragraph_pairs(ai_text, final))
+            # Only the author's own edits, not Claude's passage rewrites (M16)
+            for ai_text, author_text in author_segments(project.slug, chapter.number):
+                pairs.extend(_paragraph_pairs(ai_text, author_text))
     return pairs
 
 
