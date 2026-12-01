@@ -59,7 +59,7 @@
   },
   "outline": {
     "heading": "Book outline",
-    "intro": "The chapter plan for the whole book. Claude proposes it from script, Story Bible, genre and target length; you edit, add and reorder chapters. Each chapter's place in the outline, open plot threads and setups go into the scene plan and draft.",
+    "intro": "The chapter plan for the whole book. Claude derives it from the script (plot, plot points, order) and only fills its gaps from Story Bible, genre and target length. You edit, add and reorder chapters. Each chapter's place in the outline, open plot threads and setups go into the scene plan and draft.",
     "targetChapters": "Number of chapters",
     "targetAuto": "automatic",
     "instructions": "Wishes for the outline",
@@ -92,10 +92,24 @@
     "payoff": "Expected payoff",
     "plantedChapter": "Planted in chapter",
     "payoffChapter": "Payoff in chapter",
-    "plantedIn": "planted in chapter {{number}}",
-    "payoffIn": "payoff planned in chapter {{number}}",
     "resolvedIn": "paid off in chapter {{number}}",
-    "addSetup": "Add setup"
+    "addSetup": "Add setup",
+    "flexible": "flexible",
+    "openChapter": "Opens in chapter",
+    "resolveChapter": "Resolved in chapter",
+    "openPlan": "Opens: chapter {{chapter}}",
+    "resolvePlan": "Resolved: chapter {{chapter}}",
+    "plantedPlan": "Planted: chapter {{chapter}}",
+    "payoffPlan": "Payoff: chapter {{chapter}}",
+    "thread": "Plot thread",
+    "noThread": "(none)",
+    "deriveHeading": "Plot threads and setups from the script",
+    "deriveIntro": "Claude reads the script and proposes the plot threads and setups it establishes. Where possible they are assigned to the outline's chapters; the outline itself stays unchanged. You can change the chapters for planting, opening and resolving at any time or leave them empty (flexible).",
+    "deriveInstructionsPlaceholder": "e.g. more red herrings, focus on the love story",
+    "derive": "Derive from the script",
+    "deriving": "Reading the script …",
+    "derived": "Proposed {{threads}} plot threads and {{setups}} setups.",
+    "confirmDerive": "Derive plot threads and setups from the script? Unconfirmed planned proposals are replaced; confirmed ones are kept."
   },
   "threadStatus": {
     "opened": "opened",
@@ -361,7 +375,10 @@
       "thread_not_found": "Plot thread not found.",
       "setup_not_found": "Setup not found.",
       "translation": "Translations have no outline of their own.",
-      "empty": "Claude did not return an outline. Please try again."
+      "empty": "Claude did not return an outline. Please try again.",
+      "no_script": "The project has no script yet. Upload a script first.",
+      "resolve_before_open": "The resolution cannot come before the thread opens.",
+      "payoff_before_planted": "The payoff cannot come before the chapter where the setup is planted."
     },
     "marketing": {
       "no_content": "Write chapters first: there are no chapter summaries or chapter texts yet.",

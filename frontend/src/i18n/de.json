@@ -59,7 +59,7 @@
   },
   "outline": {
     "heading": "Buchplan",
-    "intro": "Der Kapitelplan für das ganze Buch. Claude schlägt ihn aus Script, Story Bible, Genre und Ziellänge vor; du bearbeitest, ergänzt und sortierst die Kapitel. Der Platz jedes Kapitels im Plan, offene Handlungsfäden und Vorausdeutungen fließen in Szenenplan und Entwurf ein.",
+    "intro": "Der Kapitelplan für das ganze Buch. Claude leitet ihn aus dem Script ab (Handlung, Plotpunkte, Reihenfolge) und füllt nur dessen Lücken anhand von Story Bible, Genre und Ziellänge. Du bearbeitest, ergänzt und sortierst die Kapitel. Der Platz jedes Kapitels im Plan, offene Handlungsfäden und Vorausdeutungen fließen in Szenenplan und Entwurf ein.",
     "targetChapters": "Anzahl Kapitel",
     "targetAuto": "automatisch",
     "instructions": "Wünsche zum Buchplan",
@@ -92,10 +92,24 @@
     "payoff": "Erwartete Auflösung",
     "plantedChapter": "Gesetzt in Kapitel",
     "payoffChapter": "Auflösung in Kapitel",
-    "plantedIn": "gesetzt in Kapitel {{number}}",
-    "payoffIn": "Auflösung geplant in Kapitel {{number}}",
     "resolvedIn": "eingelöst in Kapitel {{number}}",
-    "addSetup": "Vorausdeutung hinzufügen"
+    "addSetup": "Vorausdeutung hinzufügen",
+    "flexible": "flexibel",
+    "openChapter": "Eröffnung in Kapitel",
+    "resolveChapter": "Auflösung in Kapitel",
+    "openPlan": "Eröffnung: Kapitel {{chapter}}",
+    "resolvePlan": "Auflösung: Kapitel {{chapter}}",
+    "plantedPlan": "Gesetzt: Kapitel {{chapter}}",
+    "payoffPlan": "Auflösung: Kapitel {{chapter}}",
+    "thread": "Handlungsfaden",
+    "noThread": "(keiner)",
+    "deriveHeading": "Handlungsfäden und Vorausdeutungen aus dem Script",
+    "deriveIntro": "Claude liest das Script und schlägt die Handlungsfäden und Vorausdeutungen vor, die es anlegt. Sie werden, wenn möglich, den Kapiteln des Buchplans zugeordnet; der Buchplan selbst bleibt unverändert. Die Kapitel für Setzen, Eröffnen und Auflösen kannst du danach jederzeit ändern oder leer lassen (flexibel).",
+    "deriveInstructionsPlaceholder": "z. B. mehr falsche Fährten, Fokus auf die Liebesgeschichte",
+    "derive": "Aus dem Script ableiten",
+    "deriving": "Lese das Script …",
+    "derived": "{{threads}} Handlungsfäden und {{setups}} Vorausdeutungen vorgeschlagen.",
+    "confirmDerive": "Handlungsfäden und Vorausdeutungen aus dem Script ableiten? Nicht bestätigte geplante Vorschläge werden dabei ersetzt; bestätigte bleiben erhalten."
   },
   "threadStatus": {
     "opened": "eröffnet",
@@ -361,7 +375,10 @@
       "thread_not_found": "Handlungsfaden nicht gefunden.",
       "setup_not_found": "Vorausdeutung nicht gefunden.",
       "translation": "Übersetzungen haben keinen eigenen Buchplan.",
-      "empty": "Claude hat keinen Buchplan geliefert. Bitte erneut versuchen."
+      "empty": "Claude hat keinen Buchplan geliefert. Bitte erneut versuchen.",
+      "no_script": "Das Projekt hat noch kein Script. Lade zuerst ein Script hoch.",
+      "resolve_before_open": "Die Auflösung kann nicht vor der Eröffnung des Handlungsfadens liegen.",
+      "payoff_before_planted": "Die Auflösung kann nicht vor dem Kapitel liegen, in dem die Vorausdeutung gesetzt wird."
     },
     "marketing": {
       "no_content": "Schreibe zuerst Kapitel: Es gibt noch keine Zusammenfassungen oder Kapiteltexte.",

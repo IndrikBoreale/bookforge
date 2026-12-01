@@ -464,8 +464,11 @@ export type PlotThread = {
   description: string
   status: ThreadStatus
   events: ThreadEvent[]
+  planned_open_chapter: number | null
+  planned_resolve_chapter: number | null
   proposed: boolean
 }
+export type DeriveResult = { new_threads: number; new_setups: number }
 export type SetupStatus = 'planted' | 'paid_off' | 'dropped'
 export const SETUP_STATUSES: SetupStatus[] = ['planted', 'paid_off', 'dropped']
 export type Setup = {
@@ -664,6 +667,8 @@ export const api = {
     request<Outline>(`${p(slug)}/outline`, json('PUT', { entries, target_chapters })),
   generateOutline: (slug: string, target_chapters: number | null, instructions: string) =>
     request<Outline>(`${p(slug)}/outline/generate`, json('POST', { target_chapters, instructions })),
+  derivePlan: (slug: string, instructions: string) =>
+    request<DeriveResult>(`${p(slug)}/outline/derive`, json('POST', { instructions })),
   getPlanStatus: (slug: string) => request<PlanStatus>(`${p(slug)}/outline/status`),
   trackChapter: (slug: string, n: number) =>
     request<unknown>(`${p(slug)}/outline/track/${n}`, { method: 'POST' }),

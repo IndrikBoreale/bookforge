@@ -45,11 +45,36 @@ T = {
             "{count} Jedes Kapitel hat etwa {words} Wörter. Die bereits geschriebenen Kapitel "
             "übernimmst du unverändert als erste Einträge. Pro Kapitel: Titel, Ziel (was "
             "sich für Handlung und Figuren ändert, ein bis zwei Sätze), Schlüsselereignisse "
-            "(Markdown-Liste) und Perspektivfigur. Fülle Lücken im Script sinnvoll und im Sinne "
-            "des Genres. Liste außerdem die wichtigsten Handlungsfäden (mit Kapitel, in dem sie "
-            "eröffnet und aufgelöst werden) und geplante Vorausdeutungen (Kapitel, in dem sie "
-            "gesetzt werden, erwartete Auflösung und deren Kapitel)."
+            "(Markdown-Liste) und Perspektivfigur. Das Script ist die Grundlage: Übernimm "
+            "seine Handlung, Plotpunkte und Reihenfolge so vollständig wie möglich und verteile "
+            "sie auf die Kapitel. Erfinde nur dort, wo das Script Lücken lässt, und dann im Sinne "
+            "des Genres. Liste außerdem die Handlungsfäden des Scripts (opened_chapter und "
+            "resolved_chapter: Kapitel, in dem sie eröffnet und aufgelöst werden) und die "
+            "Vorausdeutungen (Kapitel, in dem sie gesetzt werden, erwartete Auflösung und deren "
+            "Kapitel). Ist ein Kapitel nicht sinnvoll festzulegen, gib 0 an (flexibel)."
         ),
+        "script_basis": "Ergebnis der Script-Analyse",
+        "plot_points": "Plotpunkte",
+        "timeline": "Zeitleiste",
+        "open_questions": "Offene Fragen und Lücken",
+        "known_plan": "Bereits erfasste Handlungsfäden und Vorausdeutungen (nicht wiederholen)",
+        "derive_system": (
+            "Du bist ein erfahrener Lektor und Plot-Architekt. Du liest ein Script und hältst "
+            "die Handlungsfäden und Vorausdeutungen fest, die es anlegt."
+        ),
+        "derive_task": (
+            "Leite aus dem Script die Handlungsfäden (Erzählstränge, Konflikte, Geheimnisse, "
+            "Beziehungen, die über mehrere Kapitel laufen) und die Vorausdeutungen (Hinweise, "
+            "Andeutungen, Tschechows Gewehre mit späterer Auflösung) ab. Halte dich an das, "
+            "was das Script anlegt; ergänze nur Vorausdeutungen, die eine im Script vorhandene "
+            "Wendung oder Enthüllung vorbereiten. Ordne sie den Kapiteln des Buchplans zu "
+            "(opened_chapter, resolved_chapter, planted_chapter, payoff_chapter). Wo das nicht "
+            "eindeutig ist oder es keinen Buchplan gibt, gib 0 an (flexibel). Bereits erfasste "
+            "Fäden und Vorausdeutungen nicht wiederholen. Alle Texte kurz und auf Deutsch."
+        ),
+        "to_open": "In diesem Kapitel zu eröffnen (Handlungsfaden)",
+        "open_planned": "Eröffnung geplant in Kapitel {number}",
+        "resolve_planned": "Auflösung geplant in Kapitel {number}",
         "count_fixed": "Das Buch hat genau {n} Kapitel.",
         "count_free": "Wähle eine passende Kapitelanzahl für einen Roman dieses Genres.",
         "track_system": (
@@ -118,10 +143,35 @@ T = {
             "Each chapter has about {words} words. Keep the chapters already written unchanged "
             "as the first entries. Per chapter: title, goal (what changes for plot and "
             "characters, one or two sentences), key events (Markdown list) and point-of-view "
-            "character. Fill gaps in the script sensibly and true to the genre. Also list the "
-            "main plot threads (with the chapter where each opens and is resolved) and planned "
-            "setups (chapter where planted, expected payoff and its chapter)."
+            "character. The script is the basis: take over its plot, plot points and order as "
+            "completely as possible and distribute them over the chapters. Only invent where "
+            "the script leaves gaps, and then true to the genre. Also list the script's plot "
+            "threads (opened_chapter and resolved_chapter: the chapters where each opens and is "
+            "resolved) and the setups (chapter where planted, expected payoff and its chapter). "
+            "If a chapter cannot sensibly be fixed, give 0 (flexible)."
         ),
+        "script_basis": "Result of the script analysis",
+        "plot_points": "Plot points",
+        "timeline": "Timeline",
+        "open_questions": "Open questions and gaps",
+        "known_plan": "Plot threads and setups already tracked (do not repeat)",
+        "derive_system": (
+            "You are an experienced editor and plot architect. You read a script and record "
+            "the plot threads and setups it establishes."
+        ),
+        "derive_task": (
+            "Derive the plot threads (storylines, conflicts, secrets, relationships running "
+            "across several chapters) and the setups (hints, foreshadowing, Chekhov's guns "
+            "with a later payoff) from the script. Stick to what the script establishes; only "
+            "add setups that prepare a twist or reveal present in the script. Assign them to "
+            "the chapters of the outline (opened_chapter, resolved_chapter, planted_chapter, "
+            "payoff_chapter). Where that is not clear or there is no outline, give 0 "
+            "(flexible). Do not repeat threads and setups already tracked. All texts short and "
+            "in English."
+        ),
+        "to_open": "To open in this chapter (plot thread)",
+        "open_planned": "opening planned in chapter {number}",
+        "resolve_planned": "resolution planned in chapter {number}",
         "count_fixed": "The book has exactly {n} chapters.",
         "count_free": "Choose a suitable number of chapters for a novel of this genre.",
         "track_system": (
