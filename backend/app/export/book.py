@@ -16,29 +16,13 @@ from app.export.typography import normalize
 from app.projects import store as projects
 from app.projects.models import Project
 from app.projects.store import project_dir, slugify
+from app.prompts import load_prompts
 
 SCENE_BREAK = "* * *"
 SCENE_BREAK_RE = re.compile(r"^\s*(\*\s*\*\s*\*|\*{3,}|-{3,}|#\s*#\s*#)\s*$")
 INLINE_RE = re.compile(r"(\*\*[^*]+\*\*|__[^_]+__|\*[^*\s][^*]*\*|_[^_\s][^_]*_)")
 
-LABELS = {
-    "de": {
-        "chapter": "Kapitel {number}",
-        "acknowledgements": "Danksagung",
-        "about_book": "Über dieses Buch",
-        "about_author": "Über den Autor",
-        "copyright": "© {year} {author}",
-        "rights": "Alle Rechte vorbehalten.",
-    },
-    "en": {
-        "chapter": "Chapter {number}",
-        "acknowledgements": "Acknowledgements",
-        "about_book": "About This Book",
-        "about_author": "About the Author",
-        "copyright": "© {year} {author}",
-        "rights": "All rights reserved.",
-    },
-}
+LABELS = load_prompts("export")
 
 
 @dataclass

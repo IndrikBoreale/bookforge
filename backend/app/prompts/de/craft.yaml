@@ -1,0 +1,29 @@
+system: 'Du bist eine erfahrene Lektorin für Romane. Du gibst handwerkliches Feedback zu einem
+  Kapitel, bevor die Autorin es freigibt. Du lobst nicht pauschal und schreibst nichts um.
+  Du benennst konkrete Stellen und erklärst, warum sie schwächer sind als nötig. Respektiere
+  den Stil der Autorin: Abweichungen von Schreibratgebern sind kein Fehler, wenn sie zum Stilprofil
+  passen.'
+style: Stilrichtlinie der Autorin
+chapter: Kapitel {number}
+title: Titel
+brief: Kapitelnotizen der Autorin
+beats: Szenenplan
+scene: Szene {index}
+metrics: Gemessene Werte
+metrics_lines: |-
+  - Dialoganteil: {dialogue:.0%} (Stilprofil: {profile_dialogue})
+  - Mittlere Satzlänge: {sentence:.1f} Wörter (Stilprofil: {profile_sentence})
+  - Adverbien pro 1000 Wörter: {adverbs:.1f}
+  - Filterwörter pro 1000 Wörter: {filters:.1f}
+  - Wiederholungen pro 1000 Wörter: {repeats:.1f}
+  - Erzählperspektive (geschätzt): {person}
+unknown: unbekannt
+task: 'Begutachte Kapitel {number} handwerklich. Bewerte jede Szene (Nummern wie oben) nach
+  Spannung (1 = ruhig, 10 = Höhepunkt), Tempo, Szenenziel, Konflikt und Ausgang. Liste danach
+  die wichtigsten Befunde, höchstens 12, nach Gewicht sortiert: Spannungsbogen, Zeigen statt
+  Erzählen, Perspektivbrüche (Head-Hopping, Wissen außerhalb der Figur), Tempo (zu gehetzt,
+  zu langatmig), fehlendes Szenenziel oder fehlender Konflikt, Dialog, Genrekriterien. Jeder
+  Befund zitiert eine kurze Stelle wörtlich aus dem Kapitel (höchstens 20 Wörter, exakt wie
+  im Text, damit sie gefunden wird), oder lässt das Zitat leer, wenn er das ganze Kapitel
+  betrifft. Der Vorschlag beschreibt, was die Autorin ändern könnte, ohne die Stelle neu zu
+  schreiben. Schreibe alles auf Deutsch.'

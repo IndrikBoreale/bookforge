@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS passages (
 );
 CREATE INDEX IF NOT EXISTS idx_passages_item ON passages(item_id);
 
--- Aus Korrekturen gelernte Stilregeln, projektübergreifend je Sprache.
+-- Style rules learned from corrections, shared across projects per language.
 CREATE TABLE IF NOT EXISTS learned_rules (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     language TEXT NOT NULL,
@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS learned_rules (
     updated_at TEXT NOT NULL
 );
 
--- Neutrale Umschreibungen eigener Texte als Trainingsdaten für das Stilmodell.
+-- Neutral rewrites of the author's own texts as training data for the style model.
 CREATE TABLE IF NOT EXISTS finetune_jobs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     language TEXT NOT NULL,
@@ -70,7 +70,7 @@ CREATE TABLE IF NOT EXISTS learning_runs (
     created_at TEXT NOT NULL
 );
 
--- Stilvorlagen: Stilprofil eines Projekts zum Wiederverwenden, wird synchronisiert.
+-- Style templates: a project's style profile for reuse; synced.
 CREATE TABLE IF NOT EXISTS style_templates (
     sync_id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -82,7 +82,7 @@ CREATE TABLE IF NOT EXISTS style_templates (
     updated_at TEXT NOT NULL
 );
 
--- Gelöschte synchronisierte Einträge, damit sie auch auf anderen Geräten verschwinden.
+-- Deleted synced entries, so they also disappear on other devices.
 CREATE TABLE IF NOT EXISTS sync_tombstones (
     kind TEXT NOT NULL,
     sync_id TEXT NOT NULL,
@@ -184,6 +184,31 @@ UPDATE library_items SET sync_id = coalesce(sync_id, {NEW_ID_SQL}),
     WHERE sync_id IS NULL OR updated_at IS NULL;
 """
 
+# M13: Claude usage and per-project budgets (app/costs/tracker.py).
+COSTS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS llm_usage (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project TEXT,
+    chapter INTEGER,
+    action TEXT NOT NULL,
+    model TEXT NOT NULL,
+    batch INTEGER NOT NULL DEFAULT 0,
+    input_tokens INTEGER NOT NULL DEFAULT 0,
+    output_tokens INTEGER NOT NULL DEFAULT 0,
+    cache_read_tokens INTEGER NOT NULL DEFAULT 0,
+    cache_write_tokens INTEGER NOT NULL DEFAULT 0,
+    cost_usd REAL NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_llm_usage_project ON llm_usage(project, chapter);
+
+CREATE TABLE IF NOT EXISTS project_budgets (
+    project TEXT PRIMARY KEY,
+    limit_usd REAL NOT NULL,
+    updated_at TEXT NOT NULL
+);
+"""
+
 # Append new steps at the end; see app/migrations.py.
 MIGRATIONS: list[Migration] = [
     SCHEMA,
@@ -191,6 +216,7 @@ MIGRATIONS: list[Migration] = [
     _sync_columns,
     TRIGGERS,
     BACKFILL_SYNC_IDS,
+    COSTS_SCHEMA,
 ]
 
 

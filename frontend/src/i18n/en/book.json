@@ -1,0 +1,68 @@
+{
+  "book": {
+    "info": "Book details",
+    "author": "Author name",
+    "year": "Copyright year",
+    "subtitle": "Subtitle",
+    "imprint": "Imprint / copyright page",
+    "imprintPlaceholder": "Publisher details or contact address, one entry per line.",
+    "acknowledgements": "Acknowledgements",
+    "aboutAuthor": "About the author",
+    "review": "Full book review",
+    "withClaude": "Logic review with Claude",
+    "runReview": "Start full review",
+    "reviewing": "Reviewing the whole book …",
+    "reviewIntro": "Reviews all chapters with text: Claude reads the full manuscript for contradictions, timeline errors and open plot threads. Plus the chapter checks, style deviations and recurring phrases. The logic review costs roughly 0.30 to 1.50 USD depending on book length.",
+    "reviewedAt": "Last review: {{date}}",
+    "continuity": "Logic and continuity",
+    "continuitySkipped": "Reviewed without Claude.",
+    "noFindings": "No contradictions found.",
+    "checks": "Chapter checks",
+    "chapter": "Chapter",
+    "notes": "Notes",
+    "details": "Details",
+    "drift": "Style per chapter",
+    "sentenceMean": "Avg sentence",
+    "flags": "Notable",
+    "repetitions": "Recurring phrases",
+    "noRepetitions": "No notable repetitions.",
+    "repetitionCount": "{{n}}× in chapters",
+    "export": "Export for Kindle Create",
+    "exportIntro": "Exports all approved chapters with title page, copyright page, acknowledgements and about the author.",
+    "exportSummary": "{{chapters}} approved chapters, {{words}} words.",
+    "exportDocx": "Word file for Kindle Create",
+    "exportEpub": "EPUB",
+    "exportMd": "Markdown",
+    "exporting": "Creating file …",
+    "kindleHint": "In Kindle Create choose “New project from file”, open the Word file and confirm the suggested chapters. Then mark the title page and copyright page as such.",
+    "plan": "Open plot threads and setups",
+    "planClear": "All tracked threads and setups are resolved.",
+    "openSetup": "Open setup",
+    "overdue": "overdue"
+  },
+  "findingCategory": {
+    "contradiction": "Contradiction",
+    "timeline": "Timeline",
+    "knowledge": "Knowledge error",
+    "open_thread": "Open thread",
+    "name": "Name",
+    "earlier_volume": "Earlier volume"
+  },
+  "severity": {
+    "high": "high",
+    "medium": "medium",
+    "low": "low"
+  },
+  "driftFlag": {
+    "sentence_long": "sentences too long",
+    "sentence_short": "sentences too short",
+    "dialogue_high": "much dialogue",
+    "dialogue_low": "little dialogue",
+    "too_long": "chapter too long",
+    "too_short": "chapter too short"
+  },
+  "preflightSeverity": {
+    "error": "Error",
+    "warning": "Note"
+  }
+}

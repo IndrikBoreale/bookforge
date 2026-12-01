@@ -1,0 +1,40 @@
+field_labels:
+  location: Ort
+  condition: Zustand
+  knowledge: Wissen
+  possessions: Besitz
+  relationships: Beziehungen
+  special: Magie/Technik
+prompts:
+  state_section: Zeitlinie und Zustand der Figuren am Ende von Kapitel {number}
+  state_start: Zeitlinie und Zustand der Figuren zu Beginn des Buchs
+  state_intro: 'Verbindlicher Stand. Das neue Kapitel darf dem nicht widersprechen: Figuren
+    wissen nur, was hier steht oder im Kapitel erfahren, sind dort, wo sie sind, und tragen
+    ihre Verletzungen weiter. Ortswechsel brauchen plausible Reisezeit.'
+  timeline: Zeitlinie
+  this_chapter_time: Zeitpunkt dieses Kapitels laut Autor
+  duration: Dauer
+  chapter: Kapitel {number}
+  since: seit Kap. {number}
+  no_state: (Noch kein Zustand erfasst.)
+  propose_system: Du führst die Zeitlinie und den Zustand der Figuren eines Romans. Du hältst
+    nur fest, was der Kapiteltext tatsächlich zeigt, und erfindest nichts dazu.
+  propose_task: 'Bestimme für Kapitel {number}: (1) den Zeitanker in der Erzählwelt (Tag,
+    Datum, Tageszeit, in der Zeitrechnung des Buchs, frei formuliert), die Dauer der Handlung
+    im Kapitel und die wichtigsten Ereignisse als kurze Stichpunkte. (2) Für jedes Element
+    der Story Bible, dessen Zustand sich in diesem Kapitel ändert, den neuen Stand am Kapitelende:
+    location (wo es ist), condition (Verletzungen, Erschöpfung, Gemütszustand), knowledge
+    (was die Figur neu weiß oder als Geheimnis hütet), possessions (was sie neu besitzt oder
+    verloren hat), relationships (veränderte Beziehungen), special (Magie, Kräfte, Technik,
+    Implantate, Schiffszustand). Lass Felder ohne Änderung leer. Nutze die Namen exakt wie
+    in der Story Bible. Alles auf Deutsch, knapp.'
+  check_system: Du bist eine genaue Lektorin für Kontinuität. Du vergleichst ein neues Kapitel
+    mit dem festgehaltenen Stand der Geschichte und meldest nur echte Widersprüche.
+  check_task: 'Prüfe Kapitel {number} gegen den Stand oben: Figuren, die etwas wissen, das
+    sie noch nicht wissen können (knowledge), Figuren an einem Ort, an dem sie nicht sein
+    können (location), Reisen, die zu schnell gehen für die vergangene Zeit (travel), Verletzungen
+    oder Zustände, die ohne Erklärung verschwinden (injury), Gegenstände, die jemand nicht
+    mehr oder noch nicht hat (possession), Widersprüche in der Zeitlinie (time), sonstige
+    Widersprüche zum Stand (other). Zitiere jeweils eine kurze Stelle wörtlich (höchstens
+    25 Wörter, exakt wie im Text), nenne die betroffene Figur und gib einen konkreten Vorschlag.
+    Erklärungen auf Deutsch. Gibt es keine Widersprüche, liefere eine leere Liste.'
