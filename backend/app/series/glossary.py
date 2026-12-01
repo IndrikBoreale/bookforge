@@ -6,6 +6,7 @@ import json
 from datetime import UTC, datetime
 
 from app.bible.models import Entity
+from app.db import row_to_dict
 from app.series.db import connect
 
 
@@ -30,15 +31,16 @@ def shared_entries(source_slug: str) -> dict[int, dict]:
         return {}
     with connect(series) as conn:
         rows = conn.execute("SELECT * FROM glossary").fetchall()
+    entries = [row_to_dict(r, json_fields=("aliases",), bool_fields=("keep",)) for r in rows]
     return {
-        -row["entity_id"]: {
-            "name": row["name"],
-            "aliases": json.loads(row["aliases"]),
-            "description": row["description"],
-            "keep": bool(row["keep"]),
-            "reason": row["reason"],
+        -e["entity_id"]: {
+            "name": e["name"],
+            "aliases": e["aliases"],
+            "description": e["description"],
+            "keep": e["keep"],
+            "reason": e["reason"],
         }
-        for row in rows
+        for e in entries
     }
 
 

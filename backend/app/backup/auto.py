@@ -14,6 +14,7 @@ from app.backup import archive
 from app.backup.models import BackupInfo, BackupReason, BackupSettings, BackupSettingsOut
 from app.config import get_settings
 from app.errors import bad_request, not_found
+from app.llm.tasks import run_safely
 from app.projects import store as projects
 
 SETTINGS_FILE = "backup.json"
@@ -113,10 +114,7 @@ def auto_backup_safely(slug: str) -> None:
     """Backup after a chapter approval. Never fails the caller."""
     if not load_settings().enabled:
         return
-    try:
-        create_backup(slug, "auto")
-    except Exception:
-        log.exception("Automatic backup of %s failed", slug)
+    run_safely(lambda: create_backup(slug, "auto"), f"Automatic backup of {slug} failed")
 
 
 def _info(path: Path) -> BackupInfo:
