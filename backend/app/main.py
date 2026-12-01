@@ -10,6 +10,7 @@ from app.api import (
     book,
     chapters,
     costs,
+    craft,
     finetune,
     genres,
     health,
@@ -62,6 +63,7 @@ def create_app() -> FastAPI:
     app.include_router(marketing.router)
     app.include_router(outline.router)
     app.include_router(timeline.router)
+    app.include_router(craft.router)
     app.include_router(costs.router)
     return app
 
