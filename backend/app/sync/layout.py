@@ -1,4 +1,4 @@
-"""Aufbau des Sync-Repos und gemeinsame Hilfen für Export und Import.
+"""Layout of the sync repo and shared helpers for export and import.
 
 manifest.json
 rules/<sync_id>.json

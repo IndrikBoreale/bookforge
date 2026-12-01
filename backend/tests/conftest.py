@@ -12,7 +12,7 @@ from app.style import passages
 
 
 def fake_embedder(texts):
-    """Deterministische Bag-of-Words-Vektoren statt eines echten Modells."""
+    """Deterministic bag-of-words vectors instead of a real model."""
     vectors = np.zeros((len(texts), 256), dtype=np.float32)
     for row, text in enumerate(texts):
         for word in re.findall(r"\w+", text.lower()):
@@ -24,7 +24,7 @@ def fake_embedder(texts):
 def _isolate(tmp_path, monkeypatch):
     monkeypatch.setenv("BOOKFORGE_DATA", str(tmp_path / "data"))
     monkeypatch.setenv("ANTHROPIC_API_KEY", "")
-    # Standard: kein LanguageTool erreichbar. Einzelne Tests simulieren oder nutzen einen Server.
+    # Default: no LanguageTool reachable. Individual tests simulate or use a server.
     monkeypatch.setenv("LANGUAGETOOL_URL", "http://127.0.0.1:9")
     monkeypatch.setenv("STYLE_MODEL_URL", "http://127.0.0.1:9")
     get_settings.cache_clear()

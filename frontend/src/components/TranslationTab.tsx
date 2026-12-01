@@ -24,7 +24,7 @@ export default function TranslationTab({ project }: { project: Project }) {
   const job = data?.job ?? null
   const running = job?.status === 'in_progress'
 
-  // Solange der Batch läuft, regelmäßig den Status abfragen
+  // Poll the status regularly while the batch is running
   useEffect(() => {
     if (!running) return
     const timer = setInterval(() => {

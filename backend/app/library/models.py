@@ -18,7 +18,7 @@ class LibraryItem(BaseModel):
     author: str
     kind: LibraryKind
     language: Literal["de", "en"]
-    genre: LibraryGenre | None = None  # None = für beide Genres
+    genre: LibraryGenre | None = None  # None = for both genres
     weight: float
     filename: str
     word_count: int

@@ -354,7 +354,7 @@ export type StyleTemplate = {
   updated_at: string
 }
 
-/** Fehler vom Backend mit Message-Key, wird in der Oberfläche übersetzt. */
+/** Backend error with a message key, translated in the UI. */
 export class ApiError extends Error {
   code: string
   params: Record<string, unknown>
@@ -472,7 +472,7 @@ export const api = {
   reopenChapter: (slug: string, n: number) =>
     request<ChapterDetail>(`${p(slug)}/chapters/${n}/reopen`, { method: 'POST' }),
 
-  /** Kapiteltext gestreamt erzeugen (Server-Sent Events über POST). */
+  /** Generate chapter text as a stream (server-sent events over POST). */
   async streamDraft(
     slug: string,
     n: number,

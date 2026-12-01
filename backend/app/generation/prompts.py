@@ -1,4 +1,4 @@
-"""Prompt-Texte je Buchsprache. Deutsch ist Standard."""
+"""Prompt texts per book language. German is the default."""
 
 ENTITY_LABELS = {
     "de": {

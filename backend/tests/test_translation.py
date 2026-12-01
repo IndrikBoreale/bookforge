@@ -156,7 +156,7 @@ def test_create_translation_project(client, source):
     assert again.status_code == 409
     nested = client.post(f"/api/projects/{target['slug']}/translations")
     assert nested.json()["detail"]["code"] == "translation.is_translation"
-    # Kapitel entstehen im Übersetzungsprojekt nur aus dem Original
+    # In a translation project, chapters only come from the original
     blocked = client.post(f"/api/projects/{target['slug']}/chapters", json={})
     assert blocked.json()["detail"]["code"] == "translation.chapters_from_source"
 
@@ -183,7 +183,7 @@ def test_glossary_flow(client, source, fakes):
     assert set(bible) == {"Mara Lindqvist", "Black Forest", "Lighthouse Guard"}
     assert bible["Lighthouse Guard"]["aliases"] == ["the Watch"]
 
-    # Bestätigte Einträge bleiben bei erneutem Erzeugen erhalten
+    # Confirmed entries are kept when generating again
     again = client.post(f"/api/projects/{slug}/translation/glossary").json()
     assert {g["source_name"]: g["name"] for g in again}["Leuchtturmwache"] == "Lighthouse Guard"
 
@@ -225,7 +225,7 @@ def test_batch_translation(client, source, fakes, tmp_path):
     assert "## Title\n\nDie Nebelküste" in batch.requests[-1]["params"]["messages"][0]["content"]
     assert project["book"]["acknowledgements"] == "Thanks to all."
 
-    # Freigabe ohne Zusammenfassung, Wiederöffnen jedes Kapitels möglich
+    # Approval without summary, every chapter can be reopened
     for n in (1, 2):
         approved = client.post(f"/api/projects/{slug}/chapters/{n}/approve").json()
         assert approved["status"] == "approved" and approved["summary"] == ""
@@ -264,7 +264,7 @@ def test_failed_chapter_and_retranslate(client, source, fakes):
     source_view = client.get(f"/api/projects/{slug}/translation/chapters/1/source").json()
     assert source_view["title"] == "Das Licht" and source_view["content"] == CH1
 
-    # Schreiben und Szenenplan sind in Übersetzungen gesperrt
+    # Writing and scene plan are locked in translations
     events = client.post(f"/api/projects/{slug}/chapters/1/draft", json={}).text
     assert "translation.use_retranslate" in events
 
@@ -286,7 +286,7 @@ def test_glossary_check_finds_german_names(client, source, fakes):
         ("Schwarzwald", ["Black Forest"]),
         ("die Wache", ["Lighthouse Watch"]),
     ]
-    # Mara bleibt (keep) und wird nicht gemeldet
+    # Mara stays (keep) and is not reported
     assert not any(i["text"] == "Mara" for i in report["issues"])
 
 

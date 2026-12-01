@@ -1,4 +1,4 @@
-"""Selbst geschriebene Mini-Texte und Hilfen, um daraus EPUB/PDF zu bauen."""
+"""Self-written mini texts and helpers to build EPUB/PDF from them."""
 
 from pathlib import Path
 
@@ -50,7 +50,7 @@ def make_epub(path: Path, paragraphs: list[str], title: str, author: str) -> Pat
 
 
 def make_pdf(path: Path, pages: list[list[str]], header: str) -> Path:
-    """Jede Seite: Kopfzeile, Textzeilen (mit Silbentrennung möglich), Seitenzahl unten."""
+    """Each page: header, text lines (hyphenation possible), page number at the bottom."""
     import pymupdf
 
     doc = pymupdf.open()
@@ -60,7 +60,7 @@ def make_pdf(path: Path, pages: list[list[str]], header: str) -> Path:
         y = 90
         for line in lines:
             if line == "":
-                y += 30  # Absatzabstand -> eigener Textblock
+                y += 30  # paragraph spacing -> separate text block
                 continue
             page.insert_text((72, y), line, fontsize=11)
             y += 16

@@ -53,7 +53,7 @@ def generate_beats(slug: str, number: int) -> ChapterDetail:
 
 @router.post("/{number}/draft")
 def stream_draft(slug: str, number: int, data: DraftRequest) -> StreamingResponse:
-    store.get_chapter(slug, number)  # 404 vor dem Streamen
+    store.get_chapter(slug, number)  # 404 before streaming
     return StreamingResponse(
         pipeline.stream_draft(slug, number, data.feedback),
         media_type="text/event-stream",
@@ -96,7 +96,7 @@ def _after_approval(slug: str, number: int) -> None:
 @router.post("/{number}/approve")
 def approve(slug: str, number: int, background: BackgroundTasks) -> ChapterDetail:
     pipeline.approve(slug, number)
-    # Lernen aus den Korrekturen und Stilbeispiele laufen nach der Antwort im Hintergrund
+    # Learning from corrections and style examples run in the background after the response
     background.add_task(_after_approval, slug, number)
     return store.get_detail(slug, number)
 

@@ -32,10 +32,10 @@ def test_invalid_rows_are_reported(tmp_path):
     (tmp_path / "bad.jsonl").write_text(
         json.dumps({"messages": [{"role": "user", "content": "x"}]})
     )
-    with pytest.raises(ValueError, match="Zeile 1"):
+    with pytest.raises(ValueError, match="line 1"):
         data.load_jsonl(tmp_path / "bad.jsonl")
-    with pytest.raises(FileNotFoundError, match="Stilmodell"):
-        data.load_dataset_dir(tmp_path / "fehlt")
+    with pytest.raises(FileNotFoundError, match="Style model"):
+        data.load_dataset_dir(tmp_path / "missing")
 
 
 def test_epochs_and_scores():

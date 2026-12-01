@@ -1,4 +1,4 @@
-"""Leichtgewichtige Textanalyse ohne große NLP-Modelle: Sätze, Absätze, Wörter, Sprache."""
+"""Lightweight text analysis without large NLP models: sentences, paragraphs, words, language."""
 
 import re
 from typing import Literal
@@ -9,7 +9,7 @@ Language = Literal["de", "en"]
 
 WORD_RE = re.compile(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*", re.UNICODE)
 
-# Abkürzungen, nach denen kein Satzende folgt.
+# Abbreviations that are not followed by a sentence end.
 ABBREVIATIONS = {
     "z.b",
     "d.h",
@@ -36,8 +36,8 @@ ABBREVIATIONS = {
 OPEN_QUOTES = "„“‚‘\"'»«›‹"
 CLOSE_QUOTES = "“”‘’\"'«»‹›"
 
-# Satzende: . ! ? … (auch mehrfach), optional schließende Anführungszeichen/Klammern,
-# danach Leerraum und ein Satzanfang (Großbuchstabe, Ziffer oder öffnendes Anführungszeichen).
+# Sentence end: . ! ? … (also repeated), optional closing quotation marks/brackets,
+# then whitespace and a sentence start (capital letter, digit or opening quotation mark).
 _SENT_END = re.compile(
     r"([.!?…]+[" + re.escape(CLOSE_QUOTES) + r")\]]*)\s+(?=[\"„“‚‘»«›‹(\[]?[A-ZÄÖÜ0-9])"
 )
@@ -59,7 +59,7 @@ def split_sentences(paragraph: str) -> list[str]:
             token = re.findall(r"([\w.]+)$", core[:-1])
             if token and token[0].lower() in ABBREVIATIONS:
                 continue
-            # Initialen wie "J. R." nicht als Satzende werten
+            # Don't treat initials like "J. R." as a sentence end
             if token and len(token[0]) == 1 and token[0].isupper():
                 continue
         sentences.append(candidate.strip())
@@ -80,7 +80,7 @@ def detect_language(text: str) -> Language:
         return "de"
     de_hits = sum(1 for w in sample if w in DE)
     en_hits = sum(1 for w in sample if w in EN)
-    # Umlaute und ß sprechen klar für Deutsch.
+    # Umlauts and ß clearly indicate German.
     de_hits += 3 * len(re.findall(r"[äöüß]", text[:200_000].lower()))
     return "en" if en_hits > de_hits else "de"
 

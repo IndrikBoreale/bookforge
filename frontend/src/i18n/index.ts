@@ -13,7 +13,7 @@ function initialLanguage(): UiLanguage {
     const stored = localStorage.getItem(STORAGE_KEY)
     if (stored === 'de' || stored === 'en') return stored
   } catch {
-    // localStorage nicht verfügbar
+    // localStorage not available
   }
   return 'de'
 }
@@ -23,7 +23,7 @@ export function setUiLanguage(lang: UiLanguage) {
   try {
     localStorage.setItem(STORAGE_KEY, lang)
   } catch {
-    // ignorieren
+    // ignore
   }
 }
 

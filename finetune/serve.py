@@ -1,8 +1,8 @@
-"""Lokaler Server für ein Stilmodell (ein Adapter je Sprache und Genre).
+"""Local server for a style model (one adapter per language and genre).
 
-BookForge spricht ihn über STYLE_MODEL_URL_FANTASY bzw. STYLE_MODEL_URL_SCIFI an.
+BookForge reaches it via STYLE_MODEL_URL_FANTASY or STYLE_MODEL_URL_SCIFI.
 
-Beispiel:
+Example:
     uv run python serve.py --model ../data/models/style-de-fantasy --port 8020
     uv run python serve.py --model ../data/models/style-de-scifi --port 8021
 """
@@ -33,7 +33,7 @@ class ScoreRequest(BaseModel):
 
 def _check_language(language: str) -> None:
     if language != STATE["info"]["language"]:
-        raise HTTPException(400, f"Dieses Modell ist für '{STATE['info']['language']}' trainiert")
+        raise HTTPException(400, f"This model is trained for '{STATE['info']['language']}'")
 
 
 @app.get("/health")
@@ -85,7 +85,7 @@ def score(data: ScoreRequest) -> dict:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    p.add_argument("--model", type=Path, required=True, help="Ordner mit dem trainierten Adapter")
+    p.add_argument("--model", type=Path, required=True, help="Folder with the trained adapter")
     p.add_argument("--port", type=int, default=8020)
     p.add_argument("--host", default="0.0.0.0")
     args = p.parse_args()

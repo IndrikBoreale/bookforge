@@ -1,4 +1,4 @@
-"""Kapitel-Pipeline: Szenenplan, Entwurf (gestreamt), Überarbeitung, Entitäten, Freigabe."""
+"""Chapter pipeline: scene plan, draft (streamed), revision, entities, approval."""
 
 import json
 import logging
@@ -24,7 +24,7 @@ _busy_lock = threading.Lock()
 
 
 class _Guard:
-    """Verhindert, dass für dasselbe Kapitel zwei Generierungen gleichzeitig laufen."""
+    """Prevents two generations from running for the same chapter at the same time."""
 
     def __init__(self, slug: str, number: int) -> None:
         self.key = (slug, number)
@@ -93,7 +93,7 @@ def _event(payload: dict) -> str:
 
 
 def stream_draft(slug: str, number: int, feedback: str = "") -> Iterator[str]:
-    """Server-Sent Events: text-Stücke, am Ende done (mit Kapitel) oder error."""
+    """Server-sent events: text chunks, at the end done (with chapter) or error."""
     try:
         chapters.require_editable(slug, number)
         _no_translation(projects.get_project(slug))
@@ -119,7 +119,7 @@ def stream_draft(slug: str, number: int, feedback: str = "") -> Iterator[str]:
         except AppError as exc:
             warning = exc.detail
         except Exception:
-            log.exception("Entitäten-Extraktion fehlgeschlagen")
+            log.exception("Entity extraction failed")
             warning = {"code": "chapter.extraction_failed", "params": {}}
         detail = chapters.get_detail(slug, number)
         yield _event(
@@ -128,7 +128,7 @@ def stream_draft(slug: str, number: int, feedback: str = "") -> Iterator[str]:
     except AppError as exc:
         yield _event({"type": "error", **exc.detail})
     except Exception:
-        log.exception("Generierung fehlgeschlagen")
+        log.exception("Generation failed")
         yield _event({"type": "error", "code": "unknown", "params": {}})
     finally:
         guard.__exit__()
@@ -161,8 +161,8 @@ ENTITY_SCHEMA = {
 
 
 def extract_entities(slug: str, number: int) -> int:
-    """Neue Namen aus dem Kapitel als Bible-Vorschläge anlegen. Alte, unbestätigte
-    Vorschläge dieses Kapitels werden vorher entfernt, weil der Text neu ist."""
+    """Create new names from the chapter as Bible suggestions. Old, unconfirmed
+    suggestions from this chapter are removed first because the text is new."""
     project = projects.get_project(slug)
     t = T[project.language]
     for entity in bible.list_entities(slug):
@@ -199,7 +199,7 @@ def extract_entities(slug: str, number: int) -> int:
             )
             created += 1
         except (AppError, ValueError, KeyError):
-            # Namenskonflikt oder ungültiger Eintrag: bestehender Eintrag gewinnt.
+            # Name conflict or invalid entry: the existing entry wins.
             continue
     return created
 
@@ -213,7 +213,7 @@ def approve(slug: str, number: int) -> Chapter:
     project = projects.get_project(slug)
     t = T[project.language]
     if project.translation_of:
-        # Übersetzungen brauchen keine Zusammenfassung als Gedächtnis
+        # Translations don't need a summary as memory
         return chapters.mark_approved(slug, number, "")
     with _Guard(slug, number):
         summary = llm.complete(

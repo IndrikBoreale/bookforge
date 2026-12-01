@@ -1,4 +1,4 @@
-"""SQLite-Datenbank pro Projekt: data/projects/<slug>/project.db."""
+"""SQLite database per project: data/projects/<slug>/project.db."""
 
 import sqlite3
 from collections.abc import Iterator

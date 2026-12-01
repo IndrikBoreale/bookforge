@@ -1,5 +1,5 @@
-"""Trainingsdaten für das lokale Stilmodell: Wortmenge, Paare aus Korrekturen, neutrale
-Umschreibungen eigener Texte (Batch-API) und Export als JSONL im Chat-Format."""
+"""Training data for the local style model: word count, pairs from corrections, neutral
+rewrites of own texts (Batch API) and export as JSONL in chat format."""
 
 import difflib
 import json
@@ -28,7 +28,7 @@ GOOD_WORDS = 50_000
 MAX_PASSAGES = 2_000
 VALIDATION_SHARE = 0.1
 AI_KINDS = {"generated", "regenerated", "translated"}
-# Batch-Preis Claude Opus 5.5 (halber Standardpreis), USD je Million Token
+# Batch price Claude Opus 5.5 (half the standard price), USD per million tokens
 BATCH_PRICE_IN, BATCH_PRICE_OUT = 2.0, 10.0
 TOKENS_PER_WORD = 1.5
 
@@ -82,7 +82,7 @@ def readiness(total: int) -> Readiness:
 
 
 def own_sources(language: str, genre: str) -> list[SourceInfo]:
-    """Eigene Texte dieses Genres plus Texte ohne Genre (gelten für beide)."""
+    """Own texts of this genre plus texts without a genre (they count for both)."""
     return [
         SourceInfo(
             item_id=i.id,
@@ -103,7 +103,7 @@ def own_passages(language: str, genre: str) -> list[str]:
 
 
 def _paragraph_pairs(before: str, after: str) -> list[tuple[str, str]]:
-    """Absätze, die der Autor gegenüber der KI-Fassung umformuliert hat."""
+    """Paragraphs the author reworded compared to the AI version."""
     a, b = split_paragraphs(before), split_paragraphs(after)
     pairs = []
     for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(a=a, b=b, autojunk=False).get_opcodes():
@@ -111,7 +111,7 @@ def _paragraph_pairs(before: str, after: str) -> list[tuple[str, str]]:
             continue
         for x, y in zip(a[i1:i2], b[j1:j2], strict=True):
             ratio = difflib.SequenceMatcher(a=x, b=y).ratio()
-            # Umformulierung, aber kein völlig neuer Absatz
+            # Rewording, but not an entirely new paragraph
             if 0.3 <= ratio < 0.98 and len(words(y)) >= 5:
                 pairs.append((x, y))
     return pairs
@@ -135,7 +135,7 @@ def correction_pairs(language: str, genre: str) -> list[tuple[str, str]]:
     return pairs
 
 
-# --- Neutrale Fassungen per Batch -------------------------------------------------
+# --- Neutral versions via batch ------------------------------------------------------
 
 
 def _job_row(language: str, genre: str):
@@ -225,7 +225,7 @@ def poll_neutralize(language: str, genre: str) -> dict | None:
 def neutral_pairs(language: str, genre: str) -> list[tuple[str, str]]:
     row = _job_row(language, genre)
     if row is None or row["status"] != "ended":
-        # Ein laufender Job kann ältere, fertige Ergebnisse nicht ersetzen
+        # A running job must not replace older, finished results
         with connect() as conn:
             row = conn.execute(
                 "SELECT * FROM finetune_jobs WHERE language = ? AND genre IS ?"

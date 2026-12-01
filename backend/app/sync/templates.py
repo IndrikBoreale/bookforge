@@ -1,7 +1,7 @@
-"""Stilvorlagen: das Stilprofil eines Projekts geräteübergreifend wiederverwenden.
+"""Style templates: reuse a project's style profile across devices.
 
-Quellen werden nicht über lokale Bibliotheks-IDs gespeichert, sondern über Sync-ID (eigene
-Texte) bzw. Fingerabdruck (auch Referenzbücher, deren Text das Gerät nie verlässt)."""
+Sources are not stored via local library IDs but via sync ID (own texts)
+or fingerprint (also reference books, whose text never leaves the device)."""
 
 import json
 import uuid
@@ -57,7 +57,7 @@ def _resolve(sources: list[TemplateSource]) -> tuple[list[StyleSource], list[str
     by_sync = {r["sync_id"]: r["id"] for r in rows if r["sync_id"]}
     by_print = {r["fingerprint"]: r["id"] for r in rows if r["fingerprint"]}
     if any(s.fingerprint and s.fingerprint not in by_print for s in sources):
-        # Fingerabdrücke werden erst bei Bedarf berechnet.
+        # Fingerprints are only computed when needed.
         for r in rows:
             if not r["fingerprint"]:
                 value = library.fingerprint(r["id"])
@@ -105,7 +105,7 @@ def get_template(template_id: str) -> StyleTemplate:
 
 
 def save_from_project(slug: str, data: TemplateSave) -> StyleTemplate:
-    """Vorlage aus dem Projekt speichern; gleicher Name und Sprache überschreibt."""
+    """Save a template from the project; same name and language overwrites."""
     project = projects.get_project(slug)
     items = {item.id: item for item in library.list_items()}
     sources = []

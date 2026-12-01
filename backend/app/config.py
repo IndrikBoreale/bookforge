@@ -1,4 +1,4 @@
-"""Zentrale Konfiguration. Werte kommen aus Umgebungsvariablen bzw. der Datei .env."""
+"""Central configuration. Values come from environment variables or the .env file."""
 
 import platform
 from functools import lru_cache
@@ -18,19 +18,19 @@ class Settings(BaseSettings):
     )
 
     anthropic_api_key: SecretStr | None = None
-    # Modell-IDs bewusst konfigurierbar, damit neue Modelle ohne Codeänderung nutzbar sind.
+    # Model IDs are configurable on purpose so new models can be used without code changes.
     bookforge_model_writer: str = "claude-opus-5-5"
     bookforge_model_analysis: str = "claude-opus-5-5"
 
     bookforge_data: Path = Field(default=REPO_ROOT / "data")
     languagetool_url: str = "http://localhost:8010"
-    # Ein Stilmodell-Server je Genre. STYLE_MODEL_URL bleibt als gemeinsamer Fallback.
+    # One style model server per genre. STYLE_MODEL_URL remains as a shared fallback.
     style_model_url: str | None = None
     style_model_url_fantasy: str = "http://localhost:8020"
     style_model_url_scifi: str = "http://localhost:8021"
     default_book_language: str = "de"
 
-    # Kontext-Sync über ein privates Git-Repo (leer = aus), siehe docs/sync.md.
+    # Context sync via a private Git repo (empty = off), see docs/sync.md.
     bookforge_sync_repo: str = ""
     bookforge_sync_branch: str = "main"
     bookforge_device_name: str = Field(default_factory=platform.node)

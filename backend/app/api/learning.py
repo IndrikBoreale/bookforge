@@ -40,5 +40,5 @@ def runs() -> list[LearningRun]:
 
 @router.post("/projects/{slug}/chapters/{number}")
 def learn_now(slug: str, number: int) -> LearningRun:
-    """Manuell aus einem Kapitel lernen, z. B. für bereits freigegebene Kapitel."""
+    """Learn manually from a chapter, e.g. for chapters that are already approved."""
     return service.learn_from_chapter(slug, number)

@@ -1,4 +1,4 @@
-"""Kontext-Sync mit zwei simulierten Geräten gegen ein lokales Bare-Repo."""
+"""Context sync with two simulated devices against a local bare repo."""
 
 import shutil
 import subprocess
@@ -16,7 +16,7 @@ from app.sync import service as sync
 from app.sync import templates
 from tests.fixtures import DE_PARAGRAPHS, EN_PARAGRAPHS, long_text
 
-pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git fehlt")
+pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git missing")
 
 OWN_TEXT = long_text(DE_PARAGRAPHS)
 REFERENCE_TEXT = long_text(EN_PARAGRAPHS, repeat=10)
@@ -104,12 +104,12 @@ def test_newer_change_wins(device):
     learning.update_rule(rule.id, RuleUpdate(text="Kurze Sätze, aber nicht abgehackt."))
     device("b")
     b_rule = learning.list_rules()[0]
-    learning.update_rule(b_rule.id, RuleUpdate(status="rejected"))  # später geändert
+    learning.update_rule(b_rule.id, RuleUpdate(status="rejected"))  # changed later
 
     device("a")
     sync.push()
     device("b")
-    sync.push()  # B ist neuer und gewinnt
+    sync.push()  # B is newer and wins
 
     device("a")
     sync.pull()
@@ -144,7 +144,7 @@ def test_deletion_reaches_other_device(device):
     result = sync.pull()
     assert result.deleted == 1
     assert _rules() == {}
-    # Erneutes Hochladen von B holt die Regel nicht zurück.
+    # Uploading B again doesn't bring the rule back.
     sync.push()
     device("a")
     sync.pull()
@@ -226,7 +226,7 @@ def test_template_resolves_sources_on_other_device(device, client):
     assert profile["forbidden_words"] == ["plötzlich"]
     assert profile["guideline"].startswith("## Satzbau")
 
-    # Dasselbe Referenzbuch auf Gerät B: wird über den Fingerabdruck erkannt.
+    # The same reference book on device B: recognized via the fingerprint.
     _add_text(REFERENCE_TEXT, "reference", "anderer-name.txt")
     [template] = client.get("/api/style-templates").json()
     assert template["missing"] == []
@@ -281,5 +281,5 @@ def test_unreachable_remote_reports_error(device, monkeypatch, tmp_path):
     with pytest.raises(AppError) as exc:
         sync.pull()
     assert exc.value.detail["code"].startswith("sync.")
-    # Beim Start ist das kein Fehler.
+    # On startup this is not an error.
     sync.pull_on_startup()

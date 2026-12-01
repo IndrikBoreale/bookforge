@@ -1,4 +1,4 @@
-"""Stilprofil eines Projekts: Quellen gewichten, Kennzahlen bündeln, Richtlinie erzeugen."""
+"""Style profile of a project: weight sources, bundle metrics, generate the guide."""
 
 from datetime import UTC, datetime
 
@@ -70,7 +70,7 @@ def save_profile(slug: str, profile: StyleProfile) -> StyleOverview:
         update={
             "preferred_words": _clean_words(profile.preferred_words),
             "forbidden_words": _clean_words(profile.forbidden_words),
-            # Zeitstempel der Generierung bleibt, bis neu generiert wird.
+            # The generation timestamp stays until it is generated again.
             "guideline_generated_at": profile.guideline_generated_at
             or current.guideline_generated_at,
         }
@@ -99,13 +99,13 @@ def apply_suggestion(slug: str) -> StyleOverview:
 
 
 def _excerpts(sources: list[StyleSourceView]) -> list[tuple[str, str]]:
-    """Wenige kurze Auszüge, bevorzugt aus den am stärksten gewichteten Quellen."""
+    """A few short excerpts, preferably from the most heavily weighted sources."""
     excerpts: list[tuple[str, str]] = []
     for source in sorted(sources, key=lambda s: s.weight, reverse=True):
         passages = chunk_passages(library.read_text(source.item.id))
         if not passages:
             continue
-        # Aus der Mitte nehmen: Anfänge enthalten oft Titelei oder Vorwort.
+        # Take from the middle: beginnings often contain front matter or a foreword.
         passage = passages[len(passages) // 2]
         short = " ".join(passage.split()[:EXCERPT_WORDS])
         excerpts.append((source.item.title, short))
