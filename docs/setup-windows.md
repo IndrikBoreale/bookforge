@@ -177,13 +177,15 @@ Everything you create is stored in the **`data`** folder inside `bookforge`. Cop
 
 ## Troubleshooting
 
+Error messages inside BookForge (credits used up, sync not set up, connection problems and more) are explained in **[troubleshooting.md](troubleshooting.md)**.
+
 | Problem | Solution |
 |---|---|
 | "Error: 'uv' is not installed or not in PATH" | Repeat Step 2, then restart your computer. |
 | "Error: 'npm' is not installed or not in PATH" | Repeat Step 3, then restart your computer. |
 | The black window says "BookForge has stopped" right away | Scroll up in the window and read the red error message above it. The rows in this table cover the most common ones. |
 | "Anthropic API key: missing" | Check Step 8. The line must start with `ANTHROPIC_API_KEY=` and the file must be called `.env`. Restart BookForge afterwards. |
-| "The API key was rejected" | The key is wrong or was deleted. Create a new one (Step 6). Check that you have credits under Billing. |
+| "The API key was rejected" | The key is wrong or was deleted. Create a new one (Step 6). If your credits are used up, see [Credits used up](troubleshooting.md#credits-used-up). |
 | "Spell check: not reachable" | Start Docker Desktop, wait until it runs, then restart BookForge. |
 | "Backend not reachable. Is it running?" | The black window must stay open. Look in it for an error message. If port 8000 is in use by another program, close that program. |
 | The browser does not open | Open http://localhost:5173 yourself. |
