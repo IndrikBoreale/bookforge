@@ -4,6 +4,7 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+from app.migrations import Migration, migrate
 from app.projects.store import project_dir
 
 SCHEMA = """
@@ -21,14 +22,14 @@ CREATE TABLE IF NOT EXISTS entities (
 );
 CREATE INDEX IF NOT EXISTS idx_entities_type ON entities(type);
 
--- Vom Autor verworfene Namensvorschläge: werden bei der Extraktion nicht erneut vorgeschlagen.
+-- Name suggestions rejected by the author: not suggested again during extraction.
 CREATE TABLE IF NOT EXISTS rejected_names (
     name_key TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
 
--- Vom Autor ignorierte Prüfhinweise (Regel + Textstelle), gelten projektweit.
+-- Check findings ignored by the author (rule + passage); apply project-wide.
 CREATE TABLE IF NOT EXISTS ignored_issues (
     issue_key TEXT PRIMARY KEY,
     created_at TEXT NOT NULL
@@ -40,7 +41,7 @@ CREATE TABLE IF NOT EXISTS book_reports (
     created_at TEXT NOT NULL
 );
 
--- Nur in Übersetzungsprojekten: Namen der Story Bible des Originals und ihre Übersetzung.
+-- Translation projects only: names from the original's story bible and their translation.
 CREATE TABLE IF NOT EXISTS glossary (
     source_id INTEGER PRIMARY KEY,
     type TEXT NOT NULL,
@@ -88,12 +89,15 @@ CREATE TABLE IF NOT EXISTS chapter_versions (
     created_at TEXT NOT NULL,
     UNIQUE (chapter, version)
 );
+"""
 
--- Chapter workflow: planned -> plan_approved -> review_pending -> auto_checked -> approved.
--- Older projects used 'draft' for a chapter with text, which is now 'review_pending'.
+# M3.1 chapter workflow: planned -> plan_approved -> review_pending -> auto_checked ->
+# approved. Older projects used 'draft' for a chapter with text, now 'review_pending'.
+# chapter_issues: logic problems found by a later whole-book check, shown at every chapter
+# involved.
+CHAPTER_WORKFLOW_SCHEMA = """
 UPDATE chapters SET status = 'review_pending' WHERE status = 'draft';
 
--- Logic problems found by a later whole-book check, shown at every chapter involved.
 CREATE TABLE IF NOT EXISTS chapter_issues (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     chapters TEXT NOT NULL DEFAULT '[]',
@@ -109,6 +113,89 @@ CREATE TABLE IF NOT EXISTS chapter_issues (
 );
 """
 
+# Feature tables (outline, timeline, marketing), formerly created on demand by their modules.
+OUTLINE_SCHEMA = """
+CREATE TABLE IF NOT EXISTS outline_entries (
+    number INTEGER PRIMARY KEY,
+    title TEXT NOT NULL DEFAULT '',
+    goal TEXT NOT NULL DEFAULT '',
+    events TEXT NOT NULL DEFAULT '',
+    pov TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS outline_meta (
+    key TEXT PRIMARY KEY,
+    value TEXT
+);
+CREATE TABLE IF NOT EXISTS plot_threads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'opened',
+    events TEXT NOT NULL DEFAULT '[]',
+    proposed INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS setups (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    description TEXT NOT NULL,
+    payoff TEXT NOT NULL DEFAULT '',
+    planted_chapter INTEGER,
+    payoff_chapter INTEGER,
+    status TEXT NOT NULL DEFAULT 'planted',
+    resolved_chapter INTEGER,
+    thread_id INTEGER,
+    proposed INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+"""
+
+TIMELINE_SCHEMA = """
+CREATE TABLE IF NOT EXISTS chapter_timeline (
+    chapter INTEGER PRIMARY KEY,
+    time_anchor TEXT NOT NULL DEFAULT '',
+    duration TEXT NOT NULL DEFAULT '',
+    events TEXT NOT NULL DEFAULT '[]',
+    status TEXT NOT NULL DEFAULT 'confirmed',
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS entity_states (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    chapter INTEGER NOT NULL,
+    entity_id INTEGER NOT NULL,
+    location TEXT NOT NULL DEFAULT '',
+    condition TEXT NOT NULL DEFAULT '',
+    knowledge TEXT NOT NULL DEFAULT '',
+    possessions TEXT NOT NULL DEFAULT '',
+    relationships TEXT NOT NULL DEFAULT '',
+    special TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'confirmed',
+    updated_at TEXT NOT NULL,
+    UNIQUE (chapter, entity_id)
+);
+CREATE INDEX IF NOT EXISTS idx_entity_states_entity ON entity_states(entity_id);
+"""
+
+MARKETING_SCHEMA = """
+CREATE TABLE IF NOT EXISTS marketing (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    data TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+"""
+
+# Append new steps at the end; see app/migrations.py.
+MIGRATIONS: list[Migration] = [
+    SCHEMA,
+    OUTLINE_SCHEMA,
+    TIMELINE_SCHEMA,
+    MARKETING_SCHEMA,
+    CHAPTER_WORKFLOW_SCHEMA,
+]
+
 
 @contextmanager
 def connect(slug: str) -> Iterator[sqlite3.Connection]:
@@ -116,7 +203,7 @@ def connect(slug: str) -> Iterator[sqlite3.Connection]:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     try:
-        conn.executescript(SCHEMA)
+        migrate(conn, MIGRATIONS)
         yield conn
         conn.commit()
     finally:

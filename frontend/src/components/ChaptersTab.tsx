@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import { api, type Chapter, type LogicIssue, type PlanningStatus, type Project } from '../api'
+import { api, type Project } from '../api'
+import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import ScriptGateHint from './ScriptGateHint'
 
@@ -12,39 +13,36 @@ export default function ChaptersTab({ project }: { project: Project }) {
   const isTranslation = !!project.translation_of
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const [chapters, setChapters] = useState<Chapter[]>([])
-  const [issues, setIssues] = useState<LogicIssue[]>([])
-  const [planning, setPlanning] = useState<PlanningStatus | null>(null)
+  const {
+    data,
+    error: loadError,
+    reload,
+  } = useApiData(
+    () =>
+      Promise.all([
+        api.listChapters(slug),
+        api.listIssues(slug, 'open'),
+        isTranslation ? Promise.resolve(null) : api.planningStatus(slug),
+      ]),
+    [slug, isTranslation],
+  )
+  const [chapters, issues, planning] = data ?? [[], [], null]
   const [title, setTitle] = useState('')
   const [brief, setBrief] = useState('')
+  const { run, busy: creating, error: createError } = useAction()
+  // Planning is a multi-step flow with progress, so it keeps its own state
   const [busy, setBusy] = useState<string | null>(null)
   const [progress, setProgress] = useState<{ number: number; done: number; total: number } | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<unknown>(null)
   const stopRef = useRef(false)
 
-  const reload = useCallback(
-    () =>
-      Promise.all([
-        api.listChapters(slug),
-        api.listIssues(slug, 'open'),
-        isTranslation ? Promise.resolve(null) : api.planningStatus(slug),
-      ])
-        .then(([list, open, plan]) => {
-          setChapters(list)
-          setIssues(open)
-          setPlanning(plan)
-        })
-        .catch(setError),
-    [slug, isTranslation],
-  )
-
-  useEffect(() => {
-    void reload()
-    return () => {
+  useEffect(
+    () => () => {
       stopRef.current = true
-    }
-  }, [reload])
+    },
+    [],
+  )
 
   const totalWords = chapters.reduce((sum, c) => sum + c.word_count, 0)
   const num = new Intl.NumberFormat(i18n.language)
@@ -53,13 +51,8 @@ export default function ChaptersTab({ project }: { project: Project }) {
 
   async function create(e: FormEvent) {
     e.preventDefault()
-    setError(null)
-    try {
-      const chapter = await api.createChapter(slug, { title: title.trim(), brief })
-      navigate(chapterUrl(chapter.number))
-    } catch (err) {
-      setError(err)
-    }
+    const chapter = await run(() => api.createChapter(slug, { title: title.trim(), brief }))
+    if (chapter) navigate(chapterUrl(chapter.number))
   }
 
   async function planFromOutline() {
@@ -205,11 +198,11 @@ export default function ChaptersTab({ project }: { project: Project }) {
             <textarea rows={4} value={brief} onChange={(e) => setBrief(e.target.value)} placeholder={t('chapters.briefPlaceholder')} />
           </label>
           <div className="row">
-            <button type="submit" disabled={!!busy}>{t('chapters.create')}</button>
+            <button type="submit" disabled={!!busy || creating}>{t('chapters.create')}</button>
           </div>
         </form>
       )}
-      <ErrorMessage error={error} />
+      <ErrorMessage error={error ?? createError ?? loadError} />
     </section>
   )
 }

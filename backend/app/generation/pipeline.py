@@ -11,6 +11,7 @@ from app.chapters import issues as chapter_issues
 from app.chapters import store as chapters
 from app.chapters.models import Chapter, ChapterUpdate
 from app.config import get_settings
+from app.costs.tracker import usage_context
 from app.errors import AppError, bad_request, conflict
 from app.generation import context
 from app.generation.prompts import T
@@ -132,7 +133,10 @@ def _stream_text(
     try:
         system, prompt, kind = _draft_prompt(slug, number, feedback)
         parts: list[str] = []
-        for piece in llm.stream(system=system, prompt=prompt, effort="high"):
+        action = "rewrite" if kind == "regenerated" else "draft"
+        with usage_context(action=action):
+            pieces = llm.stream(system=system, prompt=prompt, effort="high")
+        for piece in pieces:
             parts.append(piece)
             yield _event({"type": "text", "text": piece})
         text = "".join(parts).strip()
@@ -147,7 +151,8 @@ def _stream_text(
         yield _event({"type": "status", "code": "chapter.extracting"})
         warning = None
         try:
-            extract_entities(slug, number)
+            with usage_context(action=action):
+                extract_entities(slug, number)
         except AppError as exc:
             warning = exc.detail
         except Exception:
@@ -265,4 +270,11 @@ def approve(slug: str, number: int) -> Chapter:
     for entity in bible.list_entities(slug):
         if entity.status == "proposed" and entity.first_chapter == number:
             bible.update_entity(slug, entity.id, EntityUpdate(status="confirmed"))
-    return chapters.mark_approved(slug, number, summary)
+    approved = chapters.mark_approved(slug, number, summary)
+    try:
+        from app.series.bible import promote_chapter
+
+        promote_chapter(slug, number)
+    except Exception:
+        log.exception("Promoting entities to the series Bible failed")
+    return approved

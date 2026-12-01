@@ -2,7 +2,7 @@
 
 ## Language
 - Everything in the repository and on GitHub is written in English: documentation, PR titles, PR descriptions, review and PR comments, commit messages and technical notes.
-- Exception: the German UI texts in `frontend/src/i18n/de.json` and German book content.
+- Exception: the German UI texts in `frontend/src/i18n/de/*.json` and German book content.
 
 ## Git and pull requests
 - Never commit or push directly to `main`. Every change goes through its own branch and a pull request.
@@ -23,6 +23,50 @@ Every pull request follows this structure:
 ## Code
 - Backend: `cd backend && uv run ruff format . && uv run ruff check . && uv run pytest`
 - Frontend: `cd frontend && npm run lint && npm run build`
-- UI texts always go through i18n keys in `frontend/src/i18n/de.json` and `en.json`, never hard-coded. Backend errors as `{code, params}` (see `backend/app/errors.py`).
-- Plan, decisions and milestones: `docs/ROADMAP.md` (read first). Update the status there at every milestone.
-- User-facing setup guides: `docs/setup-windows.md` and `docs/setup-macos.md`. Keep them in sync when setup steps, start scripts or requirements change.
+- API types: `frontend/src/api.gen.ts` is generated from the backend's OpenAPI schema. After changing backend models or routes, run `cd frontend && npm run gen:api` and commit the result (CI fails if it is stale).
+- UI texts always go through i18n keys in `frontend/src/i18n/de/<feature>.json` and `en/<feature>.json`, never hard-coded (`npm run lint` checks that both languages have the same keys). Backend errors as `{code, params}` (see `backend/app/errors.py`).
+- Prompt and label texts for Claude live in `backend/app/prompts/<lang>/<feature>.yaml`, not in Python.
+- Side-specific conventions: [backend/CLAUDE.md](backend/CLAUDE.md) and [frontend/CLAUDE.md](frontend/CLAUDE.md).
+- Plan, decisions and milestones: `docs/ROADMAP.md` (read first). Update the status there at every milestone. Feature specs: `docs/features/<area>.md`, open only the one you need.
+- User-facing setup guide: `docs/setup.md` (Windows and macOS in one file). Keep it in sync when setup steps, start scripts or requirements change, for both systems.
+
+## Module map
+
+Backend paths are under `backend/app/`, routers under `backend/app/api/`, frontend files under `frontend/src/components/` unless marked `pages/`, tests under `backend/tests/`.
+
+| Feature | Backend package | Router | Frontend | Tests | Spec |
+|---|---|---|---|---|---|
+| Projects, script upload | `projects/`, `ingest/` | `projects.py` | `pages/Dashboard`, `pages/ProjectPage`, `ScriptTab`, `SettingsTab` | `test_projects`, `test_script`, `test_ingest` | |
+| Script review | `script_review/` | `script_review.py` | `ScriptReviewPanel`, `ScriptGateHint` | `test_script_review` | [script-review](docs/features/script-review.md) |
+| Story Bible | `bible/` | `projects.py` (`/bible`) | `BibleTab` | `test_bible` | |
+| Library, style profile (M2) | `library/`, `style/`, `text/` | `library.py`, `style.py` | `pages/LibraryPage`, `StyleTab`, `MetricsView` | `test_library`, `test_style`, `test_metrics`, `test_text_analysis` | |
+| Chapters, planning workflow, logic fixes, diff, passage rewrite (M3, M3.1, M16) | `chapters/`, `generation/` | `chapters.py` | `ChaptersTab`, `ChapterView`, `ChapterMeta`, `DiffView`, `PassageRewrite` | `test_chapters`, `test_passage` | [chapters](docs/features/chapters.md) |
+| Per-chapter checks (M4) | `checks/` | `chapters.py` (`/check`), `projects.py` (`/dictionary`, `/ignored-issues`) | `CheckPanel` | `test_checks` | [checks](docs/features/checks.md) |
+| Book review, export (M5) | `book/`, `export/` | `book.py` | `BookTab` | `test_book` | [export](docs/features/export.md) |
+| Translation (M6) | `translation/` | `translation.py` | `TranslationTab` | `test_translation` | [translation](docs/features/translation.md) |
+| Learning (M7) | `learning/` | `learning.py` | `pages/LearningPage` | `test_learning` | [learning](docs/features/learning.md) |
+| Style model (M8) | `finetune/` (training: top-level `finetune/`) | `finetune.py` | `pages/StyleModelPage`, `StylePanel` | `test_style_model` | [finetune](docs/features/finetune.md) |
+| Genres (M9, M9.1) | `genres/` (`data/*.yaml`) | `genres.py` | `SettingsTab` | `test_genres` | [genres](docs/features/genres.md) |
+| Context sync, style templates (M10) | `sync/` | `sync.py` | `SyncCard` (on Dashboard), `StyleTab` | `test_sync` | [sync](docs/features/sync.md) |
+| Outline, threads, setups (M11) | `outline/` | `outline.py` | `OutlineTab` | `test_outline` | [outline](docs/features/outline.md) |
+| Timeline, character state (M12) | `timeline/` | `timeline.py` | `TimelineTab`, `StateCheckPanel` | `test_timeline` | [timeline](docs/features/timeline.md) |
+| Backup and restore (M14) | `backup/` | `backup.py` | `ImportCard` (on Dashboard), `BackupCard` (project settings) | `test_backup` | [backup](docs/features/backup.md) |
+| KDP texts (M15) | `marketing/` | `marketing.py` | `MarketingTab` | `test_marketing` | [marketing](docs/features/marketing.md) |
+| Craft review (M17) | `craft/` | `craft.py` | `CraftPanel` | `test_craft` | [craft](docs/features/craft.md) |
+| Series (M18) | `series/` | `series.py` | `pages/SeriesPage`, `SeriesCard`, `SeriesPanels`; calls in `src/seriesApi.ts` | `test_series` | [series](docs/features/series.md) |
+| Costs, budget (M13) | `costs/` (`llm/client.py` records usage) | `costs.py` | `pages/CostsPage`, `CostsTab`, `UsageTable`, `useCosts` | `test_costs` | [costs](docs/features/costs.md) |
+| System status, LLM, errors | `llm/`, `config.py`, `errors.py` | `health.py` | `pages/Dashboard`, `ErrorMessage`, `useErrorText` | `test_health`, `test_llm_errors` | |
+
+## Adding a feature
+
+1. **Spec and status:** write `docs/features/<area>.md` and add a row to the milestone table in `docs/ROADMAP.md`.
+2. **Models:** Pydantic models in `backend/app/<feature>/models.py`.
+3. **Storage:** project data goes into `project.db`. New tables or columns are a new step at the end of the `MIGRATIONS` list in `backend/app/projects/db.py`; global data (library, rules, sync, costs) goes into the list in `backend/app/db.py` (see `backend/app/migrations.py`).
+4. **Service:** logic in `<feature>/service.py`, prompt texts in `backend/app/prompts/de/<feature>.yaml` and `en/<feature>.yaml` (loaded with `load_prompts`), Claude calls via `app.llm.client` (see [backend/CLAUDE.md](backend/CLAUDE.md)).
+5. **Errors:** raise `not_found`/`conflict`/`bad_request`/`AppError` from `backend/app/errors.py` with a dotted code, and add the text under `errors.<code>` in `frontend/src/i18n/de/errors.json` and `en/errors.json`.
+6. **Router:** `backend/app/api/<feature>.py` with `APIRouter(prefix="/api/projects/{slug}/<feature>")`, then import it and add `app.include_router(...)` in `backend/app/main.py`.
+7. **Frontend API:** run `npm run gen:api` in `frontend/`, alias the new schemas in `frontend/src/api.ts` (`export type X = Model<'X'>`) and add the calls inside `export const api = {...}`, using `request<T>()`. A large self-contained area may get its own file importing `request`/`json` from `api.ts` (see `src/seriesApi.ts`).
+8. **UI:** component in `frontend/src/components/`; a new project tab also needs a `NavLink` and a `Route` in `frontend/src/pages/ProjectPage.tsx`, a new top-level page a route in `frontend/src/App.tsx`.
+9. **i18n:** every new key in both `frontend/src/i18n/de/<feature>.json` and `en/<feature>.json` (a new top-level section gets its own file in both folders).
+10. **Tests:** `backend/tests/test_<feature>.py` using the `client`/`project` fixtures from `conftest.py` and a fake LLM via `llm.set_llm()`.
+11. **Module map:** add the feature to the table above. Run the backend and frontend commands from "Code".

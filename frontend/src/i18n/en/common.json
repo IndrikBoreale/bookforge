@@ -1,0 +1,61 @@
+{
+  "app": {
+    "title": "BookForge",
+    "tagline": "Write books chapter by chapter"
+  },
+  "language": {
+    "label": "Language",
+    "de": "Deutsch",
+    "en": "English"
+  },
+  "bookLanguage": {
+    "de": "German",
+    "en": "English"
+  },
+  "common": {
+    "save": "Save",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete"
+  },
+  "status": {
+    "heading": "System status",
+    "backend": "Backend",
+    "online": "reachable",
+    "offline": "not reachable",
+    "apiKey": "Anthropic API key",
+    "configured": "configured",
+    "missing": "missing (add it to .env)",
+    "dataDir": "Data folder",
+    "languagetool": "Spell check (LanguageTool)",
+    "ltOk": "running",
+    "ltMissing": "not reachable (start Docker Desktop)",
+    "styleModel": "Local style model",
+    "styleModelOff": "not running (optional)",
+    "styleModelPerGenre": "{{genre}}: {{state}}"
+  },
+  "nav": {
+    "projects": "Projects",
+    "library": "Library",
+    "learning": "Learning",
+    "styleModel": "Style model"
+  },
+  "tabs": {
+    "script": "Script",
+    "bible": "Story Bible",
+    "settings": "Settings",
+    "style": "Style",
+    "chapters": "Chapters",
+    "book": "Book",
+    "translation": "Translation",
+    "outline": "Outline",
+    "marketing": "KDP texts",
+    "timeline": "Timeline"
+  },
+  "progress": {
+    "chapter": {
+      "extracting": "Text saved. Claude is looking for new names for the story bible …"
+    }
+  }
+}

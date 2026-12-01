@@ -1,0 +1,200 @@
+{
+  "errors": {
+    "costs": {
+      "budget_exceeded": "Das Projektbudget ist aufgebraucht ({{spent}} von {{limit}} USD).",
+      "chapter_required": "Bitte ein Kapitel wählen."
+    },
+    "network": "Backend nicht erreichbar. Läuft es?",
+    "validation": "Die Eingaben sind ungültig.",
+    "unknown": "Unbekannter Fehler.",
+    "project": {
+      "not_found": "Projekt „{{slug}}“ wurde nicht gefunden.",
+      "slug_taken": "Ein Projekt mit der Kennung „{{slug}}“ existiert bereits.",
+      "genre_missing": "Diesem Projekt ist noch kein Genre zugeordnet. Wähle es in den Einstellungen."
+    },
+    "script": {
+      "invalid_type": "Nur .md-, .txt-, .epub- und .pdf-Dateien sind erlaubt.",
+      "invalid_name": "Ungültiger Dateiname.",
+      "too_large": "Datei ist größer als {{max_mb}} MB.",
+      "not_utf8": "Die Datei ist nicht UTF-8-kodiert.",
+      "not_found": "Datei „{{name}}“ nicht gefunden.",
+      "empty": "Es gibt noch keine Script-Dateien.",
+      "analysis_busy": "Das Script wird bereits analysiert.",
+      "not_analyzed": "Das Script wurde noch nicht analysiert. Analysiere es im Tab „Script“, bevor du schreibst.",
+      "changed": "Das Script hat sich geändert. Analysiere es im Tab „Script“ erneut, bevor du schreibst.",
+      "unresolved_contradictions_one": "Im Script ist noch {{count}} Widerspruch offen. Löse ihn im Tab „Script“, bevor du schreibst.",
+      "unresolved_contradictions_other": "Im Script sind noch {{count}} Widersprüche offen. Löse sie im Tab „Script“, bevor du schreibst.",
+      "contradiction_not_found": "Widerspruch nicht gefunden. Lade die Seite neu.",
+      "decision_not_found": "Entscheidung nicht gefunden."
+    },
+    "bible": {
+      "name_conflict": "„{{name}}“ ist bereits als Name oder Alias von „{{entity}}“ vergeben.",
+      "entity_not_found": "Eintrag nicht gefunden."
+    },
+    "library": {
+      "invalid_type": "Nur PDF, EPUB, TXT und MD werden unterstützt.",
+      "too_large": "Datei ist größer als {{max_mb}} MB.",
+      "unreadable": "Die Datei konnte nicht gelesen werden.",
+      "no_text": "Kein Text gefunden. Gescannte PDFs ohne Textebene werden nicht unterstützt.",
+      "not_found": "Eintrag nicht gefunden."
+    },
+    "style": {
+      "unknown_source": "Eine gewählte Quelle existiert nicht mehr.",
+      "no_sources": "Wähle und speichere zuerst mindestens eine Stilquelle."
+    },
+    "llm": {
+      "no_api_key": "Kein Anthropic API-Key hinterlegt. Trage ihn in die Datei .env ein und starte neu.",
+      "auth_failed": "Der API-Key wurde abgelehnt. Bitte in .env prüfen. Anleitung: docs/troubleshooting.md",
+      "permission_denied": "Der API-Key hat keine Berechtigung für diese Anfrage.",
+      "model_not_found": "Modell „{{model}}“ nicht gefunden. Prüfe die Modell-ID in .env.",
+      "rate_limited": "Zu viele Anfragen an Claude. Bitte kurz warten.",
+      "api_error": "Claude hat einen Fehler gemeldet (HTTP {{status}}). Anleitung: docs/troubleshooting.md",
+      "credits_exhausted": "Dein Anthropic-Guthaben ist aufgebraucht. Kaufe neue Credits auf console.anthropic.com unter Settings → Billing und versuche es dann erneut. Anleitung: docs/troubleshooting.md",
+      "overloaded": "Claude ist gerade überlastet. Bitte in ein paar Minuten erneut versuchen.",
+      "connection_error": "Keine Verbindung zur Claude API.",
+      "refused": "Claude hat die Anfrage abgelehnt.",
+      "too_long": "Claude hat die maximale Länge erreicht. Kürze die Kapitellänge in den Einstellungen.",
+      "empty": "Claude hat keinen Text geliefert.",
+      "invalid_json": "Claude hat eine ungültige Antwort geliefert. Bitte erneut versuchen."
+    },
+    "chapter": {
+      "not_found": "Kapitel {{number}} nicht gefunden.",
+      "version_not_found": "Version nicht gefunden.",
+      "previous_not_approved": "Kapitel {{number}} ist noch nicht akzeptiert. Kapitel werden der Reihe nach geschrieben.",
+      "locked": "Kapitel {{number}} ist akzeptiert und gesperrt.",
+      "not_approved": "Kapitel {{number}} ist nicht akzeptiert.",
+      "has_later": "Das geht nur beim letzten Kapitel.",
+      "busy": "Für Kapitel {{number}} läuft bereits eine Anfrage.",
+      "empty": "Der Kapiteltext ist leer.",
+      "no_draft": "Es gibt noch keinen Kapiteltext.",
+      "extraction_failed": "Der Text ist gespeichert, aber die Suche nach neuen Namen ist fehlgeschlagen. Du kannst sie erneut starten.",
+      "plan_locked": "Der Plan von Kapitel {{number}} ist freigegeben und lässt sich nicht mehr ändern.",
+      "plan_not_approved": "Gib zuerst den Plan von Kapitel {{number}} frei.",
+      "plan_has_text": "Der Plan von Kapitel {{number}} lässt sich nur wieder öffnen, solange es keinen Text gibt.",
+      "no_plan": "Kapitel {{number}} hat noch keinen Plan. Schreib Notizen oder lass Claude einen Szenenplan erstellen.",
+      "auto_check_missing": "Lass zuerst die automatische Prüfung für Kapitel {{number}} laufen."
+    },
+    "book": {
+      "no_text": "Es gibt noch kein Kapitel mit Text."
+    },
+    "export": {
+      "no_chapters": "Es gibt noch kein freigegebenes Kapitel.",
+      "empty_chapter": "Kapitel {{number}} ist leer.",
+      "no_title": "Das Buch hat keinen Titel.",
+      "no_author": "Trage oben einen Autorennamen ein.",
+      "skipped_chapters": "Nicht freigegebene Kapitel werden ausgelassen: {{numbers}}.",
+      "no_imprint": "Das Impressum fehlt. Für KDP in Deutschland ist es Pflicht.",
+      "open_proposals": "{{count}} Vorschläge in der Story Bible sind noch offen.",
+      "untitled_chapters": "Kapitel ohne Titel (nur Nummer als Überschrift): {{numbers}}.",
+      "review_findings": "Die letzte Gesamtprüfung zeigt {{count}} Hinweise.",
+      "blocked": "Export nicht möglich. Bitte die Fehler oben beheben.",
+      "pandoc_missing": "EPUB konnte nicht erzeugt werden (Pandoc fehlt).",
+      "open_threads": "{{count}} Handlungsfäden sind noch offen: {{titles}}.",
+      "open_setups": "{{count}} Vorausdeutungen sind noch nicht eingelöst."
+    },
+    "translation": {
+      "not_translation": "Dieses Projekt ist keine Übersetzung.",
+      "is_translation": "Eine Übersetzung kann nicht erneut übersetzt werden.",
+      "only_german": "Übersetzen geht nur aus deutschen Projekten.",
+      "exists": "Es gibt bereits eine Übersetzung ({{slug}}).",
+      "glossary_not_found": "Glossareintrag nicht gefunden.",
+      "glossary_open": "Bestätige zuerst alle Glossareinträge.",
+      "job_running": "Es läuft bereits eine Übersetzung.",
+      "no_source_chapters": "Das Original hat noch keine freigegebenen Kapitel.",
+      "source_not_approved": "Kapitel {{number}} ist im Original nicht freigegeben.",
+      "chapters_from_source": "In Übersetzungen entstehen Kapitel aus dem Original.",
+      "use_retranslate": "In Übersetzungen bitte „Neu übersetzen“ verwenden."
+    },
+    "batch": {
+      "errored": "Fehler bei der Batch-Verarbeitung.",
+      "canceled": "Abgebrochen.",
+      "expired": "Zeitlimit überschritten.",
+      "missing": "Kein Ergebnis erhalten."
+    },
+    "learning": {
+      "rule_not_found": "Regel nicht gefunden."
+    },
+    "finetune": {
+      "job_running": "Es läuft bereits eine Erstellung.",
+      "no_own_texts": "Keine eigenen Texte in dieser Sprache. Lade sie unter „Bibliothek“ hoch.",
+      "no_pairs": "Noch keine Trainingspaare. Erstelle zuerst neutrale Fassungen."
+    },
+    "style_model": {
+      "unavailable": "Das lokale Stilmodell ist nicht erreichbar.",
+      "error": "Das Stilmodell hat einen Fehler gemeldet ({{status}}).",
+      "genre_mismatch": "Am Stilmodell-Server läuft das falsche Modell (erwartet {{expected}}, gefunden {{found}})."
+    },
+    "sync": {
+      "not_configured": "Der Kontext-Sync ist nicht eingerichtet (BOOKFORGE_SYNC_REPO in .env).",
+      "git_missing": "Git ist nicht installiert oder nicht im PATH.",
+      "auth_failed": "GitHub hat den Zugriff abgelehnt. Prüfe die Repo-Adresse und dein Git-Login (siehe docs/sync.md).",
+      "offline": "GitHub ist nicht erreichbar. Bist du online?",
+      "push_rejected": "Ein anderes Gerät hat gleichzeitig hochgeladen. Bitte erneut versuchen.",
+      "git_failed": "Git meldet einen Fehler: {{detail}}"
+    },
+    "template": {
+      "not_found": "Stilvorlage nicht gefunden."
+    },
+    "genre": {
+      "unknown": "Unbekanntes Genre „{{genre}}“.",
+      "unknown_subgenre": "Das Subgenre „{{subgenre}}“ passt nicht zum Genre."
+    },
+    "backup": {
+      "invalid_archive": "Diese Datei ist kein BookForge-Projektarchiv.",
+      "too_new": "Das Archiv stammt von einer neueren BookForge-Version (Format {{version}}, diese Version kann {{supported}}). Bitte zuerst BookForge aktualisieren.",
+      "corrupt": "Das Archiv ist beschädigt oder unvollständig ({{path}}). Es wurde nichts importiert.",
+      "too_large": "Das Archiv ist zu groß.",
+      "slug_taken": "Ein Projekt „{{slug}}“ gibt es schon. Als „{{suggestion}}“ importieren oder das bestehende Projekt ersetzen.",
+      "invalid_slug": "„{{slug}}“ ist kein gültiger Projektname.",
+      "folder_invalid": "BookForge kann nicht in den Sicherungsordner „{{folder}}“ schreiben. Bitte einen vollständigen Pfad zu einem beschreibbaren Ordner angeben.",
+      "not_found": "Sicherung „{{name}}“ nicht gefunden.",
+      "missing_sources": "Diese Stilquellen fehlen auf diesem Gerät und wurden aus dem Stilprofil entfernt: {{titles}}",
+      "translation_source_missing": "Das ist eine Übersetzung von „{{slug}}“, das es auf diesem Gerät nicht gibt. Bitte auch das Originalprojekt importieren.",
+      "series_volumes_missing": "Die Reihe „{{series}}“ wurde auf diesem Gerät aus dem Archiv angelegt. Ihre anderen Bände fehlen noch ({{volumes}}); importiere sie, um die Reihe zu vervollständigen.",
+      "series_not_joined": "Unter anderem Namen importiert, daher ist das Buch kein Band der Reihe „{{series}}“ mehr. Es behält die Einstellungen der Reihe, aber nicht die Reihen-Bible. Unter dem ursprünglichen Namen importieren, um es in der Reihe zu halten."
+    },
+    "outline": {
+      "thread_not_found": "Handlungsfaden nicht gefunden.",
+      "setup_not_found": "Vorausdeutung nicht gefunden.",
+      "translation": "Übersetzungen haben keinen eigenen Buchplan.",
+      "empty": "Claude hat keinen Buchplan geliefert. Bitte erneut versuchen."
+    },
+    "marketing": {
+      "no_content": "Schreibe zuerst Kapitel: Es gibt noch keine Zusammenfassungen oder Kapiteltexte.",
+      "no_text": "Es gibt noch keinen Kapiteltext für eine Leseprobe."
+    },
+    "passage": {
+      "invalid_range": "Die markierte Stelle ist ungültig. Bitte neu markieren.",
+      "empty": "Die markierte Passage enthält keinen Text.",
+      "too_long": "Die Passage ist zu lang (höchstens {{max}} Wörter). Für größere Änderungen das ganze Kapitel überarbeiten."
+    },
+    "timeline": {
+      "state_not_found": "Zustandseintrag {{id}} nicht gefunden.",
+      "state_exists": "Für „{{entity}}“ gibt es in Kapitel {{number}} schon einen Eintrag.",
+      "no_state": "Noch kein Zustand oder Zeitpunkt erfasst. Bestätige erst Vorschläge eines früheren Kapitels."
+    },
+    "series": {
+      "not_found": "Reihe „{{slug}}“ wurde nicht gefunden.",
+      "slug_taken": "Eine Reihe mit der ID „{{slug}}“ gibt es schon.",
+      "translation_volume": "Eine Übersetzung kann kein Band einer Reihe sein.",
+      "already_volume": "Dieses Buch ist schon ein Band der Reihe „{{series}}“.",
+      "genre_required": "Wähle ein Genre für die Reihe.",
+      "volumes_mismatch": "Die neue Reihenfolge muss genau die Bände der Reihe enthalten.",
+      "volume_not_found": "„{{slug}}“ ist kein Band dieser Reihe.",
+      "language_mismatch": "Das Buch ist in einer anderen Sprache geschrieben als die Reihe.",
+      "genre_mismatch": "Das Buch hat ein anderes Genre als die Reihe.",
+      "shared_setting": "Genre und Buchsprache legt die Reihe fest.",
+      "name_conflict": "„{{name}}“ wird in der Reihen-Bible schon verwendet („{{entity}}“).",
+      "promote_unconfirmed": "Bestätige „{{name}}“, bevor du es in die Reihe übernimmst.",
+      "no_approved_chapters": "Der Band hat noch keine freigegebenen Kapitel."
+    },
+    "planning": {
+      "not_ready": "Für die Planung fehlt noch etwas. Siehe die Liste im Tab „Kapitel“."
+    },
+    "issue": {
+      "not_found": "Fehler nicht gefunden. Lade die Seite neu.",
+      "not_open": "Dieser Fehler ist bereits erledigt.",
+      "other_chapter": "Dieser Fehler gehört nicht zu Kapitel {{number}}."
+    }
+  }
+}
