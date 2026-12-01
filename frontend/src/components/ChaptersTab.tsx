@@ -30,11 +30,12 @@ export default function ChaptersTab({ project }: { project: Project }) {
   const [title, setTitle] = useState('')
   const [brief, setBrief] = useState('')
   const { run, busy: creating, error: createError } = useAction()
-  // Planning is a multi-step flow with progress, so it keeps its own state
-  const [busy, setBusy] = useState<string | null>(null)
+  // Planning errors (plan from outline and scene plans) share one slot
+  const { run: runPlan, busy: planBusy, error, setError } = useAction()
+  // Scene plans are a multi-step flow with progress and a stop button, so they keep their own busy state
+  const [beatsBusy, setBeatsBusy] = useState(false)
   const [progress, setProgress] = useState<{ number: number; done: number; total: number } | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const [error, setError] = useState<unknown>(null)
   const stopRef = useRef(false)
 
   useEffect(
@@ -55,25 +56,21 @@ export default function ChaptersTab({ project }: { project: Project }) {
     if (chapter) navigate(chapterUrl(chapter.number))
   }
 
+  const busy = planBusy || beatsBusy
+
   async function planFromOutline() {
-    setError(null)
     setNotice(null)
-    setBusy('plan')
-    try {
+    await runPlan(async () => {
       await api.planChapters(slug)
       await reload()
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(null)
-    }
+    })
   }
 
   /** Scene plans one chapter after another, so the author sees progress and can stop. */
   async function generateBeats() {
     setError(null)
     setNotice(null)
-    setBusy('beats')
+    setBeatsBusy(true)
     stopRef.current = false
     const todo = withoutBeats.map((c) => c.number)
     try {
@@ -87,7 +84,7 @@ export default function ChaptersTab({ project }: { project: Project }) {
       setError(err)
     } finally {
       setProgress(null)
-      setBusy(null)
+      setBeatsBusy(false)
       await reload()
     }
   }
@@ -131,11 +128,11 @@ export default function ChaptersTab({ project }: { project: Project }) {
             </div>
           ) : (
             <div className="row">
-              <button disabled={!!busy || !planning.ready || planning.unplanned.length === 0} onClick={() => void planFromOutline()}>
-                {busy === 'plan' ? t('chapter.working') : t('planning.create')}
+              <button disabled={busy || !planning.ready || planning.unplanned.length === 0} onClick={() => void planFromOutline()}>
+                {planBusy ? t('chapter.working') : t('planning.create')}
               </button>
               {withoutBeats.length > 0 && (
-                <button className="secondary" disabled={!!busy} onClick={() => void generateBeats()}>
+                <button className="secondary" disabled={busy} onClick={() => void generateBeats()}>
                   {t('planning.beats', { count: withoutBeats.length })}
                 </button>
               )}
@@ -198,7 +195,7 @@ export default function ChaptersTab({ project }: { project: Project }) {
             <textarea rows={4} value={brief} onChange={(e) => setBrief(e.target.value)} placeholder={t('chapters.briefPlaceholder')} />
           </label>
           <div className="row">
-            <button type="submit" disabled={!!busy || creating}>{t('chapters.create')}</button>
+            <button type="submit" disabled={busy || creating}>{t('chapters.create')}</button>
           </div>
         </form>
       )}
