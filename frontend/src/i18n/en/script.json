@@ -1,0 +1,62 @@
+{
+  "script": {
+    "intro": "Upload your script as Markdown, text, EPUB or PDF files. EPUB and PDF are converted to text and saved as .md. Gaps are fine, the tool fills them in later.",
+    "upload": "Upload files (.md, .txt, .epub, .pdf)",
+    "empty": "No script files yet.",
+    "confirmDelete": "Really delete “{{name}}”?"
+  },
+  "scriptReview": {
+    "title": "What was extracted from the script",
+    "analyze": "Analyse script",
+    "reanalyze": "Analyse again",
+    "analyzing": "Claude is reading the script …",
+    "analyzedAt": "Analysed on {{date}} · files: {{files}}",
+    "status": {
+      "not_analyzed": "The script has not been analysed yet. It must be checked once before writing.",
+      "stale": "The script changed since the last analysis. Analyse it again before you continue writing.",
+      "needs_resolution_one": "The script still has {{count}} open contradiction. Resolve it before the script is used for writing.",
+      "needs_resolution_other": "The script still has {{count}} open contradictions. Resolve them before the script is used for writing.",
+      "ready": "No open contradictions. The script is ready for writing.",
+      "no_script": ""
+    },
+    "blocked": {
+      "not_analyzed": "The script must be analysed before writing.",
+      "stale": "The script changed and must be analysed again.",
+      "needs_resolution_one": "{{count}} contradiction in the script is still open.",
+      "needs_resolution_other": "{{count}} contradictions in the script are still open."
+    },
+    "openScript": "Go to script",
+    "contradictions_one": "Contradictions ({{count}})",
+    "contradictions_other": "Contradictions ({{count}})",
+    "noContradictions": "Claude found no contradictions.",
+    "state": {
+      "open": "open",
+      "resolved": "resolved",
+      "dismissed": "intentional"
+    },
+    "chooseResolution": "What should apply?",
+    "ownResolution": "My own resolution",
+    "ownPlaceholder": "Describe what should apply …",
+    "resolve": "Apply resolution",
+    "dismiss": "This is intentional",
+    "reopen": "Reopen",
+    "earlierDecisions": "Earlier decisions",
+    "earlierDecisionsHint": "These resolutions come from an earlier analysis and still apply when writing.",
+    "withdraw": "Withdraw",
+    "extracted": "Summary",
+    "entities_one": "Names ({{count}})",
+    "entities_other": "Names ({{count}})",
+    "inBible": "in story bible",
+    "aliases": "also: {{aliases}}",
+    "select": "Select “{{name}}”",
+    "selectAll": "Select all new",
+    "adopt_one": "Add {{count}} entry to the story bible",
+    "adopt_other": "Add {{count}} entries to the story bible",
+    "adopted": "{{created}} added, {{skipped}} skipped (name already taken).",
+    "plotPoints": "Plot",
+    "timeline": "Timeline",
+    "worldRules": "Rules of the world",
+    "openQuestions": "Open gaps (filled in while writing)",
+    "none": "Nothing found."
+  }
+}

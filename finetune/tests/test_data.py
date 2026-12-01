@@ -1,8 +1,8 @@
 import json
-import re
 from pathlib import Path
 
 import pytest
+import yaml
 
 from bookforge_ft import data
 
@@ -49,7 +49,7 @@ def test_epochs_and_scores():
 
 
 def test_system_prompt_matches_backend():
-    backend = Path(__file__).parents[2] / "backend" / "app" / "finetune" / "dataset.py"
-    source = backend.read_text("utf-8")
-    for text in data.REWRITE_SYSTEM.values():
-        assert re.search(re.escape(json.dumps(text, ensure_ascii=False)), source), text
+    prompts = Path(__file__).parents[2] / "backend" / "app" / "prompts"
+    for lang, text in data.REWRITE_SYSTEM.items():
+        backend = yaml.safe_load((prompts / lang / "finetune.yaml").read_text("utf-8"))
+        assert backend["rewrite_system"] == text, lang

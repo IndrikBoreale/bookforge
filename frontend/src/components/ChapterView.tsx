@@ -6,20 +6,24 @@ import {
   ApiError,
   CHAPTER_WORKFLOW,
   type ChapterDetail,
-  type CheckReport,
   type DraftEvent,
   type Issue,
   type LogicIssue,
   type Project,
 } from '../api'
+import ChapterMeta from './ChapterMeta'
+import ChapterProposals from './ChapterProposals'
+import ChapterVersions from './ChapterVersions'
 import CheckPanel from './CheckPanel'
 import CraftPanel from './CraftPanel'
 import StateCheckPanel from './StateCheckPanel'
-import DiffView from './DiffView'
 import PassageRewrite from './PassageRewrite'
 import StylePanel from './StylePanel'
+import { useCostEstimate } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
+import { selectInEditor } from './editorSelection'
+import { useChapterCheck } from './useChapterCheck'
 
 type Props = { project: Project; number: number }
 
@@ -28,7 +32,7 @@ function countWords(text: string) {
 }
 
 export default function ChapterView({ project, number }: Props) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const errorText = useErrorText()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -48,12 +52,9 @@ export default function ChapterView({ project, number }: Props) {
   const [busy, setBusy] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<unknown>(null)
-  const [viewVersion, setViewVersion] = useState<{ version: number; content: string } | null>(null)
   const abortRef = useRef<AbortController | null>(null)
+  const rewriteCost = useCostEstimate(slug, 'rewrite', number, !!chapter?.version_count && chapter.status !== 'approved')
   const editorRef = useRef<HTMLTextAreaElement | null>(null)
-  const [report, setReport] = useState<CheckReport | null>(null)
-  const [checkedContent, setCheckedContent] = useState<string | null>(null)
-  const [checkError, setCheckError] = useState<unknown>(null)
   const [selection, setSelection] = useState<{ start: number; end: number } | null>(null)
   const [passageActive, setPassageActive] = useState(false)
 
@@ -64,6 +65,19 @@ export default function ChapterView({ project, number }: Props) {
     setBeats(detail.beats)
     setContent(detail.content)
   }, [])
+
+  const { report, setReport, checkError, stale, runCheck, applyReplacement, ignoreIssue, addWord } = useChapterCheck({
+    slug,
+    number,
+    chapter,
+    content,
+    setContent,
+    locked: chapter?.status === 'approved',
+    apply,
+    setBusy,
+    // Only the status changes; title, notes and editor text stay as they are
+    onChecked: () => void api.getChapter(slug, number).then(setChapter).catch(setError),
+  })
 
   useEffect(() => {
     api.getChapter(slug, number).then(apply).catch(setError)
@@ -80,7 +94,7 @@ export default function ChapterView({ project, number }: Props) {
     const el = editorRef.current
     if (!el) return
     const lower = chapter.content.toLowerCase()
-    // Zitat exakt suchen, sonst über seine ersten Wörter
+    // Search for the quote exactly, otherwise by its first words
     let idx = lower.indexOf(quote.toLowerCase())
     let length = quote.length
     if (idx < 0) {
@@ -89,9 +103,7 @@ export default function ChapterView({ project, number }: Props) {
       length = head.length
     }
     if (idx < 0) return
-    el.focus()
-    el.setSelectionRange(idx, idx + length)
-    el.scrollTop = Math.max(0, (idx / Math.max(1, lower.length)) * el.scrollHeight - el.clientHeight / 3)
+    selectInEditor(el, idx, length, lower.length)
   }, [chapter, quote])
 
   useEffect(() => {
@@ -115,7 +127,6 @@ export default function ChapterView({ project, number }: Props) {
   const dirtyMeta = title !== chapter.title || brief !== chapter.brief || beats !== chapter.beats
   const dirtyContent = content.trim() !== chapter.content.trim()
   const words = countWords(streamText ?? content)
-  const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short', timeStyle: 'short' })
 
   async function run(label: string, action: () => Promise<ChapterDetail | void>) {
     setError(null)
@@ -133,81 +144,8 @@ export default function ChapterView({ project, number }: Props) {
 
   const saveMeta = () => api.updateChapter(slug, number, { title, brief, beats })
 
-  async function runCheck() {
-    setCheckError(null)
-    setBusy('check')
-    try {
-      let current = content
-      if (chapter && current.trim() !== chapter.content.trim() && !locked) {
-        const saved = await api.saveChapterContent(slug, number, current)
-        apply(saved)
-        current = saved.content
-      }
-      setReport(await api.checkChapter(slug, number))
-      setCheckedContent(current)
-      setChapter(await api.getChapter(slug, number))
-    } catch (err) {
-      setCheckError(err)
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  function showIssue(issue: Issue) {
-    const el = editorRef.current
-    if (!el) return
-    el.focus()
-    el.setSelectionRange(issue.offset, issue.offset + issue.length)
-    // Markierung in den sichtbaren Bereich scrollen
-    const ratio = issue.offset / Math.max(1, content.length)
-    el.scrollTop = Math.max(0, ratio * el.scrollHeight - el.clientHeight / 3)
-  }
-
-  function applyReplacement(issue: Issue, replacement: string) {
-    const next = content.slice(0, issue.offset) + replacement + content.slice(issue.offset + issue.length)
-    const delta = replacement.length - issue.length
-    setContent(next)
-    setCheckedContent(next)
-    setReport((r) =>
-      r && {
-        ...r,
-        issues: r.issues
-          .filter((i) => i !== issue)
-          .map((i) => (i.offset > issue.offset ? { ...i, offset: i.offset + delta } : i)),
-        counts: { ...r.counts, [issue.kind]: (r.counts[issue.kind] ?? 1) - 1 },
-      },
-    )
-  }
-
-  function dropIssues(match: (i: Issue) => boolean) {
-    setReport((r) => {
-      if (!r) return r
-      const issues = r.issues.filter((i) => !match(i))
-      const counts: CheckReport['counts'] = {}
-      for (const i of issues) counts[i.kind] = (counts[i.kind] ?? 0) + 1
-      return { ...r, issues, counts }
-    })
-  }
-
-  async function ignoreIssue(issue: Issue) {
-    try {
-      await api.ignoreIssue(slug, issue.rule_id, issue.text)
-      const key = issue.text.trim().toLowerCase()
-      dropIssues((i) => i.rule_id === issue.rule_id && i.text.trim().toLowerCase() === key)
-    } catch (err) {
-      setCheckError(err)
-    }
-  }
-
-  async function addWord(issue: Issue) {
-    try {
-      await api.addDictionaryWord(slug, issue.text)
-      const key = issue.text.toLowerCase()
-      dropIssues((i) => (i.kind === 'spelling' || i.kind === 'name') && i.text.toLowerCase() === key)
-    } catch (err) {
-      setCheckError(err)
-    }
-  }
+  const showInEditor = (offset: number, length: number) =>
+    selectInEditor(editorRef.current, offset, length, content.length)
 
   async function runStream(
     start: (onEvent: (event: DraftEvent) => void, signal: AbortSignal) => Promise<void>,
@@ -240,6 +178,7 @@ export default function ChapterView({ project, number }: Props) {
   }
 
   async function write(withFeedback: boolean) {
+    if (chapter?.version_count && !rewriteCost.confirmBudget()) return
     await runStream(
       async (onEvent, signal) => {
         if (dirtyMeta) apply(await saveMeta())
@@ -274,9 +213,8 @@ export default function ChapterView({ project, number }: Props) {
     })
   }
 
-  const stale = report !== null && checkedContent !== null && content !== checkedContent
-
   async function retranslateChapter() {
+    if (!rewriteCost.confirmBudget()) return
     await run('retranslate', async () => {
       if (dirtyMeta) await saveMeta()
       if (dirtyContent && chapter!.content) await api.saveChapterContent(slug, number, content)
@@ -371,82 +309,31 @@ export default function ChapterView({ project, number }: Props) {
         </section>
       )}
 
-      {isTranslation ? (
-        <section className="card stack">
-          <label>
-            {t('chapters.label', { number })} · {t('chapters.title')}
-            <input value={title} disabled={locked} onChange={(e) => setTitle(e.target.value)} />
-          </label>
-          {!locked && dirtyMeta && (
-            <div className="row">
-              <button className="secondary" disabled={!!busy} onClick={() => void run('meta', saveMeta)}>
-                {t('common.save')}
-              </button>
-            </div>
-          )}
-          {source && (
-            <details className="source-text">
-              <summary>
-                {t('translation.original')}
-                {source.title && `: ${source.title}`}
-              </summary>
-              <div className="summary">{source.content}</div>
-            </details>
-          )}
-        </section>
-      ) : (
-        <section className="card stack">
-          <label>
-            {t('chapters.label', { number })} · {t('chapters.title')}
-            <input value={title} disabled={!planEditable} onChange={(e) => setTitle(e.target.value)} />
-          </label>
-          <label>
-            {t('chapters.brief')}
-            <textarea rows={3} value={brief} disabled={!planEditable} onChange={(e) => setBrief(e.target.value)} placeholder={t('chapters.briefPlaceholder')} />
-          </label>
-          <label>
-            {t('chapter.beats')}
-            <textarea rows={8} value={beats} disabled={!planEditable} onChange={(e) => setBeats(e.target.value)} placeholder={t('chapter.beatsPlaceholder')} />
-          </label>
-          {chapter.status === 'plan_approved' && !hasDraft && (
-            <div className="row">
-              <span className="muted">{t('chapter.planLocked')}</span>
-              <button className="small secondary" disabled={!!busy} onClick={() => void run('plan', () => api.reopenPlan(slug, number))}>
-                {t('chapter.reopenPlan')}
-              </button>
-            </div>
-          )}
-          {planEditable && (
-            <div className="row">
-              <button
-                className="secondary"
-                disabled={!!busy}
-                onClick={() =>
-                  void run('beats', async () => {
-                    if (dirtyMeta) await saveMeta()
-                    return api.generateBeats(slug, number)
-                  })
-                }
-              >
-                {busy === 'beats' ? t('chapter.working') : beats ? t('chapter.regenerateBeats') : t('chapter.generateBeats')}
-              </button>
-              <button className="secondary" disabled={!!busy || !dirtyMeta} onClick={() => void run('meta', saveMeta)}>
-                {t('common.save')}
-              </button>
-            </div>
-          )}
-          {planEditable && (
-            <>
-              <p className="muted">{t('chapter.approvePlanIntro')}</p>
-              <div className="row">
-                <button disabled={!!busy || !(brief.trim() || beats.trim())} onClick={() => void approvePlan()}>
-                  {busy === 'plan' ? t('chapter.working') : t('chapter.approvePlan')}
-                </button>
-              </div>
-            </>
-          )}
-        </section>
-      )}
+      <ChapterMeta
+        number={number}
+        isTranslation={isTranslation}
+        locked={locked}
+        planEditable={planEditable}
+        planApproved={chapter.status === 'plan_approved' && !hasDraft}
+        busy={busy}
+        dirtyMeta={dirtyMeta}
+        title={title}
+        setTitle={setTitle}
+        brief={brief}
+        setBrief={setBrief}
+        beats={beats}
+        setBeats={setBeats}
+        source={source}
+        onSave={() => void run('meta', saveMeta)}
+        onGenerateBeats={() =>
+          void run('beats', async () => {
+            if (dirtyMeta) await saveMeta()
+            return api.generateBeats(slug, number)
+          })
+        }
+        onApprovePlan={() => void approvePlan()}
+        onReopenPlan={() => void run('plan', () => api.reopenPlan(slug, number))}
+      />
 
       <section className="card stack">
         <div className="row spread">
@@ -528,7 +415,7 @@ export default function ChapterView({ project, number }: Props) {
               content={content}
               stale={stale}
               locked={locked}
-              onShow={showIssue}
+              onShow={(issue: Issue) => showInEditor(issue.offset, issue.length)}
               onApply={applyReplacement}
               onIgnore={(i) => void ignoreIssue(i)}
               onAddWord={(i) => void addWord(i)}
@@ -556,13 +443,7 @@ export default function ChapterView({ project, number }: Props) {
               }
               return content
             }}
-            onShow={(offset, length) => {
-              const el = editorRef.current
-              if (!el) return
-              el.focus()
-              el.setSelectionRange(offset, offset + length)
-              el.scrollTop = Math.max(0, (offset / Math.max(1, content.length)) * el.scrollHeight - el.clientHeight / 3)
-            }}
+            onShow={showInEditor}
             onUseFeedback={(text) => setFeedback((f) => (f.trim() ? `${f.trimEnd()}
 ${text}` : text))}
           />
@@ -578,13 +459,7 @@ ${text}` : text))}
             content={content}
             locked={locked}
             dirty={dirtyContent}
-            onShow={(offset, length) => {
-              const el = editorRef.current
-              if (!el) return
-              el.focus()
-              el.setSelectionRange(offset, offset + length)
-              el.scrollTop = Math.max(0, (offset / Math.max(1, content.length)) * el.scrollHeight - el.clientHeight / 3)
-            }}
+            onShow={showInEditor}
             onReplace={(original, replacement) => setContent((c) => c.replace(original, replacement))}
           />
         </section>
@@ -594,6 +469,7 @@ ${text}` : text))}
         <section className="card stack">
           <h3>{t('translation.retranslate')}</h3>
           <textarea rows={3} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t('translation.feedbackPlaceholder')} />
+          {rewriteCost.hint}
           <div className="row">
             <button className="secondary" disabled={!!busy} onClick={() => void retranslateChapter()}>
               {busy === 'retranslate' ? t('chapter.working') : feedback.trim() ? t('translation.retranslateWithFeedback') : t('translation.retranslateFresh')}
@@ -606,6 +482,7 @@ ${text}` : text))}
         <section className="card stack">
           <h3>{t('chapter.revise')}</h3>
           <textarea rows={4} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t('chapter.feedbackPlaceholder')} />
+          {rewriteCost.hint}
           <div className="row">
             <button className="secondary" disabled={!!busy || !feedback.trim()} onClick={() => void write(true)}>
               {t('chapter.rewrite')}
@@ -618,85 +495,37 @@ ${text}` : text))}
       )}
 
       {hasDraft && !isTranslation && (
-        <section className="card stack">
-          <div className="row spread">
-            <h3>{t('chapter.proposals')}</h3>
-            {!locked && (
-              <button className="small secondary" disabled={!!busy} onClick={() => void run('extract', () => api.extractEntities(slug, number))}>
-                {busy === 'extract' ? t('chapter.working') : t('chapter.extractAgain')}
-              </button>
-            )}
-          </div>
-          {chapter.proposed_entities.length === 0 ? (
-            <p className="muted">{locked ? t('chapter.proposalsDone') : t('chapter.noProposals')}</p>
-          ) : (
-            <>
-              <p className="muted">{t('chapter.proposalsIntro')}</p>
-              <ul className="entity-list">
-                {chapter.proposed_entities.map((e) => (
-                  <li key={e.id} className="proposed">
-                    <div className="entity-head">
-                      <span className="badge">{t(`entityType.${e.type}`)}</span>
-                      <strong>{e.name}</strong>
-                      {e.aliases.length > 0 && <span className="muted">({e.aliases.join(', ')})</span>}
-                    </div>
-                    {e.description && <p>{e.description}</p>}
-                    <div className="row">
-                      <button className="small" onClick={() => void run('entity', async () => {
-                        await api.updateEntity(slug, e.id, { status: 'confirmed' })
-                        return api.getChapter(slug, number)
-                      })}>{t('bible.confirm')}</button>
-                      <button className="small danger" onClick={() => void run('entity', async () => {
-                        await api.deleteEntity(slug, e.id)
-                        return api.getChapter(slug, number)
-                      })}>{t('chapter.reject')}</button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </section>
+        <ChapterProposals
+          chapter={chapter}
+          locked={locked}
+          busy={busy}
+          onExtract={() => void run('extract', () => api.extractEntities(slug, number))}
+          onConfirm={(id) =>
+            void run('entity', async () => {
+              await api.updateEntity(slug, id, { status: 'confirmed' })
+              return api.getChapter(slug, number)
+            })
+          }
+          onReject={(id) =>
+            void run('entity', async () => {
+              await api.deleteEntity(slug, id)
+              return api.getChapter(slug, number)
+            })
+          }
+        />
       )}
 
       {chapter.versions.length > 0 && (
-        <section className="card stack">
-          <h3>{t('chapter.versions')}</h3>
-          <ul className="version-list">
-            {chapter.versions.map((v) => (
-              <li key={v.version}>
-                <button className="link" onClick={() => void api.getVersion(slug, number, v.version).then(setViewVersion).catch(setError)}>
-                  {t('chapter.version', { v: v.version })}
-                </button>
-                <span className="badge">{t(`versionKind.${v.kind}`)}</span>
-                <span className="muted">{dateFmt.format(new Date(v.created_at))} · {t('chapters.words', { n: v.word_count })}</span>
-                {v.feedback && <span className="muted feedback">„{v.feedback}“</span>}
-              </li>
-            ))}
-          </ul>
-          {chapter.versions.length > 1 || dirtyContent ? (
-            <details className="diff-details">
-              <summary>{t('diff.heading')}</summary>
-              <DiffView slug={slug} number={number} versions={chapter.versions} content={content} />
-            </details>
-          ) : null}
-          {viewVersion && (
-            <div className="stack version-preview">
-              <div className="row spread">
-                <strong>{t('chapter.version', { v: viewVersion.version })}</strong>
-                <div className="row">
-                  {!locked && (
-                    <button className="small secondary" onClick={() => { setContent(viewVersion.content); setViewVersion(null) }}>
-                      {t('chapter.restore')}
-                    </button>
-                  )}
-                  <button className="small secondary" onClick={() => setViewVersion(null)}>{t('common.cancel')}</button>
-                </div>
-              </div>
-              <pre className="preview">{viewVersion.content}</pre>
-            </div>
-          )}
-        </section>
+        <ChapterVersions
+          slug={slug}
+          number={number}
+          chapter={chapter}
+          content={content}
+          dirtyContent={dirtyContent}
+          locked={locked}
+          onRestore={setContent}
+          onError={setError}
+        />
       )}
 
       <section className="card stack">

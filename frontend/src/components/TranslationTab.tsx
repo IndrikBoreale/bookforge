@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { api, ApiError, type GlossaryEntry, type Project, type TranslationOverview } from '../api'
+import { useCostEstimate } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
 
@@ -15,6 +16,7 @@ export default function TranslationTab({ project }: { project: Project }) {
   const [data, setData] = useState<TranslationOverview | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<unknown>(null)
+  const batchCost = useCostEstimate(slug, 'translation', undefined, (data?.source_chapters.length ?? 0) > 0)
 
   const reload = useCallback(() => api.translationOverview(slug).then(setData).catch(setError), [slug])
   useEffect(() => {
@@ -125,10 +127,13 @@ export default function TranslationTab({ project }: { project: Project }) {
       <section className="card stack">
         <h3>2. {t('translation.translate')}</h3>
         <p className="muted">{t('translation.translateIntro', { n: data.source_chapters.length })}</p>
+        {batchCost.hint}
         <div className="row">
           <button
             disabled={!!busy || running || open > 0 || data.source_chapters.length === 0}
-            onClick={() => void run('start', () => api.startTranslation(slug))}
+            onClick={() => {
+              if (batchCost.confirmBudget()) void run('start', () => api.startTranslation(slug))
+            }}
           >
             {job ? t('translation.startAgain') : t('translation.start')}
           </button>

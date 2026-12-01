@@ -8,7 +8,7 @@ from app.chapters.models import Chapter, ChapterCreate, PlanningStatus
 from app.errors import conflict
 from app.outline import store as outline_store
 from app.outline.prompts import T as OUTLINE_T
-from app.outline.service import entry_text
+from app.outline.sections import entry_text
 from app.projects import store as projects
 from app.script_review import service as script_review
 from app.timeline import store as timeline

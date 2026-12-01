@@ -1,0 +1,61 @@
+{
+  "app": {
+    "title": "BookForge",
+    "tagline": "Bücher Kapitel für Kapitel schreiben"
+  },
+  "language": {
+    "label": "Sprache",
+    "de": "Deutsch",
+    "en": "English"
+  },
+  "bookLanguage": {
+    "de": "Deutsch",
+    "en": "Englisch"
+  },
+  "common": {
+    "save": "Speichern",
+    "saved": "Gespeichert",
+    "cancel": "Abbrechen",
+    "edit": "Bearbeiten",
+    "delete": "Löschen"
+  },
+  "status": {
+    "heading": "Systemstatus",
+    "backend": "Backend",
+    "online": "erreichbar",
+    "offline": "nicht erreichbar",
+    "apiKey": "Anthropic API-Key",
+    "configured": "hinterlegt",
+    "missing": "fehlt (in .env eintragen)",
+    "dataDir": "Datenordner",
+    "languagetool": "Rechtschreibprüfung (LanguageTool)",
+    "ltOk": "läuft",
+    "ltMissing": "nicht erreichbar (Docker Desktop starten)",
+    "styleModel": "Lokales Stilmodell",
+    "styleModelOff": "nicht gestartet (optional)",
+    "styleModelPerGenre": "{{genre}}: {{state}}"
+  },
+  "nav": {
+    "projects": "Projekte",
+    "library": "Bibliothek",
+    "learning": "Lernen",
+    "styleModel": "Stilmodell"
+  },
+  "tabs": {
+    "script": "Script",
+    "bible": "Story Bible",
+    "settings": "Einstellungen",
+    "style": "Stil",
+    "chapters": "Kapitel",
+    "book": "Buch",
+    "translation": "Übersetzung",
+    "outline": "Buchplan",
+    "marketing": "KDP-Texte",
+    "timeline": "Zeitlinie"
+  },
+  "progress": {
+    "chapter": {
+      "extracting": "Text gespeichert. Claude sucht neue Namen für die Story Bible …"
+    }
+  }
+}
