@@ -10,4 +10,4 @@ Spec for M18. Status and decisions: [ROADMAP](../ROADMAP.md).
 - Context for volume N: recap of volumes 1..N-1 and the visible series Bible entries in the system prompt. The whole-book review gets the same recap and reports contradictions with earlier volumes as category `earlier_volume`.
 - Translation: series entries appear in a translation glossary with negative source IDs. A name confirmed in the translation of one volume is stored in the series glossary and taken over (confirmed) by the translations of all other volumes.
 - Removing a volume or deleting the series turns volumes back into standalone books with their effective settings and the series entries they could see.
-- Kept generic: volume-scoped data is keyed by project slug, so later features (outline M11, timeline M12) can be scoped per volume the same way. Backups (M14) should include `data/series/`.
+- Kept generic: volume-scoped data is keyed by project slug, so later features (outline M11, timeline M12) can be scoped per volume the same way. Backups (M14) include the series folder of a volume, see [backup](backup.md).

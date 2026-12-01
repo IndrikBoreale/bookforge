@@ -79,7 +79,7 @@ Then start BookForge again. Your `data/` folder and `.env` are not touched by Gi
 
 ## Your data
 
-All books, reference texts and databases live in the `data/` folder (configurable via `BOOKFORGE_DATA`). This folder is excluded from Git, so copyrighted reference books and your manuscripts never end up in the repository. Back this folder up regularly.
+All books, reference texts and databases live in the `data/` folder (configurable via `BOOKFORGE_DATA`). This folder is excluded from Git, so copyrighted reference books and your manuscripts never end up in the repository. Back this folder up regularly. Each project can also be exported as a single file and is backed up automatically after every chapter approval (project **Settings** tab, backup folder configurable).
 
 Learned rules, your own texts and style templates can be shared with your other computers through a private GitHub repository of your own. Guide: [docs/sync.md](docs/sync.md).
 
@@ -115,4 +115,5 @@ cd frontend && npm run lint && npm run build
 - [x] M8 Fine-tuning (guide: [docs/style-model.md](docs/style-model.md))
 - [x] M9 Genre per project (fantasy/sci-fi), genre guidelines and a style model per genre (see [docs/GENRES.md](docs/GENRES.md))
 - [x] M10 Context sync between devices (guide: [docs/sync.md](docs/sync.md))
+- [x] M14 Project backup and restore
 - [x] M17 Editorial craft review per chapter

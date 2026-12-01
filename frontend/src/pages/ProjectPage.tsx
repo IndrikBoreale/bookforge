@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { api, type Project } from '../api'
+import BackupCard from '../components/BackupCard'
 import BibleTab from '../components/BibleTab'
 import BookTab from '../components/BookTab'
 import ChaptersTab from '../components/ChaptersTab'
@@ -83,7 +84,12 @@ export default function ProjectPage() {
         <Route path="marketing" element={<MarketingTab project={project} onSaved={setProject} />} />
         <Route
           path="settings"
-          element={<SettingsTab project={project} onSaved={setProject} />}
+          element={
+            <>
+              <SettingsTab project={project} onSaved={setProject} />
+              <BackupCard project={project} />
+            </>
+          }
         />
       </Routes>
     </main>
