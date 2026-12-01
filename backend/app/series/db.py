@@ -5,6 +5,8 @@ import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+from app.migrations import Migration, migrate
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS entities (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -52,6 +54,9 @@ CREATE TABLE IF NOT EXISTS glossary (
 );
 """
 
+# Append new steps at the end; see app/migrations.py.
+MIGRATIONS: list[Migration] = [SCHEMA]
+
 
 @contextmanager
 def connect(slug: str) -> Iterator[sqlite3.Connection]:
@@ -61,7 +66,7 @@ def connect(slug: str) -> Iterator[sqlite3.Connection]:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     try:
-        conn.executescript(SCHEMA)
+        migrate(conn, MIGRATIONS)
         yield conn
         conn.commit()
     finally:

@@ -1,10 +1,12 @@
 """Global SQLite database data/global.db (library, passages, rules, sync)."""
 
+import json
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 
 from app.config import get_settings
+from app.migrations import Migration, add_column, migrate
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS library_items (
@@ -148,30 +150,74 @@ END;
 """
 
 
-def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
-    return {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+def row_to_dict(
+    row: sqlite3.Row, json_fields: Iterable[str] = (), bool_fields: Iterable[str] = ()
+) -> dict:
+    """Convert a row to a dict, decoding JSON text columns and 0/1 flag columns.
+
+    A NULL or empty JSON column becomes None."""
+    data = dict(row)
+    for key in json_fields:
+        data[key] = json.loads(data[key]) if data[key] else None
+    for key in bool_fields:
+        data[key] = bool(data[key])
+    return data
 
 
-def _migrate(conn: sqlite3.Connection) -> None:
-    """Add new columns to older databases."""
+def _genre_columns(conn: sqlite3.Connection) -> None:
     # M9: genre (NULL = applies to all genres)
     for table in ("library_items", "learned_rules", "finetune_jobs"):
-        if "genre" not in _columns(conn, table):
-            conn.execute(f"ALTER TABLE {table} ADD COLUMN genre TEXT")
-    library = _columns(conn, "library_items")
+        add_column(conn, table, "genre")
+
+
+def _sync_columns(conn: sqlite3.Connection) -> None:
     for column in ("source_project", "sync_id", "updated_at", "fingerprint"):
-        if column not in library:
-            conn.execute(f"ALTER TABLE library_items ADD COLUMN {column} TEXT")
-    if "sync_id" not in _columns(conn, "learned_rules"):
-        conn.execute("ALTER TABLE learned_rules ADD COLUMN sync_id TEXT")
-    conn.executescript(TRIGGERS)
-    # Existing rows get sync IDs once.
-    conn.execute(f"UPDATE learned_rules SET sync_id = {NEW_ID_SQL} WHERE sync_id IS NULL")
-    conn.execute(
-        f"UPDATE library_items SET sync_id = coalesce(sync_id, {NEW_ID_SQL}),"
-        " updated_at = coalesce(updated_at, created_at)"
-        " WHERE sync_id IS NULL OR updated_at IS NULL"
-    )
+        add_column(conn, "library_items", column)
+    add_column(conn, "learned_rules", "sync_id")
+
+
+# Existing rows get sync IDs once; afterwards the triggers assign them.
+BACKFILL_SYNC_IDS = f"""
+UPDATE learned_rules SET sync_id = {NEW_ID_SQL} WHERE sync_id IS NULL;
+UPDATE library_items SET sync_id = coalesce(sync_id, {NEW_ID_SQL}),
+    updated_at = coalesce(updated_at, created_at)
+    WHERE sync_id IS NULL OR updated_at IS NULL;
+"""
+
+# M13: Claude usage and per-project budgets (app/costs/tracker.py).
+COSTS_SCHEMA = """
+CREATE TABLE IF NOT EXISTS llm_usage (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    project TEXT,
+    chapter INTEGER,
+    action TEXT NOT NULL,
+    model TEXT NOT NULL,
+    batch INTEGER NOT NULL DEFAULT 0,
+    input_tokens INTEGER NOT NULL DEFAULT 0,
+    output_tokens INTEGER NOT NULL DEFAULT 0,
+    cache_read_tokens INTEGER NOT NULL DEFAULT 0,
+    cache_write_tokens INTEGER NOT NULL DEFAULT 0,
+    cost_usd REAL NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_llm_usage_project ON llm_usage(project, chapter);
+
+CREATE TABLE IF NOT EXISTS project_budgets (
+    project TEXT PRIMARY KEY,
+    limit_usd REAL NOT NULL,
+    updated_at TEXT NOT NULL
+);
+"""
+
+# Append new steps at the end; see app/migrations.py.
+MIGRATIONS: list[Migration] = [
+    SCHEMA,
+    _genre_columns,
+    _sync_columns,
+    TRIGGERS,
+    BACKFILL_SYNC_IDS,
+    COSTS_SCHEMA,
+]
 
 
 @contextmanager
@@ -182,8 +228,7 @@ def connect() -> Iterator[sqlite3.Connection]:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     try:
-        conn.executescript(SCHEMA)
-        _migrate(conn)
+        migrate(conn, MIGRATIONS)
         yield conn
         conn.commit()
     finally:

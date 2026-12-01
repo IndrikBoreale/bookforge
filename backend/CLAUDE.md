@@ -14,12 +14,12 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 
 ## Storage
 - Project metadata: `data/projects/<slug>/project.yaml` via `app/projects/store.py`. `project_dir(slug)` validates the slug and raises `project.not_found`.
-- Per-project SQLite: `project.db` via `app/projects/db.py` `connect(slug)` (context manager; runs the schema, commits on exit, `row_factory = sqlite3.Row`).
-- Shared project tables are in `SCHEMA` in `app/projects/db.py`. A self-contained feature defines its own `SCHEMA` in its `store.py` (or `service.py`) and wraps `project_db.connect()` with `conn.executescript(SCHEMA)` (see `app/outline/store.py`, `app/timeline/store.py`, `app/marketing/service.py`).
+- Per-project SQLite: `project.db` via `app/projects/db.py` `connect(slug)` (context manager; applies pending migrations, commits on exit, `row_factory = sqlite3.Row`).
+- Every database has one numbered `MIGRATIONS` list: `app/db.py` (global), `app/projects/db.py` (project, incl. outline, timeline and marketing tables), `app/series/db.py` (series). `app/migrations.py` applies pending steps on `connect()` and tracks the version in `PRAGMA user_version`.
 - Global data (library, passages, learned rules, fine-tune jobs, style templates, sync state): `data/global.db` via `app/db.py`.
 - Series (M18): `data/series/<slug>/series.yaml` plus `series.db` via `app/series/db.py` `connect(slug)`. Volume-scoped data is keyed by project slug.
-- Always `CREATE TABLE IF NOT EXISTS`. There is no migration framework: a new column on an existing table needs an `ALTER TABLE ... ADD COLUMN` guarded by `PRAGMA table_info` (see `_migrate()` in `app/db.py`).
-- Lists and dicts go into `TEXT` columns as JSON: write with `json.dumps(value, ensure_ascii=False)`, read with `json.loads(...)`. Timestamps are `datetime.now(UTC).isoformat()` strings.
+- Schema change = append a step (an SQL string or a function taking the connection) to the end of the list; never edit or reorder existing steps. New columns use `add_column(conn, table, column, decl)`. Tests for upgrades of old databases: `tests/test_migrations.py`.
+- Lists and dicts go into `TEXT` columns as JSON: write with `json.dumps(value, ensure_ascii=False)`, read with `row_to_dict(row, json_fields=(...), bool_fields=(...))` from `app/db.py`. Timestamps are `datetime.now(UTC).isoformat()` strings.
 - Larger per-chapter results are JSON files in the project folder, written through a `.tmp` file and `replace()` (e.g. `craft/chapter-<n>.json`, `script_review.json`).
 
 ## Errors
@@ -39,7 +39,7 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 
 ## Background tasks
 - Work after chapter approval runs via FastAPI `BackgroundTasks` (`_after_approval` in `app/api/chapters.py`).
-- Each step is a `*_safely(slug, number)` function in the feature's service (`learn_safely`, `track_safely`, `propose_safely`): it skips translation projects, wraps everything in `try/except Exception` and only logs with `log.exception(...)`. Failures must never affect the approval.
+- Each step is a `*_safely(slug, number)` function in the feature's service (`learn_safely`, `track_safely`, `propose_safely`): it skips translation projects and runs the work through `run_safely(task, failure_message, on_error=...)` from `app/llm/tasks.py`, which only logs failures. Failures must never affect the approval. Validate list items of a Claude JSON answer with `valid_items(raw, Model)`.
 
 ## Tests
 - `tests/conftest.py` isolates every test: temporary `BOOKFORGE_DATA`, no API key, unreachable LanguageTool and style model, fake embedder, `llm.reset_llm()`.

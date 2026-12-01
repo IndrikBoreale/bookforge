@@ -1,25 +1,18 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type StateCheckReport } from '../api'
+import { useAction } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
 /** M12: checks a chapter against the recorded state as of the previous chapter. */
 export default function StateCheckPanel({ slug, number }: { slug: string; number: number }) {
   const { t } = useTranslation()
   const [report, setReport] = useState<StateCheckReport | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<unknown>(null)
+  const { run: act, busy, error } = useAction()
 
   async function run() {
-    setBusy(true)
-    setError(null)
-    try {
-      setReport(await api.checkState(slug, number))
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(false)
-    }
+    const result = await act(() => api.checkState(slug, number))
+    if (result) setReport(result)
   }
 
   return (

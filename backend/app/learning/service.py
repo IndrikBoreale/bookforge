@@ -3,20 +3,18 @@ version plus feedback become general, cross-project style rules."""
 
 import difflib
 import json
-import logging
 from datetime import UTC, datetime
 
 from app.chapters import store as chapters
 from app.chapters.history import author_segments
 from app.checks.rules import sentence_spans
-from app.db import connect
+from app.db import connect, row_to_dict
 from app.errors import not_found
 from app.learning.models import LearnedRule, LearningRun, RuleCreate, RuleUpdate
 from app.llm import client as llm
+from app.llm.tasks import run_safely
 from app.projects import store as projects
 from app.prompts import load_prompts
-
-log = logging.getLogger(__name__)
 
 MAX_PAIRS = 40
 MIN_CHANGED_SENTENCES = 2
@@ -27,10 +25,7 @@ MAX_PROMPT_RULES = 30
 
 
 def _row(row) -> LearnedRule:
-    data = dict(row)
-    data["examples"] = json.loads(data["examples"])
-    data["sources"] = json.loads(data["sources"])
-    return LearnedRule.model_validate(data)
+    return LearnedRule.model_validate(row_to_dict(row, json_fields=("examples", "sources")))
 
 
 def list_rules(
@@ -269,13 +264,11 @@ def learn_from_chapter(slug: str, number: int) -> LearningRun:
 
 def learn_safely(slug: str, number: int) -> None:
     """For background tasks: log errors instead of disrupting the approval."""
-    try:
-        learn_from_chapter(slug, number)
-    except Exception as exc:
-        log.exception("Learning from chapter %s failed", number)
-        detail = getattr(exc, "detail", None)
-        code = detail.get("code") if isinstance(detail, dict) else "unknown"
-        _record_run(slug, number, "failed", error=code)
+    run_safely(
+        lambda: learn_from_chapter(slug, number),
+        f"Learning from chapter {number} failed",
+        on_error=lambda code: _record_run(slug, number, "failed", error=code),
+    )
 
 
 def list_runs(limit: int = 20) -> list[LearningRun]:

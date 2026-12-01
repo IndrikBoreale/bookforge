@@ -5,15 +5,13 @@ import sqlite3
 from datetime import UTC, datetime
 
 from app.bible.models import Entity, EntityCreate, EntityType, EntityUpdate
+from app.db import row_to_dict
 from app.errors import conflict, not_found
 from app.projects.db import connect
 
 
 def _row_to_entity(row: sqlite3.Row) -> Entity:
-    data = dict(row)
-    data["aliases"] = json.loads(data["aliases"])
-    data["attributes"] = json.loads(data["attributes"])
-    return Entity.model_validate(data)
+    return Entity.model_validate(row_to_dict(row, json_fields=("aliases", "attributes")))
 
 
 def _all(conn: sqlite3.Connection) -> list[Entity]:

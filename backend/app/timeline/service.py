@@ -1,7 +1,6 @@
 """Claude-facing part of the timeline: state proposals after approval, the state section
 for the generation context, and the per-chapter contradiction check."""
 
-import logging
 from datetime import UTC, datetime
 
 from app.bible import store as bible
@@ -10,6 +9,7 @@ from app.errors import bad_request
 from app.generation import context
 from app.generation.prompts import T as BASE_T
 from app.llm import client as llm
+from app.llm.tasks import run_safely, valid_items
 from app.projects import store as projects
 from app.projects.models import Project
 from app.timeline import store
@@ -21,8 +21,6 @@ from app.timeline.models import (
     TimelineUpdate,
 )
 from app.timeline.prompts import FIELD_LABELS, T
-
-log = logging.getLogger(__name__)
 
 _STATE_PROPS = {f: {"type": "string"} for f in STATE_FIELDS}
 
@@ -186,12 +184,12 @@ def propose(slug: str, number: int) -> None:
 
 def propose_safely(slug: str, number: int) -> None:
     """For the background task after approval: never fails, only logs."""
-    try:
-        if projects.get_project(slug).translation_of:
-            return
-        propose(slug, number)
-    except Exception:
-        log.exception("Timeline proposal failed for chapter %s", number)
+
+    def task() -> None:
+        if not projects.get_project(slug).translation_of:
+            propose(slug, number)
+
+    run_safely(task, f"Timeline proposal failed for chapter {number}")
 
 
 def check(slug: str, number: int) -> StateCheckReport:
@@ -216,12 +214,7 @@ def check(slug: str, number: int) -> StateCheckReport:
     result = llm.complete_json(
         system=t["check_system"], prompt=prompt, schema=CHECK_SCHEMA, effort="medium"
     )
-    conflicts = []
-    for raw in result.get("conflicts", []):
-        try:
-            conflicts.append(StateConflict.model_validate(raw))
-        except ValueError:
-            continue
+    conflicts = valid_items(result.get("conflicts", []), StateConflict)
     return StateCheckReport(
         chapter=number, as_of=number - 1, created_at=datetime.now(UTC), conflicts=conflicts
     )

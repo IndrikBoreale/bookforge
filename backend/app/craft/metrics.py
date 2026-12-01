@@ -8,16 +8,21 @@ editor, exactly like the M4 check issues.
 import re
 import statistics
 from collections import Counter
-from typing import Literal
 
-from pydantic import BaseModel
-
+from app.craft.metric_models import (
+    CraftMetrics,
+    Marker,
+    MarkerKind,
+    Person,
+    SceneMetrics,
+    Segment,
+)
+from app.craft.wordlists import ADVERBS_DE, FILTER_WORDS, NOT_ADVERBS_EN, PRONOUNS
 from app.style.metrics import compute_metrics
 from app.text.analysis import Language, is_dialogue, split_sentences, words
 from app.text.stopwords import BY_LANGUAGE
 
-MarkerKind = Literal["adverb", "filter_word", "repetition", "sentence_start", "pov"]
-Person = Literal["first", "third", "unknown"]
+__all__ = ["CraftMetrics", "Marker", "MarkerKind", "Person", "SceneMetrics", "Segment", "compute"]
 
 SEGMENTS = 10
 REPEAT_WINDOW = 40
@@ -28,213 +33,6 @@ PARAGRAPH = re.compile(r"(?:(?!\n\s*\n).)+", re.S)
 # Quoted speech: German „…“ and »…«, English “…” and "…". Lazy up to the first closing mark.
 QUOTED = re.compile(r"[„“\"»][^„\n]{0,800}?[“”\"«]")
 WORD = re.compile(r"[^\W\d_]+(?:[-'’][^\W\d_]+)*", re.UNICODE)
-
-ADVERBS_DE = {
-    "plötzlich",
-    "sehr",
-    "wirklich",
-    "eigentlich",
-    "irgendwie",
-    "ziemlich",
-    "total",
-    "völlig",
-    "absolut",
-    "unglaublich",
-    "extrem",
-    "furchtbar",
-    "schrecklich",
-    "unheimlich",
-    "wahnsinnig",
-    "langsam",
-    "schnell",
-    "leise",
-    "vorsichtig",
-    "sanft",
-    "hastig",
-    "sichtlich",
-    "offensichtlich",
-    "tatsächlich",
-    "natürlich",
-    "einfach",
-    "bloß",
-    "irgendwann",
-    "regelrecht",
-    "förmlich",
-}
-# Words ending in -ly that are not adverbs (or are too common to be useful).
-NOT_ADVERBS_EN = {
-    "only",
-    "family",
-    "early",
-    "reply",
-    "supply",
-    "apply",
-    "rely",
-    "holy",
-    "ugly",
-    "belly",
-    "jelly",
-    "bully",
-    "lonely",
-    "lovely",
-    "friendly",
-    "silly",
-    "ally",
-    "italy",
-    "july",
-    "fly",
-    "daily",
-    "elderly",
-    "curly",
-    "chilly",
-    "hilly",
-    "oily",
-    "lily",
-    "folly",
-    "rally",
-    "tally",
-    "sally",
-    "billy",
-    "molly",
-    "kelly",
-    "emily",
-    "assembly",
-    "anomaly",
-    "monopoly",
-    "comply",
-    "multiply",
-    "imply",
-    "costly",
-    "likely",
-    "unlikely",
-    "deadly",
-    "ghostly",
-    "worldly",
-    "scaly",
-    "wily",
-    "surly",
-    "burly",
-}
-FILTER_WORDS = {
-    "de": {
-        "sah",
-        "sahen",
-        "sieht",
-        "hörte",
-        "hörten",
-        "hört",
-        "spürte",
-        "spürten",
-        "spürt",
-        "fühlte",
-        "fühlten",
-        "fühlt",
-        "bemerkte",
-        "bemerkten",
-        "bemerkt",
-        "merkte",
-        "merkten",
-        "dachte",
-        "dachten",
-        "schien",
-        "schienen",
-        "scheint",
-        "wusste",
-        "wussten",
-        "beschloss",
-        "beobachtete",
-        "erkannte",
-        "realisierte",
-    },
-    "en": {
-        "saw",
-        "sees",
-        "heard",
-        "hears",
-        "felt",
-        "feels",
-        "noticed",
-        "notices",
-        "realized",
-        "realised",
-        "realizes",
-        "wondered",
-        "wonders",
-        "seemed",
-        "seems",
-        "watched",
-        "knew",
-        "decided",
-        "thought",
-    },
-}
-PRONOUNS = {
-    "de": {
-        "first": {"ich", "mich", "mir", "mein", "meine", "meinen", "meinem", "meiner", "meines"},
-        # "sie" is ambiguous (she/they/formal you) and left out on purpose.
-        "third": {"er", "ihn", "ihm", "sein", "seine", "seinen", "seinem", "seiner", "seines"},
-        "third_f": {"ihr", "ihre", "ihren", "ihrem", "ihrer", "ihres"},
-    },
-    "en": {
-        "first": {"i", "me", "my", "mine", "myself"},
-        "third": {"he", "him", "his", "himself"},
-        "third_f": {"she", "her", "hers", "herself"},
-    },
-}
-
-
-class Marker(BaseModel):
-    kind: MarkerKind
-    offset: int
-    length: int
-    text: str
-    message_key: str
-    message_params: dict = {}
-
-
-class SceneMetrics(BaseModel):
-    index: int
-    offset: int
-    length: int
-    word_count: int
-    dialogue_ratio: float
-    sentence_length_mean: float
-    paragraph_count: int
-    person: Person
-    viewpoint: str | None
-
-
-class Segment(BaseModel):
-    """A slice of about a tenth of the chapter, the basis of the pacing chart."""
-
-    index: int
-    offset: int
-    word_count: int
-    sentence_length_mean: float
-    dialogue_ratio: float
-    paragraph_length_mean: float
-
-
-class CraftMetrics(BaseModel):
-    word_count: int
-    sentence_count: int
-    paragraph_count: int
-    dialogue_ratio: float
-    sentence_length_mean: float
-    sentence_length_p90: float
-    sentence_length_histogram: dict[str, int]
-    paragraph_length_mean: float
-    lexical_variety: float
-    adverbs_per_1000: float
-    filter_words_per_1000: float
-    repetitions_per_1000: float
-    person: Person
-    scenes: list[SceneMetrics]
-    segments: list[Segment]
-    top_adverbs: list[tuple[str, int]]
-    top_filter_words: list[tuple[str, int]]
-    top_repetitions: list[tuple[str, int]]
-    markers: list[Marker]
 
 
 def _paragraph_spans(text: str) -> list[tuple[int, str]]:

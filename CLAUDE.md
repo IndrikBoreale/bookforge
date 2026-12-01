@@ -61,7 +61,7 @@ Backend paths are under `backend/app/`, routers under `backend/app/api/`, fronte
 
 1. **Spec and status:** write `docs/features/<area>.md` and add a row to the milestone table in `docs/ROADMAP.md`.
 2. **Models:** Pydantic models in `backend/app/<feature>/models.py`.
-3. **Storage:** project data goes into `project.db`. Shared tables live in `SCHEMA` in `backend/app/projects/db.py`; a self-contained feature keeps its own `SCHEMA` in `<feature>/store.py` and runs it in its own `connect()` (see `outline/store.py`, `timeline/store.py`). Global data (library, rules, sync) goes into `backend/app/db.py`. Use `CREATE TABLE IF NOT EXISTS`; there are no migrations.
+3. **Storage:** project data goes into `project.db`. New tables or columns are a new step at the end of the `MIGRATIONS` list in `backend/app/projects/db.py`; global data (library, rules, sync, costs) goes into the list in `backend/app/db.py` (see `backend/app/migrations.py`).
 4. **Service:** logic in `<feature>/service.py`, prompt texts in `backend/app/prompts/de/<feature>.yaml` and `en/<feature>.yaml` (loaded with `load_prompts`), Claude calls via `app.llm.client` (see [backend/CLAUDE.md](backend/CLAUDE.md)).
 5. **Errors:** raise `not_found`/`conflict`/`bad_request`/`AppError` from `backend/app/errors.py` with a dotted code, and add the text under `errors.<code>` in `frontend/src/i18n/de/errors.json` and `en/errors.json`.
 6. **Router:** `backend/app/api/<feature>.py` with `APIRouter(prefix="/api/projects/{slug}/<feature>")`, then import it and add `app.include_router(...)` in `backend/app/main.py`.

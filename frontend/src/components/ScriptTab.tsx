@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { api, type ScriptFile, type ScriptReview } from '../api'
 import { ErrorMessage } from './ErrorMessage'
 import ScriptReviewPanel from './ScriptReviewPanel'
+import { useAction } from '../useApi'
 
 export default function ScriptTab({ slug }: { slug: string }) {
   const { t } = useTranslation()
@@ -10,9 +11,8 @@ export default function ScriptTab({ slug }: { slug: string }) {
   const [selected, setSelected] = useState<string | null>(null)
   const [content, setContent] = useState('')
   const [review, setReview] = useState<ScriptReview | null>(null)
-  const [analyzing, setAnalyzing] = useState(false)
   const [error, setError] = useState<unknown>(null)
-  const [reviewError, setReviewError] = useState<unknown>(null)
+  const { run: runAnalysis, busy: analyzing, error: reviewError } = useAction()
 
   const reload = useCallback(
     () =>
@@ -30,15 +30,8 @@ export default function ScriptTab({ slug }: { slug: string }) {
   }, [reload])
 
   async function analyze() {
-    setReviewError(null)
-    setAnalyzing(true)
-    try {
-      setReview(await api.analyzeScript(slug))
-    } catch (err) {
-      setReviewError(err)
-    } finally {
-      setAnalyzing(false)
-    }
+    const result = await runAnalysis(() => api.analyzeScript(slug))
+    if (result) setReview(result)
   }
 
   async function open(name: string) {
