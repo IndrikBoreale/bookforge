@@ -70,7 +70,7 @@ export default function ChapterView({ project, number }: Props) {
     const el = editorRef.current
     if (!el) return
     const lower = chapter.content.toLowerCase()
-    // Zitat exakt suchen, sonst über seine ersten Wörter
+    // Search for the quote exactly, otherwise by its first words
     let idx = lower.indexOf(quote.toLowerCase())
     let length = quote.length
     if (idx < 0) {
@@ -132,7 +132,7 @@ export default function ChapterView({ project, number }: Props) {
     if (!el) return
     el.focus()
     el.setSelectionRange(issue.offset, issue.offset + issue.length)
-    // Markierung in den sichtbaren Bereich scrollen
+    // Scroll the selection into view
     const ratio = issue.offset / Math.max(1, content.length)
     el.scrollTop = Math.max(0, ratio * el.scrollHeight - el.clientHeight / 3)
   }

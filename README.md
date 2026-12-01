@@ -9,7 +9,7 @@ BookForge is a tool that runs on your own computer and writes books chapter by c
 
 | You are … | Read this |
 |---|---|
-| New to GitHub, the terminal or developer tools | Step-by-step guide for **[Windows](docs/setup-windows.md)** or **[macOS](docs/setup-macos.md)**. It explains every click. |
+| New to GitHub, the terminal or developer tools | **[Step-by-step setup guide](docs/setup.md)** for Windows and macOS. It explains every click. |
 | Comfortable with Git, a terminal and installing developer tools | The [Quick start](#quick-start) below. |
 
 ## Requirements
@@ -79,18 +79,17 @@ Then start BookForge again. Your `data/` folder and `.env` are not touched by Gi
 
 ## Your data
 
-All books, reference texts and databases live in the `data/` folder (configurable via `BOOKFORGE_DATA`). This folder is excluded from Git, so copyrighted reference books and your manuscripts never end up in the repository. Back this folder up regularly.
+All books, reference texts and databases live in the `data/` folder (configurable via `BOOKFORGE_DATA`). This folder is excluded from Git, so copyrighted reference books and your manuscripts never end up in the repository. Back this folder up regularly. Each project can also be exported as a single file and is backed up automatically after every chapter approval (project **Settings** tab, backup folder configurable).
 
 Learned rules, your own texts and style templates can be shared with your other computers through a private GitHub repository of your own. Guide: [docs/sync.md](docs/sync.md).
 
 ## Documentation
 
-- [Step-by-step setup on Windows](docs/setup-windows.md)
-- [Step-by-step setup on macOS](docs/setup-macos.md)
+- [Step-by-step setup on Windows and macOS](docs/setup.md)
 - [Context sync between devices](docs/sync.md)
 - [Local style model (fine-tuning)](docs/style-model.md)
 - [Genre guide: fantasy and science fiction](docs/GENRES.md)
-- [Roadmap and design decisions](docs/ROADMAP.md)
+- [Roadmap and design decisions](docs/ROADMAP.md), feature specs in [docs/features/](docs/features/)
 
 ## Development
 
@@ -116,4 +115,5 @@ cd frontend && npm run lint && npm run build
 - [x] M8 Fine-tuning (guide: [docs/style-model.md](docs/style-model.md))
 - [x] M9 Genre per project (fantasy/sci-fi), genre guidelines and a style model per genre (see [docs/GENRES.md](docs/GENRES.md))
 - [x] M10 Context sync between devices (guide: [docs/sync.md](docs/sync.md))
+- [x] M14 Project backup and restore
 - [x] M17 Editorial craft review per chapter

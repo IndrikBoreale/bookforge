@@ -1,0 +1,47 @@
+# Backend conventions (FastAPI, Python 3.12, uv)
+
+Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
+
+## Commands
+- Format, lint, test: `uv run ruff format . && uv run ruff check . && uv run pytest` (run in `backend/`).
+- CI runs `uv sync --locked`, `ruff check`, `ruff format --check` and `pytest -q`. Ruff: line length 100, rules `E F I UP B SIM`.
+
+## Module layout
+- One package per feature in `app/<feature>/`: `models.py` (Pydantic), `store.py` (persistence), `service.py` (logic, Claude calls), `prompts.py` (prompt texts). Not every feature has all of them.
+- Routers are thin and live in `app/api/<feature>.py`: validate, call the store/service, return a Pydantic model. Each router is registered in `app/main.py` with `app.include_router(...)`.
+- Cross-feature imports use module aliases: `from app.projects import store as projects`, `from app.chapters import store as chapters`, `from app.llm import client as llm`.
+- Settings come from `app/config.py` (`get_settings()`, cached, reads `.env`). The data root is `settings.bookforge_data`.
+
+## Storage
+- Project metadata: `data/projects/<slug>/project.yaml` via `app/projects/store.py`. `project_dir(slug)` validates the slug and raises `project.not_found`.
+- Per-project SQLite: `project.db` via `app/projects/db.py` `connect(slug)` (context manager; runs the schema, commits on exit, `row_factory = sqlite3.Row`).
+- Shared project tables are in `SCHEMA` in `app/projects/db.py`. A self-contained feature defines its own `SCHEMA` in its `store.py` (or `service.py`) and wraps `project_db.connect()` with `conn.executescript(SCHEMA)` (see `app/outline/store.py`, `app/timeline/store.py`, `app/marketing/service.py`).
+- Global data (library, passages, learned rules, fine-tune jobs, style templates, sync state): `data/global.db` via `app/db.py`.
+- Series (M18): `data/series/<slug>/series.yaml` plus `series.db` via `app/series/db.py` `connect(slug)`. Volume-scoped data is keyed by project slug.
+- Always `CREATE TABLE IF NOT EXISTS`. There is no migration framework: a new column on an existing table needs an `ALTER TABLE ... ADD COLUMN` guarded by `PRAGMA table_info` (see `_migrate()` in `app/db.py`).
+- Lists and dicts go into `TEXT` columns as JSON: write with `json.dumps(value, ensure_ascii=False)`, read with `json.loads(...)`. Timestamps are `datetime.now(UTC).isoformat()` strings.
+- Larger per-chapter results are JSON files in the project folder, written through a `.tmp` file and `replace()` (e.g. `craft/chapter-<n>.json`, `script_review.json`).
+
+## Errors
+- Raise `not_found(code, **params)`, `conflict(...)`, `bad_request(...)` or `AppError(status, code, **params)` from `app/errors.py`. The response is `{"detail": {"code", "params"}}`.
+- Codes are dotted, `<area>.<reason>` (e.g. `project.not_found`, `script.unresolved_contradictions`). Every code needs a text under `errors.<code>` in `frontend/src/i18n/de.json` and `en.json`.
+
+## Claude calls (`app/llm/client.py`)
+- `llm.complete(system=, prompt=, effort=)` for text, `llm.complete_json(system=, prompt=, schema=, effort=)` for structured output (JSON schema enforced by the API), `llm.stream(...)` for streamed text, `batch_*` for the Batch API (translation).
+- Defaults: analysis model `bookforge_model_analysis` for `complete`/`complete_json`, writer model `bookforge_model_writer` for `stream`. Effort is `low`/`medium`/`high`/`xhigh`/`max`.
+- The system prompt is sent with a cache marker. Reuse `app.generation.context.system_prompt(project)` and `chapter_context(...)` when a call needs the book context, so the prompt cache applies.
+- API errors are translated to `llm.*` codes in the client; services do not catch them.
+- Every call is recorded for cost tracking (M13) and blocked with `costs.budget_exceeded` when the project budget is used up. Project, chapter and action come from the request URL, so new features need nothing extra; use `costs.tracker.usage_context(action=...)` only to refine the action. Batch results with custom IDs `ch-<n>` are booked to chapter n.
+- Prompt texts live in `prompts.py` (or a module-level dict) keyed by book language: `T = {"de": {...}, "en": {...}}`, used as `T[project.language]`. German prompt texts are book content and stay German.
+
+## Streaming
+- Streamed endpoints return `StreamingResponse(..., media_type="text/event-stream")`. The generator yields `data: <json>\n\n` events with a `type` (`text`, `status`, `done`, `error`). Errors inside the stream are sent as `{"type": "error", "code", "params"}` instead of raising (see `app/generation/pipeline.py`).
+
+## Background tasks
+- Work after chapter approval runs via FastAPI `BackgroundTasks` (`_after_approval` in `app/api/chapters.py`).
+- Each step is a `*_safely(slug, number)` function in the feature's service (`learn_safely`, `track_safely`, `propose_safely`): it skips translation projects, wraps everything in `try/except Exception` and only logs with `log.exception(...)`. Failures must never affect the approval.
+
+## Tests
+- `tests/conftest.py` isolates every test: temporary `BOOKFORGE_DATA`, no API key, unreachable LanguageTool and style model, fake embedder, `llm.reset_llm()`.
+- Fixtures: `client` (`TestClient(create_app())`) and `project` (creates a fantasy project). Sample texts in `tests/fixtures.py`.
+- Replace Claude with `llm.set_llm(fake)` / `llm.set_stream_llm(fake)`; the fake receives the same keyword arguments (`system`, `prompt`, `schema`, ...).

@@ -155,4 +155,4 @@ The optional local style model server isn't running, or `STYLE_MODEL_URL_*` in `
 | "Spell check (LanguageTool): not reachable" on the start page | Start Docker Desktop, wait until it runs, then restart BookForge. Without Docker, everything else still works. |
 | „EPUB konnte nicht erzeugt werden (Pandoc fehlt).“ / "EPUB could not be created (Pandoc missing)." | Restart BookForge so the start script can reinstall its components. |
 
-Problems during installation (`uv`, `npm`, start scripts) are covered in the setup guides for [Windows](setup-windows.md#troubleshooting) and [macOS](setup-macos.md#troubleshooting).
+Problems during installation (`uv`, `npm`, start scripts) are covered in the [setup guide](setup.md#troubleshooting).
