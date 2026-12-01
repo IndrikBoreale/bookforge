@@ -18,6 +18,7 @@ from app.api import (
     marketing,
     outline,
     projects,
+    script_review,
     style,
     sync,
     timeline,
@@ -47,6 +48,7 @@ def create_app() -> FastAPI:
     )
     app.include_router(health.router)
     app.include_router(projects.router)
+    app.include_router(script_review.router)
     app.include_router(library.router)
     app.include_router(style.router)
     app.include_router(chapters.router)

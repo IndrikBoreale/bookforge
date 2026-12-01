@@ -113,6 +113,60 @@
     "empty": "Noch keine Script-Dateien.",
     "confirmDelete": "„{{name}}“ wirklich löschen?"
   },
+  "scriptReview": {
+    "title": "Was aus dem Script erkannt wurde",
+    "analyze": "Script analysieren",
+    "reanalyze": "Erneut analysieren",
+    "analyzing": "Claude liest das Script …",
+    "analyzedAt": "Analysiert am {{date}} · Dateien: {{files}}",
+    "status": {
+      "not_analyzed": "Das Script wurde noch nicht analysiert. Vor dem Schreiben muss es einmal geprüft werden.",
+      "stale": "Das Script hat sich seit der letzten Analyse geändert. Analysiere es erneut, bevor du weiterschreibst.",
+      "needs_resolution_one": "Im Script gibt es noch {{count}} offenen Widerspruch. Löse ihn, bevor das Script zum Schreiben genutzt wird.",
+      "needs_resolution_other": "Im Script gibt es noch {{count}} offene Widersprüche. Löse sie, bevor das Script zum Schreiben genutzt wird.",
+      "ready": "Keine offenen Widersprüche. Das Script ist bereit zum Schreiben.",
+      "no_script": ""
+    },
+    "blocked": {
+      "not_analyzed": "Das Script muss vor dem Schreiben analysiert werden.",
+      "stale": "Das Script hat sich geändert und muss erneut analysiert werden.",
+      "needs_resolution_one": "Im Script ist noch {{count}} Widerspruch offen.",
+      "needs_resolution_other": "Im Script sind noch {{count}} Widersprüche offen."
+    },
+    "openScript": "Zum Script",
+    "contradictions_one": "Widersprüche ({{count}})",
+    "contradictions_other": "Widersprüche ({{count}})",
+    "noContradictions": "Claude hat keine Widersprüche gefunden.",
+    "state": {
+      "open": "offen",
+      "resolved": "gelöst",
+      "dismissed": "beabsichtigt"
+    },
+    "chooseResolution": "Wie soll es sein?",
+    "ownResolution": "Eigene Lösung",
+    "ownPlaceholder": "Beschreibe, was gelten soll …",
+    "resolve": "Lösung übernehmen",
+    "dismiss": "Ist so gewollt",
+    "reopen": "Wieder öffnen",
+    "earlierDecisions": "Frühere Entscheidungen",
+    "earlierDecisionsHint": "Diese Klärungen stammen aus einer früheren Analyse und gelten weiter beim Schreiben.",
+    "withdraw": "Zurückziehen",
+    "extracted": "Zusammenfassung",
+    "entities_one": "Namen ({{count}})",
+    "entities_other": "Namen ({{count}})",
+    "inBible": "in der Story Bible",
+    "aliases": "auch: {{aliases}}",
+    "select": "„{{name}}“ auswählen",
+    "selectAll": "Alle neuen auswählen",
+    "adopt_one": "{{count}} Eintrag in die Story Bible übernehmen",
+    "adopt_other": "{{count}} Einträge in die Story Bible übernehmen",
+    "adopted": "{{created}} übernommen, {{skipped}} übersprungen (Name schon vergeben).",
+    "plotPoints": "Handlung",
+    "timeline": "Zeitlinie",
+    "worldRules": "Regeln der Welt",
+    "openQuestions": "Offene Lücken (werden beim Schreiben ergänzt)",
+    "none": "Nichts gefunden."
+  },
   "bible": {
     "intro": "Die Story Bible hält Figuren, Orte und Begriffe fest. Jeder Name und Alias ist im Projekt eindeutig. Vom Tool erfundene Einträge erscheinen als Vorschlag, bis du sie bestätigst.",
     "filter": "Typ filtern",
@@ -186,7 +240,15 @@
       "invalid_name": "Ungültiger Dateiname.",
       "too_large": "Datei ist größer als {{max_mb}} MB.",
       "not_utf8": "Die Datei ist nicht UTF-8-kodiert.",
-      "not_found": "Datei „{{name}}“ nicht gefunden."
+      "not_found": "Datei „{{name}}“ nicht gefunden.",
+      "empty": "Es gibt noch keine Script-Dateien.",
+      "analysis_busy": "Das Script wird bereits analysiert.",
+      "not_analyzed": "Das Script wurde noch nicht analysiert. Analysiere es im Tab „Script“, bevor du schreibst.",
+      "changed": "Das Script hat sich geändert. Analysiere es im Tab „Script“ erneut, bevor du schreibst.",
+      "unresolved_contradictions_one": "Im Script ist noch {{count}} Widerspruch offen. Löse ihn im Tab „Script“, bevor du schreibst.",
+      "unresolved_contradictions_other": "Im Script sind noch {{count}} Widersprüche offen. Löse sie im Tab „Script“, bevor du schreibst.",
+      "contradiction_not_found": "Widerspruch nicht gefunden. Lade die Seite neu.",
+      "decision_not_found": "Entscheidung nicht gefunden."
     },
     "bible": {
       "name_conflict": "„{{name}}“ ist bereits als Name oder Alias von „{{entity}}“ vergeben.",
