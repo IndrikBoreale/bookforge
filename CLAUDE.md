@@ -12,6 +12,13 @@
 - Keep branches short-lived: branch from the latest `main` when the work starts, and if `main` moved, rebase once before the final push instead of merging `main` repeatedly. Re-check migration step numbers after the rebase.
 - Run the lint, build and test commands from "Code" before every push; a red CI run wakes Auto-fix and costs a session.
 
+### Resolving merge conflicts
+Keep conflict resolution cheap: never read whole files to resolve a conflict.
+- List the conflicted files with `git diff --name-only --diff-filter=U` and look only at the conflicted hunks (`git diff <file>`).
+- Generated files are never read or merged by hand. `frontend/src/api.gen.ts` is marked `merge=binary` in `.gitattributes`, so it has no conflict markers: resolve everything else first, then run `cd frontend && npm run gen:api` and `git add frontend/src/api.gen.ts`.
+- Append-only lists (roadmap and module-map rows, new i18n sections) keep both sides. In numbered lists, keep the incoming side's numbers and renumber this branch's entries after them.
+- Recommended once per clone: `git config rerere.enabled true`, so Git replays a conflict resolution it has already seen.
+
 ### Pull request structure
 Every pull request follows this structure:
 - **Number:** PRs are referred to as `PR #<number>`. Numbering is sequential (the GitHub-assigned number); always reference PRs by it.

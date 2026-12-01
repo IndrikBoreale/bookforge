@@ -1,1 +1,2 @@
-frontend/src/api.gen.ts linguist-generated=true
+# Generated from the backend's OpenAPI schema: never merge by hand, regenerate with `npm run gen:api`.
+frontend/src/api.gen.ts linguist-generated=true -diff merge=binary
