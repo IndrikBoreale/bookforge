@@ -43,6 +43,7 @@ A locally running tool that writes books chapter by chapter, using the author's 
 | M8 | Fine-tuning a local model | done (training locally in WSL2) |
 | M9 | Genre per project (fantasy/sci-fi), genre guidelines, style model per genre | done |
 | M10 | Context sync between devices via a private GitHub repository | done (guide: docs/sync.md) |
+| M11 | Book outline, plot threads and setups (foreshadowing) | in review |
 | M13 | Cost and token tracking: every Claude call recorded, price table, estimates, project budget | done |
 
 ## Planned features in detail
@@ -91,6 +92,13 @@ A locally running tool that writes books chapter by chapter, using the author's 
 - Pull on start, upload via button. Merging happens in the database; per entry the newer change wins, deletions are transferred as tombstones.
 - Style templates make a project's style profile reusable for new projects. Sources are resolved via sync ID or text fingerprint.
 
+### M11 Book outline and plot threads
+- Whole-book chapter outline: Claude proposes it from script, Story Bible, genre and target length (number of chapters, words per chapter). Already written chapters stay fixed as the first entries. The author edits, adds, deletes and reorders entries (title, goal, key events, point of view, notes) in the "Outline" tab.
+- Plot threads with status (opened, developed, resolved) and per-chapter events. Setups (foreshadowing) with expected payoff, the chapter where they are planted and the planned payoff chapter.
+- After each approved chapter, Claude records thread developments and payoffs and suggests new threads and setups as proposals (background task, failures never block approval). Re-approving a chapter replaces the automatic results for that chapter. Manual re-run: `POST /api/projects/{slug}/outline/track/{n}`.
+- Generation context (scene plan and draft): the chapter's place in the outline ("chapter N of M", goal, key events, POV, the next two entries), open threads, open setups (marked due or overdue) and setups to plant in this chapter.
+- Whole-book review: open threads and setups are listed in the report and passed to the continuity check. Export preflight warns about open threads and unpaid setups.
+- Data lives in the project database (`outline_entries`, `outline_meta`, `plot_threads`, `setups`), created by `app/outline/store.py`. Translation projects have no outline.
 
 ### M13 Cost and token tracking
 - Every Claude call (normal, streamed, batch) is recorded in `data/global.db` (`llm_usage`): model, input/output/cache-read/cache-write tokens, batch flag, cost in USD at the time of the call, project, chapter and action (draft, rewrite, beats, entities, approval, review, translation, retranslation, glossary, style, ...).
@@ -99,6 +107,7 @@ A locally running tool that writes books chapter by chapter, using the author's 
 - UI: "Costs" tab per project (totals, by action, by model, per chapter, budget) and a global "Costs" page (all projects, price table).
 - Estimates before rewrite/retranslation, whole-book review and batch translation, computed from the actual prompt size (characters / 3.5, plus an allowance for thinking tokens, no cache savings, so on the safe side).
 - Optional budget per project: warning from 80 %. Once used up, every further Claude call of that project is blocked (`costs.budget_exceeded`) until the author confirms it; the UI asks and repeats the request with the header `X-BookForge-Budget-Confirmed`. Actions whose estimate would exceed the budget also ask first.
+
 ## Open questions
 
 Collect here what needs to be clarified before a milestone. Store planning results from other sessions as a separate file under `docs/` and link them here.
