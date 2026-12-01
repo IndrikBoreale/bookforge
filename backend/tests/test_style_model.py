@@ -118,7 +118,7 @@ def test_export_without_pairs(client):
 
 @pytest.fixture
 def style_server(monkeypatch):
-    """Simulierter Stilmodell-Server."""
+    """Simulated style model server."""
     calls = []
     real_post = httpx.post
     real_get = httpx.get

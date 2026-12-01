@@ -1,4 +1,4 @@
-"""Bibliothek: Referenzbücher und eigene Texte in data/library/<id>/."""
+"""Library: reference books and own texts in data/library/<id>/."""
 
 import hashlib
 import re
@@ -63,7 +63,7 @@ def _get_row(item_id: int):
 
 
 def text_fingerprint(text: str) -> str:
-    """Inhaltlicher Fingerabdruck, damit Geräte dasselbe Buch ohne den Text erkennen."""
+    """Content fingerprint so devices recognize the same book without the text."""
     return hashlib.sha256(" ".join(text.split()).encode("utf-8")).hexdigest()
 
 

@@ -1,4 +1,4 @@
-"""Fehler mit Message-Keys, damit die Oberfläche sie in DE/EN übersetzen kann."""
+"""Errors with message keys so the UI can translate them into German/English."""
 
 from fastapi import HTTPException
 

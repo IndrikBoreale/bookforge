@@ -531,7 +531,7 @@
   },
   "styleModel": {
     "heading": "Lokales Stilmodell",
-    "intro": "Ein kleines Sprachmodell, das auf deinen eigenen Texten nachtrainiert wird und auf deiner Grafikkarte läuft. Es bewertet, wie sehr ein Absatz nach dir klingt, und überarbeitet Absätze in deiner Wortwahl. Claude bleibt der Hauptautor. Anleitung: docs/stilmodell.md im Repo.",
+    "intro": "Ein kleines Sprachmodell, das auf deinen eigenen Texten nachtrainiert wird und auf deiner Grafikkarte läuft. Es bewertet, wie sehr ein Absatz nach dir klingt, und überarbeitet Absätze in deiner Wortwahl. Claude bleibt der Hauptautor. Anleitung: docs/style-model.md im Repo.",
     "material": "Textmenge",
     "readiness": {
       "too_little": "Zu wenig Text für ein Training",
@@ -550,7 +550,7 @@
     "exported": "Exportiert: {{train}} Trainings- und {{val}} Prüfbeispiele ({{date}}).",
     "training": "Training in WSL2",
     "trainingIntro": "In Ubuntu (WSL2) nacheinander ausführen. Die Einrichtung beim ersten Mal erklärt die Anleitung.",
-    "guide": "Anleitung mit allen Schritten und Hilfe bei Problemen: docs/stilmodell.md",
+    "guide": "Anleitung mit allen Schritten und Hilfe bei Problemen: docs/style-model.md",
     "status": "Status",
     "running": "Stilmodell läuft ({{lang}}, {{genre}}, Basis {{base}}, {{examples}} Trainingsbeispiele).",
     "notRunning": "Kein Stilmodell erreichbar. Starte serve.py in WSL2 (Schritt 3).",

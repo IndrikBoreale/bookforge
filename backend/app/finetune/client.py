@@ -1,7 +1,7 @@
-"""HTTP-Client für die lokalen Stilmodelle (finetune/serve.py in WSL2).
+"""HTTP client for the local style models (finetune/serve.py in WSL2).
 
-Je Genre läuft ein eigener Server mit eigenem Adapter (Standard: Fantasy 8020, SciFi 8021).
-Vor jeder Anfrage prüft der Client per /health, ob dort wirklich das passende Modell läuft.
+Each genre has its own server with its own adapter (default: fantasy 8020, sci-fi 8021).
+Before every request, the client checks via /health that the matching model is really running.
 """
 
 import httpx
@@ -29,7 +29,7 @@ def _check_model(genre: str, language: str) -> None:
     info = health(genre)
     if info is None:
         raise AppError(503, "style_model.unavailable")
-    # Ältere Modelle ohne Genre-Angabe werden akzeptiert, damit sie weiter nutzbar sind.
+    # Older models without a genre are accepted so they stay usable.
     model_genre = info.get("genre")
     if (model_genre and model_genre != genre) or info.get("language", language) != language:
         raise AppError(

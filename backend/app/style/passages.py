@@ -1,4 +1,4 @@
-"""Passagen aus der Bibliothek als Stilbeispiele, mit semantischer Suche über Embeddings."""
+"""Passages from the library as style examples, with semantic search via embeddings."""
 
 import logging
 from collections.abc import Callable, Sequence
@@ -21,7 +21,7 @@ Embedder = Callable[[Sequence[str]], np.ndarray]
 
 
 def chunk_passages(text: str) -> list[str]:
-    """Ganze Absätze zu Passagen von etwa MIN_WORDS bis MAX_WORDS Wörtern bündeln."""
+    """Bundle whole paragraphs into passages of about MIN_WORDS to MAX_WORDS words."""
     passages: list[str] = []
     current: list[str] = []
     count = 0
@@ -32,7 +32,7 @@ def chunk_passages(text: str) -> list[str]:
                 passages.append("\n\n".join(current))
             current, count = [], 0
         if n > MAX_WORDS:
-            continue  # überlange Blöcke (oft Extraktionsreste) auslassen
+            continue  # skip overly long blocks (often extraction leftovers)
         current.append(paragraph)
         count += n
     if current and count >= MIN_WORDS:
@@ -56,7 +56,7 @@ _embedder: Embedder = fastembed_embedder
 
 
 def set_embedder(embedder: Embedder) -> None:
-    """Für Tests: Embedding-Funktion austauschen."""
+    """For tests: replace the embedding function."""
     global _embedder
     _embedder = embedder
 
@@ -68,7 +68,7 @@ def _normalize(vectors: np.ndarray) -> np.ndarray:
 
 
 def index_item(item_id: int) -> None:
-    """Passagen bilden und einbetten. Läuft als Hintergrundaufgabe nach dem Upload."""
+    """Build and embed passages. Runs as a background task after the upload."""
     try:
         passages = chunk_passages(library.read_text(item_id))
         with connect() as conn:
@@ -83,7 +83,7 @@ def index_item(item_id: int) -> None:
         try:
             vectors = _normalize(_embedder(passages))
         except Exception:
-            log.exception("Embedding-Modell nicht verfügbar")
+            log.exception("Embedding model not available")
             library.set_index_status(item_id, "unavailable")
             return
         with connect() as conn:
@@ -96,13 +96,13 @@ def index_item(item_id: int) -> None:
             )
         library.set_index_status(item_id, "ready")
     except Exception:
-        log.exception("Indexierung fehlgeschlagen")
+        log.exception("Indexing failed")
         library.set_index_status(item_id, "failed")
 
 
 def search(query: str, item_ids: list[int], limit: int = 5) -> list[dict]:
-    """Passagen aus den gewählten Quellen, die dem Suchtext inhaltlich am nächsten sind.
-    Das Quellgewicht verstärkt die Ähnlichkeit, damit eigene Texte bevorzugt werden."""
+    """Passages from the selected sources that are closest in content to the search text.
+    The source weight amplifies the similarity so own texts are preferred."""
     if not item_ids:
         return []
     placeholders = ",".join("?" * len(item_ids))

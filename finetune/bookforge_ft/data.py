@@ -1,10 +1,10 @@
-"""Reine Datenlogik ohne ML-Bibliotheken, damit sie ohne GPU getestet werden kann."""
+"""Pure data logic without ML libraries so it can be tested without a GPU."""
 
 import json
 import math
 from pathlib import Path
 
-# Muss mit backend/app/finetune/dataset.py übereinstimmen (Test prüft das).
+# Must match backend/app/finetune/dataset.py (a test checks this).
 REWRITE_SYSTEM = {
     "de": "Überarbeite den Absatz im persönlichen Stil des Autors. Inhalt bleibt gleich.",
     "en": "Revise the paragraph in the author's personal style. Keep the content.",
@@ -16,10 +16,10 @@ ROLES = ("system", "user", "assistant")
 def validate(example: dict) -> None:
     messages = example.get("messages")
     if not isinstance(messages, list) or [m.get("role") for m in messages] != list(ROLES):
-        raise ValueError("Jedes Beispiel braucht die Rollen system, user, assistant")
+        raise ValueError("Every example needs the roles system, user, assistant")
     for m in messages:
         if not isinstance(m.get("content"), str) or not m["content"].strip():
-            raise ValueError("Leerer Inhalt im Beispiel")
+            raise ValueError("Empty content in example")
 
 
 def load_jsonl(path: Path) -> list[dict]:
@@ -32,7 +32,7 @@ def load_jsonl(path: Path) -> list[dict]:
             try:
                 validate(example)
             except ValueError as exc:
-                raise ValueError(f"{path}, Zeile {number}: {exc}") from None
+                raise ValueError(f"{path}, line {number}: {exc}") from None
             examples.append(example)
     return examples
 
@@ -42,7 +42,7 @@ def load_dataset_dir(folder: Path) -> tuple[list[dict], list[dict], dict]:
     meta_path = folder / "meta.json"
     if not meta_path.is_file():
         raise FileNotFoundError(
-            f"{meta_path} fehlt. Erzeuge die Trainingsdaten zuerst in BookForge (Seite Stilmodell)."
+            f"{meta_path} is missing. Create the training data in BookForge (Style model page)."
         )
     meta = json.loads(meta_path.read_text("utf-8"))
     return load_jsonl(folder / "train.jsonl"), load_jsonl(folder / "val.jsonl"), meta
@@ -58,7 +58,7 @@ def word_stats(examples: list[dict]) -> dict:
 
 
 def suggest_epochs(train_examples: int) -> int:
-    """Wenig Daten: mehr Durchläufe, viele Daten: weniger, um Auswendiglernen zu vermeiden."""
+    """Little data: more epochs, lots of data: fewer, to avoid memorization."""
     if train_examples < 200:
         return 3
     if train_examples < 1000:
@@ -66,12 +66,12 @@ def suggest_epochs(train_examples: int) -> int:
     return 1
 
 
-# --- Stilnähe ------------------------------------------------------------------------
+# --- Style match ---------------------------------------------------------------------
 
 
 def calibration(author_deltas: list[float], neutral_deltas: list[float]) -> dict:
-    """Mittelpunkt und Skala aus Validierungsdaten: delta = Verlust ohne Adapter minus
-    Verlust mit Adapter. Texte des Autors haben ein größeres delta als neutrale Texte."""
+    """Midpoint and scale from validation data: delta = loss without adapter minus
+    loss with adapter. The author's texts have a larger delta than neutral texts."""
     if not author_deltas or not neutral_deltas:
         return {"mid": 0.0, "scale": 0.1}
     mean_a = sum(author_deltas) / len(author_deltas)
@@ -80,7 +80,7 @@ def calibration(author_deltas: list[float], neutral_deltas: list[float]) -> dict
 
 
 def style_score(delta: float, cal: dict) -> float:
-    """0 bis 100: typische Autorentexte landen weit oben, neutrale Texte weit unten."""
+    """0 to 100: typical author texts end up high, neutral texts low."""
     x = (delta - cal["mid"]) / cal["scale"]
     x = max(-50.0, min(50.0, x))
     return round(100 / (1 + math.exp(-x)), 1)

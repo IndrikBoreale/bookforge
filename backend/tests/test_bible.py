@@ -49,7 +49,7 @@ def test_name_conflicts_across_names_and_aliases(client, project):
     )
     assert renamed.status_code == 409
 
-    # Eigene Namen dürfen beim Update bleiben
+    # Own names may stay on update
     same = client.patch(f"/api/projects/{slug}/bible/{mara['id']}", json={"aliases": ["Mara"]})
     assert same.status_code == 200
 

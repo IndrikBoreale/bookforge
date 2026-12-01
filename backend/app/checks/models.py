@@ -15,8 +15,8 @@ class Issue(BaseModel):
     length: int
     text: str
     rule_id: str
-    # Eigene Prüfungen liefern einen Message-Key für die Oberfläche,
-    # LanguageTool liefert fertigen Text in der Buchsprache.
+    # Own checks return a message key for the UI,
+    # LanguageTool returns finished text in the book language.
     message_key: str | None = None
     message_params: dict = Field(default_factory=dict)
     message: str = ""

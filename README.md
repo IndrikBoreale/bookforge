@@ -1,69 +1,114 @@
 # BookForge
 
-Lokales Tool, das mit deinem Stil, deinem Script und deinen Vorgaben Bücher Kapitel für Kapitel schreibt. Jedes Kapitel wird von dir freigegeben, bevor das nächste entsteht. Figuren, Orte und Begriffe, die das Tool erfindet, landen in einer Wissensbasis (Story Bible) und gelten für alle folgenden Kapitel. Der Export ist für Kindle Create und KDP optimiert.
+BookForge is a tool that runs on your own computer and writes books chapter by chapter, using your writing style, your script and your rules. You approve every chapter before the next one is written. Characters, places and terms that BookForge invents go into a knowledge base (the Story Bible) and stay valid for all later chapters. The export is optimized for Kindle Create and KDP.
 
-Oberfläche: Deutsch und Englisch. Buch-Output: primär Deutsch, mit Übersetzung ins Englische.
+- **Interface:** German and English (switch in the top bar).
+- **Book output:** primarily German, with a built-in translation to English.
 
-## Voraussetzungen
+## Which guide is for you?
 
-| Was | Wofür | Bezug |
+| You are … | Read this |
+|---|---|
+| New to GitHub, the terminal or developer tools | Step-by-step guide for **[Windows](docs/setup-windows.md)** or **[macOS](docs/setup-macos.md)**. It explains every click. |
+| Comfortable with Git, a terminal and installing developer tools | The [Quick start](#quick-start) below. |
+
+## Requirements
+
+| What | Used for | Where to get it |
 |---|---|---|
-| Python-Paketmanager **uv** | Backend | https://docs.astral.sh/uv/ |
-| **Node.js 22** | Oberfläche | https://nodejs.org |
-| **Docker Desktop** | Rechtschreibprüfung (LanguageTool) | https://www.docker.com/products/docker-desktop/ |
-| **Anthropic API-Key** | Texte schreiben und prüfen | https://console.anthropic.com unter "API Keys" |
+| **uv** (Python package manager) | Backend. uv downloads the right Python (3.12) by itself. | https://docs.astral.sh/uv/ |
+| **Node.js 22 LTS** or newer | User interface | https://nodejs.org |
+| **Docker Desktop** (optional) | Spell and grammar check (LanguageTool) | https://www.docker.com/products/docker-desktop/ |
+| **Anthropic API key** | Writing and checking text with Claude | https://console.anthropic.com → "API Keys" |
+| **Git** (optional) | Cloning and updating, [context sync](docs/sync.md) | https://git-scm.com |
 
-Pandoc für den EPUB-Export wird automatisch als Python-Paket installiert.
+Pandoc (EPUB export) is installed automatically as a Python package.
 
-Beim ersten Hochladen in die Bibliothek lädt BookForge einmalig ein Embedding-Modell (ca. 220 MB, von HuggingFace) nach `data/models/`. Damit findet das Tool später passende Beispielpassagen aus deinen Texten. Ohne Internet funktioniert alles andere weiter, nur die Beispielsuche ist dann deaktiviert.
+The first time you upload a text to the library, BookForge downloads an embedding model once (about 220 MB, from HuggingFace) to `data/models/`. It is used to find matching example passages from your texts. Without internet access everything else keeps working; only the example search is disabled.
 
-## Start
+## Quick start
+
+> The repository is private. You need to be invited as a collaborator by the owner first.
 
 ```bash
-git clone git@github.com:IndrikBoreale/bookforge.git
+git clone https://github.com/IndrikBoreale/bookforge.git
 cd bookforge
-./start.sh             # Mac/Linux
+./start.sh             # macOS / Linux
 ```
 
-Unter Windows genügt ein Doppelklick auf `start.cmd` im Ordner `bookforge`. Die Datei `start.ps1` öffnet sich per Doppelklick nur im Editor.
+On Windows, double-click `start.cmd` in the `bookforge` folder (or run `.\start.ps1` in PowerShell). Double-clicking `start.ps1` only opens it in an editor.
 
-Beim ersten Start legt das Skript die Datei `.env` an. Trag dort deinen API-Key ein (`ANTHROPIC_API_KEY=sk-ant-...`) und starte neu. Optionale Einstellungen in `.env`:
+The start script:
 
-```
-BOOKFORGE_MODEL_WRITER=claude-opus-5-5
-BOOKFORGE_MODEL_ANALYSIS=claude-opus-5-5
-BOOKFORGE_DATA=./data
-LANGUAGETOOL_URL=http://localhost:8010
-BOOKFORGE_SYNC_REPO=https://github.com/<name>/bookforge-context.git
-```
+1. creates `.env` on the first run,
+2. starts LanguageTool via `docker compose` (skipped with a warning if Docker is not available),
+3. starts the backend (FastAPI, port 8000) with `uv`,
+4. installs the frontend dependencies if needed and starts Vite at http://localhost:5173 (opens in your browser).
 
-Danach öffnet sich die Oberfläche unter http://localhost:5173.
+After the first run, put your API key into `.env` (`ANTHROPIC_API_KEY=sk-ant-...`) and start again. Press `Ctrl+C` in the terminal to stop BookForge.
 
-## Daten
+### Configuration (`.env`)
 
-Alle Bücher, Referenztexte und Datenbanken liegen im Ordner `data/` (anpassbar über `BOOKFORGE_DATA`). Dieser Ordner ist von Git ausgeschlossen. Urheberrechtlich geschützte Referenzbücher und deine Manuskripte landen so nie im Repo.
+| Variable | Default | Purpose |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | (empty) | Required. Your Anthropic API key. |
+| `BOOKFORGE_MODEL_WRITER` | `claude-opus-5-5` | Model that writes chapters. |
+| `BOOKFORGE_MODEL_ANALYSIS` | `claude-opus-5-5` | Model for checks and analysis. |
+| `BOOKFORGE_DATA` | `./data` | Where books, texts and databases are stored. |
+| `LANGUAGETOOL_URL` | `http://localhost:8010` | LanguageTool server. |
+| `STYLE_MODEL_URL_FANTASY` | `http://localhost:8020` | Optional local style model for fantasy projects, see [docs/style-model.md](docs/style-model.md). |
+| `STYLE_MODEL_URL_SCIFI` | `http://localhost:8021` | Optional local style model for science fiction projects. |
+| `STYLE_MODEL_URL` | (empty) | If set, overrides both style model URLs. |
+| `BOOKFORGE_SYNC_REPO` | (empty = off) | Private Git repo for the context sync, see [docs/sync.md](docs/sync.md). |
+| `BOOKFORGE_SYNC_BRANCH` | `main` | Branch for the context sync. |
+| `BOOKFORGE_DEVICE_NAME` | computer name | Device name shown in the sync. |
 
-Gelernte Regeln, eigene Texte und Stilvorlagen kannst du über ein eigenes privates GitHub-Repo mit deinen anderen Geräten teilen. Anleitung: [docs/sync.md](docs/sync.md).
+Changes to `.env` take effect after a restart.
 
-## Entwicklung
+### Updating
 
 ```bash
-cd backend && uv run pytest && uv run ruff check .
+git pull
+```
+
+Then start BookForge again. Your `data/` folder and `.env` are not touched by Git.
+
+## Your data
+
+All books, reference texts and databases live in the `data/` folder (configurable via `BOOKFORGE_DATA`). This folder is excluded from Git, so copyrighted reference books and your manuscripts never end up in the repository. Back this folder up regularly.
+
+Learned rules, your own texts and style templates can be shared with your other computers through a private GitHub repository of your own. Guide: [docs/sync.md](docs/sync.md).
+
+## Documentation
+
+- [Step-by-step setup on Windows](docs/setup-windows.md)
+- [Step-by-step setup on macOS](docs/setup-macos.md)
+- [Context sync between devices](docs/sync.md)
+- [Local style model (fine-tuning)](docs/style-model.md)
+- [Genre guide: fantasy and science fiction](docs/GENRES.md)
+- [Roadmap and design decisions](docs/ROADMAP.md)
+
+## Development
+
+```bash
+cd backend && uv run ruff format . && uv run ruff check . && uv run pytest
 cd frontend && npm run lint && npm run build
 ```
 
-Änderungen am Tool laufen ausschließlich über Pull Requests, die der Repo-Owner freigeben muss.
+- All changes go through pull requests, which the repository owner has to approve and merge. Never commit directly to `main`.
+- UI texts always use i18n keys in `frontend/src/i18n/de.json` and `en.json`. Backend errors are returned as `{code, params}` (see `backend/app/errors.py`).
+- Never commit `data/`, `.env`, reference books, manuscripts or model weights.
 
-## Meilensteine
+## Milestones
 
-- [x] M0 Grundgerüst, CI, Repo-Regeln
-- [x] M1 Projekte, Script-Import, Story Bible
-- [x] M2 Bibliothek und Stilprofil
-- [x] M3 Kapitel-Pipeline mit Freigabe
-- [x] M4 Kapitel-Prüfungen
-- [x] M5 Finale Prüfungen und Kindle-Create-Export
-- [x] M6 Übersetzung DE nach EN
-- [x] M7 Lernen aus Feedback
-- [x] M8 Fine-Tuning (Anleitung: docs/stilmodell.md)
-- [x] M9 Genre pro Projekt (Fantasy/SciFi), Genre-Richtlinien und Stilmodell je Genre (docs/GENRES.md)
-- [x] M10 Kontext-Sync zwischen Geräten (Anleitung: docs/sync.md)
+- [x] M0 Scaffolding, CI, repository rules
+- [x] M1 Projects, script import, Story Bible
+- [x] M2 Library and style profile
+- [x] M3 Chapter pipeline with approval
+- [x] M4 Chapter checks
+- [x] M5 Whole-book checks and Kindle Create export
+- [x] M6 Translation German to English
+- [x] M7 Learning from feedback
+- [x] M8 Fine-tuning (guide: [docs/style-model.md](docs/style-model.md))
+- [x] M9 Genre per project (fantasy/sci-fi), genre guidelines and a style model per genre (see [docs/GENRES.md](docs/GENRES.md))
+- [x] M10 Context sync between devices (guide: [docs/sync.md](docs/sync.md))

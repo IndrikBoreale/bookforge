@@ -1,4 +1,4 @@
-"""Schmale Hülle um die Anthropic API. In Tests per set_llm()/set_stream_llm() austauschbar."""
+"""Thin wrapper around the Anthropic API. Replaceable in tests via set_llm()/set_stream_llm()."""
 
 import json
 from collections.abc import Callable, Iterator
@@ -10,7 +10,7 @@ from app.errors import AppError
 
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
 
-# Bei einer Ablehnung durch die Sicherheitsfilter springt serverseitig ein Ersatzmodell ein.
+# If the safety filters refuse, a fallback model takes over on the server side.
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 
@@ -32,8 +32,8 @@ def _request(
     return {
         "model": model,
         "max_tokens": max_tokens,
-        # Systemprompt als Block mit Cache-Markierung: Stil, Bible und Script bleiben über
-        # mehrere Aufrufe gleich und werden so günstiger wiederverwendet.
+        # System prompt as a block with a cache marker: style, Bible and script stay the same
+        # across several calls and are reused more cheaply this way.
         "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
         "messages": [{"role": "user", "content": prompt}],
         "output_config": output_config,
@@ -111,7 +111,7 @@ _stream_llm: Callable[..., Iterator[str]] = anthropic_stream_llm
 
 
 def set_llm(llm: Callable[..., str]) -> None:
-    """Für Tests: LLM-Aufruf austauschen."""
+    """For tests: replace the LLM call."""
     global _llm
     _llm = llm
 
@@ -159,7 +159,7 @@ def complete_json(
     max_tokens: int = 16000,
     effort: Effort = "medium",
 ) -> Any:
-    """Antwort als JSON, durch output_config.format garantiert schema-konform."""
+    """Response as JSON, guaranteed schema-conformant by output_config.format."""
     _check_key(_llm is anthropic_llm)
     text = _llm(
         system=system,
@@ -193,7 +193,7 @@ def stream(
     )
 
 
-# --- Batch-API (halber Preis, asynchron, für die Übersetzung ganzer Bücher) ---------
+# --- Batch API (half price, asynchronous, for translating whole books) -------------
 
 
 def batch_request(
@@ -206,7 +206,7 @@ def batch_request(
     max_tokens: int = 32000,
     effort: Effort = "medium",
 ) -> dict[str, Any]:
-    """Eine Anfrage für die Batch-API. Ohne betas/fallbacks: die Batch-API lehnt sie ab."""
+    """One request for the Batch API. Without betas/fallbacks: the Batch API rejects them."""
     params = _request(
         system=system,
         prompt=prompt,
@@ -228,8 +228,8 @@ def anthropic_batch_submit(requests: list[dict[str, Any]]) -> str:
 
 
 def anthropic_batch_poll(batch_id: str) -> dict[str, Any]:
-    """Status eines Batches. Bei Ende zusätzlich die Ergebnisse je custom_id:
-    {"ok": True, "text": ...} oder {"ok": False, "error": message-key}."""
+    """Status of a batch. When finished, also the results per custom_id:
+    {"ok": True, "text": ...} or {"ok": False, "error": message-key}."""
     client = _client()
     with _translate_errors(""):
         batch = client.messages.batches.retrieve(batch_id)
@@ -267,7 +267,7 @@ _batch_poll: Callable[[str], dict[str, Any]] = anthropic_batch_poll
 
 
 def set_batch(submit: Callable[..., str], poll: Callable[..., dict[str, Any]]) -> None:
-    """Für Tests: Batch-API austauschen."""
+    """For tests: replace the Batch API."""
     global _batch_submit, _batch_poll
     _batch_submit, _batch_poll = submit, poll
 

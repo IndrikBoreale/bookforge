@@ -1,5 +1,5 @@
-"""Gesamtprüfung des Buchs: Kontinuität (Claude), Kapitelprüfungen, Stil-Drift,
-Wiederholungen. Das Ergebnis wird in project.db gespeichert."""
+"""Whole-book check: continuity (Claude), chapter checks, style drift,
+repetitions. The result is stored in project.db."""
 
 import json
 from collections import Counter, defaultdict
@@ -56,7 +56,7 @@ class Repetition(BaseModel):
     phrase: str
     total: int
     chapters: list[int]
-    continues: bool = False  # Teil einer längeren wiederholten Passage
+    continues: bool = False  # Part of a longer repeated passage
 
 
 class BookReport(BaseModel):
@@ -181,8 +181,8 @@ def drift(slug: str, book: list[tuple[int, str, str]]) -> tuple[list[DriftRow], 
 
 
 def repetitions(slug: str, book: list[tuple[int, str, str]], limit: int = 20) -> list[Repetition]:
-    """Wendungen, die in mehreren Kapiteln wiederkehren. Kurze (3 bis 4 Wörter) ab drei
-    Vorkommen, lange (ab 5 Wörtern) schon ab zwei, weil sie deutlich auffallen."""
+    """Phrases that recur in several chapters. Short ones (3 to 4 words) from three
+    occurrences, long ones (5 words or more) from two, because they stand out clearly."""
     project = projects.get_project(slug)
     stop = BY_LANGUAGE[project.language]
     totals: Counter[str] = Counter()
@@ -206,10 +206,10 @@ def repetitions(slug: str, book: list[tuple[int, str, str]], limit: int = 20) ->
         if len(where[p]) >= 2 and c >= (2 if len(p.split()) >= 5 else 3)
     ]
 
-    # Längere Wendungen bevorzugen, enthaltene kürzere mit gleicher Häufigkeit weglassen
-    # Überlappende Ausschnitte derselben wiederholten Passage zu Gruppen zusammenfassen
-    # (gemeinsame Dreiwortfolge, gleiche Kapitel, auch über Zwischenstücke hinweg) und je
-    # Gruppe nur die längste, häufigste Wendung melden.
+    # Prefer longer phrases, drop contained shorter ones with the same frequency
+    # Group overlapping excerpts of the same repeated passage
+    # (shared three-word sequence, same chapters, also across gaps) and report only
+    # the longest, most frequent phrase per group.
     parent = {p: p for p in candidates}
 
     def find(p: str) -> str:
@@ -232,11 +232,11 @@ def repetitions(slug: str, book: list[tuple[int, str, str]], limit: int = 20) ->
     groups: dict[str, list[str]] = defaultdict(list)
     for phrase in candidates:
         groups[find(phrase)].append(phrase)
-    # Vertreter: der Anfang der Passage (früheste Fundstelle), bei Gleichstand der längste
+    # Representative: the start of the passage (earliest occurrence), the longest on a tie
     representative: dict[str, bool] = {}
     for members in groups.values():
         rep = min(members, key=lambda p: (first_seen[p], -len(p.split())))
-        # Fortsetzung nur, wenn die Gruppe Text enthält, der über den Vertreter hinausgeht
+        # Continuation only if the group contains text that goes beyond the representative
         representative[rep] = any(m not in rep for m in members)
     chosen = list(representative)
     chosen.sort(key=lambda p: (-totals[p], p))
@@ -258,7 +258,7 @@ def run_review(slug: str, with_continuity: bool = True) -> BookReport:
     if with_continuity:
         try:
             findings = continuity(slug, book)
-        except Exception as exc:  # Claude-Fehler sollen die übrige Prüfung nicht verhindern
+        except Exception as exc:  # Claude errors must not prevent the rest of the check
             detail = getattr(exc, "detail", None)
             continuity_error = detail if isinstance(detail, dict) else {"code": "unknown"}
 

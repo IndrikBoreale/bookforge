@@ -1,4 +1,4 @@
-"""Dünner Wrapper um die Git-Kommandozeile. Anmeldung über das Git-Login des Geräts."""
+"""Thin wrapper around the Git command line. Authentication via the device's Git login."""
 
 import os
 import shutil
@@ -30,7 +30,7 @@ REJECTED_HINTS = ("[rejected]", "non-fast-forward", "fetch first", "failed to pu
 
 
 class PushRejected(Exception):
-    """Ein anderes Gerät war schneller; erneut holen und hochladen."""
+    """Another device was faster; pull and upload again."""
 
 
 def git_executable() -> str:
@@ -83,7 +83,7 @@ def run(
 
 
 def ensure_clone(url: str, branch: str, folder: Path) -> None:
-    """Lokalen Klon anlegen bzw. auf die eingestellte Adresse ausrichten."""
+    """Create the local clone or point it at the configured address."""
     if not (folder / ".git").is_dir():
         if folder.exists():
             shutil.rmtree(folder)
@@ -91,7 +91,7 @@ def ensure_clone(url: str, branch: str, folder: Path) -> None:
         run(["clone", "--quiet", url, str(folder)])
     else:
         run(["remote", "set-url", "origin", url], cwd=folder)
-    # Eigene Identität im Klon, damit kein globales Git-Profil nötig ist.
+    # Own identity in the clone so no global Git profile is needed.
     run(["config", "user.name", "BookForge"], cwd=folder)
     run(["config", "user.email", "bookforge@localhost"], cwd=folder)
     run(["config", "core.autocrlf", "false"], cwd=folder)
@@ -121,7 +121,7 @@ def has_commits(folder: Path) -> bool:
 
 
 def fetch_and_reset(folder: Path, branch: str) -> bool:
-    """Stand des Remotes übernehmen. False, wenn das Remote noch leer ist."""
+    """Take over the remote state. False if the remote is still empty."""
     run(["fetch", "--quiet", "--prune", "origin"], cwd=folder)
     if not remote_has_branch(folder, branch):
         return False
@@ -137,7 +137,7 @@ def changed_files(folder: Path) -> int:
 
 
 def commit_and_push(folder: Path, branch: str, message: str) -> bool:
-    """True, wenn etwas hochgeladen wurde."""
+    """True if something was uploaded."""
     if changed_files(folder) == 0:
         return False
     run(["commit", "--quiet", "-m", message], cwd=folder)

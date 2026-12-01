@@ -19,7 +19,7 @@ def list_projects() -> list[Project]:
 @router.post("", status_code=201)
 def create_project(data: ProjectCreate) -> Project:
     if data.template_id:
-        templates.get_template(data.template_id)  # vor dem Anlegen prüfen
+        templates.get_template(data.template_id)  # check before creating
     project = store.create_project(data)
     if data.template_id:
         project = templates.apply(data.template_id, project)
@@ -88,7 +88,7 @@ def delete_entity(slug: str, entity_id: int) -> Response:
     return Response(status_code=204)
 
 
-# --- Prüfungen: Wörterbuch und ignorierte Hinweise -------------------------
+# --- Checks: dictionary and ignored issues --------------------------------
 
 
 @router.post("/{slug}/dictionary")

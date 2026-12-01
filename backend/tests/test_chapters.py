@@ -14,7 +14,7 @@ CHAPTER_ONE = (
 
 
 class FakeClaude:
-    """Antwortet je nach Aufgabe im Prompt und merkt sich alle Aufrufe."""
+    """Answers depending on the task in the prompt and records all calls."""
 
     def __init__(self, chapter_text=CHAPTER_ONE):
         self.calls = []
@@ -28,7 +28,7 @@ class FakeClaude:
                 "description": "Fischer am Hafen.",
             },
             {"type": "place", "name": "Skarvik", "aliases": [], "description": "Hafendorf."},
-            # Konflikt mit bestehendem Eintrag: wird übersprungen
+            # Conflict with an existing entry: skipped
             {"type": "character", "name": "Mara", "aliases": [], "description": "Doppelt."},
         ]
 
@@ -124,7 +124,7 @@ def test_full_chapter_flow(client, book, claude, tmp_path):
     assert {e["name"] for e in chapter["proposed_entities"]} == {"Jonas Brekke", "Skarvik"}
     assert events[-1]["warning"] is None
 
-    # Prompt enthält Script, Bible, Szenenplan, Notizen und Längenvorgabe
+    # Prompt contains script, Bible, scene plan, notes and length target
     system = claude.stream_calls[0]["system"]
     prompt = claude.stream_calls[0]["prompt"]
     assert "Mara hütet den Leuchtturm" in system
@@ -132,14 +132,14 @@ def test_full_chapter_flow(client, book, claude, tmp_path):
     assert "1. Leuchtturm" in prompt and "Abend" in prompt
     assert "etwa 3000 Wörter" in prompt
 
-    # Bearbeiten erzeugt eine neue Version, unveränderter Text nicht
+    # Editing creates a new version, unchanged text doesn't
     edited = CHAPTER_ONE.replace("Lampe", "alte Lampe")
     v2 = client.put(f"/api/projects/{book}/chapters/1/content", json={"content": edited}).json()
     assert [v["kind"] for v in v2["versions"]] == ["edited", "generated"]
     same = client.put(f"/api/projects/{book}/chapters/1/content", json={"content": edited}).json()
     assert len(same["versions"]) == 2
 
-    # Neu schreiben mit Feedback: alte Fassung und Rückmeldung im Prompt
+    # Rewrite with feedback: old version and feedback in the prompt
     claude.chapter_text = "Neue Fassung mit Mara und Jonas Brekke."
     claude.entities = [
         {"type": "character", "name": "Jonas Brekke", "aliases": [], "description": "Fischer."}
@@ -150,7 +150,7 @@ def test_full_chapter_flow(client, book, claude, tmp_path):
     chapter = events[-1]["chapter"]
     assert chapter["versions"][0]["kind"] == "regenerated"
     assert chapter["versions"][0]["feedback"] == "Mehr Wind, weniger Dialog"
-    # Skarvik kommt im neuen Text nicht mehr vor und verschwindet als Vorschlag
+    # Skarvik no longer appears in the new text and disappears as a suggestion
     assert [e["name"] for e in chapter["proposed_entities"]] == ["Jonas Brekke"]
 
     approved = client.post(f"/api/projects/{book}/chapters/1/approve").json()
@@ -164,7 +164,7 @@ def test_full_chapter_flow(client, book, claude, tmp_path):
     path = tmp_path / "data" / "projects" / book / "chapters" / "01-das-licht.md"
     assert path.read_text("utf-8") == "# Das Licht\n\nNeue Fassung mit Mara und Jonas Brekke.\n"
 
-    # Gesperrt nach Freigabe
+    # Locked after approval
     locked = client.patch(f"/api/projects/{book}/chapters/1", json={"title": "Neu"})
     assert locked.json()["detail"]["code"] == "chapter.locked"
     assert draft(client, book, 1)[-1] == {
@@ -194,8 +194,8 @@ def test_next_chapter_gets_previous_context(client, book, claude):
     prompt = claude.stream_calls[-1]["prompt"]
     assert "## Satzbau\n- Kurz." in system
     assert "plötzlich" in system
-    assert "Jonas Brekke" in system  # bestätigt aus Kapitel 1
-    assert "Mara entzündet das Licht" in prompt  # Zusammenfassung
+    assert "Jonas Brekke" in system  # confirmed from chapter 1
+    assert "Mara entzündet das Licht" in prompt  # Summary
     assert "Ende des vorherigen Kapitels" in prompt
     tail = prompt.split("Ende des vorherigen Kapitels (wörtlich)\n\n")[1].split("\n\n#")[0]
     assert tail.startswith("… ")
@@ -287,6 +287,6 @@ def test_rejected_proposals_do_not_return(client, book, claude):
     chapter = draft(client, book, 1, feedback="Nochmal")[-1]["chapter"]
     assert [e["name"] for e in chapter["proposed_entities"]] == ["Jonas Brekke"]
 
-    # Ein manuell angelegter Eintrag mit dem Namen bleibt trotzdem möglich
+    # A manually created entry with that name is still possible
     manual = client.post(f"/api/projects/{book}/bible", json={"type": "place", "name": "Skarvik"})
     assert manual.status_code == 201

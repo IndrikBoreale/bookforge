@@ -83,7 +83,7 @@ def test_approval_learns_rule_and_builds_exemplars(client, project, learner):
     run = client.get("/api/learning/runs").json()[0]
     assert run["status"] == "done" and run["new_rules"] == 1 and run["changes"] == 2
 
-    # Freigegebene Kapitel werden zum Bibliothekseintrag
+    # Approved chapters become a library entry
     items = client.get("/api/library").json()
     own = next(i for i in items if i["source_project"] == slug)
     assert own["kind"] == "own" and own["word_count"] > 5

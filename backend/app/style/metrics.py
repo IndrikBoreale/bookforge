@@ -1,4 +1,4 @@
-"""Messbare Stilmerkmale eines Textes."""
+"""Measurable style features of a text."""
 
 import re
 import statistics
@@ -44,7 +44,7 @@ def _percentile(values: list[int], q: float) -> float:
 
 
 def _variety(tokens: list[str], window: int = 1000) -> float:
-    """Wortschatzbreite als mittlere Type-Token-Ratio über feste Fenster (längenunabhängig)."""
+    """Vocabulary range as mean type-token ratio over fixed windows (length-independent)."""
     if not tokens:
         return 0.0
     if len(tokens) <= window:
@@ -78,7 +78,7 @@ def compute_metrics(text: str, language: Language) -> TextMetrics:
             starts[sent_words[0].lower()] += 1
         all_tokens.extend(w.lower() for w in para_words)
 
-    # Dialoge innerhalb eines Absatzes zusätzlich über Anführungszeichen zählen
+    # Additionally count dialogue within a paragraph via quotation marks
     if not dialogue_words:
         quoted = re.findall(r"[„“\"»«]([^„“\"»«]{1,400})[“”\"«»]", text)
         dialogue_words = sum(len(words(q)) for q in quoted)
@@ -132,8 +132,8 @@ class AggregatedMetrics(BaseModel):
 
 
 def aggregate(items: list[tuple[TextMetrics, float]]) -> AggregatedMetrics | None:
-    """Gewichteter Mittelwert. Gewicht wirkt pro Quelle, unabhängig von der Buchlänge,
-    damit ein langes Fremdbuch eigene Texte nicht überstimmt."""
+    """Weighted mean. The weight applies per source, independent of book length,
+    so a long third-party book doesn't outvote your own texts."""
     items = [(m, w) for m, w in items if w > 0 and m.sentence_count > 0]
     if not items:
         return None

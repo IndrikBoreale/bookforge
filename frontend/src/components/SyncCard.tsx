@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ApiError, api, type SyncResult, type SyncStatus } from '../api'
 import { ErrorMessage } from './ErrorMessage'
 
-/** Kontext-Sync mit dem privaten GitHub-Repo: Status, Holen und Hochladen. */
+/** Context sync with the private GitHub repo: status, pull and upload. */
 export default function SyncCard({ onSynced }: { onSynced?: () => void }) {
   const { t, i18n } = useTranslation()
   const [status, setStatus] = useState<SyncStatus | null>(null)
@@ -17,7 +17,7 @@ export default function SyncCard({ onSynced }: { onSynced?: () => void }) {
 
   useEffect(refresh, [refresh])
 
-  // Beim Start holt das Backend im Hintergrund; solange es läuft, Status nachladen.
+  // On startup the backend pulls in the background; reload the status while it runs.
   useEffect(() => {
     if (status?.state !== 'busy') return
     const timer = window.setTimeout(refresh, 2000)

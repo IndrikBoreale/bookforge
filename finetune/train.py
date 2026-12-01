@@ -1,6 +1,6 @@
-"""QLoRA-Training des Stilmodells mit Unsloth (WSL2, NVIDIA-GPU mit mind. 12 GB).
+"""QLoRA training of the style model with Unsloth (WSL2, NVIDIA GPU with at least 12 GB).
 
-Beispiel:
+Example:
     uv run python train.py --language de --genre fantasy \
         --data ../data/finetune/de-fantasy --out ../data/models/style-de-fantasy
 """
@@ -25,8 +25,8 @@ def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     p.add_argument("--language", choices=["de", "en"], required=True)
     p.add_argument("--genre", choices=["fantasy", "scifi"], required=True)
-    p.add_argument("--data", type=Path, required=True, help="Ordner mit train.jsonl, val.jsonl")
-    p.add_argument("--out", type=Path, required=True, help="Zielordner für den LoRA-Adapter")
+    p.add_argument("--data", type=Path, required=True, help="Folder with train.jsonl, val.jsonl")
+    p.add_argument("--out", type=Path, required=True, help="Output folder for the LoRA adapter")
     p.add_argument("--base-model", default=DEFAULT_BASE)
     p.add_argument("--epochs", type=int, default=0, help="0 = automatisch nach Datenmenge")
     p.add_argument("--rank", type=int, default=16)
@@ -51,7 +51,7 @@ def main() -> None:
     train_rows, val_rows, meta = load_dataset_dir(args.data)
     stats = word_stats(train_rows)
     epochs = args.epochs or suggest_epochs(len(train_rows))
-    print(f"Trainingsbeispiele: {stats['examples']} ({stats['words']} Wörter), Epochen: {epochs}")
+    print(f"Training examples: {stats['examples']} ({stats['words']} words), epochs: {epochs}")
 
     from datasets import Dataset
     from trl import SFTConfig, SFTTrainer
@@ -103,7 +103,7 @@ def main() -> None:
     )
     trainer.train()
 
-    # Kalibrierung der Stilnähe: Verlust ohne und mit Adapter auf Validierungsdaten
+    # Style match calibration: loss without and with adapter on validation data
     FastLanguageModel.for_inference(model)
     author, neutral = [], []
     for row in val_rows[:100]:
@@ -131,7 +131,7 @@ def main() -> None:
         "trained_at": datetime.now(UTC).isoformat(),
     }
     (args.out / "bookforge.json").write_text(json.dumps(info, indent=2), "utf-8")
-    print(f"Fertig. Adapter gespeichert in {args.out}")
+    print(f"Done. Adapter saved to {args.out}")
 
 
 if __name__ == "__main__":

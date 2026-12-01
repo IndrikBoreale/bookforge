@@ -531,7 +531,7 @@
   },
   "styleModel": {
     "heading": "Local style model",
-    "intro": "A small language model fine-tuned on your own texts that runs on your graphics card. It rates how much a paragraph sounds like you and revises paragraphs in your word choice. Claude remains the main author. Guide: docs/stilmodell.md in the repo.",
+    "intro": "A small language model fine-tuned on your own texts that runs on your graphics card. It rates how much a paragraph sounds like you and revises paragraphs in your word choice. Claude remains the main author. Guide: docs/style-model.md in the repo.",
     "material": "Amount of text",
     "readiness": {
       "too_little": "Too little text for training",
@@ -550,7 +550,7 @@
     "exported": "Exported: {{train}} training and {{val}} validation examples ({{date}}).",
     "training": "Training in WSL2",
     "trainingIntro": "Run these one after another in Ubuntu (WSL2). The guide explains the first-time setup.",
-    "guide": "Guide with all steps and troubleshooting: docs/stilmodell.md",
+    "guide": "Guide with all steps and troubleshooting: docs/style-model.md",
     "status": "Status",
     "running": "Style model running ({{lang}}, {{genre}}, base {{base}}, {{examples}} training examples).",
     "notRunning": "No style model reachable. Start serve.py in WSL2 (step 3).",
