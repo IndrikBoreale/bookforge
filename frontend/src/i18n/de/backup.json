@@ -1,0 +1,40 @@
+{
+  "backup": {
+    "heading": "Sicherung",
+    "intro": "Projekte gehören nicht zum Kontext-Sync. Exportiere das Projekt als einzelne Datei oder stelle eine automatische Sicherung wieder her. Nach jeder Kapitelfreigabe wird automatisch gesichert.",
+    "export": "Projekt exportieren",
+    "backupNow": "Jetzt sichern",
+    "createdNow": "Sicherung erstellt.",
+    "listHeading": "Sicherungen",
+    "none": "Noch keine Sicherungen.",
+    "listStats": "{{approved}} von {{chapters}} Kapiteln freigegeben, {{words}} Wörter",
+    "reason": {
+      "manual": "manuell",
+      "auto": "nach Freigabe",
+      "pre-restore": "vor Wiederherstellung"
+    },
+    "restore": "Wiederherstellen",
+    "restoreCopy": "Als Kopie wiederherstellen",
+    "confirmRestore": "Projekt durch die Sicherung vom {{date}} ersetzen? Der aktuelle Stand wird vorher gesichert.",
+    "settingsHeading": "Automatische Sicherung",
+    "settingsIntro": "Gilt für alle Projekte. Ein Cloud-Ordner (OneDrive, Dropbox, iCloud Drive) schützt die Sicherungen auch vor einem Festplattenschaden.",
+    "enabled": "Nach jeder Kapitelfreigabe sichern",
+    "folder": "Sicherungsordner (vollständiger Pfad, leer = Standard)",
+    "folderNow": "Sicherungen liegen in:",
+    "keep": "Neueste Sicherungen je Projekt behalten",
+    "importHeading": "Projekt importieren",
+    "importIntro": "Ein Projektarchiv (.bookforge.zip) von einem anderen Gerät oder aus dem Sicherungsordner importieren.",
+    "chooseFile": "Projektarchiv auswählen",
+    "created": "Erstellt",
+    "content": "Inhalt",
+    "stats": "{{chapters}} Kapitel ({{approved}} freigegeben), {{versions}} Fassungen, {{entities}} Bible-Einträge, {{words}} Wörter",
+    "exists": "Ein Projekt „{{slug}}“ gibt es auf diesem Gerät schon.",
+    "importCopy": "Als „{{slug}}“ importieren",
+    "importReplace": "Bestehendes Projekt ersetzen",
+    "import": "Importieren",
+    "confirmReplace": "Das bestehende Projekt „{{title}}“ durch das Archiv ersetzen? Der aktuelle Stand wird vorher gesichert.",
+    "imported": "Projekt importiert:",
+    "replaced": "Projekt ersetzt:",
+    "seriesVolume": "Band {{volume}} der Reihe „{{series}}“ (die Reihe ist enthalten)"
+  }
+}

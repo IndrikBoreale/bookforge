@@ -15,4 +15,4 @@ npm run build
 
 ## Translations
 
-All UI texts live in `src/i18n/de.json` and `src/i18n/en.json`. Never hard-code visible text in components; add a key to both files instead. Backend errors arrive as `{code, params}` and are translated via the `errors.*` keys.
+All UI texts live in per-feature files under `src/i18n/de/` and `src/i18n/en/` (merged in `src/i18n/index.ts`). Never hard-code visible text in components; add the key to the matching file in both languages instead (`npm run lint` checks that the key sets match). Backend errors arrive as `{code, params}` and are translated via the `errors.*` keys.

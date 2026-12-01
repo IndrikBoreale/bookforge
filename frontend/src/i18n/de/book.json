@@ -1,0 +1,68 @@
+{
+  "book": {
+    "info": "Buchangaben",
+    "author": "Autorenname",
+    "year": "Copyright-Jahr",
+    "subtitle": "Untertitel",
+    "imprint": "Impressum",
+    "imprintPlaceholder": "Für KDP in Deutschland Pflicht: Name und ladungsfähige Anschrift oder die Adresse eines Impressums-Service, eine Angabe pro Zeile.",
+    "acknowledgements": "Danksagung",
+    "aboutAuthor": "Über den Autor",
+    "review": "Gesamtprüfung",
+    "withClaude": "Logik-Prüfung mit Claude",
+    "runReview": "Gesamtprüfung starten",
+    "reviewing": "Prüfe das ganze Buch …",
+    "reviewIntro": "Prüft alle Kapitel mit Text: Claude liest das ganze Manuskript auf Widersprüche, Zeitfehler und offene Handlungsfäden. Dazu kommen die Kapitelprüfungen, Abweichungen im Stil und wiederkehrende Wendungen. Die Logik-Prüfung kostet je nach Buchlänge etwa 0,30 bis 1,50 US-Dollar.",
+    "reviewedAt": "Letzte Prüfung: {{date}}",
+    "continuity": "Logik und Kontinuität",
+    "continuitySkipped": "Ohne Claude geprüft.",
+    "noFindings": "Keine Widersprüche gefunden.",
+    "checks": "Kapitelprüfungen",
+    "chapter": "Kapitel",
+    "notes": "Hinweise",
+    "details": "Details",
+    "drift": "Stil je Kapitel",
+    "sentenceMean": "Satzlänge Ø",
+    "flags": "Auffällig",
+    "repetitions": "Wiederkehrende Wendungen",
+    "noRepetitions": "Keine auffälligen Wiederholungen.",
+    "repetitionCount": "{{n}}× in Kapitel",
+    "export": "Export für Kindle Create",
+    "exportIntro": "Exportiert alle freigegebenen Kapitel mit Titelseite, Impressum, Danksagung und „Über den Autor“.",
+    "exportSummary": "{{chapters}} freigegebene Kapitel, {{words}} Wörter.",
+    "exportDocx": "Word-Datei für Kindle Create",
+    "exportEpub": "EPUB",
+    "exportMd": "Markdown",
+    "exporting": "Erstelle Datei …",
+    "kindleHint": "In Kindle Create „Neues Projekt aus Datei“ wählen, die Word-Datei öffnen und die vorgeschlagenen Kapitel bestätigen. Danach Titelseite und Impressum als solche markieren.",
+    "plan": "Offene Handlungsfäden und Vorausdeutungen",
+    "planClear": "Alle verfolgten Fäden und Vorausdeutungen sind aufgelöst.",
+    "openSetup": "Offene Vorausdeutung",
+    "overdue": "überfällig"
+  },
+  "findingCategory": {
+    "contradiction": "Widerspruch",
+    "timeline": "Zeitlinie",
+    "knowledge": "Wissensfehler",
+    "open_thread": "Offener Faden",
+    "name": "Name",
+    "earlier_volume": "Früherer Band"
+  },
+  "severity": {
+    "high": "wichtig",
+    "medium": "mittel",
+    "low": "gering"
+  },
+  "driftFlag": {
+    "sentence_long": "Sätze zu lang",
+    "sentence_short": "Sätze zu kurz",
+    "dialogue_high": "viel Dialog",
+    "dialogue_low": "wenig Dialog",
+    "too_long": "Kapitel zu lang",
+    "too_short": "Kapitel zu kurz"
+  },
+  "preflightSeverity": {
+    "error": "Fehler",
+    "warning": "Hinweis"
+  }
+}
