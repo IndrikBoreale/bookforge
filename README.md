@@ -112,4 +112,5 @@ cd frontend && npm run lint && npm run build
 - [x] M8 Fine-tuning (guide: [docs/style-model.md](docs/style-model.md))
 - [x] M9 Genre per project (fantasy/sci-fi), genre guidelines and a style model per genre (see [docs/GENRES.md](docs/GENRES.md))
 - [x] M10 Context sync between devices (guide: [docs/sync.md](docs/sync.md))
-- [ ] M14 Project backup and restore
+- [x] M14 Project backup and restore
+- [x] M17 Editorial craft review per chapter
