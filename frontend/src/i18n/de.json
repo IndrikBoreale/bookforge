@@ -114,7 +114,10 @@
     "customPlaceholder": "Eine Regel pro Zeile, z.B. Magie heißt in dieser Welt nur „das Weben“",
     "reviewCriteria": "Prüfkriterien (Überarbeiten und Gesamtprüfung)",
     "bibleHints": "Darauf achtet Claude in der Story Bible",
-    "languageNotes": "Sprachhinweise"
+    "languageNotes": "Sprachhinweise",
+    "mixHeading": "Genremix",
+    "mixIntro": "Manche Bücher lassen sich nicht klar einem Genre zuordnen, etwa LitRPG mit Fantasy-Elementen (Magie, Elfen, Schwerter) und Science-Fiction-Elementen (Internet, Smartphones, Raumschiffe). Beigemischte Genres bringen ihre Richtlinien, Prüfkriterien und Story-Bible-Hinweise mit. Das Hauptgenre bestimmt weiterhin das lokale Stilmodell.",
+    "extraSubgenre": "Subgenre {{genre}}"
   },
   "errors": {
     "network": "Backend nicht erreichbar. Läuft es?",
@@ -606,6 +609,8 @@
     "choose": "Genre wählen …",
     "none": "ohne Genre",
     "general": "alle Genres",
-    "both": "beide Genres"
+    "both": "beide Genres",
+    "mixIn": "+ {{genre}}",
+    "mixHint": "Genre beimischen, z.B. für LitRPG"
   }
 }

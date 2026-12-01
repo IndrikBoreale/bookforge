@@ -74,7 +74,7 @@ def list_projects() -> list[Project]:
 def _validate_genre(project: Project) -> None:
     from app.genres.service import validate_settings
 
-    validate_settings(project.genre, project.genre_settings, project.language)
+    validate_settings(project.genre, project.genre_settings, project.language, project.extra_genres)
 
 
 def create_project(data: ProjectCreate) -> Project:
@@ -97,11 +97,15 @@ def update_project(slug: str, data: ProjectUpdate) -> Project:
     changes = data.model_dump(mode="json", exclude_unset=True)
     merged = {**project.model_dump(mode="json"), **changes, "updated_at": datetime.now(UTC)}
     updated = Project.model_validate(merged)
-    if "genre" in changes and "genre_settings" not in changes and updated.genre != project.genre:
-        # Subgenre and deselected guidelines belong to the old genre
-        updated.genre_settings = updated.genre_settings.model_copy(
-            update={"subgenre": None, "disabled": []}
-        )
+    if "genre_settings" not in changes and updated.genres != project.genres:
+        # Subgenres and deselected guidelines belong to the old genre mix
+        settings = updated.genre_settings
+        if updated.genre != project.genre:
+            settings = settings.model_copy(update={"subgenre": None, "disabled": []})
+        settings.disabled = [
+            d for d in settings.disabled if ":" not in d or d.split(":")[0] in updated.extra_genres
+        ]
+        updated.genre_settings = settings
     _validate_genre(updated)
     _write(updated)
     return updated
