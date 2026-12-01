@@ -34,7 +34,10 @@ export default function SettingsTab({
   const [infoDump, setInfoDump] = useState(gs.info_dump_words)
   const [disabled, setDisabled] = useState<string[]>(gs.disabled)
   const [custom, setCustom] = useState(gs.custom.join('\n'))
+  const [extraGenres, setExtraGenres] = useState<Genre[]>(project.extra_genres ?? [])
+  const [extraSubgenres, setExtraSubgenres] = useState<Record<string, string>>(gs.extra_subgenres ?? {})
   const [info, setInfo] = useState<GenreInfo | null>(null)
+  const [extraInfos, setExtraInfos] = useState<Partial<Record<Genre, GenreInfo>>>({})
   const [error, setError] = useState<unknown>(null)
   const [saved, setSaved] = useState(false)
 
@@ -43,12 +46,29 @@ export default function SettingsTab({
     api.getGenre(genre, language).then(setInfo).catch(setError)
   }, [genre, language])
 
+  useEffect(() => {
+    Promise.all(extraGenres.map((g) => api.getGenre(g, language)))
+      .then((infos) => setExtraInfos(Object.fromEntries(infos.map((i) => [i.genre, i]))))
+      .catch(setError)
+  }, [extraGenres, language])
+
   function changeGenre(next: Genre) {
     setGenre(next)
+    // The main genre cannot also be mixed in
+    if (extraGenres.includes(next)) toggleExtra(next, false)
     if (next !== project.genre) {
-      // Subgenre and deselected guidelines belong to the previous genre
+      // Subgenre and deselected guidelines belong to the previous main genre
       setSubgenre('')
-      setDisabled([])
+      setDisabled((d) => d.filter((x) => x.includes(':') && !x.startsWith(`${next}:`)))
+    }
+  }
+
+  function toggleExtra(g: Genre, on: boolean) {
+    setExtraGenres((xs) => (on ? [...xs.filter((x) => x !== g), g] : xs.filter((x) => x !== g)))
+    if (!on) {
+      // Subgenre and deselected guidelines of a removed genre are dropped
+      setExtraSubgenres((subs) => Object.fromEntries(Object.entries(subs).filter(([k]) => k !== g)))
+      setDisabled((d) => d.filter((x) => !x.startsWith(`${g}:`)))
     }
   }
 
@@ -57,6 +77,28 @@ export default function SettingsTab({
   }
 
   const fill = (text: string) => text.replaceAll('{info_dump_words}', String(infoDump))
+
+  // Main genre first, then the mixed-in genres. IDs already shown for an earlier genre are
+  // skipped, as in the backend. Deselected guidelines of mixed-in genres are "<genre>:<id>".
+  const activeExtras = extraGenres.filter((g) => g !== genre)
+  const genreInfos: GenreInfo[] = info
+    ? [info, ...activeExtras.flatMap((g) => (extraInfos[g] ? [extraInfos[g]] : []))]
+    : []
+  const keyOf = (g: Genre, id: string) => (g === genre ? id : `${g}:${id}`)
+  function merged(pick: (i: GenreInfo) => { id: string; text: string }[]) {
+    const seen = new Set<string>()
+    return genreInfos.flatMap((i) =>
+      pick(i)
+        .filter((item) => {
+          if (seen.has(item.id)) return false
+          seen.add(item.id)
+          return true
+        })
+        .map((item) => ({ ...item, genre: i.genre, key: keyOf(i.genre, item.id) })),
+    )
+  }
+  const unique = (items: string[]) => [...new Set(items)]
+  const guidelines = merged((i) => i.guidelines)
 
   async function save(e: FormEvent) {
     e.preventDefault()
@@ -69,8 +111,12 @@ export default function SettingsTab({
         ...(genre
           ? {
               genre,
+              extra_genres: activeExtras,
               genre_settings: {
                 subgenre: subgenre || null,
+                extra_subgenres: Object.fromEntries(
+                  Object.entries(extraSubgenres).filter(([g, sub]) => sub && activeExtras.includes(g as Genre)),
+                ),
                 anglicisms,
                 info_dump_words: infoDump,
                 disabled,
@@ -217,20 +263,71 @@ export default function SettingsTab({
             </label>
           </div>
           {project.genre && genre !== project.genre && <p className="hint">{t('settings.genreChange')}</p>}
+          {genre && (
+            <>
+              <h4>{t('settings.mixHeading')}</h4>
+              <p className="muted">{t('settings.mixIntro')}</p>
+              <div className="row">
+                {GENRES.filter((g) => g !== genre).map((g) => (
+                  <label key={g} className="check">
+                    <input
+                      type="checkbox"
+                      checked={activeExtras.includes(g)}
+                      onChange={(e) => toggleExtra(g, e.target.checked)}
+                    />
+                    {t('genre.mixIn', { genre: t(`genre.${g}`) })}
+                  </label>
+                ))}
+                {activeExtras.map((g) => {
+                  const extra = extraInfos[g]
+                  if (!extra) return null
+                  return (
+                    <label key={g}>
+                      {t('settings.extraSubgenre', { genre: t(`genre.${g}`) })}
+                      <select
+                        value={extraSubgenres[g] ?? ''}
+                        onChange={(e) => setExtraSubgenres((subs) => ({ ...subs, [g]: e.target.value }))}
+                      >
+                        <option value="">{t('settings.subgenreNone')}</option>
+                        {extra.subgenres.map((sub) => (
+                          <option key={sub.id} value={sub.id}>
+                            {sub.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )
+                })}
+              </div>
+            </>
+          )}
           {info && genre && (
             <>
               {subgenre && <p className="muted">{info.subgenres.find((s) => s.id === subgenre)?.tone}</p>}
+              {activeExtras.map((g) => {
+                const tone = extraInfos[g]?.subgenres.find((sub) => sub.id === extraSubgenres[g])?.tone
+                return tone ? (
+                  <p key={g} className="muted">
+                    {tone}
+                  </p>
+                ) : null
+              })}
               <h4>{t('settings.guidelines')}</h4>
               <p className="muted">{t('settings.guidelinesIntro')}</p>
-              {info.guidelines.map((g) => (
-                <label key={g.id} className="check">
-                  <input
-                    type="checkbox"
-                    checked={!disabled.includes(g.id)}
-                    onChange={(e) => toggleGuideline(g.id, e.target.checked)}
-                  />
-                  {fill(g.text)}
-                </label>
+              {guidelines.map((g, i) => (
+                <div key={g.key}>
+                  {activeExtras.length > 0 && g.genre !== guidelines[i - 1]?.genre && (
+                    <h5>{t(`genre.${g.genre}`)}</h5>
+                  )}
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={!disabled.includes(g.key)}
+                      onChange={(e) => toggleGuideline(g.key, e.target.checked)}
+                    />
+                    {fill(g.text)}
+                  </label>
+                </div>
               ))}
               <label>
                 {t('settings.custom')}
@@ -244,15 +341,15 @@ export default function SettingsTab({
               <details>
                 <summary>{t('settings.reviewCriteria')}</summary>
                 <ul>
-                  {info.review_criteria.map((c) => (
-                    <li key={c.id}>{fill(c.text)}</li>
+                  {merged((i) => i.review_criteria).map((c) => (
+                    <li key={c.key}>{fill(c.text)}</li>
                   ))}
                 </ul>
               </details>
               <details>
                 <summary>{t('settings.bibleHints')}</summary>
                 <ul>
-                  {info.bible_hints.map((h) => (
+                  {unique(genreInfos.flatMap((i) => i.bible_hints)).map((h) => (
                     <li key={h}>{h}</li>
                   ))}
                 </ul>
@@ -260,7 +357,7 @@ export default function SettingsTab({
               <details>
                 <summary>{t('settings.languageNotes')}</summary>
                 <ul>
-                  {[...info.language_notes, info.anglicisms[anglicisms]].map((n) => (
+                  {unique([...genreInfos.flatMap((i) => i.language_notes), info.anglicisms[anglicisms]]).map((n) => (
                     <li key={n}>{n}</li>
                   ))}
                 </ul>

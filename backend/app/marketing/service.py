@@ -286,11 +286,16 @@ def _book_section(project: Project) -> str:
         lines.append(f"{p['subtitle']}: {info.subtitle}")
     if info.author:
         lines.append(f"{p['author']}: {info.author}")
-    if project.genre:
-        genre = genres.load(project.genre, project.language)
-        sub = next((s for s in genre.subgenres if s.id == project.genre_settings.subgenre), None)
-        label = genre.label + (f" / {sub.label}: {sub.tone}" if sub else "")
-        lines.append(f"{p['genre']}: {label}")
+    settings = project.genre_settings
+    labels = []
+    # Main genre first, then mixed-in genres (e.g. LitRPG: fantasy + science fiction)
+    for i, g in enumerate(project.genres):
+        genre = genres.load(g, project.language)
+        sub_id = settings.subgenre if i == 0 else settings.extra_subgenres.get(g)
+        sub = next((s for s in genre.subgenres if s.id == sub_id), None)
+        labels.append(genre.label + (f" / {sub.label}: {sub.tone}" if sub else ""))
+    if labels:
+        lines.append(f"{p['genre']}: {' + '.join(labels)}")
     return "\n".join(lines)
 
 

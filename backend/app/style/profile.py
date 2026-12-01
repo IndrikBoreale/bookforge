@@ -157,10 +157,13 @@ def generate_guideline(slug: str) -> StyleOverview:
     }[lang]
 
     lines = [f"Buchsprache: {lang}"]
-    if project.genre:
-        info = genres.load(project.genre, lang)
-        sub = next((s for s in info.subgenres if s.id == project.genre_settings.subgenre), None)
-        lines.append(f"Genre: {info.label}" + (f" ({sub.label})" if sub else ""))
+    for i, genre in enumerate(project.genres):
+        info = genres.load(genre, lang)
+        settings = project.genre_settings
+        sub_id = settings.subgenre if i == 0 else settings.extra_subgenres.get(genre)
+        sub = next((s for s in info.subgenres if s.id == sub_id), None)
+        prefix = "Genre" if i == 0 else "Beigemischtes Genre"
+        lines.append(f"{prefix}: {info.label}" + (f" ({sub.label})" if sub else ""))
         if sub:
             lines.append(f"Ton des Subgenres: {sub.tone}")
     lines += [
