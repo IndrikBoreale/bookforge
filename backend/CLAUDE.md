@@ -17,6 +17,7 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 - Per-project SQLite: `project.db` via `app/projects/db.py` `connect(slug)` (context manager; runs the schema, commits on exit, `row_factory = sqlite3.Row`).
 - Shared project tables are in `SCHEMA` in `app/projects/db.py`. A self-contained feature defines its own `SCHEMA` in its `store.py` (or `service.py`) and wraps `project_db.connect()` with `conn.executescript(SCHEMA)` (see `app/outline/store.py`, `app/timeline/store.py`, `app/marketing/service.py`).
 - Global data (library, passages, learned rules, fine-tune jobs, style templates, sync state): `data/global.db` via `app/db.py`.
+- Series (M18): `data/series/<slug>/series.yaml` plus `series.db` via `app/series/db.py` `connect(slug)`. Volume-scoped data is keyed by project slug.
 - Always `CREATE TABLE IF NOT EXISTS`. There is no migration framework: a new column on an existing table needs an `ALTER TABLE ... ADD COLUMN` guarded by `PRAGMA table_info` (see `_migrate()` in `app/db.py`).
 - Lists and dicts go into `TEXT` columns as JSON: write with `json.dumps(value, ensure_ascii=False)`, read with `json.loads(...)`. Timestamps are `datetime.now(UTC).isoformat()` strings.
 - Larger per-chapter results are JSON files in the project folder, written through a `.tmp` file and `replace()` (e.g. `craft/chapter-<n>.json`, `script_review.json`).

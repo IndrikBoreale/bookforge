@@ -51,6 +51,7 @@ Detailed specs live in `docs/features/`, one file per area. Read only the one yo
 | M15 | KDP listing texts: blurb, tagline, keywords, categories, author bio, excerpt | in review | [marketing](features/marketing.md), rules: [kdp-marketing](kdp-marketing.md) |
 | M16 | Version diff and passage rewrite | in review | [chapters](features/chapters.md#m16-version-diff-and-passage-rewrite) |
 | M17 | Editorial craft review per chapter: metrics, pacing chart, Claude's editorial comment | in review | [craft](features/craft.md) |
+| M18 | Series support: volumes, shared settings and series Bible, recap of earlier volumes, shared translation glossary | in review | [series](features/series.md) |
 
 New milestone: add a row here and a spec under `docs/features/` (see "Adding a feature" in `CLAUDE.md`).
 

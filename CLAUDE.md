@@ -50,6 +50,7 @@ Backend paths are under `backend/app/`, routers under `backend/app/api/`, fronte
 | Timeline, character state (M12) | `timeline/` | `timeline.py` | `TimelineTab`, `StateCheckPanel` | `test_timeline` | [timeline](docs/features/timeline.md) |
 | KDP texts (M15) | `marketing/` | `marketing.py` | `MarketingTab` | `test_marketing` | [marketing](docs/features/marketing.md) |
 | Craft review (M17) | `craft/` | `craft.py` | `CraftPanel` | `test_craft` | [craft](docs/features/craft.md) |
+| Series (M18) | `series/` | `series.py` | `pages/SeriesPage`, `SeriesCard`, `SeriesPanels`; calls in `src/seriesApi.ts` | `test_series` | [series](docs/features/series.md) |
 | System status, LLM, errors | `llm/`, `config.py`, `errors.py` | `health.py` | `pages/Dashboard`, `ErrorMessage`, `useErrorText` | `test_health`, `test_llm_errors` | |
 
 ## Adding a feature
@@ -60,7 +61,7 @@ Backend paths are under `backend/app/`, routers under `backend/app/api/`, fronte
 4. **Service:** logic in `<feature>/service.py`, prompts in `<feature>/prompts.py`, Claude calls via `app.llm.client` (see [backend/CLAUDE.md](backend/CLAUDE.md)).
 5. **Errors:** raise `not_found`/`conflict`/`bad_request`/`AppError` from `backend/app/errors.py` with a dotted code, and add the text under `errors.<code>` in both i18n files.
 6. **Router:** `backend/app/api/<feature>.py` with `APIRouter(prefix="/api/projects/{slug}/<feature>")`, then import it and add `app.include_router(...)` in `backend/app/main.py`.
-7. **Frontend API:** types and calls in `frontend/src/api.ts` (inside `export const api = {...}`, using `request<T>()`).
+7. **Frontend API:** types and calls in `frontend/src/api.ts` (inside `export const api = {...}`, using `request<T>()`). A large self-contained area may get its own file importing `request`/`json` from `api.ts` (see `src/seriesApi.ts`).
 8. **UI:** component in `frontend/src/components/`; a new project tab also needs a `NavLink` and a `Route` in `frontend/src/pages/ProjectPage.tsx`, a new top-level page a route in `frontend/src/App.tsx`.
 9. **i18n:** every new key in both `frontend/src/i18n/de.json` and `en.json`.
 10. **Tests:** `backend/tests/test_<feature>.py` using the `client`/`project` fixtures from `conftest.py` and a fake LLM via `llm.set_llm()`.

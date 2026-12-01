@@ -7,8 +7,8 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 - Dev server: `npm run dev` (Vite on port 5173, `/api` is proxied to the backend). Normally started by `start.cmd`/`start.ps1`/`start.sh` in the repo root.
 
 ## Layout
-- `src/api.ts`: all backend types and calls. Types first, then the `ApiError` class, the `request<T>()` helper and the single `export const api = {...}` object.
-- `src/App.tsx`: top bar, language switch and top-level routes (`pages/Dashboard`, `LibraryPage`, `LearningPage`, `StyleModelPage`, `ProjectPage`).
+- `src/api.ts`: backend types and calls. Types first, then the `ApiError` class, the exported `request<T>()` and `json()` helpers and the `export const api = {...}` object. Series calls live separately in `src/seriesApi.ts` (`seriesApi`), built on the same helpers.
+- `src/App.tsx`: top bar, language switch and top-level routes (`pages/Dashboard`, `LibraryPage`, `LearningPage`, `StyleModelPage`, `SeriesPage`, `ProjectPage`).
 - `src/pages/ProjectPage.tsx`: project tabs. Each tab is a `NavLink` plus a `Route`; tabs that make no sense for translation projects are hidden via `project.translation_of`.
 - `src/components/`: one default-exported component per file (`*Tab.tsx` for project tabs, `*Panel.tsx` for panels inside the chapter view).
 - `src/index.css`: the only stylesheet. Reuse its classes (`stack`, `row spread`, `muted`, `hint`, `good`, `issue-list`, `badge`, button classes `small secondary`, ...) instead of inline styles.
