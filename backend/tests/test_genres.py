@@ -198,3 +198,67 @@ def test_style_model_url_per_genre(client, project, monkeypatch):
     status = client.get("/api/style-model/de/scifi").json()
     assert status["server_url"] == "http://scifi.test"
     assert status["model"]["genre"] == "scifi"
+
+
+def test_mixed_genres_combine_guidelines(client, project):
+    """LitRPG-like mix: fantasy as main genre with sci-fi elements."""
+    slug = project["slug"]
+    mixed = client.patch(
+        f"/api/projects/{slug}",
+        json={
+            "extra_genres": ["scifi", "fantasy", "scifi"],
+            "genre_settings": {
+                "subgenre": "epic",
+                "extra_subgenres": {"scifi": "cyberpunk"},
+                "disabled": ["scifi:tech_cost"],
+            },
+        },
+    ).json()
+    # Duplicates and the main genre are dropped
+    assert mixed["extra_genres"] == ["scifi"]
+    p = get_project(slug)
+    assert p.genres == ["fantasy", "scifi"]
+    prompt = system_prompt(p)
+    assert "**Fantasy + Science Fiction**" in prompt
+    assert "### Genremix" in prompt
+    assert "Cyberpunk:" in prompt
+    # Guidelines of both genres; shared IDs only once; disabled per genre
+    guidelines = service.active_guidelines(p)
+    scifi = service.load("scifi", "de")
+    novum = next(g.text for g in scifi.guidelines if g.id == "novum")
+    tech_cost = next(g.text for g in scifi.guidelines if g.id == "tech_cost")
+    assert novum in guidelines and tech_cost not in guidelines
+    assert len(guidelines) == len(set(guidelines))
+    assert "Novum-Kohärenz" in service.review_section(p)
+    bible = service.bible_section(p)
+    assert "Überlichtregeln" in bible and "Magiesystem" in bible
+
+
+def test_mixed_genres_learned_rules_and_cleanup(client, project):
+    slug = project["slug"]
+    client.post(
+        "/api/learning/rules", json={"language": "de", "text": "SF-Regel.", "genre": "scifi"}
+    )
+    assert "SF-Regel." not in system_prompt(get_project(slug))
+    client.patch(
+        f"/api/projects/{slug}",
+        json={
+            "extra_genres": ["scifi"],
+            "genre_settings": {"extra_subgenres": {"scifi": "hard"}, "disabled": ["scifi:novum"]},
+        },
+    )
+    assert "SF-Regel." in system_prompt(get_project(slug))
+    bad = client.patch(
+        f"/api/projects/{slug}",
+        json={"genre_settings": {"extra_subgenres": {"scifi": "grimdark"}}},
+    )
+    assert bad.json()["detail"]["code"] == "genre.unknown_subgenre"
+    # Removing the mixed-in genre also drops its subgenre and deselected guidelines
+    plain = client.patch(f"/api/projects/{slug}", json={"extra_genres": []}).json()
+    assert plain["genre_settings"]["extra_subgenres"] == {}
+    assert plain["genre_settings"]["disabled"] == []
+    assert "### Genremix" not in system_prompt(get_project(slug))
+    # Switching the main genre to the mixed-in one removes it from the mix
+    client.patch(f"/api/projects/{slug}", json={"extra_genres": ["scifi"]})
+    switched = client.patch(f"/api/projects/{slug}", json={"genre": "scifi"}).json()
+    assert switched["extra_genres"] == []

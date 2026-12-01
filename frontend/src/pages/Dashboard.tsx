@@ -23,6 +23,7 @@ export default function Dashboard() {
   const [title, setTitle] = useState('')
   const [language, setLanguage] = useState<BookLanguage>('de')
   const [genre, setGenre] = useState<Genre | ''>('')
+  const [extraGenres, setExtraGenres] = useState<Genre[]>([])
   const [templates, setTemplates] = useState<StyleTemplate[]>([])
   const [templateId, setTemplateId] = useState('')
   const [error, setError] = useState<unknown>(null)
@@ -47,6 +48,7 @@ export default function Dashboard() {
         title: title.trim(),
         language,
         genre,
+        extra_genres: extraGenres.filter((g) => g !== genre),
         template_id: chosen?.id,
       })
       navigate(`/projects/${project.slug}`)
@@ -69,7 +71,9 @@ export default function Dashboard() {
               <li key={p.slug}>
                 <Link to={`/projects/${p.slug}`}>{p.title}</Link>
                 <span className="muted">
-                  {p.genre ? t(`genre.${p.genre}`) : t('genre.none')} · {t(`bookLanguage.${p.language}`)} ·{' '}
+                  {p.genre
+                    ? [p.genre, ...(p.extra_genres ?? [])].map((g) => t(`genre.${g}`)).join(' + ')
+                    : t('genre.none')} · {t(`bookLanguage.${p.language}`)} ·{' '}
                   {dateFmt.format(new Date(p.updated_at))}
                 </span>
               </li>
@@ -109,6 +113,19 @@ export default function Dashboard() {
               </option>
             ))}
           </select>
+          {genre &&
+            GENRES.filter((g) => g !== genre).map((g) => (
+              <label key={g} className="check" title={t('genre.mixHint')}>
+                <input
+                  type="checkbox"
+                  checked={extraGenres.includes(g)}
+                  onChange={(e) =>
+                    setExtraGenres((xs) => (e.target.checked ? [...xs, g] : xs.filter((x) => x !== g)))
+                  }
+                />
+                {t('genre.mixIn', { genre: t(`genre.${g}`) })}
+              </label>
+            ))}
           {available.length > 0 && (
             <select
               aria-label={t('templates.choose')}
