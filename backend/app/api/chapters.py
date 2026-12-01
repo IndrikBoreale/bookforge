@@ -1,6 +1,7 @@
 from fastapi import APIRouter, BackgroundTasks, Response
 from fastapi.responses import StreamingResponse
 
+from app.backup.auto import auto_backup_safely
 from app.chapters import store
 from app.chapters.models import (
     Chapter,
@@ -96,6 +97,8 @@ def _after_approval(slug: str, number: int) -> None:
 @router.post("/{number}/approve")
 def approve(slug: str, number: int, background: BackgroundTasks) -> ChapterDetail:
     pipeline.approve(slug, number)
+    # Automatic project backup (M14) first, it is fast and must not wait for learning
+    background.add_task(auto_backup_safely, slug)
     # Learning from corrections and style examples run in the background after the response
     background.add_task(_after_approval, slug, number)
     return store.get_detail(slug, number)

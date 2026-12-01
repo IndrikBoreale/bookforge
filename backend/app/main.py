@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
 from app.api import (
+    backup,
     book,
     chapters,
     finetune,
@@ -52,6 +53,7 @@ def create_app() -> FastAPI:
     app.include_router(finetune.router)
     app.include_router(genres.router)
     app.include_router(sync.router)
+    app.include_router(backup.router)
     return app
 
 
