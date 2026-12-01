@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 
 from app.bible import store as volume_bible
 from app.bible.models import Entity, EntityCreate
+from app.db import row_to_dict
 from app.errors import AppError, bad_request, conflict, not_found
 from app.series.db import connect
 from app.series.models import (
@@ -36,12 +37,7 @@ def _overrides(conn: sqlite3.Connection) -> dict[int, list[EntityOverride]]:
     result: dict[int, list[EntityOverride]] = {}
     for row in conn.execute("SELECT * FROM entity_overrides ORDER BY volume"):
         result.setdefault(row["entity_id"], []).append(
-            EntityOverride(
-                volume=row["volume"],
-                description=row["description"],
-                attributes=json.loads(row["attributes"]),
-                updated_at=row["updated_at"],
-            )
+            EntityOverride.model_validate(row_to_dict(row, json_fields=("attributes",)))
         )
     return result
 
@@ -51,9 +47,7 @@ def _all(conn: sqlite3.Connection) -> list[SeriesEntity]:
     rows = conn.execute("SELECT * FROM entities ORDER BY type, name COLLATE NOCASE").fetchall()
     entities = []
     for row in rows:
-        data = dict(row)
-        data["aliases"] = json.loads(data["aliases"])
-        data["attributes"] = json.loads(data["attributes"])
+        data = row_to_dict(row, json_fields=("aliases", "attributes"))
         data["overrides"] = overrides.get(data["id"], [])
         entities.append(SeriesEntity.model_validate(data))
     return entities

@@ -109,6 +109,7 @@ def extract_entities(slug: str, number: int) -> ChapterDetail:
 def _after_approval(slug: str, number: int) -> None:
     from app.learning import exemplars
     from app.learning.service import learn_safely
+    from app.llm.tasks import run_safely
     from app.outline.service import track_safely
 
     learn_safely(slug, number)
@@ -117,12 +118,7 @@ def _after_approval(slug: str, number: int) -> None:
     from app.timeline.service import propose_safely
 
     propose_safely(slug, number)
-    try:
-        exemplars.refresh(slug)
-    except Exception:
-        import logging
-
-        logging.getLogger(__name__).exception("Stilbeispiele konnten nicht aktualisiert werden")
+    run_safely(lambda: exemplars.refresh(slug), "Style examples could not be updated")
 
 
 @router.post("/{number}/approve")

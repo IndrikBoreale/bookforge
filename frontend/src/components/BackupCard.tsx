@@ -1,44 +1,31 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { api, saveBlob, type BackupInfo, type BackupSettings, type Project } from '../api'
+import { api, saveBlob, type BackupInfo, type Project } from '../api'
 import { ErrorMessage } from './ErrorMessage'
+import { useAction, useApiData } from '../useApi'
 
 /** Project export, automatic backups with restore, and the backup settings. */
 export default function BackupCard({ project }: { project: Project }) {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const slug = project.slug
-  const [backups, setBackups] = useState<BackupInfo[]>([])
-  const [settings, setSettings] = useState<BackupSettings | null>(null)
-  const [busy, setBusy] = useState(false)
+  const backupList = useApiData(() => api.listBackups(slug), [slug])
+  const backups = backupList.data ?? []
+  const settingsData = useApiData(() => api.backupSettings(), [])
+  const settings = settingsData.data
+  const setSettings = settingsData.setData
   const [message, setMessage] = useState('')
-  const [error, setError] = useState<unknown>(null)
-
-  const load = useCallback(() => {
-    api.listBackups(slug).then(setBackups).catch(setError)
-  }, [slug])
-
-  useEffect(() => {
-    load()
-    api.backupSettings().then(setSettings).catch(setError)
-  }, [load])
+  const { run, busy, error: actionError } = useAction()
+  const error = actionError ?? backupList.error ?? settingsData.error
 
   const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
   const fmt = (value: string) => dateFmt.format(new Date(value))
   const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`
 
   async function act(action: () => Promise<void>) {
-    setBusy(true)
-    setError(null)
     setMessage('')
-    try {
-      await action()
-    } catch (err) {
-      setError(err)
-    } finally {
-      setBusy(false)
-    }
+    await run(action)
   }
 
   const exportNow = () =>
@@ -50,7 +37,7 @@ export default function BackupCard({ project }: { project: Project }) {
   const backupNow = () =>
     act(async () => {
       await api.createBackup(slug)
-      load()
+      void backupList.reload()
       setMessage(t('backup.createdNow'))
     })
 
