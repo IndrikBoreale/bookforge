@@ -31,6 +31,7 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 - Defaults: analysis model `bookforge_model_analysis` for `complete`/`complete_json`, writer model `bookforge_model_writer` for `stream`. Effort is `low`/`medium`/`high`/`xhigh`/`max`.
 - The system prompt is sent with a cache marker. Reuse `app.generation.context.system_prompt(project)` and `chapter_context(...)` when a call needs the book context, so the prompt cache applies.
 - API errors are translated to `llm.*` codes in the client; services do not catch them.
+- Every call is recorded for cost tracking (M13) and blocked with `costs.budget_exceeded` when the project budget is used up. Project, chapter and action come from the request URL, so new features need nothing extra; use `costs.tracker.usage_context(action=...)` only to refine the action. Batch results with custom IDs `ch-<n>` are booked to chapter n.
 - Prompt texts live in `prompts.py` (or a module-level dict) keyed by book language: `T = {"de": {...}, "en": {...}}`, used as `T[project.language]`. German prompt texts are book content and stay German.
 
 ## Streaming
