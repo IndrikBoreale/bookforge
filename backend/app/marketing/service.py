@@ -23,15 +23,6 @@ from app.projects import store as projects
 from app.projects.db import connect
 from app.projects.models import Project
 
-# Own table, created on demand so the shared project schema stays untouched.
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS marketing (
-    id INTEGER PRIMARY KEY CHECK (id = 1),
-    data TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-);
-"""
-
 EXCERPT_CHAPTERS = 2  # candidates for the reading excerpt come from the first chapters
 EXCERPT_MAX_WORDS = 1200
 CANDIDATE_MAX_WORDS = 6000
@@ -192,7 +183,6 @@ SCHEMAS: dict[str, dict] = {
 def get_texts(slug: str) -> MarketingTexts:
     projects.get_project(slug)
     with connect(slug) as conn:
-        conn.executescript(SCHEMA)
         row = conn.execute("SELECT data FROM marketing WHERE id = 1").fetchone()
     if row is None:
         return MarketingTexts()
@@ -202,7 +192,6 @@ def get_texts(slug: str) -> MarketingTexts:
 def _save(slug: str, texts: MarketingTexts) -> MarketingTexts:
     texts.updated_at = datetime.now(UTC)
     with connect(slug) as conn:
-        conn.executescript(SCHEMA)
         conn.execute(
             "INSERT INTO marketing (id, data, updated_at) VALUES (1, ?, ?)"
             " ON CONFLICT(id) DO UPDATE SET data = excluded.data,"

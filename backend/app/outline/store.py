@@ -1,7 +1,6 @@
 """Outline, plot threads and setups in the project database (project.db).
 
-The tables are created here instead of app/projects/db.py so the outline stays a
-self-contained module."""
+The tables are created by the migrations in app/projects/db.py."""
 
 import json
 import sqlite3
@@ -27,44 +26,6 @@ from app.outline.models import (
 from app.projects import db as project_db
 from app.projects import store as projects
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS outline_entries (
-    number INTEGER PRIMARY KEY,
-    title TEXT NOT NULL DEFAULT '',
-    goal TEXT NOT NULL DEFAULT '',
-    events TEXT NOT NULL DEFAULT '',
-    pov TEXT NOT NULL DEFAULT '',
-    notes TEXT NOT NULL DEFAULT ''
-);
-CREATE TABLE IF NOT EXISTS outline_meta (
-    key TEXT PRIMARY KEY,
-    value TEXT
-);
-CREATE TABLE IF NOT EXISTS plot_threads (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    title TEXT NOT NULL,
-    description TEXT NOT NULL DEFAULT '',
-    status TEXT NOT NULL DEFAULT 'opened',
-    events TEXT NOT NULL DEFAULT '[]',
-    proposed INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS setups (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    description TEXT NOT NULL,
-    payoff TEXT NOT NULL DEFAULT '',
-    planted_chapter INTEGER,
-    payoff_chapter INTEGER,
-    status TEXT NOT NULL DEFAULT 'planted',
-    resolved_chapter INTEGER,
-    thread_id INTEGER,
-    proposed INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-);
-"""
-
 
 def _now() -> str:
     return datetime.now(UTC).isoformat()
@@ -74,7 +35,6 @@ def _now() -> str:
 def connect(slug: str) -> Iterator[sqlite3.Connection]:
     projects.get_project(slug)  # 404 for unknown projects
     with project_db.connect(slug) as conn:
-        conn.executescript(SCHEMA)
         yield conn
 
 
