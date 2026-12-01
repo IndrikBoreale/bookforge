@@ -33,6 +33,8 @@ def book(client, project, claude):
         f"/api/projects/{slug}/script",
         files=[("files", ("plot.md", "# Plot\nMara hütet den Leuchtturm.".encode()))],
     )
+    # The script must be analysed before it may be used for writing
+    assert client.post(f"/api/projects/{slug}/script-review/analyze").status_code == 200
     client.post(
         f"/api/projects/{slug}/bible",
         json={"type": "character", "name": "Mara Lindqvist", "aliases": ["Mara"]},
