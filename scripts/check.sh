@@ -29,11 +29,11 @@ step() {
   printf '  %-28s' "$name"
   if (cd "$ROOT/$dir" && "$@") >"$out" 2>&1; then
     echo "ok"
-    PASSED+=("$name")
+    PASSED+=("$AREA/$name")
   else
     echo "FAILED"
     tail -n 40 "$out" | sed 's/^/      /'
-    FAILED+=("$name")
+    FAILED+=("$AREA/$name")
   fi
 }
 
@@ -42,7 +42,7 @@ if [ "$ALL" -eq 0 ]; then
   git fetch -q origin main 2>/dev/null || echo "warning: git fetch failed, comparing with the last known origin/main"
   changed="$(
     git diff --name-only origin/main...HEAD
-    git diff --name-only HEAD
+    git diff --name-only HEAD 2>/dev/null
     git ls-files --others --exclude-standard
   )"
   if [ -z "$changed" ]; then
@@ -62,14 +62,14 @@ if [ "$backend$frontend$finetune" = "000" ]; then
 fi
 
 if [ "$backend" -eq 1 ]; then
-  echo "backend"
+  AREA=backend; echo "$AREA"
   step "ruff format" backend uv run ruff format --check .
   step "ruff check" backend uv run ruff check .
   step "pytest" backend uv run pytest -q -n auto
 fi
 
 if [ "$frontend" -eq 1 ]; then
-  echo "frontend"
+  AREA=frontend; echo "$AREA"
   [ -d frontend/node_modules ] || step "npm ci" frontend npm ci
   step "lint" frontend npm run lint
   step "build" frontend npm run build
@@ -90,7 +90,7 @@ if [ "$frontend" -eq 1 ]; then
 fi
 
 if [ "$finetune" -eq 1 ]; then
-  echo "finetune"
+  AREA=finetune; echo "$AREA"
   ft() { uv run --no-project --python 3.12 --with pytest --with ruff --with pyyaml "$@"; }
   step "ruff check" finetune ft ruff check .
   step "ruff format" finetune ft ruff format --check .
@@ -103,5 +103,5 @@ if [ "${#FAILED[@]}" -eq 0 ]; then
   echo "All ${#PASSED[@]} checks passed."
   exit 0
 fi
-echo "${#FAILED[@]} of $((${#PASSED[@]} + ${#FAILED[@]})) checks failed: ${FAILED[*]}"
+echo "${#FAILED[@]} of $((${#PASSED[@]} + ${#FAILED[@]})) checks failed: $(IFS=,; echo "${FAILED[*]}" | sed 's/,/, /g')"
 exit 1

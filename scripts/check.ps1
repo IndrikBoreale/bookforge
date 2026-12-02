@@ -29,11 +29,11 @@ function Invoke-Step([string]$Name, [string]$Dir, [scriptblock]$Command) {
     }
     if ($ok) {
         Write-Host 'ok'
-        $script:Passed += $Name
+        $script:Passed += "$script:Area/$Name"
     } else {
         Write-Host 'FAILED' -ForegroundColor Red
         ($output -split "`r?`n" | Select-Object -Last 40) | ForEach-Object { Write-Host "      $_" }
-        $script:Failed += $Name
+        $script:Failed += "$script:Area/$Name"
     }
 }
 
@@ -43,7 +43,7 @@ if (-not $All) {
     if ($LASTEXITCODE -ne 0) { Write-Host 'warning: git fetch failed, comparing with the last known origin/main' }
     $changed = @(
         git diff --name-only origin/main...HEAD
-        git diff --name-only HEAD
+        git diff --name-only HEAD 2>$null
         git ls-files --others --exclude-standard
     ) | Where-Object { $_ }
     if (-not $changed) {
@@ -64,14 +64,14 @@ if (-not ($backend -or $frontend -or $finetune)) {
 }
 
 if ($backend) {
-    Write-Host 'backend'
+    $script:Area = 'backend'; Write-Host $script:Area
     Invoke-Step 'ruff format' backend { uv run ruff format --check . }
     Invoke-Step 'ruff check' backend { uv run ruff check . }
     Invoke-Step 'pytest' backend { uv run pytest -q -n auto }
 }
 
 if ($frontend) {
-    Write-Host 'frontend'
+    $script:Area = 'frontend'; Write-Host $script:Area
     if (-not (Test-Path frontend/node_modules)) { Invoke-Step 'npm ci' frontend { npm ci } }
     Invoke-Step 'lint' frontend { npm run lint }
     Invoke-Step 'build' frontend { npm run build }
@@ -93,7 +93,7 @@ if ($frontend) {
 }
 
 if ($finetune) {
-    Write-Host 'finetune'
+    $script:Area = 'finetune'; Write-Host $script:Area
     $ft = @('run', '--no-project', '--python', '3.12', '--with', 'pytest', '--with', 'ruff', '--with', 'pyyaml')
     Invoke-Step 'ruff check' finetune { uv @ft ruff check . }
     Invoke-Step 'ruff format' finetune { uv @ft ruff format --check . }
