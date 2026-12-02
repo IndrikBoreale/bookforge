@@ -1,6 +1,6 @@
 # BookForge Roadmap
 
-This file is the shared basis for all work sessions. New sessions read it first, together with `CLAUDE.md`.
+This file is the shared basis for planning: goal, fixed decisions, milestone status and open questions. Read it when planning a milestone or updating its status; for other tasks `CLAUDE.md` and the relevant spec under `docs/features/` are enough.
 
 ## Goal
 

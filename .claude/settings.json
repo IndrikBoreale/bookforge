@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/api.gen.ts)",
+      "Read(**/package-lock.json)",
+      "Read(**/uv.lock)"
+    ]
+  }
+}

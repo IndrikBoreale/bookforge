@@ -20,3 +20,7 @@ dist/
 
 .DS_Store
 *.example
+
+# Claude Code: personal settings and session worktrees
+.claude/settings.local.json
+.claude/worktrees/
