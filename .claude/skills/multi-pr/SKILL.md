@@ -30,7 +30,7 @@ description: How BookForge work that needs several pull requests is planned, sli
 
 ## 4. Branches and merge order
 - Start slice N+1 only after slice N is merged, branching from the current `main`. Nothing can then be merged in the wrong order.
-- Exception, only when the owner asks for slices in parallel: branch slice N+1 from slice N's branch and open its PR as a **draft** with base = slice N's branch. A draft cannot be merged, so the order is enforced. After slice N is merged: rebase onto `main`, set the base to `main`, regenerate `api.gen.ts`, run the "Code" commands, then mark it ready for review.
+- Exception, only when the owner asks for slices in parallel: branch slice N+1 from slice N's branch and open its PR as a **draft** with base = slice N's branch. A draft cannot be merged, so the order is enforced. After slice N is merged: rebase onto `main`, set the base to `main`, regenerate `api.gen.ts`, run `scripts/check`, then mark it ready for review.
 - Title `[n/m] <what changes>`; description: "Depends on PR #N, merge after it. Next: [n+1/m] <slice>".
 
 ## 5. Migrations (`backend/app/migrations/<db>_db/`)
