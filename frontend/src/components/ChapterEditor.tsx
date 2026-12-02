@@ -1,0 +1,150 @@
+import { useEffect, useState, type RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
+import type { ChapterDetail } from '../chaptersApi'
+import { ErrorMessage } from './ErrorMessage'
+import PassageRewrite from './PassageRewrite'
+import { selectInEditor } from './editorSelection'
+
+type Props = {
+  slug: string
+  number: number
+  chapter: ChapterDetail
+  editorRef: RefObject<HTMLTextAreaElement | null>
+  content: string
+  setContent: (content: string) => void
+  streamText: string | null
+  target: number
+  hasDraft: boolean
+  locked: boolean
+  isTranslation: boolean
+  autopilotRunning: boolean
+  dirtyContent: boolean
+  busy: string | null
+  notice: string | null
+  error: unknown
+  onStop: () => void
+  onRetranslate: () => void
+  onWrite: () => void
+  onSaveText: () => void
+  onAccepted: (detail: ChapterDetail) => void
+}
+
+function countWords(text: string) {
+  return (text.match(/[\p{L}]+(?:[-'’][\p{L}]+)*/gu) ?? []).length
+}
+
+/** The chapter text card: live draft, editor with selection, draft/save buttons and passage rewrite. */
+export default function ChapterEditor({
+  slug,
+  number,
+  chapter,
+  editorRef,
+  content,
+  setContent,
+  streamText,
+  target,
+  hasDraft,
+  locked,
+  isTranslation,
+  autopilotRunning,
+  dirtyContent,
+  busy,
+  notice,
+  error,
+  onStop,
+  onRetranslate,
+  onWrite,
+  onSaveText,
+  onAccepted,
+}: Props) {
+  const { t } = useTranslation()
+  const [searchParams] = useSearchParams()
+  const quote = searchParams.get('q')
+  const [selection, setSelection] = useState<{ start: number; end: number } | null>(null)
+  const [passageActive, setPassageActive] = useState(false)
+  const words = countWords(streamText ?? content)
+
+  useEffect(() => {
+    if (!chapter || !quote) return
+    const el = editorRef.current
+    if (!el) return
+    const lower = chapter.content.toLowerCase()
+    // Search for the quote exactly, otherwise by its first words
+    let idx = lower.indexOf(quote.toLowerCase())
+    let length = quote.length
+    if (idx < 0) {
+      const head = quote.split(/\s+/).slice(0, 4).join(' ').toLowerCase()
+      idx = lower.indexOf(head)
+      length = head.length
+    }
+    if (idx < 0) return
+    selectInEditor(el, idx, length, lower.length)
+  }, [chapter, quote, editorRef])
+
+  return (
+    <section className="card stack">
+      <div className="row spread">
+        <h3>{t('chapter.text')}</h3>
+        <span className="muted">{t('chapter.wordsOfTarget', { n: words, target })}</span>
+      </div>
+      {streamText !== null ? (
+        <div className="live-text" aria-live="polite">
+          {streamText || t('chapter.waiting')}
+          <span className="cursor" />
+        </div>
+      ) : hasDraft ? (
+        <textarea
+          ref={editorRef}
+          className="editor"
+          rows={24}
+          value={content}
+          readOnly={locked || passageActive || autopilotRunning}
+          onChange={(e) => setContent(e.target.value)}
+          onSelect={(e) => {
+            const el = e.currentTarget
+            setSelection(el.selectionEnd > el.selectionStart ? { start: el.selectionStart, end: el.selectionEnd } : null)
+          }}
+        />
+      ) : (
+        <p className="muted">{t('chapter.noText')}</p>
+      )}
+
+      {!locked && (
+        <div className="row">
+          {busy === 'draft' ? (
+            <button className="danger" onClick={onStop}>{t('chapter.stop')}</button>
+          ) : !hasDraft && isTranslation ? (
+            <button disabled={!!busy} onClick={onRetranslate}>
+              {busy === 'retranslate' ? t('chapter.working') : t('translation.translateNow')}
+            </button>
+          ) : !hasDraft && chapter.status === 'planned' ? (
+            <span className="hint">{t('chapter.planFirst')}</span>
+          ) : !hasDraft ? (
+            <button disabled={!!busy} onClick={onWrite}>{t('chapter.write')}</button>
+          ) : (
+            <button className="secondary" disabled={!!busy || !dirtyContent} onClick={onSaveText}>
+              {t('chapter.saveText')}
+            </button>
+          )}
+        </div>
+      )}
+      {notice && <p className="hint">{notice}</p>}
+      <ErrorMessage error={error} />
+      {!locked && hasDraft && !isTranslation && streamText === null && (
+        <PassageRewrite
+          slug={slug}
+          number={number}
+          content={content}
+          selection={selection}
+          disabled={!!busy}
+          onActiveChange={setPassageActive}
+          onAccepted={(detail) => {
+            onAccepted(detail)
+            setSelection(null)
+          }}
+        />
+      )}
+    </section>
+  )
+}
