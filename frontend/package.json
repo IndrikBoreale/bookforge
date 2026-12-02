@@ -6,10 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "oxlint && node scripts/check-i18n.mjs",
+    "lint": "oxlint && node scripts/check-i18n.mjs && node scripts/check-size.mjs",
     "preview": "vite preview",
     "gen:api": "uv run --directory ../backend python scripts/export_openapi.py ../frontend/openapi.json && openapi-typescript openapi.json --output src/api.gen.ts",
-    "check:i18n": "node scripts/check-i18n.mjs"
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "check:size": "node scripts/check-size.mjs"
   },
   "dependencies": {
     "i18next": "^27.2.10",
