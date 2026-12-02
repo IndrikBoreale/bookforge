@@ -1,6 +1,6 @@
 # Frontend conventions (React 19, Vite, TypeScript)
 
-Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
+Root rules and where code lives: [../CLAUDE.md](../CLAUDE.md). New feature: the `new-feature` skill.
 
 ## Commands
 - Lint and build (type check): `npm run lint && npm run build` (run in `frontend/`). Lint is oxlint (`.oxlintrc.json`). There are no frontend tests.
