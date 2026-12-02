@@ -1,6 +1,6 @@
 ---
 name: multi-pr
-description: How BookForge work that needs several pull requests is planned, sliced, branched and merged (slice table, [n/m] titles, draft PRs for parallel slices, migrations and api.gen.ts across slices). Use when a task needs more than one PR, when planning a milestone, or when working on one slice of a planned series.
+description: How BookForge work that needs several pull requests is planned, sliced, branched and merged (slice table, [n/m] titles, draft PRs for parallel slices, migrations across slices). Use when a task needs more than one PR, when planning a milestone, or when working on one slice of a planned series.
 ---
 
 # Work that needs several pull requests
@@ -11,7 +11,7 @@ description: How BookForge work that needs several pull requests is planned, sli
 - Every later slice runs in a fresh session that reads only `CLAUDE.md`, the spec and the files it touches.
 
 ## 2. Vertical slices
-- Cut by sub-feature, not by layer: each slice carries its own migration, service, route, `api.gen.ts`, UI and i18n, and works on its own once merged.
+- Cut by sub-feature, not by layer: each slice carries its own migration, service, route, frontend API file, UI and i18n, and works on its own once merged.
 - Mechanical preparation (rename, move, extraction) that later slices need is its own slice before them.
 
 ## 3. Slices section template
@@ -30,7 +30,7 @@ description: How BookForge work that needs several pull requests is planned, sli
 
 ## 4. Branches and merge order
 - Start slice N+1 only after slice N is merged, branching from the current `main`. Nothing can then be merged in the wrong order.
-- Exception, only when the owner asks for slices in parallel: branch slice N+1 from slice N's branch and open its PR as a **draft** with base = slice N's branch. A draft cannot be merged, so the order is enforced. After slice N is merged: rebase onto `main`, set the base to `main`, regenerate `api.gen.ts`, run `scripts/check`, then mark it ready for review.
+- Exception, only when the owner asks for slices in parallel: branch slice N+1 from slice N's branch and open its PR as a **draft** with base = slice N's branch. A draft cannot be merged, so the order is enforced. After slice N is merged: rebase onto `main`, set the base to `main`, run `scripts/check`, then mark it ready for review.
 - Title `[n/m] <what changes>`; description: "Depends on PR #N, merge after it. Next: [n+1/m] <slice>".
 
 ## 5. Migrations (`backend/app/migrations/<db>_db/`)
@@ -39,5 +39,4 @@ description: How BookForge work that needs several pull requests is planned, sli
 - Do not run an unmerged migration against your real `data/` projects: it stays recorded as applied, and if the file changes before merging, the database never sees the final version. Use test data.
 
 ## 6. Generated API types
-- Run `npm run gen:api` in every slice that changes backend models or routes, and again after each rebase.
-- Never hand-merge a conflict in `api.gen.ts`: take either side, then regenerate (see the `resolve-conflicts` skill).
+- `frontend/src/api.gen.ts` is not committed: `npm run dev`/`build` (and so CI and `scripts/check`) regenerate it from the backend, so slices never conflict on it. After backend changes during dev, run `npm run gen:api` in `frontend/`.

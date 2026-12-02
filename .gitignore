@@ -13,6 +13,9 @@ __pycache__/
 node_modules/
 dist/
 
+# Generated from the backend's OpenAPI schema on every `npm run dev`/`build` (or `npm run gen:api`)
+frontend/src/api.gen.ts
+
 # Fine-tuning artifacts
 /models/
 *.gguf
