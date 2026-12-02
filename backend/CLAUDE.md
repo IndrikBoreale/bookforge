@@ -1,6 +1,6 @@
 # Backend conventions (FastAPI, Python 3.12, uv)
 
-Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
+Root rules and where code lives: [../CLAUDE.md](../CLAUDE.md). New feature: the `new-feature` skill.
 
 ## Commands
 - Format, lint, test: `uv run ruff format . && uv run ruff check . && uv run pytest` (run in `backend/`). While working, run a single file: `uv run pytest tests/test_<feature>.py -q`.
@@ -18,7 +18,7 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 - Every database has one folder of numbered migration files: `app/migrations/global_db/` (global), `app/migrations/project_db/` (project, incl. outline, timeline and marketing tables), `app/migrations/series_db/` (series). `load_migrations()` in `app/migrations/__init__.py` reads them in number order into `MIGRATIONS` (in `app/db.py`, `app/projects/db.py`, `app/series/db.py`); `migrate()` applies pending steps on `connect()` and tracks the version in `PRAGMA user_version` (version N = file `NNNN_*.py`).
 - Global data (library, passages, learned rules, fine-tune jobs, style templates, sync state): `data/global.db` via `app/db.py`.
 - Series (M18): `data/series/<slug>/series.yaml` plus `series.db` via `app/series/db.py` `connect(slug)`. Volume-scoped data is keyed by project slug.
-- Schema change = add a file `NNNN_<name>.py` with the next free number that defines either `SQL` (a script) or `up(conn)`; never edit, rename or renumber existing files. A duplicate number or a gap makes the import fail; after a merge, rename your own file to the next free number. New columns use `add_column(conn, table, column, decl)`. Tests for upgrades of old databases: `tests/test_migrations.py`.
+- Schema change: step 3 of the `new-feature` skill. New columns use `add_column(conn, table, column, decl)`. Tests for upgrades of old databases: `tests/test_migrations.py`.
 - Lists and dicts go into `TEXT` columns as JSON: write with `json.dumps(value, ensure_ascii=False)`, read with `row_to_dict(row, json_fields=(...), bool_fields=(...))` from `app/db.py`. Timestamps are `datetime.now(UTC).isoformat()` strings.
 - Larger per-chapter results are JSON files in the project folder, written through a `.tmp` file and `replace()` (e.g. `craft/chapter-<n>.json`, `script_review.json`).
 
