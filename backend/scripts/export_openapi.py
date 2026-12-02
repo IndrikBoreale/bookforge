@@ -22,6 +22,8 @@ from app.main import create_app  # noqa: E402
 def main() -> None:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT.parent / "frontend" / "openapi.json"
     schema = create_app().openapi()
+    # Sorted paths keep api.gen.ts independent of the order in which routers are registered.
+    schema["paths"] = dict(sorted(schema["paths"].items()))
     out.write_text(json.dumps(schema, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"OpenAPI schema written to {out}")
 

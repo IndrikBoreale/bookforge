@@ -5,9 +5,84 @@
 
 
 export interface paths {
+  "/api/backup/import": {
+    /** Import Archive */
+    post: operations["import_archive_api_backup_import_post"];
+  };
+  "/api/backup/inspect": {
+    /** Inspect Archive */
+    post: operations["inspect_archive_api_backup_inspect_post"];
+  };
+  "/api/backup/settings": {
+    /** Get Backup Settings */
+    get: operations["get_backup_settings_api_backup_settings_get"];
+    /** Save Backup Settings */
+    put: operations["save_backup_settings_api_backup_settings_put"];
+  };
+  "/api/costs": {
+    /** Overall */
+    get: operations["overall_api_costs_get"];
+  };
+  "/api/costs/pricing": {
+    /** Get Pricing */
+    get: operations["get_pricing_api_costs_pricing_get"];
+    /** Save Pricing */
+    put: operations["save_pricing_api_costs_pricing_put"];
+    /** Reset Pricing */
+    delete: operations["reset_pricing_api_costs_pricing_delete"];
+  };
+  "/api/genres": {
+    /** List Genres */
+    get: operations["list_genres_api_genres_get"];
+  };
+  "/api/genres/{genre}": {
+    /** Get Genre */
+    get: operations["get_genre_api_genres__genre__get"];
+  };
   "/api/health": {
     /** Health */
     get: operations["health_api_health_get"];
+  };
+  "/api/learning/projects/{slug}/chapters/{number}": {
+    /**
+     * Learn Now
+     * @description Learn manually from a chapter, e.g. for chapters that are already approved.
+     */
+    post: operations["learn_now_api_learning_projects__slug__chapters__number__post"];
+  };
+  "/api/learning/rules": {
+    /** List Rules */
+    get: operations["list_rules_api_learning_rules_get"];
+    /** Create Rule */
+    post: operations["create_rule_api_learning_rules_post"];
+  };
+  "/api/learning/rules/{rule_id}": {
+    /** Delete Rule */
+    delete: operations["delete_rule_api_learning_rules__rule_id__delete"];
+    /** Update Rule */
+    patch: operations["update_rule_api_learning_rules__rule_id__patch"];
+  };
+  "/api/learning/runs": {
+    /** Runs */
+    get: operations["runs_api_learning_runs_get"];
+  };
+  "/api/library": {
+    /** List Items */
+    get: operations["list_items_api_library_get"];
+    /** Upload */
+    post: operations["upload_api_library_post"];
+  };
+  "/api/library/{item_id}": {
+    /** Get Item */
+    get: operations["get_item_api_library__item_id__get"];
+    /** Delete Item */
+    delete: operations["delete_item_api_library__item_id__delete"];
+    /** Update Item */
+    patch: operations["update_item_api_library__item_id__patch"];
+  };
+  "/api/library/{item_id}/reindex": {
+    /** Reindex */
+    post: operations["reindex_api_library__item_id__reindex_post"];
   };
   "/api/projects": {
     /** List Projects */
@@ -21,17 +96,25 @@ export interface paths {
     /** Update Project */
     patch: operations["update_project_api_projects__slug__patch"];
   };
-  "/api/projects/{slug}/script": {
-    /** List Script */
-    get: operations["list_script_api_projects__slug__script_get"];
-    /** Upload Script */
-    post: operations["upload_script_api_projects__slug__script_post"];
+  "/api/projects/{slug}/autopilot/settings": {
+    /** Get Settings */
+    get: operations["get_settings_api_projects__slug__autopilot_settings_get"];
+    /** Save Settings */
+    put: operations["save_settings_api_projects__slug__autopilot_settings_put"];
   };
-  "/api/projects/{slug}/script/{name}": {
-    /** Read Script */
-    get: operations["read_script_api_projects__slug__script__name__get"];
-    /** Delete Script */
-    delete: operations["delete_script_api_projects__slug__script__name__delete"];
+  "/api/projects/{slug}/backup/export": {
+    /** Export Project */
+    post: operations["export_project_api_projects__slug__backup_export_post"];
+  };
+  "/api/projects/{slug}/backups": {
+    /** List Backups */
+    get: operations["list_backups_api_projects__slug__backups_get"];
+    /** Create Backup */
+    post: operations["create_backup_api_projects__slug__backups_post"];
+  };
+  "/api/projects/{slug}/backups/{name}/restore": {
+    /** Restore Backup */
+    post: operations["restore_backup_api_projects__slug__backups__name__restore_post"];
   };
   "/api/projects/{slug}/bible": {
     /** List Entities */
@@ -53,92 +136,25 @@ export interface paths {
     /** Update Entity */
     patch: operations["update_entity_api_projects__slug__bible__entity_id__patch"];
   };
-  "/api/projects/{slug}/dictionary": {
-    /** Add Word */
-    post: operations["add_word_api_projects__slug__dictionary_post"];
+  "/api/projects/{slug}/book/export/{fmt}": {
+    /** Export Book */
+    post: operations["export_book_api_projects__slug__book_export__fmt__post"];
   };
-  "/api/projects/{slug}/ignored-issues": {
-    /** Ignore Issue */
-    post: operations["ignore_issue_api_projects__slug__ignored_issues_post"];
+  "/api/projects/{slug}/book/preflight": {
+    /** Get Preflight */
+    get: operations["get_preflight_api_projects__slug__book_preflight_get"];
   };
-  "/api/projects/{slug}/script-review": {
+  "/api/projects/{slug}/book/review": {
     /** Get Review */
-    get: operations["get_review_api_projects__slug__script_review_get"];
-  };
-  "/api/projects/{slug}/script-review/analyze": {
-    /** Analyze */
-    post: operations["analyze_api_projects__slug__script_review_analyze_post"];
-  };
-  "/api/projects/{slug}/script-review/contradictions/{contradiction_id}/resolve": {
-    /** Resolve */
-    post: operations["resolve_api_projects__slug__script_review_contradictions__contradiction_id__resolve_post"];
-  };
-  "/api/projects/{slug}/script-review/contradictions/{contradiction_id}/dismiss": {
-    /** Dismiss */
-    post: operations["dismiss_api_projects__slug__script_review_contradictions__contradiction_id__dismiss_post"];
-  };
-  "/api/projects/{slug}/script-review/contradictions/{contradiction_id}/reopen": {
-    /** Reopen */
-    post: operations["reopen_api_projects__slug__script_review_contradictions__contradiction_id__reopen_post"];
-  };
-  "/api/projects/{slug}/script-review/decisions/{decision_id}": {
-    /** Delete Decision */
-    delete: operations["delete_decision_api_projects__slug__script_review_decisions__decision_id__delete"];
-  };
-  "/api/projects/{slug}/script-review/entities": {
-    /** Adopt Entities */
-    post: operations["adopt_entities_api_projects__slug__script_review_entities_post"];
-  };
-  "/api/library": {
-    /** List Items */
-    get: operations["list_items_api_library_get"];
-    /** Upload */
-    post: operations["upload_api_library_post"];
-  };
-  "/api/library/{item_id}": {
-    /** Get Item */
-    get: operations["get_item_api_library__item_id__get"];
-    /** Delete Item */
-    delete: operations["delete_item_api_library__item_id__delete"];
-    /** Update Item */
-    patch: operations["update_item_api_library__item_id__patch"];
-  };
-  "/api/library/{item_id}/reindex": {
-    /** Reindex */
-    post: operations["reindex_api_library__item_id__reindex_post"];
-  };
-  "/api/projects/{slug}/style": {
-    /** Get Style */
-    get: operations["get_style_api_projects__slug__style_get"];
-    /** Save Style */
-    put: operations["save_style_api_projects__slug__style_put"];
-  };
-  "/api/projects/{slug}/style/apply-suggestion": {
-    /** Apply Suggestion */
-    post: operations["apply_suggestion_api_projects__slug__style_apply_suggestion_post"];
-  };
-  "/api/projects/{slug}/style/guideline": {
-    /** Generate Guideline */
-    post: operations["generate_guideline_api_projects__slug__style_guideline_post"];
-  };
-  "/api/projects/{slug}/style/examples": {
-    /** Examples */
-    get: operations["examples_api_projects__slug__style_examples_get"];
+    get: operations["get_review_api_projects__slug__book_review_get"];
+    /** Run Review */
+    post: operations["run_review_api_projects__slug__book_review_post"];
   };
   "/api/projects/{slug}/chapters": {
     /** List Chapters */
     get: operations["list_chapters_api_projects__slug__chapters_get"];
     /** Create Chapter */
     post: operations["create_chapter_api_projects__slug__chapters_post"];
-  };
-  "/api/projects/{slug}/chapters/planning": {
-    /** Planning Status */
-    get: operations["planning_status_api_projects__slug__chapters_planning_get"];
-    /**
-     * Plan Chapters
-     * @description Creates planned chapters for all outline entries without a chapter.
-     */
-    post: operations["plan_chapters_api_projects__slug__chapters_planning_post"];
   };
   "/api/projects/{slug}/chapters/issues": {
     /** List Issues */
@@ -155,6 +171,15 @@ export interface paths {
     /** Reopen Issue */
     post: operations["reopen_issue_api_projects__slug__chapters_issues__issue_id__reopen_post"];
   };
+  "/api/projects/{slug}/chapters/planning": {
+    /** Planning Status */
+    get: operations["planning_status_api_projects__slug__chapters_planning_get"];
+    /**
+     * Plan Chapters
+     * @description Creates planned chapters for all outline entries without a chapter.
+     */
+    post: operations["plan_chapters_api_projects__slug__chapters_planning_post"];
+  };
   "/api/projects/{slug}/chapters/{number}": {
     /** Get Chapter */
     get: operations["get_chapter_api_projects__slug__chapters__number__get"];
@@ -163,37 +188,68 @@ export interface paths {
     /** Update Chapter */
     patch: operations["update_chapter_api_projects__slug__chapters__number__patch"];
   };
+  "/api/projects/{slug}/chapters/{number}/approve": {
+    /** Approve */
+    post: operations["approve_api_projects__slug__chapters__number__approve_post"];
+  };
+  "/api/projects/{slug}/chapters/{number}/autopilot": {
+    /** Status */
+    get: operations["status_api_projects__slug__chapters__number__autopilot_get"];
+    /** Start */
+    post: operations["start_api_projects__slug__chapters__number__autopilot_post"];
+  };
+  "/api/projects/{slug}/chapters/{number}/autopilot/cancel": {
+    /** Cancel */
+    post: operations["cancel_api_projects__slug__chapters__number__autopilot_cancel_post"];
+  };
+  "/api/projects/{slug}/chapters/{number}/autopilot/estimate": {
+    /** Estimate */
+    get: operations["estimate_api_projects__slug__chapters__number__autopilot_estimate_get"];
+  };
   "/api/projects/{slug}/chapters/{number}/beats": {
     /** Generate Beats */
     post: operations["generate_beats_api_projects__slug__chapters__number__beats_post"];
   };
-  "/api/projects/{slug}/chapters/{number}/plan/approve": {
-    /** Approve Plan */
-    post: operations["approve_plan_api_projects__slug__chapters__number__plan_approve_post"];
-  };
-  "/api/projects/{slug}/chapters/{number}/plan/reopen": {
-    /** Reopen Plan */
-    post: operations["reopen_plan_api_projects__slug__chapters__number__plan_reopen_post"];
-  };
-  "/api/projects/{slug}/chapters/{number}/issues/{issue_id}/fix": {
-    /** Stream Fix */
-    post: operations["stream_fix_api_projects__slug__chapters__number__issues__issue_id__fix_post"];
-  };
-  "/api/projects/{slug}/chapters/{number}/draft": {
-    /** Stream Draft */
-    post: operations["stream_draft_api_projects__slug__chapters__number__draft_post"];
+  "/api/projects/{slug}/chapters/{number}/check": {
+    /**
+     * Check
+     * @description The automatic check. Afterwards the chapter waits for the author's own review.
+     */
+    post: operations["check_api_projects__slug__chapters__number__check_post"];
   };
   "/api/projects/{slug}/chapters/{number}/content": {
     /** Save Content */
     put: operations["save_content_api_projects__slug__chapters__number__content_put"];
   };
-  "/api/projects/{slug}/chapters/{number}/versions/{version}": {
-    /** Get Version */
-    get: operations["get_version_api_projects__slug__chapters__number__versions__version__get"];
+  "/api/projects/{slug}/chapters/{number}/craft": {
+    /**
+     * Get Craft
+     * @description Computed metrics (always fresh) plus the last editorial review, if any.
+     */
+    get: operations["get_craft_api_projects__slug__chapters__number__craft_get"];
+  };
+  "/api/projects/{slug}/chapters/{number}/craft/review": {
+    /**
+     * Run Review
+     * @description Ask Claude for the editorial comment. Triggered by the author, never automatically.
+     */
+    post: operations["run_review_api_projects__slug__chapters__number__craft_review_post"];
   };
   "/api/projects/{slug}/chapters/{number}/diff": {
     /** Diff Versions */
     post: operations["diff_versions_api_projects__slug__chapters__number__diff_post"];
+  };
+  "/api/projects/{slug}/chapters/{number}/draft": {
+    /** Stream Draft */
+    post: operations["stream_draft_api_projects__slug__chapters__number__draft_post"];
+  };
+  "/api/projects/{slug}/chapters/{number}/extract-entities": {
+    /** Extract Entities */
+    post: operations["extract_entities_api_projects__slug__chapters__number__extract_entities_post"];
+  };
+  "/api/projects/{slug}/chapters/{number}/issues/{issue_id}/fix": {
+    /** Stream Fix */
+    post: operations["stream_fix_api_projects__slug__chapters__number__issues__issue_id__fix_post"];
   };
   "/api/projects/{slug}/chapters/{number}/passage": {
     /** Stream Passage */
@@ -203,158 +259,45 @@ export interface paths {
     /** Accept Passage */
     post: operations["accept_passage_api_projects__slug__chapters__number__passage_accept_post"];
   };
-  "/api/projects/{slug}/chapters/{number}/extract-entities": {
-    /** Extract Entities */
-    post: operations["extract_entities_api_projects__slug__chapters__number__extract_entities_post"];
+  "/api/projects/{slug}/chapters/{number}/plan/approve": {
+    /** Approve Plan */
+    post: operations["approve_plan_api_projects__slug__chapters__number__plan_approve_post"];
   };
-  "/api/projects/{slug}/chapters/{number}/approve": {
-    /** Approve */
-    post: operations["approve_api_projects__slug__chapters__number__approve_post"];
+  "/api/projects/{slug}/chapters/{number}/plan/reopen": {
+    /** Reopen Plan */
+    post: operations["reopen_plan_api_projects__slug__chapters__number__plan_reopen_post"];
   };
   "/api/projects/{slug}/chapters/{number}/reopen": {
     /** Reopen */
     post: operations["reopen_api_projects__slug__chapters__number__reopen_post"];
   };
-  "/api/projects/{slug}/chapters/{number}/check": {
-    /**
-     * Check
-     * @description The automatic check. Afterwards the chapter waits for the author's own review.
-     */
-    post: operations["check_api_projects__slug__chapters__number__check_post"];
-  };
-  "/api/projects/{slug}/book/review": {
-    /** Get Review */
-    get: operations["get_review_api_projects__slug__book_review_get"];
-    /** Run Review */
-    post: operations["run_review_api_projects__slug__book_review_post"];
-  };
-  "/api/projects/{slug}/book/preflight": {
-    /** Get Preflight */
-    get: operations["get_preflight_api_projects__slug__book_preflight_get"];
-  };
-  "/api/projects/{slug}/book/export/{fmt}": {
-    /** Export Book */
-    post: operations["export_book_api_projects__slug__book_export__fmt__post"];
-  };
-  "/api/projects/{slug}/translations": {
-    /** Get Translation */
-    get: operations["get_translation_api_projects__slug__translations_get"];
-    /**
-     * Create Translation
-     * @description Create an English translation project for a German project.
-     */
-    post: operations["create_translation_api_projects__slug__translations_post"];
-  };
-  "/api/projects/{slug}/translation": {
-    /** Overview */
-    get: operations["overview_api_projects__slug__translation_get"];
-  };
-  "/api/projects/{slug}/translation/glossary": {
-    /** Generate Glossary */
-    post: operations["generate_glossary_api_projects__slug__translation_glossary_post"];
-  };
-  "/api/projects/{slug}/translation/glossary/{source_id}": {
-    /** Update Glossary */
-    patch: operations["update_glossary_api_projects__slug__translation_glossary__source_id__patch"];
-  };
-  "/api/projects/{slug}/translation/glossary/confirm": {
-    /** Confirm Glossary */
-    post: operations["confirm_glossary_api_projects__slug__translation_glossary_confirm_post"];
-  };
-  "/api/projects/{slug}/translation/start": {
-    /** Start */
-    post: operations["start_api_projects__slug__translation_start_post"];
-  };
-  "/api/projects/{slug}/translation/job": {
-    /** Job */
-    get: operations["job_api_projects__slug__translation_job_get"];
-  };
-  "/api/projects/{slug}/translation/chapters/{number}/source": {
-    /** Source Text */
-    get: operations["source_text_api_projects__slug__translation_chapters__number__source_get"];
-  };
-  "/api/projects/{slug}/translation/chapters/{number}/retranslate": {
-    /** Retranslate */
-    post: operations["retranslate_api_projects__slug__translation_chapters__number__retranslate_post"];
-  };
-  "/api/learning/rules": {
-    /** List Rules */
-    get: operations["list_rules_api_learning_rules_get"];
-    /** Create Rule */
-    post: operations["create_rule_api_learning_rules_post"];
-  };
-  "/api/learning/rules/{rule_id}": {
-    /** Delete Rule */
-    delete: operations["delete_rule_api_learning_rules__rule_id__delete"];
-    /** Update Rule */
-    patch: operations["update_rule_api_learning_rules__rule_id__patch"];
-  };
-  "/api/learning/runs": {
-    /** Runs */
-    get: operations["runs_api_learning_runs_get"];
-  };
-  "/api/learning/projects/{slug}/chapters/{number}": {
-    /**
-     * Learn Now
-     * @description Learn manually from a chapter, e.g. for chapters that are already approved.
-     */
-    post: operations["learn_now_api_learning_projects__slug__chapters__number__post"];
-  };
-  "/api/style-model/{language}/{genre}": {
-    /** Status */
-    get: operations["status_api_style_model__language___genre__get"];
-  };
-  "/api/style-model/{language}/{genre}/neutralize": {
-    /** Neutralize */
-    post: operations["neutralize_api_style_model__language___genre__neutralize_post"];
-  };
-  "/api/style-model/{language}/{genre}/job": {
-    /** Job */
-    get: operations["job_api_style_model__language___genre__job_get"];
-  };
-  "/api/style-model/{language}/{genre}/export": {
-    /** Export */
-    post: operations["export_api_style_model__language___genre__export_post"];
-  };
   "/api/projects/{slug}/chapters/{number}/style-score": {
     /** Score Chapter */
     post: operations["score_chapter_api_projects__slug__chapters__number__style_score_post"];
   };
-  "/api/projects/{slug}/style-rewrite": {
-    /** Rewrite */
-    post: operations["rewrite_api_projects__slug__style_rewrite_post"];
+  "/api/projects/{slug}/chapters/{number}/versions/{version}": {
+    /** Get Version */
+    get: operations["get_version_api_projects__slug__chapters__number__versions__version__get"];
   };
-  "/api/genres": {
-    /** List Genres */
-    get: operations["list_genres_api_genres_get"];
+  "/api/projects/{slug}/costs": {
+    /** Project Costs */
+    get: operations["project_costs_api_projects__slug__costs_get"];
   };
-  "/api/genres/{genre}": {
-    /** Get Genre */
-    get: operations["get_genre_api_genres__genre__get"];
+  "/api/projects/{slug}/costs/budget": {
+    /** Set Budget */
+    put: operations["set_budget_api_projects__slug__costs_budget_put"];
   };
-  "/api/sync": {
-    /** Sync Status */
-    get: operations["sync_status_api_sync_get"];
+  "/api/projects/{slug}/costs/estimate": {
+    /** Estimate */
+    get: operations["estimate_api_projects__slug__costs_estimate_get"];
   };
-  "/api/sync/pull": {
-    /** Sync Pull */
-    post: operations["sync_pull_api_sync_pull_post"];
+  "/api/projects/{slug}/dictionary": {
+    /** Add Word */
+    post: operations["add_word_api_projects__slug__dictionary_post"];
   };
-  "/api/sync/push": {
-    /** Sync Push */
-    post: operations["sync_push_api_sync_push_post"];
-  };
-  "/api/style-templates": {
-    /** List Templates */
-    get: operations["list_templates_api_style_templates_get"];
-  };
-  "/api/style-templates/{template_id}": {
-    /** Delete Template */
-    delete: operations["delete_template_api_style_templates__template_id__delete"];
-  };
-  "/api/projects/{slug}/style-template": {
-    /** Save Template */
-    post: operations["save_template_api_projects__slug__style_template_post"];
+  "/api/projects/{slug}/ignored-issues": {
+    /** Ignore Issue */
+    post: operations["ignore_issue_api_projects__slug__ignored_issues_post"];
   };
   "/api/projects/{slug}/marketing": {
     /** Get Marketing */
@@ -372,13 +315,13 @@ export interface paths {
     /** Save Outline */
     put: operations["save_outline_api_projects__slug__outline_put"];
   };
-  "/api/projects/{slug}/outline/generate": {
-    /** Generate Outline */
-    post: operations["generate_outline_api_projects__slug__outline_generate_post"];
-  };
   "/api/projects/{slug}/outline/derive": {
     /** Derive Plan */
     post: operations["derive_plan_api_projects__slug__outline_derive_post"];
+  };
+  "/api/projects/{slug}/outline/generate": {
+    /** Generate Outline */
+    post: operations["generate_outline_api_projects__slug__outline_generate_post"];
   };
   "/api/projects/{slug}/outline/status": {
     /** Plan Status */
@@ -388,17 +331,62 @@ export interface paths {
     /** Track Chapter */
     post: operations["track_chapter_api_projects__slug__outline_track__number__post"];
   };
-  "/api/projects/{slug}/threads": {
-    /** List Threads */
-    get: operations["list_threads_api_projects__slug__threads_get"];
-    /** Create Thread */
-    post: operations["create_thread_api_projects__slug__threads_post"];
+  "/api/projects/{slug}/script": {
+    /** List Script */
+    get: operations["list_script_api_projects__slug__script_get"];
+    /** Upload Script */
+    post: operations["upload_script_api_projects__slug__script_post"];
   };
-  "/api/projects/{slug}/threads/{thread_id}": {
-    /** Delete Thread */
-    delete: operations["delete_thread_api_projects__slug__threads__thread_id__delete"];
-    /** Update Thread */
-    patch: operations["update_thread_api_projects__slug__threads__thread_id__patch"];
+  "/api/projects/{slug}/script-review": {
+    /** Get Review */
+    get: operations["get_review_api_projects__slug__script_review_get"];
+  };
+  "/api/projects/{slug}/script-review/analyze": {
+    /** Analyze */
+    post: operations["analyze_api_projects__slug__script_review_analyze_post"];
+  };
+  "/api/projects/{slug}/script-review/contradictions/{contradiction_id}/dismiss": {
+    /** Dismiss */
+    post: operations["dismiss_api_projects__slug__script_review_contradictions__contradiction_id__dismiss_post"];
+  };
+  "/api/projects/{slug}/script-review/contradictions/{contradiction_id}/reopen": {
+    /** Reopen */
+    post: operations["reopen_api_projects__slug__script_review_contradictions__contradiction_id__reopen_post"];
+  };
+  "/api/projects/{slug}/script-review/contradictions/{contradiction_id}/resolve": {
+    /** Resolve */
+    post: operations["resolve_api_projects__slug__script_review_contradictions__contradiction_id__resolve_post"];
+  };
+  "/api/projects/{slug}/script-review/decisions/{decision_id}": {
+    /** Delete Decision */
+    delete: operations["delete_decision_api_projects__slug__script_review_decisions__decision_id__delete"];
+  };
+  "/api/projects/{slug}/script-review/entities": {
+    /** Adopt Entities */
+    post: operations["adopt_entities_api_projects__slug__script_review_entities_post"];
+  };
+  "/api/projects/{slug}/script-timeline": {
+    /** Get Timeline */
+    get: operations["get_timeline_api_projects__slug__script_timeline_get"];
+    /** Save Events */
+    put: operations["save_events_api_projects__slug__script_timeline_put"];
+  };
+  "/api/projects/{slug}/script-timeline/confirm": {
+    /** Confirm All */
+    post: operations["confirm_all_api_projects__slug__script_timeline_confirm_post"];
+  };
+  "/api/projects/{slug}/script-timeline/generate": {
+    /**
+     * Generate
+     * @description Claude builds the story timeline from the script (replaces only proposals).
+     */
+    post: operations["generate_api_projects__slug__script_timeline_generate_post"];
+  };
+  "/api/projects/{slug}/script/{name}": {
+    /** Read Script */
+    get: operations["read_script_api_projects__slug__script__name__get"];
+    /** Delete Script */
+    delete: operations["delete_script_api_projects__slug__script__name__delete"];
   };
   "/api/projects/{slug}/setups": {
     /** List Setups */
@@ -412,6 +400,44 @@ export interface paths {
     /** Update Setup */
     patch: operations["update_setup_api_projects__slug__setups__setup_id__patch"];
   };
+  "/api/projects/{slug}/style": {
+    /** Get Style */
+    get: operations["get_style_api_projects__slug__style_get"];
+    /** Save Style */
+    put: operations["save_style_api_projects__slug__style_put"];
+  };
+  "/api/projects/{slug}/style-rewrite": {
+    /** Rewrite */
+    post: operations["rewrite_api_projects__slug__style_rewrite_post"];
+  };
+  "/api/projects/{slug}/style-template": {
+    /** Save Template */
+    post: operations["save_template_api_projects__slug__style_template_post"];
+  };
+  "/api/projects/{slug}/style/apply-suggestion": {
+    /** Apply Suggestion */
+    post: operations["apply_suggestion_api_projects__slug__style_apply_suggestion_post"];
+  };
+  "/api/projects/{slug}/style/examples": {
+    /** Examples */
+    get: operations["examples_api_projects__slug__style_examples_get"];
+  };
+  "/api/projects/{slug}/style/guideline": {
+    /** Generate Guideline */
+    post: operations["generate_guideline_api_projects__slug__style_guideline_post"];
+  };
+  "/api/projects/{slug}/threads": {
+    /** List Threads */
+    get: operations["list_threads_api_projects__slug__threads_get"];
+    /** Create Thread */
+    post: operations["create_thread_api_projects__slug__threads_post"];
+  };
+  "/api/projects/{slug}/threads/{thread_id}": {
+    /** Delete Thread */
+    delete: operations["delete_thread_api_projects__slug__threads__thread_id__delete"];
+    /** Update Thread */
+    patch: operations["update_thread_api_projects__slug__threads__thread_id__patch"];
+  };
   "/api/projects/{slug}/timeline": {
     /** Overview */
     get: operations["overview_api_projects__slug__timeline_get"];
@@ -423,6 +449,12 @@ export interface paths {
      */
     get: operations["state_as_of_api_projects__slug__timeline_state_get"];
   };
+  "/api/projects/{slug}/timeline/states/{state_id}": {
+    /** Delete State */
+    delete: operations["delete_state_api_projects__slug__timeline_states__state_id__delete"];
+    /** Update State */
+    patch: operations["update_state_api_projects__slug__timeline_states__state_id__patch"];
+  };
   "/api/projects/{slug}/timeline/{number}": {
     /** Get Chapter */
     get: operations["get_chapter_api_projects__slug__timeline__number__get"];
@@ -431,58 +463,62 @@ export interface paths {
     /** Delete Entry */
     delete: operations["delete_entry_api_projects__slug__timeline__number__delete"];
   };
-  "/api/projects/{slug}/timeline/{number}/propose": {
-    /** Propose */
-    post: operations["propose_api_projects__slug__timeline__number__propose_post"];
+  "/api/projects/{slug}/timeline/{number}/check": {
+    /** Check */
+    post: operations["check_api_projects__slug__timeline__number__check_post"];
   };
   "/api/projects/{slug}/timeline/{number}/confirm": {
     /** Confirm */
     post: operations["confirm_api_projects__slug__timeline__number__confirm_post"];
   };
-  "/api/projects/{slug}/timeline/{number}/check": {
-    /** Check */
-    post: operations["check_api_projects__slug__timeline__number__check_post"];
+  "/api/projects/{slug}/timeline/{number}/propose": {
+    /** Propose */
+    post: operations["propose_api_projects__slug__timeline__number__propose_post"];
   };
   "/api/projects/{slug}/timeline/{number}/states": {
     /** Create State */
     post: operations["create_state_api_projects__slug__timeline__number__states_post"];
   };
-  "/api/projects/{slug}/timeline/states/{state_id}": {
-    /** Delete State */
-    delete: operations["delete_state_api_projects__slug__timeline_states__state_id__delete"];
-    /** Update State */
-    patch: operations["update_state_api_projects__slug__timeline_states__state_id__patch"];
+  "/api/projects/{slug}/translation": {
+    /** Overview */
+    get: operations["overview_api_projects__slug__translation_get"];
   };
-  "/api/projects/{slug}/script-timeline": {
-    /** Get Timeline */
-    get: operations["get_timeline_api_projects__slug__script_timeline_get"];
-    /** Save Events */
-    put: operations["save_events_api_projects__slug__script_timeline_put"];
+  "/api/projects/{slug}/translation/chapters/{number}/retranslate": {
+    /** Retranslate */
+    post: operations["retranslate_api_projects__slug__translation_chapters__number__retranslate_post"];
   };
-  "/api/projects/{slug}/script-timeline/generate": {
+  "/api/projects/{slug}/translation/chapters/{number}/source": {
+    /** Source Text */
+    get: operations["source_text_api_projects__slug__translation_chapters__number__source_get"];
+  };
+  "/api/projects/{slug}/translation/glossary": {
+    /** Generate Glossary */
+    post: operations["generate_glossary_api_projects__slug__translation_glossary_post"];
+  };
+  "/api/projects/{slug}/translation/glossary/confirm": {
+    /** Confirm Glossary */
+    post: operations["confirm_glossary_api_projects__slug__translation_glossary_confirm_post"];
+  };
+  "/api/projects/{slug}/translation/glossary/{source_id}": {
+    /** Update Glossary */
+    patch: operations["update_glossary_api_projects__slug__translation_glossary__source_id__patch"];
+  };
+  "/api/projects/{slug}/translation/job": {
+    /** Job */
+    get: operations["job_api_projects__slug__translation_job_get"];
+  };
+  "/api/projects/{slug}/translation/start": {
+    /** Start */
+    post: operations["start_api_projects__slug__translation_start_post"];
+  };
+  "/api/projects/{slug}/translations": {
+    /** Get Translation */
+    get: operations["get_translation_api_projects__slug__translations_get"];
     /**
-     * Generate
-     * @description Claude builds the story timeline from the script (replaces only proposals).
+     * Create Translation
+     * @description Create an English translation project for a German project.
      */
-    post: operations["generate_api_projects__slug__script_timeline_generate_post"];
-  };
-  "/api/projects/{slug}/script-timeline/confirm": {
-    /** Confirm All */
-    post: operations["confirm_all_api_projects__slug__script_timeline_confirm_post"];
-  };
-  "/api/projects/{slug}/chapters/{number}/craft": {
-    /**
-     * Get Craft
-     * @description Computed metrics (always fresh) plus the last editorial review, if any.
-     */
-    get: operations["get_craft_api_projects__slug__chapters__number__craft_get"];
-  };
-  "/api/projects/{slug}/chapters/{number}/craft/review": {
-    /**
-     * Run Review
-     * @description Ask Claude for the editorial comment. Triggered by the author, never automatically.
-     */
-    post: operations["run_review_api_projects__slug__chapters__number__craft_review_post"];
+    post: operations["create_translation_api_projects__slug__translations_post"];
   };
   "/api/series": {
     /** List Series */
@@ -497,44 +533,6 @@ export interface paths {
     delete: operations["delete_series_api_series__slug__delete"];
     /** Update Series */
     patch: operations["update_series_api_series__slug__patch"];
-  };
-  "/api/series/{slug}/volumes": {
-    /** Add Volume */
-    post: operations["add_volume_api_series__slug__volumes_post"];
-  };
-  "/api/series/{slug}/volumes/next": {
-    /** Next Volume */
-    post: operations["next_volume_api_series__slug__volumes_next_post"];
-  };
-  "/api/series/{slug}/volumes/{project}": {
-    /** Remove Volume */
-    delete: operations["remove_volume_api_series__slug__volumes__project__delete"];
-  };
-  "/api/series/{slug}/volumes/{project}/adopt": {
-    /** Adopt Settings */
-    post: operations["adopt_settings_api_series__slug__volumes__project__adopt_post"];
-  };
-  "/api/series/{slug}/volumes/{project}/reset": {
-    /** Reset Overrides */
-    post: operations["reset_overrides_api_series__slug__volumes__project__reset_post"];
-  };
-  "/api/series/{slug}/volumes/{project}/summary": {
-    /** Set Summary */
-    put: operations["set_summary_api_series__slug__volumes__project__summary_put"];
-    /** Generate Summary */
-    post: operations["generate_summary_api_series__slug__volumes__project__summary_post"];
-  };
-  "/api/series/{slug}/volumes/{project}/bible": {
-    /** Volume Bible */
-    get: operations["volume_bible_api_series__slug__volumes__project__bible_get"];
-  };
-  "/api/series/{slug}/volumes/{project}/promote": {
-    /** Promote All */
-    post: operations["promote_all_api_series__slug__volumes__project__promote_post"];
-  };
-  "/api/series/{slug}/volumes/{project}/promote/{entity_id}": {
-    /** Promote */
-    post: operations["promote_api_series__slug__volumes__project__promote__entity_id__post"];
   };
   "/api/series/{slug}/bible": {
     /** List Entities */
@@ -554,77 +552,79 @@ export interface paths {
     /** Delete Override */
     delete: operations["delete_override_api_series__slug__bible__entity_id__overrides__project__delete"];
   };
-  "/api/backup/settings": {
-    /** Get Backup Settings */
-    get: operations["get_backup_settings_api_backup_settings_get"];
-    /** Save Backup Settings */
-    put: operations["save_backup_settings_api_backup_settings_put"];
+  "/api/series/{slug}/volumes": {
+    /** Add Volume */
+    post: operations["add_volume_api_series__slug__volumes_post"];
   };
-  "/api/backup/inspect": {
-    /** Inspect Archive */
-    post: operations["inspect_archive_api_backup_inspect_post"];
+  "/api/series/{slug}/volumes/next": {
+    /** Next Volume */
+    post: operations["next_volume_api_series__slug__volumes_next_post"];
   };
-  "/api/backup/import": {
-    /** Import Archive */
-    post: operations["import_archive_api_backup_import_post"];
+  "/api/series/{slug}/volumes/{project}": {
+    /** Remove Volume */
+    delete: operations["remove_volume_api_series__slug__volumes__project__delete"];
   };
-  "/api/projects/{slug}/backup/export": {
-    /** Export Project */
-    post: operations["export_project_api_projects__slug__backup_export_post"];
+  "/api/series/{slug}/volumes/{project}/adopt": {
+    /** Adopt Settings */
+    post: operations["adopt_settings_api_series__slug__volumes__project__adopt_post"];
   };
-  "/api/projects/{slug}/backups": {
-    /** List Backups */
-    get: operations["list_backups_api_projects__slug__backups_get"];
-    /** Create Backup */
-    post: operations["create_backup_api_projects__slug__backups_post"];
+  "/api/series/{slug}/volumes/{project}/bible": {
+    /** Volume Bible */
+    get: operations["volume_bible_api_series__slug__volumes__project__bible_get"];
   };
-  "/api/projects/{slug}/backups/{name}/restore": {
-    /** Restore Backup */
-    post: operations["restore_backup_api_projects__slug__backups__name__restore_post"];
+  "/api/series/{slug}/volumes/{project}/promote": {
+    /** Promote All */
+    post: operations["promote_all_api_series__slug__volumes__project__promote_post"];
   };
-  "/api/costs": {
-    /** Overall */
-    get: operations["overall_api_costs_get"];
+  "/api/series/{slug}/volumes/{project}/promote/{entity_id}": {
+    /** Promote */
+    post: operations["promote_api_series__slug__volumes__project__promote__entity_id__post"];
   };
-  "/api/costs/pricing": {
-    /** Get Pricing */
-    get: operations["get_pricing_api_costs_pricing_get"];
-    /** Save Pricing */
-    put: operations["save_pricing_api_costs_pricing_put"];
-    /** Reset Pricing */
-    delete: operations["reset_pricing_api_costs_pricing_delete"];
+  "/api/series/{slug}/volumes/{project}/reset": {
+    /** Reset Overrides */
+    post: operations["reset_overrides_api_series__slug__volumes__project__reset_post"];
   };
-  "/api/projects/{slug}/costs": {
-    /** Project Costs */
-    get: operations["project_costs_api_projects__slug__costs_get"];
+  "/api/series/{slug}/volumes/{project}/summary": {
+    /** Set Summary */
+    put: operations["set_summary_api_series__slug__volumes__project__summary_put"];
+    /** Generate Summary */
+    post: operations["generate_summary_api_series__slug__volumes__project__summary_post"];
   };
-  "/api/projects/{slug}/costs/budget": {
-    /** Set Budget */
-    put: operations["set_budget_api_projects__slug__costs_budget_put"];
-  };
-  "/api/projects/{slug}/costs/estimate": {
-    /** Estimate */
-    get: operations["estimate_api_projects__slug__costs_estimate_get"];
-  };
-  "/api/projects/{slug}/autopilot/settings": {
-    /** Get Settings */
-    get: operations["get_settings_api_projects__slug__autopilot_settings_get"];
-    /** Save Settings */
-    put: operations["save_settings_api_projects__slug__autopilot_settings_put"];
-  };
-  "/api/projects/{slug}/chapters/{number}/autopilot": {
+  "/api/style-model/{language}/{genre}": {
     /** Status */
-    get: operations["status_api_projects__slug__chapters__number__autopilot_get"];
-    /** Start */
-    post: operations["start_api_projects__slug__chapters__number__autopilot_post"];
+    get: operations["status_api_style_model__language___genre__get"];
   };
-  "/api/projects/{slug}/chapters/{number}/autopilot/estimate": {
-    /** Estimate */
-    get: operations["estimate_api_projects__slug__chapters__number__autopilot_estimate_get"];
+  "/api/style-model/{language}/{genre}/export": {
+    /** Export */
+    post: operations["export_api_style_model__language___genre__export_post"];
   };
-  "/api/projects/{slug}/chapters/{number}/autopilot/cancel": {
-    /** Cancel */
-    post: operations["cancel_api_projects__slug__chapters__number__autopilot_cancel_post"];
+  "/api/style-model/{language}/{genre}/job": {
+    /** Job */
+    get: operations["job_api_style_model__language___genre__job_get"];
+  };
+  "/api/style-model/{language}/{genre}/neutralize": {
+    /** Neutralize */
+    post: operations["neutralize_api_style_model__language___genre__neutralize_post"];
+  };
+  "/api/style-templates": {
+    /** List Templates */
+    get: operations["list_templates_api_style_templates_get"];
+  };
+  "/api/style-templates/{template_id}": {
+    /** Delete Template */
+    delete: operations["delete_template_api_style_templates__template_id__delete"];
+  };
+  "/api/sync": {
+    /** Sync Status */
+    get: operations["sync_status_api_sync_get"];
+  };
+  "/api/sync/pull": {
+    /** Sync Pull */
+    post: operations["sync_pull_api_sync_pull_post"];
+  };
+  "/api/sync/push": {
+    /** Sync Push */
+    post: operations["sync_push_api_sync_push_post"];
   };
 }
 
@@ -4279,6 +4279,187 @@ export type external = Record<string, never>;
 
 export interface operations {
 
+  /** Import Archive */
+  import_archive_api_backup_import_post: {
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_import_archive_api_backup_import_post"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["RestoreResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Inspect Archive */
+  inspect_archive_api_backup_inspect_post: {
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_inspect_archive_api_backup_inspect_post"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ArchiveInfo"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Backup Settings */
+  get_backup_settings_api_backup_settings_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["BackupSettingsOut"];
+        };
+      };
+    };
+  };
+  /** Save Backup Settings */
+  save_backup_settings_api_backup_settings_put: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BackupSettings"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["BackupSettingsOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Overall */
+  overall_api_costs_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["OverallUsage"];
+        };
+      };
+    };
+  };
+  /** Get Pricing */
+  get_pricing_api_costs_pricing_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Pricing"];
+        };
+      };
+    };
+  };
+  /** Save Pricing */
+  save_pricing_api_costs_pricing_put: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Pricing"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Pricing"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Reset Pricing */
+  reset_pricing_api_costs_pricing_delete: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Pricing"];
+        };
+      };
+    };
+  };
+  /** List Genres */
+  list_genres_api_genres_get: {
+    parameters: {
+      query?: {
+        language?: "de" | "en";
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+              [key: string]: unknown;
+            }[];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Genre */
+  get_genre_api_genres__genre__get: {
+    parameters: {
+      query?: {
+        language?: "de" | "en";
+      };
+      path: {
+        genre: "fantasy" | "scifi";
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["GenreInfo"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   /** Health */
   health_api_health_get: {
     responses: {
@@ -4288,6 +4469,260 @@ export interface operations {
           "application/json": {
             [key: string]: unknown;
           };
+        };
+      };
+    };
+  };
+  /**
+   * Learn Now
+   * @description Learn manually from a chapter, e.g. for chapters that are already approved.
+   */
+  learn_now_api_learning_projects__slug__chapters__number__post: {
+    parameters: {
+      path: {
+        slug: string;
+        number: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["LearningRun"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Rules */
+  list_rules_api_learning_rules_get: {
+    parameters: {
+      query?: {
+        language?: ("de" | "en") | null;
+        status?: ("proposed" | "active" | "rejected") | null;
+        genre?: ("fantasy" | "scifi") | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["LearnedRule"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Rule */
+  create_rule_api_learning_rules_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RuleCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["LearnedRule"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Delete Rule */
+  delete_rule_api_learning_rules__rule_id__delete: {
+    parameters: {
+      path: {
+        rule_id: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Update Rule */
+  update_rule_api_learning_rules__rule_id__patch: {
+    parameters: {
+      path: {
+        rule_id: number;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RuleUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["LearnedRule"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Runs */
+  runs_api_learning_runs_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["LearningRun"][];
+        };
+      };
+    };
+  };
+  /** List Items */
+  list_items_api_library_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["LibraryItem"][];
+        };
+      };
+    };
+  };
+  /** Upload */
+  upload_api_library_post: {
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_upload_api_library_post"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["LibraryItem"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Item */
+  get_item_api_library__item_id__get: {
+    parameters: {
+      path: {
+        item_id: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["LibraryItemDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Delete Item */
+  delete_item_api_library__item_id__delete: {
+    parameters: {
+      path: {
+        item_id: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Update Item */
+  update_item_api_library__item_id__patch: {
+    parameters: {
+      path: {
+        item_id: number;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LibraryItemUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["LibraryItem"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Reindex */
+  reindex_api_library__item_id__reindex_post: {
+    parameters: {
+      path: {
+        item_id: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        content: {
+          "application/json": components["schemas"]["LibraryItem"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -4374,8 +4809,8 @@ export interface operations {
       };
     };
   };
-  /** List Script */
-  list_script_api_projects__slug__script_get: {
+  /** Get Settings */
+  get_settings_api_projects__slug__autopilot_settings_get: {
     parameters: {
       path: {
         slug: string;
@@ -4385,7 +4820,7 @@ export interface operations {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["ScriptFile"][];
+          "application/json": components["schemas"]["AutopilotSettings"];
         };
       };
       /** @description Validation Error */
@@ -4396,8 +4831,8 @@ export interface operations {
       };
     };
   };
-  /** Upload Script */
-  upload_script_api_projects__slug__script_post: {
+  /** Save Settings */
+  save_settings_api_projects__slug__autopilot_settings_put: {
     parameters: {
       path: {
         slug: string;
@@ -4405,39 +4840,14 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "multipart/form-data": components["schemas"]["Body_upload_script_api_projects__slug__script_post"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["ScriptFile"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Read Script */
-  read_script_api_projects__slug__script__name__get: {
-    parameters: {
-      path: {
-        slug: string;
-        name: string;
+        "application/json": components["schemas"]["AutopilotSettings"];
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
+          "application/json": components["schemas"]["AutopilotSettings"];
         };
       };
       /** @description Validation Error */
@@ -4448,18 +4858,91 @@ export interface operations {
       };
     };
   };
-  /** Delete Script */
-  delete_script_api_projects__slug__script__name__delete: {
+  /** Export Project */
+  export_project_api_projects__slug__backup_export_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Backups */
+  list_backups_api_projects__slug__backups_get: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["BackupInfo"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Backup */
+  create_backup_api_projects__slug__backups_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["BackupInfo"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Restore Backup */
+  restore_backup_api_projects__slug__backups__name__restore_post: {
     parameters: {
       path: {
         slug: string;
         name: string;
       };
     };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RestoreRequest"];
+      };
+    };
     responses: {
       /** @description Successful Response */
-      204: {
-        content: never;
+      200: {
+        content: {
+          "application/json": components["schemas"]["RestoreResult"];
+        };
       };
       /** @description Validation Error */
       422: {
@@ -4596,23 +5079,19 @@ export interface operations {
       };
     };
   };
-  /** Add Word */
-  add_word_api_projects__slug__dictionary_post: {
+  /** Export Book */
+  export_book_api_projects__slug__book_export__fmt__post: {
     parameters: {
       path: {
         slug: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["DictionaryAdd"];
+        fmt: "docx" | "epub" | "md";
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": string[];
+          "application/json": unknown;
         };
       };
       /** @description Validation Error */
@@ -4623,22 +5102,19 @@ export interface operations {
       };
     };
   };
-  /** Ignore Issue */
-  ignore_issue_api_projects__slug__ignored_issues_post: {
+  /** Get Preflight */
+  get_preflight_api_projects__slug__book_preflight_get: {
     parameters: {
       path: {
         slug: string;
       };
     };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["IgnoreRequest"];
-      };
-    };
     responses: {
       /** @description Successful Response */
-      204: {
-        content: never;
+      200: {
+        content: {
+          "application/json": components["schemas"]["Preflight"];
+        };
       };
       /** @description Validation Error */
       422: {
@@ -4649,7 +5125,7 @@ export interface operations {
     };
   };
   /** Get Review */
-  get_review_api_projects__slug__script_review_get: {
+  get_review_api_projects__slug__book_review_get: {
     parameters: {
       path: {
         slug: string;
@@ -4659,7 +5135,7 @@ export interface operations {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["ScriptReview"];
+          "application/json": components["schemas"]["BookReport"] | null;
         };
       };
       /** @description Validation Error */
@@ -4670,127 +5146,8 @@ export interface operations {
       };
     };
   };
-  /** Analyze */
-  analyze_api_projects__slug__script_review_analyze_post: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ScriptReview"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Resolve */
-  resolve_api_projects__slug__script_review_contradictions__contradiction_id__resolve_post: {
-    parameters: {
-      path: {
-        slug: string;
-        contradiction_id: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ResolveRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ScriptReview"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Dismiss */
-  dismiss_api_projects__slug__script_review_contradictions__contradiction_id__dismiss_post: {
-    parameters: {
-      path: {
-        slug: string;
-        contradiction_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ScriptReview"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Reopen */
-  reopen_api_projects__slug__script_review_contradictions__contradiction_id__reopen_post: {
-    parameters: {
-      path: {
-        slug: string;
-        contradiction_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ScriptReview"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Delete Decision */
-  delete_decision_api_projects__slug__script_review_decisions__decision_id__delete: {
-    parameters: {
-      path: {
-        slug: string;
-        decision_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ScriptReview"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Adopt Entities */
-  adopt_entities_api_projects__slug__script_review_entities_post: {
+  /** Run Review */
+  run_review_api_projects__slug__book_review_post: {
     parameters: {
       path: {
         slug: string;
@@ -4798,259 +5155,14 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["AdoptRequest"];
+        "application/json": components["schemas"]["ReviewRequest"];
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["AdoptResult"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Items */
-  list_items_api_library_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["LibraryItem"][];
-        };
-      };
-    };
-  };
-  /** Upload */
-  upload_api_library_post: {
-    requestBody: {
-      content: {
-        "multipart/form-data": components["schemas"]["Body_upload_api_library_post"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["LibraryItem"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Item */
-  get_item_api_library__item_id__get: {
-    parameters: {
-      path: {
-        item_id: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["LibraryItemDetail"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Delete Item */
-  delete_item_api_library__item_id__delete: {
-    parameters: {
-      path: {
-        item_id: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update Item */
-  update_item_api_library__item_id__patch: {
-    parameters: {
-      path: {
-        item_id: number;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["LibraryItemUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["LibraryItem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Reindex */
-  reindex_api_library__item_id__reindex_post: {
-    parameters: {
-      path: {
-        item_id: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      202: {
-        content: {
-          "application/json": components["schemas"]["LibraryItem"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Style */
-  get_style_api_projects__slug__style_get: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["StyleOverview"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Save Style */
-  save_style_api_projects__slug__style_put: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["StyleProfile"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["StyleOverview"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Apply Suggestion */
-  apply_suggestion_api_projects__slug__style_apply_suggestion_post: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["StyleOverview"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Generate Guideline */
-  generate_guideline_api_projects__slug__style_guideline_post: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["StyleOverview"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Examples */
-  examples_api_projects__slug__style_examples_get: {
-    parameters: {
-      query: {
-        q: string;
-        limit?: number;
-      };
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": {
-              [key: string]: unknown;
-            }[];
+          "application/json": components["schemas"]["BookReport"];
         };
       };
       /** @description Validation Error */
@@ -5100,53 +5212,6 @@ export interface operations {
       201: {
         content: {
           "application/json": components["schemas"]["Chapter"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Planning Status */
-  planning_status_api_projects__slug__chapters_planning_get: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PlanningStatus"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Plan Chapters
-   * @description Creates planned chapters for all outline entries without a chapter.
-   */
-  plan_chapters_api_projects__slug__chapters_planning_post: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Chapter"][];
         };
       };
       /** @description Validation Error */
@@ -5231,6 +5296,53 @@ export interface operations {
       };
     };
   };
+  /** Planning Status */
+  planning_status_api_projects__slug__chapters_planning_get: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["PlanningStatus"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Plan Chapters
+   * @description Creates planned chapters for all outline entries without a chapter.
+   */
+  plan_chapters_api_projects__slug__chapters_planning_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Chapter"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   /** Get Chapter */
   get_chapter_api_projects__slug__chapters__number__get: {
     parameters: {
@@ -5303,6 +5415,121 @@ export interface operations {
       };
     };
   };
+  /** Approve */
+  approve_api_projects__slug__chapters__number__approve_post: {
+    parameters: {
+      path: {
+        slug: string;
+        number: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ChapterDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Status */
+  status_api_projects__slug__chapters__number__autopilot_get: {
+    parameters: {
+      path: {
+        slug: string;
+        number: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AutopilotState"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Start */
+  start_api_projects__slug__chapters__number__autopilot_post: {
+    parameters: {
+      path: {
+        slug: string;
+        number: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AutopilotRun"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Cancel */
+  cancel_api_projects__slug__chapters__number__autopilot_cancel_post: {
+    parameters: {
+      path: {
+        slug: string;
+        number: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AutopilotState"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Estimate */
+  estimate_api_projects__slug__chapters__number__autopilot_estimate_get: {
+    parameters: {
+      path: {
+        slug: string;
+        number: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AutopilotEstimate"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   /** Generate Beats */
   generate_beats_api_projects__slug__chapters__number__beats_post: {
     parameters: {
@@ -5326,8 +5553,11 @@ export interface operations {
       };
     };
   };
-  /** Approve Plan */
-  approve_plan_api_projects__slug__chapters__number__plan_approve_post: {
+  /**
+   * Check
+   * @description The automatic check. Afterwards the chapter waits for the author's own review.
+   */
+  check_api_projects__slug__chapters__number__check_post: {
     parameters: {
       path: {
         slug: string;
@@ -5338,82 +5568,7 @@ export interface operations {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["ChapterDetail"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Reopen Plan */
-  reopen_plan_api_projects__slug__chapters__number__plan_reopen_post: {
-    parameters: {
-      path: {
-        slug: string;
-        number: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ChapterDetail"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Stream Fix */
-  stream_fix_api_projects__slug__chapters__number__issues__issue_id__fix_post: {
-    parameters: {
-      path: {
-        slug: string;
-        number: number;
-        issue_id: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Stream Draft */
-  stream_draft_api_projects__slug__chapters__number__draft_post: {
-    parameters: {
-      path: {
-        slug: string;
-        number: number;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["DraftRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": unknown;
+          "application/json": components["schemas"]["CheckReport"];
         };
       };
       /** @description Validation Error */
@@ -5452,20 +5607,48 @@ export interface operations {
       };
     };
   };
-  /** Get Version */
-  get_version_api_projects__slug__chapters__number__versions__version__get: {
+  /**
+   * Get Craft
+   * @description Computed metrics (always fresh) plus the last editorial review, if any.
+   */
+  get_craft_api_projects__slug__chapters__number__craft_get: {
     parameters: {
       path: {
         slug: string;
         number: number;
-        version: number;
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["Version"];
+          "application/json": components["schemas"]["CraftOverview"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Run Review
+   * @description Ask Claude for the editorial comment. Triggered by the author, never automatically.
+   */
+  run_review_api_projects__slug__chapters__number__craft_review_post: {
+    parameters: {
+      path: {
+        slug: string;
+        number: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["CraftOverview"];
         };
       };
       /** @description Validation Error */
@@ -5494,6 +5677,81 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["DiffResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Stream Draft */
+  stream_draft_api_projects__slug__chapters__number__draft_post: {
+    parameters: {
+      path: {
+        slug: string;
+        number: number;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DraftRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Extract Entities */
+  extract_entities_api_projects__slug__chapters__number__extract_entities_post: {
+    parameters: {
+      path: {
+        slug: string;
+        number: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ChapterDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Stream Fix */
+  stream_fix_api_projects__slug__chapters__number__issues__issue_id__fix_post: {
+    parameters: {
+      path: {
+        slug: string;
+        number: number;
+        issue_id: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": unknown;
         };
       };
       /** @description Validation Error */
@@ -5560,8 +5818,8 @@ export interface operations {
       };
     };
   };
-  /** Extract Entities */
-  extract_entities_api_projects__slug__chapters__number__extract_entities_post: {
+  /** Approve Plan */
+  approve_plan_api_projects__slug__chapters__number__plan_approve_post: {
     parameters: {
       path: {
         slug: string;
@@ -5583,8 +5841,8 @@ export interface operations {
       };
     };
   };
-  /** Approve */
-  approve_api_projects__slug__chapters__number__approve_post: {
+  /** Reopen Plan */
+  reopen_plan_api_projects__slug__chapters__number__plan_reopen_post: {
     parameters: {
       path: {
         slug: string;
@@ -5629,594 +5887,6 @@ export interface operations {
       };
     };
   };
-  /**
-   * Check
-   * @description The automatic check. Afterwards the chapter waits for the author's own review.
-   */
-  check_api_projects__slug__chapters__number__check_post: {
-    parameters: {
-      path: {
-        slug: string;
-        number: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["CheckReport"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Review */
-  get_review_api_projects__slug__book_review_get: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["BookReport"] | null;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Run Review */
-  run_review_api_projects__slug__book_review_post: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ReviewRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["BookReport"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Preflight */
-  get_preflight_api_projects__slug__book_preflight_get: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Preflight"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Export Book */
-  export_book_api_projects__slug__book_export__fmt__post: {
-    parameters: {
-      path: {
-        slug: string;
-        fmt: "docx" | "epub" | "md";
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Translation */
-  get_translation_api_projects__slug__translations_get: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Project"] | null;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Create Translation
-   * @description Create an English translation project for a German project.
-   */
-  create_translation_api_projects__slug__translations_post: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["Project"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Overview */
-  overview_api_projects__slug__translation_get: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TranslationOverview"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Generate Glossary */
-  generate_glossary_api_projects__slug__translation_glossary_post: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["GlossaryEntry"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update Glossary */
-  update_glossary_api_projects__slug__translation_glossary__source_id__patch: {
-    parameters: {
-      path: {
-        slug: string;
-        source_id: number;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["GlossaryUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["GlossaryEntry"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Confirm Glossary */
-  confirm_glossary_api_projects__slug__translation_glossary_confirm_post: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["GlossaryEntry"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Start */
-  start_api_projects__slug__translation_start_post: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TranslationJob"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Job */
-  job_api_projects__slug__translation_job_get: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["TranslationJob"] | null;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Source Text */
-  source_text_api_projects__slug__translation_chapters__number__source_get: {
-    parameters: {
-      path: {
-        slug: string;
-        number: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Retranslate */
-  retranslate_api_projects__slug__translation_chapters__number__retranslate_post: {
-    parameters: {
-      path: {
-        slug: string;
-        number: number;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["RetranslateRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ChapterDetail"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Rules */
-  list_rules_api_learning_rules_get: {
-    parameters: {
-      query?: {
-        language?: ("de" | "en") | null;
-        status?: ("proposed" | "active" | "rejected") | null;
-        genre?: ("fantasy" | "scifi") | null;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["LearnedRule"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Rule */
-  create_rule_api_learning_rules_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["RuleCreate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["LearnedRule"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Delete Rule */
-  delete_rule_api_learning_rules__rule_id__delete: {
-    parameters: {
-      path: {
-        rule_id: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update Rule */
-  update_rule_api_learning_rules__rule_id__patch: {
-    parameters: {
-      path: {
-        rule_id: number;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["RuleUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["LearnedRule"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Runs */
-  runs_api_learning_runs_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["LearningRun"][];
-        };
-      };
-    };
-  };
-  /**
-   * Learn Now
-   * @description Learn manually from a chapter, e.g. for chapters that are already approved.
-   */
-  learn_now_api_learning_projects__slug__chapters__number__post: {
-    parameters: {
-      path: {
-        slug: string;
-        number: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["LearningRun"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Status */
-  status_api_style_model__language___genre__get: {
-    parameters: {
-      path: {
-        language: "de" | "en";
-        genre: "fantasy" | "scifi";
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Neutralize */
-  neutralize_api_style_model__language___genre__neutralize_post: {
-    parameters: {
-      path: {
-        language: "de" | "en";
-        genre: "fantasy" | "scifi";
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Job */
-  job_api_style_model__language___genre__job_get: {
-    parameters: {
-      path: {
-        language: "de" | "en";
-        genre: "fantasy" | "scifi";
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          } | null;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Export */
-  export_api_style_model__language___genre__export_post: {
-    parameters: {
-      path: {
-        language: "de" | "en";
-        genre: "fantasy" | "scifi";
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
   /** Score Chapter */
   score_chapter_api_projects__slug__chapters__number__style_score_post: {
     parameters: {
@@ -6242,8 +5912,54 @@ export interface operations {
       };
     };
   };
-  /** Rewrite */
-  rewrite_api_projects__slug__style_rewrite_post: {
+  /** Get Version */
+  get_version_api_projects__slug__chapters__number__versions__version__get: {
+    parameters: {
+      path: {
+        slug: string;
+        number: number;
+        version: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Version"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Project Costs */
+  project_costs_api_projects__slug__costs_get: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ProjectUsage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Set Budget */
+  set_budget_api_projects__slug__costs_budget_put: {
     parameters: {
       path: {
         slug: string;
@@ -6251,16 +5967,14 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["RewriteRequest"];
+        "application/json": components["schemas"]["BudgetUpdate"];
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": {
-            [key: string]: unknown;
-          };
+          "application/json": components["schemas"]["Budget"];
         };
       };
       /** @description Validation Error */
@@ -6271,45 +5985,22 @@ export interface operations {
       };
     };
   };
-  /** List Genres */
-  list_genres_api_genres_get: {
+  /** Estimate */
+  estimate_api_projects__slug__costs_estimate_get: {
     parameters: {
-      query?: {
-        language?: "de" | "en";
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": {
-              [key: string]: unknown;
-            }[];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Genre */
-  get_genre_api_genres__genre__get: {
-    parameters: {
-      query?: {
-        language?: "de" | "en";
+      query: {
+        action: "review" | "translation" | "rewrite" | "draft";
+        chapter?: number | null;
       };
       path: {
-        genre: "fantasy" | "scifi";
+        slug: string;
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["GenreInfo"];
+          "application/json": components["schemas"]["Estimate"];
         };
       };
       /** @description Validation Error */
@@ -6320,88 +6011,49 @@ export interface operations {
       };
     };
   };
-  /** Sync Status */
-  sync_status_api_sync_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SyncStatus"];
-        };
-      };
-    };
-  };
-  /** Sync Pull */
-  sync_pull_api_sync_pull_post: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SyncResult"];
-        };
-      };
-    };
-  };
-  /** Sync Push */
-  sync_push_api_sync_push_post: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SyncResult"];
-        };
-      };
-    };
-  };
-  /** List Templates */
-  list_templates_api_style_templates_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["StyleTemplate"][];
-        };
-      };
-    };
-  };
-  /** Delete Template */
-  delete_template_api_style_templates__template_id__delete: {
+  /** Add Word */
+  add_word_api_projects__slug__dictionary_post: {
     parameters: {
       path: {
-        template_id: string;
+        slug: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DictionaryAdd"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": string[];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Ignore Issue */
+  ignore_issue_api_projects__slug__ignored_issues_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["IgnoreRequest"];
       };
     };
     responses: {
       /** @description Successful Response */
       204: {
         content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Save Template */
-  save_template_api_projects__slug__style_template_post: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["TemplateSave"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["StyleTemplate"];
-        };
       };
       /** @description Validation Error */
       422: {
@@ -6536,33 +6188,6 @@ export interface operations {
       };
     };
   };
-  /** Generate Outline */
-  generate_outline_api_projects__slug__outline_generate_post: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["OutlineGenerate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Outline"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
   /** Derive Plan */
   derive_plan_api_projects__slug__outline_derive_post: {
     parameters: {
@@ -6580,6 +6205,33 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["DeriveResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Generate Outline */
+  generate_outline_api_projects__slug__outline_generate_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OutlineGenerate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Outline"];
         };
       };
       /** @description Validation Error */
@@ -6625,6 +6277,640 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["TrackResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Script */
+  list_script_api_projects__slug__script_get: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ScriptFile"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Upload Script */
+  upload_script_api_projects__slug__script_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_upload_script_api_projects__slug__script_post"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["ScriptFile"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Review */
+  get_review_api_projects__slug__script_review_get: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ScriptReview"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Analyze */
+  analyze_api_projects__slug__script_review_analyze_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ScriptReview"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Dismiss */
+  dismiss_api_projects__slug__script_review_contradictions__contradiction_id__dismiss_post: {
+    parameters: {
+      path: {
+        slug: string;
+        contradiction_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ScriptReview"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Reopen */
+  reopen_api_projects__slug__script_review_contradictions__contradiction_id__reopen_post: {
+    parameters: {
+      path: {
+        slug: string;
+        contradiction_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ScriptReview"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Resolve */
+  resolve_api_projects__slug__script_review_contradictions__contradiction_id__resolve_post: {
+    parameters: {
+      path: {
+        slug: string;
+        contradiction_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ResolveRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ScriptReview"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Delete Decision */
+  delete_decision_api_projects__slug__script_review_decisions__decision_id__delete: {
+    parameters: {
+      path: {
+        slug: string;
+        decision_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ScriptReview"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Adopt Entities */
+  adopt_entities_api_projects__slug__script_review_entities_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AdoptRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["AdoptResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Timeline */
+  get_timeline_api_projects__slug__script_timeline_get: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ScriptTimeline"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Save Events */
+  save_events_api_projects__slug__script_timeline_put: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ScriptTimelineSave"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ScriptTimeline"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Confirm All */
+  confirm_all_api_projects__slug__script_timeline_confirm_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ScriptTimeline"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Generate
+   * @description Claude builds the story timeline from the script (replaces only proposals).
+   */
+  generate_api_projects__slug__script_timeline_generate_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ScriptTimeline"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Read Script */
+  read_script_api_projects__slug__script__name__get: {
+    parameters: {
+      path: {
+        slug: string;
+        name: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Delete Script */
+  delete_script_api_projects__slug__script__name__delete: {
+    parameters: {
+      path: {
+        slug: string;
+        name: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Setups */
+  list_setups_api_projects__slug__setups_get: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Setup"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Create Setup */
+  create_setup_api_projects__slug__setups_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SetupInput"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["Setup"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Delete Setup */
+  delete_setup_api_projects__slug__setups__setup_id__delete: {
+    parameters: {
+      path: {
+        slug: string;
+        setup_id: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Update Setup */
+  update_setup_api_projects__slug__setups__setup_id__patch: {
+    parameters: {
+      path: {
+        slug: string;
+        setup_id: number;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SetupUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Setup"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Style */
+  get_style_api_projects__slug__style_get: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["StyleOverview"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Save Style */
+  save_style_api_projects__slug__style_put: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StyleProfile"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["StyleOverview"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Rewrite */
+  rewrite_api_projects__slug__style_rewrite_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RewriteRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Save Template */
+  save_template_api_projects__slug__style_template_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TemplateSave"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        content: {
+          "application/json": components["schemas"]["StyleTemplate"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Apply Suggestion */
+  apply_suggestion_api_projects__slug__style_apply_suggestion_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["StyleOverview"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Examples */
+  examples_api_projects__slug__style_examples_get: {
+    parameters: {
+      query: {
+        q: string;
+        limit?: number;
+      };
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": {
+              [key: string]: unknown;
+            }[];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Generate Guideline */
+  generate_guideline_api_projects__slug__style_guideline_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["StyleOverview"];
         };
       };
       /** @description Validation Error */
@@ -6733,104 +7019,6 @@ export interface operations {
       };
     };
   };
-  /** List Setups */
-  list_setups_api_projects__slug__setups_get: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Setup"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Setup */
-  create_setup_api_projects__slug__setups_post: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SetupInput"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["Setup"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Delete Setup */
-  delete_setup_api_projects__slug__setups__setup_id__delete: {
-    parameters: {
-      path: {
-        slug: string;
-        setup_id: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Update Setup */
-  update_setup_api_projects__slug__setups__setup_id__patch: {
-    parameters: {
-      path: {
-        slug: string;
-        setup_id: number;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SetupUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Setup"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
   /** Overview */
   overview_api_projects__slug__timeline_get: {
     parameters: {
@@ -6871,6 +7059,55 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["StateAsOf"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Delete State */
+  delete_state_api_projects__slug__timeline_states__state_id__delete: {
+    parameters: {
+      path: {
+        slug: string;
+        state_id: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Update State */
+  update_state_api_projects__slug__timeline_states__state_id__patch: {
+    parameters: {
+      path: {
+        slug: string;
+        state_id: number;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StateUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["EntityState"];
         };
       };
       /** @description Validation Error */
@@ -6953,8 +7190,8 @@ export interface operations {
       };
     };
   };
-  /** Propose */
-  propose_api_projects__slug__timeline__number__propose_post: {
+  /** Check */
+  check_api_projects__slug__timeline__number__check_post: {
     parameters: {
       path: {
         slug: string;
@@ -6965,7 +7202,7 @@ export interface operations {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["ChapterTimeline"];
+          "application/json": components["schemas"]["StateCheckReport"];
         };
       };
       /** @description Validation Error */
@@ -6999,8 +7236,8 @@ export interface operations {
       };
     };
   };
-  /** Check */
-  check_api_projects__slug__timeline__number__check_post: {
+  /** Propose */
+  propose_api_projects__slug__timeline__number__propose_post: {
     parameters: {
       path: {
         slug: string;
@@ -7011,7 +7248,7 @@ export interface operations {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["StateCheckReport"];
+          "application/json": components["schemas"]["ChapterTimeline"];
         };
       };
       /** @description Validation Error */
@@ -7050,18 +7287,19 @@ export interface operations {
       };
     };
   };
-  /** Delete State */
-  delete_state_api_projects__slug__timeline_states__state_id__delete: {
+  /** Overview */
+  overview_api_projects__slug__translation_get: {
     parameters: {
       path: {
         slug: string;
-        state_id: number;
       };
     };
     responses: {
       /** @description Successful Response */
-      204: {
-        content: never;
+      200: {
+        content: {
+          "application/json": components["schemas"]["TranslationOverview"];
+        };
       };
       /** @description Validation Error */
       422: {
@@ -7071,24 +7309,24 @@ export interface operations {
       };
     };
   };
-  /** Update State */
-  update_state_api_projects__slug__timeline_states__state_id__patch: {
+  /** Retranslate */
+  retranslate_api_projects__slug__translation_chapters__number__retranslate_post: {
     parameters: {
       path: {
         slug: string;
-        state_id: number;
+        number: number;
       };
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["StateUpdate"];
+        "application/json": components["schemas"]["RetranslateRequest"];
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["EntityState"];
+          "application/json": components["schemas"]["ChapterDetail"];
         };
       };
       /** @description Validation Error */
@@ -7099,107 +7337,8 @@ export interface operations {
       };
     };
   };
-  /** Get Timeline */
-  get_timeline_api_projects__slug__script_timeline_get: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ScriptTimeline"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Save Events */
-  save_events_api_projects__slug__script_timeline_put: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["ScriptTimelineSave"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ScriptTimeline"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Generate
-   * @description Claude builds the story timeline from the script (replaces only proposals).
-   */
-  generate_api_projects__slug__script_timeline_generate_post: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ScriptTimeline"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Confirm All */
-  confirm_all_api_projects__slug__script_timeline_confirm_post: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ScriptTimeline"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Get Craft
-   * @description Computed metrics (always fresh) plus the last editorial review, if any.
-   */
-  get_craft_api_projects__slug__chapters__number__craft_get: {
+  /** Source Text */
+  source_text_api_projects__slug__translation_chapters__number__source_get: {
     parameters: {
       path: {
         slug: string;
@@ -7210,7 +7349,147 @@ export interface operations {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["CraftOverview"];
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Generate Glossary */
+  generate_glossary_api_projects__slug__translation_glossary_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["GlossaryEntry"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Confirm Glossary */
+  confirm_glossary_api_projects__slug__translation_glossary_confirm_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["GlossaryEntry"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Update Glossary */
+  update_glossary_api_projects__slug__translation_glossary__source_id__patch: {
+    parameters: {
+      path: {
+        slug: string;
+        source_id: number;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GlossaryUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["GlossaryEntry"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Job */
+  job_api_projects__slug__translation_job_get: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["TranslationJob"] | null;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Start */
+  start_api_projects__slug__translation_start_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["TranslationJob"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Get Translation */
+  get_translation_api_projects__slug__translations_get: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Project"] | null;
         };
       };
       /** @description Validation Error */
@@ -7222,21 +7501,20 @@ export interface operations {
     };
   };
   /**
-   * Run Review
-   * @description Ask Claude for the editorial comment. Triggered by the author, never automatically.
+   * Create Translation
+   * @description Create an English translation project for a German project.
    */
-  run_review_api_projects__slug__chapters__number__craft_review_post: {
+  create_translation_api_projects__slug__translations_post: {
     parameters: {
       path: {
         slug: string;
-        number: number;
       };
     };
     responses: {
       /** @description Successful Response */
-      200: {
+      201: {
         content: {
-          "application/json": components["schemas"]["CraftOverview"];
+          "application/json": components["schemas"]["Project"];
         };
       };
       /** @description Validation Error */
@@ -7339,258 +7617,6 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["SeriesDetail"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Add Volume */
-  add_volume_api_series__slug__volumes_post: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["VolumeAdd"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["SeriesDetail"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Next Volume */
-  next_volume_api_series__slug__volumes_next_post: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["NextVolume"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      201: {
-        content: {
-          "application/json": components["schemas"]["Project"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Remove Volume */
-  remove_volume_api_series__slug__volumes__project__delete: {
-    parameters: {
-      path: {
-        slug: string;
-        project: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      204: {
-        content: never;
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Adopt Settings */
-  adopt_settings_api_series__slug__volumes__project__adopt_post: {
-    parameters: {
-      path: {
-        slug: string;
-        project: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["FieldsRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SeriesDetail"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Reset Overrides */
-  reset_overrides_api_series__slug__volumes__project__reset_post: {
-    parameters: {
-      path: {
-        slug: string;
-        project: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["FieldsRequest"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Project"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Set Summary */
-  set_summary_api_series__slug__volumes__project__summary_put: {
-    parameters: {
-      path: {
-        slug: string;
-        project: string;
-      };
-    };
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["SummaryUpdate"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SeriesDetail"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Generate Summary */
-  generate_summary_api_series__slug__volumes__project__summary_post: {
-    parameters: {
-      path: {
-        slug: string;
-        project: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SeriesDetail"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Volume Bible */
-  volume_bible_api_series__slug__volumes__project__bible_get: {
-    parameters: {
-      path: {
-        slug: string;
-        project: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["VolumeEntity"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Promote All */
-  promote_all_api_series__slug__volumes__project__promote_post: {
-    parameters: {
-      path: {
-        slug: string;
-        project: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["PromoteResult"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Promote */
-  promote_api_series__slug__volumes__project__promote__entity_id__post: {
-    parameters: {
-      path: {
-        slug: string;
-        project: string;
-        entity_id: number;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["SeriesEntity"];
         };
       };
       /** @description Validation Error */
@@ -7752,73 +7778,23 @@ export interface operations {
       };
     };
   };
-  /** Get Backup Settings */
-  get_backup_settings_api_backup_settings_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["BackupSettingsOut"];
-        };
+  /** Add Volume */
+  add_volume_api_series__slug__volumes_post: {
+    parameters: {
+      path: {
+        slug: string;
       };
     };
-  };
-  /** Save Backup Settings */
-  save_backup_settings_api_backup_settings_put: {
     requestBody: {
       content: {
-        "application/json": components["schemas"]["BackupSettings"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["BackupSettingsOut"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Inspect Archive */
-  inspect_archive_api_backup_inspect_post: {
-    requestBody: {
-      content: {
-        "multipart/form-data": components["schemas"]["Body_inspect_archive_api_backup_inspect_post"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["ArchiveInfo"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Import Archive */
-  import_archive_api_backup_import_post: {
-    requestBody: {
-      content: {
-        "multipart/form-data": components["schemas"]["Body_import_archive_api_backup_import_post"];
+        "application/json": components["schemas"]["VolumeAdd"];
       };
     };
     responses: {
       /** @description Successful Response */
       201: {
         content: {
-          "application/json": components["schemas"]["RestoreResult"];
+          "application/json": components["schemas"]["SeriesDetail"];
         };
       };
       /** @description Validation Error */
@@ -7829,62 +7805,23 @@ export interface operations {
       };
     };
   };
-  /** Export Project */
-  export_project_api_projects__slug__backup_export_post: {
+  /** Next Volume */
+  next_volume_api_series__slug__volumes_next_post: {
     parameters: {
       path: {
         slug: string;
       };
     };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": unknown;
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** List Backups */
-  list_backups_api_projects__slug__backups_get: {
-    parameters: {
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["BackupInfo"][];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Create Backup */
-  create_backup_api_projects__slug__backups_post: {
-    parameters: {
-      path: {
-        slug: string;
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NextVolume"];
       };
     };
     responses: {
       /** @description Successful Response */
       201: {
         content: {
-          "application/json": components["schemas"]["BackupInfo"];
+          "application/json": components["schemas"]["Project"];
         };
       };
       /** @description Validation Error */
@@ -7895,24 +7832,45 @@ export interface operations {
       };
     };
   };
-  /** Restore Backup */
-  restore_backup_api_projects__slug__backups__name__restore_post: {
+  /** Remove Volume */
+  remove_volume_api_series__slug__volumes__project__delete: {
     parameters: {
       path: {
         slug: string;
-        name: string;
+        project: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Adopt Settings */
+  adopt_settings_api_series__slug__volumes__project__adopt_post: {
+    parameters: {
+      path: {
+        slug: string;
+        project: string;
       };
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["RestoreRequest"];
+        "application/json": components["schemas"]["FieldsRequest"];
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["RestoreResult"];
+          "application/json": components["schemas"]["SeriesDetail"];
         };
       };
       /** @description Validation Error */
@@ -7923,73 +7881,19 @@ export interface operations {
       };
     };
   };
-  /** Overall */
-  overall_api_costs_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["OverallUsage"];
-        };
-      };
-    };
-  };
-  /** Get Pricing */
-  get_pricing_api_costs_pricing_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Pricing"];
-        };
-      };
-    };
-  };
-  /** Save Pricing */
-  save_pricing_api_costs_pricing_put: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["Pricing"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Pricing"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Reset Pricing */
-  reset_pricing_api_costs_pricing_delete: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Pricing"];
-        };
-      };
-    };
-  };
-  /** Project Costs */
-  project_costs_api_projects__slug__costs_get: {
+  /** Volume Bible */
+  volume_bible_api_series__slug__volumes__project__bible_get: {
     parameters: {
       path: {
         slug: string;
+        project: string;
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["ProjectUsage"];
+          "application/json": components["schemas"]["VolumeEntity"][];
         };
       };
       /** @description Validation Error */
@@ -8000,23 +7904,71 @@ export interface operations {
       };
     };
   };
-  /** Set Budget */
-  set_budget_api_projects__slug__costs_budget_put: {
+  /** Promote All */
+  promote_all_api_series__slug__volumes__project__promote_post: {
     parameters: {
       path: {
         slug: string;
+        project: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["PromoteResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Promote */
+  promote_api_series__slug__volumes__project__promote__entity_id__post: {
+    parameters: {
+      path: {
+        slug: string;
+        project: string;
+        entity_id: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SeriesEntity"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Reset Overrides */
+  reset_overrides_api_series__slug__volumes__project__reset_post: {
+    parameters: {
+      path: {
+        slug: string;
+        project: string;
       };
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["BudgetUpdate"];
+        "application/json": components["schemas"]["FieldsRequest"];
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["Budget"];
+          "application/json": components["schemas"]["Project"];
         };
       };
       /** @description Validation Error */
@@ -8027,71 +7979,47 @@ export interface operations {
       };
     };
   };
-  /** Estimate */
-  estimate_api_projects__slug__costs_estimate_get: {
-    parameters: {
-      query: {
-        action: "review" | "translation" | "rewrite" | "draft";
-        chapter?: number | null;
-      };
-      path: {
-        slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Estimate"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Get Settings */
-  get_settings_api_projects__slug__autopilot_settings_get: {
+  /** Set Summary */
+  set_summary_api_series__slug__volumes__project__summary_put: {
     parameters: {
       path: {
         slug: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["AutopilotSettings"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Save Settings */
-  save_settings_api_projects__slug__autopilot_settings_put: {
-    parameters: {
-      path: {
-        slug: string;
+        project: string;
       };
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["AutopilotSettings"];
+        "application/json": components["schemas"]["SummaryUpdate"];
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["AutopilotSettings"];
+          "application/json": components["schemas"]["SeriesDetail"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Generate Summary */
+  generate_summary_api_series__slug__volumes__project__summary_post: {
+    parameters: {
+      path: {
+        slug: string;
+        project: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SeriesDetail"];
         };
       };
       /** @description Validation Error */
@@ -8103,18 +8031,20 @@ export interface operations {
     };
   };
   /** Status */
-  status_api_projects__slug__chapters__number__autopilot_get: {
+  status_api_style_model__language___genre__get: {
     parameters: {
       path: {
-        slug: string;
-        number: number;
+        language: "de" | "en";
+        genre: "fantasy" | "scifi";
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["AutopilotState"];
+          "application/json": {
+            [key: string]: unknown;
+          };
         };
       };
       /** @description Validation Error */
@@ -8125,19 +8055,21 @@ export interface operations {
       };
     };
   };
-  /** Start */
-  start_api_projects__slug__chapters__number__autopilot_post: {
+  /** Export */
+  export_api_style_model__language___genre__export_post: {
     parameters: {
       path: {
-        slug: string;
-        number: number;
+        language: "de" | "en";
+        genre: "fantasy" | "scifi";
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["AutopilotRun"];
+          "application/json": {
+            [key: string]: unknown;
+          };
         };
       };
       /** @description Validation Error */
@@ -8148,19 +8080,21 @@ export interface operations {
       };
     };
   };
-  /** Estimate */
-  estimate_api_projects__slug__chapters__number__autopilot_estimate_get: {
+  /** Job */
+  job_api_style_model__language___genre__job_get: {
     parameters: {
       path: {
-        slug: string;
-        number: number;
+        language: "de" | "en";
+        genre: "fantasy" | "scifi";
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["AutopilotEstimate"];
+          "application/json": {
+            [key: string]: unknown;
+          } | null;
         };
       };
       /** @description Validation Error */
@@ -8171,25 +8105,91 @@ export interface operations {
       };
     };
   };
-  /** Cancel */
-  cancel_api_projects__slug__chapters__number__autopilot_cancel_post: {
+  /** Neutralize */
+  neutralize_api_style_model__language___genre__neutralize_post: {
     parameters: {
       path: {
-        slug: string;
-        number: number;
+        language: "de" | "en";
+        genre: "fantasy" | "scifi";
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["AutopilotState"];
+          "application/json": {
+            [key: string]: unknown;
+          };
         };
       };
       /** @description Validation Error */
       422: {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** List Templates */
+  list_templates_api_style_templates_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["StyleTemplate"][];
+        };
+      };
+    };
+  };
+  /** Delete Template */
+  delete_template_api_style_templates__template_id__delete: {
+    parameters: {
+      path: {
+        template_id: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        content: never;
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Sync Status */
+  sync_status_api_sync_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SyncStatus"];
+        };
+      };
+    };
+  };
+  /** Sync Pull */
+  sync_pull_api_sync_pull_post: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SyncResult"];
+        };
+      };
+    };
+  };
+  /** Sync Push */
+  sync_push_api_sync_push_post: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SyncResult"];
         };
       };
     };
