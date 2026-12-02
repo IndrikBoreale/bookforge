@@ -1,0 +1,170 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { outlineApi, type OutlineEntryInput } from '../outlineApi'
+import { useAction, useApiData } from '../useApi'
+import { ErrorMessage } from './ErrorMessage'
+import { chapterValue } from './outlineChapters'
+import ScriptGateHint from './ScriptGateHint'
+
+const emptyEntry = (): OutlineEntryInput => ({ title: '', goal: '', events: '', pov: '', notes: '' })
+
+export default function OutlineEditor({ slug, onGenerated }: { slug: string; onGenerated: () => Promise<void> }) {
+  const { t } = useTranslation()
+  const [entries, setEntries] = useState<OutlineEntryInput[]>([])
+  const [target, setTarget] = useState<number | null>(null)
+  const [instructions, setInstructions] = useState('')
+  const [dirty, setDirty] = useState(false)
+  const { run, busy, busyKey, error } = useAction<'save' | 'generate'>()
+  const [saved, setSaved] = useState(false)
+
+  const { error: loadError, reload: load } = useApiData(
+    () =>
+      outlineApi.getOutline(slug).then((o) => {
+        setEntries(o.entries.map(({ title, goal, events, pov, notes }) => ({ title, goal, events, pov, notes })))
+        setTarget(o.target_chapters)
+        setDirty(false)
+      }),
+    [slug],
+  )
+
+  function change(index: number, patch: Partial<OutlineEntryInput>) {
+    setEntries(entries.map((e, i) => (i === index ? { ...e, ...patch } : e)))
+    setDirty(true)
+    setSaved(false)
+  }
+
+  function move(index: number, delta: number) {
+    const next = [...entries]
+    const [item] = next.splice(index, 1)
+    next.splice(index + delta, 0, item)
+    setEntries(next)
+    setDirty(true)
+  }
+
+  function remove(index: number) {
+    setEntries(entries.filter((_, i) => i !== index))
+    setDirty(true)
+  }
+
+  function insert(index: number) {
+    const next = [...entries]
+    next.splice(index, 0, emptyEntry())
+    setEntries(next)
+    setDirty(true)
+  }
+
+  async function save() {
+    await run(async () => {
+      await outlineApi.saveOutline(slug, entries, target)
+      await load()
+      setSaved(true)
+    }, 'save')
+  }
+
+  async function generate() {
+    if (entries.length > 0 && !confirm(t('outline.confirmGenerate'))) return
+    await run(async () => {
+      await outlineApi.generateOutline(slug, target, instructions)
+      await load()
+      await onGenerated()
+    }, 'generate')
+  }
+
+  return (
+    <section className="card">
+      <h3>{t('outline.heading')}</h3>
+      <p className="muted">{t('outline.intro')}</p>
+      <ScriptGateHint slug={slug} />
+      <div className="stack">
+        <div className="row">
+          <label>
+            {t('outline.targetChapters')}
+            <input
+              type="number"
+              min={1}
+              max={200}
+              placeholder={t('outline.targetAuto')}
+              value={target ?? ''}
+              onChange={(e) => {
+                setTarget(chapterValue(e.target.value))
+                setDirty(true)
+              }}
+            />
+          </label>
+          <label className="grow">
+            {t('outline.instructions')}
+            <input
+              value={instructions}
+              placeholder={t('outline.instructionsPlaceholder')}
+              onChange={(e) => setInstructions(e.target.value)}
+            />
+          </label>
+          <button disabled={busy} onClick={() => void generate()}>
+            {busyKey === 'generate' ? t('outline.generating') : t('outline.generate')}
+          </button>
+        </div>
+        <ErrorMessage error={error ?? loadError} />
+        {entries.length === 0 && <p className="muted">{t('outline.empty')}</p>}
+        <ol className="outline-list">
+          {entries.map((entry, i) => (
+            <li key={i} className="card">
+              <div className="row spread">
+                <strong>{t('chapters.label', { number: i + 1 })}</strong>
+                <div className="row">
+                  <button className="small secondary" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t('outline.up')}>
+                    ↑
+                  </button>
+                  <button
+                    className="small secondary"
+                    disabled={i === entries.length - 1}
+                    onClick={() => move(i, 1)}
+                    aria-label={t('outline.down')}
+                  >
+                    ↓
+                  </button>
+                  <button className="small secondary" onClick={() => insert(i + 1)}>
+                    {t('outline.insertAfter')}
+                  </button>
+                  <button className="small danger" onClick={() => remove(i)}>
+                    {t('common.delete')}
+                  </button>
+                </div>
+              </div>
+              <div className="row">
+                <label className="grow">
+                  {t('outline.title')}
+                  <input value={entry.title} onChange={(e) => change(i, { title: e.target.value })} />
+                </label>
+                <label>
+                  {t('outline.pov')}
+                  <input value={entry.pov} onChange={(e) => change(i, { pov: e.target.value })} />
+                </label>
+              </div>
+              <label>
+                {t('outline.goal')}
+                <textarea rows={2} value={entry.goal} onChange={(e) => change(i, { goal: e.target.value })} />
+              </label>
+              <label>
+                {t('outline.events')}
+                <textarea rows={3} value={entry.events} onChange={(e) => change(i, { events: e.target.value })} />
+              </label>
+              <label>
+                {t('outline.notes')}
+                <textarea rows={1} value={entry.notes} onChange={(e) => change(i, { notes: e.target.value })} />
+              </label>
+            </li>
+          ))}
+        </ol>
+        <div className="row">
+          <button className="secondary" onClick={() => insert(entries.length)}>
+            {t('outline.add')}
+          </button>
+          <button disabled={busy || !dirty} onClick={() => void save()}>
+            {t('common.save')}
+          </button>
+          {saved && !dirty && <span className="good">{t('outline.saved')}</span>}
+        </div>
+      </div>
+    </section>
+  )
+}
