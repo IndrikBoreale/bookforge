@@ -215,9 +215,12 @@ def complete_json(
     model: str | None = None,
     max_tokens: int = 16000,
     effort: Effort = "medium",
+    prefix: str | None = None,
 ) -> Any:
-    """Response as JSON, guaranteed schema-conformant by output_config.format."""
+    """Response as JSON, guaranteed schema-conformant by output_config.format.
+    prefix: as for complete()."""
     _check_key(_llm is anthropic_llm)
+    extra = {"prefix": prefix} if prefix else {}
     text = _llm(
         system=system,
         prompt=prompt,
@@ -225,6 +228,7 @@ def complete_json(
         max_tokens=max_tokens,
         effort=effort,
         schema=schema,
+        **extra,
     )
     try:
         return json.loads(text)
@@ -264,7 +268,7 @@ def _with_context(inner: Iterator[str], ctx: tracker.UsageContext) -> Iterator[s
         yield piece
 
 
-# --- Batch API (half price, asynchronous, for translating whole books) -------------
+# --- Batch API (half price, asynchronous: whole-book translation, "Propose all") ---
 
 
 def batch_request(
@@ -276,8 +280,10 @@ def batch_request(
     model: str | None = None,
     max_tokens: int = 32000,
     effort: Effort = "medium",
+    prefix: str | None = None,
 ) -> dict[str, Any]:
-    """One request for the Batch API. Without betas/fallbacks: the Batch API rejects them."""
+    """One request for the Batch API. Without betas/fallbacks: the Batch API rejects them.
+    prefix: as for complete(); the Batch API reads cached prefixes too."""
     params = _request(
         system=system,
         prompt=prompt,
@@ -285,6 +291,7 @@ def batch_request(
         max_tokens=max_tokens,
         effort=effort,
         schema=schema,
+        prefix=prefix,
     )
     params.pop("betas")
     params.pop("fallbacks")

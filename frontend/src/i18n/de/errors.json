@@ -213,7 +213,9 @@
       "not_pending": "Dieser Vorschlag wurde bereits erledigt.",
       "no_edits": "Dieser Vorschlag enthält keine Änderung zum Übernehmen. Schlage neu vor.",
       "empty_replacement": "Ein Ersatztext ist leer.",
-      "stale": "Der Text hat sich seit dem Vorschlag geändert, die Stelle ist nicht mehr auffindbar. Schlage neu vor."
+      "stale": "Der Text hat sich seit dem Vorschlag geändert, die Stelle ist nicht mehr auffindbar. Schlage neu vor.",
+      "job_running": "Ein Batch von „Alle vorschlagen“ läuft noch. Warte, bis er fertig ist.",
+      "nothing_to_propose": "Jeder offene Befund hat schon einen Vorschlag oder wurde abgelehnt."
     }
   }
 }
