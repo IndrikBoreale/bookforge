@@ -7,7 +7,7 @@ Root rules and where code lives: [../CLAUDE.md](../CLAUDE.md). New feature: the 
 - Dev server: `npm run dev` (Vite on port 5173, `/api` is proxied to the backend). Normally started by `start.cmd`/`start.ps1`/`start.sh` in the repo root.
 
 ## Layout
-- `src/api.gen.ts`: generated from the backend's OpenAPI schema by `npm run gen:api` (needs `uv`; CI fails if the file is stale). Never edit it by hand.
+- `src/api.gen.ts`: generated from the backend's OpenAPI schema by `npm run gen:api` (needs `uv`), which `npm run dev` and `npm run build` run first. Not committed (`.gitignore`); never edit or read it. After changing backend models or routes while the dev server runs, run `npm run gen:api` again.
 - `src/api.ts`: only what all features share: the `Model<'Name'>` (response with every field present) and `Body<'Name'>` (request body) aliases of the generated schemas, `Project`/`BookLanguage`/`Genre`/`SharedField` with `GENRES`/`SHARED_FIELDS`, the `ApiError` class and the helpers `request<T>()`, `json()`, `p(slug)`, `download()`, `saveBlob()` and the budget confirmation. Feature PRs normally do not touch it.
 - `src/<feature>Api.ts` (`chaptersApi.ts`, `timelineApi.ts`, `seriesApi.ts`, ...): one file per backend feature with that feature's type aliases and an `export const <feature>Api = {...}` object of calls. A type lives in the file of the backend feature its model belongs to; other feature files import it from there. Only dict routes and streamed events are hand-written types.
 - `src/App.tsx`: top bar, language switch and top-level routes (`pages/Dashboard`, `LibraryPage`, `LearningPage`, `StyleModelPage`, `SeriesPage`, `ProjectPage`).

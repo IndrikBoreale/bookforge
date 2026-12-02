@@ -14,7 +14,10 @@ else
   echo "Warning: Docker not found, spell check is disabled."
 fi
 
-(cd backend && uv sync -q && uv run uvicorn app.main:app --port 8000) &
+# Install backend packages before both processes start: the backend and the frontend's
+# predev step (which generates src/api.gen.ts from the backend) both use this environment.
+(cd backend && uv sync -q)
+(cd backend && uv run uvicorn app.main:app --port 8000) &
 BACKEND_PID=$!
 trap 'kill $BACKEND_PID 2>/dev/null || true' EXIT
 
