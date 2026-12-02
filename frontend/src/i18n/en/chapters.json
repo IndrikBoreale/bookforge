@@ -79,7 +79,8 @@
     "edited": "edited",
     "translated": "translated",
     "passage": "passage rewritten",
-    "autopilot": "Autopilot"
+    "autopilot": "Autopilot",
+    "fix": "logic fix"
   },
   "diff": {
     "heading": "Compare versions",

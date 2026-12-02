@@ -1,0 +1,25 @@
+finding: Befund der Gesamtprüfung
+category: Art
+quote: Zitat
+explanation: Erklärung
+suggestion: Vorschlag
+chapter: Kapitel {number}
+summaries: Zusammenfassungen der betroffenen Kapitel
+passages: Gefundene Textstellen mit ihrem Umfeld
+passage: Textstelle {id} (Kapitel {number})
+start: (Anfang des Kapitels)
+end: (Ende des Kapitels)
+bible: Erwähnte Einträge der Story Bible
+state: Figurenzustand und Zeitlinie
+instruction: Anweisung der Autorin oder des Autors
+task: 'Behebe genau diesen Befund mit so wenigen Änderungen wie möglich. Ändere nur die mit
+  <passage id="..."> markierten Textstellen; der Text darum herum ist Kontext und bleibt unverändert.
+  Liefere für jede Textstelle, die sich ändern muss, eine Änderung: op "replace" ersetzt die
+  ganze Textstelle durch den Ersatztext, op "insert_after" fügt den Ersatztext als neuen Absatz
+  nach der Textstelle ein. Der Ersatztext ist fertige Prosa in Stimme, Zeitform und Stil des
+  Buches, ohne Markierungen oder Kommentare. Die Änderungen aller Textstellen müssen zueinander
+  passen. Die Begründung erklärt die Änderung in einem kurzen Satz auf Deutsch. Muss die Autorin
+  oder der Autor zuerst etwas entscheiden (etwa welche von zwei widersprüchlichen Tatsachen
+  stimmt), setze needs_author auf true und stelle eine kurze Frage auf Deutsch; schlage trotzdem
+  die Änderungen für die plausibelste Wahl vor, wenn es eine gibt. Sonst ist needs_author false
+  und die Frage leer.'

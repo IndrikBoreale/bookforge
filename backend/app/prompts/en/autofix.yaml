@@ -1,0 +1,24 @@
+finding: Finding of the whole-book review
+category: Kind
+quote: Quote
+explanation: Explanation
+suggestion: Suggestion
+chapter: Chapter {number}
+summaries: Summaries of the chapters involved
+passages: Located passages with their surrounding text
+passage: Passage {id} (chapter {number})
+start: (Start of the chapter)
+end: (End of the chapter)
+bible: Story bible entries mentioned
+state: Character state and timeline
+instruction: Author's instruction
+task: 'Fix exactly this finding with as few changes as possible. Edit only the passages marked
+  <passage id="...">; the text around them is context and stays unchanged. For each passage
+  that has to change, return one edit: op "replace" replaces the whole passage with the replacement,
+  op "insert_after" adds the replacement as a new paragraph after the passage. The replacement
+  is finished prose in the voice, tense and style of the book, without markers or comments.
+  The edits of all passages must fit together. The rationale explains the change in one short
+  sentence in English. If the author has to decide something first (for example which of two
+  contradictory facts is right), set needs_author to true and ask one short question in English;
+  still propose the edits for the most plausible choice if there is one. Otherwise needs_author
+  is false and the question is empty.'

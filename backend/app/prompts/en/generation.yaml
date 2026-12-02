@@ -72,7 +72,9 @@ prompts:
     cannot know or do at that point, open plot threads without resolution, and names that
     differ from the story bible. For every finding quote a short passage verbatim from the
     text (at most 25 words, exactly as in the manuscript), name the affected chapter numbers
-    and give a concrete suggestion. Explanations and suggestions in English. If there is nothing
+    and give a concrete suggestion. Under quotes, also quote for every chapter involved the
+    passage that would have to change, verbatim (at most 25 words, exactly as in the manuscript,
+    with its chapter number). Explanations and suggestions in English. If there is nothing
     to report, return an empty list.'
   summary_system: You summarise novel chapters so the story can be continued. The summary
     is the memory for later chapters.

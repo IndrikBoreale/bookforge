@@ -204,6 +204,16 @@
       "not_found": "Fehler nicht gefunden. Lade die Seite neu.",
       "not_open": "Dieser Fehler ist bereits erledigt.",
       "other_chapter": "Dieser Fehler gehört nicht zu Kapitel {{number}}."
+    },
+    "autofix": {
+      "not_found": "Korrekturvorschlag nicht gefunden. Lade die Seite neu.",
+      "not_located": "Claude konnte die zitierte Stelle im Text nicht finden. Nutze „Fehler beheben“, um das ganze Kapitel zu überarbeiten.",
+      "empty_proposal": "Claude hat keine verwendbare Änderung geliefert. Versuche es erneut, eventuell mit einer Anweisung.",
+      "translation": "Gezielte Korrekturen gibt es für Übersetzungen nicht.",
+      "not_pending": "Dieser Vorschlag wurde bereits erledigt.",
+      "no_edits": "Dieser Vorschlag enthält keine Änderung zum Übernehmen. Schlage neu vor.",
+      "empty_replacement": "Ein Ersatztext ist leer.",
+      "stale": "Der Text hat sich seit dem Vorschlag geändert, die Stelle ist nicht mehr auffindbar. Schlage neu vor."
     }
   }
 }
