@@ -274,6 +274,22 @@ cd ~/Documents/bookforge
 git pull
 ```
 
+## Checking changes before a push (contributors only)
+
+If you change code, run the checks before you push. They run only what your branch changes (compared with `main`), print a short summary and fail if something is wrong. Add `--all` to run every check. Run the command for your system in the `bookforge` folder.
+
+Windows (PowerShell):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\check.ps1
+```
+
+macOS (Terminal):
+
+```bash
+bash scripts/check.sh
+```
+
 ## Back up your books
 
 Everything you create is stored in the **`data`** folder inside `bookforge`. Copy this folder to an external drive or cloud storage now and then. On macOS, Time Machine backs it up automatically if it is in your Documents folder.

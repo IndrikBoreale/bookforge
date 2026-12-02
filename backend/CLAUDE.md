@@ -4,7 +4,7 @@ Root rules and where code lives: [../CLAUDE.md](../CLAUDE.md). New feature: the 
 
 ## Commands
 - Format, lint, test: `uv run ruff format . && uv run ruff check . && uv run pytest` (run in `backend/`). While working, run a single file: `uv run pytest tests/test_<feature>.py -q`.
-- CI runs `uv sync --locked`, `ruff check`, `ruff format --check` and `pytest -q`. Ruff: line length 100, rules `E F I UP B SIM`.
+- CI runs `uv sync --locked`, `ruff check`, `ruff format --check` and `pytest -q -n auto` (xdist; tests must not share state). Ruff: line length 100, rules `E F I UP B SIM`.
 
 ## Module layout
 - One package per feature in `app/<feature>/`: `models.py` (Pydantic), `store.py` (persistence), `service.py` (logic, Claude calls), `prompts.py` (loads the feature's texts from `app/prompts/<lang>/<feature>.yaml`). Not every feature has all of them. A large service may be split into sub-modules (e.g. `translation/glossary.py`, `translation/batch.py`); `service.py` stays the entry point and re-exports the public names.
