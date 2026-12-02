@@ -1,0 +1,196 @@
+"""Export: write a project (and its series folder) as an archive."""
+
+import hashlib
+import shutil
+import sqlite3
+import uuid
+import zipfile
+from datetime import UTC, datetime
+from pathlib import Path
+
+from app import __version__
+from app.backup.layout import (
+    DB_FILE,
+    MANIFEST,
+    PREFIX,
+    SERIES_DB,
+    SERIES_PREFIX,
+    SKIP_SUFFIXES,
+    _staging_root,
+)
+from app.backup.models import (
+    ARCHIVE_FORMAT,
+    FORMAT_VERSION,
+    BackupReason,
+    Manifest,
+    ManifestFile,
+    ManifestProject,
+    ManifestSeries,
+    ManifestSource,
+    ManifestStats,
+)
+from app.config import get_settings
+from app.projects import store as projects
+from app.projects.models import StyleProfile
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _snapshot_db(source: Path, target: Path) -> None:
+    """Copy the database with SQLite's backup API (consistent even during writes)."""
+    src = sqlite3.connect(source, timeout=30)
+    dst = sqlite3.connect(target)
+    try:
+        src.backup(dst)
+    finally:
+        dst.close()
+        src.close()
+
+
+def _db_summary(path: Path) -> tuple[dict[str, int], ManifestStats]:
+    if not path.is_file():
+        return {}, ManifestStats()
+    conn = sqlite3.connect(path)
+    try:
+        tables = {
+            name: conn.execute(f'SELECT count(*) FROM "{name}"').fetchone()[0]
+            for (name,) in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+                " AND name NOT LIKE 'sqlite_%' ORDER BY name"
+            )
+        }
+        stats = ManifestStats(
+            chapters=tables.get("chapters", 0),
+            versions=tables.get("chapter_versions", 0),
+            entities=tables.get("entities", 0),
+        )
+        if "chapters" in tables:
+            stats.approved = conn.execute(
+                "SELECT count(*) FROM chapters WHERE status = 'approved'"
+            ).fetchone()[0]
+        if "chapter_versions" in tables:
+            latest = conn.execute(
+                "SELECT v.content FROM chapter_versions v JOIN ("
+                " SELECT chapter, max(version) AS version FROM chapter_versions GROUP BY chapter"
+                ") m ON m.chapter = v.chapter AND m.version = v.version"
+            ).fetchall()
+            stats.words = sum(len(content.split()) for (content,) in latest)
+    finally:
+        conn.close()
+    return tables, stats
+
+
+def _style_sources(profile: StyleProfile) -> list[ManifestSource]:
+    from app.db import connect
+    from app.library import store as library
+
+    sources = []
+    for source in profile.sources:
+        with connect() as conn:
+            row = conn.execute(
+                "SELECT title, kind, sync_id FROM library_items WHERE id = ?", (source.item_id,)
+            ).fetchone()
+        if row is None:
+            continue
+        sources.append(
+            ManifestSource(
+                item_id=source.item_id,
+                sync_id=row["sync_id"] if row["kind"] == "own" else None,
+                fingerprint=library.fingerprint(source.item_id),
+                title=row["title"],
+                kind=row["kind"],
+                weight=source.weight,
+            )
+        )
+    return sources
+
+
+def _folder_entries(folder: Path, db_name: str, work: Path) -> list[tuple[str, Path]]:
+    """All files of a folder as (archive name, source path); the database as a snapshot."""
+    entries = [
+        (p.relative_to(folder).as_posix(), p)
+        for p in sorted(folder.rglob("*"))
+        if p.is_file() and p.name != db_name and not p.name.endswith(SKIP_SUFFIXES)
+    ]
+    if (folder / db_name).is_file():
+        work.mkdir(parents=True, exist_ok=True)
+        _snapshot_db(folder / db_name, work / db_name)
+        entries.append((db_name, work / db_name))
+    return entries
+
+
+def _file_list(entries: list[tuple[str, Path]]) -> list[ManifestFile]:
+    return [
+        ManifestFile(path=name, size=path.stat().st_size, sha256=_sha256(path))
+        for name, path in entries
+    ]
+
+
+def _series_entries(slug: str, work: Path) -> tuple[ManifestSeries | None, list[tuple[str, Path]]]:
+    """The series folder of a volume (M18), or nothing for a standalone book."""
+    from app.series import store as series_store
+
+    series = series_store.find_series_of(slug)
+    if series is None:
+        return None, []
+    entries = _folder_entries(series_store.series_dir(series.slug), SERIES_DB, work)
+    manifest = ManifestSeries(
+        slug=series.slug,
+        title=series.title,
+        volume=series.volumes.index(slug) + 1,
+        volumes=list(series.volumes),
+        style_sources=_style_sources(series.style_profile),
+        files=_file_list(entries),
+    )
+    return manifest, entries
+
+
+def write_archive(slug: str, target: Path, reason: BackupReason = "manual") -> Manifest:
+    """Write the project as an archive to `target` (written via a temp file)."""
+    project = projects.get_project(slug)
+    folder = projects.project_dir(slug)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    work = _staging_root() / f"export-{uuid.uuid4().hex}"
+    work.mkdir()
+    partial = target.with_name(target.name + ".part")
+    try:
+        entries = _folder_entries(folder, DB_FILE, work / "project")
+        tables, stats = _db_summary(work / "project" / DB_FILE)
+        series, series_entries = _series_entries(slug, work / "series")
+        manifest = Manifest(
+            format=ARCHIVE_FORMAT,
+            format_version=FORMAT_VERSION,
+            app_version=__version__,
+            created_at=datetime.now(UTC),
+            reason=reason,
+            device=get_settings().bookforge_device_name,
+            project=ManifestProject(
+                slug=project.slug,
+                title=project.title,
+                language=project.language,
+                genre=project.genre,
+                translation_of=project.translation_of,
+            ),
+            stats=stats,
+            tables=tables,
+            style_sources=_style_sources(project.style_profile),
+            files=_file_list(entries),
+            series=series,
+        )
+        with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr(MANIFEST, manifest.model_dump_json(indent=2))
+            for name, path in entries:
+                zf.write(path, PREFIX + name)
+            for name, path in series_entries:
+                zf.write(path, SERIES_PREFIX + name)
+        partial.replace(target)
+        return manifest
+    finally:
+        partial.unlink(missing_ok=True)
+        shutil.rmtree(work, ignore_errors=True)

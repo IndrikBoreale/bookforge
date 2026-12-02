@@ -70,7 +70,7 @@ Backend paths are under `backend/app/`, routers under `backend/app/api/`, fronte
 | Context sync, style templates (M10) | `sync/` | `sync.py` | `SyncCard` (on Dashboard), `StyleTab` | `test_sync` | [sync](docs/features/sync.md) |
 | Outline, threads, setups (M11) | `outline/` | `outline.py` | `OutlineTab` (cards: `OutlineEditor`, `OutlineDeriveCard`, `OutlineThreadsCard`, `OutlineSetupsCard`; shared: `outlineFields`, `outlineChapters`) | `test_outline` | [outline](docs/features/outline.md) |
 | Timeline, character state (M12) | `timeline/` | `timeline.py` | `TimelineTab`, `StateCheckPanel` | `test_timeline` | [timeline](docs/features/timeline.md) |
-| Backup and restore (M14) | `backup/` | `backup.py` | `ImportCard` (on Dashboard), `BackupCard` (project settings) | `test_backup` | [backup](docs/features/backup.md) |
+| Backup and restore (M14) | `backup/` (`archive.py` entry point; `layout.py`, `pack.py`, `unpack.py`; `auto.py`) | `backup.py` | `ImportCard` (on Dashboard), `BackupCard` (project settings) | `test_backup` | [backup](docs/features/backup.md) |
 | KDP texts (M15) | `marketing/` | `marketing.py` | `MarketingTab` | `test_marketing` | [marketing](docs/features/marketing.md) |
 | Craft review (M17) | `craft/` | `craft.py` | `CraftPanel` | `test_craft` | [craft](docs/features/craft.md) |
 | Series (M18) | `series/` | `series.py` | `pages/SeriesPage`, `SeriesCard`, `SeriesPanels`; calls in `src/seriesApi.ts` | `test_series` | [series](docs/features/series.md) |
