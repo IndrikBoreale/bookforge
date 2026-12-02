@@ -1,6 +1,6 @@
 # Frontend conventions (React 19, Vite, TypeScript)
 
-Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
+Root rules and where code lives: [../CLAUDE.md](../CLAUDE.md). New feature: the `new-feature` skill.
 
 ## Commands
 - Lint and build (type check): `npm run lint && npm run build` (run in `frontend/`). Lint is oxlint (`.oxlintrc.json`). There are no frontend tests.
@@ -11,7 +11,7 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 - `src/api.ts`: only what all features share: the `Model<'Name'>` (response with every field present) and `Body<'Name'>` (request body) aliases of the generated schemas, `Project`/`BookLanguage`/`Genre`/`SharedField` with `GENRES`/`SHARED_FIELDS`, the `ApiError` class and the helpers `request<T>()`, `json()`, `p(slug)`, `download()`, `saveBlob()` and the budget confirmation. Feature PRs normally do not touch it.
 - `src/<feature>Api.ts` (`chaptersApi.ts`, `timelineApi.ts`, `seriesApi.ts`, ...): one file per backend feature with that feature's type aliases and an `export const <feature>Api = {...}` object of calls. A type lives in the file of the backend feature its model belongs to; other feature files import it from there. Only dict routes and streamed events are hand-written types.
 - `src/App.tsx`: top bar, language switch and top-level routes (`pages/Dashboard`, `LibraryPage`, `LearningPage`, `StyleModelPage`, `SeriesPage`, `ProjectPage`).
-- `src/pages/ProjectPage.tsx`: project tabs. Each tab is a `NavLink` plus a `Route`; tabs that make no sense for translation projects are hidden via `project.translation_of`.
+- `src/pages/ProjectPage.tsx`: project tab bar and routes. It collects every `components/*Tab.tsx` that exports `tab` (via `import.meta.glob`) and builds a `NavLink` and a `Route` for each, sorted by `order`; only the index redirect and `chapters/:number` are listed by hand. Add a tab by exporting `export const tab: ProjectTab = { path, labelKey, order, visible?, render }` from its component file (type and docs in `src/projectTab.ts`), never by editing `ProjectPage.tsx`. Current orders: chapters 10, script 20, outline 30, bible 40, timeline 50, translation/style 60, book 70, marketing 80, settings 90, costs 100; pick a free number in between. `visible(project)` hides only the NavLink (e.g. `!project.translation_of` for tabs that make no sense for translation projects); the route stays reachable.
 - `src/components/`: one default-exported component per file (`*Tab.tsx` for project tabs, `*Panel.tsx` for panels inside the chapter view).
 - `src/styles/base.css`: the base classes. Reuse them (`stack`, `row spread`, `muted`, `hint`, `good`, `issue-list`, `badge`, button classes `small secondary`, ...) instead of inline styles. Feature rules live in `src/styles/<feature>.css` (`marketing.css`, `outline.css`, `timeline.css`, `diff.css`, `craft.css`, `autopilot.css`). A new stylesheet is imported in `src/main.tsx` after the existing ones, so the cascade order stays the same.
 
@@ -29,7 +29,8 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 
 ## i18n
 - Every visible text goes through `const { t } = useTranslation()` and a key in **both** `src/i18n/de/<feature>.json` and `src/i18n/en/<feature>.json`. Never hard-code UI text.
-- Each feature file holds whole top-level sections; `src/i18n/index.ts` merges all files of a language (`import.meta.glob`), so a new file needs no registration. `npm run lint` runs `scripts/check-i18n.mjs`, which fails if de and en differ in files or keys, or if a section appears in two files.
+- `src/i18n/index.ts` merges all files of a language recursively (`import.meta.glob`), so a new file needs no registration and a section may span several files. `npm run lint` runs `scripts/check-i18n.mjs`, which fails if de and en differ in file names or merged keys, or if a key is defined in two files of one language.
 - Keys are grouped by area (`chapter.*`, `timeline.*`, `marketing.*`, ...). Backend error texts live under `errors.<area>.<reason>` and use `{{param}}` placeholders matching the backend params.
+- A new feature keeps its error texts in its own file next to its UI section, e.g. `autofix.json` → `{"autofix": {...}, "errors": {"autofix": {...}}}`, instead of appending to the shared `errors.json` (a merge-conflict hotspot). Existing entries in `errors.json` stay there until moved in a mechanical PR.
 - Enum-like values are translated with dynamic keys, e.g. ``t(`entityType.${type}`)``.
 - The UI language (de/en) is stored in `localStorage` (`src/i18n/index.ts`); the book language is separate (`project.language`).
