@@ -29,7 +29,8 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 
 ## i18n
 - Every visible text goes through `const { t } = useTranslation()` and a key in **both** `src/i18n/de/<feature>.json` and `src/i18n/en/<feature>.json`. Never hard-code UI text.
-- Each feature file holds whole top-level sections; `src/i18n/index.ts` merges all files of a language (`import.meta.glob`), so a new file needs no registration. `npm run lint` runs `scripts/check-i18n.mjs`, which fails if de and en differ in files or keys, or if a section appears in two files.
+- `src/i18n/index.ts` merges all files of a language recursively (`import.meta.glob`), so a new file needs no registration and a section may span several files. `npm run lint` runs `scripts/check-i18n.mjs`, which fails if de and en differ in file names or merged keys, or if a key is defined in two files of one language.
 - Keys are grouped by area (`chapter.*`, `timeline.*`, `marketing.*`, ...). Backend error texts live under `errors.<area>.<reason>` and use `{{param}}` placeholders matching the backend params.
+- A new feature keeps its error texts in its own file next to its UI section, e.g. `autofix.json` → `{"autofix": {...}, "errors": {"autofix": {...}}}`, instead of appending to the shared `errors.json` (a merge-conflict hotspot). Existing entries in `errors.json` stay there until moved in a mechanical PR.
 - Enum-like values are translated with dynamic keys, e.g. ``t(`entityType.${type}`)``.
 - The UI language (de/en) is stored in `localStorage` (`src/i18n/index.ts`); the book language is separate (`project.language`).

@@ -1,11 +1,22 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 
-// Texts are split per feature (i18n/<lang>/<feature>.json). Each file holds whole top-level
-// sections, so merging them gives one flat resource per language and every `t('section.key')`
-// works unchanged. `npm run check:i18n` makes sure de and en have the same keys.
+// Texts are split per feature (i18n/<lang>/<feature>.json). The files of a language are merged
+// recursively into one resource, so a section may span several files: a feature file can add
+// its own `errors.<feature>.*` texts next to its UI section, and every `t('section.key')` works
+// unchanged. `npm run check:i18n` makes sure no key is defined twice and de and en match.
 type Messages = Record<string, unknown>
-const merge = (files: Record<string, Messages>): Messages => Object.assign({}, ...Object.values(files))
+const isObject = (value: unknown): value is Messages =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+function deepMerge(target: Messages, source: Messages): Messages {
+  for (const [key, value] of Object.entries(source)) {
+    const existing = target[key]
+    target[key] = isObject(existing) && isObject(value) ? deepMerge(existing, value) : value
+  }
+  return target
+}
+const merge = (files: Record<string, Messages>): Messages =>
+  Object.values(files).reduce<Messages>((acc, file) => deepMerge(acc, structuredClone(file)), {})
 const de = merge(import.meta.glob<Messages>('./de/*.json', { eager: true, import: 'default' }))
 const en = merge(import.meta.glob<Messages>('./en/*.json', { eager: true, import: 'default' }))
 
