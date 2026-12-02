@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { LogicIssue } from '../chaptersApi'
+import IssueBadges from './IssueBadges'
 import IssueFixCard from './IssueFixCard'
 
 type Props = {
@@ -29,8 +30,7 @@ export default function ChapterIssues({ slug, issues, fixParam, busy, hasDraft, 
         {issues.map((issue) => (
           <li key={issue.id} id={`issue-${issue.id}`} className={issue.id === fixParam ? 'highlight' : undefined}>
             <div className="row">
-              <span className="badge">{t(`findingCategory.${issue.category}`, { defaultValue: issue.category })}</span>
-              <span className={`badge severity-${issue.severity}`}>{t(`severity.${issue.severity}`, { defaultValue: issue.severity })}</span>
+              <IssueBadges category={issue.category} severity={issue.severity} source={issue.source ?? 'review'} />
               {issue.chapters.length > 1 && (
                 <span className="muted">{t('chapter.issueChapters', { numbers: issue.chapters.join(', ') })}</span>
               )}

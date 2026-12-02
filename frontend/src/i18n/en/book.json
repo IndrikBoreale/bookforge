@@ -46,7 +46,8 @@
     "knowledge": "Knowledge error",
     "open_thread": "Open thread",
     "name": "Name",
-    "earlier_volume": "Earlier volume"
+    "earlier_volume": "Earlier volume",
+    "open_setup": "Unpaid setup"
   },
   "severity": {
     "high": "high",

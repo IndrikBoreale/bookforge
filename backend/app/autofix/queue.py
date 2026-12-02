@@ -56,6 +56,7 @@ def get_queue(slug: str) -> FixQueue:
     items = [
         QueueItem(
             issue_id=issue.id,
+            source=issue.source,
             chapters=issue.chapters,
             category=issue.category,
             severity=issue.severity,

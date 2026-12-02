@@ -1,4 +1,6 @@
 import { request, json, p, type Model } from './api'
+import type { LogicIssue } from './chaptersApi'
+import type { StateConflict } from './timelineApi'
 
 // Located fix proposals for logic issues of the whole-book review (M20).
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -23,4 +25,7 @@ export const autofixApi = {
   queue: (slug: string) => request<FixQueue>(`${p(slug)}/autofix/queue`),
   proposeAll: (slug: string) => request<ProposeAllResult>(`${p(slug)}/autofix/propose-all`, { method: 'POST' }),
   job: (slug: string) => request<FixJob | null>(`${p(slug)}/autofix/job`),
+  // A conflict of the state check (M12) as an open issue of the chapter (reused if it is one)
+  fromConflict: (slug: string, n: number, conflict: StateConflict) =>
+    request<LogicIssue>(`${p(slug)}/autofix/state-conflicts/${n}`, json('POST', conflict)),
 }

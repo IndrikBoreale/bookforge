@@ -236,6 +236,8 @@ export default function ChapterView({ project, number }: Props) {
           busy={busy}
           check={check}
           onShow={showInEditor}
+          dirty={dirtyContent}
+          onFixed={reloadChapter}
         />
       )}
 

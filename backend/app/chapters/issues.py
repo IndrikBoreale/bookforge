@@ -103,12 +103,13 @@ def require_open(slug: str, issue_id: int, number: int) -> LogicIssue:
 
 def replace_from_review(slug: str, findings, existing: set[int]) -> int:
     """Open problems of the previous whole-book check are replaced by the new findings.
-    Fixed and dismissed problems stay as history. Findings without a known chapter are
-    only part of the report."""
+    Fixed and dismissed problems stay as history, and so do open issues of other sources
+    (threads, setups, state conflicts; M20). Findings without a known chapter are only part
+    of the report."""
     now = _now()
     created = 0
     with connect(slug) as conn:
-        conn.execute("DELETE FROM chapter_issues WHERE status = 'open'")
+        conn.execute("DELETE FROM chapter_issues WHERE status = 'open' AND source = 'review'")
         for finding in findings:
             numbers = sorted({n for n in finding.chapters if n in existing})
             if not numbers:
@@ -134,6 +135,60 @@ def replace_from_review(slug: str, findings, existing: set[int]) -> int:
             )
             created += 1
     return created
+
+
+def add_issue(
+    slug: str,
+    source: str,
+    chapters: list[int],
+    category: str,
+    severity: str,
+    quote: str,
+    explanation: str,
+    suggestion: str,
+    fingerprint: str,
+) -> LogicIssue:
+    """An open issue from another source than the review (M20), or the open issue of that
+    source with the same fingerprint (updated to the new text and chapters)."""
+    with connect(slug) as conn:
+        row = conn.execute(
+            "SELECT id FROM chapter_issues WHERE status = 'open' AND source = ?"
+            " AND fingerprint = ?",
+            (source, fingerprint),
+        ).fetchone()
+        values = (json.dumps(sorted(set(chapters))), category, severity, quote, explanation)
+        if row:
+            issue_id = row["id"]
+            conn.execute(
+                "UPDATE chapter_issues SET chapters = ?, category = ?, severity = ?, quote = ?,"
+                " explanation = ?, suggestion = ? WHERE id = ?",
+                (*values, suggestion, issue_id),
+            )
+        else:
+            issue_id = conn.execute(
+                "INSERT INTO chapter_issues (chapters, category, severity, quote, explanation,"
+                " suggestion, status, created_at, quotes, source, fingerprint)"
+                " VALUES (?, ?, ?, ?, ?, ?, 'open', ?, '[]', ?, ?)",
+                (*values, suggestion, _now(), source, fingerprint),
+            ).lastrowid
+    return get_issue(slug, issue_id)
+
+
+def fingerprints(slug: str, source: str, status: IssueStatus) -> dict[str, int]:
+    """Issue id by fingerprint of one source and status."""
+    with connect(slug) as conn:
+        rows = conn.execute(
+            "SELECT id, fingerprint FROM chapter_issues WHERE source = ? AND status = ?",
+            (source, status),
+        ).fetchall()
+    return {row["fingerprint"]: row["id"] for row in rows}
+
+
+def delete_open(slug: str, ids: list[int]) -> None:
+    with connect(slug) as conn:
+        conn.executemany(
+            "DELETE FROM chapter_issues WHERE id = ? AND status = 'open'", [(i,) for i in ids]
+        )
 
 
 def set_status(

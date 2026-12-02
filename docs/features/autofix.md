@@ -53,6 +53,14 @@ Builds on the M3.1 logic issues (`chapter_issues`). Today "Fix error" rewrites t
 - UI: `FixQueue` in the Book tab below the review, with the cost hint, the batch status (polled every 30 seconds) and links to the chapters, where the proposals are reviewed in `ChapterIssues`.
 - Texts in `i18n/<lang>/autofix.json`, errors as `autofix.*`, calls in `src/autofixApi.ts`.
 
+### More sources (slice 4)
+- Every whole-book review syncs open plot threads and setups (M11) into `chapter_issues` after storing its findings (`autofix/sources.py` `sync_plan`): one open issue per thread or setup that is due, with `source` `thread` or `setup`, category `open_thread` or `open_setup` and the fingerprint `thread:<id>` or `setup:<id>`. Due means: a thread whose planned resolution chapter is written, an overdue setup, or any open thread or setup once every outline chapter is written. Issues no longer due are removed; dismissed ones are not created again.
+- A new review replaces only open issues with `source = 'review'`; threads, setups and state conflicts stay.
+- The issue's chapters are the candidate chapters (planned resolution or payoff, the thread's events or the planting chapter, the last written chapter), so the issue shows in those chapters. `autofix/locate_plan.py` ranks their paragraphs with local embeddings (without them: the last four paragraphs of each chapter), and one Haiku call picks at most two paragraphs across all candidates (usage action `autofix_locate`). The proposal prompt adds a source-specific task that prefers `insert_after`.
+- State conflicts (M12): "Propose fix" in `StateCheckPanel` (chapter view) calls `POST autofix/state-conflicts/{number}`, which stores the conflict as an open issue with `source` `state` (reused by fingerprint), then proposes it; the proposal card appears below the conflict. Its quote anchors as usual.
+- The queue items carry `source`; the UI labels non-review issues with a source badge (`IssueBadges`).
+- Estimate: a thread or setup counts one passage and one locate call.
+
 ### Token efficiency
 - Locating is local in most cases. The review already pays for the per-chapter quotes, and the embeddings run locally. Haiku is only asked when the result is ambiguous.
 - Compact proposal prompt instead of the whole chapter:
@@ -78,7 +86,7 @@ Builds on the M3.1 logic issues (`chapter_issues`). Today "Fix error" rewrites t
 ### Open questions
 - Approved chapters: keep the M3.1 rule (re-approval needed), or let small `fix` edits keep the approval and only refresh summary, tracking and timeline in the background?
 - Multi-chapter findings: all or nothing (proposed), or single edits deselectable?
-- Include repeated phrases as a source in slice 4?
+- Include repeated phrases as a source? Left out of slice 4 to keep it small; a later slice can add them (positions are known exactly, so they need no locating).
 
 ## Slices
 Merge strictly in this order. A slice starts from `main` only after its predecessor is merged.
@@ -89,8 +97,8 @@ Merge strictly in this order. A slice starts from `main` only after its predeces
 | 1 | Split BookTab | mechanical: move the review section of `BookTab.tsx` (over 15 KB) into its own component | 0 | claude/autofix-1-split-booktab | PR #58 | merged |
 | 2a | Located passage fixes for logic issues | migration (`chapter_issues` columns `quotes`, `source`, `fingerprint`; table `issue_fixes`), `quotes` in the review, locate by anchoring quotes only (no anchor: "cannot locate", the whole-chapter "Fix error" stays), propose (immediate), diff, edit, accept/reject/propose again, re-anchoring or `stale`, version kind `fix`, automatic M4 check, UI in `ChapterIssues`, i18n, tests | 1 | claude/autofix-2-passage-fixes | PR #59 | merged |
 | 2b | Locate fallbacks | Story Bible names and aliases, local embeddings over paragraphs, Haiku pick (usage action `autofix_locate`), tests | 2a | claude/autofix-2b-locate-fallbacks | PR #60 | merged |
-| 3 | Propose all | Book tab queue, Batch API, estimate action `autofix`, budget | 2b | claude/autofix-3-propose-all | PR #65 | open |
-| 4 | More sources | plot threads and setups (M11), state conflicts (M12), optionally repetitions | 3 | claude/autofix-4-sources | | planned |
+| 3 | Propose all | Book tab queue, Batch API, estimate action `autofix`, budget | 2b | claude/autofix-3-propose-all | PR #65 | merged |
+| 4 | More sources | plot threads and setups (M11), state conflicts (M12), optionally repetitions | 3 | claude/autofix-4-sources | PR #69 | open |
 | 5 | Verify and ignore | Haiku verification after accepting, fingerprint and ignore list passed to the next review | 4 | claude/autofix-5-verify | | planned |
 
 Status: planned → in progress → open → merged. Slice 2a adds the `issue_fixes` migration, slice 3 the `autofix_jobs` table for batch runs.
