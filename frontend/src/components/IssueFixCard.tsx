@@ -36,8 +36,11 @@ export default function IssueFixCard({ slug, issue, disabled, onApplied }: Props
   }
   const accept = async (current: IssueFix) => {
     const result = await run(() => autofixApi.accept(slug, current.id, edited), 'accept')
-    if (result) onApplied()
-    else void autofixApi.get(slug, issue.id).then((latest) => latest && setData(latest))
+    if (result) {
+      // Shows the verification; an unresolved finding stays open in the list (M20)
+      setData(result)
+      onApplied()
+    } else void autofixApi.get(slug, issue.id).then((latest) => latest && setData(latest))
   }
   const reject = async (current: IssueFix) => show(await run(() => autofixApi.reject(slug, current.id), 'reject'))
 
@@ -50,6 +53,19 @@ export default function IssueFixCard({ slug, issue, disabled, onApplied }: Props
         <div className="row">
           <span className={`badge fix-${fix.status}`}>{t(`autofix.status.${fix.status}`)}</span>
           {fix.status === 'stale' && <span className="muted">{t('autofix.staleHint')}</span>}
+        </div>
+      )}
+      {fix?.status === 'accepted' && fix.verification && (
+        <div className="stack fix-verification">
+          <div className="row">
+            <span className={`badge ${fix.verification.resolved ? 'fix-ready' : 'fix-stale'}`}>
+              {t(fix.verification.resolved ? 'autofix.verify.resolved' : 'autofix.verify.unresolved')}
+            </span>
+            {fix.verification.note && <span className="muted">{fix.verification.note}</span>}
+          </div>
+          {(fix.verification.new_issues ?? []).length > 0 && (
+            <p className="hint">{t('autofix.verify.newIssues', { n: fix.verification.new_issues?.length })}</p>
+          )}
         </div>
       )}
       {pending && fix.question && <p className="fix-question">{fix.question}</p>}

@@ -41,8 +41,14 @@
     "source": {
       "thread": "plot thread",
       "setup": "setup",
-      "state": "state check"
+      "state": "state check",
+      "verify": "check after fix"
     },
-    "proposeConflict": "Propose fix"
+    "proposeConflict": "Propose fix",
+    "verify": {
+      "resolved": "Checked: resolved",
+      "unresolved": "Checked: not resolved yet. Propose again or fix it by hand.",
+      "newIssues": "The check found {{n}} new problem(s) in the changed text; they are listed as open issues of the chapter."
+    }
   }
 }

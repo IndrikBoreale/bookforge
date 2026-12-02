@@ -49,3 +49,26 @@ task_thread: 'This finding is an open plot thread: nothing in the text is wrong,
 task_setup: 'This finding is a setup (foreshadowing) that has not been paid off: nothing in the
   text is wrong, its payoff is missing. Pay it off at the marked passages, preferably with op
   "insert_after" and a short new passage that fits the surrounding scene.'
+verify_system: You check whether an accepted edit of a novel manuscript fixed an editorial
+  finding, without creating new problems.
+verify_change: Change in chapter {number}
+verify_before: Before
+verify_after: After, with the surrounding text
+verify_task: 'Is the finding above fixed by these changes, that is, is the contradiction or
+  error gone? Set resolved accordingly and explain your judgement in note in one short sentence
+  in English. Under new_problems list only contradictions or errors that the changed text itself
+  introduces (chapter, a short exact quote from the changed text, explanation in English);
+  otherwise leave the list empty.'
+verify_task_thread: 'The finding above is an open plot thread. Is the thread resolved by these
+  changes? Set resolved accordingly and explain your judgement in note in one short sentence
+  in English. Under new_problems list only contradictions or errors that the changed text itself
+  introduces (chapter, a short exact quote from the changed text, explanation in English);
+  otherwise leave the list empty.'
+verify_task_setup: 'The finding above is a setup that was not paid off. Is it paid off by these
+  changes? Set resolved accordingly and explain your judgement in note in one short sentence
+  in English. Under new_problems list only contradictions or errors that the changed text itself
+  introduces (chapter, a short exact quote from the changed text, explanation in English);
+  otherwise leave the list empty.'
+ignored_title: Findings the author dismissed
+ignored_task: The author has reviewed the findings listed above and decided to keep the text.
+  Do not report them again, not even in other words.

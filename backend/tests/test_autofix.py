@@ -36,6 +36,8 @@ class Fixer:
         self.claude, self.findings = claude, findings
         self.edits, self.question, self.prompts = [], "", []
         self.picks, self.locates = [], []  # Haiku pick of paragraph numbers
+        # Haiku verification after accepting (slice 5)
+        self.verdict, self.verifies = {"resolved": True, "note": "", "new_problems": []}, []
 
     def __call__(self, **kwargs):
         schema = kwargs.get("schema")
@@ -44,6 +46,9 @@ class Fixer:
         if schema and "paragraphs" in schema["properties"]:
             self.locates.append(kwargs)
             return json.dumps({"paragraphs": self.picks})
+        if schema and "new_problems" in schema["properties"]:
+            self.verifies.append(kwargs)
+            return json.dumps(self.verdict)
         if schema and "needs_author" in schema["properties"]:
             self.prompts.append(kwargs["prompt"])
             return json.dumps(

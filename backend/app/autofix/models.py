@@ -39,6 +39,24 @@ class EditPreview(BaseModel):
     segments: list[DiffSegment]
 
 
+class NewProblem(BaseModel):
+    """A new contradiction the accepted fix introduced, found by the verification."""
+
+    chapter: int
+    quote: str
+    explanation: str
+
+
+class FixVerification(BaseModel):
+    """Haiku check after accepting (M20): is the finding resolved, did the edit add problems?
+    New problems are stored as open issues (source "verify"), see `new_issues`."""
+
+    resolved: bool
+    note: str = ""
+    new_problems: list[NewProblem] = Field(default_factory=list)
+    new_issues: list[int] = Field(default_factory=list)
+
+
 class IssueFix(BaseModel):
     id: int
     issue_id: int
@@ -49,6 +67,8 @@ class IssueFix(BaseModel):
     edits: list[FixEdit]
     bases: dict[int, int]  # chapter -> version the passages were located in
     previews: list[EditPreview] = Field(default_factory=list)
+    # Set after accepting; None: not checked (or the check failed)
+    verification: FixVerification | None = None
     created_at: datetime
     resolved_at: datetime | None
 
