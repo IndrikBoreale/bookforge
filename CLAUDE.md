@@ -6,7 +6,7 @@
 
 ## Git and pull requests
 - Never commit or push to `main`. Every change goes through its own branch and a pull request.
-- **Never open a pull request automatically.** Only when the human explicitly approves it in chat or starts it with the "Create PR" button. Auto-fix (on by default) may only work on an existing PR.
+- **Never open a pull request automatically.** Only when the human explicitly approves it in chat or starts it with the "Create PR" button. One exception: once the owner approves a slice table in chat (`multi-pr` skill), each slice of that table opens its own PR without asking again. Auto-fix (on by default) may only work on an existing PR.
 - **Never merge pull requests yourself**, even if GitHub allows it (GitHub Free does not enforce the branch rule). Only the owner merges. No force push to `main`.
 - Branch from the latest `origin/main`; if `main` moved, rebase once before the final push instead of merging `main` repeatedly.
 - Run `scripts/check` before every push; a red CI run wakes Auto-fix and costs a session.
