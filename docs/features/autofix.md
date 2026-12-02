@@ -1,0 +1,86 @@
+# Whole-book review auto-fix
+
+Spec for M20. Status and decisions: [ROADMAP](../ROADMAP.md).
+
+## M20 Whole-book review auto-fix
+Builds on the M3.1 logic issues (`chapter_issues`). Today "Fix error" rewrites the whole chapter with the issue as feedback. M20 replaces that with targeted, located edit proposals. One finding may touch several chapters. The author sees each proposal as a diff and accepts or rejects it with one click. The whole-chapter rewrite stays as a fallback for findings that cannot be located.
+
+### Sources of findings
+- Continuity findings of the whole-book review (M5), stored as `chapter_issues` (M3.1).
+- Open and overdue plot threads and setups (M11 `outline.plan_status`).
+- Character state conflicts from the per-chapter state check (M12 `timeline.service.check`), via a "Propose fix" button in `StateCheckPanel`.
+- Optional: repeated phrases from the review (`book.review.repetitions`); their positions are known exactly.
+- Each issue gets a `source` and a fingerprint (category, chapters, normalized quote), so a later review recognizes findings that were already fixed or rejected.
+
+### Flow
+1. **Locate** (`autofix/locate.py`), local first:
+   - The review schema gets an optional `quotes: [{chapter, quote}]` field (one quote per chapter involved). Old reports stay valid.
+   - Quotes are anchored with `craft.service.anchor` (tolerant of whitespace, quotation marks and shortened quotes).
+   - Fallbacks: Story Bible names and aliases mentioned in the explanation, then local embeddings (fastembed, `style/passages.py`) over the paragraphs of the chapters involved.
+   - Only if the result is still ambiguous: one Haiku call that picks from numbered paragraph excerpts (about 40 words each) and decides per passage whether to replace it or insert after it.
+   - Threads and setups have no quote. Their candidate chapters are the payoff chapter, the chapters of the thread's events and the last written chapter; Haiku picks the insertion point.
+2. **Propose** (`autofix/propose.py`): one call with the writer model per finding, covering all passages in all chapters involved, so the edits fit together.
+   - Schema: `edits[{passage_id, op: replace|insert_after, replacement, rationale}]` plus `needs_author` with a question when the author must decide (e.g. which of two eye colours is right).
+   - Proposals are stored in `issue_fixes` together with the base version of each chapter.
+3. **Review**: per chapter a prose diff of the local excerpt (`chapters/diff.py`, M16). Actions:
+   - Accept. All edits of a finding are applied atomically across chapters.
+   - Reject.
+   - Propose again, with an optional instruction.
+   - Edit the replacement text before accepting.
+4. **Apply** (`autofix/apply.py`), under the chapter lock (`_Guard`), so it cannot collide with the pipeline or the autopilot (M19). If a chapter moved past the base version, the original text is re-anchored; if that fails, the proposal becomes `stale`.
+5. **Verify**: after accepting, a short Haiku check of the changed passages (pattern of `autopilot.review.verify`): resolved, or a new contradiction?
+
+### Versions, approval and learning
+- New version kind `fix`. Like `autopilot`, it splits the history for learning (M7) and the fine-tuning dataset (M8) (`chapters/history.py` `PASSAGE_KINDS`). Its feedback is not learned as the author's feedback. It stays `fix` even if the author edited the replacement before accepting.
+- Approved chapters (proposed, to be confirmed): follow the M3.1 rule `unlock_for_fix`.
+  - The chapter goes back to `review_pending`; later chapters stay approved.
+  - The free M4 check runs right after applying, so the chapter is `auto_checked` and the author re-approves it with one click.
+  - Re-approval regenerates the summary, thread tracking (M11) and timeline proposals (M12) as usual.
+- Translation projects are excluded. Translations of a changed chapter are not updated automatically.
+
+### UI
+- Proposal cards in `ChapterIssues` (chapter view).
+- A "Fixes" queue in the Book tab with "Propose all": cost estimate first, then immediately or as a batch.
+- Status per finding: open, proposal ready, needs decision, accepted, rejected, stale.
+- Texts in `i18n/<lang>/autofix.json`, errors as `autofix.*`, calls in `src/autofixApi.ts`.
+
+### Token efficiency
+- Locating is local in most cases. The review already pays for the per-chapter quotes, and the embeddings run locally. Haiku is only asked when the result is ambiguous.
+- Compact proposal prompt instead of the whole chapter:
+  - the paragraph plus about 150 words around each passage,
+  - only the Bible entries that are mentioned,
+  - summaries of the chapters involved,
+  - the character state of the chapter.
+  - Output is only the replacement texts.
+- Prompt cache: system prompt (`context.system_prompt`) plus a book-wide prefix (Story Bible and chapter summaries) via `llm.complete(prefix=...)`. The prefix is the same for every finding of a run.
+- Models: Haiku 5.5 for locating and verifying, the writer model only for replacement texts, effort `medium`.
+- Batch API (half price) for "Propose all" from 5 findings on.
+- M13:
+  - Estimate action `autofix` before "Propose all".
+  - Usage actions `autofix_locate`, `autofix_propose` and `autofix_verify`.
+  - The project budget blocks calls as usual.
+- Rejected or ignored findings are not proposed again.
+- Rough estimate (not measured): about 0.05 to 0.08 USD per finding, against about 0.25 to 0.30 USD per chapter and finding for the M3.1 whole-chapter rewrite.
+
+### Relation to M19 autopilot
+- The autopilot works on one chapter before approval, in automatic rounds. M20 works on the whole book after the review, across chapters, and the author confirms every proposal. There is no loop.
+- M20 reuses `anchor`, `llm.complete(prefix=...)`, the verify pattern, `chapters/diff.py` and the chapter lock. It does not change `autopilot/`.
+
+### Open questions
+- Approved chapters: keep the M3.1 rule (re-approval needed), or let small `fix` edits keep the approval and only refresh summary, tracking and timeline in the background?
+- Multi-chapter findings: all or nothing (proposed), or single edits deselectable?
+- Include repeated phrases as a source in slice 4?
+
+## Slices
+Merge strictly in this order. A slice starts from `main` only after its predecessor is merged.
+
+| # | Slice | Contains | Depends on | Branch | PR | Status |
+|---|---|---|---|---|---|---|
+| 0 | Spec | this file, ROADMAP row | – | claude/autofix-0-spec | | in progress |
+| 1 | Split BookTab | mechanical: move the review section of `BookTab.tsx` (over 15 KB) into its own component | 0 | claude/autofix-1-split-booktab | | planned |
+| 2 | Passage fixes for logic issues | migration (`chapter_issues` columns `quotes`, `source`, `fingerprint`; table `issue_fixes`), `quotes` in the review, locate, propose (immediate), diff, accept/reject, version kind `fix`, automatic M4 check, UI in `ChapterIssues`, i18n, tests | 1 | claude/autofix-2-passage-fixes | | planned |
+| 3 | Propose all | Book tab queue, Batch API, estimate action `autofix`, budget | 2 | claude/autofix-3-propose-all | | planned |
+| 4 | More sources | plot threads and setups (M11), state conflicts (M12), optionally repetitions | 3 | claude/autofix-4-sources | | planned |
+| 5 | Verify and ignore | Haiku verification after accepting, fingerprint and ignore list passed to the next review | 4 | claude/autofix-5-verify | | planned |
+
+Status: planned → in progress → open → merged. Only slice 2 adds a migration.
