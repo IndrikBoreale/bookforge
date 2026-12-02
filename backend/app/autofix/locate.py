@@ -1,12 +1,14 @@
 """Locate the passages a finding is about (M20), locally and without Claude.
 
-Slice 2a anchors the review's verbatim quotes (one per chapter involved, plus the main
-quote) with `craft.service.anchor` and widens each hit to its paragraph. A finding that
-cannot be located keeps the whole-chapter fix of M3.1 as its fallback.
+Anchors the review's verbatim quotes (one per chapter involved, plus the main quote) with
+`craft.service.anchor` and widens each hit to its paragraph. A chapter without a hit falls
+back to `locate_fallback.py` (Story Bible names, local embeddings, a Haiku pick). A finding
+that cannot be located keeps the whole-chapter fix of M3.1 as its fallback.
 """
 
 import re
 
+from app.autofix.locate_fallback import fallback
 from app.autofix.models import Passage
 from app.chapters import store as chapters
 from app.chapters.models import LogicIssue
@@ -43,6 +45,11 @@ def _quotes_for(issue: LogicIssue, number: int) -> list[str]:
     return quotes
 
 
+def _passage(index: int, number: int, text: str, span: tuple[int, int]) -> Passage:
+    start, end = span
+    return Passage(id=f"p{index + 1}", chapter=number, start=start, end=end, text=text[start:end])
+
+
 def locate(slug: str, issue: LogicIssue) -> tuple[list[Passage], dict[int, int]]:
     """Passages (paragraphs) in the current text of each chapter involved, and the version
     each chapter was located in."""
@@ -59,15 +66,11 @@ def locate(slug: str, issue: LogicIssue) -> tuple[list[Passage], dict[int, int]]
             if span is None or span[0] in seen:
                 continue
             seen.add(span[0])
-            passages.append(
-                Passage(
-                    id=f"p{len(passages) + 1}",
-                    chapter=number,
-                    start=span[0],
-                    end=span[1],
-                    text=text[span[0] : span[1]],
-                )
-            )
+            passages.append(_passage(len(passages), number, text, span))
+        if not seen:
+            for span in fallback(slug, issue, number, text, paragraphs(text)):
+                seen.add(span[0])
+                passages.append(_passage(len(passages), number, text, span))
         if seen:
             bases[number] = chapters.list_versions(slug, number)[0].version
     return passages, bases

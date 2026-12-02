@@ -23,3 +23,8 @@ task: 'Behebe genau diesen Befund mit so wenigen Änderungen wie möglich. Ände
   stimmt), setze needs_author auf true und stelle eine kurze Frage auf Deutsch; schlage trotzdem
   die Änderungen für die plausibelste Wahl vor, wenn es eine gibt. Sonst ist needs_author false
   und die Frage leer.'
+locate_system: Du findest die Stellen eines Romanmanuskripts, um die es in einem Lektoratsbefund geht.
+locate_paragraphs: Absätze von Kapitel {number} (Auszüge)
+locate_task: 'Um welchen der nummerierten Absätze geht es im Befund, wo also müsste sich der
+  Text ändern, um ihn zu beheben? Gib die Nummern von höchstens drei Absätzen zurück, den
+  wichtigsten zuerst. Gib eine leere Liste zurück, wenn keiner passt.'
