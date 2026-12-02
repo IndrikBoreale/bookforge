@@ -5,6 +5,7 @@ import { marketingApi, MARKETING_FIELDS, type BlurbPlacement, type MarketingFiel
 import { projectsApi } from '../projectsApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
+import type { ProjectTab } from '../projectTab'
 
 type Props = { project: Project; onSaved: (p: Project) => void }
 
@@ -326,4 +327,11 @@ export default function MarketingTab({ project, onSaved }: Props) {
       </div>
     </div>
   )
+}
+
+export const tab: ProjectTab = {
+  path: 'marketing',
+  labelKey: 'tabs.marketing',
+  order: 80,
+  render: ({ project, setProject }) => <MarketingTab project={project} onSaved={setProject} />,
 }

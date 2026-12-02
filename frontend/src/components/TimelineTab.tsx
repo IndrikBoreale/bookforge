@@ -6,6 +6,7 @@ import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import StateCheckPanel from './StateCheckPanel'
 import ScriptTimelinePanel from './ScriptTimelinePanel'
+import type { ProjectTab } from '../projectTab'
 
 const emptyFields = (): StateFields => ({
   location: '',
@@ -414,4 +415,12 @@ export default function TimelineTab({ slug }: { slug: string }) {
         ))}
     </section>
   )
+}
+
+export const tab: ProjectTab = {
+  path: 'timeline',
+  labelKey: 'tabs.timeline',
+  order: 50,
+  visible: (project) => !project.translation_of,
+  render: ({ slug }) => <TimelineTab slug={slug} />,
 }
