@@ -30,3 +30,24 @@ locate_task: 'Um welchen der nummerierten Absätze geht es im Befund, wo also m�
   wichtigsten zuerst. Gib eine leere Liste zurück, wenn keiner passt.'
 book_bible: Story Bible des Buchs
 book_summaries: Zusammenfassungen aller Kapitel
+thread_open: 'Der Handlungsstrang „{title}“ ist noch offen ({status}).'
+thread_suggestion: Seine Auflösung war für Kapitel {number} geplant.
+setup_open: 'Vorbereitung aus Kapitel {number} noch nicht eingelöst: {description}'
+setup_suggestion: 'Erwartete Einlösung: {payoff}.'
+setup_planned: Geplant in Kapitel {number}.
+status:
+  opened: eröffnet
+  developed: entwickelt
+  resolved: aufgelöst
+locate_plan_paragraphs: Absätze der infrage kommenden Kapitel (Auszüge)
+locate_plan_task: 'Wo müsste sich der Text ändern oder nach welchem Absatz eine neue Passage
+  eingefügt werden, damit dieser Handlungsstrang aufgelöst oder diese Vorbereitung eingelöst
+  wird? Gib die Nummern von höchstens zwei Absätzen zurück, den passendsten zuerst. Gib eine
+  leere Liste zurück, wenn keiner passt.'
+task_thread: 'Dieser Befund ist ein offener Handlungsstrang: Im Text ist nichts falsch, es fehlt
+  seine Auflösung. Löse den Strang an den markierten Stellen auf, bevorzugt mit op "insert_after"
+  und einer kurzen neuen Passage, die zur umgebenden Szene passt. Löse nichts auf, was laut den
+  Zusammenfassungen erst noch kommt.'
+task_setup: 'Dieser Befund ist eine Vorbereitung (Foreshadowing), die nicht eingelöst wurde: Im
+  Text ist nichts falsch, es fehlt die Einlösung. Löse sie an den markierten Stellen ein,
+  bevorzugt mit op "insert_after" und einer kurzen neuen Passage, die zur umgebenden Szene passt.'

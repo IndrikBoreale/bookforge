@@ -9,8 +9,11 @@ from app.autofix.models import (
     ProposeAllResult,
     ProposeRequest,
 )
+from app.autofix.sources import from_conflict
 from app.chapters import issues
+from app.chapters.models import LogicIssue
 from app.projects import store as projects
+from app.timeline.models import StateConflict
 
 router = APIRouter(prefix="/api/projects/{slug}/autofix", tags=["autofix"])
 
@@ -56,3 +59,9 @@ def job(slug: str) -> FixJob | None:
     """The latest "Propose all" batch; polls it while it runs."""
     projects.get_project(slug)
     return service.poll(slug)
+
+
+@router.post("/state-conflicts/{number}")
+def state_conflict(slug: str, number: int, data: StateConflict) -> LogicIssue:
+    """A conflict of the state check (M12) as an open issue of the chapter, to propose a fix."""
+    return from_conflict(slug, number, data)

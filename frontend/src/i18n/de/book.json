@@ -46,7 +46,8 @@
     "knowledge": "Wissensfehler",
     "open_thread": "Offener Faden",
     "name": "Name",
-    "earlier_volume": "Früherer Band"
+    "earlier_volume": "Früherer Band",
+    "open_setup": "Offene Vorbereitung"
   },
   "severity": {
     "high": "wichtig",
