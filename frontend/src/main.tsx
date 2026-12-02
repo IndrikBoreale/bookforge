@@ -1,6 +1,12 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './index.css'
+import './styles/base.css'
+import './styles/marketing.css'
+import './styles/outline.css'
+import './styles/timeline.css'
+import './styles/diff.css'
+import './styles/craft.css'
+import './styles/autopilot.css'
 import './i18n'
 import App from './App.tsx'
 
