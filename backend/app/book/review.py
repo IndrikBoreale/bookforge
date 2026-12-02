@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.chapters import store as chapters
+from app.chapters.models import ChapterQuote
 from app.checks import runner
 from app.db import row_to_dict
 from app.errors import bad_request
@@ -36,6 +37,9 @@ class Finding(BaseModel):
     severity: Literal["high", "medium", "low"]
     chapters: list[int]
     quote: str
+    # M20: one verbatim quote per chapter involved, used to locate the fix; old reports
+    # have none
+    quotes: list[ChapterQuote] = Field(default_factory=list)
     explanation: str
     suggestion: str
 
@@ -102,6 +106,18 @@ REVIEW_SCHEMA = {
                     "severity": {"type": "string", "enum": ["high", "medium", "low"]},
                     "chapters": {"type": "array", "items": {"type": "integer"}},
                     "quote": {"type": "string"},
+                    "quotes": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "chapter": {"type": "integer"},
+                                "quote": {"type": "string"},
+                            },
+                            "required": ["chapter", "quote"],
+                            "additionalProperties": False,
+                        },
+                    },
                     "explanation": {"type": "string"},
                     "suggestion": {"type": "string"},
                 },
@@ -110,6 +126,7 @@ REVIEW_SCHEMA = {
                     "severity",
                     "chapters",
                     "quote",
+                    "quotes",
                     "explanation",
                     "suggestion",
                 ],

@@ -204,6 +204,16 @@
       "not_found": "Error not found. Reload the page.",
       "not_open": "This error has already been dealt with.",
       "other_chapter": "This error does not belong to chapter {{number}}."
+    },
+    "autofix": {
+      "not_found": "Fix proposal not found. Reload the page.",
+      "not_located": "Claude could not find the quoted passage in the text. Use “Fix error” to revise the whole chapter.",
+      "empty_proposal": "Claude returned no usable change. Try again, possibly with an instruction.",
+      "translation": "Located fixes are not available for translations.",
+      "not_pending": "This proposal has already been dealt with.",
+      "no_edits": "This proposal contains no change to accept. Propose again.",
+      "empty_replacement": "A replacement text is empty.",
+      "stale": "The text changed since the proposal, the passage can no longer be found. Propose again."
     }
   }
 }

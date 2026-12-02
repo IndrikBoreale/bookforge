@@ -15,7 +15,10 @@ ChapterStatus = Literal["planned", "plan_approved", "review_pending", "auto_chec
 IssueStatus = Literal["open", "fixed", "dismissed"]
 # passage: Claude rewrote one selected passage (M16), the rest is unchanged
 # autopilot: the autopilot (M19) rewrote passages; its notes are not the author's feedback
-VersionKind = Literal["generated", "regenerated", "edited", "translated", "passage", "autopilot"]
+# fix: an accepted located fix of a whole-book review finding (M20), written by Claude
+VersionKind = Literal[
+    "generated", "regenerated", "edited", "translated", "passage", "autopilot", "fix"
+]
 
 
 class ChapterCreate(BaseModel):
@@ -44,6 +47,13 @@ class Chapter(BaseModel):
     open_issues: int = 0  # Open logic problems from the whole-book check
 
 
+class ChapterQuote(BaseModel):
+    """A verbatim passage of one chapter involved in a finding (M20)."""
+
+    chapter: int
+    quote: str
+
+
 class LogicIssue(BaseModel):
     """A contradiction or error found by a later whole-book check."""
 
@@ -52,6 +62,9 @@ class LogicIssue(BaseModel):
     category: str
     severity: str
     quote: str
+    quotes: list[ChapterQuote] = Field(default_factory=list)
+    source: str = "review"
+    fingerprint: str = ""
     explanation: str
     suggestion: str
     status: IssueStatus

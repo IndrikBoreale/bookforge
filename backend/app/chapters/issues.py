@@ -2,7 +2,9 @@
 knowledge errors). Each problem is shown at every chapter it involves and can be fixed
 from there: Claude rewrites the chapter with the explanation as feedback."""
 
+import hashlib
 import json
+import re
 from collections import Counter
 from datetime import UTC, datetime
 
@@ -45,7 +47,16 @@ def _now() -> str:
 def _issue(row) -> LogicIssue:
     data = dict(row)
     data["chapters"] = json.loads(data["chapters"])
+    data["quotes"] = json.loads(data.get("quotes") or "[]")
     return LogicIssue(**data)
+
+
+def fingerprint(category: str, chapters: list[int], quote: str) -> str:
+    """Category, chapters and normalized quote, so a later review recognizes a finding
+    that was already fixed or rejected (M20)."""
+    normalized = " ".join(re.findall(r"\w+", quote.lower()))
+    key = f"{category}|{','.join(map(str, sorted(chapters)))}|{normalized}"
+    return hashlib.sha1(key.encode("utf-8")).hexdigest()[:16]
 
 
 def list_issues(
@@ -102,9 +113,13 @@ def replace_from_review(slug: str, findings, existing: set[int]) -> int:
             numbers = sorted({n for n in finding.chapters if n in existing})
             if not numbers:
                 continue
+            quotes = [
+                q.model_dump() for q in finding.quotes if q.chapter in numbers and q.quote.strip()
+            ]
             conn.execute(
                 "INSERT INTO chapter_issues (chapters, category, severity, quote, explanation,"
-                " suggestion, status, created_at) VALUES (?, ?, ?, ?, ?, ?, 'open', ?)",
+                " suggestion, status, created_at, quotes, source, fingerprint)"
+                " VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?, 'review', ?)",
                 (
                     json.dumps(numbers),
                     finding.category,
@@ -113,6 +128,8 @@ def replace_from_review(slug: str, findings, existing: set[int]) -> int:
                     finding.explanation,
                     finding.suggestion,
                     now,
+                    json.dumps(quotes, ensure_ascii=False),
+                    fingerprint(finding.category, numbers, finding.quote),
                 ),
             )
             created += 1
