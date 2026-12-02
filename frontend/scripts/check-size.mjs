@@ -19,7 +19,6 @@ const ALLOWLIST = new Set([
   'backend/tests/test_chapters.py',
   'backend/tests/test_outline.py',
   'backend/tests/test_series.py',
-  'frontend/src/components/ChapterView.tsx',
   'frontend/src/styles/base.css',
 ])
 
