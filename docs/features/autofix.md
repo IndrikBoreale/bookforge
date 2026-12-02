@@ -98,7 +98,7 @@ Merge strictly in this order. A slice starts from `main` only after its predeces
 | 2a | Located passage fixes for logic issues | migration (`chapter_issues` columns `quotes`, `source`, `fingerprint`; table `issue_fixes`), `quotes` in the review, locate by anchoring quotes only (no anchor: "cannot locate", the whole-chapter "Fix error" stays), propose (immediate), diff, edit, accept/reject/propose again, re-anchoring or `stale`, version kind `fix`, automatic M4 check, UI in `ChapterIssues`, i18n, tests | 1 | claude/autofix-2-passage-fixes | PR #59 | merged |
 | 2b | Locate fallbacks | Story Bible names and aliases, local embeddings over paragraphs, Haiku pick (usage action `autofix_locate`), tests | 2a | claude/autofix-2b-locate-fallbacks | PR #60 | merged |
 | 3 | Propose all | Book tab queue, Batch API, estimate action `autofix`, budget | 2b | claude/autofix-3-propose-all | PR #65 | merged |
-| 4 | More sources | plot threads and setups (M11), state conflicts (M12), optionally repetitions | 3 | claude/autofix-4-sources | | in progress |
+| 4 | More sources | plot threads and setups (M11), state conflicts (M12), optionally repetitions | 3 | claude/autofix-4-sources | PR #69 | open |
 | 5 | Verify and ignore | Haiku verification after accepting, fingerprint and ignore list passed to the next review | 4 | claude/autofix-5-verify | | planned |
 
 Status: planned → in progress → open → merged. Slice 2a adds the `issue_fixes` migration, slice 3 the `autofix_jobs` table for batch runs.
