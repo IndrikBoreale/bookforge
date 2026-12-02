@@ -13,7 +13,7 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 - `src/App.tsx`: top bar, language switch and top-level routes (`pages/Dashboard`, `LibraryPage`, `LearningPage`, `StyleModelPage`, `SeriesPage`, `ProjectPage`).
 - `src/pages/ProjectPage.tsx`: project tabs. Each tab is a `NavLink` plus a `Route`; tabs that make no sense for translation projects are hidden via `project.translation_of`.
 - `src/components/`: one default-exported component per file (`*Tab.tsx` for project tabs, `*Panel.tsx` for panels inside the chapter view).
-- `src/index.css`: the only stylesheet. Reuse its classes (`stack`, `row spread`, `muted`, `hint`, `good`, `issue-list`, `badge`, button classes `small secondary`, ...) instead of inline styles.
+- `src/styles/base.css`: the base classes. Reuse them (`stack`, `row spread`, `muted`, `hint`, `good`, `issue-list`, `badge`, button classes `small secondary`, ...) instead of inline styles. Feature rules live in `src/styles/<feature>.css` (`marketing.css`, `outline.css`, `timeline.css`, `diff.css`, `craft.css`, `autopilot.css`). A new stylesheet is imported in `src/main.tsx` after the existing ones, so the cascade order stays the same.
 
 ## Calling the backend
 - Add a call to the feature's object in `src/<feature>Api.ts` (create the file for a new feature) using `request<T>(path, init)`; components import it directly (`import { chaptersApi } from '../chaptersApi'`). There is deliberately no combined `api` object, so parallel features never edit the same file. Use the `p(slug)` helper for project URLs and `json(method, data)` for JSON bodies.
