@@ -8,7 +8,7 @@ Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 
 ## Module layout
 - One package per feature in `app/<feature>/`: `models.py` (Pydantic), `store.py` (persistence), `service.py` (logic, Claude calls), `prompts.py` (loads the feature's texts from `app/prompts/<lang>/<feature>.yaml`). Not every feature has all of them.
-- Routers are thin and live in `app/api/<feature>.py`: validate, call the store/service, return a Pydantic model. Each router is registered in `app/main.py` with `app.include_router(...)`.
+- Routers are thin and live in `app/api/<feature>.py`: validate, call the store/service, return a Pydantic model. `app/main.py` registers the `router` of every module in `app/api/` automatically (sorted by name), so a new feature never edits `main.py`. Helper modules in `app/api/` without a router must start with `_`.
 - Cross-feature imports use module aliases: `from app.projects import store as projects`, `from app.chapters import store as chapters`, `from app.llm import client as llm`.
 - Settings come from `app/config.py` (`get_settings()`, cached, reads `.env`). The data root is `settings.bookforge_data`.
 
