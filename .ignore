@@ -1,0 +1,5 @@
+# Generated or lock files: hidden from ripgrep-based search (Claude Code's Grep/Glob, rg).
+# Regenerate instead of reading: see "Code" in CLAUDE.md.
+frontend/src/api.gen.ts
+frontend/package-lock.json
+backend/uv.lock
