@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, ENTITY_TYPES, type Entity, type EntityInput, type EntityType } from '../api'
+import { bibleApi, ENTITY_TYPES, type Entity, type EntityInput, type EntityType } from '../bibleApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
@@ -34,7 +34,7 @@ function textToAttributes(text: string) {
 
 export default function BibleTab({ slug }: { slug: string }) {
   const { t } = useTranslation()
-  const { data, error: loadError, reload } = useApiData(() => api.listEntities(slug), [slug])
+  const { data, error: loadError, reload } = useApiData(() => bibleApi.listEntities(slug), [slug])
   const entities = data ?? []
   const [filter, setFilter] = useState<EntityType | 'all'>('all')
   const [editingId, setEditingId] = useState<number | 'new' | null>(null)
@@ -73,8 +73,8 @@ export default function BibleTab({ slug }: { slug: string }) {
       attributes: textToAttributes(attrText),
     }
     await run(async () => {
-      if (editingId === 'new') await api.createEntity(slug, payload)
-      else if (editingId !== null) await api.updateEntity(slug, editingId, payload)
+      if (editingId === 'new') await bibleApi.createEntity(slug, payload)
+      else if (editingId !== null) await bibleApi.updateEntity(slug, editingId, payload)
       setEditingId(null)
       await reload()
     })
@@ -82,7 +82,7 @@ export default function BibleTab({ slug }: { slug: string }) {
 
   async function confirmEntity(entity: Entity) {
     await run(async () => {
-      await api.updateEntity(slug, entity.id, { status: 'confirmed' })
+      await bibleApi.updateEntity(slug, entity.id, { status: 'confirmed' })
       await reload()
     })
   }
@@ -90,7 +90,7 @@ export default function BibleTab({ slug }: { slug: string }) {
   async function remove(entity: Entity) {
     if (!confirm(t('bible.confirmDelete', { name: entity.name }))) return
     await run(async () => {
-      await api.deleteEntity(slug, entity.id)
+      await bibleApi.deleteEntity(slug, entity.id)
       if (editingId === entity.id) setEditingId(null)
       await reload()
     })
@@ -99,7 +99,7 @@ export default function BibleTab({ slug }: { slug: string }) {
   async function fromScript() {
     setNotice('')
     await run(async () => {
-      const result = await api.bibleFromScript(slug)
+      const result = await bibleApi.bibleFromScript(slug)
       setNotice(
         result.created.length === 0
           ? t('bible.fromScriptNothing')
@@ -114,7 +114,7 @@ export default function BibleTab({ slug }: { slug: string }) {
 
   async function confirmAll(items: Entity[]) {
     await run(async () => {
-      for (const entity of items) await api.updateEntity(slug, entity.id, { status: 'confirmed' })
+      for (const entity of items) await bibleApi.updateEntity(slug, entity.id, { status: 'confirmed' })
     })
     // Reload even after an error: some entries may already be confirmed.
     await reload()

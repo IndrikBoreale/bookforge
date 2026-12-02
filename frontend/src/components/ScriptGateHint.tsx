@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { api, type ScriptReviewStatus } from '../api'
+import { scriptReviewApi, type ScriptReviewStatus } from '../scriptReviewApi'
 import { useApiData } from '../useApi'
 
 const BLOCKING: ScriptReviewStatus[] = ['not_analyzed', 'stale', 'needs_resolution']
@@ -9,7 +9,7 @@ const BLOCKING: ScriptReviewStatus[] = ['not_analyzed', 'stale', 'needs_resoluti
 export default function ScriptGateHint({ slug }: { slug: string }) {
   const { t } = useTranslation()
   // Errors are ignored: without the review status the hint simply stays hidden.
-  const { data: review } = useApiData(() => api.getScriptReview(slug), [slug])
+  const { data: review } = useApiData(() => scriptReviewApi.getScriptReview(slug), [slug])
 
   if (!review || !BLOCKING.includes(review.status)) return null
   return (

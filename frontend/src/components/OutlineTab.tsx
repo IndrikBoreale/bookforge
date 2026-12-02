@@ -1,16 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  api,
-  SETUP_STATUSES,
-  THREAD_STATUSES,
-  type DeriveResult,
-  type OutlineEntryInput,
-  type PlotThread,
-  type Setup,
-  type SetupStatus,
-  type ThreadStatus,
-} from '../api'
+import { outlineApi, SETUP_STATUSES, THREAD_STATUSES, type DeriveResult, type OutlineEntryInput, type PlotThread, type Setup, type SetupStatus, type ThreadStatus } from '../outlineApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import ScriptGateHint from './ScriptGateHint'
@@ -30,7 +20,7 @@ function OutlineEditor({ slug, onGenerated }: { slug: string; onGenerated: () =>
 
   const { error: loadError, reload: load } = useApiData(
     () =>
-      api.getOutline(slug).then((o) => {
+      outlineApi.getOutline(slug).then((o) => {
         setEntries(o.entries.map(({ title, goal, events, pov, notes }) => ({ title, goal, events, pov, notes })))
         setTarget(o.target_chapters)
         setDirty(false)
@@ -66,7 +56,7 @@ function OutlineEditor({ slug, onGenerated }: { slug: string; onGenerated: () =>
 
   async function save() {
     await run(async () => {
-      await api.saveOutline(slug, entries, target)
+      await outlineApi.saveOutline(slug, entries, target)
       await load()
       setSaved(true)
     }, 'save')
@@ -75,7 +65,7 @@ function OutlineEditor({ slug, onGenerated }: { slug: string; onGenerated: () =>
   async function generate() {
     if (entries.length > 0 && !confirm(t('outline.confirmGenerate'))) return
     await run(async () => {
-      await api.generateOutline(slug, target, instructions)
+      await outlineApi.generateOutline(slug, target, instructions)
       await load()
       await onGenerated()
     }, 'generate')
@@ -214,7 +204,7 @@ function DeriveCard({ slug, reload }: { slug: string; reload: () => Promise<void
     if (!confirm(t('outline.confirmDerive'))) return
     setResult(null)
     await run(async () => {
-      setResult(await api.derivePlan(slug, instructions))
+      setResult(await outlineApi.derivePlan(slug, instructions))
       await reload()
     })
   }
@@ -303,13 +293,13 @@ function ThreadsCard({ slug, threads, reload }: { slug: string; threads: PlotThr
 
   async function add(e: FormEvent) {
     e.preventDefault()
-    await run(() => api.createThread(slug, threadPayload(draft)), () => setDraft(emptyThread()))
+    await run(() => outlineApi.createThread(slug, threadPayload(draft)), () => setDraft(emptyThread()))
   }
 
   async function saveEdit(e: FormEvent) {
     e.preventDefault()
     if (!editing) return
-    await run(() => api.updateThread(slug, editing.id, threadPayload(editing.draft)), () => setEditing(null))
+    await run(() => outlineApi.updateThread(slug, editing.id, threadPayload(editing.draft)), () => setEditing(null))
   }
 
   function startEdit(thread: PlotThread) {
@@ -358,7 +348,7 @@ function ThreadsCard({ slug, threads, reload }: { slug: string; threads: PlotThr
                       aria-label={t('outline.status')}
                       value={thread.status}
                       onChange={(e) =>
-                        void run(() => api.updateThread(slug, thread.id, { status: e.target.value as ThreadStatus }))
+                        void run(() => outlineApi.updateThread(slug, thread.id, { status: e.target.value as ThreadStatus }))
                       }
                     >
                       {THREAD_STATUSES.map((s) => (
@@ -393,7 +383,7 @@ function ThreadsCard({ slug, threads, reload }: { slug: string; threads: PlotThr
                     {thread.proposed && (
                       <button
                         className="small"
-                        onClick={() => void run(() => api.updateThread(slug, thread.id, { proposed: false }))}
+                        onClick={() => void run(() => outlineApi.updateThread(slug, thread.id, { proposed: false }))}
                       >
                         {t('bible.confirm')}
                       </button>
@@ -405,7 +395,7 @@ function ThreadsCard({ slug, threads, reload }: { slug: string; threads: PlotThr
                       className="small danger"
                       onClick={() => {
                         if (confirm(t('outline.confirmDelete', { name: thread.title })))
-                          void run(() => api.deleteThread(slug, thread.id))
+                          void run(() => outlineApi.deleteThread(slug, thread.id))
                       }}
                     >
                       {t('common.delete')}
@@ -513,13 +503,13 @@ function SetupsCard({
 
   async function add(e: FormEvent) {
     e.preventDefault()
-    await run(() => api.createSetup(slug, setupPayload(draft)), () => setDraft(emptySetup()))
+    await run(() => outlineApi.createSetup(slug, setupPayload(draft)), () => setDraft(emptySetup()))
   }
 
   async function saveEdit(e: FormEvent) {
     e.preventDefault()
     if (!editing) return
-    await run(() => api.updateSetup(slug, editing.id, setupPayload(editing.draft)), () => setEditing(null))
+    await run(() => outlineApi.updateSetup(slug, editing.id, setupPayload(editing.draft)), () => setEditing(null))
   }
 
   function startEdit(setup: Setup) {
@@ -572,7 +562,7 @@ function SetupsCard({
                       aria-label={t('outline.status')}
                       value={setup.status}
                       onChange={(e) =>
-                        void run(() => api.updateSetup(slug, setup.id, { status: e.target.value as SetupStatus }))
+                        void run(() => outlineApi.updateSetup(slug, setup.id, { status: e.target.value as SetupStatus }))
                       }
                     >
                       {SETUP_STATUSES.map((s) => (
@@ -599,7 +589,7 @@ function SetupsCard({
                     {setup.proposed && (
                       <button
                         className="small"
-                        onClick={() => void run(() => api.updateSetup(slug, setup.id, { proposed: false }))}
+                        onClick={() => void run(() => outlineApi.updateSetup(slug, setup.id, { proposed: false }))}
                       >
                         {t('bible.confirm')}
                       </button>
@@ -611,7 +601,7 @@ function SetupsCard({
                       className="small danger"
                       onClick={() => {
                         if (confirm(t('outline.confirmDelete', { name: setup.description })))
-                          void run(() => api.deleteSetup(slug, setup.id))
+                          void run(() => outlineApi.deleteSetup(slug, setup.id))
                       }}
                     >
                       {t('common.delete')}
@@ -635,7 +625,7 @@ function SetupsCard({
 
 export default function OutlineTab({ slug }: { slug: string }) {
   const { data, error, reload } = useApiData(
-    () => Promise.all([api.listThreads(slug), api.listSetups(slug)]),
+    () => Promise.all([outlineApi.listThreads(slug), outlineApi.listSetups(slug)]),
     [slug],
   )
   const [threads, setups] = data ?? [[], []]

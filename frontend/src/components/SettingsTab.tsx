@@ -1,14 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  api,
-  GENRES,
-  type Anglicisms,
-  type BookLanguage,
-  type Genre,
-  type GenreInfo,
-  type Project,
-} from '../api'
+import { GENRES, type BookLanguage, type Genre, type Project } from '../api'
+import { projectsApi, type Anglicisms, type GenreInfo } from '../projectsApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
@@ -38,13 +31,13 @@ export default function SettingsTab({
   const [extraGenres, setExtraGenres] = useState<Genre[]>(project.extra_genres ?? [])
   const [extraSubgenres, setExtraSubgenres] = useState<Record<string, string>>(gs.extra_subgenres ?? {})
   const infoData = useApiData(
-    () => (genre ? api.getGenre(genre, language) : Promise.resolve(null)),
+    () => (genre ? projectsApi.getGenre(genre, language) : Promise.resolve(null)),
     [genre, language],
   )
   const info = infoData.data
   const extraData = useApiData(
     () =>
-      Promise.all(extraGenres.map((g) => api.getGenre(g, language))).then(
+      Promise.all(extraGenres.map((g) => projectsApi.getGenre(g, language))).then(
         (infos): Partial<Record<Genre, GenreInfo>> => Object.fromEntries(infos.map((i) => [i.genre, i])),
       ),
     [extraGenres, language],
@@ -106,7 +99,7 @@ export default function SettingsTab({
     e.preventDefault()
     setSaved(false)
     const updated = await run(() =>
-      api.updateProject(project.slug, {
+      projectsApi.updateProject(project.slug, {
         title,
         language,
         ...(genre

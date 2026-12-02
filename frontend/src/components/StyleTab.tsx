@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type LibraryItem, type StyleOverview, type StyleSource } from '../api'
+import { libraryApi, type LibraryItem } from '../libraryApi'
+import { styleApi, type StyleOverview, type StyleSource } from '../styleApi'
+import { syncApi } from '../syncApi'
 import { ErrorMessage } from './ErrorMessage'
 import MetricsView from './MetricsView'
 import { useAction, useApiData } from '../useApi'
@@ -14,7 +16,7 @@ const fromLines = (text: string) =>
 
 export default function StyleTab({ slug }: { slug: string }) {
   const { t, i18n } = useTranslation()
-  const libraryData = useApiData(() => api.listLibrary(), [])
+  const libraryData = useApiData(() => libraryApi.listLibrary(), [])
   const library = libraryData.data ?? []
   const [sources, setSources] = useState<StyleSource[]>([])
   const [preferred, setPreferred] = useState('')
@@ -35,7 +37,7 @@ export default function StyleTab({ slug }: { slug: string }) {
   }
   const styleData = useApiData(
     () =>
-      api.getStyle(slug).then((overview) => {
+      styleApi.getStyle(slug).then((overview) => {
         applyFields(overview)
         return overview
       }),
@@ -86,8 +88,8 @@ export default function StyleTab({ slug }: { slug: string }) {
   async function generate() {
     await runGenerate(async () => {
       // Save unsaved sources and word lists first, then generate.
-      await api.saveStyle(slug, profile())
-      apply(await api.generateGuideline(slug))
+      await styleApi.saveStyle(slug, profile())
+      apply(await styleApi.generateGuideline(slug))
     })
   }
 
@@ -95,8 +97,8 @@ export default function StyleTab({ slug }: { slug: string }) {
     setTemplateSaved('')
     await runTemplate(async () => {
       // The template is created from the saved profile, so save first.
-      apply(await api.saveStyle(slug, profile()))
-      const template = await api.saveTemplate(slug, templateName.trim())
+      apply(await styleApi.saveStyle(slug, profile()))
+      const template = await syncApi.saveTemplate(slug, templateName.trim())
       setTemplateSaved(template.name)
     })
   }
@@ -160,7 +162,7 @@ export default function StyleTab({ slug }: { slug: string }) {
               </span>
               <button
                 className="small"
-                onClick={() => void run(() => api.applyStyleSuggestion(slug))}
+                onClick={() => void run(() => styleApi.applyStyleSuggestion(slug))}
               >
                 {t('style.applySuggestion')}
               </button>
@@ -247,7 +249,7 @@ export default function StyleTab({ slug }: { slug: string }) {
       </section>
 
       <div className="row sticky-save">
-        <button onClick={() => void run(() => api.saveStyle(slug, profile()), true)}>
+        <button onClick={() => void run(() => styleApi.saveStyle(slug, profile()), true)}>
           {t('common.save')}
         </button>
         {saved && <span className="good">{t('common.saved')}</span>}

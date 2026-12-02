@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { api, type Project } from '../api'
+import { type Project } from '../api'
+import { projectsApi } from '../projectsApi'
 import { seriesApi } from '../seriesApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
@@ -29,7 +30,7 @@ export function SeriesBanner({
   async function act(action: () => Promise<unknown>) {
     await run(async () => {
       await action()
-      onChanged(await api.getProject(project.slug))
+      onChanged(await projectsApi.getProject(project.slug))
     })
   }
 

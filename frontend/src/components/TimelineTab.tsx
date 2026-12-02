@@ -1,15 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  api,
-  PLAN_STATUSES,
-  STATE_FIELDS,
-  type ChapterTimeline,
-  type EntityState,
-  type StateAsOf,
-  type StateFields,
-  type TimelineOverview,
-} from '../api'
+import { PLAN_STATUSES } from '../chaptersApi'
+import { timelineApi, STATE_FIELDS, type ChapterTimeline, type EntityState, type StateAsOf, type StateFields, type TimelineOverview } from '../timelineApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import StateCheckPanel from './StateCheckPanel'
@@ -102,7 +94,7 @@ function ChapterBlock({
     await act(async () => {
       await fn()
       await onChanged()
-      if (asOf) setAsOf(await api.stateAsOf(slug, chapter.number))
+      if (asOf) setAsOf(await timelineApi.stateAsOf(slug, chapter.number))
     }, key)
   }
 
@@ -115,7 +107,7 @@ function ChapterBlock({
 
   async function toggleAsOf() {
     if (asOf) return setAsOf(null)
-    const state = await asOfAction.run(() => api.stateAsOf(slug, chapter.number))
+    const state = await asOfAction.run(() => timelineApi.stateAsOf(slug, chapter.number))
     if (state) setAsOf(state)
   }
 
@@ -133,7 +125,7 @@ function ChapterBlock({
             <button
               className="small secondary"
               disabled={busy}
-              onClick={() => void run('propose', () => api.proposeTimeline(slug, chapter.number))}
+              onClick={() => void run('propose', () => timelineApi.proposeTimeline(slug, chapter.number))}
             >
               {busyKey === 'propose' ? t('chapter.working') : t('timeline.propose')}
             </button>
@@ -142,7 +134,7 @@ function ChapterBlock({
             <button
               className="small"
               disabled={busy}
-              onClick={() => void run('confirm', () => api.confirmTimeline(slug, chapter.number))}
+              onClick={() => void run('confirm', () => timelineApi.confirmTimeline(slug, chapter.number))}
             >
               {t('timeline.confirmAll')}
             </button>
@@ -157,7 +149,7 @@ function ChapterBlock({
           onSubmit={(e) => {
             e.preventDefault()
             void run('time', async () => {
-              await api.setTimelineEntry(slug, chapter.number, {
+              await timelineApi.setTimelineEntry(slug, chapter.number, {
                 time_anchor: anchor,
                 duration,
                 events: events.split('\n'),
@@ -224,7 +216,7 @@ function ChapterBlock({
                 onCancel={() => setEditingState(null)}
                 onSave={(fields) =>
                   run('state', async () => {
-                    await api.updateState(slug, s.id, { ...fields, status: 'confirmed' })
+                    await timelineApi.updateState(slug, s.id, { ...fields, status: 'confirmed' })
                     setEditingState(null)
                   })
                 }
@@ -236,7 +228,7 @@ function ChapterBlock({
                   {s.status === 'proposed' && (
                     <button
                       className="small"
-                      onClick={() => void run('state', () => api.updateState(slug, s.id, { status: 'confirmed' }))}
+                      onClick={() => void run('state', () => timelineApi.updateState(slug, s.id, { status: 'confirmed' }))}
                     >
                       {t('bible.confirm')}
                     </button>
@@ -246,7 +238,7 @@ function ChapterBlock({
                   </button>
                   <button
                     className="small danger"
-                    onClick={() => void run('state', () => api.deleteState(slug, s.id))}
+                    onClick={() => void run('state', () => timelineApi.deleteState(slug, s.id))}
                   >
                     {t('common.delete')}
                   </button>
@@ -263,7 +255,7 @@ function ChapterBlock({
           onCancel={() => setEditingState(null)}
           onSave={(fields) =>
             run('state', async () => {
-              await api.createState(slug, chapter.number, { ...fields, entity_id: Number(newEntity) })
+              await timelineApi.createState(slug, chapter.number, { ...fields, entity_id: Number(newEntity) })
               setEditingState(null)
               setNewEntity('')
             })
@@ -383,7 +375,7 @@ function EntityView({ overview }: { overview: TimelineOverview }) {
 
 export default function TimelineTab({ slug }: { slug: string }) {
   const { t } = useTranslation()
-  const { data: overview, error, reload } = useApiData(() => api.getTimeline(slug), [slug])
+  const { data: overview, error, reload } = useApiData(() => timelineApi.getTimeline(slug), [slug])
   const [view, setView] = useState<'chapters' | 'entity'>('chapters')
 
   return (

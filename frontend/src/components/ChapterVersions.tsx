@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type ChapterDetail } from '../api'
+import { chaptersApi, type ChapterDetail } from '../chaptersApi'
 import DiffView from './DiffView'
 
 type Props = {
@@ -27,7 +27,7 @@ export default function ChapterVersions({ slug, number, chapter, content, dirtyC
       <ul className="version-list">
         {chapter.versions.map((v) => (
           <li key={v.version}>
-            <button className="link" onClick={() => void api.getVersion(slug, number, v.version).then(setViewVersion).catch(onError)}>
+            <button className="link" onClick={() => void chaptersApi.getVersion(slug, number, v.version).then(setViewVersion).catch(onError)}>
               {t('chapter.version', { v: v.version })}
             </button>
             <span className="badge">{t(`versionKind.${v.kind}`)}</span>

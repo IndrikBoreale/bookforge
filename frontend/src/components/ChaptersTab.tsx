@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import { api, type Project } from '../api'
+import { type Project } from '../api'
+import { chaptersApi } from '../chaptersApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import ScriptGateHint from './ScriptGateHint'
@@ -20,9 +21,9 @@ export default function ChaptersTab({ project }: { project: Project }) {
   } = useApiData(
     () =>
       Promise.all([
-        api.listChapters(slug),
-        api.listIssues(slug, 'open'),
-        isTranslation ? Promise.resolve(null) : api.planningStatus(slug),
+        chaptersApi.listChapters(slug),
+        chaptersApi.listIssues(slug, 'open'),
+        isTranslation ? Promise.resolve(null) : chaptersApi.planningStatus(slug),
       ]),
     [slug, isTranslation],
   )
@@ -52,7 +53,7 @@ export default function ChaptersTab({ project }: { project: Project }) {
 
   async function create(e: FormEvent) {
     e.preventDefault()
-    const chapter = await run(() => api.createChapter(slug, { title: title.trim(), brief }))
+    const chapter = await run(() => chaptersApi.createChapter(slug, { title: title.trim(), brief }))
     if (chapter) navigate(chapterUrl(chapter.number))
   }
 
@@ -61,7 +62,7 @@ export default function ChaptersTab({ project }: { project: Project }) {
   async function planFromOutline() {
     setNotice(null)
     await runPlan(async () => {
-      await api.planChapters(slug)
+      await chaptersApi.planChapters(slug)
       await reload()
     })
   }
@@ -77,7 +78,7 @@ export default function ChaptersTab({ project }: { project: Project }) {
       for (const [i, number] of todo.entries()) {
         if (stopRef.current) break
         setProgress({ number, done: i, total: todo.length })
-        await api.generateBeats(slug, number)
+        await chaptersApi.generateBeats(slug, number)
       }
       if (!stopRef.current) setNotice(t('planning.done'))
     } catch (err) {
