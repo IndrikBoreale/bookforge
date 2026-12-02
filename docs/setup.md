@@ -154,7 +154,7 @@ If Git is not installed yet, macOS offers to install the **Command Line Develope
 
    > If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. This appears because the file was downloaded from the internet.
 
-3. A black window opens. On the very first start, BookForge installs its components; this can take a few minutes.
+3. A black window opens. On the very first start, BookForge installs its components; this can take a few minutes. On every start it also prepares the interface's connection to the backend, which takes a few seconds.
 4. It shows the note that `.env` was created and asks you to add your API key. Your browser opens BookForge, but writing won't work until the key is added.
 5. Close the black window (or press `Ctrl+C` in it). This stops BookForge.
 
@@ -172,7 +172,7 @@ If Git is not installed yet, macOS offers to install the **Command Line Develope
    bash start.sh
    ```
 
-3. On the very first start, BookForge installs its components; this can take a few minutes.
+3. On the very first start, BookForge installs its components; this can take a few minutes. On every start it also prepares the interface's connection to the backend, which takes a few seconds.
 4. It shows the note that `.env` was created and asks you to add your API key. Your browser opens BookForge, but writing won't work until the key is added.
 5. Press `Ctrl+C` in the Terminal (Control, not Command). This stops BookForge.
 
@@ -276,7 +276,7 @@ git pull
 
 ## Checking changes before a push (contributors only)
 
-If you change code, run the checks before you push. They run only what your branch changes (compared with `main`), print a short summary and fail if something is wrong. Add `--all` to run every check. Run the command for your system in the `bookforge` folder.
+If you change code, run the checks before you push. The frontend's API types (`frontend/src/api.gen.ts`) are not stored in Git: they are generated from the backend on every start, build and check. After changing backend models or routes while BookForge runs, run `npm run gen:api` in the `frontend` folder. They run only what your branch changes (compared with `main`), print a short summary and fail if something is wrong. Add `--all` to run every check. Run the command for your system in the `bookforge` folder.
 
 Windows (PowerShell):
 

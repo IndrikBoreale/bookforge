@@ -74,22 +74,8 @@ if ($frontend) {
     $script:Area = 'frontend'; Write-Host $script:Area
     if (-not (Test-Path frontend/node_modules)) { Invoke-Step 'npm ci' frontend { npm ci } }
     Invoke-Step 'lint' frontend { npm run lint }
+    # Generates src/api.gen.ts from the backend first (prebuild: gen:api).
     Invoke-Step 'build' frontend { npm run build }
-    Invoke-Step 'api.gen.ts up to date' frontend {
-        $before = git hash-object src/api.gen.ts
-        $backup = New-TemporaryFile
-        Copy-Item src/api.gen.ts $backup -Force
-        npm run gen:api
-        if ($LASTEXITCODE -ne 0) { Remove-Item $backup; return }
-        $same = (git hash-object src/api.gen.ts) -eq $before
-        # Same content: put the original back so only line endings never show as a change.
-        if ($same) { Copy-Item $backup src/api.gen.ts -Force }
-        Remove-Item $backup
-        if (-not $same) {
-            'src/api.gen.ts was stale and has been regenerated: review and commit it.'
-            $global:LASTEXITCODE = 1
-        }
-    }
 }
 
 if ($finetune) {

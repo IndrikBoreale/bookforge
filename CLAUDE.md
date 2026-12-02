@@ -30,7 +30,7 @@
 
 ## Code
 - Check: `scripts/check.ps1` (Windows) or `scripts/check.sh` runs the CI checks for what the branch changes (`--all` for everything). While working, run only the affected test file (`cd backend && uv run pytest tests/test_<feature>.py -q`); format with `uv run ruff format .`.
-- `frontend/src/api.gen.ts` is generated: after changing backend models or routes run `cd frontend && npm run gen:api` and commit it (CI fails if stale). Never read it or the lock files; regenerate them.
+- `frontend/src/api.gen.ts` is generated from the backend and not committed: `npm run dev` and `npm run build` regenerate it; after changing backend models or routes during dev run `cd frontend && npm run gen:api`. Never read it or the lock files.
 - UI texts only via i18n keys in `frontend/src/i18n/{de,en}/<feature>.json`. Backend errors as `{code, params}` (`backend/app/errors.py`). Prompt texts for Claude in `backend/app/prompts/<lang>/<feature>.yaml`.
 - Side conventions: [backend/CLAUDE.md](backend/CLAUDE.md), [frontend/CLAUDE.md](frontend/CLAUDE.md). New feature: use the `new-feature` skill.
 - `docs/ROADMAP.md`: read only when planning a milestone or changing its status. Specs: `docs/features/<area>.md`, open only the one you need.

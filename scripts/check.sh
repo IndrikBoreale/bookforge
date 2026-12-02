@@ -72,21 +72,8 @@ if [ "$frontend" -eq 1 ]; then
   AREA=frontend; echo "$AREA"
   [ -d frontend/node_modules ] || step "npm ci" frontend npm ci
   step "lint" frontend npm run lint
+  # Generates src/api.gen.ts from the backend first (prebuild: gen:api).
   step "build" frontend npm run build
-  gen_api_check() {
-    local before after
-    before="$(git hash-object src/api.gen.ts)"
-    cp src/api.gen.ts "$LOG/api.gen.ts"
-    npm run gen:api || return 1
-    after="$(git hash-object src/api.gen.ts)"
-    # Same content: put the original back so only line endings never show as a change.
-    [ "$before" = "$after" ] && cp "$LOG/api.gen.ts" src/api.gen.ts
-    [ "$before" = "$after" ] || {
-      echo "src/api.gen.ts was stale and has been regenerated: review and commit it."
-      return 1
-    }
-  }
-  step "api.gen.ts up to date" frontend gen_api_check
 fi
 
 if [ "$finetune" -eq 1 ]; then
