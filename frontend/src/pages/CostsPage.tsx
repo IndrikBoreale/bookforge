@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type ModelPrice, type Pricing } from '../api'
+import { costsApi, type ModelPrice, type Pricing } from '../costsApi'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { UsageTable } from '../components/UsageTable'
 import { useActionLabel, useMoney } from '../components/useCosts'
@@ -17,9 +17,9 @@ export default function CostsPage() {
   const { t } = useTranslation()
   const money = useMoney()
   const actionLabel = useActionLabel()
-  const usageData = useApiData(() => api.overallCosts(), [])
+  const usageData = useApiData(() => costsApi.overallCosts(), [])
   const usage = usageData.data
-  const pricingData = useApiData(() => api.getPricing(), [])
+  const pricingData = useApiData(() => costsApi.getPricing(), [])
   const pricing = pricingData.data
   const setPricing = pricingData.setData
   const [newModel, setNewModel] = useState('')
@@ -131,10 +131,10 @@ export default function CostsPage() {
             </label>
           </div>
           <div className="row">
-            <button type="button" onClick={() => void save(() => api.savePricing(pricing))}>
+            <button type="button" onClick={() => void save(() => costsApi.savePricing(pricing))}>
               {t('common.save')}
             </button>
-            <button type="button" className="secondary" onClick={() => void save(api.resetPricing)}>
+            <button type="button" className="secondary" onClick={() => void save(costsApi.resetPricing)}>
               {t('costs.resetPricing')}
             </button>
             {saved && <span className="muted">{t('common.saved')}</span>}

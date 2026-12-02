@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type Budget } from '../api'
+import { costsApi, type Budget } from '../costsApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import { UsageTable } from './UsageTable'
@@ -11,7 +11,7 @@ export function BudgetBanner({ slug }: { slug: string }) {
   const { t } = useTranslation()
   const money = useMoney()
   // Errors are ignored here: the banner simply stays hidden.
-  const budget = useApiData(() => api.projectCosts(slug), [slug]).data?.budget
+  const budget = useApiData(() => costsApi.projectCosts(slug), [slug]).data?.budget
   if (!budget || (budget.state !== 'warning' && budget.state !== 'exceeded')) return null
   const params = { spent: money(budget.spent_usd), limit: money(budget.limit_usd ?? 0) }
   return (
@@ -28,7 +28,7 @@ export default function CostsTab({ slug }: { slug: string }) {
   const [limit, setLimit] = useState('')
   const { data: usage, setData: setUsage, error: loadError } = useApiData(
     () =>
-      api.projectCosts(slug).then((u) => {
+      costsApi.projectCosts(slug).then((u) => {
         setLimit(u.budget.limit_usd != null ? String(u.budget.limit_usd) : '')
         return u
       }),
@@ -41,7 +41,7 @@ export default function CostsTab({ slug }: { slug: string }) {
     e.preventDefault()
     setSaved(false)
     const value = limit.trim() ? Number(limit.replace(',', '.')) : null
-    const budget = await run(() => api.setBudget(slug, value))
+    const budget = await run(() => costsApi.setBudget(slug, value))
     if (!budget) return
     setUsage((u) => (u ? { ...u, budget } : u))
     setSaved(true)

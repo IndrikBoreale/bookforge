@@ -1,14 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import {
-  api,
-  ApiError,
-  GENRES,
-  type BookLanguage,
-  type Genre,
-  type RuleStatus,
-} from '../api'
+import { ApiError, GENRES, type BookLanguage, type Genre } from '../api'
+import { learningApi, type RuleStatus } from '../learningApi'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { useErrorText } from '../components/useErrorText'
 import { useAction, useApiData } from '../useApi'
@@ -24,8 +18,8 @@ export default function LearningPage() {
   const { t, i18n } = useTranslation()
   const errorText = useErrorText()
   const [language, setLanguage] = useState<BookLanguage>('de')
-  const rulesData = useApiData(() => api.listRules(language), [language])
-  const runsData = useApiData(() => api.learningRuns(), [language])
+  const rulesData = useApiData(() => learningApi.listRules(language), [language])
+  const runsData = useApiData(() => learningApi.learningRuns(), [language])
   const rules = rulesData.data ?? []
   const runs = runsData.data ?? []
   const [newRule, setNewRule] = useState('')
@@ -47,7 +41,7 @@ export default function LearningPage() {
   async function add(e: FormEvent) {
     e.preventDefault()
     if (!newRule.trim()) return
-    await act(() => api.createRule({ language, text: newRule.trim() }))
+    await act(() => learningApi.createRule({ language, text: newRule.trim() }))
     setNewRule('')
   }
 
@@ -109,7 +103,7 @@ export default function LearningPage() {
                           className="small"
                           onClick={() =>
                             void act(async () => {
-                              await api.updateRule(r.id, { text: editing.text })
+                              await learningApi.updateRule(r.id, { text: editing.text })
                               setEditing(null)
                             })
                           }
@@ -151,7 +145,7 @@ export default function LearningPage() {
                         <select
                           value={r.genre ?? 'general'}
                           onChange={(e) =>
-                            void act(() => api.updateRule(r.id, { genre: e.target.value as Genre | 'general' }))
+                            void act(() => learningApi.updateRule(r.id, { genre: e.target.value as Genre | 'general' }))
                           }
                         >
                           <option value="general">{t('genre.general')}</option>
@@ -163,12 +157,12 @@ export default function LearningPage() {
                         </select>
                       </label>
                       {r.status !== 'active' && (
-                        <button className="small" onClick={() => void act(() => api.updateRule(r.id, { status: 'active' }))}>
+                        <button className="small" onClick={() => void act(() => learningApi.updateRule(r.id, { status: 'active' }))}>
                           {t('learning.activate')}
                         </button>
                       )}
                       {r.status !== 'rejected' && (
-                        <button className="small secondary" onClick={() => void act(() => api.updateRule(r.id, { status: 'rejected' }))}>
+                        <button className="small secondary" onClick={() => void act(() => learningApi.updateRule(r.id, { status: 'rejected' }))}>
                           {t('learning.reject')}
                         </button>
                       )}
@@ -178,7 +172,7 @@ export default function LearningPage() {
                       <button
                         className="small danger"
                         onClick={() => {
-                          if (confirm(t('learning.confirmDelete'))) void act(() => api.deleteRule(r.id))
+                          if (confirm(t('learning.confirmDelete'))) void act(() => learningApi.deleteRule(r.id))
                         }}
                       >
                         {t('common.delete')}

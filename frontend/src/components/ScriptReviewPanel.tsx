@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type Contradiction, type ScriptReview } from '../api'
+import { scriptReviewApi, type Contradiction, type ScriptReview } from '../scriptReviewApi'
 import { useAction } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
@@ -65,9 +65,9 @@ export default function ScriptReviewPanel({ slug, review, analyzing, onAnalyze, 
                 key={c.id}
                 item={c}
                 onResolve={(resolution) =>
-                  run(() => api.resolveContradiction(slug, c.id, resolution))
+                  run(() => scriptReviewApi.resolveContradiction(slug, c.id, resolution))
                 }
-                onDismiss={() => run(() => api.dismissContradiction(slug, c.id))}
+                onDismiss={() => run(() => scriptReviewApi.dismissContradiction(slug, c.id))}
               />
             ))}
             {done.map((c) => (
@@ -79,7 +79,7 @@ export default function ScriptReviewPanel({ slug, review, analyzing, onAnalyze, 
                   </span>
                 </div>
                 {c.status === 'resolved' && <p>{c.resolution}</p>}
-                <button className="small" onClick={() => void run(() => api.reopenContradiction(slug, c.id))}>
+                <button className="small" onClick={() => void run(() => scriptReviewApi.reopenContradiction(slug, c.id))}>
                   {t('scriptReview.reopen')}
                 </button>
               </li>
@@ -99,7 +99,7 @@ export default function ScriptReviewPanel({ slug, review, analyzing, onAnalyze, 
                 <p>{d.resolution}</p>
                 <button
                   className="danger small"
-                  onClick={() => void run(() => api.deleteScriptDecision(slug, d.id))}
+                  onClick={() => void run(() => scriptReviewApi.deleteScriptDecision(slug, d.id))}
                 >
                   {t('scriptReview.withdraw')}
                 </button>
@@ -109,7 +109,7 @@ export default function ScriptReviewPanel({ slug, review, analyzing, onAnalyze, 
         </>
       )}
 
-      {current && <Extraction slug={slug} review={review} onAdopted={() => void run(() => api.getScriptReview(slug))} />}
+      {current && <Extraction slug={slug} review={review} onAdopted={() => void run(() => scriptReviewApi.getScriptReview(slug))} />}
     </section>
   )
 }
@@ -212,7 +212,7 @@ function Extraction({
   }
 
   async function adopt() {
-    const result = await run(() => api.adoptScriptEntities(slug, [...selected]))
+    const result = await run(() => scriptReviewApi.adoptScriptEntities(slug, [...selected]))
     if (!result) return
     setNotice(t('scriptReview.adopted', { created: result.created.length, skipped: result.skipped.length }))
     setSelected(new Set())

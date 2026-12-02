@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type StateCheckReport } from '../api'
+import { timelineApi, type StateCheckReport } from '../timelineApi'
 import { useAction } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
@@ -11,7 +11,7 @@ export default function StateCheckPanel({ slug, number }: { slug: string; number
   const { run: act, busy, error } = useAction()
 
   async function run() {
-    const result = await act(() => api.checkState(slug, number))
+    const result = await act(() => timelineApi.checkState(slug, number))
     if (result) setReport(result)
   }
 

@@ -55,7 +55,7 @@ export function useApiData<T>(load: () => Promise<T>, deps: DependencyList) {
  * State for user-triggered API calls (buttons, forms): `run` sets `busy`, clears and
  * catches `error`, and returns the result or undefined on failure.
  * Calls without a response (DELETE) cannot signal success through the result: put the
- * follow-up into the action instead, e.g. `run(async () => { await api.x(); await reload() })`.
+ * follow-up into the action instead, e.g. `run(async () => { await xApi.save(); await reload() })`.
  * Optional `key`: `run(action, 'save')` sets `busyKey` to 'save' while it runs, so several
  * buttons can share one error slot and still show which of them is working
  * (`busyKey === 'save' ? t('…working') : …`). For actions with separate error messages,

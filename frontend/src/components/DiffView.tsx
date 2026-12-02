@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { api, type DiffRequest, type DiffSegment, type VersionInfo } from '../api'
+import { chaptersApi, type DiffRequest, type DiffSegment, type VersionInfo } from '../chaptersApi'
 import { useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
@@ -60,7 +60,7 @@ export default function DiffView({ slug, number, versions, content }: Props) {
   }, [slug, number, from, to, content])
 
   const { data: result, error } = useApiData(
-    () => (request ? api.diffChapter(request.slug, request.number, request.data) : Promise.resolve(null)),
+    () => (request ? chaptersApi.diffChapter(request.slug, request.number, request.data) : Promise.resolve(null)),
     [request],
   )
 
