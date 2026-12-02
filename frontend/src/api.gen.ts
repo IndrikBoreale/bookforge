@@ -96,6 +96,25 @@ export interface paths {
     /** Update Project */
     patch: operations["update_project_api_projects__slug__patch"];
   };
+  "/api/projects/{slug}/autofix/fixes/{fix_id}/accept": {
+    /** Accept */
+    post: operations["accept_api_projects__slug__autofix_fixes__fix_id__accept_post"];
+  };
+  "/api/projects/{slug}/autofix/fixes/{fix_id}/reject": {
+    /** Reject */
+    post: operations["reject_api_projects__slug__autofix_fixes__fix_id__reject_post"];
+  };
+  "/api/projects/{slug}/autofix/issues/{issue_id}": {
+    /**
+     * Get Fix
+     * @description The latest fix proposal of a logic issue, or null.
+     */
+    get: operations["get_fix_api_projects__slug__autofix_issues__issue_id__get"];
+  };
+  "/api/projects/{slug}/autofix/issues/{issue_id}/propose": {
+    /** Propose */
+    post: operations["propose_api_projects__slug__autofix_issues__issue_id__propose_post"];
+  };
   "/api/projects/{slug}/autopilot/settings": {
     /** Get Settings */
     get: operations["get_settings_api_projects__slug__autopilot_settings_get"];
@@ -632,6 +651,16 @@ export type webhooks = Record<string, never>;
 
 export interface components {
   schemas: {
+    /**
+     * AcceptRequest
+     * @description Replacement texts the author edited before accepting, by passage id.
+     */
+    AcceptRequest: {
+      /** Replacements */
+      replacements?: {
+        [key: string]: string;
+      };
+    };
     /** AdoptRequest */
     AdoptRequest: {
       /** Names */
@@ -1207,6 +1236,16 @@ export interface components {
       /** Issues */
       issues?: components["schemas"]["LogicIssue"][];
     };
+    /**
+     * ChapterQuote
+     * @description A verbatim passage of one chapter involved in a finding (M20).
+     */
+    ChapterQuote: {
+      /** Chapter */
+      chapter: number;
+      /** Quote */
+      quote: string;
+    };
     /** ChapterTimeline */
     ChapterTimeline: {
       /** Number */
@@ -1514,6 +1553,23 @@ export interface components {
       /** Flags */
       flags?: string[];
     };
+    /**
+     * EditPreview
+     * @description Local prose diff of one edit (the passage before and after).
+     */
+    EditPreview: {
+      /** Passage Id */
+      passage_id: string;
+      /** Chapter */
+      chapter: number;
+      /**
+       * Op
+       * @enum {string}
+       */
+      op: "replace" | "insert_after";
+      /** Segments */
+      segments: components["schemas"]["DiffSegment"][];
+    };
     /** Entity */
     Entity: {
       /**
@@ -1743,6 +1799,23 @@ export interface components {
        */
       fields?: (("extra_genres" | "genre_settings" | "style" | "style_profile" | "naming_rules")[]) | null;
     };
+    /** FixEdit */
+    FixEdit: {
+      /** Passage Id */
+      passage_id: string;
+      /**
+       * Op
+       * @enum {string}
+       */
+      op: "replace" | "insert_after";
+      /** Replacement */
+      replacement: string;
+      /**
+       * Rationale
+       * @default
+       */
+      rationale?: string;
+    };
     /** GateResult */
     GateResult: {
       /**
@@ -1889,6 +1962,39 @@ export interface components {
       rule_id: string;
       /** Text */
       text: string;
+    };
+    /** IssueFix */
+    IssueFix: {
+      /** Id */
+      id: number;
+      /** Issue Id */
+      issue_id: number;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "ready" | "needs_author" | "accepted" | "rejected" | "stale";
+      /** Instruction */
+      instruction: string;
+      /** Question */
+      question: string;
+      /** Passages */
+      passages: components["schemas"]["Passage"][];
+      /** Edits */
+      edits: components["schemas"]["FixEdit"][];
+      /** Bases */
+      bases: {
+        [key: string]: number;
+      };
+      /** Previews */
+      previews?: components["schemas"]["EditPreview"][];
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Resolved At */
+      resolved_at: string | null;
     };
     /** Item */
     Item: {
@@ -2073,6 +2179,18 @@ export interface components {
       severity: string;
       /** Quote */
       quote: string;
+      /** Quotes */
+      quotes?: components["schemas"]["ChapterQuote"][];
+      /**
+       * Source
+       * @default review
+       */
+      source?: string;
+      /**
+       * Fingerprint
+       * @default
+       */
+      fingerprint?: string;
       /** Explanation */
       explanation: string;
       /** Suggestion */
@@ -2517,6 +2635,22 @@ export interface components {
         [key: string]: string;
       };
     };
+    /**
+     * Passage
+     * @description A located paragraph: chapter_text[start:end] == text in the base version.
+     */
+    Passage: {
+      /** Id */
+      id: string;
+      /** Chapter */
+      chapter: number;
+      /** Start */
+      start: number;
+      /** End */
+      end: number;
+      /** Text */
+      text: string;
+    };
     /** PassageAccept */
     PassageAccept: {
       /** Content */
@@ -2834,6 +2968,14 @@ export interface components {
       promoted: string[];
       /** Conflicts */
       conflicts: string[];
+    };
+    /** ProposeRequest */
+    ProposeRequest: {
+      /**
+       * Instruction
+       * @default
+       */
+      instruction?: string;
     };
     /** Repetition */
     Repetition: {
@@ -4070,7 +4212,7 @@ export interface components {
        * Kind
        * @enum {string}
        */
-      kind: "generated" | "regenerated" | "edited" | "translated" | "passage" | "autopilot";
+      kind: "generated" | "regenerated" | "edited" | "translated" | "passage" | "autopilot" | "fix";
       /** Feedback */
       feedback: string;
       /** Word Count */
@@ -4091,7 +4233,7 @@ export interface components {
        * Kind
        * @enum {string}
        */
-      kind: "generated" | "regenerated" | "edited" | "translated" | "passage" | "autopilot";
+      kind: "generated" | "regenerated" | "edited" | "translated" | "passage" | "autopilot" | "fix";
       /** Feedback */
       feedback: string;
       /** Word Count */
@@ -4193,6 +4335,8 @@ export interface components {
       chapters: number[];
       /** Quote */
       quote: string;
+      /** Quotes */
+      quotes?: components["schemas"]["ChapterQuote"][];
       /** Explanation */
       explanation: string;
       /** Suggestion */
@@ -4799,6 +4943,111 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["Project"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Accept */
+  accept_api_projects__slug__autofix_fixes__fix_id__accept_post: {
+    parameters: {
+      path: {
+        slug: string;
+        fix_id: number;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AcceptRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["IssueFix"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Reject */
+  reject_api_projects__slug__autofix_fixes__fix_id__reject_post: {
+    parameters: {
+      path: {
+        slug: string;
+        fix_id: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["IssueFix"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Fix
+   * @description The latest fix proposal of a logic issue, or null.
+   */
+  get_fix_api_projects__slug__autofix_issues__issue_id__get: {
+    parameters: {
+      path: {
+        slug: string;
+        issue_id: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["IssueFix"] | null;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Propose */
+  propose_api_projects__slug__autofix_issues__issue_id__propose_post: {
+    parameters: {
+      path: {
+        slug: string;
+        issue_id: number;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProposeRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["IssueFix"];
         };
       };
       /** @description Validation Error */

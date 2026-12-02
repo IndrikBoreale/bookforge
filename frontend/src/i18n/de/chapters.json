@@ -79,7 +79,8 @@
     "edited": "bearbeitet",
     "translated": "übersetzt",
     "passage": "Passage neu geschrieben",
-    "autopilot": "Autopilot"
+    "autopilot": "Autopilot",
+    "fix": "Logikfehler korrigiert"
   },
   "diff": {
     "heading": "Versionen vergleichen",

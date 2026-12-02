@@ -1,0 +1,28 @@
+{
+  "autofix": {
+    "intro": "„Korrektur vorschlagen“ lässt Claude nur die zitierten Stellen ändern, in allen betroffenen Kapiteln. Du siehst jede Änderung als Vergleich und übernimmst oder verwirfst sie. Lässt sich die Stelle nicht finden, überarbeitet „Fehler beheben“ das ganze Kapitel.",
+    "unsaved": "Speichere zuerst deine Änderungen im Editor: Eine übernommene Korrektur wird auf den gespeicherten Text angewendet.",
+    "propose": "Korrektur vorschlagen",
+    "proposeAgain": "Neu vorschlagen",
+    "proposing": "Schlage vor …",
+    "instruction": "Optionale Anweisung an Claude",
+    "instructionAgain": "Optionale Anweisung oder Antwort für den nächsten Vorschlag",
+    "accept": "Korrektur übernehmen",
+    "accepting": "Wende an …",
+    "reject": "Verwerfen",
+    "editReplacement": "Text bearbeiten",
+    "inChapter": "Kapitel {{number}}",
+    "staleHint": "Der Text hat sich seit dem Vorschlag geändert. Schlage neu vor.",
+    "op": {
+      "replace": "ersetzt die Stelle",
+      "insert_after": "nach der Stelle eingefügt"
+    },
+    "status": {
+      "ready": "Vorschlag bereit",
+      "needs_author": "deine Entscheidung nötig",
+      "accepted": "übernommen",
+      "rejected": "verworfen",
+      "stale": "veraltet"
+    }
+  }
+}

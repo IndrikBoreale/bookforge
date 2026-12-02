@@ -1,0 +1,28 @@
+{
+  "autofix": {
+    "intro": "“Propose fix” lets Claude edit only the quoted passages, in every chapter involved. You see each change as a diff and accept or reject it. If the passage cannot be found, use “Fix error” to revise the whole chapter.",
+    "unsaved": "Save your changes in the editor first: an accepted fix is applied to the saved text.",
+    "propose": "Propose fix",
+    "proposeAgain": "Propose again",
+    "proposing": "Proposing …",
+    "instruction": "Optional instruction for Claude",
+    "instructionAgain": "Optional instruction or answer for the next proposal",
+    "accept": "Accept fix",
+    "accepting": "Applying …",
+    "reject": "Reject",
+    "editReplacement": "Edit text",
+    "inChapter": "Chapter {{number}}",
+    "staleHint": "The text changed since the proposal. Propose again.",
+    "op": {
+      "replace": "replaces the passage",
+      "insert_after": "inserted after the passage"
+    },
+    "status": {
+      "ready": "proposal ready",
+      "needs_author": "needs your decision",
+      "accepted": "accepted",
+      "rejected": "rejected",
+      "stale": "outdated"
+    }
+  }
+}
