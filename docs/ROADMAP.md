@@ -56,7 +56,7 @@ Detailed specs live in `docs/features/`, one file per area. Read only the one yo
 | M17 | Editorial craft review per chapter: metrics, pacing chart, Claude's editorial comment | in review | [craft](features/craft.md) |
 | M18 | Series support: volumes, shared settings and series Bible, recap of earlier volumes, shared translation glossary | in review | [series](features/series.md) |
 | M19 | Autopilot per chapter: draft, checks, combined Claude review, targeted passage rewrites until quality gates, rounds or cost limit stop it; approval stays manual | in review | [autopilot](features/autopilot.md) |
-| M20 | Whole-book review auto-fix: located edit proposals per finding (also across chapters) as one-click diffs, version kind `fix`, re-check | in progress (slice 3, PR #65) | [autofix](features/autofix.md) |
+| M20 | Whole-book review auto-fix: located edit proposals per finding (also across chapters) as one-click diffs, version kind `fix`, re-check | in review | [autofix](features/autofix.md) |
 
 New milestone: add a row here and a spec under `docs/features/` (see the `new-feature` skill in `.claude/skills/`).
 

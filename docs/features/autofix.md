@@ -29,7 +29,7 @@ Builds on the M3.1 logic issues (`chapter_issues`). Today "Fix error" rewrites t
    - Propose again, with an optional instruction.
    - Edit the replacement text before accepting.
 4. **Apply** (`autofix/apply.py`), under the chapter lock (`_Guard`), so it cannot collide with the pipeline or the autopilot (M19). If a chapter moved past the base version, the original text is re-anchored; if that fails, the proposal becomes `stale`.
-5. **Verify**: after accepting, a short Haiku check of the changed passages (pattern of `autopilot.review.verify`): resolved, or a new contradiction?
+5. **Verify**: after accepting, a short Haiku check of the changed passages (pattern of `autopilot.review.verify`): resolved, or a new contradiction? See "Verify and ignore (slice 5)".
 
 ### Versions, approval and learning
 - New version kind `fix`. Like `autopilot`, it splits the history for learning (M7) and the fine-tuning dataset (M8) (`chapters/history.py` `PASSAGE_KINDS`). Its feedback is not learned as the author's feedback. It stays `fix` even if the author edited the replacement before accepting.
@@ -60,6 +60,16 @@ Builds on the M3.1 logic issues (`chapter_issues`). Today "Fix error" rewrites t
 - State conflicts (M12): "Propose fix" in `StateCheckPanel` (chapter view) calls `POST autofix/state-conflicts/{number}`, which stores the conflict as an open issue with `source` `state` (reused by fingerprint), then proposes it; the proposal card appears below the conflict. Its quote anchors as usual.
 - The queue items carry `source`; the UI labels non-review issues with a source badge (`IssueBadges`).
 - Estimate: a thread or setup counts one passage and one locate call.
+
+### Verify and ignore (slice 5)
+- Accepting a fix ends with one Haiku call (`autofix/verify.py`, `BOOKFORGE_MODEL_FAST`, effort `low`, usage action `autofix_verify`). The prompt holds the finding and, per edit, the passage before and the passage after with about 400 characters around it. The question depends on the source: is the contradiction gone (review, state, verify), is the thread resolved (thread), is the setup paid off (setup). No cost estimate: it is one small call per accept.
+- Result in `issue_fixes.verification` (JSON: `resolved`, `note`, `new_problems`, `new_issues`), shown on the accepted proposal card.
+  - Not resolved: the issue is open again, so the author can propose again or fix it by hand.
+  - New problems: at most three; each whose quote anchors in a changed chapter becomes an open issue with `source` `verify` and category `contradiction` in that chapter. The next review replaces them like its own findings.
+  - If the call fails (API error, budget), the fix stays accepted without a verification; the check never undoes an accept.
+- Ignore list: the next whole-book review gets the latest 30 dismissed findings (review, verify, state; with category, chapters, quote and explanation) as a prompt section and the instruction not to report them again (`autofix/ignore.py`). `issues.replace_from_review` also drops every finding whose fingerprint matches a dismissed one.
+- A finding that is still open keeps its issue id across reviews (same fingerprint), so its proposals, including a rejected one, stay attached and "Propose all" does not propose it again.
+- Threads and setups: tracking (M11) marks a thread resolved or a setup paid off only when the chapter is approved again. Until then `sync_plan` does not re-create a thread or setup issue that was fixed in a chapter that is not approved; after re-approval, a thread that tracking still sees as open comes back as a new issue.
 
 ### Token efficiency
 - Locating is local in most cases. The review already pays for the per-chapter quotes, and the embeddings run locally. Haiku is only asked when the result is ambiguous.
@@ -98,9 +108,9 @@ Merge strictly in this order. A slice starts from `main` only after its predeces
 | 2a | Located passage fixes for logic issues | migration (`chapter_issues` columns `quotes`, `source`, `fingerprint`; table `issue_fixes`), `quotes` in the review, locate by anchoring quotes only (no anchor: "cannot locate", the whole-chapter "Fix error" stays), propose (immediate), diff, edit, accept/reject/propose again, re-anchoring or `stale`, version kind `fix`, automatic M4 check, UI in `ChapterIssues`, i18n, tests | 1 | claude/autofix-2-passage-fixes | PR #59 | merged |
 | 2b | Locate fallbacks | Story Bible names and aliases, local embeddings over paragraphs, Haiku pick (usage action `autofix_locate`), tests | 2a | claude/autofix-2b-locate-fallbacks | PR #60 | merged |
 | 3 | Propose all | Book tab queue, Batch API, estimate action `autofix`, budget | 2b | claude/autofix-3-propose-all | PR #65 | merged |
-| 4 | More sources | plot threads and setups (M11), state conflicts (M12), optionally repetitions | 3 | claude/autofix-4-sources | PR #69 | open |
-| 5 | Verify and ignore | Haiku verification after accepting, fingerprint and ignore list passed to the next review | 4 | claude/autofix-5-verify | | planned |
+| 4 | More sources | plot threads and setups (M11), state conflicts (M12), optionally repetitions | 3 | claude/autofix-4-sources | PR #69 | merged |
+| 5 | Verify and ignore | Haiku verification after accepting, fingerprint and ignore list passed to the next review | 4 | claude/autofix-5-verify | PR #71 | open |
 
-Status: planned → in progress → open → merged. Slice 2a adds the `issue_fixes` migration, slice 3 the `autofix_jobs` table for batch runs.
+Status: planned → in progress → open → merged. Slice 2a adds the `issue_fixes` migration, slice 3 the `autofix_jobs` table for batch runs, slice 5 the column `issue_fixes.verification`.
 
 Slice 2 was split into 2a and 2b because it exceeded the size limit for one PR; later slices keep their numbers.

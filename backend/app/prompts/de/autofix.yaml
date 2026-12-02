@@ -51,3 +51,26 @@ task_thread: 'Dieser Befund ist ein offener Handlungsstrang: Im Text ist nichts 
 task_setup: 'Dieser Befund ist eine Vorbereitung (Foreshadowing), die nicht eingelöst wurde: Im
   Text ist nichts falsch, es fehlt die Einlösung. Löse sie an den markierten Stellen ein,
   bevorzugt mit op "insert_after" und einer kurzen neuen Passage, die zur umgebenden Szene passt.'
+verify_system: Du prüfst, ob eine angenommene Änderung eines Romanmanuskripts einen
+  Lektoratsbefund behoben hat, ohne neue Probleme zu schaffen.
+verify_change: Änderung in Kapitel {number}
+verify_before: Vorher
+verify_after: Nachher, mit dem umgebenden Text
+verify_task: 'Ist der Befund oben durch diese Änderungen behoben, ist der Widerspruch oder
+  Fehler also verschwunden? Setze resolved entsprechend und begründe dein Urteil in note in
+  einem kurzen Satz auf Deutsch. Nenne unter new_problems nur Widersprüche oder Fehler, die der
+  geänderte Text selbst neu schafft (Kapitel, ein kurzes wörtliches Zitat aus dem geänderten
+  Text, Erklärung auf Deutsch); sonst bleibt die Liste leer.'
+verify_task_thread: 'Der Befund oben ist ein offener Handlungsstrang. Ist der Strang durch
+  diese Änderungen aufgelöst? Setze resolved entsprechend und begründe dein Urteil in note in
+  einem kurzen Satz auf Deutsch. Nenne unter new_problems nur Widersprüche oder Fehler, die der
+  geänderte Text selbst neu schafft (Kapitel, ein kurzes wörtliches Zitat aus dem geänderten
+  Text, Erklärung auf Deutsch); sonst bleibt die Liste leer.'
+verify_task_setup: 'Der Befund oben ist eine Vorbereitung, die nicht eingelöst wurde. Ist sie
+  durch diese Änderungen eingelöst? Setze resolved entsprechend und begründe dein Urteil in
+  note in einem kurzen Satz auf Deutsch. Nenne unter new_problems nur Widersprüche oder Fehler,
+  die der geänderte Text selbst neu schafft (Kapitel, ein kurzes wörtliches Zitat aus dem
+  geänderten Text, Erklärung auf Deutsch); sonst bleibt die Liste leer.'
+ignored_title: Befunde, die die Autorin oder der Autor verworfen hat
+ignored_task: Die Autorin oder der Autor hat die oben genannten Befunde geprüft und entschieden,
+  den Text so zu lassen. Melde sie nicht noch einmal, auch nicht mit anderen Worten.

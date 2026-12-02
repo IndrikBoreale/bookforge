@@ -91,13 +91,26 @@ def due_items(slug: str, lang: str) -> dict[str, dict[str, dict]]:
     return {"thread": threads, "setup": setups}
 
 
+def _awaiting_approval(slug: str) -> set[str]:
+    """Fingerprints of issues fixed in a chapter that is not approved again yet. Tracking
+    (M11) marks a thread resolved or a setup paid off only on approval, so until then the
+    fixed issue must not come back as a new one."""
+    approved = {c.number for c in chapters.list_chapters(slug) if c.status == "approved"}
+    return {
+        i.fingerprint
+        for i in issues.list_issues(slug, "fixed")
+        if i.source in PLAN_SOURCES and i.fixed_chapter and i.fixed_chapter not in approved
+    }
+
+
 def sync_plan(slug: str) -> None:
     """Open issues for the due threads and setups; those no longer due are removed."""
     project = projects.get_project(slug)
     if project.translation_of:
         return
+    waiting = _awaiting_approval(slug)
     for source, items in due_items(slug, project.language).items():
-        dismissed = issues.fingerprints(slug, source, "dismissed")
+        dismissed = issues.fingerprints(slug, source, "dismissed").keys() | waiting
         current = issues.fingerprints(slug, source, "open")
         issues.delete_open(slug, [i for fp, i in current.items() if fp not in items])
         for fp, item in items.items():

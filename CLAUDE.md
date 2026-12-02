@@ -57,6 +57,6 @@ Only features that break the convention are listed:
 | Backup (M14) | `backup/archive.py` entry point; UI `ImportCard` (Dashboard), `BackupCard` |
 | Marketing (M15) | UI `MarketingTab` |
 | Craft (M17), Autopilot (M19) | UI `CraftPanel`, `AutopilotPanel` |
-| Auto-fix (M20) | sources (threads, setups, state conflicts) in `autofix/sources.py`, `locate_plan.py`; UI `IssueFixCard` in `ChapterIssues` and `StateCheckPanel`, `IssueBadges`, `FixQueue` in `BookTab`; tests also `test_autofix_queue`, `test_autofix_sources` |
+| Auto-fix (M20) | sources (threads, setups, state conflicts) in `autofix/sources.py`, `locate_plan.py`; verification after accept `verify.py`, review ignore list `ignore.py`; UI `IssueFixCard` in `ChapterIssues` and `StateCheckPanel`, `IssueBadges`, `FixQueue` in `BookTab`; tests also `test_autofix_queue`, `test_autofix_sources`, `test_autofix_verify` |
 | Costs (M13) | usage recorded in `llm/client.py`; UI `pages/CostsPage`, `CostsTab`, `UsageTable`, `useCosts` |
 | System, LLM, errors | `llm/`, `config.py`, `errors.py`; router `health.py`; UI `ErrorMessage`, `useErrorText`; tests `test_health`, `test_llm_errors` |
