@@ -40,13 +40,13 @@ Every pull request follows this structure:
 - Never commit `data/`, `.env`, reference books, manuscripts or model weights.
 
 ## Code
-- Backend: `cd backend && uv run ruff format . && uv run ruff check . && uv run pytest`
+- Backend: `cd backend && uv run ruff format . && uv run ruff check . && uv run pytest`. While working, run only the affected test file, e.g. `uv run pytest tests/test_outline.py -q`; run the full backend and frontend commands once before pushing.
 - Frontend: `cd frontend && npm run lint && npm run build`
-- API types: `frontend/src/api.gen.ts` is generated from the backend's OpenAPI schema. After changing backend models or routes, run `cd frontend && npm run gen:api` and commit the result (CI fails if it is stale). Reviews skip it (marked `linguist-generated` in `.gitattributes`).
+- API types: `frontend/src/api.gen.ts` is generated from the backend's OpenAPI schema. After changing backend models or routes, run `cd frontend && npm run gen:api` and commit the result (CI fails if it is stale). Reviews skip it (marked `linguist-generated` in `.gitattributes`). Lock files and `api.gen.ts` are hidden from search and reads (`.ignore`, `.claude/settings.json`); regenerate them, never read them.
 - UI texts always go through i18n keys in `frontend/src/i18n/de/<feature>.json` and `en/<feature>.json`, never hard-coded (`npm run lint` checks that both languages have the same keys). Backend errors as `{code, params}` (see `backend/app/errors.py`).
 - Prompt and label texts for Claude live in `backend/app/prompts/<lang>/<feature>.yaml`, not in Python.
 - Side-specific conventions: [backend/CLAUDE.md](backend/CLAUDE.md) and [frontend/CLAUDE.md](frontend/CLAUDE.md).
-- Plan, decisions and milestones: `docs/ROADMAP.md` (read first). Update the status there at every milestone. Feature specs: `docs/features/<area>.md`, open only the one you need.
+- Plan, decisions and milestones: `docs/ROADMAP.md`. Read it when planning a milestone or changing its status, not at every session start. Update the status there at every milestone. Feature specs: `docs/features/<area>.md`, open only the one you need.
 - User-facing setup guide: `docs/setup.md` (Windows and macOS in one file). Keep it in sync when setup steps, start scripts or requirements change, for both systems.
 
 ## Module map

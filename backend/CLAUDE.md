@@ -3,7 +3,7 @@
 Root rules and the module map: [../CLAUDE.md](../CLAUDE.md).
 
 ## Commands
-- Format, lint, test: `uv run ruff format . && uv run ruff check . && uv run pytest` (run in `backend/`).
+- Format, lint, test: `uv run ruff format . && uv run ruff check . && uv run pytest` (run in `backend/`). While working, run a single file: `uv run pytest tests/test_<feature>.py -q`.
 - CI runs `uv sync --locked`, `ruff check`, `ruff format --check` and `pytest -q`. Ruff: line length 100, rules `E F I UP B SIM`.
 
 ## Module layout
