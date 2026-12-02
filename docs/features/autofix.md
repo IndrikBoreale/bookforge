@@ -76,7 +76,7 @@ Merge strictly in this order. A slice starts from `main` only after its predeces
 
 | # | Slice | Contains | Depends on | Branch | PR | Status |
 |---|---|---|---|---|---|---|
-| 0 | Spec | this file, ROADMAP row | – | claude/autofix-0-spec | | in progress |
+| 0 | Spec | this file, ROADMAP row | – | claude/autofix-0-spec | PR #57 | open |
 | 1 | Split BookTab | mechanical: move the review section of `BookTab.tsx` (over 15 KB) into its own component | 0 | claude/autofix-1-split-booktab | | planned |
 | 2 | Passage fixes for logic issues | migration (`chapter_issues` columns `quotes`, `source`, `fingerprint`; table `issue_fixes`), `quotes` in the review, locate, propose (immediate), diff, accept/reject, version kind `fix`, automatic M4 check, UI in `ChapterIssues`, i18n, tests | 1 | claude/autofix-2-passage-fixes | | planned |
 | 3 | Propose all | Book tab queue, Batch API, estimate action `autofix`, budget | 2 | claude/autofix-3-propose-all | | planned |
