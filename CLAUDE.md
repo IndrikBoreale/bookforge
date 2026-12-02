@@ -9,7 +9,7 @@
 - **Never open a pull request automatically.** Only when the human explicitly approves it in chat or starts it with the "Create PR" button. Auto-fix (on by default) may only work on an existing PR.
 - **Never merge pull requests yourself**, even if GitHub allows it (GitHub Free does not enforce the branch rule). Only the owner merges. No force push to `main`.
 - Branch from the latest `origin/main`; if `main` moved, rebase once before the final push instead of merging `main` repeatedly.
-- Run the "Code" commands before every push; a red CI run wakes Auto-fix and costs a session.
+- Run `scripts/check` before every push; a red CI run wakes Auto-fix and costs a session.
 - Merge conflicts: use the `resolve-conflicts` skill. Never read whole files or `api.gen.ts` to resolve one.
 
 ### Pull request structure
@@ -29,8 +29,7 @@
 - Never commit `data/`, `.env`, reference books, manuscripts or model weights.
 
 ## Code
-- Backend: `cd backend && uv run ruff format . && uv run ruff check . && uv run pytest`. While working, run only the affected test file (`uv run pytest tests/test_<feature>.py -q`).
-- Frontend: `cd frontend && npm run lint && npm run build`
+- Check: `scripts/check.ps1` (Windows) or `scripts/check.sh` runs the CI checks for what the branch changes (`--all` for everything). While working, run only the affected test file (`cd backend && uv run pytest tests/test_<feature>.py -q`); format with `uv run ruff format .`.
 - `frontend/src/api.gen.ts` is generated: after changing backend models or routes run `cd frontend && npm run gen:api` and commit it (CI fails if stale). Never read it or the lock files; regenerate them.
 - UI texts only via i18n keys in `frontend/src/i18n/{de,en}/<feature>.json`. Backend errors as `{code, params}` (`backend/app/errors.py`). Prompt texts for Claude in `backend/app/prompts/<lang>/<feature>.yaml`.
 - Side conventions: [backend/CLAUDE.md](backend/CLAUDE.md), [frontend/CLAUDE.md](frontend/CLAUDE.md). New feature: use the `new-feature` skill.

@@ -95,8 +95,8 @@ Learned rules, your own texts and style templates can be shared with your other 
 ## Development
 
 ```bash
-cd backend && uv run ruff format . && uv run ruff check . && uv run pytest
-cd frontend && npm run lint && npm run build
+scripts/check.sh          # macOS/Linux; Windows: scripts\check.ps1
+scripts/check.sh --all    # every check, not only the changed parts
 ```
 
 - All changes go through pull requests, which the repository owner has to approve and merge. Never commit directly to `main`.
