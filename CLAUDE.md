@@ -73,7 +73,7 @@ Backend paths are under `backend/app/`, routers under `backend/app/api/`, fronte
 | KDP texts (M15) | `marketing/` | `marketing.py` | `MarketingTab` | `test_marketing` | [marketing](docs/features/marketing.md) |
 | Craft review (M17) | `craft/` | `craft.py` | `CraftPanel` | `test_craft` | [craft](docs/features/craft.md) |
 | Series (M18) | `series/` | `series.py` | `pages/SeriesPage`, `SeriesCard`, `SeriesPanels`; calls in `src/seriesApi.ts` | `test_series` | [series](docs/features/series.md) |
-| Autopilot (M19) | `autopilot/` | `autopilot.py` | `AutopilotPanel` | `test_autopilot` | [autopilot](docs/features/autopilot.md) |
+| Autopilot (M19) | `autopilot/` (`service.py` entry point; `state.py`, `estimate.py`, `loop.py`, `gates.py`, `review.py`) | `autopilot.py` | `AutopilotPanel` | `test_autopilot` | [autopilot](docs/features/autopilot.md) |
 | Costs, budget (M13) | `costs/` (`llm/client.py` records usage) | `costs.py` | `pages/CostsPage`, `CostsTab`, `UsageTable`, `useCosts` | `test_costs` | [costs](docs/features/costs.md) |
 | System status, LLM, errors | `llm/`, `config.py`, `errors.py` | `health.py` | `pages/Dashboard`, `ErrorMessage`, `useErrorText` | `test_health`, `test_llm_errors` | |
 
