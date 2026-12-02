@@ -86,3 +86,13 @@ def set_status(
             (status, resolved, fix_id),
         )
     return get_fix(slug, fix_id)
+
+
+def latest_by_issue(slug: str) -> dict[int, tuple[FixStatus, str]]:
+    """Status and creation time of the latest proposal of every issue that has one."""
+    with connect(slug) as conn:
+        rows = conn.execute(
+            "SELECT issue_id, status, created_at FROM issue_fixes WHERE id IN"
+            " (SELECT MAX(id) FROM issue_fixes GROUP BY issue_id)"
+        ).fetchall()
+    return {row["issue_id"]: (row["status"], row["created_at"]) for row in rows}

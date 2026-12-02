@@ -7,6 +7,9 @@ export type IssueFix = Model<'IssueFix'>
 export type FixStatus = IssueFix['status']
 export type FixEdit = Model<'FixEdit'>
 export type EditPreview = Model<'EditPreview'>
+export type FixQueue = Model<'FixQueue'>
+export type FixJob = Model<'FixJob'>
+export type ProposeAllResult = Model<'ProposeAllResult'>
 
 export const autofixApi = {
   get: (slug: string, issueId: number) => request<IssueFix | null>(`${p(slug)}/autofix/issues/${issueId}`),
@@ -16,4 +19,8 @@ export const autofixApi = {
     request<IssueFix>(`${p(slug)}/autofix/fixes/${fixId}/accept`, json('POST', { replacements })),
   reject: (slug: string, fixId: number) =>
     request<IssueFix>(`${p(slug)}/autofix/fixes/${fixId}/reject`, { method: 'POST' }),
+  // Book tab queue and "Propose all" (immediate, or as a batch that `job` polls)
+  queue: (slug: string) => request<FixQueue>(`${p(slug)}/autofix/queue`),
+  proposeAll: (slug: string) => request<ProposeAllResult>(`${p(slug)}/autofix/propose-all`, { method: 'POST' }),
+  job: (slug: string) => request<FixJob | null>(`${p(slug)}/autofix/job`),
 }

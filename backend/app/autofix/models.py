@@ -61,3 +61,52 @@ class AcceptRequest(BaseModel):
     """Replacement texts the author edited before accepting, by passage id."""
 
     replacements: dict[str, str] = Field(default_factory=dict)
+
+
+# pending: waits in the batch; done: proposal stored; failed: see errors; skipped: the
+# finding was resolved or proposed otherwise while the batch ran
+JobState = Literal["pending", "done", "failed", "skipped"]
+
+
+class FixJob(BaseModel):
+    """A "Propose all" run on the Batch API. states and errors by issue id."""
+
+    id: int
+    batch_id: str
+    status: Literal["in_progress", "ended"]
+    states: dict[int, JobState]
+    errors: dict[int, str]
+    counts: dict[str, int]
+    created_at: datetime
+    finished_at: datetime | None
+
+
+class QueueItem(BaseModel):
+    issue_id: int
+    chapters: list[int]
+    category: str
+    severity: str
+    explanation: str
+    # Latest proposal; None: none yet
+    fix_status: FixStatus | None
+    # Waits in a running batch
+    queued: bool
+
+
+class FixQueue(BaseModel):
+    """Open findings of the whole-book review with their proposal status (Book tab)."""
+
+    items: list[QueueItem]
+    # Findings that "Propose all" would propose (no proposal yet, or an outdated one)
+    candidates: list[int]
+    batch_from: int
+    job: FixJob | None
+
+
+class ProposeAllResult(BaseModel):
+    """immediate: proposed now (proposed/failed); batch: submitted as `job`."""
+
+    mode: Literal["immediate", "batch"]
+    proposed: list[int]
+    failed: dict[int, str]
+    job: FixJob | None

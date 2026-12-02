@@ -1,7 +1,14 @@
 from fastapi import APIRouter
 
 from app.autofix import service
-from app.autofix.models import AcceptRequest, IssueFix, ProposeRequest
+from app.autofix.models import (
+    AcceptRequest,
+    FixJob,
+    FixQueue,
+    IssueFix,
+    ProposeAllResult,
+    ProposeRequest,
+)
 from app.chapters import issues
 from app.projects import store as projects
 
@@ -29,3 +36,23 @@ def accept(slug: str, fix_id: int, data: AcceptRequest) -> IssueFix:
 @router.post("/fixes/{fix_id}/reject")
 def reject(slug: str, fix_id: int) -> IssueFix:
     return service.with_previews(service.reject(slug, fix_id))
+
+
+@router.get("/queue")
+def get_queue(slug: str) -> FixQueue:
+    """Open findings with their proposal status, for the Book tab."""
+    projects.get_project(slug)
+    return service.get_queue(slug)
+
+
+@router.post("/propose-all")
+def propose_all(slug: str) -> ProposeAllResult:
+    """Propose every finding without a proposal: right away, or from 5 on as a batch."""
+    return service.propose_all(slug)
+
+
+@router.get("/job")
+def job(slug: str) -> FixJob | None:
+    """The latest "Propose all" batch; polls it while it runs."""
+    projects.get_project(slug)
+    return service.poll(slug)
