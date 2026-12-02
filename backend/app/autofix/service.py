@@ -1,13 +1,24 @@
 """Whole-book review auto-fix (M20): entry point. Locate (`locate.py`), propose
-(`propose.py`), accept or reject (`apply.py`); proposals with a local diff per edit."""
+(`propose.py`), accept or reject (`apply.py`); proposals with a local diff per edit.
+The Book tab's queue and "Propose all" live in `queue.py`."""
 
 from app.autofix import store
 from app.autofix.apply import accept, reject
 from app.autofix.models import EditPreview, IssueFix
 from app.autofix.propose import propose
+from app.autofix.queue import get_queue, poll, propose_all
 from app.chapters.diff import diff_texts
 
-__all__ = ["accept", "get_for_issue", "propose", "reject", "with_previews"]
+__all__ = [
+    "accept",
+    "get_for_issue",
+    "get_queue",
+    "poll",
+    "propose",
+    "propose_all",
+    "reject",
+    "with_previews",
+]
 
 
 def with_previews(fix: IssueFix) -> IssueFix:

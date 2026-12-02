@@ -15,7 +15,7 @@ from app.costs import pricing, tracker
 from app.errors import bad_request
 from app.projects import store as projects
 
-Action = Literal["review", "translation", "rewrite", "draft"]
+Action = Literal["review", "translation", "rewrite", "draft", "autofix"]
 
 CHARS_PER_TOKEN = 3.5
 TOKENS_PER_WORD = 1.8
@@ -92,7 +92,12 @@ def _chapter(slug: str, number: int, rewrite: bool) -> tuple[str, bool, int, int
 
 
 def estimate(slug: str, action: Action, chapter: int | None = None) -> Estimate:
-    if action == "review":
+    cost = None
+    if action == "autofix":
+        from app.autofix import estimate as autofix
+
+        model, batch, calls, inp, out, cost = autofix.estimate(slug)
+    elif action == "review":
         model, batch, calls, inp, out = _review(slug)
     elif action == "translation":
         model, batch, calls, inp, out = _translation(slug)
@@ -100,7 +105,8 @@ def estimate(slug: str, action: Action, chapter: int | None = None) -> Estimate:
         if chapter is None:
             raise bad_request("costs.chapter_required")
         model, batch, calls, inp, out = _chapter(slug, chapter, rewrite=action == "rewrite")
-    cost = pricing.cost_usd(model, input_tokens=inp, output_tokens=out, batch=batch)
+    if cost is None:
+        cost = pricing.cost_usd(model, input_tokens=inp, output_tokens=out, batch=batch)
     budget = tracker.get_budget(slug)
     return Estimate(
         action=action,

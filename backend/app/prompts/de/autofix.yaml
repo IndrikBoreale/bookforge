@@ -28,3 +28,5 @@ locate_paragraphs: Absätze von Kapitel {number} (Auszüge)
 locate_task: 'Um welchen der nummerierten Absätze geht es im Befund, wo also müsste sich der
   Text ändern, um ihn zu beheben? Gib die Nummern von höchstens drei Absätzen zurück, den
   wichtigsten zuerst. Gib eine leere Liste zurück, wenn keiner passt.'
+book_bible: Story Bible des Buchs
+book_summaries: Zusammenfassungen aller Kapitel

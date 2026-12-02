@@ -27,3 +27,5 @@ locate_paragraphs: Paragraphs of chapter {number} (excerpts)
 locate_task: 'Which of the numbered paragraphs is the finding about, that is, where would the
   text have to change to fix it? Return the numbers of at most three paragraphs, the most
   relevant first. Return an empty list if none of them fits.'
+book_bible: Story bible of the book
+book_summaries: Summaries of all chapters

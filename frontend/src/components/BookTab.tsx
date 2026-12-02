@@ -8,6 +8,7 @@ import { translationApi } from '../translationApi'
 import { useAction, useApiData } from '../useApi'
 import BookReviewSection from './BookReviewSection'
 import { ErrorMessage } from './ErrorMessage'
+import FixQueue from './FixQueue'
 import type { ProjectTab } from '../projectTab'
 
 type Props = { project: Project; onSaved: (p: Project) => void }
@@ -26,6 +27,8 @@ export default function BookTab({ project, onSaved }: Props) {
   const [info, setInfo] = useState<BookInfo>(project.book)
   const [currentYear] = useState(() => new Date().getFullYear())
   const [saved, setSaved] = useState(false)
+  // Counts whole-book reviews, so the fix queue reloads after each one
+  const [reviews, setReviews] = useState(0)
   const preflightData = useApiData(() => bookApi.getPreflight(slug), [slug])
   const preflight = preflightData.data
   const saveAction = useAction()
@@ -112,8 +115,13 @@ export default function BookTab({ project, onSaved }: Props) {
         slug={slug}
         reviewAction={reviewAction}
         exportBusy={exportAction.busy}
-        onReviewed={preflightData.reload}
+        onReviewed={async () => {
+          setReviews((n) => n + 1)
+          await preflightData.reload()
+        }}
       />
+
+      {!project.translation_of && <FixQueue slug={slug} refreshKey={reviews} />}
 
       <section className="card stack">
         <h3>{t('book.export')}</h3>
