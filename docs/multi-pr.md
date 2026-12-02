@@ -25,13 +25,13 @@ Read this only when a task needs more than one PR. The announcement rule is in `
 
 ## 4. Branches and merge order
 - Start slice N+1 only after slice N is merged, branching from the current `main`. Nothing can then be merged in the wrong order.
-- Exception, only when the owner asks for slices in parallel: branch slice N+1 from slice N's branch and open its PR as a **draft** with base = slice N's branch. A draft cannot be merged, so the order is enforced. After slice N is merged: rebase onto `main`, set the base to `main`, re-check migration numbers and `api.gen.ts`, run the "Code" commands, then mark it ready for review.
+- Exception, only when the owner asks for slices in parallel: branch slice N+1 from slice N's branch and open its PR as a **draft** with base = slice N's branch. A draft cannot be merged, so the order is enforced. After slice N is merged: rebase onto `main`, set the base to `main`, regenerate `api.gen.ts`, run the "Code" commands, then mark it ready for review.
 - Title `[n/m] <what changes>`; description: "Depends on PR #N, merge after it. Next: [n+1/m] <slice>".
 
 ## 5. Migrations (`backend/app/migrations/<db>_db/`)
-- Numbering and renaming rules: step 3 of "Adding a feature" in `CLAUDE.md`.
-- Only one open slice at a time adds a migration file to the same database.
-- Do not run an unmerged migration against your real `data/` projects: a database that already ran step N skips a different step N later. Use test data.
+- Naming rules: step 3 of "Adding a feature" in `CLAUDE.md`. New files are `YYYYMMDDHHMM_<name>.py` and are tracked by name in `schema_migrations`, so any number of open slices may add migrations to the same database.
+- A step runs once per database even if a file with a newer timestamp was merged first, so slices may merge in any order as far as migrations are concerned.
+- Do not run an unmerged migration against your real `data/` projects: it stays recorded as applied, and if the file changes before merging, the database never sees the final version. Use test data.
 
 ## 6. Generated API types
 - Run `npm run gen:api` in every slice that changes backend models or routes, and again after each rebase.
