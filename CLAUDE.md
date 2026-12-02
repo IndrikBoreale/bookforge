@@ -31,6 +31,7 @@ Every pull request follows this structure:
 - Split by concern, not by line count. What only works together stays together (e.g. a migration and the code that needs it).
 - Never mix refactors or mechanical changes (renames, moves, i18n extraction, formatting, generated files other than the feature's own) with new logic, neither in the plan nor in a PR. They get their own PR, merged first.
 - If a task mixes both, or the new logic exceeds about 500 lines, propose a split before starting.
+- Keep source files under 15 KB (about 400 lines). If a change would push a file over, first split it along existing seams in its own mechanical PR (re-export to keep imports stable). `npm run lint` fails on new files over the limit (`frontend/scripts/check-size.mjs`, with an allowlist for old ones).
 
 ### Work that needs several pull requests
 - Announce it before writing any code: list each slice (content, dependencies) and the required merge order, and wait for approval.
