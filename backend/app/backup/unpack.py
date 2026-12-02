@@ -33,7 +33,7 @@ from app.backup.models import (
     RestoreResult,
 )
 from app.errors import bad_request, conflict
-from app.migrations import Migration, migrate
+from app.migrations import Step, migrate
 from app.projects import store as projects
 from app.projects.models import SHARED_FIELDS, Project, StyleSource
 
@@ -146,7 +146,7 @@ def _extract(zf: zipfile.ZipFile, groups: dict[str, tuple[list[ManifestFile], Pa
         raise bad_request("backup.corrupt", path=SERIES_PREFIX + SERIES_FILE)
 
 
-def _check_db(path: Path, migrations: list[Migration]) -> None:
+def _check_db(path: Path, migrations: list[Step]) -> None:
     """Integrity check and schema upgrade of an older backup's database."""
     if not path.is_file():
         return
