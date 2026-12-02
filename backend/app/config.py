@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     bookforge_model_analysis: str = "claude-opus-5-5"
     # Cheaper model for evaluation steps (M19 autopilot review)
     bookforge_model_review: str = "claude-sonnet-5-5"
+    # Fast model for small picks (M20: locating the passage of a finding)
+    bookforge_model_fast: str = "claude-haiku-5-5"
 
     bookforge_data: Path = Field(default=REPO_ROOT / "data")
     languagetool_url: str = "http://localhost:8010"

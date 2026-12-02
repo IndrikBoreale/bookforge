@@ -67,6 +67,11 @@ def _normalize(vectors: np.ndarray) -> np.ndarray:
     return (vectors / norms).astype(np.float32)
 
 
+def embed(texts: Sequence[str]) -> np.ndarray:
+    """Unit-length embeddings of the texts with the current embedder (cosine = dot)."""
+    return _normalize(_embedder(texts))
+
+
 def index_item(item_id: int) -> None:
     """Build and embed passages. Runs as a background task after the upload."""
     try:

@@ -16,8 +16,9 @@ Builds on the M3.1 logic issues (`chapter_issues`). Today "Fix error" rewrites t
 1. **Locate** (`autofix/locate.py`), local first:
    - The review schema gets an optional `quotes: [{chapter, quote}]` field (one quote per chapter involved). Old reports stay valid.
    - Quotes are anchored with `craft.service.anchor` (tolerant of whitespace, quotation marks and shortened quotes).
-   - Fallbacks: Story Bible names and aliases mentioned in the explanation, then local embeddings (fastembed, `style/passages.py`) over the paragraphs of the chapters involved.
-   - Only if the result is still ambiguous: one Haiku call that picks from numbered paragraph excerpts (about 40 words each) and decides per passage whether to replace it or insert after it.
+   - Fallbacks (`autofix/locate_fallback.py`), per chapter in which no quote anchors: paragraphs naming a Story Bible entry (name or alias, whole words) that the quotes or the explanation mention; if exactly one paragraph does, it is the passage. Otherwise local embeddings (fastembed, `style/passages.py`) rank those paragraphs, or all paragraphs of the chapter, against the quotes and explanation. Without a shared name, paragraphs below a minimal similarity are dropped. The best paragraph wins if it leads the next one clearly. Scene breaks are never candidates.
+   - Only if the result is still ambiguous (or the embedding model is unavailable): one Haiku call (`BOOKFORGE_MODEL_FAST`, effort `low`, usage action `autofix_locate`) that picks at most three of up to eight numbered paragraph excerpts (about 40 words each). Whether to replace a passage or insert after it is left to the proposal call, which returns `op` per edit anyway.
+   - No candidate, or Haiku picks none: "cannot locate", the whole-chapter "Fix error" stays.
    - Threads and setups have no quote. Their candidate chapters are the payoff chapter, the chapters of the thread's events and the last written chapter; Haiku picks the insertion point.
 2. **Propose** (`autofix/propose.py`): one call with the writer model per finding, covering all passages in all chapters involved, so the edits fit together.
    - Schema: `edits[{passage_id, op: replace|insert_after, replacement, rationale}]` plus `needs_author` with a question when the author must decide (e.g. which of two eye colours is right).
@@ -78,8 +79,8 @@ Merge strictly in this order. A slice starts from `main` only after its predeces
 |---|---|---|---|---|---|---|
 | 0 | Spec | this file, ROADMAP row | – | claude/autofix-0-spec | PR #57 | merged |
 | 1 | Split BookTab | mechanical: move the review section of `BookTab.tsx` (over 15 KB) into its own component | 0 | claude/autofix-1-split-booktab | PR #58 | merged |
-| 2a | Located passage fixes for logic issues | migration (`chapter_issues` columns `quotes`, `source`, `fingerprint`; table `issue_fixes`), `quotes` in the review, locate by anchoring quotes only (no anchor: "cannot locate", the whole-chapter "Fix error" stays), propose (immediate), diff, edit, accept/reject/propose again, re-anchoring or `stale`, version kind `fix`, automatic M4 check, UI in `ChapterIssues`, i18n, tests | 1 | claude/autofix-2-passage-fixes | PR #59 | open |
-| 2b | Locate fallbacks | Story Bible names and aliases, local embeddings over paragraphs, Haiku pick (usage action `autofix_locate`), tests | 2a | claude/autofix-2b-locate-fallbacks | | planned |
+| 2a | Located passage fixes for logic issues | migration (`chapter_issues` columns `quotes`, `source`, `fingerprint`; table `issue_fixes`), `quotes` in the review, locate by anchoring quotes only (no anchor: "cannot locate", the whole-chapter "Fix error" stays), propose (immediate), diff, edit, accept/reject/propose again, re-anchoring or `stale`, version kind `fix`, automatic M4 check, UI in `ChapterIssues`, i18n, tests | 1 | claude/autofix-2-passage-fixes | PR #59 | merged |
+| 2b | Locate fallbacks | Story Bible names and aliases, local embeddings over paragraphs, Haiku pick (usage action `autofix_locate`), tests | 2a | claude/autofix-2b-locate-fallbacks | PR #60 | open |
 | 3 | Propose all | Book tab queue, Batch API, estimate action `autofix`, budget | 2b | claude/autofix-3-propose-all | | planned |
 | 4 | More sources | plot threads and setups (M11), state conflicts (M12), optionally repetitions | 3 | claude/autofix-4-sources | | planned |
 | 5 | Verify and ignore | Haiku verification after accepting, fingerprint and ignore list passed to the next review | 4 | claude/autofix-5-verify | | planned |
