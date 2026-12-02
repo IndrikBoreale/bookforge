@@ -23,6 +23,20 @@
       "accepted": "accepted",
       "rejected": "rejected",
       "stale": "outdated"
+    },
+    "queue": {
+      "title": "Fixes",
+      "intro": "Open findings of the whole-book review. “Propose all” lets Claude propose located fixes for every finding without a proposal; from {{n}} findings on they run as a batch at half price (usually within an hour). You review each proposal in its chapter.",
+      "empty": "No open findings.",
+      "proposeAll": "Propose all ({{n}})",
+      "proposing": "Proposing …",
+      "open": "open",
+      "queued": "in the batch",
+      "proposed": "Proposed: {{n}}.",
+      "failed": "Not proposed: {{n}}. Use “Fix error” in the chapter for these.",
+      "batchRunning": "Batch running since {{date}}. The page checks every 30 seconds.",
+      "batchEnded": "Last batch finished on {{date}}: {{done}} proposed, {{failed}} failed, {{skipped}} skipped.",
+      "review": "Review"
     }
   }
 }

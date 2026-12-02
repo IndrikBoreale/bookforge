@@ -43,6 +43,14 @@ Builds on the M3.1 logic issues (`chapter_issues`). Today "Fix error" rewrites t
 - Proposal cards in `ChapterIssues` (chapter view).
 - A "Fixes" queue in the Book tab with "Propose all": cost estimate first, then immediately or as a batch.
 - Status per finding: open, proposal ready, needs decision, accepted, rejected, stale.
+
+### Propose all (slice 3)
+- `GET autofix/queue` lists the open findings with the status of their latest proposal and whether they wait in a running batch. Candidates for "Propose all" are open findings without a proposal or with a stale one; rejected findings and findings with a pending proposal are left out.
+- `POST autofix/propose-all`: below 5 candidates the proposals are made right away, one after another; a finding that cannot be located is reported with its error code and the others continue. A used-up budget stops the run (the author confirms and starts again; findings proposed so far are skipped then).
+- From 5 candidates on, every finding is located right away (local, maybe one Haiku call per chapter) and the proposal calls go to the Batch API as `issue-<id>`. The located passages and base versions are stored with the job in `autofix_jobs`, so `GET autofix/job` can store the proposals when the batch has ended. Only one batch runs at a time (`autofix.job_running`). A finding that was resolved, replaced by a later review or proposed on its own while the batch ran is `skipped`.
+- All proposal calls of a run share the cached prefix from `propose.book_prefix` (full Story Bible plus all chapter summaries); the per-finding prompt then leaves out its own Bible entries and summaries. A single "Propose fix" keeps the compact prompt without prefix.
+- Estimate action `autofix` (`autofix/estimate.py`): per candidate one writer call (batch price from 5 on) with system prompt, prefix and a typical passage context per chapter involved, plus, on the safe side, one Haiku locate call per chapter involved.
+- UI: `FixQueue` in the Book tab below the review, with the cost hint, the batch status (polled every 30 seconds) and links to the chapters, where the proposals are reviewed in `ChapterIssues`.
 - Texts in `i18n/<lang>/autofix.json`, errors as `autofix.*`, calls in `src/autofixApi.ts`.
 
 ### Token efficiency
@@ -80,11 +88,11 @@ Merge strictly in this order. A slice starts from `main` only after its predeces
 | 0 | Spec | this file, ROADMAP row | – | claude/autofix-0-spec | PR #57 | merged |
 | 1 | Split BookTab | mechanical: move the review section of `BookTab.tsx` (over 15 KB) into its own component | 0 | claude/autofix-1-split-booktab | PR #58 | merged |
 | 2a | Located passage fixes for logic issues | migration (`chapter_issues` columns `quotes`, `source`, `fingerprint`; table `issue_fixes`), `quotes` in the review, locate by anchoring quotes only (no anchor: "cannot locate", the whole-chapter "Fix error" stays), propose (immediate), diff, edit, accept/reject/propose again, re-anchoring or `stale`, version kind `fix`, automatic M4 check, UI in `ChapterIssues`, i18n, tests | 1 | claude/autofix-2-passage-fixes | PR #59 | merged |
-| 2b | Locate fallbacks | Story Bible names and aliases, local embeddings over paragraphs, Haiku pick (usage action `autofix_locate`), tests | 2a | claude/autofix-2b-locate-fallbacks | PR #60 | open |
-| 3 | Propose all | Book tab queue, Batch API, estimate action `autofix`, budget | 2b | claude/autofix-3-propose-all | | planned |
+| 2b | Locate fallbacks | Story Bible names and aliases, local embeddings over paragraphs, Haiku pick (usage action `autofix_locate`), tests | 2a | claude/autofix-2b-locate-fallbacks | PR #60 | merged |
+| 3 | Propose all | Book tab queue, Batch API, estimate action `autofix`, budget | 2b | claude/autofix-3-propose-all | PR #65 | open |
 | 4 | More sources | plot threads and setups (M11), state conflicts (M12), optionally repetitions | 3 | claude/autofix-4-sources | | planned |
 | 5 | Verify and ignore | Haiku verification after accepting, fingerprint and ignore list passed to the next review | 4 | claude/autofix-5-verify | | planned |
 
-Status: planned → in progress → open → merged. Only slice 2a adds a migration.
+Status: planned → in progress → open → merged. Slice 2a adds the `issue_fixes` migration, slice 3 the `autofix_jobs` table for batch runs.
 
 Slice 2 was split into 2a and 2b because it exceeded the size limit for one PR; later slices keep their numbers.

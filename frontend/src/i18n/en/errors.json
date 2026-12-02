@@ -213,7 +213,9 @@
       "not_pending": "This proposal has already been dealt with.",
       "no_edits": "This proposal contains no change to accept. Propose again.",
       "empty_replacement": "A replacement text is empty.",
-      "stale": "The text changed since the proposal, the passage can no longer be found. Propose again."
+      "stale": "The text changed since the proposal, the passage can no longer be found. Propose again.",
+      "job_running": "A “Propose all” batch is still running. Wait until it has finished.",
+      "nothing_to_propose": "Every open finding already has a proposal or was rejected."
     }
   }
 }

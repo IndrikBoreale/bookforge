@@ -3,7 +3,7 @@ in all chapters involved, so the edits fit together. Only the replacement texts 
 
 from app.autofix import store
 from app.autofix.locate import locate
-from app.autofix.models import FixEdit, IssueFix
+from app.autofix.models import FixEdit, IssueFix, Passage
 from app.bible import store as bible
 from app.chapters import issues as chapter_issues
 from app.chapters import store as chapters
@@ -14,6 +14,7 @@ from app.errors import AppError, bad_request, conflict
 from app.generation import context
 from app.llm import client as llm
 from app.projects import store as projects
+from app.projects.models import Project
 from app.prompts import load_prompts
 from app.timeline.service import state_text
 
@@ -78,7 +79,11 @@ def _mentioned_bible(slug: str, haystack: str) -> str:
     return "\n".join(lines)
 
 
-def _prompt(slug: str, issue: LogicIssue, passages, instruction: str, lang: str) -> str:
+def _prompt(
+    slug: str, issue: LogicIssue, passages, instruction: str, lang: str, book: bool = False
+) -> str:
+    """book: the book-wide prefix (`book_prefix`) already holds the Story Bible and all
+    summaries, so they are left out here."""
     t = T[lang]
     finding = [f"{t['category']}: {issue.category} ({issue.severity})"]
     if issue.quote.strip():
@@ -89,7 +94,7 @@ def _prompt(slug: str, issue: LogicIssue, passages, instruction: str, lang: str)
     parts = [f"## {t['finding']}\n\n" + "\n".join(finding)]
 
     summaries = []
-    for number in sorted({p.chapter for p in passages}):
+    for number in [] if book else sorted({p.chapter for p in passages}):
         summary = chapters.get_chapter(slug, number).summary.strip()
         if summary:
             summaries.append(f"### {t['chapter'].format(number=number)}\n\n{summary}")
@@ -108,7 +113,11 @@ def _prompt(slug: str, issue: LogicIssue, passages, instruction: str, lang: str)
         )
     parts.append(f"## {t['passages']}\n\n" + "\n\n".join(blocks))
 
-    entries = _mentioned_bible(slug, " ".join([issue.explanation, *(p.text for p in passages)]))
+    entries = (
+        ""
+        if book
+        else _mentioned_bible(slug, " ".join([issue.explanation, *(p.text for p in passages)]))
+    )
     if entries:
         parts.append(f"## {t['bible']}\n\n{entries}")
     state = state_text(slug, lang, max(p.chapter for p in passages))
@@ -120,7 +129,26 @@ def _prompt(slug: str, issue: LogicIssue, passages, instruction: str, lang: str)
     return "\n\n".join(parts)
 
 
-def propose(slug: str, issue_id: int, instruction: str = "") -> IssueFix:
+def book_prefix(slug: str, lang: str) -> str:
+    """Story Bible and all chapter summaries: the same for every finding of a "Propose all"
+    run, so it is sent as a cached prefix (`llm.complete_json(prefix=...)`)."""
+    t = T[lang]
+    parts = []
+    bible_text = context.bible_text(slug, lang).strip()
+    if bible_text:
+        parts.append(f"## {t['book_bible']}\n\n{bible_text}")
+    summaries = [
+        f"### {t['chapter'].format(number=c.number)}\n\n{c.summary.strip()}"
+        for c in chapters.list_chapters(slug)
+        if c.summary.strip()
+    ]
+    if summaries:
+        parts.append(f"## {t['book_summaries']}\n\n" + "\n\n".join(summaries))
+    return "\n\n".join(parts)
+
+
+def prepare(slug: str, issue_id: int) -> tuple[Project, LogicIssue, list[Passage], dict[int, int]]:
+    """Checks and locating, everything before the proposal call."""
     project = projects.get_project(slug)
     if project.translation_of:
         raise bad_request("autofix.translation")
@@ -130,17 +158,38 @@ def propose(slug: str, issue_id: int, instruction: str = "") -> IssueFix:
     passages, bases = locate(slug, issue)
     if not passages:
         raise conflict("autofix.not_located", id=issue_id)
+    return project, issue, passages, bases
 
+
+def call_args(
+    slug: str,
+    project: Project,
+    issue: LogicIssue,
+    passages: list[Passage],
+    instruction: str = "",
+    prefix: str = "",
+) -> dict:
+    """Arguments of the proposal call, for `llm.complete_json` and `llm.batch_request`."""
+    return {
+        "system": context.system_prompt(project),
+        "prompt": _prompt(slug, issue, passages, instruction, project.language, book=bool(prefix)),
+        "schema": _schema([p.id for p in passages]),
+        "model": get_settings().bookforge_model_writer,
+        "effort": "medium",
+        "prefix": prefix or None,
+    }
+
+
+def store_result(
+    slug: str,
+    issue_id: int,
+    instruction: str,
+    passages: list[Passage],
+    bases: dict[int, int],
+    result: dict,
+) -> IssueFix:
+    """Keep the valid edits of a proposal answer and store it as the issue's new proposal."""
     ids = [p.id for p in passages]
-    with usage_context(action="autofix_propose", chapter=passages[0].chapter):
-        result = llm.complete_json(
-            system=context.system_prompt(project),
-            prompt=_prompt(slug, issue, passages, instruction, project.language),
-            schema=_schema(ids),
-            model=get_settings().bookforge_model_writer,
-            effort="medium",
-        )
-
     edits: list[FixEdit] = []
     for raw in result.get("edits", []):
         try:
@@ -168,3 +217,10 @@ def propose(slug: str, issue_id: int, instruction: str = "") -> IssueFix:
         edits,
         bases,
     )
+
+
+def propose(slug: str, issue_id: int, instruction: str = "", prefix: str = "") -> IssueFix:
+    project, issue, passages, bases = prepare(slug, issue_id)
+    with usage_context(action="autofix_propose", chapter=passages[0].chapter):
+        result = llm.complete_json(**call_args(slug, project, issue, passages, instruction, prefix))
+    return store_result(slug, issue_id, instruction, passages, bases, result)

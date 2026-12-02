@@ -115,6 +115,27 @@ export interface paths {
     /** Propose */
     post: operations["propose_api_projects__slug__autofix_issues__issue_id__propose_post"];
   };
+  "/api/projects/{slug}/autofix/job": {
+    /**
+     * Job
+     * @description The latest "Propose all" batch; polls it while it runs.
+     */
+    get: operations["job_api_projects__slug__autofix_job_get"];
+  };
+  "/api/projects/{slug}/autofix/propose-all": {
+    /**
+     * Propose All
+     * @description Propose every finding without a proposal: right away, or from 5 on as a batch.
+     */
+    post: operations["propose_all_api_projects__slug__autofix_propose_all_post"];
+  };
+  "/api/projects/{slug}/autofix/queue": {
+    /**
+     * Get Queue
+     * @description Open findings with their proposal status, for the Book tab.
+     */
+    get: operations["get_queue_api_projects__slug__autofix_queue_get"];
+  };
   "/api/projects/{slug}/autopilot/settings": {
     /** Get Settings */
     get: operations["get_settings_api_projects__slug__autopilot_settings_get"];
@@ -1747,7 +1768,7 @@ export interface components {
        * Action
        * @enum {string}
        */
-      action: "review" | "translation" | "rewrite" | "draft";
+      action: "review" | "translation" | "rewrite" | "draft" | "autofix";
       /** Model */
       model: string;
       /** Batch */
@@ -1815,6 +1836,53 @@ export interface components {
        * @default
        */
       rationale?: string;
+    };
+    /**
+     * FixJob
+     * @description A "Propose all" run on the Batch API. states and errors by issue id.
+     */
+    FixJob: {
+      /** Id */
+      id: number;
+      /** Batch Id */
+      batch_id: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "in_progress" | "ended";
+      /** States */
+      states: {
+        [key: string]: "pending" | "done" | "failed" | "skipped";
+      };
+      /** Errors */
+      errors: {
+        [key: string]: string;
+      };
+      /** Counts */
+      counts: {
+        [key: string]: number;
+      };
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Finished At */
+      finished_at: string | null;
+    };
+    /**
+     * FixQueue
+     * @description Open findings of the whole-book review with their proposal status (Book tab).
+     */
+    FixQueue: {
+      /** Items */
+      items: components["schemas"]["QueueItem"][];
+      /** Candidates */
+      candidates: number[];
+      /** Batch From */
+      batch_from: number;
+      job: components["schemas"]["FixJob"] | null;
     };
     /** GateResult */
     GateResult: {
@@ -2969,6 +3037,24 @@ export interface components {
       /** Conflicts */
       conflicts: string[];
     };
+    /**
+     * ProposeAllResult
+     * @description immediate: proposed now (proposed/failed); batch: submitted as `job`.
+     */
+    ProposeAllResult: {
+      /**
+       * Mode
+       * @enum {string}
+       */
+      mode: "immediate" | "batch";
+      /** Proposed */
+      proposed: number[];
+      /** Failed */
+      failed: {
+        [key: string]: string;
+      };
+      job: components["schemas"]["FixJob"] | null;
+    };
     /** ProposeRequest */
     ProposeRequest: {
       /**
@@ -2976,6 +3062,23 @@ export interface components {
        * @default
        */
       instruction?: string;
+    };
+    /** QueueItem */
+    QueueItem: {
+      /** Issue Id */
+      issue_id: number;
+      /** Chapters */
+      chapters: number[];
+      /** Category */
+      category: string;
+      /** Severity */
+      severity: string;
+      /** Explanation */
+      explanation: string;
+      /** Fix Status */
+      fix_status: ("ready" | "needs_author" | "accepted" | "rejected" | "stale") | null;
+      /** Queued */
+      queued: boolean;
     };
     /** Repetition */
     Repetition: {
@@ -5058,6 +5161,81 @@ export interface operations {
       };
     };
   };
+  /**
+   * Job
+   * @description The latest "Propose all" batch; polls it while it runs.
+   */
+  job_api_projects__slug__autofix_job_get: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["FixJob"] | null;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Propose All
+   * @description Propose every finding without a proposal: right away, or from 5 on as a batch.
+   */
+  propose_all_api_projects__slug__autofix_propose_all_post: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ProposeAllResult"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /**
+   * Get Queue
+   * @description Open findings with their proposal status, for the Book tab.
+   */
+  get_queue_api_projects__slug__autofix_queue_get: {
+    parameters: {
+      path: {
+        slug: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["FixQueue"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   /** Get Settings */
   get_settings_api_projects__slug__autopilot_settings_get: {
     parameters: {
@@ -6238,7 +6416,7 @@ export interface operations {
   estimate_api_projects__slug__costs_estimate_get: {
     parameters: {
       query: {
-        action: "review" | "translation" | "rewrite" | "draft";
+        action: "review" | "translation" | "rewrite" | "draft" | "autofix";
         chapter?: number | null;
       };
       path: {
