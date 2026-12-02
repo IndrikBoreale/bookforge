@@ -67,7 +67,7 @@ Backend paths are under `backend/app/`, routers under `backend/app/api/`, fronte
 | Style model (M8) | `finetune/` (training: top-level `finetune/`) | `finetune.py` | `pages/StyleModelPage`, `StylePanel` | `test_style_model` | [finetune](docs/features/finetune.md) |
 | Genres (M9, M9.1) | `genres/` (`data/*.yaml`) | `genres.py` | `SettingsTab` | `test_genres` | [genres](docs/features/genres.md) |
 | Context sync, style templates (M10) | `sync/` | `sync.py` | `SyncCard` (on Dashboard), `StyleTab` | `test_sync` | [sync](docs/features/sync.md) |
-| Outline, threads, setups (M11) | `outline/` | `outline.py` | `OutlineTab` | `test_outline` | [outline](docs/features/outline.md) |
+| Outline, threads, setups (M11) | `outline/` | `outline.py` | `OutlineTab` (cards: `OutlineEditor`, `OutlineDeriveCard`, `OutlineThreadsCard`, `OutlineSetupsCard`; shared: `outlineFields`, `outlineChapters`) | `test_outline` | [outline](docs/features/outline.md) |
 | Timeline, character state (M12) | `timeline/` | `timeline.py` | `TimelineTab`, `StateCheckPanel` | `test_timeline` | [timeline](docs/features/timeline.md) |
 | Backup and restore (M14) | `backup/` | `backup.py` | `ImportCard` (on Dashboard), `BackupCard` (project settings) | `test_backup` | [backup](docs/features/backup.md) |
 | KDP texts (M15) | `marketing/` | `marketing.py` | `MarketingTab` | `test_marketing` | [marketing](docs/features/marketing.md) |
