@@ -37,6 +37,11 @@ def _version(conn) -> int:
     return conn.execute("PRAGMA user_version").fetchone()[0]
 
 
+def _latest_legacy(steps) -> int:
+    """user_version after a full migration: the highest legacy step number."""
+    return max(s.legacy_number for s in steps if s.legacy_number is not None)
+
+
 def test_fresh_db_records_every_step(tmp_path):
     names = ["0001_log", "0002_b", "202612021530_c", "202701010000_d"]
     steps = _folder(tmp_path, names)
@@ -137,7 +142,7 @@ def test_real_project_db_at_user_version_7(client, project):
     with project_db.connect(slug) as conn:
         assert conn.execute("SELECT name FROM entities").fetchone()[0] == "Mara"
         assert applied_names(conn) == {s.name for s in project_db.MIGRATIONS}
-        assert _version(conn) == 7
+        assert _version(conn) == _latest_legacy(project_db.MIGRATIONS)
     assert client.get(f"/api/projects/{slug}/bible").status_code == 200
 
 
@@ -206,7 +211,7 @@ def test_backup_import_of_old_project_db(client, book):  # noqa: F811
     conn = sqlite3.connect(path)
     try:
         assert applied_names(conn) == {s.name for s in project_db.MIGRATIONS}
-        assert _version(conn) == 7
+        assert _version(conn) == _latest_legacy(project_db.MIGRATIONS)
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master")}
         assert "issue_fixes" in tables
     finally:
