@@ -41,8 +41,14 @@
     "source": {
       "thread": "Handlungsstrang",
       "setup": "Vorbereitung",
-      "state": "Zustandsprüfung"
+      "state": "Zustandsprüfung",
+      "verify": "Prüfung nach Korrektur"
     },
-    "proposeConflict": "Korrektur vorschlagen"
+    "proposeConflict": "Korrektur vorschlagen",
+    "verify": {
+      "resolved": "Geprüft: behoben",
+      "unresolved": "Geprüft: noch nicht behoben. Schlage erneut vor oder korrigiere von Hand.",
+      "newIssues": "Die Prüfung hat {{n}} neue(s) Problem(e) im geänderten Text gefunden; sie stehen als offene Befunde beim Kapitel."
+    }
   }
 }

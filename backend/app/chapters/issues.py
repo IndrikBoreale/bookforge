@@ -101,40 +101,83 @@ def require_open(slug: str, issue_id: int, number: int) -> LogicIssue:
     return issue
 
 
+# Sources a new whole-book review replaces: its own findings and those of the verification
+# after an accepted fix (M20)
+REVIEW_SOURCES = ("review", "verify")
+
+
 def replace_from_review(slug: str, findings, existing: set[int]) -> int:
     """Open problems of the previous whole-book check are replaced by the new findings.
     Fixed and dismissed problems stay as history, and so do open issues of other sources
-    (threads, setups, state conflicts; M20). Findings without a known chapter are only part
-    of the report."""
+    (threads, setups, state conflicts; M20). A finding the author dismissed before (same
+    fingerprint) is not created again; one that is still open keeps its id, so its fix
+    proposals stay attached. Findings without a known chapter are only part of the report."""
     now = _now()
     created = 0
+    sources = ",".join("?" * len(REVIEW_SOURCES))
     with connect(slug) as conn:
-        conn.execute("DELETE FROM chapter_issues WHERE status = 'open' AND source = 'review'")
+        rows = conn.execute(
+            "SELECT id, status, fingerprint FROM chapter_issues"
+            f" WHERE source IN ({sources}) AND status IN ('open', 'dismissed')",
+            REVIEW_SOURCES,
+        ).fetchall()
+        dismissed = {r["fingerprint"] for r in rows if r["status"] == "dismissed"}
+        open_ids = [r["id"] for r in rows if r["status"] == "open"]
+        previous = {r["fingerprint"]: r["id"] for r in rows if r["status"] == "open"}
+        kept: set[int] = set()
         for finding in findings:
             numbers = sorted({n for n in finding.chapters if n in existing})
             if not numbers:
                 continue
+            fp = fingerprint(finding.category, numbers, finding.quote)
+            if fp in dismissed:
+                continue
             quotes = [
                 q.model_dump() for q in finding.quotes if q.chapter in numbers and q.quote.strip()
             ]
-            conn.execute(
-                "INSERT INTO chapter_issues (chapters, category, severity, quote, explanation,"
-                " suggestion, status, created_at, quotes, source, fingerprint)"
-                " VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?, 'review', ?)",
-                (
-                    json.dumps(numbers),
-                    finding.category,
-                    finding.severity,
-                    finding.quote,
-                    finding.explanation,
-                    finding.suggestion,
-                    now,
-                    json.dumps(quotes, ensure_ascii=False),
-                    fingerprint(finding.category, numbers, finding.quote),
-                ),
+            values = (
+                json.dumps(numbers),
+                finding.category,
+                finding.severity,
+                finding.quote,
+                finding.explanation,
+                finding.suggestion,
+                json.dumps(quotes, ensure_ascii=False),
             )
+            issue_id = previous.get(fp)
+            if issue_id is not None and issue_id not in kept:
+                conn.execute(
+                    "UPDATE chapter_issues SET chapters = ?, category = ?, severity = ?,"
+                    " quote = ?, explanation = ?, suggestion = ?, quotes = ?, source = 'review'"
+                    " WHERE id = ?",
+                    (*values, issue_id),
+                )
+                kept.add(issue_id)
+            else:
+                conn.execute(
+                    "INSERT INTO chapter_issues (chapters, category, severity, quote,"
+                    " explanation, suggestion, quotes, status, created_at, source, fingerprint)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, 'review', ?)",
+                    (*values, now, fp),
+                )
             created += 1
+        conn.executemany(
+            "DELETE FROM chapter_issues WHERE id = ?",
+            [(i,) for i in open_ids if i not in kept],
+        )
     return created
+
+
+def dismissed_findings(slug: str, limit: int = 30) -> list[LogicIssue]:
+    """The latest findings the author dismissed (review, verification, state check), for
+    the ignore list of the next review."""
+    with connect(slug) as conn:
+        rows = conn.execute(
+            "SELECT * FROM chapter_issues WHERE status = 'dismissed'"
+            " AND source NOT IN ('thread', 'setup') ORDER BY resolved_at DESC, id DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+    return [_issue(r) for r in rows]
 
 
 def add_issue(
