@@ -83,6 +83,8 @@ class FixJob(BaseModel):
 
 class QueueItem(BaseModel):
     issue_id: int
+    # review, thread, setup or state (M20 slice 4)
+    source: str
     chapters: list[int]
     category: str
     severity: str

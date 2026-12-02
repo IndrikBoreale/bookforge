@@ -3,7 +3,9 @@ in all chapters involved, so the edits fit together. Only the replacement texts 
 
 from app.autofix import store
 from app.autofix.locate import locate
+from app.autofix.locate_plan import locate_plan
 from app.autofix.models import FixEdit, IssueFix, Passage
+from app.autofix.sources import PLAN_SOURCES
 from app.bible import store as bible
 from app.chapters import issues as chapter_issues
 from app.chapters import store as chapters
@@ -125,6 +127,8 @@ def _prompt(
         parts.append(f"## {t['state']}\n\n{state}")
     if instruction.strip():
         parts.append(f"## {t['instruction']}\n\n{instruction.strip()}")
+    if issue.source in PLAN_SOURCES:  # No error in the text: something is missing
+        parts.append(t[f"task_{issue.source}"])
     parts.append(t["task"])
     return "\n\n".join(parts)
 
@@ -155,7 +159,7 @@ def prepare(slug: str, issue_id: int) -> tuple[Project, LogicIssue, list[Passage
     issue = chapter_issues.get_issue(slug, issue_id)
     if issue.status != "open":
         raise conflict("issue.not_open", id=issue_id)
-    passages, bases = locate(slug, issue)
+    passages, bases = (locate_plan if issue.source in PLAN_SOURCES else locate)(slug, issue)
     if not passages:
         raise conflict("autofix.not_located", id=issue_id)
     return project, issue, passages, bases
