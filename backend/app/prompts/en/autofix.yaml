@@ -22,3 +22,8 @@ task: 'Fix exactly this finding with as few changes as possible. Edit only the p
   contradictory facts is right), set needs_author to true and ask one short question in English;
   still propose the edits for the most plausible choice if there is one. Otherwise needs_author
   is false and the question is empty.'
+locate_system: You locate the passages of a novel manuscript that an editorial finding is about.
+locate_paragraphs: Paragraphs of chapter {number} (excerpts)
+locate_task: 'Which of the numbered paragraphs is the finding about, that is, where would the
+  text have to change to fix it? Return the numbers of at most three paragraphs, the most
+  relevant first. Return an empty list if none of them fits.'

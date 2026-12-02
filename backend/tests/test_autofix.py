@@ -1,4 +1,4 @@
-"""M20 slice 2a: located passage fixes for logic issues of the whole-book review."""
+"""M20 slices 2a and 2b: located passage fixes for logic issues of the whole-book review."""
 
 import json
 
@@ -12,17 +12,19 @@ book = test_chapters.book
 claude = test_chapters.claude
 
 LAMP = "Sie zündete die Lampe an."
+EXPLANATION = "Die Lampe ist laut Story Bible elektrisch."
+NOWHERE = "Ein Satz, den es nicht gibt."
 CALL = "„Kommst du?“, rief Jonas Brekke vom Hafen in Skarvik."
 
 
-def finding(chapters, quote=LAMP, quotes=()):
+def finding(chapters, quote=LAMP, quotes=(), explanation=EXPLANATION):
     return {
         "category": "contradiction",
         "severity": "high",
         "chapters": chapters,
         "quote": quote,
         "quotes": [{"chapter": n, "quote": q} for n, q in quotes],
-        "explanation": "Die Lampe ist laut Story Bible elektrisch.",
+        "explanation": explanation,
         "suggestion": "Mara schaltet das Licht ein.",
     }
 
@@ -33,11 +35,15 @@ class Fixer:
     def __init__(self, claude, findings):
         self.claude, self.findings = claude, findings
         self.edits, self.question, self.prompts = [], "", []
+        self.picks, self.locates = [], []  # Haiku pick of paragraph numbers
 
     def __call__(self, **kwargs):
         schema = kwargs.get("schema")
         if schema and "findings" in schema["properties"]:
             return json.dumps({"findings": self.findings})
+        if schema and "paragraphs" in schema["properties"]:
+            self.locates.append(kwargs)
+            return json.dumps({"paragraphs": self.picks})
         if schema and "needs_author" in schema["properties"]:
             self.prompts.append(kwargs["prompt"])
             return json.dumps(
@@ -119,14 +125,15 @@ def test_fix_across_chapters_is_proposed_and_accepted(client, book, claude):
 def test_unlocated_stale_and_rejected_fixes(client, book, claude):
     client.post(f"/api/projects/{book}/chapters", json={"title": "T", "brief": "Abend"})
     draft(client, book, 1)
-    fixer, issues = review(
-        client, book, claude, [finding([1]), finding([1], quote="Ein Satz, den es nicht gibt.")]
-    )
+    # Nothing in the explanation matches a name or a word of the chapter
+    nothing = finding([1], quote=NOWHERE, explanation="Widerspruch zur Zeitlinie.")
+    fixer, issues = review(client, book, claude, [finding([1]), nothing])
     located, lost = issues
     base = f"/api/projects/{book}/autofix"
 
     missing = client.post(f"{base}/issues/{lost['id']}/propose", json={})
     assert missing.json()["detail"]["code"] == "autofix.not_located"
+    assert fixer.locates == []  # No candidate paragraph: Haiku is not asked
 
     # A question for the author; the edits can still be accepted
     fixer.edits, fixer.question = [edit("p1", "Sie schaltete das Licht ein.")], "Gas oder Strom?"
@@ -177,3 +184,65 @@ def test_translation_projects_are_excluded(client, book, claude):
         f"/api/projects/{book}/autofix/issues/{issues[0]['id']}/propose", json={}
     )
     assert response.json()["detail"]["code"] == "autofix.translation"
+
+
+def located(client, book, claude, explanation, picks=()):
+    """Propose a fix for a finding whose quote does not anchor; the located passage texts."""
+    fixer, issues = review(client, book, claude, [finding([1], NOWHERE, explanation=explanation)])
+    fixer.picks, fixer.edits = list(picks), [edit("p1", "Neu.")]
+    response = client.post(
+        f"/api/projects/{book}/autofix/issues/{issues[-1]['id']}/propose", json={}
+    )
+    body = response.json()
+    texts = [p["text"] for p in body["passages"]] if response.status_code == 200 else body
+    return fixer, texts
+
+
+def test_fallback_to_story_bible_names(client, book, claude):
+    client.post(f"/api/projects/{book}/chapters", json={"title": "T", "brief": "Abend"})
+    draft(client, book, 1)
+    client.post(
+        f"/api/projects/{book}/bible",
+        json={"type": "object", "name": "Sturmlaterne", "aliases": ["Lampe"]},
+    )
+    # The alias names exactly one paragraph: no embeddings ranking, no Haiku
+    fixer, texts = located(client, book, claude, "Die Lampe ist elektrisch.")
+    assert texts == [LAMP] and fixer.locates == []
+    # The alias "Mara" of the Story Bible entry Mara Lindqvist
+    fixer, texts = located(client, book, claude, "Mara kann nicht dort sein.")
+    assert texts == ["Mara Lindqvist stieg zum Leuchtturm hinauf."]
+
+
+def test_fallback_to_embeddings_and_haiku(client, book, claude):
+    client.post(f"/api/projects/{book}/chapters", json={"title": "T", "brief": "Abend"})
+    draft(client, book, 1)
+    # One paragraph clearly closest to the explanation
+    fixer, texts = located(client, book, claude, "Der Leuchtturm hat keine Treppe hinauf.")
+    assert texts == ["Mara Lindqvist stieg zum Leuchtturm hinauf."] and fixer.locates == []
+
+    # Two paragraphs about equally close: Haiku picks among numbered excerpts
+    fixer, texts = located(client, book, claude, "Lampe und Leuchtturm passen nicht.", [2, 7])
+    assert texts == [LAMP]  # Out-of-range numbers are dropped
+    call = fixer.locates[0]
+    assert call["model"] == "claude-haiku-5-5" and call["effort"] == "low"
+    assert "[1] Mara Lindqvist stieg" in call["prompt"] and f"[2] {LAMP}" in call["prompt"]
+    assert "* * *" not in call["prompt"]  # Scene breaks are no candidates
+
+    # Haiku finds nothing: the finding cannot be located
+    _, body = located(client, book, claude, "Lampe und Leuchtturm passen nicht.")
+    assert body["detail"]["code"] == "autofix.not_located"
+
+
+def test_haiku_alone_without_embeddings(client, book, claude):
+    from app.style import passages
+
+    client.post(f"/api/projects/{book}/chapters", json={"title": "T", "brief": "Abend"})
+    draft(client, book, 1)
+
+    def offline(texts):
+        raise OSError("model not downloaded")
+
+    passages.set_embedder(offline)
+    fixer, texts = located(client, book, claude, "Der Leuchtturm hat keine Treppe.", [3])
+    assert texts == [LAMP]
+    assert "[3] Sie zündete" in fixer.locates[0]["prompt"]
