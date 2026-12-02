@@ -429,6 +429,7 @@ def test_old_databases_get_planned_thread_columns(client, project):
     import sqlite3
 
     from app.projects import store as projects
+    from tests.test_migrations import make_old
 
     slug = project["slug"]
     client.get(f"/api/projects/{slug}/threads")  # Creates project.db at the latest version
@@ -441,8 +442,8 @@ def test_old_databases_get_planned_thread_columns(client, project):
         "INSERT INTO plot_threads (title, created_at, updated_at)"
         " VALUES ('Alt', '2026-01-01T00:00:00', '2026-01-01T00:00:00')"
     )
-    conn.execute("PRAGMA user_version = 4")
     conn.commit()
     conn.close()
+    make_old(path, 4)
     threads = client.get(f"/api/projects/{slug}/threads").json()
     assert threads[0]["title"] == "Alt" and threads[0]["planned_open_chapter"] is None

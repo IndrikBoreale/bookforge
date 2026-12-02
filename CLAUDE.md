@@ -9,7 +9,7 @@
 - **Never open a pull request automatically.** A pull request is only created when the human explicitly approves it in chat, or when they start it themselves with the "Create PR" button. This also applies when Auto-fix is active (it is on by default): Auto-fix may only work on a pull request that already exists, never open a new one.
 - **Never merge pull requests yourself**, even if GitHub technically allows it (the repository runs on GitHub Free, where the branch rule is not enforced). Only the repository owner merges, after their approval.
 - No force push to `main`.
-- Keep branches short-lived: branch from the latest `main` when the work starts, and if `main` moved, rebase once before the final push instead of merging `main` repeatedly. Re-check migration step numbers after the rebase.
+- Keep branches short-lived: branch from the latest `main` when the work starts, and if `main` moved, rebase once before the final push instead of merging `main` repeatedly.
 - Run the lint, build and test commands from "Code" before every push; a red CI run wakes Auto-fix and costs a session.
 
 ### Resolving merge conflicts
@@ -83,7 +83,7 @@ Backend paths are under `backend/app/`, routers under `backend/app/api/`, fronte
 
 1. **Spec and status:** write `docs/features/<area>.md` and add a row to the milestone table in `docs/ROADMAP.md`.
 2. **Models:** Pydantic models in `backend/app/<feature>/models.py`.
-3. **Storage:** project data goes into `project.db`. New tables or columns are a new file `backend/app/migrations/project_db/NNNN_<name>.py` with the next free number, defining either `SQL = """..."""` or `def up(conn)`; global data (library, rules, sync, costs) goes into `backend/app/migrations/global_db/` (see `backend/app/migrations/__init__.py`). Never edit, rename or renumber an existing file. If a merge leaves two files with the same number (tests fail with "duplicate migration number"), rename your own file to the next free number.
+3. **Storage:** project data goes into `project.db`. New tables or columns are a new file `backend/app/migrations/project_db/YYYYMMDDHHMM_<name>.py` (current UTC time, e.g. `202612021530_scene_notes.py`), defining either `SQL = """..."""` or `def up(conn)`; global data (library, rules, sync, costs) goes into `backend/app/migrations/global_db/` (see `backend/app/migrations/__init__.py`). Applied steps are tracked by name, so parallel branches never clash; do not add new `NNNN_` files. Never edit, rename or delete an existing file.
 4. **Service:** logic in `<feature>/service.py`, prompt texts in `backend/app/prompts/de/<feature>.yaml` and `en/<feature>.yaml` (loaded with `load_prompts`), Claude calls via `app.llm.client` (see [backend/CLAUDE.md](backend/CLAUDE.md)).
 5. **Errors:** raise `not_found`/`conflict`/`bad_request`/`AppError` from `backend/app/errors.py` with a dotted code, and add the text under `errors.<code>` in `frontend/src/i18n/de/errors.json` and `en/errors.json`.
 6. **Router:** `backend/app/api/<feature>.py` exporting `router = APIRouter(prefix="/api/projects/{slug}/<feature>")`. It is registered automatically; do not edit `backend/app/main.py`.
