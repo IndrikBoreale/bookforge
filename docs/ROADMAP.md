@@ -58,7 +58,7 @@ Detailed specs live in `docs/features/`, one file per area. Read only the one yo
 | M19 | Autopilot per chapter: draft, checks, combined Claude review, targeted passage rewrites until quality gates, rounds or cost limit stop it; approval stays manual | in review | [autopilot](features/autopilot.md) |
 | M20 | Whole-book review auto-fix: located edit proposals per finding (also across chapters) as one-click diffs, version kind `fix`, re-check | in progress (slice 2b, PR #60) | [autofix](features/autofix.md) |
 
-New milestone: add a row here and a spec under `docs/features/` (see "Adding a feature" in `CLAUDE.md`).
+New milestone: add a row here and a spec under `docs/features/` (see the `new-feature` skill in `.claude/skills/`).
 
 ## Open questions
 
@@ -74,5 +74,5 @@ Collect here what needs to be clarified before a milestone. Store planning resul
 
 ## Notes for parallel sessions
 
-- Code is written sequentially. Work that needs several PRs follows [multi-pr.md](multi-pr.md) (slices, merge order, migrations).
+- Code is written sequentially. Work that needs several PRs follows the `multi-pr` skill in `.claude/skills/` (slices, merge order, migrations).
 - Research and planning for independent topics (export, fine-tuning) can run in parallel. Submit results as a file under `docs/` via PR.

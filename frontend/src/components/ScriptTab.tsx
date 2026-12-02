@@ -5,6 +5,7 @@ import { scriptReviewApi, type ScriptReview } from '../scriptReviewApi'
 import { ErrorMessage } from './ErrorMessage'
 import ScriptReviewPanel from './ScriptReviewPanel'
 import { useAction, useApiData } from '../useApi'
+import type { ProjectTab } from '../projectTab'
 
 export default function ScriptTab({ slug }: { slug: string }) {
   const { t } = useTranslation()
@@ -101,4 +102,12 @@ export default function ScriptTab({ slug }: { slug: string }) {
       />
     </>
   )
+}
+
+export const tab: ProjectTab = {
+  path: 'script',
+  labelKey: 'tabs.script',
+  order: 20,
+  visible: (project) => !project.translation_of,
+  render: ({ slug }) => <ScriptTab slug={slug} />,
 }
