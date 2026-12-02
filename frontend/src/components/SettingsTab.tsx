@@ -4,6 +4,8 @@ import { GENRES, type BookLanguage, type Genre, type Project } from '../api'
 import { projectsApi, type Anglicisms, type GenreInfo } from '../projectsApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
+import type { ProjectTab } from '../projectTab'
+import BackupCard from './BackupCard'
 
 export default function SettingsTab({
   project,
@@ -375,4 +377,16 @@ export default function SettingsTab({
       </form>
     </section>
   )
+}
+
+export const tab: ProjectTab = {
+  path: 'settings',
+  labelKey: 'tabs.settings',
+  order: 90,
+  render: ({ project, setProject }) => (
+    <>
+      <SettingsTab project={project} onSaved={setProject} />
+      <BackupCard project={project} />
+    </>
+  ),
 }
