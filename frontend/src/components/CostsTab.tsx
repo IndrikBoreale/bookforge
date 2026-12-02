@@ -5,6 +5,7 @@ import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import { UsageTable } from './UsageTable'
 import { useActionLabel, useMoney } from './useCosts'
+import type { ProjectTab } from '../projectTab'
 
 /** Warning line for the project page when the budget is nearly or fully used up. */
 export function BudgetBanner({ slug }: { slug: string }) {
@@ -124,4 +125,11 @@ function BudgetState({ budget }: { budget: Budget }) {
       {t(budget.state === 'exceeded' ? 'costs.budgetExceeded' : 'costs.budgetWarning', params)}
     </p>
   )
+}
+
+export const tab: ProjectTab = {
+  path: 'costs',
+  labelKey: 'costs.tab',
+  order: 100,
+  render: ({ slug }) => <CostsTab slug={slug} />,
 }

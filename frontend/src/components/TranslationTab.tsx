@@ -7,6 +7,7 @@ import { useAction, useApiData } from '../useApi'
 import { useCostEstimate } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
+import type { ProjectTab } from '../projectTab'
 
 const POLL_MS = 30_000
 
@@ -165,4 +166,12 @@ export default function TranslationTab({ project }: { project: Project }) {
       <ErrorMessage error={error} />
     </div>
   )
+}
+
+export const tab: ProjectTab = {
+  path: 'translation',
+  labelKey: 'tabs.translation',
+  order: 60,
+  visible: (project) => Boolean(project.translation_of),
+  render: ({ project }) => <TranslationTab project={project} />,
 }
