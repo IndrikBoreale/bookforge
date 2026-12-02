@@ -75,6 +75,7 @@ Backend paths are under `backend/app/`, routers under `backend/app/api/`, fronte
 | Craft review (M17) | `craft/` | `craft.py` | `CraftPanel` | `test_craft` | [craft](docs/features/craft.md) |
 | Series (M18) | `series/` | `series.py` | `pages/SeriesPage`, `SeriesCard`, `SeriesPanels`; calls in `src/seriesApi.ts` | `test_series` | [series](docs/features/series.md) |
 | Autopilot (M19) | `autopilot/` (`service.py` entry point; `state.py`, `estimate.py`, `loop.py`, `gates.py`, `review.py`) | `autopilot.py` | `AutopilotPanel` | `test_autopilot` | [autopilot](docs/features/autopilot.md) |
+| Review auto-fix (M20) | `autofix/` (`service.py` entry point; `locate.py`, `propose.py`, `apply.py`, `store.py`) | `autofix.py` | `IssueFixCard` (in `ChapterIssues`); calls in `src/autofixApi.ts` | `test_autofix` | [autofix](docs/features/autofix.md) |
 | Costs, budget (M13) | `costs/` (`llm/client.py` records usage) | `costs.py` | `pages/CostsPage`, `CostsTab`, `UsageTable`, `useCosts` | `test_costs` | [costs](docs/features/costs.md) |
 | System status, LLM, errors | `llm/`, `config.py`, `errors.py` | `health.py` | `pages/Dashboard`, `ErrorMessage`, `useErrorText` | `test_health`, `test_llm_errors` | |
 

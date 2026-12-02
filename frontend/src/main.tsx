@@ -7,6 +7,7 @@ import './styles/timeline.css'
 import './styles/diff.css'
 import './styles/craft.css'
 import './styles/autopilot.css'
+import './styles/autofix.css'
 import './i18n'
 import App from './App.tsx'
 

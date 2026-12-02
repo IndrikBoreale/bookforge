@@ -77,10 +77,13 @@ Merge strictly in this order. A slice starts from `main` only after its predeces
 | # | Slice | Contains | Depends on | Branch | PR | Status |
 |---|---|---|---|---|---|---|
 | 0 | Spec | this file, ROADMAP row | – | claude/autofix-0-spec | PR #57 | merged |
-| 1 | Split BookTab | mechanical: move the review section of `BookTab.tsx` (over 15 KB) into its own component | 0 | claude/autofix-1-split-booktab | PR #58 | open |
-| 2 | Passage fixes for logic issues | migration (`chapter_issues` columns `quotes`, `source`, `fingerprint`; table `issue_fixes`), `quotes` in the review, locate, propose (immediate), diff, accept/reject, version kind `fix`, automatic M4 check, UI in `ChapterIssues`, i18n, tests | 1 | claude/autofix-2-passage-fixes | | planned |
-| 3 | Propose all | Book tab queue, Batch API, estimate action `autofix`, budget | 2 | claude/autofix-3-propose-all | | planned |
+| 1 | Split BookTab | mechanical: move the review section of `BookTab.tsx` (over 15 KB) into its own component | 0 | claude/autofix-1-split-booktab | PR #58 | merged |
+| 2a | Located passage fixes for logic issues | migration (`chapter_issues` columns `quotes`, `source`, `fingerprint`; table `issue_fixes`), `quotes` in the review, locate by anchoring quotes only (no anchor: "cannot locate", the whole-chapter "Fix error" stays), propose (immediate), diff, edit, accept/reject/propose again, re-anchoring or `stale`, version kind `fix`, automatic M4 check, UI in `ChapterIssues`, i18n, tests | 1 | claude/autofix-2-passage-fixes | | in progress |
+| 2b | Locate fallbacks | Story Bible names and aliases, local embeddings over paragraphs, Haiku pick (usage action `autofix_locate`), tests | 2a | claude/autofix-2b-locate-fallbacks | | planned |
+| 3 | Propose all | Book tab queue, Batch API, estimate action `autofix`, budget | 2b | claude/autofix-3-propose-all | | planned |
 | 4 | More sources | plot threads and setups (M11), state conflicts (M12), optionally repetitions | 3 | claude/autofix-4-sources | | planned |
 | 5 | Verify and ignore | Haiku verification after accepting, fingerprint and ignore list passed to the next review | 4 | claude/autofix-5-verify | | planned |
 
-Status: planned → in progress → open → merged. Only slice 2 adds a migration.
+Status: planned → in progress → open → merged. Only slice 2a adds a migration.
+
+Slice 2 was split into 2a and 2b because it exceeded the size limit for one PR; later slices keep their numbers.
