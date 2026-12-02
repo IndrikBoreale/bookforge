@@ -14,7 +14,6 @@ const SKIP_FILES = new Set(['frontend/src/api.gen.ts'])
 
 // Existing files over the limit. Remove an entry once its file is split.
 const ALLOWLIST = new Set([
-  'backend/app/backup/archive.py',
   'backend/app/script_review/service.py',
   'backend/tests/test_chapters.py',
   'backend/tests/test_outline.py',
