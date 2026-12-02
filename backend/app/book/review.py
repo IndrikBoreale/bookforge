@@ -326,6 +326,10 @@ def run_review(slug: str, with_continuity: bool = True) -> BookReport:
 
         known = {c.number for c in chapters.list_chapters(slug)}
         issues.replace_from_review(slug, findings, known)
+    # Due plot threads and setups become fixable issues too (M20)
+    from app.autofix.sources import sync_plan
+
+    sync_plan(slug)
     with connect(slug) as conn:
         conn.execute(
             "INSERT INTO book_reports (data, created_at) VALUES (?, ?)",

@@ -29,3 +29,23 @@ locate_task: 'Which of the numbered paragraphs is the finding about, that is, wh
   relevant first. Return an empty list if none of them fits.'
 book_bible: Story bible of the book
 book_summaries: Summaries of all chapters
+thread_open: 'Plot thread "{title}" is still open ({status}).'
+thread_suggestion: Its resolution was planned for chapter {number}.
+setup_open: 'Setup from chapter {number} not paid off yet: {description}'
+setup_suggestion: 'Expected payoff: {payoff}.'
+setup_planned: Planned in chapter {number}.
+status:
+  opened: opened
+  developed: developed
+  resolved: resolved
+locate_plan_paragraphs: Paragraphs of the candidate chapters (excerpts)
+locate_plan_task: 'Where should the text change, or a new passage be inserted after a paragraph,
+  so that this plot thread is resolved or this setup is paid off? Return the numbers of at
+  most two paragraphs, the most fitting first. Return an empty list if none of them fits.'
+task_thread: 'This finding is an open plot thread: nothing in the text is wrong, its resolution
+  is missing. Resolve the thread at the marked passages, preferably with op "insert_after" and
+  a short new passage that fits the surrounding scene. Do not resolve anything the summaries
+  show is still to come.'
+task_setup: 'This finding is a setup (foreshadowing) that has not been paid off: nothing in the
+  text is wrong, its payoff is missing. Pay it off at the marked passages, preferably with op
+  "insert_after" and a short new passage that fits the surrounding scene.'

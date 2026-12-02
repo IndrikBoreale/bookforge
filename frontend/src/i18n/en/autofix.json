@@ -26,7 +26,7 @@
     },
     "queue": {
       "title": "Fixes",
-      "intro": "Open findings of the whole-book review. “Propose all” lets Claude propose located fixes for every finding without a proposal; from {{n}} findings on they run as a batch at half price (usually within an hour). You review each proposal in its chapter.",
+      "intro": "Open findings of the whole-book review, due plot threads and setups, and state conflicts you chose to fix. “Propose all” lets Claude propose located fixes for every finding without a proposal; from {{n}} findings on they run as a batch at half price (usually within an hour). You review each proposal in its chapter.",
       "empty": "No open findings.",
       "proposeAll": "Propose all ({{n}})",
       "proposing": "Proposing …",
@@ -37,6 +37,12 @@
       "batchRunning": "Batch running since {{date}}. The page checks every 30 seconds.",
       "batchEnded": "Last batch finished on {{date}}: {{done}} proposed, {{failed}} failed, {{skipped}} skipped.",
       "review": "Review"
-    }
+    },
+    "source": {
+      "thread": "plot thread",
+      "setup": "setup",
+      "state": "state check"
+    },
+    "proposeConflict": "Propose fix"
   }
 }

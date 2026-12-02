@@ -5,6 +5,7 @@ import { autofixApi, type FixJob, type ProposeAllResult } from '../autofixApi'
 import { useAction, useApiData } from '../useApi'
 import { useCostEstimate } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
+import IssueBadges from './IssueBadges'
 
 const POLL_MS = 30_000
 
@@ -80,7 +81,7 @@ export default function FixQueue({ slug, refreshKey }: Props) {
             return (
               <li key={item.issue_id} className={`issue severity-${item.severity}`}>
                 <div className="issue-head">
-                  <span className="badge">{t(`findingCategory.${item.category}`)}</span>
+                  <IssueBadges category={item.category} severity={item.severity} source={item.source} />
                   <span className={`badge fix-${status}`}>
                     {item.queued || !item.fix_status ? t(`autofix.queue.${status}`) : t(`autofix.status.${status}`)}
                   </span>

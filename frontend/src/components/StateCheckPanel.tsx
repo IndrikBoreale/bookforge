@@ -1,18 +1,43 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { timelineApi, type StateCheckReport } from '../timelineApi'
+import { autofixApi } from '../autofixApi'
+import type { LogicIssue } from '../chaptersApi'
+import { timelineApi, type StateCheckReport, type StateConflict } from '../timelineApi'
 import { useAction } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
+import IssueFixCard from './IssueFixCard'
+
+type Props = {
+  slug: string
+  number: number
+  /** In the chapter view: located fixes of conflicts (M20). disabled while another action
+   * runs or the editor has unsaved changes; onApplied reloads the chapter. */
+  fix?: { disabled: boolean; onApplied: () => void }
+}
 
 /** M12: checks a chapter against the recorded state as of the previous chapter. */
-export default function StateCheckPanel({ slug, number }: { slug: string; number: number }) {
+export default function StateCheckPanel({ slug, number, fix }: Props) {
   const { t } = useTranslation()
   const [report, setReport] = useState<StateCheckReport | null>(null)
+  // Conflicts turned into issues, by their index in the report
+  const [issues, setIssues] = useState<Record<number, LogicIssue>>({})
   const { run: act, busy, error } = useAction()
 
   async function run() {
     const result = await act(() => timelineApi.checkState(slug, number))
-    if (result) setReport(result)
+    if (result) {
+      setReport(result)
+      setIssues({})
+    }
+  }
+
+  async function propose(index: number, conflict: StateConflict) {
+    const issue = await act(async () => {
+      const created = await autofixApi.fromConflict(slug, number, conflict)
+      await autofixApi.propose(slug, created.id).catch(() => undefined) // The card shows "propose" again
+      return created
+    })
+    if (issue) setIssues((current) => ({ ...current, [index]: issue }))
   }
 
   return (
@@ -39,6 +64,20 @@ export default function StateCheckPanel({ slug, number }: { slug: string; number
                 {c.quote && <blockquote>{c.quote}</blockquote>}
                 <span>{c.explanation}</span>
                 {c.suggestion && <span className="muted">→ {c.suggestion}</span>}
+                {fix &&
+                  (issues[i] ? (
+                    <IssueFixCard slug={slug} issue={issues[i]} disabled={fix.disabled} onApplied={fix.onApplied} />
+                  ) : (
+                    <div className="row">
+                      <button
+                        className="small secondary"
+                        disabled={busy || fix.disabled}
+                        onClick={() => void propose(i, c)}
+                      >
+                        {t('autofix.proposeConflict')}
+                      </button>
+                    </div>
+                  ))}
               </li>
             ))}
           </ul>
