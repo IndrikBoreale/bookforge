@@ -1,4 +1,5 @@
 # Generated or lock files: hidden from ripgrep-based search (Claude Code's Grep/Glob, rg).
+# api.gen.ts is not committed (see .gitignore) but exists locally after `npm run dev`/`build`.
 # Regenerate instead of reading: see "Code" in CLAUDE.md.
 frontend/src/api.gen.ts
 frontend/package-lock.json

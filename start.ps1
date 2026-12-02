@@ -22,6 +22,11 @@ if (Get-Command docker -ErrorAction SilentlyContinue) {
     Write-Warning "Docker not found, spell check is disabled."
 }
 
+# Install backend packages before both processes start: the backend and the frontend's
+# predev step (which generates src/api.gen.ts from the backend) both use this environment.
+uv sync --directory backend -q
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
 $backend = Start-Process -PassThru -NoNewWindow -WorkingDirectory backend `
     -FilePath uv -ArgumentList "run", "uvicorn", "app.main:app", "--port", "8000"
 
