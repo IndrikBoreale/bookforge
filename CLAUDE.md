@@ -62,7 +62,7 @@ Backend paths are under `backend/app/`, routers under `backend/app/api/`, fronte
 | Library, style profile (M2) | `library/`, `style/`, `text/` | `library.py`, `style.py` | `pages/LibraryPage`, `StyleTab`, `MetricsView` | `test_library`, `test_style`, `test_metrics`, `test_text_analysis` | |
 | Chapters, planning workflow, logic fixes, diff, passage rewrite (M3, M3.1, M16) | `chapters/`, `generation/` | `chapters.py` | `ChaptersTab`, `ChapterView` (editor: `ChapterEditor`; actions: `useChapterActions`; sections: `ChapterHeader`, `ChapterIssues`, `ChapterMeta`, `ChapterCheckSection`, `ChapterRevise`, `ChapterProposals`, `ChapterVersions`, `ChapterApproval`), `DiffView`, `PassageRewrite` | `test_chapters`, `test_passage` | [chapters](docs/features/chapters.md) |
 | Per-chapter checks (M4) | `checks/` | `chapters.py` (`/check`), `projects.py` (`/dictionary`, `/ignored-issues`) | `CheckPanel` | `test_checks` | [checks](docs/features/checks.md) |
-| Book review, export (M5) | `book/`, `export/` | `book.py` | `BookTab` | `test_book` | [export](docs/features/export.md) |
+| Book review, export (M5) | `book/`, `export/` | `book.py` | `BookTab` (review section: `BookReviewSection`) | `test_book` | [export](docs/features/export.md) |
 | Translation (M6) | `translation/` | `translation.py` | `TranslationTab` | `test_translation` | [translation](docs/features/translation.md) |
 | Learning (M7) | `learning/` | `learning.py` | `pages/LearningPage` | `test_learning` | [learning](docs/features/learning.md) |
 | Style model (M8) | `finetune/` (training: top-level `finetune/`) | `finetune.py` | `pages/StyleModelPage`, `StylePanel` | `test_style_model` | [finetune](docs/features/finetune.md) |
