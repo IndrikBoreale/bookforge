@@ -54,6 +54,7 @@ After the first run, put your API key into `.env` (`ANTHROPIC_API_KEY=sk-ant-...
 | `ANTHROPIC_API_KEY` | (empty) | Required. Your Anthropic API key. |
 | `BOOKFORGE_MODEL_WRITER` | `claude-opus-5-5` | Model that writes chapters. |
 | `BOOKFORGE_MODEL_ANALYSIS` | `claude-opus-5-5` | Model for checks and analysis. |
+| `BOOKFORGE_MODEL_FAST` | `claude-haiku-5-5` | Fast model for small picks, e.g. locating the passage of a review finding. |
 | `BOOKFORGE_DATA` | `./data` | Where books, texts and databases are stored. |
 | `LANGUAGETOOL_URL` | `http://localhost:8010` | LanguageTool server. |
 | `STYLE_MODEL_URL_FANTASY` | `http://localhost:8020` | Optional local style model for fantasy projects, see [docs/style-model.md](docs/style-model.md). |
