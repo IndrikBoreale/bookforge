@@ -59,7 +59,7 @@ Backend paths are under `backend/app/`, routers under `backend/app/api/`, fronte
 | Script review | `script_review/` | `script_review.py` | `ScriptReviewPanel`, `ScriptGateHint` | `test_script_review` | [script-review](docs/features/script-review.md) |
 | Story Bible | `bible/` | `projects.py` (`/bible`) | `BibleTab` | `test_bible` | |
 | Library, style profile (M2) | `library/`, `style/`, `text/` | `library.py`, `style.py` | `pages/LibraryPage`, `StyleTab`, `MetricsView` | `test_library`, `test_style`, `test_metrics`, `test_text_analysis` | |
-| Chapters, planning workflow, logic fixes, diff, passage rewrite (M3, M3.1, M16) | `chapters/`, `generation/` | `chapters.py` | `ChaptersTab`, `ChapterView`, `ChapterMeta`, `DiffView`, `PassageRewrite` | `test_chapters`, `test_passage` | [chapters](docs/features/chapters.md) |
+| Chapters, planning workflow, logic fixes, diff, passage rewrite (M3, M3.1, M16) | `chapters/`, `generation/` | `chapters.py` | `ChaptersTab`, `ChapterView` (sections: `ChapterHeader`, `ChapterIssues`, `ChapterMeta`, `ChapterCheckSection`, `ChapterRevise`, `ChapterProposals`, `ChapterVersions`, `ChapterApproval`), `DiffView`, `PassageRewrite` | `test_chapters`, `test_passage` | [chapters](docs/features/chapters.md) |
 | Per-chapter checks (M4) | `checks/` | `chapters.py` (`/check`), `projects.py` (`/dictionary`, `/ignored-issues`) | `CheckPanel` | `test_checks` | [checks](docs/features/checks.md) |
 | Book review, export (M5) | `book/`, `export/` | `book.py` | `BookTab` | `test_book` | [export](docs/features/export.md) |
 | Translation (M6) | `translation/` | `translation.py` | `TranslationTab` | `test_translation` | [translation](docs/features/translation.md) |

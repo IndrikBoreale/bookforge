@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError, type Project } from '../api'
 import { bibleApi } from '../bibleApi'
-import { chaptersApi, CHAPTER_WORKFLOW, type ChapterDetail, type DraftEvent, type LogicIssue } from '../chaptersApi'
-import { type Issue } from '../checksApi'
+import { chaptersApi, type ChapterDetail, type DraftEvent, type LogicIssue } from '../chaptersApi'
 import { translationApi } from '../translationApi'
+import ChapterApproval from './ChapterApproval'
+import ChapterCheckSection from './ChapterCheckSection'
+import ChapterHeader from './ChapterHeader'
+import ChapterIssues from './ChapterIssues'
 import ChapterMeta from './ChapterMeta'
 import ChapterProposals from './ChapterProposals'
+import ChapterRevise from './ChapterRevise'
 import ChapterVersions from './ChapterVersions'
-import CheckPanel from './CheckPanel'
 import CraftPanel from './CraftPanel'
 import AutopilotPanel from './AutopilotPanel'
-import StateCheckPanel from './StateCheckPanel'
 import PassageRewrite from './PassageRewrite'
 import StylePanel from './StylePanel'
 import { useCostEstimate } from './useCosts'
@@ -63,7 +65,7 @@ export default function ChapterView({ project, number }: Props) {
     setContent(detail.content)
   }, [])
 
-  const { report, setReport, checkError, stale, runCheck, applyReplacement, ignoreIssue, addWord } = useChapterCheck({
+  const check = useChapterCheck({
     slug,
     number,
     chapter,
@@ -75,6 +77,7 @@ export default function ChapterView({ project, number }: Props) {
     // Only the status changes; title, notes and editor text stay as they are
     onChecked: () => void chaptersApi.getChapter(slug, number).then(setChapter).catch(setError),
   })
+  const { report, setReport, stale } = check
 
   const reloadChapter = useCallback(() => {
     chaptersApi.getChapter(slug, number).then(apply).catch(setError)
@@ -124,7 +127,6 @@ export default function ChapterView({ project, number }: Props) {
   // The plan (title, notes, scene plan) is fixed once approved. Translations have no plan step.
   const planEditable = isTranslation ? !locked : chapter.status === 'planned'
   const canApprove = isTranslation || chapter.status === 'auto_checked'
-  const stepIndex = CHAPTER_WORKFLOW.indexOf(chapter.status)
   const dirtyMeta = title !== chapter.title || brief !== chapter.brief || beats !== chapter.beats
   const dirtyContent = content.trim() !== chapter.content.trim()
   const words = countWords(streamText ?? content)
@@ -261,53 +263,17 @@ export default function ChapterView({ project, number }: Props) {
 
   return (
     <div className="stack chapter-view">
-      <div className="row chapter-head">
-        <Link to={`/projects/${encodeURIComponent(slug)}/chapters`}>← {t('chapter.back')}</Link>
-        <span className={`badge chapter-${chapter.status}`}>{t(`chapterStatus.${chapter.status}`)}</span>
-      </div>
-      {!isTranslation && (
-        <ol className="workflow-steps">
-          {CHAPTER_WORKFLOW.map((step, i) => (
-            <li key={step} className={i < stepIndex ? 'done' : i === stepIndex ? 'current' : undefined}>
-              {t(`workflow.${step}`)}
-            </li>
-          ))}
-        </ol>
-      )}
+      <ChapterHeader slug={slug} status={chapter.status} isTranslation={isTranslation} />
 
       {chapter.issues.length > 0 && (
-        <section className="card stack issues-card">
-          <h3>{t('chapter.issues')}</h3>
-          <p className="muted">{t('chapter.issuesIntro')}</p>
-          <ul className="issue-list">
-            {chapter.issues.map((issue) => (
-              <li key={issue.id} id={`issue-${issue.id}`} className={issue.id === fixParam ? 'highlight' : undefined}>
-                <div className="row">
-                  <span className="badge">{t(`findingCategory.${issue.category}`, { defaultValue: issue.category })}</span>
-                  <span className={`badge severity-${issue.severity}`}>{t(`severity.${issue.severity}`, { defaultValue: issue.severity })}</span>
-                  {issue.chapters.length > 1 && (
-                    <span className="muted">{t('chapter.issueChapters', { numbers: issue.chapters.join(', ') })}</span>
-                  )}
-                </div>
-                {issue.quote && <blockquote>{issue.quote}</blockquote>}
-                <p>{issue.explanation}</p>
-                {issue.suggestion && (
-                  <p className="muted">
-                    {t('chapter.issueSuggestion')}: {issue.suggestion}
-                  </p>
-                )}
-                <div className="row">
-                  <button className="small" disabled={!!busy || chapter.version_count === 0} onClick={() => void fixIssue(issue)}>
-                    {t('chapter.fixIssue')}
-                  </button>
-                  <button className="small secondary" disabled={!!busy} onClick={() => void dismissIssue(issue)}>
-                    {t('chapter.dismissIssue')}
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <ChapterIssues
+          issues={chapter.issues}
+          fixParam={fixParam}
+          busy={busy}
+          hasDraft={chapter.version_count > 0}
+          onFix={(issue) => void fixIssue(issue)}
+          onDismiss={(issue) => void dismissIssue(issue)}
+        />
       )}
 
       <ChapterMeta
@@ -420,29 +386,16 @@ export default function ChapterView({ project, number }: Props) {
       )}
 
       {hasDraft && streamText === null && (
-        <section className="card stack">
-          <div className="row spread">
-            <h3>{t('check.heading')}</h3>
-            <button className="small secondary" disabled={!!busy} onClick={() => void runCheck()}>
-              {busy === 'check' ? t('check.running') : report ? t('check.again') : t('check.run')}
-            </button>
-          </div>
-          {!report && <p className="muted">{t('check.intro')}</p>}
-          {report && (
-            <CheckPanel
-              report={report}
-              content={content}
-              stale={stale}
-              locked={locked}
-              onShow={(issue: Issue) => showInEditor(issue.offset, issue.length)}
-              onApply={applyReplacement}
-              onIgnore={(i) => void ignoreIssue(i)}
-              onAddWord={(i) => void addWord(i)}
-            />
-          )}
-          <ErrorMessage error={checkError} />
-          {!isTranslation && number > 1 && <StateCheckPanel slug={slug} number={number} />}
-        </section>
+        <ChapterCheckSection
+          slug={slug}
+          number={number}
+          content={content}
+          locked={locked}
+          isTranslation={isTranslation}
+          busy={busy}
+          check={check}
+          onShow={showInEditor}
+        />
       )}
 
       {hasDraft && streamText === null && !isTranslation && (
@@ -484,33 +437,17 @@ ${text}` : text))}
         </section>
       )}
 
-      {!locked && hasDraft && isTranslation && (
-        <section className="card stack">
-          <h3>{t('translation.retranslate')}</h3>
-          <textarea rows={3} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t('translation.feedbackPlaceholder')} />
-          {rewriteCost.hint}
-          <div className="row">
-            <button className="secondary" disabled={!!busy} onClick={() => void retranslateChapter()}>
-              {busy === 'retranslate' ? t('chapter.working') : feedback.trim() ? t('translation.retranslateWithFeedback') : t('translation.retranslateFresh')}
-            </button>
-          </div>
-        </section>
-      )}
-
-      {!locked && hasDraft && !isTranslation && (
-        <section className="card stack">
-          <h3>{t('chapter.revise')}</h3>
-          <textarea rows={4} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t('chapter.feedbackPlaceholder')} />
-          {rewriteCost.hint}
-          <div className="row">
-            <button className="secondary" disabled={!!busy || autopilotRunning || !feedback.trim()} onClick={() => void write(true)}>
-              {t('chapter.rewrite')}
-            </button>
-            <button className="secondary" disabled={!!busy || autopilotRunning} onClick={() => void write(false)}>
-              {t('chapter.rewriteFresh')}
-            </button>
-          </div>
-        </section>
+      {!locked && hasDraft && (
+        <ChapterRevise
+          isTranslation={isTranslation}
+          feedback={feedback}
+          setFeedback={setFeedback}
+          costHint={rewriteCost.hint}
+          busy={busy}
+          autopilotRunning={autopilotRunning}
+          onRetranslate={() => void retranslateChapter()}
+          onRewrite={(withFeedback) => void write(withFeedback)}
+        />
       )}
 
       {hasDraft && !isTranslation && (
@@ -547,36 +484,18 @@ ${text}` : text))}
         />
       )}
 
-      <section className="card stack">
-        {locked ? (
-          <>
-            {chapter.summary && (
-              <>
-                <h3>{t('chapter.summary')}</h3>
-                <div className="summary">{chapter.summary}</div>
-              </>
-            )}
-            <div className="row">
-              <button className="secondary" disabled={!!busy} onClick={() => void run('reopen', () => chaptersApi.reopenChapter(slug, number))}>
-                {t('chapter.reopen')}
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <p className="muted">{isTranslation ? t('translation.approveIntro') : t('chapter.approveIntro')}</p>
-            {hasDraft && !canApprove && <p className="hint">{t('chapter.autoCheckFirst')}</p>}
-            <div className="row">
-              <button disabled={!!busy || !hasDraft || !canApprove || autopilotRunning} onClick={() => void approve()}>
-                {busy === 'approve' ? t('chapter.working') : t('chapter.approve')}
-              </button>
-              <button className="danger" disabled={!!busy} onClick={() => void removeChapter()}>
-                {t('chapter.delete')}
-              </button>
-            </div>
-          </>
-        )}
-      </section>
+      <ChapterApproval
+        locked={locked}
+        isTranslation={isTranslation}
+        summary={chapter.summary}
+        hasDraft={hasDraft}
+        canApprove={canApprove}
+        busy={busy}
+        autopilotRunning={autopilotRunning}
+        onReopen={() => void run('reopen', () => chaptersApi.reopenChapter(slug, number))}
+        onApprove={() => void approve()}
+        onDelete={() => void removeChapter()}
+      />
     </div>
   )
 }
