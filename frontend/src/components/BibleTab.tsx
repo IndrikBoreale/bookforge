@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { bibleApi, ENTITY_TYPES, type Entity, type EntityInput, type EntityType } from '../bibleApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
+import type { ProjectTab } from '../projectTab'
+import { SeriesBiblePanel } from './SeriesPanels'
 
 const emptyDraft = (type: EntityType = 'character'): EntityInput => ({
   type,
@@ -275,4 +277,16 @@ export default function BibleTab({ slug }: { slug: string }) {
       )}
     </section>
   )
+}
+
+export const tab: ProjectTab = {
+  path: 'bible',
+  labelKey: 'tabs.bible',
+  order: 40,
+  render: ({ project, slug }) => (
+    <>
+      <BibleTab slug={slug} />
+      <SeriesBiblePanel project={project} />
+    </>
+  ),
 }

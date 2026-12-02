@@ -6,6 +6,7 @@ import { syncApi } from '../syncApi'
 import { ErrorMessage } from './ErrorMessage'
 import MetricsView from './MetricsView'
 import { useAction, useApiData } from '../useApi'
+import type { ProjectTab } from '../projectTab'
 
 const toLines = (words: string[]) => words.join('\n')
 const fromLines = (text: string) =>
@@ -257,4 +258,12 @@ export default function StyleTab({ slug }: { slug: string }) {
       </div>
     </div>
   )
+}
+
+export const tab: ProjectTab = {
+  path: 'style',
+  labelKey: 'tabs.style',
+  order: 60,
+  visible: (project) => !project.translation_of,
+  render: ({ slug }) => <StyleTab slug={slug} />,
 }

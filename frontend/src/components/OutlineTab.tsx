@@ -5,6 +5,7 @@ import DeriveCard from './OutlineDeriveCard'
 import OutlineEditor from './OutlineEditor'
 import SetupsCard from './OutlineSetupsCard'
 import ThreadsCard from './OutlineThreadsCard'
+import type { ProjectTab } from '../projectTab'
 
 export default function OutlineTab({ slug }: { slug: string }) {
   const { data, error, reload } = useApiData(
@@ -22,4 +23,12 @@ export default function OutlineTab({ slug }: { slug: string }) {
       <SetupsCard slug={slug} setups={setups} threads={threads} reload={reload} />
     </>
   )
+}
+
+export const tab: ProjectTab = {
+  path: 'outline',
+  labelKey: 'tabs.outline',
+  order: 30,
+  visible: (project) => !project.translation_of,
+  render: ({ slug }) => <OutlineTab slug={slug} />,
 }

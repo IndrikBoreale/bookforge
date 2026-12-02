@@ -6,6 +6,7 @@ import { chaptersApi } from '../chaptersApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import ScriptGateHint from './ScriptGateHint'
+import type { ProjectTab } from '../projectTab'
 
 const REQUIREMENTS = ['script', 'outline', 'bible', 'timeline'] as const
 
@@ -203,4 +204,11 @@ export default function ChaptersTab({ project }: { project: Project }) {
       <ErrorMessage error={error ?? createError ?? loadError} />
     </section>
   )
+}
+
+export const tab: ProjectTab = {
+  path: 'chapters',
+  labelKey: 'tabs.chapters',
+  order: 10,
+  render: ({ project }) => <ChaptersTab project={project} />,
 }

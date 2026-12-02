@@ -8,6 +8,7 @@ import { translationApi } from '../translationApi'
 import { useAction, useApiData } from '../useApi'
 import BookReviewSection from './BookReviewSection'
 import { ErrorMessage } from './ErrorMessage'
+import type { ProjectTab } from '../projectTab'
 
 type Props = { project: Project; onSaved: (p: Project) => void }
 
@@ -177,4 +178,11 @@ export default function BookTab({ project, onSaved }: Props) {
       )}
     </div>
   )
+}
+
+export const tab: ProjectTab = {
+  path: 'book',
+  labelKey: 'tabs.book',
+  order: 70,
+  render: ({ project, setProject }) => <BookTab project={project} onSaved={setProject} />,
 }
