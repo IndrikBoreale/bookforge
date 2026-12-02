@@ -4,7 +4,8 @@ All edits of a finding are applied together across its chapters, under the chapt
 the pipeline so they cannot collide with a generation or the autopilot. If a chapter moved
 past its base version, each passage is found again; if that fails, the proposal is stale and
 nothing is changed. Every changed chapter gets a version of kind "fix", loses its approval
-(M3.1 rule) and runs the free automatic check (M4) right away.
+(M3.1 rule) and runs the free automatic check (M4) right away. Then Haiku verifies the
+changed passages (`verify.py`).
 """
 
 import logging
@@ -13,6 +14,7 @@ from contextlib import ExitStack
 from app.autofix import store
 from app.autofix.locate import reanchor
 from app.autofix.models import AcceptRequest, FixEdit, IssueFix
+from app.autofix.verify import verify
 from app.chapters import issues as chapter_issues
 from app.chapters import store as chapters
 from app.checks import runner
@@ -102,7 +104,7 @@ def accept(slug: str, fix_id: int, data: AcceptRequest) -> IssueFix:
     for number in texts:
         _auto_check(slug, number)
     chapter_issues.set_status(slug, issue.id, "fixed", fixed_chapter=min(texts))
-    return store.set_status(slug, fix_id, "accepted", edits=edits)
+    return verify(slug, store.set_status(slug, fix_id, "accepted", edits=edits), issue)
 
 
 def reject(slug: str, fix_id: int) -> IssueFix:

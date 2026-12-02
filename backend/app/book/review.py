@@ -156,6 +156,7 @@ def continuity(slug: str, book: list[tuple[int, str, str]]) -> list[Finding]:
         f"# {t['chapter'].format(number=n)}" + (f": {title}" if title else "") + f"\n\n{text}"
         for n, title, text in book
     )
+    from app.autofix import ignore
     from app.series import recap
 
     prompt = "\n\n".join(
@@ -167,6 +168,7 @@ def continuity(slug: str, book: list[tuple[int, str, str]]) -> list[Finding]:
             genres.review_section(project),
             outline.review_section(slug, lang),
             t["review_task"],
+            ignore.review_section(slug, lang),
             recap.review_task(project),
         ]
         if part

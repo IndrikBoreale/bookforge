@@ -3,7 +3,7 @@
 import json
 from datetime import UTC, datetime
 
-from app.autofix.models import FixEdit, FixStatus, IssueFix, Passage
+from app.autofix.models import FixEdit, FixStatus, FixVerification, IssueFix, Passage
 from app.errors import not_found
 from app.projects.db import connect
 
@@ -20,6 +20,7 @@ def _fix(row) -> IssueFix:
     data["passages"] = json.loads(data["passages"])
     data["edits"] = json.loads(data["edits"])
     data["bases"] = {int(k): v for k, v in json.loads(data["bases"]).items()}
+    data["verification"] = json.loads(data.get("verification") or "null")
     return IssueFix(**data)
 
 
@@ -84,6 +85,15 @@ def set_status(
         conn.execute(
             "UPDATE issue_fixes SET status = ?, resolved_at = ? WHERE id = ?",
             (status, resolved, fix_id),
+        )
+    return get_fix(slug, fix_id)
+
+
+def set_verification(slug: str, fix_id: int, verification: FixVerification) -> IssueFix:
+    with connect(slug) as conn:
+        conn.execute(
+            "UPDATE issue_fixes SET verification = ? WHERE id = ?",
+            (verification.model_dump_json(), fix_id),
         )
     return get_fix(slug, fix_id)
 

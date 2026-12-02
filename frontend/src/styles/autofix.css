@@ -7,3 +7,4 @@
 .badge.fix-needs_author,
 .badge.fix-stale { background: color-mix(in srgb, var(--bad) 12%, transparent); }
 .badge.fix-queued { background: color-mix(in srgb, var(--accent, var(--good)) 12%, transparent); }
+.fix-verification { padding-left: 0.75rem; border-left: 3px solid var(--border); }
