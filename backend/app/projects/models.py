@@ -145,6 +145,8 @@ class Project(ProjectBase):
     series: str | None = None
     volume: int | None = None
     series_overrides: list[SharedField] = Field(default_factory=list)
+    # The text was imported from a finished book (series import), not written in BookForge.
+    imported: bool = False
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 

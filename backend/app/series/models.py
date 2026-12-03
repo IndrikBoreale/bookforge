@@ -66,6 +66,7 @@ class VolumeInfo(BaseModel):
     chapters: int
     approved: int
     overrides: list[SharedField]
+    imported: bool = False
     summary: str
     summary_generated: bool
     summary_outdated: bool

@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ENTITY_TYPES, type EntityType } from '../bibleApi'
 import { projectsApi } from '../projectsApi'
 import { ErrorMessage } from '../components/ErrorMessage'
+import SeriesImportForm, { ImportProgress } from '../components/SeriesImportForm'
 import { useAction, useApiData } from '../useApi'
 import {
   seriesApi,
@@ -91,6 +92,7 @@ function VolumeRow({
         <p className="muted">{t('series.noSummary')}</p>
       )}
       {volume.summary_outdated && <p className="hint">{t('series.summaryOutdated')}</p>}
+      {volume.imported && <ImportProgress slug={volume.slug} onDone={() => void run(() => seriesApi.get(series.slug))} />}
       <div className="row">
         <button
           className="small"
@@ -387,6 +389,7 @@ export default function SeriesPage() {
             </button>
           </div>
         )}
+        <SeriesImportForm series={series.slug} onImported={load} />
       </section>
 
       <SeriesBible series={series} />

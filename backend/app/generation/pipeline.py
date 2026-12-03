@@ -241,6 +241,22 @@ def extract_entities(slug: str, number: int) -> int:
     return created
 
 
+def chapter_summary(slug: str, number: int, lang: str) -> str:
+    """The chapter's summary that later chapters (and volumes) get as memory."""
+    t = T[lang]
+    return llm.complete(
+        system=t["summary_system"],
+        prompt="\n\n".join(
+            [
+                f"## {t['chapter'].format(number=number)}\n\n"
+                f"{chapters.current_content(slug, number)}",
+                t["summary_task"].format(number=number),
+            ]
+        ),
+        effort="low",
+    )
+
+
 def approve(slug: str, number: int) -> Chapter:
     chapter = chapters.get_chapter(slug, number)
     if chapter.status == "approved":
@@ -248,7 +264,6 @@ def approve(slug: str, number: int) -> Chapter:
     if chapter.version_count == 0:
         raise bad_request("chapter.no_draft", number=number)
     project = projects.get_project(slug)
-    t = T[project.language]
     # Order of the reviews: first the automatic check, then the author's own review
     if chapter.status != "auto_checked" and not project.translation_of:
         raise conflict("chapter.auto_check_missing", number=number)
@@ -256,17 +271,7 @@ def approve(slug: str, number: int) -> Chapter:
         # Translations don't need a summary as memory
         return chapters.mark_approved(slug, number, "")
     with _Guard(slug, number):
-        summary = llm.complete(
-            system=t["summary_system"],
-            prompt="\n\n".join(
-                [
-                    f"## {t['chapter'].format(number=number)}\n\n"
-                    f"{chapters.current_content(slug, number)}",
-                    t["summary_task"].format(number=number),
-                ]
-            ),
-            effort="low",
-        )
+        summary = chapter_summary(slug, number, project.language)
     for entity in bible.list_entities(slug):
         if entity.status == "proposed" and entity.first_chapter == number:
             bible.update_entity(slug, entity.id, EntityUpdate(status="confirmed"))

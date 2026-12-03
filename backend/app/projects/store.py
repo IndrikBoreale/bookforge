@@ -169,16 +169,14 @@ def _convert_document(filename: str, content: bytes) -> str:
         return extract(path).text
 
 
-def save_script_file(slug: str, name: str, content: bytes) -> ScriptFile:
-    filename = safe_script_name(name, UPLOAD_SCRIPT_SUFFIXES)
-    suffix = Path(filename).suffix
-    if suffix in CONVERTED_SCRIPT_SUFFIXES:
+def document_text(filename: str, content: bytes) -> str:
+    """Text of an uploaded document (MD/TXT as UTF-8, EPUB/PDF converted), LF line ends."""
+    if Path(filename).suffix in CONVERTED_SCRIPT_SUFFIXES:
         if len(content) > MAX_CONVERTED_SCRIPT_BYTES:
             raise bad_request(
                 "script.too_large", max_mb=MAX_CONVERTED_SCRIPT_BYTES // (1024 * 1024)
             )
         text = _convert_document(filename, content)
-        filename = f"{Path(filename).stem}.md"
     else:
         if len(content) > MAX_SCRIPT_BYTES:
             raise bad_request("script.too_large", max_mb=MAX_SCRIPT_BYTES // (1024 * 1024))
@@ -186,8 +184,16 @@ def save_script_file(slug: str, name: str, content: bytes) -> ScriptFile:
             text = content.decode("utf-8-sig")
         except UnicodeDecodeError:
             raise bad_request("script.not_utf8") from None
+    return text.replace("\r\n", "\n")
+
+
+def save_script_file(slug: str, name: str, content: bytes) -> ScriptFile:
+    filename = safe_script_name(name, UPLOAD_SCRIPT_SUFFIXES)
+    text = document_text(filename, content)
+    if Path(filename).suffix in CONVERTED_SCRIPT_SUFFIXES:
+        filename = f"{Path(filename).stem}.md"
     target = _script_dir(slug) / filename
-    target.write_text(text.replace("\r\n", "\n"), "utf-8")
+    target.write_text(text, "utf-8")
     return next(f for f in list_script_files(slug) if f.name == filename)
 
 
