@@ -11,7 +11,7 @@ Spec for M12. Status and decisions: [ROADMAP](../ROADMAP.md).
 - Timeline tab: per-chapter view with the merged state at each chapter's end, and a per-entity view of all changes.
 - Storage: tables `chapter_timeline` and `entity_states` in `project.db`, created by `backend/app/timeline/store.py`.
 
-## Timeline from the script (extends M12, in review)
+## Timeline from the script (extends M12)
 - The Timeline tab has a "Timeline from the script" section above the per-chapter timeline. Claude orders the script's events chronologically in the story world (time anchor, event, chapter if known, using the outline) and states whether the script has enough time information. If not, the UI says so and shows what is missing.
 - The author edits, reorders, adds, deletes and confirms events. A regeneration replaces only proposals; confirmed events keep their text and are placed in Claude's chronology (by index in the prompt, matched by id), any left out are appended.
 - Events with a chapter number become proposed time anchors of existing chapters that have no confirmed anchor yet.

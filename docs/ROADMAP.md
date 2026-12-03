@@ -32,13 +32,15 @@ A locally running tool that writes books chapter by chapter, using the author's 
 
 Detailed specs live in `docs/features/`, one file per area. Read only the one you work on.
 
+Status values: `planned` (row and spec exist, no code merged yet), `in progress` (some slices of a multi-PR milestone are merged) and `done`. The owner merging a PR is the acceptance, so there is no review status: the PR that completes a milestone sets its row to `done` itself.
+
 | | Content | Status | Spec |
 |---|---|---|---|
 | M0 | Scaffolding, CI, repository rules | done | |
 | M1 | Projects, script import, Story Bible, German/English UI; script review | done | [script-review](features/script-review.md) |
 | M2 | Library (PDF/EPUB/TXT/MD), style metrics, style profile, style guide | done | |
 | M3 | Chapter pipeline: scene plan, draft, revision, approval | done | [chapters](features/chapters.md) |
-| M3.1 | Chapter planning ahead, review workflow per chapter, fixing logic errors from the whole-book check | in review | [chapters](features/chapters.md#m31-chapter-planning-ahead-and-review-workflow) |
+| M3.1 | Chapter planning ahead, review workflow per chapter, fixing logic errors from the whole-book check | done | [chapters](features/chapters.md#m31-chapter-planning-ahead-and-review-workflow) |
 | M4 | Per-chapter checks: LanguageTool, sentence lengths, word lists, names | done | [checks](features/checks.md) |
 | M5 | Whole-book checks and Kindle Create export | done | [export](features/export.md) |
 | M6 | Translation German to English with glossary | done | [translation](features/translation.md) |
@@ -47,20 +49,20 @@ Detailed specs live in `docs/features/`, one file per area. Read only the one yo
 | M9 | Genre per project (fantasy/sci-fi), genre guidelines, style model per genre | done | [genres](features/genres.md), research: [GENRES](GENRES.md) |
 | M9.1 | Mixed genres: main genre plus mixed-in genres (e.g. LitRPG) | done | [genres](features/genres.md#m91-mixed-genres) |
 | M10 | Context sync between devices via a private GitHub repository | done | [sync](features/sync.md), guide: [sync](sync.md) |
-| M11 | Book outline, plot threads and setups (foreshadowing) | in review | [outline](features/outline.md) |
-| M12 | Timeline and character state per chapter | in review | [timeline](features/timeline.md) |
-| M13 | Cost and token tracking: every Claude call recorded, price table, estimates before expensive actions, project budget | in review | [costs](features/costs.md) |
-| M14 | Project backup and restore: archive export/import, automatic backups after approval, series included | in review | [backup](features/backup.md), guide: [sync](sync.md#moving-projects-to-another-device) |
-| M15 | KDP listing texts: blurb, tagline, keywords, categories, author bio, excerpt | in review | [marketing](features/marketing.md), rules: [kdp-marketing](kdp-marketing.md) |
-| M16 | Version diff and passage rewrite | in review | [chapters](features/chapters.md#m16-version-diff-and-passage-rewrite) |
-| M17 | Editorial craft review per chapter: metrics, pacing chart, Claude's editorial comment | in review | [craft](features/craft.md) |
-| M18 | Series support: volumes, shared settings and series Bible, recap of earlier volumes, shared translation glossary | in review | [series](features/series.md) |
-| M19 | Autopilot per chapter: draft, checks, combined Claude review, targeted passage rewrites until quality gates, rounds or cost limit stop it; approval stays manual | in review | [autopilot](features/autopilot.md) |
-| M20 | Whole-book review auto-fix: located edit proposals per finding (also across chapters) as one-click diffs, version kind `fix`, re-check | in review | [autofix](features/autofix.md) |
-| M21 | Simulated beta readers: reader personas from the target audience read the book spoiler-free (Batch API), engagement curve per persona, overall report (twists, characters, ending), findings handed to the M20 auto-fix | in review | [beta-readers](features/beta-readers.md) |
-| M22 | Automatic style-model retraining: detects enough new approved text per language/genre, trains incrementally in WSL2 when the GPU is free, evaluates against the active adapter on a fixed held-out set and swaps only if better, with versions and rollback | in review | [retrain](features/retrain.md) |
-| M23 | Frontend redesign: platform look with sidebar app shell, design tokens for light and dark, grouped project tabs, KPI dashboard, Ctrl+K command palette, display fixes on every page | in review | [redesign](features/redesign.md) |
-| M24 | Activity feed: append-only event log per project (drafts, approvals, checks, contradictions, beta reader reports, autopilot), shown on the dashboard and beside the chapter list | in review | [activity](features/activity.md) |
+| M11 | Book outline, plot threads and setups (foreshadowing) | done | [outline](features/outline.md) |
+| M12 | Timeline and character state per chapter | done | [timeline](features/timeline.md) |
+| M13 | Cost and token tracking: every Claude call recorded, price table, estimates before expensive actions, project budget | done | [costs](features/costs.md) |
+| M14 | Project backup and restore: archive export/import, automatic backups after approval, series included | done | [backup](features/backup.md), guide: [sync](sync.md#moving-projects-to-another-device) |
+| M15 | KDP listing texts: blurb, tagline, keywords, categories, author bio, excerpt | done | [marketing](features/marketing.md), rules: [kdp-marketing](kdp-marketing.md) |
+| M16 | Version diff and passage rewrite | done | [chapters](features/chapters.md#m16-version-diff-and-passage-rewrite) |
+| M17 | Editorial craft review per chapter: metrics, pacing chart, Claude's editorial comment | done | [craft](features/craft.md) |
+| M18 | Series support: volumes, shared settings and series Bible, recap of earlier volumes, shared translation glossary | done | [series](features/series.md) |
+| M19 | Autopilot per chapter: draft, checks, combined Claude review, targeted passage rewrites until quality gates, rounds or cost limit stop it; approval stays manual | done | [autopilot](features/autopilot.md) |
+| M20 | Whole-book review auto-fix: located edit proposals per finding (also across chapters) as one-click diffs, version kind `fix`, re-check | done | [autofix](features/autofix.md) |
+| M21 | Simulated beta readers: reader personas from the target audience read the book spoiler-free (Batch API), engagement curve per persona, overall report (twists, characters, ending), findings handed to the M20 auto-fix | done | [beta-readers](features/beta-readers.md) |
+| M22 | Automatic style-model retraining: detects enough new approved text per language/genre, trains incrementally in WSL2 when the GPU is free, evaluates against the active adapter on a fixed held-out set and swaps only if better, with versions and rollback | done | [retrain](features/retrain.md) |
+| M23 | Frontend redesign: platform look with sidebar app shell, design tokens for light and dark, grouped project tabs, KPI dashboard, Ctrl+K command palette, display fixes on every page | done | [redesign](features/redesign.md) |
+| M24 | Activity feed: append-only event log per project (drafts, approvals, checks, contradictions, beta reader reports, autopilot), shown on the dashboard and beside the chapter list | done | [activity](features/activity.md) |
 
 New milestone: add a row here and a spec under `docs/features/` (see the `new-feature` skill in `.claude/skills/`).
 

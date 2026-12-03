@@ -28,7 +28,7 @@ description: How BookForge work that needs several pull requests is planned, sli
     | 2 | <sub-feature B> | service, route, UI (~300 LoC) | 1 | claude/<area>-2-<name> |
 
 - The table has no PR or status column, so a slice never needs an extra "record PR #N" commit. Status comes from GitHub: `gh pr list --state all --search "head:claude/<area>-"`.
-- `docs/ROADMAP.md` changes only when the milestone starts and when it is done, not per slice.
+- `docs/ROADMAP.md` changes only when the milestone starts (`planned`), after the first merged slice (`in progress`, rides along with slice 1) and in the last slice's PR (`done`), not per slice. Never write "in review": the owner's merge is the acceptance.
 
 ## 4. Branches and merge order
 - Start slice N+1 only after slice N is merged, branching from the current `main`. Nothing can then be merged in the wrong order.
