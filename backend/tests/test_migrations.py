@@ -11,6 +11,7 @@ from app import db
 from app.config import get_settings
 from app.migrations import MigrationError, Step, load_migrations, migrate
 from app.projects import db as project_db
+from tests.helpers.migrations import make_old
 
 
 def _schema(path) -> dict[str, list[tuple]]:
@@ -45,15 +46,6 @@ def _version(path) -> int:
         return conn.execute("PRAGMA user_version").fetchone()[0]
     finally:
         conn.close()
-
-
-def make_old(path, version: int) -> None:
-    """Turn a database into one left by code from before name-based tracking."""
-    conn = sqlite3.connect(path)
-    conn.execute("DROP TABLE IF EXISTS schema_migrations")
-    conn.execute(f"PRAGMA user_version = {version}")
-    conn.commit()
-    conn.close()
 
 
 def _steps(*runs) -> list[Step]:

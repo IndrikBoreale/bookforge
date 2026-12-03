@@ -8,7 +8,7 @@ from app.chapters.diff import diff_texts
 from app.chapters.models import ChapterCreate
 from app.learning import service
 from app.llm import client as llm
-from tests.test_chapters import CHAPTER_ONE, FakeClaude, draft, sse
+from tests.helpers.chapters import CHAPTER_ONE, FakeClaude, draft, sse
 from tests.workflow import accept
 
 

@@ -1,26 +1,23 @@
 """M20 slice 5: Haiku verification after accepting, and the ignore list of the next review."""
 
 from app.llm import client as llm
-from tests import test_chapters
-from tests.test_autofix import CALL, EXPLANATION, LAMP, edit, finding, review
-from tests.test_autofix_queue import chapter
-from tests.test_autofix_sources import INSERT, by_source, plan
+from tests.helpers.autofix import (
+    CALL,
+    EXPLANATION,
+    INSERT,
+    LAMP,
+    accept_fix,
+    by_source,
+    chapter,
+    edit,
+    finding,
+    plan,
+    proposed,
+    review,
+)
 from tests.workflow import accept
 
-book = test_chapters.book
-claude = test_chapters.claude
-
 FIXED = "Sie schaltete das Licht ein."
-
-
-def proposed(client, book, fixer, issue, edits):
-    fixer.edits = edits
-    url = f"/api/projects/{book}/autofix/issues/{issue['id']}/propose"
-    return client.post(url, json={}).json()
-
-
-def accept_fix(client, book, fix):
-    return client.post(f"/api/projects/{book}/autofix/fixes/{fix['id']}/accept", json={}).json()
 
 
 def test_accepted_fix_is_verified_by_haiku(client, book, claude):

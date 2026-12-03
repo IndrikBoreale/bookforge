@@ -22,6 +22,11 @@ EN_PARAGRAPHS = [
 ]
 
 
+# Script files with a contradiction (Mara's age)
+PLOT = "# Plot\nMara ist 30 Jahre alt und hütet den Leuchtturm von Skarvik."
+NOTES = "# Figuren\nMara, 45, lebt seit ihrer Kindheit in Skarvik."
+
+
 def long_text(paragraphs: list[str], repeat: int = 8) -> str:
     return "\n\n".join(paragraphs * repeat)
 

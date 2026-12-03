@@ -1,45 +1,17 @@
 """M20 slice 4: plot threads, setups (M11) and state conflicts (M12) as sources of fixes."""
 
 from app.autofix import estimate
-from tests import test_chapters
-from tests.test_autofix import CALL, LAMP, edit, finding, review
-from tests.test_autofix_queue import chapter
-
-book = test_chapters.book
-claude = test_chapters.claude
-
-INSERT = "Jonas fand den Sender im Keller."
-
-
-def plan(client, book):
-    thread = client.post(
-        f"/api/projects/{book}/threads",
-        json={
-            "title": "Das Signal",
-            "description": "Wer sendet das Licht?",
-            "events": [{"chapter": 1, "kind": "opened", "note": "Licht blinkt"}],
-            "planned_resolve_chapter": 1,
-        },
-    ).json()
-    setup = client.post(
-        f"/api/projects/{book}/setups",
-        json={
-            "description": "Rostiger Schlüssel",
-            "payoff": "Truhe",
-            "planted_chapter": 1,
-            "payoff_chapter": 1,
-        },
-    ).json()
-    # Not due yet: planned for a chapter that is not written
-    client.post(
-        f"/api/projects/{book}/threads",
-        json={"title": "Später", "planned_resolve_chapter": 5},
-    )
-    return thread, setup
-
-
-def by_source(issues, source):
-    return [i for i in issues if i["source"] == source and i["status"] == "open"]
+from tests.helpers.autofix import (
+    CALL,
+    INSERT,
+    LAMP,
+    by_source,
+    chapter,
+    edit,
+    finding,
+    plan,
+    review,
+)
 
 
 def test_due_threads_and_setups_become_issues(client, book, claude):

@@ -12,57 +12,12 @@ from app.config import get_settings
 from app.library import store as library
 from app.projects import store as projects
 from tests.fixtures import DE_PARAGRAPHS, long_text
-from tests.test_chapters import FakeClaude, draft
+from tests.helpers import backup
+from tests.helpers.backup import _export, _rewrite, _upload
+from tests.helpers.chapters import draft
 from tests.workflow import accept
 
-
-@pytest.fixture
-def claude():
-    from app.llm import client as llm
-
-    fake = FakeClaude()
-    llm.set_llm(fake)
-    llm.set_stream_llm(fake.stream)
-    return fake
-
-
-@pytest.fixture
-def book(client, project, claude):
-    """Project with script, Bible entry, style source and one approved chapter."""
-    slug = project["slug"]
-    client.post(
-        f"/api/projects/{slug}/script",
-        files=[("files", ("plot.md", "# Plot\nMara hütet den Leuchtturm.".encode()))],
-    )
-    # The script must be analysed before it may be used for writing
-    assert client.post(f"/api/projects/{slug}/script-review/analyze").status_code == 200
-    client.post(
-        f"/api/projects/{slug}/bible",
-        json={"type": "character", "name": "Mara Lindqvist", "aliases": ["Mara"]},
-    )
-    own = library.add_item("eigen.txt", long_text(DE_PARAGRAPHS).encode(), "own")
-    profile = {"sources": [{"item_id": own.id, "weight": 2.0}], "guideline": "Knapp."}
-    client.patch(f"/api/projects/{slug}", json={"style_profile": profile})
-    client.post(f"/api/projects/{slug}/chapters", json={"title": "Das Licht"})
-    draft(client, slug, 1)
-    client.put(f"/api/projects/{slug}/chapters/1/content", json={"content": "Bearbeitet."})
-    accept(client, slug, 1)
-    return slug
-
-
-def _export(client, slug) -> bytes:
-    response = client.post(f"/api/projects/{slug}/backup/export")
-    assert response.status_code == 200
-    assert response.headers["content-type"] == "application/zip"
-    return response.content
-
-
-def _upload(client, path, data: bytes, **form):
-    return client.post(
-        path,
-        files={"file": ("backup.bookforge.zip", data, "application/zip")},
-        data={k: str(v).lower() if isinstance(v, bool) else v for k, v in form.items()},
-    )
+book = backup.book
 
 
 def _state(client, slug) -> dict:
@@ -162,17 +117,6 @@ def test_missing_sources_and_translation_source_are_reported(client, book, tmp_p
     assert codes["backup.missing_sources"] == {"titles": "eigen"}
     assert codes["backup.translation_source_missing"] == {"slug": "das-original"}
     assert result["project"]["style_profile"]["sources"] == []
-
-
-def _rewrite(data: bytes, change) -> bytes:
-    """Copy an archive, letting `change(name, content)` alter or drop entries."""
-    out = io.BytesIO()
-    with zipfile.ZipFile(io.BytesIO(data)) as src, zipfile.ZipFile(out, "w") as dst:
-        for name in src.namelist():
-            result = change(name, src.read(name))
-            if result is not None:
-                dst.writestr(result[0], result[1])
-    return out.getvalue()
 
 
 def test_invalid_archives_are_rejected(client, book):
