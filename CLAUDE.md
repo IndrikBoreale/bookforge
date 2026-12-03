@@ -40,6 +40,7 @@
 - Side conventions: [backend/CLAUDE.md](backend/CLAUDE.md), [frontend/CLAUDE.md](frontend/CLAUDE.md). New feature: use the `new-feature` skill.
 - `docs/ROADMAP.md`: read only when planning a milestone or changing its status. Specs: `docs/features/<area>.md`, open only the one you need.
 - `docs/setup.md` (Windows and macOS): keep in sync when setup steps, start scripts or requirements change.
+- `README.md`: update it in the same PR when a change adds, removes or renames a user-visible feature (Features list: bold name plus a 1-2 sentence explanation of what it does for the author), a `.env` variable (configuration table), a requirement, a start-script step or a user guide in `docs/`. Milestone status lives only in `docs/ROADMAP.md`.
 
 ## Where code lives
 A feature `<f>` follows this convention; look there first:
