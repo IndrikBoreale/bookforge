@@ -134,6 +134,27 @@
       "low": "low",
       "medium": "medium",
       "high": "high"
+    },
+    "chapter": {
+      "heading": "Beta readers",
+      "outdated": "The chapter text changed since the reading run; these reactions are outdated.",
+      "engagement": "Engagement {{value}}/10",
+      "findings": "Reader findings",
+      "add": "Add as issue",
+      "addAll_one": "Add {{count}} finding as issue",
+      "addAll_other": "Add {{count}} findings as issues",
+      "added_one": "{{count}} issue added for the auto-fix.",
+      "added_other": "{{count}} issues added for the auto-fix.",
+      "skippedDismissed_one": "{{count}} dismissed finding was not added again.",
+      "skippedDismissed_other": "{{count}} dismissed findings were not added again.",
+      "skippedMissing_one": "{{count}} finding is no longer in the text.",
+      "skippedMissing_other": "{{count}} findings are no longer in the text.",
+      "quoteGone": "This passage is no longer in the chapter text.",
+      "issue": {
+        "open": "issue open",
+        "fixed": "fixed",
+        "dismissed": "dismissed"
+      }
     }
   },
   "costs": {
@@ -151,7 +172,8 @@
       "no_personas": "Activate at least one persona first.",
       "no_chapters": "There are no approved chapters to read yet.",
       "no_reactions": "The readers returned no usable reactions.",
-      "no_report": "There is no report yet."
+      "no_report": "There is no report yet.",
+      "no_findings": "None of these findings can be added as an issue."
     }
   }
 }

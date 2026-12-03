@@ -26,6 +26,9 @@ export type BetaJob = Model<'BetaJob'>
 export type BetaReport = Model<'BetaReport'>
 export type PersonaCurve = Model<'PersonaCurve'>
 export type TopFinding = Model<'TopFinding'>
+export type BetaChapter = Model<'BetaChapter'>
+export type ChapterFinding = Model<'ChapterFinding'>
+export type AddIssuesResult = Model<'AddIssuesResult'>
 
 export const SCOPES = ['all', 'sample', 'changed'] as const satisfies readonly BetaScope[]
 export const MODELS = ['sonnet', 'opus', 'haiku'] as const satisfies readonly BetaModel[]
@@ -50,4 +53,8 @@ export const betaReadersApi = {
   /** Job status; each call advances the run through its phases. */
   runStatus: (slug: string) => request<BetaJob | null>(`${base(slug)}/run`),
   report: (slug: string) => request<BetaReport>(`${base(slug)}/report`),
+  chapter: (slug: string, number: number) => request<BetaChapter>(`${base(slug)}/chapters/${number}`),
+  /** Adds findings as open chapter issues for the auto-fix; without fingerprints all non-positive ones. */
+  addIssues: (slug: string, number: number, fingerprints?: string[]) =>
+    request<AddIssuesResult>(`${base(slug)}/chapters/${number}/issues`, json('POST', { fingerprints: fingerprints ?? null })),
 }
