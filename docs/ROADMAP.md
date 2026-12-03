@@ -58,6 +58,7 @@ Detailed specs live in `docs/features/`, one file per area. Read only the one yo
 | M19 | Autopilot per chapter: draft, checks, combined Claude review, targeted passage rewrites until quality gates, rounds or cost limit stop it; approval stays manual | in review | [autopilot](features/autopilot.md) |
 | M20 | Whole-book review auto-fix: located edit proposals per finding (also across chapters) as one-click diffs, version kind `fix`, re-check | in review | [autofix](features/autofix.md) |
 | M21 | Simulated beta readers: reader personas from the target audience read the book spoiler-free (Batch API), engagement curve per persona, overall report (twists, characters, ending), findings handed to the M20 auto-fix | in review | [beta-readers](features/beta-readers.md) |
+| M22 | Automatic style-model retraining: detects enough new approved text per language/genre, trains incrementally in WSL2 when the GPU is free, evaluates against the active adapter on a fixed held-out set and swaps only if better, with versions and rollback | in progress | [retrain](features/retrain.md) |
 
 New milestone: add a row here and a spec under `docs/features/` (see the `new-feature` skill in `.claude/skills/`).
 
@@ -72,6 +73,7 @@ Collect here what needs to be clarified before a milestone. Store planning resul
 - M10 decided: separate private repository (not the code repository), no Git LFS. Reference books, projects and model weights are not synced. Authentication via the device's Git login, no token in BookForge.
 - M19 decided: autopilot per chapter only (approval stays mandatory), runs in a background thread with a JSON log per chapter, Sonnet as reviewer and Haiku for verifying rewritten passages by default, Opus writes; new version kind `autopilot` so learning (M7) ignores its notes; scene plan required.
 - M21 decided: parallel reading only (reader recaps as memory, no per-persona memory chain), only approved chapters, reader findings go to the M20 auto-fix as issues with `source` `beta_reader` only when the author adds them.
+- M22 decided: default mode `propose` (automatic is opt-in), automatic runs 01:00-06:00 after 30 min idle with a 2 USD cap for neutral versions, local deterministic evaluation (held-out loss and style-score AUC) decides the swap, no Claude judging in M22, training never runs during an autopilot run.
 - M8 decided: style reviser and style rating, training in WSL2, BookForge shows the amount of text with a traffic light. Default base model in finetune/train.py, changeable via --base-model.
 
 ## Notes for parallel sessions
