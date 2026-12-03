@@ -42,5 +42,20 @@
     "pending": "in progress",
     "done": "translated",
     "failed": "failed"
+  },
+  "errors": {
+    "translation": {
+      "not_translation": "This project is not a translation.",
+      "is_translation": "A translation cannot be translated again.",
+      "only_german": "Only German projects can be translated.",
+      "exists": "A translation already exists ({{slug}}).",
+      "glossary_not_found": "Glossary entry not found.",
+      "glossary_open": "Confirm all glossary entries first.",
+      "job_running": "A translation is already running.",
+      "no_source_chapters": "The original has no approved chapters yet.",
+      "source_not_approved": "Chapter {{number}} is not approved in the original.",
+      "chapters_from_source": "In translations, chapters come from the original.",
+      "use_retranslate": "In translations please use “Retranslate”."
+    }
   }
 }

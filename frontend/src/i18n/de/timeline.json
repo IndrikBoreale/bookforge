@@ -62,5 +62,13 @@
     "add": "Ereignis hinzufügen",
     "moveUp": "Nach oben",
     "moveDown": "Nach unten"
+  },
+  "errors": {
+    "timeline": {
+      "state_not_found": "Zustandseintrag {{id}} nicht gefunden.",
+      "state_exists": "Für „{{entity}}“ gibt es in Kapitel {{number}} schon einen Eintrag.",
+      "no_state": "Noch kein Zustand oder Zeitpunkt erfasst. Bestätige erst Vorschläge eines früheren Kapitels.",
+      "script_busy": "Die Zeitlinie wird bereits aus dem Script erstellt."
+    }
   }
 }

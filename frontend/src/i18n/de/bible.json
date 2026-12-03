@@ -31,5 +31,11 @@
     "organization": "Organisation",
     "item": "Gegenstand",
     "term": "Begriff"
+  },
+  "errors": {
+    "bible": {
+      "name_conflict": "„{{name}}“ ist bereits als Name oder Alias von „{{entity}}“ vergeben.",
+      "entity_not_found": "Eintrag nicht gefunden."
+    }
   }
 }

@@ -138,6 +138,11 @@ Training (about 10–11 GB) and a running style server (about 5–6 GB) do not f
 - **Biased held-out set for a hand-trained adapter.** If its `train.jsonl` was overwritten, the old adapter may have seen held-out passages. That biases the comparison towards keeping the old adapter, which is the conservative direction.
 - **Drift over many incremental runs.** Countered by the periodic full run.
 
+## Code map
+- Backend package `retrain/`: `versions.py`, `export.py`, `runner.py`, `trigger.py`, `scheduler.py` (started from `lifespan` in `main.py`), settings `settings.py` in `data/style_retrain.json`; neutral cache `finetune/neutral_cache.py`.
+- UI on `pages/StyleModelPage`: `RetrainCard`, `RetrainSettingsForm`, `RetrainHint`, `StyleVersionsCard`.
+- Tests: `test_retrain`, `test_retrain_run`, `test_retrain_trigger`.
+
 ## Slices
 Merge strictly in this order. A slice starts from `main` only after its predecessor is merged.
 

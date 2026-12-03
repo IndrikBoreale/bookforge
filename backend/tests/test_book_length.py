@@ -8,8 +8,8 @@ from app.outline import length
 from app.projects import store as projects
 from app.projects.models import LengthLimits, Project
 from tests.fixtures import DE_PARAGRAPHS, long_text
-from tests.test_book import CH1, CH2, make_book
-from tests.test_outline import OUTLINE
+from tests.helpers.book import CH1, CH2, make_book
+from tests.helpers.outline import OUTLINE
 
 
 def _project(**limits) -> Project:

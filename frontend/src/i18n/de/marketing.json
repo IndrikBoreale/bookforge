@@ -54,5 +54,11 @@
       "keyword_in_title": "Schlüsselwort {{index}}: „{{words}}“ steht bereits im Titel.",
       "keyword_duplicate": "Schlüsselwort {{index}} wiederholt ein früheres."
     }
+  },
+  "errors": {
+    "marketing": {
+      "no_content": "Schreibe zuerst Kapitel: Es gibt noch keine Zusammenfassungen oder Kapiteltexte.",
+      "no_text": "Es gibt noch keinen Kapiteltext für eine Leseprobe."
+    }
   }
 }

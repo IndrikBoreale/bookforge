@@ -4,12 +4,8 @@ import json
 
 from app.autofix.propose import T
 from app.llm import client as llm
-from tests import test_chapters
-from tests.test_autofix import CALL, LAMP, NOWHERE, edit, finding, review
-from tests.test_chapters import draft
-
-book = test_chapters.book
-claude = test_chapters.claude
+from tests.helpers.autofix import CALL, LAMP, NOWHERE, chapter, edit, finding, review
+from tests.helpers.chapters import draft
 
 PROPOSAL = {"edits": [edit("p1", "Sie schaltete das Licht ein.")], "needs_author": False}
 
@@ -27,11 +23,6 @@ class FakeBatch:
         if self.status == "ended":
             info["results"] = self.results
         return info
-
-
-def chapter(client, book):
-    client.post(f"/api/projects/{book}/chapters", json={"title": "T", "brief": "Abend"})
-    draft(client, book, 1)
 
 
 def test_propose_all_immediately_with_a_shared_prefix(client, book, claude):

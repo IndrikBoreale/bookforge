@@ -54,5 +54,11 @@
       "keyword_in_title": "Keyword {{index}}: “{{words}}” is already in the title.",
       "keyword_duplicate": "Keyword {{index}} repeats an earlier keyword."
     }
+  },
+  "errors": {
+    "marketing": {
+      "no_content": "Write chapters first: there are no chapter summaries or chapter texts yet.",
+      "no_text": "There is no chapter text yet for a reading excerpt."
+    }
   }
 }

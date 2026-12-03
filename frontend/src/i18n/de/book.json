@@ -65,5 +65,25 @@
   "preflightSeverity": {
     "error": "Fehler",
     "warning": "Hinweis"
+  },
+  "errors": {
+    "book": {
+      "no_text": "Es gibt noch kein Kapitel mit Text."
+    },
+    "export": {
+      "no_chapters": "Es gibt noch kein freigegebenes Kapitel.",
+      "empty_chapter": "Kapitel {{number}} ist leer.",
+      "no_title": "Das Buch hat keinen Titel.",
+      "no_author": "Trage oben einen Autorennamen ein.",
+      "skipped_chapters": "Nicht freigegebene Kapitel werden ausgelassen: {{numbers}}.",
+      "no_imprint": "Das Impressum fehlt. Für KDP in Deutschland ist es Pflicht.",
+      "open_proposals": "{{count}} Vorschläge in der Story Bible sind noch offen.",
+      "untitled_chapters": "Kapitel ohne Titel (nur Nummer als Überschrift): {{numbers}}.",
+      "review_findings": "Die letzte Gesamtprüfung zeigt {{count}} Hinweise.",
+      "blocked": "Export nicht möglich. Bitte die Fehler oben beheben.",
+      "pandoc_missing": "EPUB konnte nicht erzeugt werden (Pandoc fehlt).",
+      "open_threads": "{{count}} Handlungsfäden sind noch offen: {{titles}}.",
+      "open_setups": "{{count}} Vorausdeutungen sind noch nicht eingelöst."
+    }
   }
 }
