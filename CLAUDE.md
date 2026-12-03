@@ -20,8 +20,13 @@
 
 ### Splitting pull requests
 - Split by concern, not by line count; what only works together stays together (e.g. a migration and its code).
-- Never mix mechanical changes (renames, moves, extraction, formatting, foreign generated files) with new logic. They get their own PR, merged first.
-- If a task mixes both, or new logic exceeds about 500 lines, propose a split before starting.
+- Never mix mechanical changes (renames, moves, extraction, formatting, foreign generated files) with new logic. They get their own PR, merged first. A mechanical PR has no line limit but does one kind of change and says "no behaviour change".
+- Size is measured in **logic lines**: added plus deleted lines in `backend/app/` and `frontend/src/`, without tests, i18n, prompts, migrations and docs. `scripts/check` prints the count and band before the checks.
+  - Up to 600: one PR.
+  - 600 to 900: one PR if it is one concern that only works together; the description gets a "Review guide" (the order to read the files in, 3 to 6 lines).
+  - Over 900: propose a split before starting, or say in the plan why the parts cannot work apart.
+- Split regardless of size when one part needs its own review (rewriting existing data, delete paths, keys or security, CI or setup) or is independent and useful earlier.
+- Avoid overhead PRs: a planned slice under about 150 logic lines in the same area as a neighbour joins that neighbour. Bookkeeping (slice status, ROADMAP ticks, one-line doc fixes) rides along with the next real PR.
 - Source files stay under 15 KB (about 400 lines); `npm run lint` checks it (`frontend/scripts/check-size.mjs`). Split an oversized file first, in its own mechanical PR.
 - Work that needs several PRs: announce the slices and merge order and wait for approval, then follow the `multi-pr` skill.
 
