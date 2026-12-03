@@ -31,9 +31,19 @@ outline_system: 'You are an experienced novelist and plot architect. You design 
 written: Chapters already written (summaries, binding)
 current_outline: The author's current outline (use as a starting point)
 author_wishes: The author's wishes for the outline
-outline_task: "Design the complete chapter outline for the whole book in English. {count} Each chapter has about {words} words. Keep the chapters already written unchanged as the first entries. Per chapter: title, goal (what changes for plot and characters, one or two sentences), key events (Markdown list) and point-of-view character. The script is the basis: take over its plot, plot points and order as completely as possible and distribute them over the chapters. Only invent where the script leaves gaps, and then true to the genre. Also list the script's plot threads (opened_chapter and resolved_chapter: the chapters where each opens and is resolved) and the setups (chapter where planted, expected payoff and its chapter). If a chapter cannot sensibly be fixed, give 0 (flexible)."
+outline_task: "Design the complete chapter outline for the whole book in English. {count} {length} Keep the chapters already written unchanged as the first entries. Per chapter: title, word target (target_words), goal (what changes for plot and characters, one or two sentences), key events (Markdown list) and point-of-view character. The script is the basis: take over its plot, plot points and order as completely as possible and distribute them over the chapters. Only invent where the script leaves gaps, and then true to the genre. Also list the script's plot threads (opened_chapter and resolved_chapter: the chapters where each opens and is resolved) and the setups (chapter where planted, expected payoff and its chapter). If a chapter cannot sensibly be fixed, give 0 (flexible)."
 count_fixed: The book has exactly {n} chapters.
 count_free: Choose a suitable number of chapters for a novel of this genre.
+count_range: The book has between {min} and {max} chapters.
+count_min: The book has at least {n} chapters.
+count_max: The book has at most {n} chapters.
+length_targets: Give every chapter a word target that suits its content (guide value about {words} words; climaxes may be longer, transitions shorter).
+length_book_range: "Requirement: the word targets add up to between {min} and {max} words."
+length_book_min: "Requirement: the word targets add up to at least {n} words."
+length_book_max: "Requirement: the word targets add up to at most {n} words."
+length_chapter_range: "Requirement: every chapter has between {min} and {max} words."
+length_chapter_min: "Requirement: every chapter has at least {n} words."
+length_chapter_max: "Requirement: every chapter has at most {n} words."
 track_system: You are an editor keeping track of a novel's plot threads and setups. You only
   report what actually happens in the chapter text.
 known_threads: Known plot threads (with ID)

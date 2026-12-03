@@ -4,7 +4,9 @@ import { useSearchParams } from 'react-router-dom'
 import type { Project } from '../api'
 import { bibleApi } from '../bibleApi'
 import { chaptersApi, type ChapterDetail } from '../chaptersApi'
+import { outlineApi } from '../outlineApi'
 import { translationApi } from '../translationApi'
+import { useApiData } from '../useApi'
 import ChapterApproval from './ChapterApproval'
 import ChapterCheckSection from './ChapterCheckSection'
 import ChapterEditor from './ChapterEditor'
@@ -46,6 +48,8 @@ export default function ChapterView({ project, number }: Props) {
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<unknown>(null)
   const abortRef = useRef<AbortController | null>(null)
+  // Word target of this chapter from the book plan (within the length limits)
+  const targetData = useApiData(() => outlineApi.chapterTarget(slug, number), [slug, number])
   const rewriteCost = useCostEstimate(slug, 'rewrite', number, !!chapter?.version_count && chapter.status !== 'approved')
   const editorRef = useRef<HTMLTextAreaElement | null>(null)
   const [autopilotRunning, setAutopilotRunning] = useState(false)
@@ -136,7 +140,7 @@ export default function ChapterView({ project, number }: Props) {
   const showInEditor = (offset: number, length: number) =>
     selectInEditor(editorRef.current, offset, length, content.length)
 
-  const target = project.style.chapter_words
+  const target = targetData.data?.words ?? project.style.chapter_words
   const hasDraft = chapter.version_count > 0
 
   return (

@@ -4,7 +4,7 @@ planned threads and setups."""
 from app.chapters import store as chapters
 from app.errors import conflict
 from app.llm import client as llm
-from app.outline import store
+from app.outline import length, store
 from app.outline.models import (
     DeriveResult,
     Outline,
@@ -40,8 +40,9 @@ OUTLINE_SCHEMA = {
                     "goal": {"type": "string"},
                     "events": {"type": "string"},
                     "pov": {"type": "string"},
+                    "target_words": {"type": "integer"},
                 },
-                "required": ["title", "goal", "events", "pov"],
+                "required": ["title", "goal", "events", "pov", "target_words"],
                 "additionalProperties": False,
             },
         },
@@ -88,6 +89,13 @@ PLAN_SCHEMA = {
     "required": ["threads", "setups"],
     "additionalProperties": False,
 }
+
+
+def _int(value: object) -> int | None:
+    try:
+        return int(value) or None  # type: ignore[call-overload]
+    except (TypeError, ValueError):
+        return None
 
 
 def _ordered(start: int | None, end: int | None) -> tuple[int | None, int | None]:
@@ -158,8 +166,8 @@ def generate_outline(
         parts.append(_outline_section(current, t))
     if instructions.strip():
         parts.append(section(t["author_wishes"], instructions))
-    count = t["count_fixed"].format(n=target_chapters) if target_chapters else t["count_free"]
-    parts.append(t["outline_task"].format(count=count, words=project.style.chapter_words))
+    count, length_text = length.prompt_texts(project, target_chapters, t)
+    parts.append(t["outline_task"].format(count=count, length=length_text))
 
     # Same system prompt as the chapter pipeline (style, genre, script, Bible): cached.
     result = llm.complete_json(
@@ -180,6 +188,9 @@ def generate_outline(
         )
         for c in raw_chapters
     ]
+    targets = length.fit_targets([_int(c.get("target_words")) for c in raw_chapters], project)
+    for entry, target in zip(entries, targets, strict=True):
+        entry.target_words = target
     # Written chapters keep their real titles.
     for chapter in written:
         if chapter.number <= len(entries) and chapter.title:

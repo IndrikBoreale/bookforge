@@ -1,0 +1,35 @@
+{
+  "lengthLimits": {
+    "heading": "Length and requirements",
+    "intro": "Requirements, for example from a publisher, that the book plan and drafts follow. Empty fields mean Claude decides (guide value {{words}} words per chapter from the settings).",
+    "book": "Words in the book",
+    "chapter": "Words per chapter",
+    "count": "Number of chapters",
+    "min": "at least",
+    "max": "at most",
+    "none": "no requirement",
+    "progress": "{{words}} of at least {{min}} words",
+    "issue": {
+      "book_below_min": "The plan is below the book's minimum word count.",
+      "book_above_max": "The plan is above the book's maximum word count.",
+      "chapters_below_min": "The plan has fewer chapters than required.",
+      "chapters_above_max": "The plan has more chapters than allowed.",
+      "chapter_below_min": "Below the minimum chapter length: chapter {{short}}.",
+      "chapter_above_max": "Above the maximum chapter length: chapter {{long}}."
+    }
+  },
+  "driftFlag": {
+    "below_min": "below minimum length",
+    "above_max": "above maximum length"
+  },
+  "errors": {
+    "export": {
+      "length_book_below_min": "The book has {{words}} words, the requirement is at least {{book_min}}.",
+      "length_book_above_max": "The book has {{words}} words, the requirement is at most {{book_max}}.",
+      "length_chapters_below_min": "The book has {{chapters}} chapters, the requirement is at least {{chapters_min}}.",
+      "length_chapters_above_max": "The book has {{chapters}} chapters, the requirement is at most {{chapters_max}}.",
+      "length_chapter_below_min": "Shorter than {{chapter_min}} words: chapter {{numbers}}.",
+      "length_chapter_above_max": "Longer than {{chapter_max}} words: chapter {{numbers}}."
+    }
+  }
+}

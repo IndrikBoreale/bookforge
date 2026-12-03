@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Response
 
+from app.generation import context
 from app.outline import service, store
 from app.outline.models import (
+    ChapterTarget,
     DeriveResult,
     Outline,
     OutlineGenerate,
@@ -28,6 +30,12 @@ def get_outline(slug: str) -> Outline:
 @router.put("/outline")
 def save_outline(slug: str, data: OutlineSave) -> Outline:
     return store.save_outline(slug, data.entries, data.target_chapters)
+
+
+@router.get("/outline/target/{number}")
+def chapter_target(slug: str, number: int) -> ChapterTarget:
+    project = store.projects.get_project(slug)
+    return ChapterTarget(words=context.target_words(project, number))
 
 
 @router.post("/outline/generate")
