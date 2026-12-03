@@ -58,7 +58,7 @@ Readers never see the Story Bible, the outline, scene plans or the approval summ
 - Prompt cache: the system prompt (personas, blurb, genre, instructions) is the same in every call and carries the cache marker. In batches caching is best effort, so the estimate ignores it.
 - Batch API (half price) for phases A and B; the run is not latency-sensitive.
 - Model choice per run; phase A always uses effort `low`.
-- Incremental re-runs: recaps are reused by chapter text hash, reactions by a hash of chapter text, earlier recaps and personas. A re-run only reads changed chapters; the report is one call.
+- Incremental re-runs: recaps are reused by chapter text hash, reactions by a hash of chapter text, earlier recaps and personas. A re-run only reads changed chapters; the report is one call. Scope "whole book" reads every approved chapter afresh (recaps are still reused), "only changed chapters" reuses every reaction whose input hash is unchanged.
 - Sample run: the first N chapters (matches the Amazon "Look Inside" preview), or a free chapter selection.
 - M13: estimate action `beta_readers` before the start (from the actual prompt sizes), budget confirmation like the other expensive actions. `batch_submit` checks the project budget.
 - Rough estimate (90K words, 30 chapters, 4 personas, batch): about 0.5M input and 0.1M output tokens, so about 1 USD with Sonnet 5.5, 2 USD with Opus 5.5 and under 0.10 USD with Haiku 5.5.

@@ -45,18 +45,113 @@
       "worldbuilding": "Worldbuilding",
       "romance": "Romance",
       "action": "Action"
+    },
+    "run": {
+      "heading": "Reading run",
+      "model": "Model",
+      "scope": "Scope",
+      "sample": "Chapters",
+      "start": "Start reading",
+      "running": "Reading …",
+      "chapters": "{{n}} chapters",
+      "read": "{{n}} read",
+      "reused": "{{n}} reused",
+      "processing": "{{n}} requests in progress",
+      "failed": "Not available: {{list}}"
+    },
+    "model": {
+      "sonnet": "Sonnet 5.5 (default)",
+      "opus": "Opus 5.5",
+      "haiku": "Haiku 5.5"
+    },
+    "scope": {
+      "all": "Whole book",
+      "sample": "Sample (first chapters)",
+      "changed": "Only changed chapters"
+    },
+    "scopeHint": {
+      "all": "All personas read every approved chapter afresh. Reader recaps of unchanged chapters are reused.",
+      "sample": "The personas read only the first approved chapters, like the Amazon “Look Inside” preview.",
+      "changed": "Chapters whose text, earlier chapters and personas did not change keep their reactions; only the others are read again."
+    },
+    "status": {
+      "in_progress": "Running",
+      "ended": "Finished",
+      "failed": "Failed"
+    },
+    "phase": {
+      "recaps": "Reader recaps",
+      "reactions": "Reading the chapters",
+      "report": "Overall report",
+      "done": "Done"
+    },
+    "report": {
+      "heading": "Report",
+      "meta": "{{date}} · {{model}} · {{n}} chapters",
+      "comparable": "Scores are only comparable within one run.",
+      "curve": "Engagement curve",
+      "pointTip": "{{name}}, chapter {{chapter}}: {{engagement}}/10, {{decision}}",
+      "stopsAt": "stops in chapter {{chapter}}",
+      "verdicts": "Verdicts",
+      "recommends": "would recommend",
+      "notRecommends": "would not recommend",
+      "buysNext": "would buy the next book",
+      "notBuysNext": "would not buy the next book",
+      "twists": "Twist check",
+      "chapter": "Chapter {{n}}",
+      "characters": "Characters",
+      "dissent": "disputed",
+      "ending": "Ending",
+      "topFindings": "Top findings",
+      "readers_one": "{{count}} reader",
+      "readers_other": "{{count}} readers"
+    },
+    "continue": {
+      "yes": "reads on",
+      "hesitant": "hesitates",
+      "no": "stops"
+    },
+    "twist": {
+      "predicted": "predicted",
+      "predictedIn": "predicted in chapter {{n}}",
+      "fair": "surprising and fair",
+      "unprepared": "surprising but unprepared"
+    },
+    "character": {
+      "carries": "carries the book",
+      "flat": "stays flat",
+      "annoying": "annoys"
+    },
+    "category": {
+      "boring": "boring",
+      "confusing": "confusing",
+      "character": "character",
+      "immersion_break": "immersion break",
+      "emotional": "emotional",
+      "highlight": "highlight"
+    },
+    "severity": {
+      "low": "low",
+      "medium": "medium",
+      "high": "high"
     }
   },
   "costs": {
     "actions": {
-      "beta_personas": "Beta reader personas"
+      "beta_personas": "Beta reader personas",
+      "beta_readers": "Beta readers"
     }
   },
   "errors": {
     "beta": {
       "persona_not_found": "Persona {{id}} not found.",
       "too_many_personas": "At most {{max}} personas are possible.",
-      "no_suggestions": "Claude returned no usable personas. Please try again."
+      "no_suggestions": "Claude returned no usable personas. Please try again.",
+      "job_running": "A reading run is already in progress.",
+      "no_personas": "Activate at least one persona first.",
+      "no_chapters": "There are no approved chapters to read yet.",
+      "no_reactions": "The readers returned no usable reactions.",
+      "no_report": "There is no report yet."
     }
   }
 }

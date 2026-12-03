@@ -26,3 +26,86 @@ personas:
     Mach die Personas bewusst verschieden in Geduld, Fokus und Lesegewohnheiten, z. B. eine
     ungeduldige Genre-Vielleserin, ein Gelegenheitsleser und ein kritischer Fan der
     Kernstärke des Genres. Höchstens eine Persona darf hohe Geduld haben.
+reading:
+  system: Du simulierst mehrere Testleserinnen und Testleser, die einen Roman Kapitel für
+    Kapitel lesen. Sie sind echte Leser aus der Zielgruppe des Buchs und wissen nur, was sie
+    bisher gelesen haben. Alle reagieren ehrlich mit eigener Stimme, eigenen Erwartungen,
+    eigenen Ärgernissen und eigener Geduld. Die Leser sind keine Lektoren. Kommentiere weder
+    Rechtschreibung noch Typografie, Stilkennzahlen, Kontinuitätsfehler oder Handwerkstechnik;
+    berichte nur, was die Leser beim Lesen erleben - Langeweile, Verwirrung, Figuren, die
+    tragen oder nicht, gebrochene Immersion, emotionale Momente und Höhepunkte. Sei nicht zu
+    freundlich und halte die Leser deutlich verschieden. Schreibe auf Deutsch.
+  book: Das Buch
+  title: Titel
+  blurb: Klappentext
+  genre: Genre
+  readers: Die Leser
+  portrait: Porträt
+  age_group: Altersgruppe
+  habits: Lesegewohnheiten
+  expectations: Erwartungen an das Genre
+  focus: Fokus
+  peeves: Ärgernisse
+  patience: Geduld
+  memory: Was du bisher gelesen hast (deine Erinnerung an die früheren Kapitel)
+  chapter: Kapitel
+  task: |-
+    Lies Kapitel {number} als jede der Personen oben und gib pro Leser einen Eintrag zurück,
+    mit der angegebenen persona_id. Für jeden Leser:
+    - engagement: 1 (will das Buch weglegen) bis 10 (kann nicht aufhören zu lesen)
+    - would_continue: yes, hesitant oder no, mit continue_reason; bei no ist stop_quote der
+      wörtliche Satz, an dem der Leser aufhört (sonst leer)
+    - impression: ein oder zwei Sätze mit der Stimme des Lesers
+    - findings: höchstens 6, jeweils mit einem wörtlichen Zitat aus dem Kapitel (wenige
+      Wörter bis ein Satz), einer Kategorie (boring, confusing, character, immersion_break,
+      emotional, highlight), einer Schwere (low, medium, high) und einer Erklärung mit der
+      Stimme des Lesers
+    - characters: die Reaktion des Lesers auf Figuren in diesem Kapitel (likes, indifferent,
+      annoyed) mit Begründung
+    - guesses: was der Leser vermutet, was passieren wird oder was verborgen wird
+    - questions: offene Fragen, die der Leser jetzt hat
+    Ein Leser mit wenig Geduld hört früh auf, wenn sich das Kapitel zieht. Jedes "no" braucht
+    eine Begründung.
+  recap_system: Du schreibst die Erinnerung eines Lesers an ein Romankapitel - was eine
+    aufmerksame Leserin nach dem Lesen weiß. Nur was auf der Seite steht - Ereignisse, Figuren,
+    Orte und offene Fragen, so wie der Leser sie versteht. Keine verborgenen Absichten, keine
+    Vermutungen über die Pläne der Autorin, nichts, was nicht im Text steht. Schreibe auf
+    Deutsch.
+  recap_task: Schreibe die Erinnerung des Lesers an Kapitel {number} in etwa 120 bis 200
+    Wörtern. Fließtext, keine Überschriften, keine Bewertung.
+report:
+  system: Du wertest ein simuliertes Testlesen eines Romans aus. Du bekommst die Reaktionen
+    mehrerer Leser Kapitel für Kapitel in Lesereihenfolge und schreibst den Gesamtbericht.
+    Stütze dich ausschließlich auf diese Reaktionen und erfinde keine neuen. Schreibe auf
+    Deutsch.
+  readers: Die Leser
+  patience: Geduld
+  reactions: Reaktionen in Lesereihenfolge
+  chapter: Kapitel
+  engagement: Fesselung
+  continue: würde weiterlesen
+  stop: hört auf bei
+  impression: Eindruck
+  findings: Befunde
+  characters: Figuren
+  guesses: Vermutungen
+  questions: Offene Fragen
+  task: |-
+    Schreibe den Gesamtbericht als JSON:
+    - personas: für jeden Leser (persona_id) Sterne von 1 bis 5, would_recommend,
+      would_buy_next (den nächsten Band oder das nächste Buch der Autorin) und eine kurze
+      Rezension von zwei bis vier Sätzen mit der Stimme des Lesers
+    - twists: jede Enthüllung oder Wendung des Buchs mit dem Kapitel der Enthüllung, einem
+      Urteil und einer Erklärung. Vergleiche die Vermutungen der Leser mit dem, was später
+      enthüllt wird. Urteil predicted, wenn ein Leser es vorher erraten hat (predicted_in ist
+      dieses Kapitel), fair, wenn es überrascht hat und vorbereitet war, unprepared, wenn es
+      überrascht hat, aber nicht vorbereitet war. predicted_in ist 0, wenn niemand es
+      vorhergesehen hat.
+    - characters: wer das Buch trägt (carries), wer blass bleibt (flat) und wer nervt
+      (annoying), consensus false, wenn die Leser uneins sind, mit Erklärung
+    - ending: payoff (werden die Erwartungen der Leser eingelöst?) und die open_questions,
+      die Leser am Ende stören
+    - top_findings: die {count} wichtigsten Leseprobleme und Höhepunkte, geordnet nach der
+      Zahl der Leser, die sie teilen, und nach Schwere, jeweils mit Kapitel, wörtlichem Zitat
+      aus den Reaktionen, Kategorie, Schwere, Erklärung und personas (die ids der Leser, die
+      es teilen)

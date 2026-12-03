@@ -1,7 +1,19 @@
-from fastapi import APIRouter, Response
+from typing import Annotated
 
-from app.beta_readers import personas, store
-from app.beta_readers.models import Persona, PersonaCreate, PersonaUpdate, SuggestRequest
+from fastapi import APIRouter, Query, Response
+
+from app.beta_readers import estimate as beta_estimate
+from app.beta_readers import jobs, personas, report, store
+from app.beta_readers.models import (
+    BetaJob,
+    BetaReport,
+    Persona,
+    PersonaCreate,
+    PersonaUpdate,
+    RunRequest,
+    SuggestRequest,
+)
+from app.costs import estimate as estimates
 from app.projects import store as projects
 
 router = APIRouter(prefix="/api/projects/{slug}/beta-readers", tags=["beta-readers"])
@@ -36,3 +48,28 @@ def delete_persona(slug: str, persona_id: int) -> Response:
     projects.get_project(slug)
     store.delete_persona(slug, persona_id)
     return Response(status_code=204)
+
+
+@router.get("/estimate")
+def estimate(slug: str, query: Annotated[RunRequest, Query()]) -> estimates.Estimate:
+    """Cost of a reading run with this scope and model (M13 action `beta_readers`)."""
+    figures = beta_estimate.estimate(slug, query)
+    return estimates.make(slug, "beta_readers", *figures)
+
+
+@router.post("/run", status_code=201)
+def start_run(slug: str, data: RunRequest | None = None) -> BetaJob:
+    """Starts a reading run (phase A, or B when every recap is cached)."""
+    return jobs.start(slug, data or RunRequest())
+
+
+@router.get("/run")
+def run_status(slug: str) -> BetaJob | None:
+    """Status of the latest run; advances it through the phases A, B and C."""
+    return jobs.poll(slug)
+
+
+@router.get("/report")
+def get_report(slug: str) -> BetaReport:
+    projects.get_project(slug)
+    return report.load(slug)
