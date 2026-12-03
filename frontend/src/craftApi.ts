@@ -7,13 +7,8 @@ export type CraftOverview = Model<'CraftOverview'>
 export type CraftMetrics = Model<'CraftMetrics'>
 export type CraftMarker = Model<'Marker'>
 export type CraftMarkerKind = CraftMarker['kind']
-export type CraftScene = Model<'SceneMetrics'>
-export type Person = CraftMetrics['person']
-export type CraftSegment = Model<'Segment'>
-export type CraftComparison = Model<'Comparison'>
 export type SceneReview = Model<'SceneReview'>
 export type CraftFinding = Model<'app__craft__service__Finding'>
-export type FindingCategory = CraftFinding['category']
 export type CraftReview = Model<'CraftReview'>
 
 export const craftApi = {

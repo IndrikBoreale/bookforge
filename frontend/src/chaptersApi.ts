@@ -18,7 +18,6 @@ export const PLAN_STATUSES: readonly ChapterStatus[] = ['planned', 'plan_approve
 export type LogicIssue = Model<'LogicIssue'>
 export type PlanningStatus = Model<'PlanningStatus'>
 export type VersionInfo = Model<'VersionInfo'>
-export type VersionKind = VersionInfo['kind']
 export type ChapterDetail = Model<'ChapterDetail'>
 export type DiffSegment = Model<'DiffSegment'>
 export type DiffResult = Model<'DiffResult'>

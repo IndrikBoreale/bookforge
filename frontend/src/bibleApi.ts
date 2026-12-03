@@ -13,7 +13,6 @@ export const ENTITY_TYPES = [
   'item',
   'term',
 ] as const satisfies readonly EntityType[]
-export type EntityStatus = Entity['status']
 export type EntityInput = Omit<Entity, 'id' | 'created_at' | 'updated_at'>
 
 export const bibleApi = {

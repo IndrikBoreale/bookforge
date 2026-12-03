@@ -3,7 +3,6 @@ import { download, request, json, p, type Model } from './api'
 // Book review and export (M5).
 // Types come from the generated OpenAPI schema (see api.ts).
 
-export type Finding = Model<'app__book__review__Finding'>
 /** The backend stores `continuity_error` as a plain dict; it always holds an error `{code, params}`. */
 export type BookReport = Omit<Model<'BookReport'>, 'continuity_error'> & {
   continuity_error: { code: string; params?: Record<string, unknown> } | null

@@ -6,9 +6,7 @@ import { request, json, p, type Model } from './api'
 export type ScriptReview = Model<'ScriptReview'>
 export type ScriptReviewStatus = ScriptReview['status']
 export type Contradiction = Model<'Contradiction'>
-export type ContradictionStatus = Contradiction['status']
 export type ScriptExtraction = Model<'ScriptExtraction'>
-export type ScriptDecision = Model<'Decision'>
 
 export const scriptReviewApi = {
   getScriptReview: (slug: string) => request<ScriptReview>(`${p(slug)}/script-review`),

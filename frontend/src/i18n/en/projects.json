@@ -1,7 +1,6 @@
 {
   "projects": {
     "heading": "Your book projects",
-    "empty": "No projects yet. Create your first book below.",
     "title": "Title",
     "titlePlaceholder": "Working title of the book",
     "bookLanguage": "Book language",
@@ -62,8 +61,7 @@
     "saved": "Template “{{name}}” saved.",
     "missing": "Missing on this device: {{titles}}",
     "choose": "Style template",
-    "none": "No template",
-    "delete": "Delete template"
+    "none": "No template"
   },
   "sync": {
     "heading": "Context sync",

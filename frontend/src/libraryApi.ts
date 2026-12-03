@@ -5,7 +5,6 @@ import { request, json, upload, type Genre, type Model } from './api'
 
 export type LibraryItem = Model<'LibraryItem'>
 export type LibraryKind = LibraryItem['kind']
-export type IndexStatus = LibraryItem['index_status']
 export type TextMetrics = Model<'TextMetrics'>
 export type LibraryItemDetail = Model<'LibraryItemDetail'>
 export type AggregatedMetrics = Model<'AggregatedMetrics'>
