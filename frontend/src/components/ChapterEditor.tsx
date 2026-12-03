@@ -15,6 +15,7 @@ type Props = {
   setContent: (content: string) => void
   streamText: string | null
   target: number
+  expandTarget: number
   hasDraft: boolean
   locked: boolean
   isTranslation: boolean
@@ -26,6 +27,7 @@ type Props = {
   onStop: () => void
   onRetranslate: () => void
   onWrite: () => void
+  onExpand: () => void
   onSaveText: () => void
   onAccepted: (detail: ChapterDetail) => void
 }
@@ -44,6 +46,7 @@ export default function ChapterEditor({
   setContent,
   streamText,
   target,
+  expandTarget,
   hasDraft,
   locked,
   isTranslation,
@@ -55,6 +58,7 @@ export default function ChapterEditor({
   onStop,
   onRetranslate,
   onWrite,
+  onExpand,
   onSaveText,
   onAccepted,
 }: Props) {
@@ -126,6 +130,18 @@ export default function ChapterEditor({
             <button className="secondary" disabled={!!busy || !dirtyContent} onClick={onSaveText}>
               {t('chapter.saveText')}
             </button>
+          )}
+        </div>
+      )}
+      {hasDraft && !isTranslation && !autopilotRunning && (streamText === null ? words < expandTarget : locked) && (
+        <div className="row">
+          {busy === 'draft' ? (
+            <button className="danger" onClick={onStop}>{t('chapter.stop')}</button>
+          ) : (
+            <>
+              <button className="secondary" disabled={!!busy} onClick={onExpand}>{t('lengthLimits.expand')}</button>
+              <span className="hint">{t('lengthLimits.expandHint', { target: expandTarget })}</span>
+            </>
           )}
         </div>
       )}

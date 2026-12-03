@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api'
 import { bookApi } from '../bookApi'
 import { useApiData, type useAction } from '../useApi'
@@ -19,6 +19,7 @@ type Props = {
 export default function BookReviewSection({ slug, reviewAction, exportBusy, onReviewed }: Props) {
   const { t, i18n } = useTranslation()
   const errorText = useErrorText()
+  const navigate = useNavigate()
   const base = `/projects/${encodeURIComponent(slug)}`
   const reviewData = useApiData(() => bookApi.getBookReview(slug), [slug])
   const report = reviewData.data
@@ -180,6 +181,11 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
                         {t(`driftFlag.${f}`)}
                       </span>
                     ))}
+                    {r.flags.some((f) => f === 'too_short' || f === 'below_min') && (
+                      <button className="small secondary" onClick={() => navigate(`${chapterLink(r.number)}?expand=1`)}>
+                        {t('lengthLimits.expand')}
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

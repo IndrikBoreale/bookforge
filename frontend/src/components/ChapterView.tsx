@@ -34,6 +34,8 @@ export default function ChapterView({ project, number }: Props) {
   const [searchParams] = useSearchParams()
   const fixParam = Number(searchParams.get('fix')) || null
   const fixStarted = useRef(false)
+  const expandParam = searchParams.get('expand') === '1'
+  const expandStarted = useRef(false)
   const slug = project.slug
   const isTranslation = !!project.translation_of
   const [source, setSource] = useState<{ title: string; content: string } | null>(null)
@@ -80,7 +82,7 @@ export default function ChapterView({ project, number }: Props) {
   const locked = chapter?.status === 'approved'
   const dirtyMeta = !!chapter && (title !== chapter.title || brief !== chapter.brief || beats !== chapter.beats)
   const dirtyContent = !!chapter && content.trim() !== chapter.content.trim()
-  const { run, saveMeta, write, stop, fixIssue, dismissIssue, approvePlan, retranslateChapter, approve, removeChapter } =
+  const { run, saveMeta, write, stop, fixIssue, expand, dismissIssue, approvePlan, retranslateChapter, approve, removeChapter } =
     useChapterActions({
       slug,
       number,
@@ -131,6 +133,15 @@ export default function ChapterView({ project, number }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chapter, fixParam])
 
+  // From the Book tab's drift table: start the expansion once the chapter is loaded
+  useEffect(() => {
+    if (!chapter || !expandParam || expandStarted.current || chapter.version_count === 0) return
+    expandStarted.current = true
+    void expand()
+    // expand only depends on the loaded chapter
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chapter, expandParam])
+
   if (!chapter) return <ErrorMessage error={error} />
 
   // The plan (title, notes, scene plan) is fixed once approved. Translations have no plan step.
@@ -142,6 +153,8 @@ export default function ChapterView({ project, number }: Props) {
 
   const target = targetData.data?.words ?? project.style.chapter_words
   const hasDraft = chapter.version_count > 0
+  // Expanding aims at the plan target, at least the chapter minimum (as in the backend)
+  const expandTarget = Math.max(target, project.length?.chapter_words_min ?? 0)
 
   return (
     <div className="stack chapter-view">
@@ -196,6 +209,7 @@ export default function ChapterView({ project, number }: Props) {
         setContent={setContent}
         streamText={streamText}
         target={target}
+        expandTarget={expandTarget}
         hasDraft={hasDraft}
         locked={locked}
         isTranslation={isTranslation}
@@ -207,6 +221,7 @@ export default function ChapterView({ project, number }: Props) {
         onStop={stop}
         onRetranslate={() => void retranslateChapter()}
         onWrite={() => void write(false)}
+        onExpand={() => void expand()}
         onSaveText={() => void run('content', () => chaptersApi.saveChapterContent(slug, number, content))}
         onAccepted={(detail) => {
           apply(detail)

@@ -18,7 +18,9 @@ from app.generation.prompts import T
 from app.genres import service as genres
 from app.llm import client as llm
 from app.projects import store as projects
+from app.projects.models import Project
 from app.script_review import service as script_review
+from app.style.metrics import compute_metrics
 
 log = logging.getLogger(__name__)
 
@@ -109,13 +111,41 @@ def stream_fix(slug: str, number: int, issue_id: int) -> Iterator[str]:
     yield from _stream_text(slug, number, "", issue_id=issue_id)
 
 
+def expand_target(project: Project, number: int) -> int:
+    """Words a chapter should reach: its plan target, at least the chapter minimum."""
+    return max(context.target_words(project, number), project.length.chapter_words_min or 0)
+
+
+def _expand_feedback(project: Project, number: int) -> str:
+    content = chapters.current_content(project.slug, number)
+    if not content.strip():
+        raise bad_request("chapter.no_draft", number=number)
+    words = compute_metrics(content, project.language).word_count
+    target = expand_target(project, number)
+    if words >= target:
+        raise bad_request("chapter.not_short", number=number, words=words, target=target)
+    return T[project.language]["task_expand"].format(words=words, target=target)
+
+
+def stream_expand(slug: str, number: int) -> Iterator[str]:
+    """Lengthens a chapter below its word target (or the chapter minimum): Claude deepens
+    the existing scenes. Like a fix, an accepted chapter is unlocked for this and has to
+    pass both checks again."""
+    yield from _stream_text(slug, number, "", expand=True)
+
+
 def _stream_text(
-    slug: str, number: int, feedback: str, issue_id: int | None = None
+    slug: str, number: int, feedback: str, issue_id: int | None = None, expand: bool = False
 ) -> Iterator[str]:
+    # A fix or an expansion may change an accepted chapter
+    unlock = issue_id is not None or expand
     try:
         project = projects.get_project(slug)
         _no_translation(project)
-        if issue_id is None:
+        if expand:
+            feedback = _expand_feedback(project, number)
+            script_review.require_ready(slug)
+        elif issue_id is None:
             chapters.require_editable(slug, number)
             script_review.require_ready(slug)
             chapters.require_writable(slug, number)
@@ -142,7 +172,7 @@ def _stream_text(
         text = "".join(parts).strip()
         if not text:
             raise AppError(502, "llm.empty")
-        if issue_id is not None:
+        if unlock:
             # Only now, so a failed fix leaves an accepted chapter untouched
             chapters.unlock_for_fix(slug, number)
         chapters.add_version(slug, number, text, kind, feedback.strip())

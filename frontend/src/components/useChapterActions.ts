@@ -30,7 +30,7 @@ type Options = {
   setError: Dispatch<SetStateAction<unknown>>
 }
 
-/** The chapter view's async actions: draft stream, logic fixes, plan and chapter approval, delete. */
+/** The chapter view's async actions: draft stream, logic fixes, expansion, plan and chapter approval, delete. */
 export function useChapterActions({
   slug,
   number,
@@ -125,6 +125,14 @@ export function useChapterActions({
     })
   }
 
+  async function expand() {
+    if (!confirm(t('lengthLimits.confirmExpand', { number }))) return
+    await runStream(async (onEvent, signal) => {
+      if (!locked && dirtyContent && chapter!.content) apply(await chaptersApi.saveChapterContent(slug, number, content))
+      await chaptersApi.streamExpand(slug, number, onEvent, signal)
+    })
+  }
+
   async function dismissIssue(issue: LogicIssue) {
     await run('issue', async () => {
       await chaptersApi.dismissIssue(slug, issue.id)
@@ -182,5 +190,5 @@ export function useChapterActions({
     })
   }
 
-  return { run, saveMeta, write, stop, fixIssue, dismissIssue, approvePlan, retranslateChapter, approve, removeChapter }
+  return { run, saveMeta, write, stop, fixIssue, expand, dismissIssue, approvePlan, retranslateChapter, approve, removeChapter }
 }

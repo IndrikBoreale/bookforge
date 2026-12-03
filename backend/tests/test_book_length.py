@@ -7,6 +7,7 @@ from app.llm import client as llm
 from app.outline import length
 from app.projects import store as projects
 from app.projects.models import LengthLimits, Project
+from tests.fixtures import DE_PARAGRAPHS, long_text
 from tests.test_book import CH1, CH2, make_book
 from tests.test_outline import OUTLINE
 
@@ -131,3 +132,44 @@ def test_review_and_preflight_warn_about_limits(client, project):
     assert all(
         i["severity"] == "warning" for i in pre["items"] if i["code"].startswith("export.length")
     )
+
+
+def _sse(response) -> list[dict]:
+    return [json.loads(b[6:]) for b in response.text.split("\n\n") if b.startswith("data: ")]
+
+
+def test_expand_lengthens_a_short_chapter(client, project):
+    slug = project["slug"]
+    client.patch(f"/api/projects/{slug}", json={"length": {"chapter_words_min": 4000}})
+    make_book(client, slug, [("Eins", CH1)])
+    calls = []
+
+    def fake_stream(**kwargs):
+        calls.append(kwargs)
+        yield CH1 + "\n\n" + CH1
+
+    llm.set_llm(lambda **kwargs: json.dumps({"entities": []}))
+    llm.set_stream_llm(fake_stream)
+    events = _sse(client.post(f"/api/projects/{slug}/chapters/1/expand"))
+    assert events[-1]["type"] == "done", events[-1]
+    prompt = calls[0]["prompt"]
+    # Raised from the guide value (3000) to the chapter minimum
+    assert "mindestens 4000 Wörter" in prompt
+    assert CH1.strip()[:40] in prompt
+    chapter = events[-1]["chapter"]
+    assert chapter["version_count"] == 2
+    # An accepted chapter is unlocked and has to pass the checks again
+    assert chapter["status"] == "review_pending"
+    versions = client.get(f"/api/projects/{slug}/chapters/1").json()["versions"]
+    assert versions[0]["kind"] == "regenerated"
+
+
+def test_expand_refuses_a_chapter_at_its_target(client, project):
+    slug = project["slug"]
+    client.put(
+        f"/api/projects/{slug}/outline", json={"entries": [{"title": "A", "target_words": 100}]}
+    )
+    make_book(client, slug, [("Eins", long_text(DE_PARAGRAPHS))])
+    events = _sse(client.post(f"/api/projects/{slug}/chapters/1/expand"))
+    assert events == [{"type": "error", "code": "chapter.not_short", "params": events[0]["params"]}]
+    assert events[0]["params"]["target"] == 100

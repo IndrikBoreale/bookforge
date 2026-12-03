@@ -16,7 +16,10 @@
       "chapters_above_max": "Der Plan hat mehr Kapitel als vorgegeben.",
       "chapter_below_min": "Unter der Mindestlänge pro Kapitel: Kapitel {{short}}.",
       "chapter_above_max": "Über der Höchstlänge pro Kapitel: Kapitel {{long}}."
-    }
+    },
+    "expand": "Kapitel erweitern",
+    "expandHint": "Claude vertieft die Szenen, bis das Kapitel etwa {{target}} Wörter hat.",
+    "confirmExpand": "Claude verlängert Kapitel {{number}}, indem es die Szenen vertieft. Danach sind die automatische und deine eigene Prüfung erneut nötig. Fortfahren?"
   },
   "driftFlag": {
     "below_min": "unter Mindestlänge",
@@ -30,6 +33,9 @@
       "length_chapters_above_max": "Das Buch hat {{chapters}} Kapitel, vorgegeben sind höchstens {{chapters_max}}.",
       "length_chapter_below_min": "Kürzer als {{chapter_min}} Wörter: Kapitel {{numbers}}.",
       "length_chapter_above_max": "Länger als {{chapter_max}} Wörter: Kapitel {{numbers}}."
+    },
+    "chapter": {
+      "not_short": "Kapitel {{number}} hat schon {{words}} Wörter und erreicht sein Ziel von {{target}}."
     }
   }
 }
