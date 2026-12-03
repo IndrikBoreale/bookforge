@@ -42,7 +42,8 @@
       "thread": "plot thread",
       "setup": "setup",
       "state": "state check",
-      "verify": "check after fix"
+      "verify": "check after fix",
+      "beta_reader": "beta reader"
     },
     "proposeConflict": "Propose fix",
     "verify": {

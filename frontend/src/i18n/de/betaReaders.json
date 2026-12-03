@@ -134,6 +134,27 @@
       "low": "gering",
       "medium": "mittel",
       "high": "hoch"
+    },
+    "chapter": {
+      "heading": "Testleser",
+      "outdated": "Der Kapiteltext hat sich seit der Leserunde geändert; diese Reaktionen sind veraltet.",
+      "engagement": "Fesselung {{value}}/10",
+      "findings": "Befunde der Leser",
+      "add": "Als Problem übernehmen",
+      "addAll_one": "{{count}} Befund als Problem übernehmen",
+      "addAll_other": "{{count}} Befunde als Probleme übernehmen",
+      "added_one": "{{count}} Problem für die automatische Korrektur übernommen.",
+      "added_other": "{{count}} Probleme für die automatische Korrektur übernommen.",
+      "skippedDismissed_one": "{{count}} verworfener Befund wurde nicht erneut übernommen.",
+      "skippedDismissed_other": "{{count}} verworfene Befunde wurden nicht erneut übernommen.",
+      "skippedMissing_one": "{{count}} Befund steht nicht mehr im Text.",
+      "skippedMissing_other": "{{count}} Befunde stehen nicht mehr im Text.",
+      "quoteGone": "Diese Stelle steht nicht mehr im Kapiteltext.",
+      "issue": {
+        "open": "Problem offen",
+        "fixed": "behoben",
+        "dismissed": "verworfen"
+      }
     }
   },
   "costs": {
@@ -151,7 +172,8 @@
       "no_personas": "Aktiviere zuerst mindestens eine Persona.",
       "no_chapters": "Es gibt noch keine freigegebenen Kapitel zum Lesen.",
       "no_reactions": "Die Leser haben keine verwertbaren Reaktionen geliefert.",
-      "no_report": "Es gibt noch keinen Bericht."
+      "no_report": "Es gibt noch keinen Bericht.",
+      "no_findings": "Keiner dieser Befunde kann als Problem übernommen werden."
     }
   }
 }
