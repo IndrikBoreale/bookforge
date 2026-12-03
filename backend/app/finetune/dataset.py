@@ -14,6 +14,7 @@ from app.chapters.history import author_segments
 from app.config import get_settings
 from app.db import connect, row_to_dict
 from app.errors import bad_request, conflict
+from app.finetune import neutral_cache
 from app.library import store as library
 from app.llm import client as llm
 from app.projects import store as projects
@@ -54,6 +55,7 @@ class DatasetStatus(BaseModel):
     readiness: Readiness
     sources: list[SourceInfo]
     passages: int
+    new_passages: int
     correction_pairs: int
     neutral_pairs: int
     estimated_cost_usd: float
@@ -82,10 +84,11 @@ def own_sources(language: str, genre: str) -> list[SourceInfo]:
 
 
 def own_passages(language: str, genre: str) -> list[str]:
+    """Passages of the own texts; over the cap, new ones are preferred (M22)."""
     passages: list[str] = []
     for source in own_sources(language, genre):
         passages.extend(chunk_passages(library.read_text(source.item_id)))
-    return passages[:MAX_PASSAGES]
+    return neutral_cache.cap(language, genre, passages, MAX_PASSAGES)
 
 
 def _paragraph_pairs(before: str, after: str) -> list[tuple[str, str]]:
@@ -144,13 +147,18 @@ def _job_info(row) -> dict | None:
     }
 
 
-def start_neutralize(language: str, genre: str) -> dict:
+def start_neutralize(language: str, genre: str) -> dict | None:
+    """Submit a batch for the passages without a cached neutral version. If every
+    passage is cached, no batch is sent and the last job is returned unchanged."""
     row = _job_row(language, genre)
     if row and row["status"] == "in_progress":
         raise conflict("finetune.job_running")
     passages = own_passages(language, genre)
     if not passages:
         raise bad_request("finetune.no_own_texts")
+    passages = neutral_cache.uncached(language, genre, passages)
+    if not passages:
+        return _job_info(row)
     requests = [
         llm.batch_request(
             f"p-{i}",
@@ -184,7 +192,7 @@ def poll_neutralize(language: str, genre: str) -> dict | None:
     info = llm.batch_poll(row["batch_id"])
     if info["status"] != "ended":
         return _job_info(row)
-    results = {}
+    results: dict[str, str] = {}
     failed = 0
     for key, outcome in info.get("results", {}).items():
         if outcome.get("ok") and outcome.get("text", "").strip():
@@ -202,24 +210,20 @@ def poll_neutralize(language: str, genre: str) -> dict | None:
                 row["id"],
             ),
         )
+    passages = json.loads(row["passages"])
+    neutral_cache.store(
+        language,
+        genre,
+        ((passages[int(i)], text) for i, text in results.items() if int(i) < len(passages)),
+    )
     return _job_info(_job_row(language, genre))
 
 
 def neutral_pairs(language: str, genre: str) -> list[tuple[str, str]]:
-    row = _job_row(language, genre)
-    if row is None or row["status"] != "ended":
-        # A running job must not replace older, finished results
-        with connect() as conn:
-            row = conn.execute(
-                "SELECT * FROM finetune_jobs WHERE language = ? AND genre IS ?"
-                " AND status = 'ended' ORDER BY id DESC LIMIT 1",
-                (language, genre),
-            ).fetchone()
-    if row is None:
-        return []
-    data = row_to_dict(row, json_fields=("passages", "results"))
-    passages, results = data["passages"], data["results"]
-    return [(results[str(i)], p) for i, p in enumerate(passages) if str(i) in results]
+    """(neutral, original) for the current passages that have a cached neutral version."""
+    passages = own_passages(language, genre)
+    cached = neutral_cache.lookup(language, genre, passages)
+    return [(cached[p], p) for p in passages if p in cached]
 
 
 # --- Export -------------------------------------------------------------------------
@@ -279,7 +283,8 @@ def status(language: str, genre: str) -> DatasetStatus:
     from_chapters = sum(s.words for s in sources if s.from_chapters)
     total = own + from_chapters
     passages = own_passages(language, genre)
-    passage_words = sum(len(p.split()) for p in passages)
+    new = neutral_cache.uncached(language, genre, passages)
+    passage_words = sum(len(p.split()) for p in new)
     cost = passage_words * TOKENS_PER_WORD * (BATCH_PRICE_IN + BATCH_PRICE_OUT) / 1_000_000
     return DatasetStatus(
         language=language,
@@ -290,6 +295,7 @@ def status(language: str, genre: str) -> DatasetStatus:
         readiness=readiness(total),
         sources=sources,
         passages=len(passages),
+        new_passages=len(new),
         correction_pairs=len(correction_pairs(language, genre)),
         neutral_pairs=len(neutral_pairs(language, genre)),
         estimated_cost_usd=round(cost, 2),
