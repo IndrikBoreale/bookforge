@@ -5,6 +5,7 @@ import logging
 import threading
 from collections.abc import Iterator
 
+from app.activity import service as activity
 from app.bible import store as bible
 from app.bible.models import EntityCreate, EntityUpdate
 from app.chapters import issues as chapter_issues
@@ -176,6 +177,7 @@ def _stream_text(
             # Only now, so a failed fix leaves an accepted chapter untouched
             chapters.unlock_for_fix(slug, number)
         chapters.add_version(slug, number, text, kind, feedback.strip())
+        activity.record(slug, "chapter_drafted", number, version_kind=kind)
         if issue_id is not None:
             chapter_issues.set_status(slug, issue_id, "fixed", fixed_chapter=number)
         yield _event({"type": "status", "code": "chapter.extracting"})

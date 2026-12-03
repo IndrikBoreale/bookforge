@@ -1,0 +1,19 @@
+{
+  "activity": {
+    "heading": "Aktivität",
+    "empty": "Noch keine Aktivität",
+    "emptyHint": "Entwürfe, Freigaben, Prüfungen und Berichte erscheinen hier.",
+    "kind": {
+      "chapter_drafted": "Kapitel {{chapter}} entworfen",
+      "chapter_rewritten": "Kapitel {{chapter}} überarbeitet",
+      "chapter_approved": "Kapitel {{chapter}} freigegeben",
+      "check_done_one": "Kapitel {{chapter}} geprüft: {{count}} Befund",
+      "check_done_other": "Kapitel {{chapter}} geprüft: {{count}} Befunde",
+      "contradictions_found_one": "Widerspruch in Kap. {{chapter}}",
+      "contradictions_found_other": "{{count}} Widersprüche in Kap. {{chapter}}",
+      "beta_report_done": "Testleser-Bericht fertig",
+      "autopilot_finished": "Autopilot fertig: Kapitel {{chapter}}",
+      "autopilot_failed": "Autopilot abgebrochen: Kapitel {{chapter}}"
+    }
+  }
+}
