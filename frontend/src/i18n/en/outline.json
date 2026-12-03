@@ -65,5 +65,16 @@
     "planted": "open",
     "paid_off": "paid off",
     "dropped": "dropped"
+  },
+  "errors": {
+    "outline": {
+      "thread_not_found": "Plot thread not found.",
+      "setup_not_found": "Setup not found.",
+      "translation": "Translations have no outline of their own.",
+      "empty": "Claude did not return an outline. Please try again.",
+      "no_script": "The project has no script yet. Upload a script first.",
+      "resolve_before_open": "The resolution cannot come before the thread opens.",
+      "payoff_before_planted": "The payoff cannot come before the chapter where the setup is planted."
+    }
   }
 }

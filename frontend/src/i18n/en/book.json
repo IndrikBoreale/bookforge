@@ -65,5 +65,25 @@
   "preflightSeverity": {
     "error": "Error",
     "warning": "Note"
+  },
+  "errors": {
+    "book": {
+      "no_text": "There is no chapter with text yet."
+    },
+    "export": {
+      "no_chapters": "There is no approved chapter yet.",
+      "empty_chapter": "Chapter {{number}} is empty.",
+      "no_title": "The book has no title.",
+      "no_author": "Enter an author name above.",
+      "skipped_chapters": "Chapters not approved are left out: {{numbers}}.",
+      "no_imprint": "The imprint is missing.",
+      "open_proposals": "{{count}} story bible proposals are still open.",
+      "untitled_chapters": "Chapters without title (number only): {{numbers}}.",
+      "review_findings": "The last full review shows {{count}} notes.",
+      "blocked": "Export not possible. Please fix the errors above.",
+      "pandoc_missing": "EPUB could not be created (Pandoc missing).",
+      "open_threads": "{{count}} plot threads are still open: {{titles}}.",
+      "open_setups": "{{count}} setups have not been paid off yet."
+    }
   }
 }

@@ -35,5 +35,14 @@
     "variety": "Vocabulary range",
     "topWords": "Frequent words",
     "histogram": "Sentence length distribution"
+  },
+  "errors": {
+    "library": {
+      "invalid_type": "Only PDF, EPUB, TXT and MD are supported.",
+      "too_large": "File is larger than {{max_mb}} MB.",
+      "unreadable": "The file could not be read.",
+      "no_text": "No text found. Scanned PDFs without a text layer are not supported.",
+      "not_found": "Entry not found."
+    }
   }
 }

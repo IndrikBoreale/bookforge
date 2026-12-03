@@ -51,5 +51,19 @@
       "unresolved": "Checked: not resolved yet. Propose again or fix it by hand.",
       "newIssues": "The check found {{n}} new problem(s) in the changed text; they are listed as open issues of the chapter."
     }
+  },
+  "errors": {
+    "autofix": {
+      "not_found": "Fix proposal not found. Reload the page.",
+      "not_located": "Claude could not find the quoted passage in the text. Use “Fix error” to revise the whole chapter.",
+      "empty_proposal": "Claude returned no usable change. Try again, possibly with an instruction.",
+      "translation": "Located fixes are not available for translations.",
+      "not_pending": "This proposal has already been dealt with.",
+      "no_edits": "This proposal contains no change to accept. Propose again.",
+      "empty_replacement": "A replacement text is empty.",
+      "stale": "The text changed since the proposal, the passage can no longer be found. Propose again.",
+      "job_running": "A “Propose all” batch is still running. Wait until it has finished.",
+      "nothing_to_propose": "Every open finding already has a proposal or was rejected."
+    }
   }
 }

@@ -83,5 +83,11 @@
     "runSkipped": "Hardly any changes, nothing learned",
     "genre": "Applies to",
     "genreIntro": "New rules belong to the genre of the project they were learned from. \"All genres\" makes a rule apply across genres."
+  },
+  "errors": {
+    "style": {
+      "unknown_source": "A selected source no longer exists.",
+      "no_sources": "Select and save at least one style source first."
+    }
   }
 }

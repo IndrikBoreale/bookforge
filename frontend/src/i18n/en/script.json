@@ -58,5 +58,22 @@
     "worldRules": "Rules of the world",
     "openQuestions": "Open gaps (filled in while writing)",
     "none": "Nothing found."
+  },
+  "errors": {
+    "script": {
+      "invalid_type": "Only .md, .txt, .epub and .pdf files are allowed.",
+      "invalid_name": "Invalid file name.",
+      "too_large": "File is larger than {{max_mb}} MB.",
+      "not_utf8": "The file is not UTF-8 encoded.",
+      "not_found": "File “{{name}}” not found.",
+      "empty": "There are no script files yet.",
+      "analysis_busy": "The script is already being analysed.",
+      "not_analyzed": "The script has not been analysed yet. Analyse it in the Script tab before writing.",
+      "changed": "The script changed. Analyse it again in the Script tab before writing.",
+      "unresolved_contradictions_one": "{{count}} contradiction in the script is still open. Resolve it in the Script tab before writing.",
+      "unresolved_contradictions_other": "{{count}} contradictions in the script are still open. Resolve them in the Script tab before writing.",
+      "contradiction_not_found": "Contradiction not found. Reload the page.",
+      "decision_not_found": "Decision not found."
+    }
   }
 }
