@@ -1,3 +1,4 @@
+import { Clock } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PLAN_STATUSES } from '../chaptersApi'
@@ -421,6 +422,8 @@ export const tab: ProjectTab = {
   path: 'timeline',
   labelKey: 'tabs.timeline',
   order: 50,
+  group: 'write',
+  icon: Clock,
   visible: (project) => !project.translation_of,
   render: ({ slug }) => <TimelineTab slug={slug} />,
 }

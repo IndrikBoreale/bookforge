@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { LucideIcon } from 'lucide-react'
 import type { Project } from './api'
 
 export interface ProjectTabContext {
@@ -12,6 +13,10 @@ export interface ProjectTabContext {
  * `pages/ProjectPage.tsx` collects every export, sorted by `order`, into a NavLink and a Route.
  * `visible` only hides the NavLink; the route stays reachable.
  */
+/** Tab groups in the project hero, in this order: write, review, publish, meta. */
+export const TAB_GROUPS = ['write', 'review', 'publish', 'meta'] as const
+export type TabGroup = (typeof TAB_GROUPS)[number]
+
 export interface ProjectTab {
   /** Route path below `/projects/:slug/`. */
   path: string
@@ -19,6 +24,10 @@ export interface ProjectTab {
   labelKey: string
   /** Position in the tab bar, ascending. */
   order: number
+  /** Group in the tab bar (`tabGroups.<group>` is its caption). */
+  group: TabGroup
+  /** lucide-react icon shown before the label. */
+  icon: LucideIcon
   visible?: (project: Project) => boolean
   render: (ctx: ProjectTabContext) => ReactNode
 }

@@ -1,0 +1,75 @@
+import { Fragment } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link, NavLink } from 'react-router-dom'
+import { PenLine } from 'lucide-react'
+import type { Project } from '../api'
+import { chaptersApi } from '../chaptersApi'
+import { coverColor, initials } from '../cover'
+import { TAB_GROUPS, type ProjectTab } from '../projectTab'
+import { useApiData } from '../useApi'
+
+/** Project header: cover, title, labels, "continue writing" and the grouped tab bar. */
+export default function ProjectHero({ project, tabs }: { project: Project; tabs: ProjectTab[] }) {
+  const { t } = useTranslation()
+  const base = `/projects/${encodeURIComponent(project.slug)}`
+  // Errors are ignored: "continue writing" then opens the chapters tab.
+  const chapters = useApiData(() => chaptersApi.listChapters(project.slug), [project.slug]).data
+  const next = chapters?.find((c) => c.status !== 'approved')
+  const visible = tabs.filter((tab) => tab.visible?.(project) ?? true)
+  const meta = visible.filter((tab) => tab.group === 'meta')
+  const groups = TAB_GROUPS.filter((g) => g !== 'meta')
+    .map((group) => ({ group, items: visible.filter((tab) => tab.group === group) }))
+    .filter((g) => g.items.length > 0)
+
+  return (
+    <header className="hero">
+      <div className="hero-main">
+        <div className="cover" style={{ background: coverColor(project) }} aria-hidden>
+          {initials(project.title)}
+        </div>
+        <div className="hero-text">
+          <h1>{project.title}</h1>
+          <div className="labels">
+            {project.genre && <span className="badge">{t(`genre.${project.genre}`)}</span>}
+            {project.extra_genres.map((g) => (
+              <span key={g} className="badge">
+                {t('genre.mixIn', { genre: t(`genre.${g}`) })}
+              </span>
+            ))}
+            {project.series && (
+              <Link to={`/series/${encodeURIComponent(project.series)}`} className="badge">
+                {t('shell.volume', { number: project.volume })}
+              </Link>
+            )}
+            <span className="badge">{t(`language.${project.language}`)}</span>
+          </div>
+        </div>
+        <div className="hero-actions">
+          <Link to={next ? `${base}/chapters/${next.number}` : `${base}/chapters`} className="button">
+            <PenLine size={16} />
+            {t('shell.continue')}
+          </Link>
+          {meta.map(({ path, labelKey, icon: Icon }) => (
+            <NavLink key={path} to={`${base}/${path}`} className="icon-btn" title={t(labelKey)} aria-label={t(labelKey)}>
+              <Icon size={16} />
+            </NavLink>
+          ))}
+        </div>
+      </div>
+      <nav className="tabs grouped">
+        {groups.map(({ group, items }, i) => (
+          <Fragment key={group}>
+            {i > 0 && <span className="tab-sep" aria-hidden />}
+            <span className="tab-group">{t(`tabGroups.${group}`)}</span>
+            {items.map(({ path, labelKey, icon: Icon }) => (
+              <NavLink key={path} to={`${base}/${path}`}>
+                <Icon size={15} />
+                {t(labelKey)}
+              </NavLink>
+            ))}
+          </Fragment>
+        ))}
+      </nav>
+    </header>
+  )
+}

@@ -1,3 +1,4 @@
+import { Coins } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { costsApi, type Budget } from '../costsApi'
@@ -131,5 +132,7 @@ export const tab: ProjectTab = {
   path: 'costs',
   labelKey: 'costs.tab',
   order: 100,
+  group: 'meta',
+  icon: Coins,
   render: ({ slug }) => <CostsTab slug={slug} />,
 }
