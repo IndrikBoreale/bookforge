@@ -1,3 +1,4 @@
+import { NotebookPen } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
@@ -210,5 +211,7 @@ export const tab: ProjectTab = {
   path: 'chapters',
   labelKey: 'tabs.chapters',
   order: 10,
+  group: 'write',
+  icon: NotebookPen,
   render: ({ project }) => <ChaptersTab project={project} />,
 }

@@ -1,3 +1,4 @@
+import { Palette } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { libraryApi, type LibraryItem } from '../libraryApi'
@@ -264,6 +265,8 @@ export const tab: ProjectTab = {
   path: 'style',
   labelKey: 'tabs.style',
   order: 60,
+  group: 'review',
+  icon: Palette,
   visible: (project) => !project.translation_of,
   render: ({ slug }) => <StyleTab slug={slug} />,
 }
