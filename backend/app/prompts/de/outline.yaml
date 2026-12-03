@@ -31,9 +31,19 @@ outline_system: 'Du bist ein erfahrener Romanautor und Plot-Architekt. Du entwir
 written: Bereits geschriebene Kapitel (Zusammenfassungen, verbindlich)
 current_outline: Bisheriger Buchplan des Autors (als Ausgangspunkt verwenden)
 author_wishes: Wünsche des Autors zum Buchplan
-outline_task: "Entwirf den vollständigen Kapitelplan für das ganze Buch auf Deutsch. {count} Jedes Kapitel hat etwa {words} Wörter. Die bereits geschriebenen Kapitel übernimmst du unverändert als erste Einträge. Pro Kapitel: Titel, Ziel (was sich für Handlung und Figuren ändert, ein bis zwei Sätze), Schlüsselereignisse (Markdown-Liste) und Perspektivfigur. Das Script ist die Grundlage: Übernimm seine Handlung, Plotpunkte und Reihenfolge so vollständig wie möglich und verteile sie auf die Kapitel. Erfinde nur dort, wo das Script Lücken lässt, und dann im Sinne des Genres. Liste außerdem die Handlungsfäden des Scripts (opened_chapter und resolved_chapter: Kapitel, in dem sie eröffnet und aufgelöst werden) und die Vorausdeutungen (Kapitel, in dem sie gesetzt werden, erwartete Auflösung und deren Kapitel). Ist ein Kapitel nicht sinnvoll festzulegen, gib 0 an (flexibel)."
+outline_task: "Entwirf den vollständigen Kapitelplan für das ganze Buch auf Deutsch. {count} {length} Die bereits geschriebenen Kapitel übernimmst du unverändert als erste Einträge. Pro Kapitel: Titel, Wortziel (target_words), Ziel (was sich für Handlung und Figuren ändert, ein bis zwei Sätze), Schlüsselereignisse (Markdown-Liste) und Perspektivfigur. Das Script ist die Grundlage: Übernimm seine Handlung, Plotpunkte und Reihenfolge so vollständig wie möglich und verteile sie auf die Kapitel. Erfinde nur dort, wo das Script Lücken lässt, und dann im Sinne des Genres. Liste außerdem die Handlungsfäden des Scripts (opened_chapter und resolved_chapter: Kapitel, in dem sie eröffnet und aufgelöst werden) und die Vorausdeutungen (Kapitel, in dem sie gesetzt werden, erwartete Auflösung und deren Kapitel). Ist ein Kapitel nicht sinnvoll festzulegen, gib 0 an (flexibel)."
 count_fixed: Das Buch hat genau {n} Kapitel.
 count_free: Wähle eine passende Kapitelanzahl für einen Roman dieses Genres.
+count_range: Das Buch hat zwischen {min} und {max} Kapitel.
+count_min: Das Buch hat mindestens {n} Kapitel.
+count_max: Das Buch hat höchstens {n} Kapitel.
+length_targets: Gib jedem Kapitel ein Wortziel, das zu seinem Inhalt passt (Richtwert etwa {words} Wörter; Höhepunkte dürfen länger, Übergänge kürzer sein).
+length_book_range: "Vorgabe: Die Summe aller Wortziele liegt zwischen {min} und {max} Wörtern."
+length_book_min: "Vorgabe: Die Summe aller Wortziele beträgt mindestens {n} Wörter."
+length_book_max: "Vorgabe: Die Summe aller Wortziele beträgt höchstens {n} Wörter."
+length_chapter_range: "Vorgabe: Jedes Kapitel hat zwischen {min} und {max} Wörter."
+length_chapter_min: "Vorgabe: Jedes Kapitel hat mindestens {n} Wörter."
+length_chapter_max: "Vorgabe: Jedes Kapitel hat höchstens {n} Wörter."
 track_system: Du bist Lektorin und führst Buch über die Handlungsfäden und Vorausdeutungen
   eines Romans. Du meldest nur, was im Kapiteltext tatsächlich passiert.
 known_threads: Bekannte Handlungsfäden (mit ID)

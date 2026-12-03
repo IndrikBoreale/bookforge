@@ -1,14 +1,26 @@
 import { ListTree } from 'lucide-react'
+import { useState } from 'react'
+import type { Project } from '../api'
 import { outlineApi } from '../outlineApi'
 import { useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
+import LengthLimitsCard from './LengthLimitsCard'
 import DeriveCard from './OutlineDeriveCard'
 import OutlineEditor from './OutlineEditor'
 import SetupsCard from './OutlineSetupsCard'
 import ThreadsCard from './OutlineThreadsCard'
 import type { ProjectTab } from '../projectTab'
 
-export default function OutlineTab({ slug }: { slug: string }) {
+export default function OutlineTab({
+  project,
+  setProject,
+}: {
+  project: Project
+  setProject: (p: Project) => void
+}) {
+  const slug = project.slug
+  // Saved limits change the outline's length report: reload the editor
+  const [limitsVersion, setLimitsVersion] = useState(0)
   const { data, error, reload } = useApiData(
     () => Promise.all([outlineApi.listThreads(slug), outlineApi.listSetups(slug)]),
     [slug],
@@ -18,7 +30,14 @@ export default function OutlineTab({ slug }: { slug: string }) {
   return (
     <>
       <ErrorMessage error={error} />
-      <OutlineEditor slug={slug} onGenerated={reload} />
+      <LengthLimitsCard
+        project={project}
+        onSaved={(p) => {
+          setProject(p)
+          setLimitsVersion((v) => v + 1)
+        }}
+      />
+      <OutlineEditor key={limitsVersion} slug={slug} onGenerated={reload} />
       <DeriveCard slug={slug} reload={reload} />
       <ThreadsCard slug={slug} threads={threads} reload={reload} />
       <SetupsCard slug={slug} setups={setups} threads={threads} reload={reload} />
@@ -33,5 +52,5 @@ export const tab: ProjectTab = {
   group: 'write',
   icon: ListTree,
   visible: (project) => !project.translation_of,
-  render: ({ slug }) => <OutlineTab slug={slug} />,
+  render: ({ project, setProject }) => <OutlineTab project={project} setProject={setProject} />,
 }

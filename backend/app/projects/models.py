@@ -31,6 +31,25 @@ class StyleTargets(BaseModel):
         return self
 
 
+class LengthLimits(BaseModel):
+    """Optional length limits (e.g. a publisher's minimum). None = Claude decides freely."""
+
+    book_words_min: int | None = Field(default=None, ge=1000, le=2_000_000)
+    book_words_max: int | None = Field(default=None, ge=1000, le=2_000_000)
+    chapter_words_min: int | None = Field(default=None, ge=100, le=50_000)
+    chapter_words_max: int | None = Field(default=None, ge=100, le=50_000)
+    chapters_min: int | None = Field(default=None, ge=1, le=200)
+    chapters_max: int | None = Field(default=None, ge=1, le=200)
+
+    @model_validator(mode="after")
+    def _min_not_above_max(self) -> "LengthLimits":
+        for name in ("book_words", "chapter_words", "chapters"):
+            low, high = getattr(self, f"{name}_min"), getattr(self, f"{name}_max")
+            if low is not None and high is not None and low > high:
+                raise ValueError(f"{name}_min must not exceed {name}_max")
+        return self
+
+
 class StyleSource(BaseModel):
     item_id: int
     weight: float | None = Field(
@@ -87,6 +106,7 @@ class ProjectBase(BaseModel):
     genre_settings: GenreSettings = Field(default_factory=GenreSettings)
     description: str = ""
     style: StyleTargets = Field(default_factory=StyleTargets)
+    length: LengthLimits = Field(default_factory=LengthLimits)
     naming_rules: list[str] = Field(
         default_factory=list,
         description="Freie Regeln für Namen, z.B. 'Figurennamen klingen skandinavisch'.",
@@ -132,6 +152,7 @@ class ProjectUpdate(BaseModel):
     genre_settings: GenreSettings | None = None
     description: str | None = None
     style: StyleTargets | None = None
+    length: LengthLimits | None = None
     naming_rules: list[str] | None = None
     style_profile: StyleProfile | None = None
     dictionary: list[str] | None = None
