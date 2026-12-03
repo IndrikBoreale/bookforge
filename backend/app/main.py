@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import __version__, api
 from app.config import get_settings
 from app.costs.tracker import UsageMiddleware
+from app.retrain import scheduler as retrain_scheduler
 from app.sync.service import pull_on_startup
 
 
@@ -17,6 +18,7 @@ from app.sync.service import pull_on_startup
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # Pull the context on startup without blocking the start.
     threading.Thread(target=pull_on_startup, name="sync-pull", daemon=True).start()
+    retrain_scheduler.start_background()
     yield
 
 
@@ -48,6 +50,8 @@ def create_app() -> FastAPI:
     )
     # M13: attributes every Claude call to project, chapter and action
     app.add_middleware(UsageMiddleware)
+    # M22: last request time for the idle check of automatic retraining
+    app.add_middleware(retrain_scheduler.ActivityMiddleware)
     include_routers(app)
     return app
 
