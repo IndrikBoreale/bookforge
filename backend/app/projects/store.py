@@ -10,6 +10,7 @@ import yaml
 
 from app.config import get_settings
 from app.errors import bad_request, conflict, not_found
+from app.ingest import Extracted
 from app.projects.models import Project, ProjectCreate, ProjectUpdate, ScriptFile
 
 PROJECT_FILE = "project.yaml"
@@ -159,32 +160,39 @@ def list_script_files(slug: str) -> list[ScriptFile]:
     return files
 
 
-def _convert_document(filename: str, content: bytes) -> str:
-    """Convert EPUB/PDF to text (same extraction as in the library)."""
+def _convert_document(filename: str, content: bytes) -> Extracted:
+    """Convert EPUB/PDF to text plus title and author (same extraction as in the library)."""
     from app.ingest import extract
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         path = Path(tmp) / filename
         path.write_bytes(content)
-        return extract(path).text
+        return extract(path)
 
 
-def document_text(filename: str, content: bytes) -> str:
-    """Text of an uploaded document (MD/TXT as UTF-8, EPUB/PDF converted), LF line ends."""
+def document_extract(filename: str, content: bytes) -> Extracted:
+    """Text of an uploaded document (MD/TXT as UTF-8, EPUB/PDF converted), LF line ends,
+    with the file's title and author metadata where the format has them."""
     if Path(filename).suffix in CONVERTED_SCRIPT_SUFFIXES:
         if len(content) > MAX_CONVERTED_SCRIPT_BYTES:
             raise bad_request(
                 "script.too_large", max_mb=MAX_CONVERTED_SCRIPT_BYTES // (1024 * 1024)
             )
-        text = _convert_document(filename, content)
+        extracted = _convert_document(filename, content)
     else:
         if len(content) > MAX_SCRIPT_BYTES:
             raise bad_request("script.too_large", max_mb=MAX_SCRIPT_BYTES // (1024 * 1024))
         try:
-            text = content.decode("utf-8-sig")
+            extracted = Extracted(content.decode("utf-8-sig"))
         except UnicodeDecodeError:
             raise bad_request("script.not_utf8") from None
-    return text.replace("\r\n", "\n")
+    extracted.text = extracted.text.replace("\r\n", "\n")
+    return extracted
+
+
+def document_text(filename: str, content: bytes) -> str:
+    """Text of an uploaded document, see document_extract()."""
+    return document_extract(filename, content).text
 
 
 def save_script_file(slug: str, name: str, content: bytes) -> ScriptFile:

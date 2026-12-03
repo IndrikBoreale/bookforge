@@ -15,6 +15,7 @@ import './styles/autofix.css'
 import './styles/betaReaders.css'
 import './styles/shell.css'
 import './styles/ui.css'
+import './styles/prefill.css'
 import './i18n'
 import App from './App.tsx'
 
