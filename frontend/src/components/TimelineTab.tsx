@@ -1,4 +1,5 @@
 import { Clock } from 'lucide-react'
+import EmptyState from './ui/EmptyState'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PLAN_STATUSES } from '../chaptersApi'
@@ -398,7 +399,7 @@ export default function TimelineTab({ slug }: { slug: string }) {
       <ErrorMessage error={error} />
       {overview &&
         (overview.chapters.length === 0 ? (
-          <p className="muted">{t('timeline.empty')}</p>
+          <EmptyState icon={Clock} title={t('timeline.empty')} />
         ) : view === 'chapters' ? (
           <ul className="entity-list timeline-list">
             {overview.chapters.map((c) => (

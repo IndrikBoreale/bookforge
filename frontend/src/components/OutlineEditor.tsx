@@ -1,3 +1,5 @@
+import { ListTree } from 'lucide-react'
+import EmptyState from './ui/EmptyState'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { outlineApi, type OutlineEntryInput } from '../outlineApi'
@@ -104,7 +106,7 @@ export default function OutlineEditor({ slug, onGenerated }: { slug: string; onG
           </button>
         </div>
         <ErrorMessage error={error ?? loadError} />
-        {entries.length === 0 && <p className="muted">{t('outline.empty')}</p>}
+        {entries.length === 0 && <EmptyState icon={ListTree} title={t('outline.empty')} />}
         <ol className="outline-list">
           {entries.map((entry, i) => (
             <li key={i} className="card">

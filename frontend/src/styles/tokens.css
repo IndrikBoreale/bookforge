@@ -12,6 +12,7 @@
   --mu: #59636e;
   --ac: #0b6fd6;
   --ac-tx: #ffffff;
+  --ac-solid: #0b6fd6;
   --ok: #1a7f37;
   --warn: #9a6700;
   --bad: #cf222e;
@@ -30,6 +31,8 @@
   --mu: #7f93ab;
   --ac: #1a9fff;
   --ac-tx: #ffffff;
+  /* Filled buttons: white text needs a darker blue (4.97:1) */
+  --ac-solid: #1570cc;
   --ok: #3ccf8e;
   --warn: #f0b43c;
   --bad: #f0605d;
@@ -49,6 +52,7 @@
     --mu: #7f93ab;
     --ac: #1a9fff;
     --ac-tx: #ffffff;
+    --ac-solid: #1570cc;
     --ok: #3ccf8e;
     --warn: #f0b43c;
     --bad: #f0605d;

@@ -6,6 +6,7 @@ import { projectsApi } from '../projectsApi'
 import { ErrorMessage } from '../components/ErrorMessage'
 import SeriesImportForm, { ImportProgress } from '../components/SeriesImportForm'
 import { useAction, useApiData } from '../useApi'
+import Skeleton from '../components/ui/Skeleton'
 import {
   seriesApi,
   type SeriesDetail,
@@ -295,7 +296,7 @@ export default function SeriesPage() {
     void projectsData.reload()
   }
 
-  if (!series) return error ? <ErrorMessage error={error} /> : <p className="muted">…</p>
+  if (!series) return error ? <ErrorMessage error={error} /> : <Skeleton />
 
   const candidates = projects.filter(
     (p) =>

@@ -26,7 +26,7 @@ function sparkPoints(values: number[]) {
 export default function KpiCard({ label, value, trend, tone, spark }: KpiCardProps) {
   return (
     <div className="kpi">
-      <span className="kpi-label">{label}</span>
+      <span className="kpi-label" title={label}>{label}</span>
       <strong className="kpi-value">{value}</strong>
       {trend && <span className={`kpi-trend ${tone ?? ''}`}>{trend}</span>}
       {spark && spark.length > 1 && (

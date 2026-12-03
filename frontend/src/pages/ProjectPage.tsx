@@ -9,6 +9,7 @@ import { ErrorMessage } from '../components/ErrorMessage'
 import ProjectHero from '../components/ProjectHero'
 import { SeriesBanner } from '../components/SeriesPanels'
 import { useApiData } from '../useApi'
+import Skeleton from '../components/ui/Skeleton'
 
 
 function ChapterRoute({ project }: { project: Project }) {
@@ -22,7 +23,7 @@ export default function ProjectPage() {
   const { data: project, setData: setProject, error } = useApiData(() => projectsApi.getProject(slug), [slug])
 
   if (error) return <ErrorMessage error={error} />
-  if (!project) return <p className="muted">…</p>
+  if (!project) return <Skeleton />
 
   return (
     <main>
