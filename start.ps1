@@ -17,7 +17,10 @@ if (-not (Test-Path .env)) {
 }
 
 if (Get-Command docker -ErrorAction SilentlyContinue) {
-    docker compose up -d languagetool
+    docker compose up -d languagetool 2>$null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning "LanguageTool could not be started (is Docker Desktop running?). Spell check is disabled."
+    }
 } else {
     Write-Warning "Docker not found, spell check is disabled."
 }
@@ -32,7 +35,19 @@ $backend = Start-Process -PassThru -NoNewWindow -WorkingDirectory backend `
 
 try {
     Set-Location frontend
-    if (-not (Test-Path node_modules)) { npm install }
+    # Install when node_modules is missing or older than package.json / package-lock.json
+    # (npm writes node_modules/.package-lock.json on every install).
+    $stamp = "node_modules/.package-lock.json"
+    $stale = -not (Test-Path $stamp)
+    if (-not $stale) {
+        $installed = (Get-Item $stamp).LastWriteTime
+        $stale = @("package.json", "package-lock.json") |
+            Where-Object { (Test-Path $_) -and (Get-Item $_).LastWriteTime -gt $installed }
+    }
+    if ($stale) {
+        npm install
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
     npm run dev -- --open
 } finally {
     Stop-Process -Id $backend.Id -ErrorAction SilentlyContinue
