@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import AppSidebar from './components/AppSidebar'
+import CommandPalette from './components/CommandPalette'
 import Dashboard from './pages/Dashboard'
 import LearningPage from './pages/LearningPage'
 import LibraryPage from './pages/LibraryPage'
@@ -25,6 +26,7 @@ export default function App() {
           </Routes>
         </div>
       </div>
+      <CommandPalette />
     </BrowserRouter>
   )
 }
