@@ -1,4 +1,5 @@
 .card { margin-top: 24px; background: var(--surf); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px 20px; box-shadow: var(--shadow-1); }
+.card > :first-child, .card > .stack:first-child > :first-child { margin-top: 0; }
 .card h2 { margin-top: 0; font-size: 1.15rem; font-weight: 600; }
 h1, h2, h3, h4 { letter-spacing: -0.01em; }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; font-family: var(--font-ui); font-size: 0.95rem; }
@@ -25,8 +26,10 @@ input:hover, select:hover, textarea:hover { border-color: color-mix(in srgb, var
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: var(--ac); box-shadow: var(--focus); }
 input[type=checkbox], input[type=radio] { accent-color: var(--ac); }
 textarea { width: 100%; resize: vertical; }
-button { cursor: pointer; font-weight: 500; background: var(--ac); color: var(--ac-tx); border-color: var(--ac); }
-button:hover:not(:disabled) { background: color-mix(in srgb, var(--ac) 88%, var(--tx)); }
+input[type=file] { padding: 3px; color: var(--mu); }
+input[type=file]::file-selector-button { margin-right: 8px; padding: 3px 10px; font: inherit; color: var(--tx); background: var(--surf2); border: 1px solid var(--line); border-radius: var(--r-sm); cursor: pointer; }
+button { cursor: pointer; font-weight: 500; background: var(--ac-solid); color: var(--ac-tx); border-color: var(--ac-solid); }
+button:hover:not(:disabled) { background: color-mix(in srgb, var(--ac-solid) 88%, var(--tx)); }
 button:focus-visible { outline: none; box-shadow: var(--focus); }
 button:disabled { opacity: 0.5; cursor: default; }
 button.secondary { background: var(--surf2); color: var(--tx); border-color: var(--line); }
@@ -90,6 +93,8 @@ label.inline { display: flex; flex-direction: row; gap: 6px; align-items: center
 .card h3 { margin-top: 0; font-size: 1.05rem; }
 .stack > .card { margin-top: 0; }
 .stack { margin-top: 16px; }
+/* The gap spaces a stack; margins on top of it made double gaps */
+.stack > p, .stack > h2, .stack > h3, .stack > h4 { margin-block: 0; }
 .sticky-save { position: sticky; bottom: 0; background: var(--bg); padding: 12px 0; border-top: 1px solid var(--line); }
 .stack label.check, .stack label.inline { flex-direction: row; align-items: center; }
 .stack label.check { color: var(--tx); font-size: 0.95rem; }

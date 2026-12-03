@@ -88,35 +88,37 @@ export default function CostsPage() {
         <section className="card stack">
           <h3>{t('costs.pricing')}</h3>
           <p className="muted">{t('costs.pricingIntro')}</p>
-          <table className="table">
-            <thead>
-              <tr>
-                <th>{t('costs.model')}</th>
-                {PRICE_FIELDS.map((f) => (
-                  <th key={f.key}>{t(f.label)}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(pricing.models).map(([model, price]) => (
-                <tr key={model}>
-                  <td>{model}</td>
+          <div className="table-wrap">
+            <table className="table compact price-table">
+              <thead>
+                <tr>
+                  <th>{t('costs.model')}</th>
                   {PRICE_FIELDS.map((f) => (
-                    <td key={f.key}>
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={price[f.key]}
-                        onChange={(e) => setPrice(model, f.key, e.target.value)}
-                        aria-label={`${model} ${t(f.label)}`}
-                      />
-                    </td>
+                    <th key={f.key} className="num">{t(f.label)}</th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {Object.entries(pricing.models).map(([model, price]) => (
+                  <tr key={model}>
+                    <td>{model}</td>
+                    {PRICE_FIELDS.map((f) => (
+                      <td key={f.key} className="num">
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={price[f.key]}
+                          onChange={(e) => setPrice(model, f.key, e.target.value)}
+                          aria-label={`${model} ${t(f.label)}`}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <div className="row">
             <label>
               {t('costs.model')}

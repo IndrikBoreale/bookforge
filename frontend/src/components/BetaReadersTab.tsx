@@ -1,4 +1,5 @@
-import { Glasses } from 'lucide-react'
+import { Glasses, Users } from 'lucide-react'
+import EmptyState from './ui/EmptyState'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError, type Project } from '../api'
@@ -10,6 +11,7 @@ import BetaPersonaForm from './BetaPersonaForm'
 import BetaReportView from './BetaReportView'
 import BetaRunPanel from './BetaRunPanel'
 import { ErrorMessage } from './ErrorMessage'
+import Skeleton from './ui/Skeleton'
 
 const DEFAULT_SUGGESTIONS = 3
 
@@ -29,7 +31,7 @@ export default function BetaReadersTab({ project }: { project: Project }) {
     [slug],
   )
 
-  if (!data) return loadError ? <ErrorMessage error={loadError} /> : <p className="muted">…</p>
+  if (!data) return loadError ? <ErrorMessage error={loadError} /> : <Skeleton />
   const personas = data
   const full = personas.length >= MAX_PERSONAS
 
@@ -62,7 +64,7 @@ export default function BetaReadersTab({ project }: { project: Project }) {
       <p className="hint">{t('betaReaders.hypothesis')}</p>
 
       <h3>{t('betaReaders.personas')}</h3>
-      {personas.length === 0 && <p className="muted">{t('betaReaders.empty')}</p>}
+      {personas.length === 0 && <EmptyState icon={Users} title={t('betaReaders.empty')} />}
       <ul className="beta-personas">
         {personas.map((p) => (
           <BetaPersonaCard key={p.id} slug={slug} persona={p} onChanged={replace} onDeleted={remove} />

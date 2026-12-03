@@ -10,7 +10,7 @@
   font-size: 0.88rem;
 }
 .sidebar .brand { display: flex; align-items: center; gap: var(--sp-2); padding: 4px 8px; font-weight: 700; font-size: 1.05rem; }
-.logo { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: var(--r-sm); background: var(--ac); color: var(--ac-tx); }
+.logo { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: var(--r-sm); background: var(--ac-solid); color: var(--ac-tx); }
 .side-nav { display: flex; flex-direction: column; gap: 2px; }
 .side-nav a { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: var(--r-sm); text-decoration: none; color: var(--mu); white-space: nowrap; }
 .side-nav a:hover { color: var(--tx); background: var(--surf2); }
@@ -53,8 +53,8 @@
 .labels { display: flex; flex-wrap: wrap; gap: 6px; }
 .labels a.badge { text-decoration: none; }
 .hero-actions { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
-a.button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--r-sm); background: var(--ac); color: var(--ac-tx); text-decoration: none; font-weight: 500; font-size: 0.9rem; white-space: nowrap; }
-a.button:hover { color: var(--ac-tx); background: color-mix(in srgb, var(--ac) 88%, var(--tx)); }
+a.button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--r-sm); background: var(--ac-solid); color: var(--ac-tx); text-decoration: none; font-weight: 500; font-size: 0.9rem; white-space: nowrap; }
+a.button:hover { color: var(--ac-tx); background: color-mix(in srgb, var(--ac-solid) 88%, var(--tx)); }
 .tabs.grouped { align-items: center; padding: 0 var(--sp-3); border-top: 1px solid var(--line); border-bottom: none; flex-wrap: nowrap; }
 .tabs.grouped a { display: inline-flex; align-items: center; gap: 6px; padding: 10px 8px; }
 .tabs.grouped a svg { flex: none; opacity: 0.8; }
