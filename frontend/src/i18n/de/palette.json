@@ -1,0 +1,12 @@
+{
+  "palette": {
+    "open": "Befehlspalette",
+    "search": "Suchen…",
+    "shortcut": "Strg K",
+    "placeholder": "Springe zu Seite, Projekt, Tab oder Kapitel…",
+    "noResults": "Nichts gefunden",
+    "chapter": "Kapitel",
+    "project": "Projekt",
+    "page": "Seite"
+  }
+}

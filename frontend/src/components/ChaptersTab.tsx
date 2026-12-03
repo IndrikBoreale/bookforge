@@ -1,15 +1,18 @@
 import { NotebookPen } from 'lucide-react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { type Project } from '../api'
-import { chaptersApi } from '../chaptersApi'
+import { chaptersApi, type ChapterStatus } from '../chaptersApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import ScriptGateHint from './ScriptGateHint'
+import EmptyState from './ui/EmptyState'
 import type { ProjectTab } from '../projectTab'
 
 const REQUIREMENTS = ['script', 'outline', 'bible', 'timeline'] as const
+// Status pipeline in order; the progress bar fills one step per status.
+const STATUS_STEPS: ChapterStatus[] = ['planned', 'plan_approved', 'review_pending', 'auto_checked', 'approved']
 
 export default function ChaptersTab({ project }: { project: Project }) {
   const slug = project.slug
@@ -146,44 +149,77 @@ export default function ChaptersTab({ project }: { project: Project }) {
       )}
 
       {chapters.length === 0 ? (
-        <p className="muted">{t('chapters.empty')}</p>
+        <EmptyState icon={NotebookPen} title={t('chapters.empty')} />
       ) : (
-        <>
-          <ol className="chapter-list">
-            {chapters.map((c) => {
-              const own = issues.filter((i) => i.chapters.includes(c.number))
-              return (
-                <li key={c.number} className={c.status}>
-                  <Link to={chapterUrl(c.number)}>
-                    {t('chapters.label', { number: c.number })}
-                    {c.title && `: ${c.title}`}
-                  </Link>
-                  <span className={`badge chapter-${c.status}`}>{t(`chapterStatus.${c.status}`)}</span>
-                  {c.open_issues > 0 && (
-                    <span className="badge chapter-issue">{t('chapters.issuesBadge', { count: c.open_issues })}</span>
-                  )}
-                  <span className="muted">{t('chapters.words', { n: num.format(c.word_count) })}</span>
-                  {own.length > 0 && (
-                    <ul className="issue-list">
-                      {own.map((issue) => (
-                        <li key={issue.id}>
-                          <span className="badge">{t(`findingCategory.${issue.category}`, { defaultValue: issue.category })}</span>{' '}
-                          {issue.explanation}{' '}
-                          {c.version_count > 0 && (
-                            <button className="small" onClick={() => navigate(`${chapterUrl(c.number)}?fix=${issue.id}`)}>
-                              {t('chapters.fixIssue')}
-                            </button>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              )
-            })}
-          </ol>
-          <p className="muted">{t('chapters.total', { n: num.format(totalWords) })}</p>
-        </>
+        <div className="table-wrap">
+          <table className="table compact">
+            <thead>
+              <tr>
+                <th className="num">#</th>
+                <th>{t('chapters.title')}</th>
+                <th>{t('ui.status')}</th>
+                <th className="num">{t('ui.wordsColumn')}</th>
+                <th>{t('ui.progress')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {chapters.map((c) => {
+                const own = issues.filter((i) => i.chapters.includes(c.number))
+                const step = STATUS_STEPS.indexOf(c.status) + 1
+                return (
+                  <Fragment key={c.number}>
+                    <tr>
+                      <td className="num">{c.number}</td>
+                      <td className="title">
+                        <Link to={chapterUrl(c.number)}>{c.title || t('chapters.label', { number: c.number })}</Link>
+                      </td>
+                      <td>
+                        <span className={`badge chapter-${c.status}`}>{t(`chapterStatus.${c.status}`)}</span>{' '}
+                        {c.open_issues > 0 && (
+                          <span className="badge chapter-issue">{t('chapters.issuesBadge', { count: c.open_issues })}</span>
+                        )}
+                      </td>
+                      <td className="num">{num.format(c.word_count)}</td>
+                      <td>
+                        <span className="meter" title={t(`chapterStatus.${c.status}`)}>
+                          <span style={{ width: `${(step / STATUS_STEPS.length) * 100}%` }} />
+                        </span>
+                      </td>
+                    </tr>
+                    {own.length > 0 && (
+                      <tr className="detail">
+                        <td />
+                        <td colSpan={4}>
+                          <ul className="issue-list">
+                            {own.map((issue) => (
+                              <li key={issue.id}>
+                                <span className="badge">{t(`findingCategory.${issue.category}`, { defaultValue: issue.category })}</span>{' '}
+                                {issue.explanation}{' '}
+                                {c.version_count > 0 && (
+                                  <button className="small" onClick={() => navigate(`${chapterUrl(c.number)}?fix=${issue.id}`)}>
+                                    {t('chapters.fixIssue')}
+                                  </button>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                )
+              })}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td />
+                <td colSpan={2}>{t('ui.chaptersCount', { count: chapters.length })}</td>
+                <td className="num">{num.format(totalWords)}</td>
+                <td />
+              </tr>
+            </tfoot>
+          </table>
+        </div>
       )}
 
       {!isTranslation && (
