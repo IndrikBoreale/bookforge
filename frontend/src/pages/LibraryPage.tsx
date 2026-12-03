@@ -8,6 +8,9 @@ import { ErrorMessage } from '../components/ErrorMessage'
 import { useAction, useApiData, usePolling } from '../useApi'
 import MetricsView from '../components/MetricsView'
 import { useFormat } from '../useFormat'
+import type { Page } from '../page'
+
+export const page: Page = { path: '/library', labelKey: 'nav.library', icon: Library, navOrder: 20 }
 
 export default function LibraryPage() {
   const { t } = useTranslation()

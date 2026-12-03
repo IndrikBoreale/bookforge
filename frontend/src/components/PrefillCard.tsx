@@ -3,6 +3,7 @@ import type { Project } from '../api'
 import { prefillApi, type PrefillField } from '../prefillApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
+import '../styles/prefill.css'
 
 const LABELS: Record<PrefillField, string> = {
   author: 'book.author',

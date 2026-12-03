@@ -16,6 +16,7 @@ import { useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import EmptyState from './ui/EmptyState'
 import Skeleton from './ui/Skeleton'
+import '../styles/activity.css'
 
 const ICONS: Record<ActivityKind, { icon: LucideIcon; tone?: 'ok' | 'warn' | 'bad' }> = {
   chapter_drafted: { icon: PenLine },

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { chaptersApi, type DiffRequest, type DiffSegment, type VersionInfo } from '../chaptersApi'
 import { useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
+import '../styles/diff.css'
 
 export type DiffMode = 'inline' | 'side'
 
