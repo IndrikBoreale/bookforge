@@ -1,7 +1,7 @@
 """Split the text of a finished book into chapters at its headings."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 # Text before the first heading shorter than this is a title page or imprint, not story.
 FRONT_MATTER_WORDS = 300
@@ -19,12 +19,46 @@ _FRAME = re.compile(
 )
 _BARE = re.compile(r"^(?:\d{1,3}|[IVXLCDM]{1,7})\.?$")
 _MARKDOWN = re.compile(r"^#{1,3}\s+(?P<title>.+)$")
+# Front and back matter of a book: its text becomes book info, not a chapter.
+_MATTER = {
+    "imprint": re.compile(r"^(?:impressum|copyright|imprint)\.?$", re.I),
+    "acknowledgements": re.compile(r"^(?:danksagung|acknowledge?ments?)\.?$", re.I),
+    "about_author": re.compile(
+        r"^(?:über\s+(?:den\s+autor|die\s+autorin)|zum\s+autor|zur\s+autorin"
+        r"|about\s+the\s+author)\.?$",
+        re.I,
+    ),
+}
 
 
 @dataclass
 class Part:
     title: str
     text: str
+
+
+@dataclass
+class Split:
+    parts: list[Part]
+    # Short text before the first heading (title page, imprint); "" if it became a part.
+    front: str = ""
+    # Text under a matter heading, keyed "imprint", "acknowledgements", "about_author".
+    matter: dict[str, str] = field(default_factory=dict)
+
+
+def _clean(line: str) -> str:
+    line = line.strip().strip("*_").strip()
+    if match := _MARKDOWN.match(line):
+        return match["title"].strip().strip("*_").strip()
+    return line
+
+
+def matter_key(line: str) -> str | None:
+    """The matter section a heading line starts ("imprint", ...), or None."""
+    line = _clean(line)
+    if not line or len(line) > MAX_HEADING_CHARS:
+        return None
+    return next((key for key, pattern in _MATTER.items() if pattern.match(line)), None)
 
 
 def heading_title(line: str) -> str | None:
@@ -67,26 +101,40 @@ def _chunks(text: str) -> list[Part]:
     return parts
 
 
-def split_chapters(text: str) -> list[Part]:
-    """Chapters in book order. A heading only counts at the start of a paragraph; headings
-    without text (table of contents, a part title before its first chapter) are dropped."""
+def split_book(text: str) -> Split:
+    """Chapters in book order plus front and back matter. A heading only counts at the
+    start of a paragraph; headings without text (table of contents, a part title before
+    its first chapter) are dropped. Text under a matter heading (imprint, acknowledgements,
+    about the author) runs to the next heading and is kept apart from the chapters."""
     lines = text.replace("\r\n", "\n").split("\n")
     front: list[str] = []
     found: list[tuple[str, list[str]]] = []
+    matter: dict[str, list[str]] = {}
+    target = front
     previous_blank = True
     for line in lines:
-        title = heading_title(line) if previous_blank else None
-        if title is not None:
+        key = matter_key(line) if previous_blank else None
+        title = heading_title(line) if previous_blank and key is None else None
+        if key is not None:
+            target = matter.setdefault(key, [])
+        elif title is not None:
             found.append((title, []))
-        elif found:
-            found[-1][1].append(line)
+            target = found[-1][1]
         else:
-            front.append(line)
+            target.append(line)
         previous_blank = not line.strip()
-    if not found:
-        return _chunks(text)
-    parts = [Part(title, "\n".join(body).strip()) for title, body in found]
+    sections = {k: "\n".join(v).strip() for k, v in matter.items() if "\n".join(v).strip()}
     preface = "\n".join(front).strip()
+    if not found:
+        # Without chapter headings a matter heading cannot be told from the story's end.
+        return Split(_chunks(text))
+    parts = [Part(title, "\n".join(body).strip()) for title, body in found]
     if _words(preface) >= FRONT_MATTER_WORDS:
         parts.insert(0, Part("", preface))
-    return [p for p in parts if p.text]
+        preface = ""
+    return Split([p for p in parts if p.text], preface, sections)
+
+
+def split_chapters(text: str) -> list[Part]:
+    """Only the chapters of split_book()."""
+    return split_book(text).parts

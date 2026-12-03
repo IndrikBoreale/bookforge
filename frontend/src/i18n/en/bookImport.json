@@ -8,6 +8,7 @@
     "started": "Imported. Claude is now writing the chapter summaries and Bible suggestions.",
     "checkBible": "Check the suggested Bible entries afterwards and move them to the series Bible.",
     "progress": "Import: {{done}} of {{total}} chapters processed.",
+    "checkBook": "The suggested book info is then waiting in the Book tab.",
     "resume": "Resume"
   },
   "costs": {

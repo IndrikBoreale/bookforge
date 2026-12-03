@@ -1,0 +1,32 @@
+system: Du liest Titelei, Anfang und Ende eines Romans und entnimmst ihnen die Angaben für
+  Titelei und Anhang des fertigen Buchs. Du übernimmst nur, was im Text steht, und erfindest
+  nichts.
+head: Titelei und Anfang
+tail: Ende des Buchs
+summaries: Kapitelzusammenfassungen
+task: 'Buch: „{title}“
+
+
+  {material}
+
+
+  Fülle aus dem Material oben diese Felder: {fields}.
+
+  - author: Name des Autors oder der Autorin, wie er auf Titelseite oder im Impressum steht.
+
+  - subtitle: Untertitel oder Gattungsbezeichnung von der Titelseite (z. B. „Roman“), nicht
+  der Buchtitel.
+
+  - copyright_year: Jahr aus dem Copyright-Vermerk.
+
+  - imprint: Impressum bzw. Copyright-Vermerk wörtlich, eine Angabe pro Zeile.
+
+  - acknowledgements: Danksagung wörtlich.
+
+  - about_author: Text über den Autor bzw. die Autorin wörtlich.
+
+  - description: zwei bis vier Sätze, worum es in dem Buch geht, ohne das Ende zu verraten.
+  Nur dieses Feld schreibst du selbst.
+
+  Steht eine Angabe nicht im Material, setze null. Felder, die nicht in der Liste oben
+  stehen, setzt du ebenfalls auf null.'
