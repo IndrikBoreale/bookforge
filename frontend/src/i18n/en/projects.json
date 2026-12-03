@@ -84,5 +84,12 @@
     "result": "{{added}} new, {{updated}} updated, {{deleted}} deleted",
     "resultPushed": "Uploaded. Taken from the repo: {{added}} new, {{updated}} updated, {{deleted}} deleted",
     "resultNothing": "Nothing new to upload. Taken from the repo: {{added}} new, {{updated}} updated, {{deleted}} deleted"
+  },
+  "errors": {
+    "project": {
+      "not_found": "Project “{{slug}}” was not found.",
+      "slug_taken": "A project with the ID “{{slug}}” already exists.",
+      "genre_missing": "This project has no genre yet. Choose one in the settings."
+    }
   }
 }

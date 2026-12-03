@@ -163,5 +163,29 @@
     "review_pending": "Prüfung nötig",
     "auto_checked": "Automatisch geprüft",
     "approved": "Menschlich geprüft"
+  },
+  "errors": {
+    "chapter": {
+      "not_found": "Kapitel {{number}} nicht gefunden.",
+      "version_not_found": "Version nicht gefunden.",
+      "previous_not_approved": "Kapitel {{number}} ist noch nicht akzeptiert. Kapitel werden der Reihe nach geschrieben.",
+      "locked": "Kapitel {{number}} ist akzeptiert und gesperrt.",
+      "not_approved": "Kapitel {{number}} ist nicht akzeptiert.",
+      "has_later": "Das geht nur beim letzten Kapitel.",
+      "busy": "Für Kapitel {{number}} läuft bereits eine Anfrage.",
+      "empty": "Der Kapiteltext ist leer.",
+      "no_draft": "Es gibt noch keinen Kapiteltext.",
+      "extraction_failed": "Der Text ist gespeichert, aber die Suche nach neuen Namen ist fehlgeschlagen. Du kannst sie erneut starten.",
+      "plan_locked": "Der Plan von Kapitel {{number}} ist freigegeben und lässt sich nicht mehr ändern.",
+      "plan_not_approved": "Gib zuerst den Plan von Kapitel {{number}} frei.",
+      "plan_has_text": "Der Plan von Kapitel {{number}} lässt sich nur wieder öffnen, solange es keinen Text gibt.",
+      "no_plan": "Kapitel {{number}} hat noch keinen Plan. Schreib Notizen oder lass Claude einen Szenenplan erstellen.",
+      "auto_check_missing": "Lass zuerst die automatische Prüfung für Kapitel {{number}} laufen."
+    },
+    "passage": {
+      "invalid_range": "Die markierte Stelle ist ungültig. Bitte neu markieren.",
+      "empty": "Die markierte Passage enthält keinen Text.",
+      "too_long": "Die Passage ist zu lang (höchstens {{max}} Wörter). Für größere Änderungen das ganze Kapitel überarbeiten."
+    }
   }
 }

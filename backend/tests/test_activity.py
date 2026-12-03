@@ -1,14 +1,19 @@
 """Activity feed (append-only event log per project)."""
 
 from app.activity import service as activity
-from tests.test_timeline import approve_chapter, book, claude, draft  # noqa: F401
+from tests.helpers import timeline
+from tests.helpers.chapters import draft
+from tests.helpers.timeline import approve_chapter
+
+claude = timeline.claude
+book = timeline.book
 
 
 def _kinds(events):
     return [(e["kind"], e["chapter"]) for e in events]
 
 
-def test_flows_record_events_newest_first(client, book, claude):  # noqa: F811
+def test_flows_record_events_newest_first(client, book, claude):
     slug, _ = book
     approve_chapter(client, slug, 1)  # draft, automatic check, approval
     client.post(f"/api/projects/{slug}/chapters", json={"title": "K2"})
@@ -39,7 +44,7 @@ def test_flows_record_events_newest_first(client, book, claude):  # noqa: F811
     assert events[0]["project_title"] == "Die Nebelküste"
 
 
-def test_check_without_conflicts_records_nothing(client, book, claude):  # noqa: F811
+def test_check_without_conflicts_records_nothing(client, book, claude):
     slug, _ = book
     approve_chapter(client, slug, 1)
     client.post(f"/api/projects/{slug}/chapters", json={"title": "K2"})

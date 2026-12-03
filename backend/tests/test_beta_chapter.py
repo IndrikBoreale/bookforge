@@ -5,15 +5,8 @@ from app.beta_readers import reading_store, store
 from app.beta_readers.models import PersonaCreate, Reaction
 from app.beta_readers.reading import digest
 from app.chapters import store as chapters
-from tests import test_chapters
-from tests.test_autofix import CALL, LAMP, edit, review
-from tests.test_autofix_queue import chapter
-from tests.test_autofix_sources import by_source
-from tests.test_autofix_verify import accept_fix, proposed
+from tests.helpers.autofix import CALL, LAMP, accept_fix, by_source, chapter, edit, proposed, review
 from tests.workflow import accept
-
-book = test_chapters.book
-claude = test_chapters.claude
 
 FINGERPRINT = "beta:1:sie zündete die lampe an"
 

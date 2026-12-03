@@ -98,6 +98,11 @@ Builds on the M3.1 logic issues (`chapter_issues`). Today "Fix error" rewrites t
 - Multi-chapter findings: all or nothing (proposed), or single edits deselectable?
 - Include repeated phrases as a source? Left out of slice 4 to keep it small; a later slice can add them (positions are known exactly, so they need no locating).
 
+## Code map
+- Backend `autofix/`: sources (threads, setups, state conflicts) in `sources.py`, `locate_plan.py`; verification after accept `verify.py`; review ignore list `ignore.py`.
+- UI: `IssueFixCard` in `ChapterIssues` and `StateCheckPanel`, `IssueBadges`, `FixQueue` in `BookTab`.
+- Tests: `test_autofix`, `test_autofix_queue`, `test_autofix_sources`, `test_autofix_verify`; shared helpers in `tests/helpers/autofix.py`.
+
 ## Slices
 Merge strictly in this order. A slice starts from `main` only after its predecessor is merged.
 

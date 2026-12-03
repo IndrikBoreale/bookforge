@@ -13,12 +13,7 @@ const SKIP_DIRS = new Set(['node_modules', '.venv', '__pycache__', 'dist', '.pyt
 const SKIP_FILES = new Set(['frontend/src/api.gen.ts'])
 
 // Existing files over the limit. Remove an entry once its file is split.
-const ALLOWLIST = new Set([
-  'backend/app/script_review/service.py',
-  'backend/tests/test_chapters.py',
-  'backend/tests/test_outline.py',
-  'backend/tests/test_series.py',
-])
+const ALLOWLIST = new Set([])
 
 function* walk(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

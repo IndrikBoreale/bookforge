@@ -99,5 +99,12 @@
       "save": "Save settings",
       "saved": "Saved."
     }
+  },
+  "errors": {
+    "autopilot": {
+      "translation": "The autopilot is not available for translations.",
+      "no_beats": "Chapter {{number}} has no scene plan yet. The autopilot needs your scene plan.",
+      "running": "The autopilot is already running for chapter {{number}}."
+    }
   }
 }

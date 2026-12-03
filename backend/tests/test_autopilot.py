@@ -11,7 +11,6 @@ from app.checks.models import Issue
 from app.costs import tracker
 from app.learning import service as learning
 from app.llm import client as llm
-from tests.test_chapters import book  # noqa: F401  (fixture)
 
 DRAFT = (
     "Mara Lindqvist stieg zum Leuchtturm hinauf. Die Stufen waren nass.\n\n"
@@ -92,7 +91,7 @@ def synchronous(monkeypatch):
 
 
 @pytest.fixture
-def chapter(client, book):  # noqa: F811
+def chapter(client, book):
     slug = book
     client.post(f"/api/projects/{slug}/chapters", json={"title": "Das Licht"})
     client.patch(
@@ -229,14 +228,14 @@ def test_cancel_stops_at_next_step(client, chapter):
     assert result["stop_reason"] == "cancelled"
 
 
-def test_requires_scene_plan_and_original(client, book):  # noqa: F811
+def test_requires_scene_plan_and_original(client, book):
     client.post(f"/api/projects/{book}/chapters", json={"title": "Das Licht"})
     response = client.post(f"/api/projects/{book}/chapters/1/autopilot")
     assert response.status_code == 400
     assert response.json()["detail"]["code"] == "autopilot.no_beats"
 
 
-def test_draft_needs_approved_plan(client, book):  # noqa: F811
+def test_draft_needs_approved_plan(client, book):
     client.post(f"/api/projects/{book}/chapters", json={"title": "Das Licht"})
     client.patch(f"/api/projects/{book}/chapters/1", json={"beats": "1. Mara."})
     response = client.post(f"/api/projects/{book}/chapters/1/autopilot")

@@ -56,5 +56,13 @@
       "style_model": "Stilmodell-Daten",
       "other": "Sonstiges"
     }
+  },
+  "errors": {
+    "costs": {
+      "budget_exceeded": "Das Projektbudget ist aufgebraucht ({{spent}} von {{limit}} USD).",
+      "chapter_required": "Bitte ein Kapitel wählen.",
+      "pricing_fetch_failed": "Die Anthropic-Preisseite ist nicht erreichbar. Bitte später erneut versuchen.",
+      "pricing_parse_failed": "Die Preistabelle auf der Anthropic-Seite hat ein unbekanntes Format. Preise bitte von Hand eintragen."
+    }
   }
 }
