@@ -127,7 +127,9 @@ def _prompt(
         parts.append(f"## {t['state']}\n\n{state}")
     if instruction.strip():
         parts.append(f"## {t['instruction']}\n\n{instruction.strip()}")
-    if issue.source in PLAN_SOURCES:  # No error in the text: something is missing
+    # Source-specific task: threads and setups (nothing is wrong, something is missing),
+    # beta reader findings (the reading experience, not an error)
+    if f"task_{issue.source}" in t:
         parts.append(t[f"task_{issue.source}"])
     parts.append(t["task"])
     return "\n\n".join(parts)
