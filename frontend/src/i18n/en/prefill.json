@@ -1,0 +1,16 @@
+{
+  "prefill": {
+    "title": "Suggested book info",
+    "intro": {
+      "import": "Taken from the imported book: front matter, imprint, acknowledgements and author text. Check them and accept what fits.",
+      "script": "Read from the uploaded script. Check them and accept what fits."
+    },
+    "description": "Project description",
+    "accept": "Accept",
+    "acceptAll": "Accept all",
+    "dismiss": "Dismiss",
+    "current": "Currently: {{value}}",
+    "ready": "Claude is reading the book info from the script; the suggestions appear in the Book tab shortly.",
+    "openBook": "Go to book info"
+  }
+}

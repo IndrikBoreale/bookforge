@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Response, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Response, UploadFile
 
 from app.bible import store as bible
 from app.bible.models import Entity, EntityCreate, EntityType, EntityUpdate
 from app.checks import runner
 from app.checks.models import DictionaryAdd, IgnoreRequest
+from app.prefill import service as prefill
 from app.projects import store
 from app.projects.models import Project, ProjectCreate, ProjectUpdate, ScriptFile
 from app.script_review import service as script_review
@@ -47,11 +48,14 @@ def list_script(slug: str) -> list[ScriptFile]:
 
 
 @router.post("/{slug}/script", status_code=201)
-async def upload_script(slug: str, files: list[UploadFile]) -> list[ScriptFile]:
+async def upload_script(
+    slug: str, files: list[UploadFile], background: BackgroundTasks
+) -> list[ScriptFile]:
     store.get_project(slug)
     saved = []
     for file in files:
         saved.append(store.save_script_file(slug, file.filename or "", await file.read()))
+    background.add_task(prefill.collect_from_script, slug)
     return saved
 
 

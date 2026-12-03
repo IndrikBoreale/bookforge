@@ -2,6 +2,7 @@ import { FileText, ScrollText } from 'lucide-react'
 import EmptyState from './ui/EmptyState'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { projectsApi } from '../projectsApi'
 import { scriptReviewApi, type ScriptReview } from '../scriptReviewApi'
 import { ErrorMessage } from './ErrorMessage'
@@ -13,6 +14,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
   const { t } = useTranslation()
   const [selected, setSelected] = useState<string | null>(null)
   const [content, setContent] = useState('')
+  const [uploaded, setUploaded] = useState(false)
   const { data, setData, error: loadError, reload } = useApiData(
     () => Promise.all([projectsApi.listScript(slug), scriptReviewApi.getScriptReview(slug)]),
     [slug],
@@ -39,6 +41,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
     if (!list?.length) return
     await run(async () => {
       await projectsApi.uploadScript(slug, Array.from(list))
+      setUploaded(true)
       await reload()
       // Show right away what was extracted and where the script contradicts itself
       await analyze()
@@ -72,6 +75,11 @@ export default function ScriptTab({ slug }: { slug: string }) {
           />
         </label>
         <ErrorMessage error={error ?? loadError} />
+        {uploaded && (
+          <p className="hint">
+            {t('prefill.ready')} <Link to={`/projects/${encodeURIComponent(slug)}/book`}>{t('prefill.openBook')}</Link>
+          </p>
+        )}
 
         {files.length === 0 ? (
           <EmptyState icon={FileText} title={t('script.empty')} />

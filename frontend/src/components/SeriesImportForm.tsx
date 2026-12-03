@@ -98,7 +98,8 @@ export default function SeriesImportForm({ series, onImported }: { series: strin
       {imported && (
         <p className="hint">
           {t('bookImport.started')}{' '}
-          <Link to={`/projects/${encodeURIComponent(imported)}/bible`}>{t('bookImport.checkBible')}</Link>
+          <Link to={`/projects/${encodeURIComponent(imported)}/bible`}>{t('bookImport.checkBible')}</Link> {t('bookImport.checkBook')}{' '}
+          <Link to={`/projects/${encodeURIComponent(imported)}/book`}>{t('prefill.openBook')}</Link>
         </p>
       )}
     </div>

@@ -1,0 +1,16 @@
+{
+  "prefill": {
+    "title": "Vorschläge für die Buchangaben",
+    "intro": {
+      "import": "Aus dem importierten Buch übernommen: Titelei, Impressum, Danksagung und Autorentext. Prüfe die Angaben und übernimm, was passt.",
+      "script": "Aus dem hochgeladenen Skript gelesen. Prüfe die Angaben und übernimm, was passt."
+    },
+    "description": "Projektbeschreibung",
+    "accept": "Übernehmen",
+    "acceptAll": "Alle übernehmen",
+    "dismiss": "Verwerfen",
+    "current": "Bisher: {{value}}",
+    "ready": "Claude liest die Angaben zum Buch aus dem Skript; die Vorschläge erscheinen gleich im Tab Buch.",
+    "openBook": "Zu den Buchangaben"
+  }
+}
