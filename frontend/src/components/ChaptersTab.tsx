@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { type Project } from '../api'
 import { chaptersApi, type ChapterStatus } from '../chaptersApi'
 import { useAction, useApiData } from '../useApi'
+import ActivityFeed from './ActivityFeed'
 import { ErrorMessage } from './ErrorMessage'
 import ScriptGateHint from './ScriptGateHint'
 import EmptyState from './ui/EmptyState'
@@ -249,5 +250,10 @@ export const tab: ProjectTab = {
   order: 10,
   group: 'write',
   icon: NotebookPen,
-  render: ({ project }) => <ChaptersTab project={project} />,
+  render: ({ project }) => (
+    <div className="with-aside">
+      <ChaptersTab project={project} />
+      <ActivityFeed slug={project.slug} />
+    </div>
+  ),
 }

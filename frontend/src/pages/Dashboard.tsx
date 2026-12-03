@@ -7,6 +7,7 @@ import { syncApi } from '../syncApi'
 import { systemApi } from '../systemApi'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { useAction, useApiData } from '../useApi'
+import ActivityFeed from '../components/ActivityFeed'
 import DashboardOverview from '../components/DashboardOverview'
 import ImportCard from '../components/ImportCard'
 import SeriesCard from '../components/SeriesCard'
@@ -51,6 +52,8 @@ export default function Dashboard() {
   return (
     <main>
       <DashboardOverview projects={projectsData.data} loading={projectsData.loading} />
+
+      {projects.length > 0 && <ActivityFeed />}
 
       <section className="card">
         <h2>{t('ui.newProject')}</h2>

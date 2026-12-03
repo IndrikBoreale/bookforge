@@ -10,6 +10,7 @@ from advancing the same job.
 import json
 from datetime import UTC, datetime, timedelta
 
+from app.activity import service as activity
 from app.beta_readers import reading, report, store
 from app.beta_readers import reading_store as saved
 from app.beta_readers.models import BetaJob, ModelChoice, Persona, RunRequest
@@ -270,3 +271,4 @@ def _finish(slug: str, job: dict) -> None:
         return
     report.build(slug, job["id"], job["model"], sorted(read), job["personas"])
     _update(slug, job["id"], status="ended", phase="done", finished_at=_now())
+    activity.record(slug, "beta_report_done", count=len(read))
