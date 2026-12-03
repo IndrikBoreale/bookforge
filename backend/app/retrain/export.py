@@ -43,7 +43,7 @@ def version_manifest(language: str, genre: str, version: str | None) -> dict:
         return {}
 
 
-def _manual_seen(language: str, genre: str) -> set[str]:
+def manual_seen(language: str, genre: str) -> set[str]:
     """Author texts of the hand-made export the `manual` adapter was trained on, if present."""
     path = dataset.export_dir(language, genre) / "train.jsonl"
     seen: set[str] = set()
@@ -91,7 +91,7 @@ def export_run(language: str, genre: str, run_id: str) -> dict:
     active = next((v for v in listing.versions if v.active), None)
     manifest = version_manifest(language, genre, listing.active)
     if listing.active == versions.MANUAL:
-        seen = _manual_seen(language, genre)
+        seen = manual_seen(language, genre)
         held = [p for p in held if p[1] not in seen]
 
     mode = plan_mode(active, manifest, len(train))

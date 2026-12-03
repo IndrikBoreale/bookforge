@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ApiError, type BookLanguage, type Genre } from '../api'
 import { retrainApi, type StyleModelRun } from '../retrainApi'
 import { ErrorMessage } from './ErrorMessage'
+import RetrainSettingsForm from './RetrainSettingsForm'
 import { useAction, useApiData } from '../useApi'
 import { useErrorText } from './useErrorText'
 
@@ -57,6 +58,7 @@ export default function RetrainCard({ language, genre, onFinished }: Props) {
     <section className="card stack">
       <h3>{t('retrain.run.heading')}</h3>
       <p className="muted">{t('retrain.run.intro')}</p>
+      <RetrainSettingsForm key={`${language}-${genre}-${history.data?.length ?? 0}`} language={language} genre={genre} />
       <ErrorMessage error={error} />
       {unavailable ? (
         <p className="muted">{errorText(new ApiError(unavailable))}</p>
