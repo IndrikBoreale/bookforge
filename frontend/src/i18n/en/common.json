@@ -8,6 +8,12 @@
     "de": "Deutsch",
     "en": "English"
   },
+  "theme": {
+    "label": "Theme",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
   "bookLanguage": {
     "de": "German",
     "en": "English"
