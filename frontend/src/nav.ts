@@ -1,13 +1,18 @@
-import { Coins, FolderOpen, GraduationCap, Library, Sparkles, type LucideIcon } from 'lucide-react'
+import type { ComponentType } from 'react'
+import type { Page } from './page'
 
-/** Top-level pages: sidebar nav and command palette. */
-export const NAV: { to: string; labelKey: string; icon: LucideIcon }[] = [
-  { to: '/', labelKey: 'nav.projects', icon: FolderOpen },
-  { to: '/library', labelKey: 'nav.library', icon: Library },
-  { to: '/learning', labelKey: 'nav.learning', icon: GraduationCap },
-  { to: '/style-model', labelKey: 'nav.styleModel', icon: Sparkles },
-  { to: '/costs', labelKey: 'costs.nav', icon: Coins },
-]
+// Every pages/*.tsx that exports `page` becomes a route (see page.ts).
+const modules = import.meta.glob<{ default: ComponentType; page?: Page }>('./pages/*.tsx', { eager: true })
+
+/** All top-level pages with their component (routes in App.tsx). */
+export const PAGES = Object.values(modules).flatMap((module) =>
+  module.page ? [{ ...module.page, Component: module.default }] : [],
+)
+
+/** Pages with `navOrder`: sidebar nav and command palette. */
+export const NAV = PAGES.flatMap((page) =>
+  page.navOrder === undefined ? [] : [{ to: page.path, labelKey: page.labelKey, icon: page.icon, order: page.navOrder }],
+).sort((a, b) => a.order - b.order)
 
 const PALETTE_EVENT = 'bookforge:palette'
 

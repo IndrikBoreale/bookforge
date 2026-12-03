@@ -12,6 +12,10 @@ import DashboardOverview from '../components/DashboardOverview'
 import ImportCard from '../components/ImportCard'
 import SeriesCard from '../components/SeriesCard'
 import SyncCard from '../components/SyncCard'
+import type { Page } from '../page'
+import { FolderOpen } from 'lucide-react'
+
+export const page: Page = { path: '/', labelKey: 'nav.projects', icon: FolderOpen, navOrder: 10 }
 
 export default function Dashboard() {
   const { t } = useTranslation()

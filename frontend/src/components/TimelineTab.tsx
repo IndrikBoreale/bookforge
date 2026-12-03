@@ -8,6 +8,7 @@ import { ErrorMessage } from './ErrorMessage'
 import ScriptTimelinePanel from './ScriptTimelinePanel'
 import type { ProjectTab } from '../projectTab'
 import ChapterBlock from './TimelineChapterBlock'
+import '../styles/timeline.css'
 
 function EntityView({ overview }: { overview: TimelineOverview }) {
   const { t } = useTranslation()

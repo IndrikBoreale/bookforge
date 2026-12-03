@@ -4,6 +4,7 @@ import { ApiError } from '../api'
 import { chaptersApi, type ChapterDetail, type DiffSegment } from '../chaptersApi'
 import { DiffText } from './DiffView'
 import { ErrorMessage } from './ErrorMessage'
+import '../styles/diff.css'
 
 function countWords(text: string) {
   return (text.match(/[\p{L}]+(?:[-'’][\p{L}]+)*/gu) ?? []).length

@@ -5,6 +5,7 @@ import type { LogicIssue } from '../chaptersApi'
 import { useAction, useApiData } from '../useApi'
 import { DiffText } from './DiffView'
 import { ErrorMessage } from './ErrorMessage'
+import '../styles/autofix.css'
 
 type Props = {
   slug: string

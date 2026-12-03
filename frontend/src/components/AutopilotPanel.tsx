@@ -8,6 +8,7 @@ import { DiffText } from './DiffView'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
 import { useMoney } from './useCosts'
+import '../styles/autopilot.css'
 
 type Props = {
   slug: string
