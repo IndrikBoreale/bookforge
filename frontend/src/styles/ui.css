@@ -5,12 +5,12 @@
   padding: var(--sp-3) var(--sp-4); background: var(--surf); border: 1px solid var(--line);
   border-radius: var(--r-lg); box-shadow: var(--shadow-1); font-family: var(--font-ui);
 }
-.kpi-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mu); }
+.kpi-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mu); }
 .kpi-value { font-size: 1.6rem; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .kpi-trend { font-size: 0.8rem; color: var(--mu); }
 .kpi-trend.ok { color: var(--ok); }
 .kpi-trend.bad { color: var(--bad); }
-.kpi-spark { position: absolute; right: var(--sp-3); top: var(--sp-3); width: 72px; }
+.kpi-spark { position: absolute; right: var(--sp-3); bottom: var(--sp-3); width: 72px; }
 .kpi-spark polyline { fill: none; stroke: var(--ac); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
 
 .empty-state { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: var(--sp-5) var(--sp-4); text-align: center; font-family: var(--font-ui); }
@@ -32,6 +32,7 @@
 .table.compact tfoot td { color: var(--mu); border-bottom: none; }
 .table .meter { width: 96px; }
 .table-wrap { overflow-x: auto; }
+.price-table input { width: 96px; padding: 2px 6px; text-align: right; }
 
 /* Dashboard overview */
 .overview .hero { margin: 0; }
@@ -66,3 +67,13 @@ kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font-fa
 .palette li svg { flex: none; color: var(--mu); }
 .palette li .kind { margin-left: auto; font-size: 0.75rem; color: var(--mu); }
 .palette .empty { padding: 12px 10px; color: var(--mu); cursor: default; }
+
+/* Collapsible card (chapter view side panels) */
+.collapsible-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.collapsible-toggle { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; padding: 0; background: none; border: none; color: var(--tx); text-align: left; }
+.collapsible-toggle:hover:not(:disabled) { background: none; color: var(--ac); }
+.collapsible-toggle h3 { margin: 0; font-size: 1.05rem; }
+.collapsible-toggle svg { flex: none; color: var(--mu); transition: transform 0.15s; }
+.collapsible.open .collapsible-toggle svg { transform: rotate(90deg); }
+.collapsible-body { margin-top: var(--sp-3); }
+.collapsible-body[hidden] { display: none; }

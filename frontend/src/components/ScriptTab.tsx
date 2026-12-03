@@ -1,4 +1,5 @@
-import { ScrollText } from 'lucide-react'
+import { FileText, ScrollText } from 'lucide-react'
+import EmptyState from './ui/EmptyState'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { projectsApi } from '../projectsApi'
@@ -73,7 +74,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
         <ErrorMessage error={error ?? loadError} />
 
         {files.length === 0 ? (
-          <p className="muted">{t('script.empty')}</p>
+          <EmptyState icon={FileText} title={t('script.empty')} />
         ) : (
           <div className="split">
             <ul className="file-list">
