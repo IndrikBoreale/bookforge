@@ -1,0 +1,31 @@
+name: Release label
+
+# Every PR declares how it changes the version: exactly one of release:major,
+# release:minor, release:patch, release:none. Rules: docs/releasing.md.
+on:
+  pull_request:
+    types: [opened, reopened, labeled, unlabeled, synchronize]
+
+concurrency:
+  group: release-label-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  pull-requests: read
+
+jobs:
+  release-label:
+    if: github.head_ref != 'release/next'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require exactly one release label
+        env:
+          LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
+        run: |
+          found=$(echo "$LABELS" | jq -r '[.[] | select(test("^release:(major|minor|patch|none)$"))] | join(", ")')
+          count=$(echo "$LABELS" | jq '[.[] | select(test("^release:(major|minor|patch|none)$"))] | length')
+          if [ "$count" -ne 1 ]; then
+            echo "::error::Set exactly one label of release:major, release:minor, release:patch, release:none (found: ${found:-none}). See docs/releasing.md."
+            exit 1
+          fi
+          echo "Release type: $found"
