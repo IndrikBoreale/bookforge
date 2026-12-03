@@ -1,10 +1,10 @@
 /* Located fix proposals for logic issues (M20) */
-.fix-card { border-top: 1px solid var(--border); padding-top: 0.5rem; margin-top: 0.5rem; }
-.fix-edit { padding-left: 0.75rem; border-left: 3px solid var(--border); }
+.fix-card { border-top: 1px solid var(--line); padding-top: 0.5rem; margin-top: 0.5rem; }
+.fix-edit { padding-left: 0.75rem; border-left: 3px solid var(--line); }
 .fix-question { font-weight: 600; }
 .fix-instruction { flex: 1; min-width: 12rem; }
-.badge.fix-ready { background: color-mix(in srgb, var(--good) 15%, transparent); }
+.badge.fix-ready { background: color-mix(in srgb, var(--ok) 15%, transparent); }
 .badge.fix-needs_author,
 .badge.fix-stale { background: color-mix(in srgb, var(--bad) 12%, transparent); }
-.badge.fix-queued { background: color-mix(in srgb, var(--accent, var(--good)) 12%, transparent); }
-.fix-verification { padding-left: 0.75rem; border-left: 3px solid var(--border); }
+.badge.fix-queued { background: color-mix(in srgb, var(--ac) 12%, transparent); }
+.fix-verification { padding-left: 0.75rem; border-left: 3px solid var(--line); }
