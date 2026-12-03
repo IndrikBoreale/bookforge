@@ -1,0 +1,24 @@
+{
+  "retrain": {
+    "versions": "Adapter-Versionen",
+    "noVersions": "Noch kein trainierter Adapter in data/models.",
+    "manual": "Von Hand trainiert",
+    "active": "aktiv",
+    "examples": "{{n}} Beispiele",
+    "activate": "Aktivieren",
+    "rollback": "Zurück zu {{version}}",
+    "reloaded": "Der laufende Stilmodell-Server hat die Version geladen.",
+    "restartHint": "Der Stilmodell-Server hat nicht neu geladen. Er nutzt die Version beim nächsten Start.",
+    "serverTraining": "Das Stilmodell wird gerade trainiert. Bis dahin übernimmt Claude.",
+    "serverUnloaded": "Der Stilmodell-Server läuft, hat aber kein Modell geladen."
+  },
+  "errors": {
+    "style_model": {
+      "training": "Das Stilmodell wird gerade trainiert. Bitte später erneut versuchen."
+    },
+    "retrain": {
+      "version_not_found": "Die Adapter-Version {{version}} gibt es nicht.",
+      "no_previous": "Es gibt keine vorherige Version zum Zurückrollen."
+    }
+  }
+}
