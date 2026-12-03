@@ -73,3 +73,162 @@ class SuggestRequest(BaseModel):
     count: int = Field(default=DEFAULT_SUGGESTIONS, ge=1, le=MAX_PERSONAS)
     # True: the suggestions replace all current personas; False: they are added.
     replace: bool = True
+
+
+# --- Reading run (phases A and B) and overall report (phase C) ---
+
+Scope = Literal["all", "sample", "changed"]
+ModelChoice = Literal["sonnet", "opus", "haiku"]
+Category = Literal["boring", "confusing", "character", "immersion_break", "emotional", "highlight"]
+CATEGORIES: tuple[Category, ...] = (
+    "boring",
+    "confusing",
+    "character",
+    "immersion_break",
+    "emotional",
+    "highlight",
+)
+Severity = Literal["low", "medium", "high"]
+SEVERITIES: tuple[Severity, ...] = ("low", "medium", "high")
+Continue = Literal["yes", "hesitant", "no"]
+Feeling = Literal["likes", "indifferent", "annoyed"]
+JobStatus = Literal["in_progress", "ended", "failed"]
+Phase = Literal["recaps", "reactions", "report", "done"]
+TwistVerdict = Literal["predicted", "fair", "unprepared"]
+CharacterVerdictKind = Literal["carries", "flat", "annoying"]
+
+MAX_FINDINGS = 6
+MAX_TOP_FINDINGS = 10
+
+
+def _clamp(value: int, low: int, high: int) -> int:
+    return max(low, min(high, value))
+
+
+class RunRequest(BaseModel):
+    # all: every approved chapter, read fresh; sample: the first `sample` approved chapters;
+    # changed: every approved chapter, reusing reactions whose input did not change.
+    scope: Scope = "all"
+    sample: int = Field(default=3, ge=1, le=500)
+    model: ModelChoice = "sonnet"
+
+
+class ReaderFinding(BaseModel):
+    quote: str
+    category: Category
+    severity: Severity = "medium"
+    explanation: str = ""
+    offset: int | None = None
+    length: int | None = None
+
+
+class CharacterReaction(BaseModel):
+    name: str
+    reaction: Feeling
+    reason: str = ""
+
+
+class Reaction(BaseModel):
+    """What one persona experienced while reading one chapter."""
+
+    persona_id: int
+    engagement: int
+    would_continue: Continue
+    continue_reason: str = ""
+    stop_quote: str = ""
+    impression: str = ""
+    findings: list[ReaderFinding] = Field(default_factory=list)
+    characters: list[CharacterReaction] = Field(default_factory=list)
+    guesses: list[str] = Field(default_factory=list)
+    questions: list[str] = Field(default_factory=list)
+
+    @field_validator("engagement")
+    @classmethod
+    def _engagement(cls, v: int) -> int:
+        return _clamp(v, 1, 10)
+
+    @field_validator("findings")
+    @classmethod
+    def _findings(cls, v: list[ReaderFinding]) -> list[ReaderFinding]:
+        return v[:MAX_FINDINGS]
+
+
+class BetaJob(BaseModel):
+    id: int
+    status: JobStatus
+    phase: Phase
+    scope: Scope
+    model: str
+    chapters: list[int]
+    personas: list[int]
+    states: dict[str, str] = Field(default_factory=dict)
+    errors: dict[str, str] = Field(default_factory=dict)
+    counts: dict[str, int] = Field(default_factory=dict)
+    created_at: datetime
+    finished_at: datetime | None = None
+
+
+class CurvePoint(BaseModel):
+    chapter: int
+    engagement: int
+    would_continue: Continue
+
+
+class PersonaCurve(BaseModel):
+    persona_id: int
+    name: str
+    points: list[CurvePoint]
+    stop_chapter: int | None = None
+    stop_quote: str = ""
+
+
+class PersonaVerdict(BaseModel):
+    persona_id: int
+    name: str = ""
+    stars: int
+    would_recommend: bool
+    would_buy_next: bool
+    review: str = ""
+
+    @field_validator("stars")
+    @classmethod
+    def _stars(cls, v: int) -> int:
+        return _clamp(v, 1, 5)
+
+
+class TwistCheck(BaseModel):
+    reveal: str
+    chapter: int
+    verdict: TwistVerdict
+    predicted_in: int | None = None
+    explanation: str = ""
+
+
+class CharacterVerdict(BaseModel):
+    name: str
+    verdict: CharacterVerdictKind
+    consensus: bool = True
+    explanation: str = ""
+
+
+class Ending(BaseModel):
+    payoff: str = ""
+    open_questions: list[str] = Field(default_factory=list)
+
+
+class TopFinding(ReaderFinding):
+    chapter: int
+    personas: list[int] = Field(default_factory=list)
+
+
+class BetaReport(BaseModel):
+    job_id: int
+    model: str
+    created_at: datetime
+    chapters: list[int]
+    curves: list[PersonaCurve]
+    personas: list[PersonaVerdict]
+    twists: list[TwistCheck] = Field(default_factory=list)
+    characters: list[CharacterVerdict] = Field(default_factory=list)
+    ending: Ending = Field(default_factory=Ending)
+    top_findings: list[TopFinding] = Field(default_factory=list)
