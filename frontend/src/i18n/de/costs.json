@@ -37,6 +37,11 @@
     "batchDiscount": "Batch-Faktor (0,5 = halber Preis)",
     "addModel": "Modell hinzufügen",
     "resetPricing": "Auf Standard zurücksetzen",
+    "refreshPricing": "Aktuelle Preise abrufen",
+    "refreshHint": "Lädt die Preise von der offiziellen Anthropic-Preisseite und speichert sie.",
+    "refreshed_one": "{{count}} Modell aktualisiert: {{models}}",
+    "refreshed_other": "{{count}} Modelle aktualisiert: {{models}}",
+    "upToDate": "Die Preise sind aktuell.",
     "actions": {
       "draft": "Entwurf",
       "rewrite": "Überarbeitung",

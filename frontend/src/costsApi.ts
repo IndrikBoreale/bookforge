@@ -10,6 +10,7 @@ export type ProjectUsage = Model<'ProjectUsage'>
 export type OverallUsage = Model<'OverallUsage'>
 export type ModelPrice = Model<'ModelPrice'>
 export type Pricing = Model<'Pricing'>
+export type PriceUpdate = Model<'PriceUpdate'>
 export type CostEstimate = Model<'Estimate'>
 export type CostAction = CostEstimate['action']
 
@@ -18,6 +19,7 @@ export const costsApi = {
   getPricing: () => request<Pricing>('/api/costs/pricing'),
   savePricing: (data: Pricing) => request<Pricing>('/api/costs/pricing', json('PUT', data)),
   resetPricing: () => request<Pricing>('/api/costs/pricing', { method: 'DELETE' }),
+  refreshPricing: () => request<PriceUpdate>('/api/costs/pricing/refresh', { method: 'POST' }),
   projectCosts: (slug: string) => request<ProjectUsage>(`${p(slug)}/costs`),
   setBudget: (slug: string, limit_usd: number | null) =>
     request<Budget>(`${p(slug)}/costs/budget`, json('PUT', { limit_usd })),
