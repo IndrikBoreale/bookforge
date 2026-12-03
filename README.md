@@ -60,6 +60,7 @@ BookForge learns how you write and keeps getting closer to it.
 ### Around the work
 
 - **Dashboard and navigation** – A dashboard with key figures per project, project tabs grouped by Write, Review, Publish and Project, and a `Ctrl+K` command palette.
+- **Activity feed** – Shows what happened recently on the dashboard and beside the chapter list: drafts, approvals, checks, contradictions found, beta reader reports and autopilot runs. [Spec](docs/features/activity.md)
 - **Costs and budget** – Every Claude call is recorded with its cost. Expensive actions show an estimate first, and a project budget stops new calls when it is used up. [Spec](docs/features/costs.md)
 - **Backup and restore** – Exports a project as a single file and backs it up automatically after every chapter approval. Archives can be restored or moved to another computer. [Spec](docs/features/backup.md)
 - **Context sync** – Shares learned rules, your own texts and style templates between your computers through a private Git repository. Guide: [docs/sync.md](docs/sync.md)
