@@ -55,6 +55,7 @@ class DriftRow(BaseModel):
     number: int
     title: str
     words: int
+    target_words: int = 0
     sentence_length_mean: float
     dialogue_ratio: float
     flags: list[str] = Field(default_factory=list)
@@ -201,8 +202,9 @@ def drift(slug: str, book: list[tuple[int, str, str]]) -> tuple[list[DriftRow], 
         "words": round(sum(r.words for r in rows) / len(rows)),
     }
     target_len = project.style.sentence_length_target
-    target_words = project.style.chapter_words
+    limits = project.length
     for r in rows:
+        r.target_words = context.target_words(project, r.number)
         if abs(r.sentence_length_mean - target_len) > DRIFT_THRESHOLD * target_len:
             r.flags.append(
                 "sentence_long" if r.sentence_length_mean > target_len else "sentence_short"
@@ -213,8 +215,12 @@ def drift(slug: str, book: list[tuple[int, str, str]]) -> tuple[list[DriftRow], 
                 r.flags.append("dialogue_high")
             elif ratio < 1 - DRIFT_THRESHOLD * 2:
                 r.flags.append("dialogue_low")
-        if abs(r.words - target_words) > LENGTH_THRESHOLD * target_words:
-            r.flags.append("too_long" if r.words > target_words else "too_short")
+        if abs(r.words - r.target_words) > LENGTH_THRESHOLD * r.target_words:
+            r.flags.append("too_long" if r.words > r.target_words else "too_short")
+        if limits.chapter_words_min and r.words < limits.chapter_words_min:
+            r.flags.append("below_min")
+        if limits.chapter_words_max and r.words > limits.chapter_words_max:
+            r.flags.append("above_max")
     return rows, means
 
 

@@ -6,7 +6,9 @@ from app.bible import store as bible
 from app.chapters import store as chapters
 from app.generation.prompts import ENTITY_LABELS, T
 from app.genres import service as genres
+from app.outline import length
 from app.outline import service as outline
+from app.outline import store as outline_store
 from app.projects import store as projects
 from app.projects.models import Project
 from app.script_review import service as script_review
@@ -184,5 +186,11 @@ def style_examples(project: Project, query: str) -> list[str]:
     return [h["text"] for h in hits]
 
 
-def target_words(project: Project) -> int:
-    return project.style.chapter_words
+def target_words(project: Project, number: int | None = None) -> int:
+    """Word target of a chapter: its outline target, else the guide value (both within
+    the project's length limits)."""
+    outline = outline_store.get_outline(project.slug)
+    entry = next((e for e in outline.entries if e.number == number), None)
+    if entry is not None and entry.target_words:
+        return length.clamp(entry.target_words, project.length)
+    return length.guide_words(project, len(outline.entries) or None)

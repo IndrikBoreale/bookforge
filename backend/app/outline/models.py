@@ -16,6 +16,7 @@ class OutlineEntryInput(BaseModel):
     events: str = ""
     pov: str = Field(default="", max_length=200)
     notes: str = ""
+    target_words: int | None = Field(default=None, ge=100, le=50_000)
 
 
 class OutlineEntry(OutlineEntryInput):
@@ -24,11 +25,30 @@ class OutlineEntry(OutlineEntryInput):
     number: int
 
 
+class LengthReport(BaseModel):
+    """Planned or written words compared with the project's length limits."""
+
+    total: int = 0
+    chapters: int = 0
+    # Codes like "book_below_min", "chapters_above_max", "chapter_below_min"
+    issues: list[str] = Field(default_factory=list)
+    # Chapter numbers outside the chapter limits
+    short_chapters: list[int] = Field(default_factory=list)
+    long_chapters: list[int] = Field(default_factory=list)
+
+
+class ChapterTarget(BaseModel):
+    """Word target of one chapter (outline target or guide value, within the limits)."""
+
+    words: int
+
+
 class Outline(BaseModel):
     entries: list[OutlineEntry]
     target_chapters: int | None
     generated_at: datetime | None
     updated_at: datetime | None
+    length: LengthReport = Field(default_factory=LengthReport)
 
 
 class OutlineSave(BaseModel):

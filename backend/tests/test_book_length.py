@@ -1,0 +1,133 @@
+"""Length limits for book planning: per-chapter word targets, outline prompt, warnings."""
+
+import json
+
+from app.generation import context
+from app.llm import client as llm
+from app.outline import length
+from app.projects import store as projects
+from app.projects.models import LengthLimits, Project
+from tests.test_book import CH1, CH2, make_book
+from tests.test_outline import OUTLINE
+
+
+def _project(**limits) -> Project:
+    return Project.model_validate(
+        {
+            "slug": "x",
+            "title": "X",
+            "genre": "fantasy",
+            "length": limits,
+            "created_at": "2026-01-01T00:00:00Z",
+            "updated_at": "2026-01-01T00:00:00Z",
+        }
+    )
+
+
+def test_fit_targets_without_limits_keeps_claudes_choice():
+    project = _project()
+    assert length.fit_targets([2000, None, 5000], project) == [2000, 3000, 5000]
+
+
+def test_fit_targets_reaches_book_minimum_within_chapter_limits():
+    project = _project(book_words_min=100_000, chapter_words_min=2500, chapter_words_max=6000)
+    targets = length.fit_targets([1000, 3000, 4000] * 8, project)
+    assert sum(targets) >= 100_000
+    assert all(2500 <= t <= 6000 and t % length.STEP == 0 for t in targets)
+    # The relative lengths stay: longer chapters remain longer
+    assert targets[2] > targets[1] >= targets[0]
+
+
+def test_fit_targets_respects_book_maximum():
+    project = _project(book_words_max=30_000)
+    targets = length.fit_targets([5000] * 10, project)
+    assert sum(targets) <= 30_000
+
+
+def test_guide_value_follows_book_minimum():
+    project = _project(book_words_min=100_000)
+    assert length.guide_words(project, 20) == 5000
+    assert length.guide_words(project) == 3000
+
+
+def test_report_lists_issues():
+    limits = LengthLimits(book_words_min=10_000, chapter_words_min=2000, chapters_max=2)
+    report = length.report({1: 1500, 2: 3000, 3: 3000}, limits)
+    assert report.total == 7500
+    assert report.issues == ["book_below_min", "chapters_above_max", "chapter_below_min"]
+    assert report.short_chapters == [1]
+
+
+def test_limits_validation(client, project):
+    slug = project["slug"]
+    bad = client.patch(
+        f"/api/projects/{slug}", json={"length": {"book_words_min": 9000, "book_words_max": 8000}}
+    )
+    assert bad.status_code == 422
+    ok = client.patch(f"/api/projects/{slug}", json={"length": {"book_words_min": 100_000}})
+    assert ok.json()["length"]["book_words_min"] == 100_000
+
+
+def test_outline_targets_and_report(client, project):
+    slug = project["slug"]
+    client.patch(f"/api/projects/{slug}", json={"length": {"book_words_min": 10_000}})
+    saved = client.put(
+        f"/api/projects/{slug}/outline",
+        json={"entries": [{"title": "A", "target_words": 2000}, {"title": "B"}]},
+    ).json()
+    assert saved["entries"][0]["target_words"] == 2000
+    assert saved["entries"][1]["target_words"] is None
+    # B counts with the guide value: 10 000 / 2 chapters = 5000
+    assert saved["length"]["total"] == 7000
+    assert saved["length"]["issues"] == ["book_below_min"]
+
+    p = projects.get_project(slug)
+    assert context.target_words(p, 1) == 2000
+    assert context.target_words(p, 2) == 5000
+    target = client.get(f"/api/projects/{slug}/outline/target/2").json()
+    assert target == {"words": 5000}
+
+
+def test_generate_outline_fits_targets_to_limits(client, project):
+    slug = project["slug"]
+    client.patch(
+        f"/api/projects/{slug}",
+        json={"length": {"book_words_min": 12_000, "chapters_min": 3, "chapters_max": 5}},
+    )
+    calls = []
+    answer = {
+        **OUTLINE,
+        "chapters": [{**c, "target_words": 2000} for c in OUTLINE["chapters"]],
+    }
+
+    def fake(**kwargs):
+        calls.append(kwargs)
+        return json.dumps(answer)
+
+    llm.set_llm(fake)
+    outline = client.post(f"/api/projects/{slug}/outline/generate", json={}).json()
+    prompt = calls[-1]["prompt"]
+    assert "zwischen 3 und 5 Kapitel" in prompt
+    assert "mindestens 12000 Wörter" in prompt
+    assert [e["target_words"] for e in outline["entries"]] == [4000, 4000, 4000]
+    assert outline["length"]["issues"] == []
+
+
+def test_review_and_preflight_warn_about_limits(client, project):
+    slug = project["slug"]
+    client.patch(
+        f"/api/projects/{slug}",
+        json={"length": {"book_words_min": 100_000, "chapter_words_min": 1000}},
+    )
+    make_book(client, slug, [("Eins", CH1), ("Zwei", CH2)])
+    report = client.post(f"/api/projects/{slug}/book/review", json={"continuity": False}).json()
+    assert all("below_min" in r["flags"] for r in report["drift"])
+    assert report["drift"][0]["target_words"] == 3000
+
+    pre = client.get(f"/api/projects/{slug}/book/preflight").json()
+    codes = {i["code"] for i in pre["items"]}
+    assert {"export.length_book_below_min", "export.length_chapter_below_min"} <= codes
+    assert pre["words_min"] == 100_000
+    assert all(
+        i["severity"] == "warning" for i in pre["items"] if i["code"].startswith("export.length")
+    )
