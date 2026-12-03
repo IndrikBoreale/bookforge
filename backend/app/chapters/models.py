@@ -16,8 +16,9 @@ IssueStatus = Literal["open", "fixed", "dismissed"]
 # passage: Claude rewrote one selected passage (M16), the rest is unchanged
 # autopilot: the autopilot (M19) rewrote passages; its notes are not the author's feedback
 # fix: an accepted located fix of a whole-book review finding (M20), written by Claude
+# imported: text of a finished book imported as a series volume
 VersionKind = Literal[
-    "generated", "regenerated", "edited", "translated", "passage", "autopilot", "fix"
+    "generated", "regenerated", "edited", "translated", "passage", "autopilot", "fix", "imported"
 ]
 
 
