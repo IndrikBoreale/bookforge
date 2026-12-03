@@ -15,7 +15,7 @@ from app.autopilot.models import (
     StopReason,
 )
 from app.autopilot.prompts import REWRITE
-from app.autopilot.state import _cancelled, _latest_version, _lock, _running, _save
+from app.autopilot.state import _cancelled, _latest_version, _lock, _running, _save, record_end
 from app.chapters import store as chapters
 from app.chapters.models import PassageRequest
 from app.checks import runner
@@ -76,6 +76,7 @@ def _execute(slug: str, number: int, cfg: AutopilotSettings, run: AutopilotRun, 
             _save(slug, run)
         except Exception:
             log.exception("Saving the autopilot log failed")
+        record_end(slug, run)
         with _lock:
             _running.discard(key)
             _cancelled.discard(key)

@@ -4,6 +4,7 @@ autopilot/chapter-<n>.json, and the checks before a run may start."""
 import logging
 import threading
 
+from app.activity import service as activity
 from app.autopilot import settings as autopilot_settings
 from app.autopilot.models import AutopilotRun
 from app.chapters import store as chapters
@@ -31,6 +32,14 @@ def _save(slug: str, run: AutopilotRun) -> None:
     tmp = path.with_suffix(".tmp")
     tmp.write_text(run.model_dump_json(indent=2), "utf-8")
     tmp.replace(path)
+
+
+def record_end(slug: str, run: AutopilotRun) -> None:
+    """Activity feed entry for a finished or failed run (cancelled runs are not listed)."""
+    if run.status == "finished":
+        activity.record(slug, "autopilot_finished", run.chapter)
+    elif run.status == "failed":
+        activity.record(slug, "autopilot_failed", run.chapter)
 
 
 def load_run(slug: str, number: int) -> AutopilotRun | None:

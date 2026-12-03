@@ -1,0 +1,19 @@
+{
+  "activity": {
+    "heading": "Activity",
+    "empty": "No activity yet",
+    "emptyHint": "Drafts, approvals, checks and reports show up here.",
+    "kind": {
+      "chapter_drafted": "Chapter {{chapter}} drafted",
+      "chapter_rewritten": "Chapter {{chapter}} revised",
+      "chapter_approved": "Chapter {{chapter}} approved",
+      "check_done_one": "Chapter {{chapter}} checked: {{count}} finding",
+      "check_done_other": "Chapter {{chapter}} checked: {{count}} findings",
+      "contradictions_found_one": "Contradiction in ch. {{chapter}}",
+      "contradictions_found_other": "{{count}} contradictions in ch. {{chapter}}",
+      "beta_report_done": "Beta reader report ready",
+      "autopilot_finished": "Autopilot finished: chapter {{chapter}}",
+      "autopilot_failed": "Autopilot stopped: chapter {{chapter}}"
+    }
+  }
+}
