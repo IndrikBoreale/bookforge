@@ -17,8 +17,13 @@ if (-not (Test-Path .env)) {
 }
 
 if (Get-Command docker -ErrorAction SilentlyContinue) {
+    # Windows PowerShell turns redirected stderr into error records, which "Stop" would
+    # make fatal; Docker not running must only disable the spell check.
+    $ErrorActionPreference = "Continue"
     docker compose up -d languagetool 2>$null
-    if ($LASTEXITCODE -ne 0) {
+    $dockerExit = $LASTEXITCODE
+    $ErrorActionPreference = "Stop"
+    if ($dockerExit -ne 0) {
         Write-Warning "LanguageTool could not be started (is Docker Desktop running?). Spell check is disabled."
     }
 } else {
