@@ -1,0 +1,6 @@
+/* Suggested book info (PrefillCard in the Book tab) */
+.prefill { border-left: 3px solid var(--ac); }
+.prefill-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.prefill-list li { border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.prefill-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.prefill-value { margin: 4px 0; white-space: pre-wrap; }

@@ -10,6 +10,7 @@ import { useAction, useApiData } from '../useApi'
 import BookReviewSection from './BookReviewSection'
 import { ErrorMessage } from './ErrorMessage'
 import FixQueue from './FixQueue'
+import PrefillCard from './PrefillCard'
 import type { ProjectTab } from '../projectTab'
 
 type Props = { project: Project; onSaved: (p: Project) => void }
@@ -73,8 +74,19 @@ export default function BookTab({ project, onSaved }: Props) {
 
   const num = new Intl.NumberFormat(i18n.language)
 
+  // Accepted suggestions go into the form without dropping unsaved edits of other fields
+  function acceptSuggestions(updated: Project) {
+    const changed = Object.entries(updated.book).filter(
+      ([key, value]) => project.book[key as keyof BookInfo] !== value,
+    )
+    setInfo((prev) => ({ ...prev, ...Object.fromEntries(changed) }))
+    onSaved(updated)
+    void preflightData.reload()
+  }
+
   return (
     <div className="stack">
+      {!project.translation_of && <PrefillCard project={project} onAccepted={acceptSuggestions} />}
       <section className="card">
         <h3>{t('book.info')}</h3>
         <form className="stack" onSubmit={saveInfo}>

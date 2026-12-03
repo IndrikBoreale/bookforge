@@ -1,0 +1,32 @@
+system: You read the front matter, beginning and end of a novel and take from them the details
+  for the front and back matter of the finished book. You only take what the text says and
+  invent nothing.
+head: Front matter and beginning
+tail: End of the book
+summaries: Chapter summaries
+task: 'Book: "{title}"
+
+
+  {material}
+
+
+  From the material above fill these fields: {fields}.
+
+  - author: the author''s name as it appears on the title page or in the imprint.
+
+  - subtitle: subtitle or genre label from the title page (e.g. "A Novel"), not the book
+  title.
+
+  - copyright_year: year from the copyright notice.
+
+  - imprint: imprint or copyright notice verbatim, one item per line.
+
+  - acknowledgements: acknowledgements verbatim.
+
+  - about_author: the text about the author verbatim.
+
+  - description: two to four sentences on what the book is about, without giving away the
+  ending. This is the only field you write yourself.
+
+  If a detail is not in the material, use null. Fields not in the list above are null as
+  well.'
