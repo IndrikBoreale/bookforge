@@ -45,18 +45,113 @@
       "worldbuilding": "Weltenbau",
       "romance": "Romantik",
       "action": "Action"
+    },
+    "run": {
+      "heading": "Leserunde",
+      "model": "Modell",
+      "scope": "Umfang",
+      "sample": "Kapitel",
+      "start": "Lesen starten",
+      "running": "Liest …",
+      "chapters": "{{n}} Kapitel",
+      "read": "{{n}} gelesen",
+      "reused": "{{n}} übernommen",
+      "processing": "{{n}} Anfragen in Arbeit",
+      "failed": "Nicht verfügbar: {{list}}"
+    },
+    "model": {
+      "sonnet": "Sonnet 5.5 (Standard)",
+      "opus": "Opus 5.5",
+      "haiku": "Haiku 5.5"
+    },
+    "scope": {
+      "all": "Ganzes Buch",
+      "sample": "Leseprobe (erste Kapitel)",
+      "changed": "Nur geänderte Kapitel"
+    },
+    "scopeHint": {
+      "all": "Alle Personas lesen jedes freigegebene Kapitel neu. Leser-Zusammenfassungen unveränderter Kapitel werden wiederverwendet.",
+      "sample": "Die Personas lesen nur die ersten freigegebenen Kapitel, wie die Amazon-Leseprobe „Blick ins Buch“.",
+      "changed": "Kapitel, deren Text, frühere Kapitel und Personas sich nicht geändert haben, behalten ihre Reaktionen; nur die anderen werden neu gelesen."
+    },
+    "status": {
+      "in_progress": "Läuft",
+      "ended": "Fertig",
+      "failed": "Fehlgeschlagen"
+    },
+    "phase": {
+      "recaps": "Leser-Zusammenfassungen",
+      "reactions": "Kapitel lesen",
+      "report": "Gesamtbericht",
+      "done": "Fertig"
+    },
+    "report": {
+      "heading": "Bericht",
+      "meta": "{{date}} · {{model}} · {{n}} Kapitel",
+      "comparable": "Werte sind nur innerhalb eines Laufs vergleichbar.",
+      "curve": "Spannungskurve",
+      "pointTip": "{{name}}, Kapitel {{chapter}}: {{engagement}}/10, {{decision}}",
+      "stopsAt": "hört in Kapitel {{chapter}} auf",
+      "verdicts": "Urteile",
+      "recommends": "würde es empfehlen",
+      "notRecommends": "würde es nicht empfehlen",
+      "buysNext": "würde das nächste Buch kaufen",
+      "notBuysNext": "würde das nächste Buch nicht kaufen",
+      "twists": "Wendungen",
+      "chapter": "Kapitel {{n}}",
+      "characters": "Figuren",
+      "dissent": "umstritten",
+      "ending": "Ende",
+      "topFindings": "Wichtigste Befunde",
+      "readers_one": "{{count}} Leser",
+      "readers_other": "{{count}} Leser"
+    },
+    "continue": {
+      "yes": "liest weiter",
+      "hesitant": "zögert",
+      "no": "hört auf"
+    },
+    "twist": {
+      "predicted": "vorhergesehen",
+      "predictedIn": "in Kapitel {{n}} vorhergesehen",
+      "fair": "überraschend und fair",
+      "unprepared": "überraschend, aber unvorbereitet"
+    },
+    "character": {
+      "carries": "trägt das Buch",
+      "flat": "bleibt blass",
+      "annoying": "nervt"
+    },
+    "category": {
+      "boring": "langweilig",
+      "confusing": "verwirrend",
+      "character": "Figur",
+      "immersion_break": "Immersionsbruch",
+      "emotional": "emotional",
+      "highlight": "Höhepunkt"
+    },
+    "severity": {
+      "low": "gering",
+      "medium": "mittel",
+      "high": "hoch"
     }
   },
   "costs": {
     "actions": {
-      "beta_personas": "Testleser-Personas"
+      "beta_personas": "Testleser-Personas",
+      "beta_readers": "Testleser"
     }
   },
   "errors": {
     "beta": {
       "persona_not_found": "Persona {{id}} nicht gefunden.",
       "too_many_personas": "Es sind höchstens {{max}} Personas möglich.",
-      "no_suggestions": "Claude hat keine brauchbaren Personas geliefert. Bitte versuche es erneut."
+      "no_suggestions": "Claude hat keine brauchbaren Personas geliefert. Bitte versuche es erneut.",
+      "job_running": "Es läuft bereits eine Leserunde.",
+      "no_personas": "Aktiviere zuerst mindestens eine Persona.",
+      "no_chapters": "Es gibt noch keine freigegebenen Kapitel zum Lesen.",
+      "no_reactions": "Die Leser haben keine verwertbaren Reaktionen geliefert.",
+      "no_report": "Es gibt noch keinen Bericht."
     }
   }
 }

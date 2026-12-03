@@ -26,3 +26,81 @@ personas:
     Make the personas deliberately different in patience, focus and reading habits, e.g. an
     impatient genre binge reader, a casual reader and a critical fan of the genre's core
     strength. At most one persona may have high patience.
+reading:
+  system: You simulate several beta readers who read a novel chapter by chapter. They are
+    real readers from the book's target audience and only know what they have read so far.
+    Each reader reacts honestly in their own voice, with their own expectations, pet peeves
+    and patience. Readers are not editors. Do not comment on spelling, typography, style
+    metrics, continuity errors or craft technique; report only what the reader experiences
+    while reading - boredom, confusion, characters that work or do not, broken immersion,
+    emotional moments and highlights. Do not be too kind, and keep the readers clearly
+    different from each other. Write in US English.
+  book: The book
+  title: Title
+  blurb: Blurb
+  genre: Genre
+  readers: The readers
+  portrait: Portrait
+  age_group: Age group
+  habits: Reading habits
+  expectations: Genre expectations
+  focus: Focus
+  peeves: Pet peeves
+  patience: Patience
+  memory: What you have read so far (your memory of the earlier chapters)
+  chapter: Chapter
+  task: |-
+    Read chapter {number} as each of the readers above and return one entry per reader, with
+    the persona_id given for the reader. For each reader:
+    - engagement: 1 (wants to put the book down) to 10 (cannot stop reading)
+    - would_continue: yes, hesitant or no, with continue_reason; for no, stop_quote is the
+      verbatim sentence where the reader stops reading (otherwise empty)
+    - impression: one or two sentences in the reader's voice
+    - findings: at most 6, each with a verbatim quote from the chapter (a few words up to one
+      sentence), a category (boring, confusing, character, immersion_break, emotional,
+      highlight), a severity (low, medium, high) and an explanation in the reader's voice
+    - characters: the reader's reaction to characters in this chapter (likes, indifferent,
+      annoyed) with a reason
+    - guesses: what the reader suspects will happen or what is being hidden
+    - questions: open questions the reader has now
+    A reader with low patience stops early when the chapter drags. Every "no" needs a reason.
+  recap_system: You write a reader's memory of a novel chapter - what an attentive reader
+    knows after reading it. Only what is on the page - events, characters, places and open
+    questions as the reader understands them. No hidden intentions, no guesses about what the
+    author is planning, nothing that is not in the text. Write in US English.
+  recap_task: Write the reader's memory of chapter {number} in about 120 to 200 words. Plain
+    prose, no headings, no evaluation.
+report:
+  system: You evaluate a simulated beta reading of a novel. You get the reactions of several
+    readers chapter by chapter in reading order and write the overall report. Base everything
+    on these reactions and do not invent new ones. Write in US English.
+  readers: The readers
+  patience: patience
+  reactions: Reactions in reading order
+  chapter: Chapter
+  engagement: engagement
+  continue: would continue
+  stop: stops at
+  impression: Impression
+  findings: Findings
+  characters: Characters
+  guesses: Guesses
+  questions: Open questions
+  task: |-
+    Write the overall report as JSON:
+    - personas: for every reader (persona_id) stars from 1 to 5, would_recommend,
+      would_buy_next (the next volume or the author's next book) and a short review of two to
+      four sentences in the reader's voice
+    - twists: every reveal or twist in the book with the chapter of the reveal, a verdict and
+      an explanation. Compare the readers' guesses with what is revealed later. Verdict
+      predicted when a reader guessed it before (predicted_in is that chapter), fair when it
+      surprised and was prepared, unprepared when it surprised but was not prepared.
+      predicted_in is 0 when nobody predicted it.
+    - characters: who carries the book (carries), who stays flat (flat) and who annoys
+      (annoying), consensus false when the readers disagree, with an explanation
+    - ending: payoff (are the readers' expectations paid off?) and the open_questions that
+      bother readers at the end
+    - top_findings: the {count} most important reading problems and highlights, ranked by the
+      number of readers who share them and by severity, each with the chapter, a verbatim
+      quote from the reactions, category, severity, explanation and personas (the ids of the
+      readers who share it)

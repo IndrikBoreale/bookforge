@@ -15,7 +15,7 @@ from app.costs import pricing, tracker
 from app.errors import bad_request
 from app.projects import store as projects
 
-Action = Literal["review", "translation", "rewrite", "draft", "autofix"]
+Action = Literal["review", "translation", "rewrite", "draft", "autofix", "beta_readers"]
 
 CHARS_PER_TOKEN = 3.5
 TOKENS_PER_WORD = 1.8
@@ -97,6 +97,11 @@ def estimate(slug: str, action: Action, chapter: int | None = None) -> Estimate:
         from app.autofix import estimate as autofix
 
         model, batch, calls, inp, out, cost = autofix.estimate(slug)
+    elif action == "beta_readers":
+        from app.beta_readers import estimate as beta
+        from app.beta_readers.models import RunRequest
+
+        model, batch, calls, inp, out, cost = beta.estimate(slug, RunRequest())
     elif action == "review":
         model, batch, calls, inp, out = _review(slug)
     elif action == "translation":
@@ -107,6 +112,20 @@ def estimate(slug: str, action: Action, chapter: int | None = None) -> Estimate:
         model, batch, calls, inp, out = _chapter(slug, chapter, rewrite=action == "rewrite")
     if cost is None:
         cost = pricing.cost_usd(model, input_tokens=inp, output_tokens=out, batch=batch)
+    return make(slug, action, model, batch, calls, inp, out, cost)
+
+
+def make(
+    slug: str,
+    action: Action,
+    model: str,
+    batch: bool,
+    calls: int,
+    inp: int,
+    out: int,
+    cost: float,
+) -> Estimate:
+    """An estimate with the project budget, for actions that compute their own figures."""
     budget = tracker.get_budget(slug)
     return Estimate(
         action=action,
