@@ -1,22 +1,22 @@
 /* M17 editorial craft review */
 .craft-chart { margin: 0; }
-.craft-chart svg { width: 100%; height: auto; display: block; font-family: system-ui, sans-serif; }
-.craft-chart .axis { stroke: var(--border); }
-.craft-chart .dialogue-bar { fill: var(--border); }
-.craft-chart .pace-line { fill: none; stroke: var(--text); stroke-width: 2; }
-.craft-chart .pace-dot { fill: var(--text); }
+.craft-chart svg { width: 100%; height: auto; display: block; font-family: var(--font-ui); }
+.craft-chart .axis { stroke: var(--line); }
+.craft-chart .dialogue-bar { fill: var(--line); }
+.craft-chart .pace-line { fill: none; stroke: var(--tx); stroke-width: 2; }
+.craft-chart .pace-dot { fill: var(--tx); }
 .craft-chart .tension-line { fill: none; stroke: var(--bad); stroke-width: 2; stroke-dasharray: 5 3; }
 .craft-chart .tension-dot { fill: var(--bad); }
-.craft-chart .scene-label, .craft-chart .axis-label { fill: var(--muted); font-size: 11px; }
-.craft-chart .legend { display: flex; gap: 16px; flex-wrap: wrap; font-family: system-ui, sans-serif; font-size: 0.8rem; color: var(--muted); }
+.craft-chart .scene-label, .craft-chart .axis-label { fill: var(--mu); font-size: 11px; }
+.craft-chart .legend { display: flex; gap: 16px; flex-wrap: wrap; font-family: var(--font-ui); font-size: 0.8rem; color: var(--mu); }
 .craft-chart .key::before { content: ''; display: inline-block; width: 12px; height: 3px; margin-right: 6px; vertical-align: middle; }
-.craft-chart .key.pace::before { background: var(--text); }
-.craft-chart .key.dialogue::before { background: var(--border); height: 10px; }
+.craft-chart .key.pace::before { background: var(--tx); }
+.craft-chart .key.dialogue::before { background: var(--line); height: 10px; }
 .craft-chart .key.tension::before { background: var(--bad); }
 .table-wrap { overflow-x: auto; }
-.craft-table { font-family: system-ui, sans-serif; font-size: 0.85rem; }
-.craft-table td.warn-cell { color: #c9a227; font-weight: 600; }
+.craft-table { font-family: var(--font-ui); font-size: 0.85rem; }
+.craft-table td.warn-cell { color: var(--warn); font-weight: 600; }
 .issue.craft-pov { border-left-color: var(--bad); }
-.issue.craft-filter_word, .issue.craft-repetition { border-left-color: #c9a227; }
-.issue.severity-low { border-left-color: var(--border); }
+.issue.craft-filter_word, .issue.craft-repetition { border-left-color: var(--warn); }
+.issue.severity-low { border-left-color: var(--line); }
 
