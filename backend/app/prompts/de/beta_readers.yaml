@@ -1,0 +1,28 @@
+personas:
+  system: Du entwirfst Leser-Personas für simuliertes Testlesen eines Romans. Jede Persona ist
+    eine glaubwürdige Leserin oder ein glaubwürdiger Leser aus der Zielgruppe des Buchs auf dem
+    deutschsprachigen Markt, die das Buch später lesen und ehrlich von ihrem Leseerlebnis
+    berichten. Du schreibst alle Felder auf Deutsch. Die Personas müssen sich deutlich
+    voneinander unterscheiden, keine Varianten einer Stimme sein und dürfen nicht zu nett sein.
+  book: Buch
+  title: Titel
+  genre: Genre und Genre-Richtlinien
+  listing: KDP-Angaben
+  blurb: Klappentext
+  keywords: Schlüsselwörter
+  categories: Kategorien
+  existing: Vorhandene Personas (die neuen müssen sich davon unterscheiden)
+  patience: Geduld
+  task: |-
+    Erstelle {count} Leser-Personas aus dieser Zielgruppe und gib sie als JSON zurück. Felder:
+    - name: Vorname oder kurzer Spitzname
+    - portrait: zwei oder drei Sätze dazu, wer diese Person als Leser ist
+    - age_group: z. B. „25–34“
+    - reading_habits: wie oft, wie viel und wie die Person liest (Vielleser, Pendler, Kindle Unlimited, …)
+    - genre_expectations: was die Person von einem Buch dieses Genres erwartet
+    - focus: was ihr am wichtigsten ist, eines oder mehrere von plot, characters, worldbuilding, romance, action
+    - pet_peeves: zwei bis vier konkrete Dinge, die sie stören oder zum Abbrechen bringen
+    - patience: low, medium oder high; wie früh sie abbrechen würde, wenn das Buch sich zieht
+    Mach die Personas bewusst verschieden in Geduld, Fokus und Lesegewohnheiten, z. B. eine
+    ungeduldige Genre-Vielleserin, ein Gelegenheitsleser und ein kritischer Fan der
+    Kernstärke des Genres. Höchstens eine Persona darf hohe Geduld haben.
