@@ -4,6 +4,8 @@ Each genre has its own server with its own adapter (default: fantasy 8020, sci-f
 Before every request, the client checks via /health that the matching model is really running.
 """
 
+from typing import Literal
+
 import httpx
 
 from app.config import get_settings
@@ -29,6 +31,10 @@ def _check_model(genre: str, language: str) -> None:
     info = health(genre)
     if info is None:
         raise AppError(503, "style_model.unavailable")
+    if info.get("loaded") is False:
+        raise AppError(
+            503, "style_model.training" if info.get("training") else "style_model.unavailable"
+        )
     # Older models without a genre are accepted so they stay usable.
     model_genre = info.get("genre")
     if (model_genre and model_genre != genre) or info.get("language", language) != language:
@@ -46,9 +52,48 @@ def _post(genre: str, path: str, payload: dict) -> dict:
         response.raise_for_status()
         return response.json()
     except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == 503:
+            training = _detail_code(exc.response) == "style_model.training"
+            raise AppError(
+                503, "style_model.training" if training else "style_model.unavailable"
+            ) from None
         raise AppError(502, "style_model.error", status=exc.response.status_code) from None
     except (httpx.HTTPError, ValueError):
         raise AppError(503, "style_model.unavailable") from None
+
+
+def _detail_code(response: httpx.Response) -> str | None:
+    try:
+        detail = response.json().get("detail")
+    except (ValueError, AttributeError):
+        return None
+    return detail.get("code") if isinstance(detail, dict) else None
+
+
+AdminResult = Literal["ok", "not_running", "unsupported"]
+
+
+def _admin(genre: str, path: str, params: dict | None = None) -> AdminResult:
+    """Calls an admin endpoint of serve.py (M22). Servers before M22 answer 404: unsupported."""
+    try:
+        response = httpx.post(_url(genre, path), params=params, timeout=TIMEOUT)
+    except httpx.HTTPError:
+        return "not_running"
+    if response.status_code in (404, 405):
+        return "unsupported"
+    if response.is_error:
+        raise AppError(502, "style_model.error", status=response.status_code)
+    return "ok"
+
+
+def unload(genre: str, reason: str | None = None) -> AdminResult:
+    """Frees the GPU; with reason `training` the server answers 503 style_model.training."""
+    return _admin(genre, "/admin/unload", {"reason": reason} if reason else None)
+
+
+def load(genre: str) -> AdminResult:
+    """Loads the version that current.json of the server's model folder names."""
+    return _admin(genre, "/admin/load")
 
 
 def score(paragraphs: list[str], language: str, genre: str) -> list[float]:
