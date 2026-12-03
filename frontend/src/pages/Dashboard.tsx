@@ -1,18 +1,19 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { GENRES, type BookLanguage, type Genre } from '../api'
 import { projectsApi } from '../projectsApi'
 import { syncApi } from '../syncApi'
 import { systemApi } from '../systemApi'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { useAction, useApiData } from '../useApi'
+import DashboardOverview from '../components/DashboardOverview'
 import ImportCard from '../components/ImportCard'
 import SeriesCard from '../components/SeriesCard'
 import SyncCard from '../components/SyncCard'
 
 export default function Dashboard() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const healthData = useApiData(() => systemApi.health(), [])
   const health = healthData.data
@@ -47,31 +48,12 @@ export default function Dashboard() {
     if (project) navigate(`/projects/${project.slug}`)
   }
 
-  const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' })
-
   return (
     <main>
-      <section className="card">
-        <h2>{t('projects.heading')}</h2>
-        {projects.length === 0 ? (
-          <p className="muted">{t('projects.empty')}</p>
-        ) : (
-          <ul className="project-list">
-            {projects.map((p) => (
-              <li key={p.slug}>
-                <Link to={`/projects/${p.slug}`}>{p.title}</Link>
-                <span className="muted">
-                  {p.genre
-                    ? [p.genre, ...(p.extra_genres ?? [])].map((g) => t(`genre.${g}`)).join(' + ')
-                    : t('genre.none')} · {t(`bookLanguage.${p.language}`)} ·{' '}
-                  {dateFmt.format(new Date(p.updated_at))}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {projects.some((p) => !p.genre) && <p className="hint">{t('projects.legacyHint')}</p>}
+      <DashboardOverview projects={projectsData.data} loading={projectsData.loading} />
 
+      <section className="card">
+        <h2>{t('ui.newProject')}</h2>
         <form className="inline-form" onSubmit={create}>
           <input
             aria-label={t('projects.title')}

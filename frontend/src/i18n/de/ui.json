@@ -1,0 +1,26 @@
+{
+  "ui": {
+    "lastProject": "Zuletzt bearbeitet",
+    "newProject": "Neues Projekt",
+    "noProjects": "Noch keine Projekte",
+    "noProjectsHint": "Lege dein erstes Buch mit dem Formular unten an oder importiere eines.",
+    "chaptersApproved": "{{done}} von {{total}} Kapiteln freigegeben",
+    "words": "{{n}} Wörter",
+    "kpiWords": "Wörter gesamt",
+    "kpiApproved": "Freigegebene Kapitel",
+    "kpiIssues": "Offene Probleme",
+    "kpiCosts": "Kosten bisher",
+    "inProjects_one": "in {{count}} Projekt",
+    "inProjects_other": "in {{count}} Projekten",
+    "share": "{{pct}} % aller Kapitel",
+    "issuesOpen": "brauchen Aufmerksamkeit",
+    "issuesNone": "alles erledigt",
+    "calls_one": "{{count}} Modellaufruf",
+    "calls_other": "{{count}} Modellaufrufe",
+    "status": "Status",
+    "wordsColumn": "Wörter",
+    "progress": "Fortschritt",
+    "chaptersCount_one": "{{count}} Kapitel",
+    "chaptersCount_other": "{{count}} Kapitel"
+  }
+}
