@@ -42,5 +42,20 @@
     "pending": "in Arbeit",
     "done": "übersetzt",
     "failed": "fehlgeschlagen"
+  },
+  "errors": {
+    "translation": {
+      "not_translation": "Dieses Projekt ist keine Übersetzung.",
+      "is_translation": "Eine Übersetzung kann nicht erneut übersetzt werden.",
+      "only_german": "Übersetzen geht nur aus deutschen Projekten.",
+      "exists": "Es gibt bereits eine Übersetzung ({{slug}}).",
+      "glossary_not_found": "Glossareintrag nicht gefunden.",
+      "glossary_open": "Bestätige zuerst alle Glossareinträge.",
+      "job_running": "Es läuft bereits eine Übersetzung.",
+      "no_source_chapters": "Das Original hat noch keine freigegebenen Kapitel.",
+      "source_not_approved": "Kapitel {{number}} ist im Original nicht freigegeben.",
+      "chapters_from_source": "In Übersetzungen entstehen Kapitel aus dem Original.",
+      "use_retranslate": "In Übersetzungen bitte „Neu übersetzen“ verwenden."
+    }
   }
 }

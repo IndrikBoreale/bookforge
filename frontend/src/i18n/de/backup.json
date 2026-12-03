@@ -36,5 +36,21 @@
     "imported": "Projekt importiert:",
     "replaced": "Projekt ersetzt:",
     "seriesVolume": "Band {{volume}} der Reihe „{{series}}“ (die Reihe ist enthalten)"
+  },
+  "errors": {
+    "backup": {
+      "invalid_archive": "Diese Datei ist kein BookForge-Projektarchiv.",
+      "too_new": "Das Archiv stammt von einer neueren BookForge-Version (Format {{version}}, diese Version kann {{supported}}). Bitte zuerst BookForge aktualisieren.",
+      "corrupt": "Das Archiv ist beschädigt oder unvollständig ({{path}}). Es wurde nichts importiert.",
+      "too_large": "Das Archiv ist zu groß.",
+      "slug_taken": "Ein Projekt „{{slug}}“ gibt es schon. Als „{{suggestion}}“ importieren oder das bestehende Projekt ersetzen.",
+      "invalid_slug": "„{{slug}}“ ist kein gültiger Projektname.",
+      "folder_invalid": "BookForge kann nicht in den Sicherungsordner „{{folder}}“ schreiben. Bitte einen vollständigen Pfad zu einem beschreibbaren Ordner angeben.",
+      "not_found": "Sicherung „{{name}}“ nicht gefunden.",
+      "missing_sources": "Diese Stilquellen fehlen auf diesem Gerät und wurden aus dem Stilprofil entfernt: {{titles}}",
+      "translation_source_missing": "Das ist eine Übersetzung von „{{slug}}“, das es auf diesem Gerät nicht gibt. Bitte auch das Originalprojekt importieren.",
+      "series_volumes_missing": "Die Reihe „{{series}}“ wurde auf diesem Gerät aus dem Archiv angelegt. Ihre anderen Bände fehlen noch ({{volumes}}); importiere sie, um die Reihe zu vervollständigen.",
+      "series_not_joined": "Unter anderem Namen importiert, daher ist das Buch kein Band der Reihe „{{series}}“ mehr. Es behält die Einstellungen der Reihe, aber nicht die Reihen-Bible. Unter dem ursprünglichen Namen importieren, um es in der Reihe zu halten."
+    }
   }
 }

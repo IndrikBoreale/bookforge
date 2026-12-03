@@ -99,5 +99,12 @@
       "save": "Einstellungen speichern",
       "saved": "Gespeichert."
     }
+  },
+  "errors": {
+    "autopilot": {
+      "translation": "Der Autopilot ist für Übersetzungen nicht verfügbar.",
+      "no_beats": "Kapitel {{number}} hat noch keinen Szenenplan. Der Autopilot braucht deinen Szenenplan.",
+      "running": "Für Kapitel {{number}} läuft der Autopilot bereits."
+    }
   }
 }

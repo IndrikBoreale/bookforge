@@ -83,5 +83,11 @@
     "runSkipped": "Kaum Änderungen, nichts gelernt",
     "genre": "Gilt für",
     "genreIntro": "Neue Regeln gehören zum Genre des Projekts, aus dem sie gelernt wurden. „Alle Genres“ macht eine Regel genreübergreifend."
+  },
+  "errors": {
+    "style": {
+      "unknown_source": "Eine gewählte Quelle existiert nicht mehr.",
+      "no_sources": "Wähle und speichere zuerst mindestens eine Stilquelle."
+    }
   }
 }

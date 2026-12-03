@@ -31,5 +31,11 @@
     "organization": "Organization",
     "item": "Item",
     "term": "Term"
+  },
+  "errors": {
+    "bible": {
+      "name_conflict": "“{{name}}” is already used as name or alias of “{{entity}}”.",
+      "entity_not_found": "Entry not found."
+    }
   }
 }

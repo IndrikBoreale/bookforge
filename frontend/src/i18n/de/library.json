@@ -35,5 +35,14 @@
     "variety": "Wortschatzbreite",
     "topWords": "Häufige Wörter",
     "histogram": "Verteilung der Satzlängen"
+  },
+  "errors": {
+    "library": {
+      "invalid_type": "Nur PDF, EPUB, TXT und MD werden unterstützt.",
+      "too_large": "Datei ist größer als {{max_mb}} MB.",
+      "unreadable": "Die Datei konnte nicht gelesen werden.",
+      "no_text": "Kein Text gefunden. Gescannte PDFs ohne Textebene werden nicht unterstützt.",
+      "not_found": "Eintrag nicht gefunden."
+    }
   }
 }

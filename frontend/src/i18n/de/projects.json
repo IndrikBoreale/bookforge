@@ -84,5 +84,12 @@
     "result": "{{added}} neu, {{updated}} aktualisiert, {{deleted}} gelöscht",
     "resultPushed": "Hochgeladen. Vom Repo übernommen: {{added}} neu, {{updated}} aktualisiert, {{deleted}} gelöscht",
     "resultNothing": "Nichts Neues zum Hochladen. Vom Repo übernommen: {{added}} neu, {{updated}} aktualisiert, {{deleted}} gelöscht"
+  },
+  "errors": {
+    "project": {
+      "not_found": "Projekt „{{slug}}“ wurde nicht gefunden.",
+      "slug_taken": "Ein Projekt mit der Kennung „{{slug}}“ existiert bereits.",
+      "genre_missing": "Diesem Projekt ist noch kein Genre zugeordnet. Wähle es in den Einstellungen."
+    }
   }
 }

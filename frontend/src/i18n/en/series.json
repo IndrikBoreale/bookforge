@@ -63,5 +63,22 @@
     "baseDescription": "Series description",
     "overrideForVolume": "Describe for this volume",
     "removeOverride": "Remove change"
+  },
+  "errors": {
+    "series": {
+      "not_found": "Series “{{slug}}” was not found.",
+      "slug_taken": "A series with the ID “{{slug}}” already exists.",
+      "translation_volume": "A translation cannot be a volume of a series.",
+      "already_volume": "This book is already a volume of the series “{{series}}”.",
+      "genre_required": "Choose a genre for the series.",
+      "volumes_mismatch": "The new order must contain exactly the volumes of the series.",
+      "volume_not_found": "“{{slug}}” is not a volume of this series.",
+      "language_mismatch": "The book is written in a different language than the series.",
+      "genre_mismatch": "The book has a different genre than the series.",
+      "shared_setting": "Genre and book language are set by the series.",
+      "name_conflict": "“{{name}}” is already used in the series Bible (“{{entity}}”).",
+      "promote_unconfirmed": "Confirm “{{name}}” before moving it to the series.",
+      "no_approved_chapters": "The volume has no approved chapters yet."
+    }
   }
 }

@@ -163,5 +163,29 @@
     "review_pending": "Review needed",
     "auto_checked": "Automatic check done",
     "approved": "Human check done"
+  },
+  "errors": {
+    "chapter": {
+      "not_found": "Chapter {{number}} not found.",
+      "version_not_found": "Version not found.",
+      "previous_not_approved": "Chapter {{number}} is not accepted yet. Chapters are written in order.",
+      "locked": "Chapter {{number}} is accepted and locked.",
+      "not_approved": "Chapter {{number}} is not accepted.",
+      "has_later": "This only works for the last chapter.",
+      "busy": "A request for chapter {{number}} is already running.",
+      "empty": "The chapter text is empty.",
+      "no_draft": "There is no chapter text yet.",
+      "extraction_failed": "The text is saved, but the search for new names failed. You can run it again.",
+      "plan_locked": "The plan of chapter {{number}} is approved and can no longer be changed.",
+      "plan_not_approved": "Approve the plan of chapter {{number}} first.",
+      "plan_has_text": "The plan of chapter {{number}} can only be reopened while there is no text.",
+      "no_plan": "Chapter {{number}} has no plan yet. Write notes or let Claude create a scene plan.",
+      "auto_check_missing": "Run the automatic check for chapter {{number}} first."
+    },
+    "passage": {
+      "invalid_range": "The selected range is invalid. Please select it again.",
+      "empty": "The selected passage contains no text.",
+      "too_long": "The passage is too long (at most {{max}} words). Revise the whole chapter for larger changes."
+    }
   }
 }

@@ -58,5 +58,22 @@
     "worldRules": "Regeln der Welt",
     "openQuestions": "Offene Lücken (werden beim Schreiben ergänzt)",
     "none": "Nichts gefunden."
+  },
+  "errors": {
+    "script": {
+      "invalid_type": "Nur .md-, .txt-, .epub- und .pdf-Dateien sind erlaubt.",
+      "invalid_name": "Ungültiger Dateiname.",
+      "too_large": "Datei ist größer als {{max_mb}} MB.",
+      "not_utf8": "Die Datei ist nicht UTF-8-kodiert.",
+      "not_found": "Datei „{{name}}“ nicht gefunden.",
+      "empty": "Es gibt noch keine Script-Dateien.",
+      "analysis_busy": "Das Script wird bereits analysiert.",
+      "not_analyzed": "Das Script wurde noch nicht analysiert. Analysiere es im Tab „Script“, bevor du schreibst.",
+      "changed": "Das Script hat sich geändert. Analysiere es im Tab „Script“ erneut, bevor du schreibst.",
+      "unresolved_contradictions_one": "Im Script ist noch {{count}} Widerspruch offen. Löse ihn im Tab „Script“, bevor du schreibst.",
+      "unresolved_contradictions_other": "Im Script sind noch {{count}} Widersprüche offen. Löse sie im Tab „Script“, bevor du schreibst.",
+      "contradiction_not_found": "Widerspruch nicht gefunden. Lade die Seite neu.",
+      "decision_not_found": "Entscheidung nicht gefunden."
+    }
   }
 }

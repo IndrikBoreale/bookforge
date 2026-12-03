@@ -63,5 +63,22 @@
     "baseDescription": "Beschreibung der Reihe",
     "overrideForVolume": "Für diesen Band beschreiben",
     "removeOverride": "Änderung entfernen"
+  },
+  "errors": {
+    "series": {
+      "not_found": "Reihe „{{slug}}“ wurde nicht gefunden.",
+      "slug_taken": "Eine Reihe mit der ID „{{slug}}“ gibt es schon.",
+      "translation_volume": "Eine Übersetzung kann kein Band einer Reihe sein.",
+      "already_volume": "Dieses Buch ist schon ein Band der Reihe „{{series}}“.",
+      "genre_required": "Wähle ein Genre für die Reihe.",
+      "volumes_mismatch": "Die neue Reihenfolge muss genau die Bände der Reihe enthalten.",
+      "volume_not_found": "„{{slug}}“ ist kein Band dieser Reihe.",
+      "language_mismatch": "Das Buch ist in einer anderen Sprache geschrieben als die Reihe.",
+      "genre_mismatch": "Das Buch hat ein anderes Genre als die Reihe.",
+      "shared_setting": "Genre und Buchsprache legt die Reihe fest.",
+      "name_conflict": "„{{name}}“ wird in der Reihen-Bible schon verwendet („{{entity}}“).",
+      "promote_unconfirmed": "Bestätige „{{name}}“, bevor du es in die Reihe übernimmst.",
+      "no_approved_chapters": "Der Band hat noch keine freigegebenen Kapitel."
+    }
   }
 }
