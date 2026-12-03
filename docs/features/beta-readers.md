@@ -76,6 +76,11 @@ Readers never see the Story Bible, the outline, scene plans or the approval summ
 - Simulated readers tend to be too kind and too uniform. Countered by honest personas with pet peeves and patience, a required reason for every stop, and consensus weighting.
 - Phase A recaps may still hint at author knowledge despite the instructions. Tests check that the prompt for chapter n contains nothing from later chapters, the Bible or approval summaries; recap quality is checked in practice.
 
+## Code map
+- Backend package `beta_readers/`: personas `personas.py`; run `jobs.py`; phases A/B `reading.py`, C `report.py`; `estimate.py`; chapter panel hand-over to the auto-fix `chapter.py`. Router `api/beta_readers.py`, prompts `beta_readers.yaml`, errors `beta.*`.
+- Frontend: `betaReadersApi.ts`, `i18n/<lang>/betaReaders.json`; UI `BetaReadersTab`, `BetaPersonaCard`, `BetaPersonaForm`, `BetaRunPanel`, `BetaReportView`, `BetaEngagementChart`, chapter view `BetaChapterPanel`.
+- Tests: `test_beta_readers`, `test_beta_reading`, `test_beta_chapter`.
+
 ## Slices
 Merge strictly in this order. A slice starts from `main` only after its predecessor is merged.
 

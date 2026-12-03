@@ -24,7 +24,7 @@ Root rules and where code lives: [../CLAUDE.md](../CLAUDE.md). New feature: the 
 
 ## Errors
 - Raise `not_found(code, **params)`, `conflict(...)`, `bad_request(...)` or `AppError(status, code, **params)` from `app/errors.py`. The response is `{"detail": {"code", "params"}}`.
-- Codes are dotted, `<area>.<reason>` (e.g. `project.not_found`, `script.unresolved_contradictions`). Every code needs a text under `errors.<code>` in `frontend/src/i18n/de/errors.json` and `en/errors.json`.
+- Codes are dotted, `<area>.<reason>` (e.g. `project.not_found`, `script.unresolved_contradictions`). Every code needs a text under `errors.<code>` in the feature's `frontend/src/i18n/{de,en}/<feature>.json` (generic codes in `errors.json`).
 
 ## Claude calls (`app/llm/client.py`)
 - `llm.complete(system=, prompt=, effort=)` for text, `llm.complete_json(system=, prompt=, schema=, effort=)` for structured output (JSON schema enforced by the API), `llm.stream(...)` for streamed text, `batch_*` for the Batch API (translation).
@@ -43,5 +43,6 @@ Root rules and where code lives: [../CLAUDE.md](../CLAUDE.md). New feature: the 
 
 ## Tests
 - `tests/conftest.py` isolates every test: temporary `BOOKFORGE_DATA`, no API key, unreachable LanguageTool and style model, fake embedder, `llm.reset_llm()`.
-- Fixtures: `client` (`TestClient(create_app())`) and `project` (creates a fantasy project). Sample texts in `tests/fixtures.py`.
+- Fixtures: `client` (`TestClient(create_app())`), `project` (creates a fantasy project), `claude` (the chapter tests' fake Claude) and `book` (project with analysed script and one Bible entry); a module may override `claude` or `book` with its own. Sample texts in `tests/fixtures.py`, chapter workflow steps in `tests/workflow.py`.
+- Never import from another `test_*.py` file. Code shared by several test files (fake Claudes, fixtures of one area, small builders) lives in `tests/helpers/<area>.py`; a test module takes a shared fixture with `book = backup.book` after `from tests.helpers import backup`.
 - Replace Claude with `llm.set_llm(fake)` / `llm.set_stream_llm(fake)`; the fake receives the same keyword arguments (`system`, `prompt`, `schema`, ...).

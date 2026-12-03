@@ -47,7 +47,7 @@
 A feature `<f>` follows this convention; look there first:
 `backend/app/<f>/` (`models.py`, `store.py`, `service.py`), router `backend/app/api/<f>.py`, tests `backend/tests/test_<f>.py`, prompts `backend/app/prompts/<lang>/<f>.yaml`, frontend calls `frontend/src/<f>Api.ts`, UI `frontend/src/components/<F>Tab.tsx` (or `*Panel`, `*Card`, `pages/<F>Page.tsx`), texts `frontend/src/i18n/{de,en}/<f>.json`, spec `docs/features/<f>.md`.
 
-Only features that break the convention are listed:
+Only features that break the convention are listed. A spec's "Code map" section lists a feature's further modules; keep module lists there, not here.
 
 | Feature | Deviation |
 |---|---|
@@ -64,9 +64,9 @@ Only features that break the convention are listed:
 | Backup (M14) | `backup/archive.py` entry point; UI `ImportCard` (Dashboard), `BackupCard` |
 | Marketing (M15) | UI `MarketingTab` |
 | Craft (M17), Autopilot (M19) | UI `CraftPanel`, `AutopilotPanel` |
-| Auto-fix (M20) | sources (threads, setups, state conflicts) in `autofix/sources.py`, `locate_plan.py`; verification after accept `verify.py`, review ignore list `ignore.py`; UI `IssueFixCard` in `ChapterIssues` and `StateCheckPanel`, `IssueBadges`, `FixQueue` in `BookTab`; tests also `test_autofix_queue`, `test_autofix_sources`, `test_autofix_verify` |
-| Beta readers (M21) | package `beta_readers/` (personas in `personas.py`; run in `jobs.py`, phases A/B `reading.py`, C `report.py`, `estimate.py`), router `api/beta_readers.py`, prompts `beta_readers.yaml`, errors `beta.*`; frontend `betaReadersApi.ts`, `i18n/<lang>/betaReaders.json`; UI `BetaReadersTab`, `BetaPersonaCard`, `BetaPersonaForm`, `BetaRunPanel`, `BetaReportView`, `BetaEngagementChart`, chapter view `BetaChapterPanel` (hand-over to the auto-fix in `chapter.py`); tests also `test_beta_reading`, `test_beta_chapter` |
-| Retraining (M22) | package `retrain/` (`versions.py`, `export.py`, `runner.py`, `trigger.py`, `scheduler.py` started from `lifespan` in `main.py`, settings `settings.py` in `data/style_retrain.json`), neutral cache `finetune/neutral_cache.py`; UI `RetrainCard`, `RetrainSettingsForm`, `RetrainHint`, `StyleVersionsCard` on `pages/StyleModelPage`; tests `test_retrain`, `test_retrain_run`, `test_retrain_trigger` |
-| Book import (series) | package `book_import/` (`split.py` chapter headings, `service.py` import and background processing), router `api/book_import.py` (routes under `/api/series/{slug}/volumes/import` and `/api/projects/{slug}/import`); UI `SeriesImportForm` (with `ImportProgress`) on `pages/SeriesPage`, texts `bookImport.json`; spec `series.md` |
+| Auto-fix (M20) | UI in the chapter view (`IssueFixCard` in `ChapterIssues`, `StateCheckPanel`) and `FixQueue` in `BookTab`; code map in `autofix.md` |
+| Beta readers (M21) | package and texts `beta_readers`/`betaReaders`, errors `beta.*`; code map in `beta-readers.md` |
+| Retraining (M22) | scheduler started from `lifespan` in `main.py`, settings in `data/style_retrain.json`; UI on `pages/StyleModelPage`; code map in `retrain.md` |
+| Book import (series) | routes under `/api/series/{slug}/volumes/import` and `/api/projects/{slug}/import`; UI `SeriesImportForm` on `pages/SeriesPage`, texts `bookImport.json`; spec and code map in `series.md` |
 | Costs (M13) | usage recorded in `llm/client.py`; UI `pages/CostsPage`, `CostsTab`, `UsageTable`, `useCosts` |
 | System, LLM, errors | `llm/`, `config.py`, `errors.py`; router `health.py`; UI `ErrorMessage`, `useErrorText`; tests `test_health`, `test_llm_errors` |
