@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GENRES, type BookLanguage, type Genre } from '../api'
 import { styleModelApi } from '../styleModelApi'
 import { ErrorMessage } from '../components/ErrorMessage'
+import RetrainCard from '../components/RetrainCard'
 import StyleVersionsCard from '../components/StyleVersionsCard'
 import { useAction, useApiData } from '../useApi'
 
@@ -16,6 +17,13 @@ export default function StyleModelPage() {
   const { run: act, busy, error: actionError } = useAction()
   const { run: poll, error: pollError } = useAction()
   const error = actionError ?? pollError ?? loadError
+
+  // A finished retraining may have activated a new version: reload status and version list.
+  const [versionsKey, setVersionsKey] = useState(0)
+  const onRetrained = useCallback(() => {
+    setVersionsKey((k) => k + 1)
+    void reload()
+  }, [reload])
 
   const running = data?.job?.status === 'in_progress'
   useEffect(() => {
@@ -160,7 +168,8 @@ export default function StyleModelPage() {
             )}
           </section>
 
-          <StyleVersionsCard language={language} genre={genre} onChanged={() => void reload()} />
+          <RetrainCard language={language} genre={genre} onFinished={onRetrained} />
+          <StyleVersionsCard key={versionsKey} language={language} genre={genre} onChanged={() => void reload()} />
         </>
       )}
     </main>

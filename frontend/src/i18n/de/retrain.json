@@ -10,7 +10,48 @@
     "reloaded": "Der laufende Stilmodell-Server hat die Version geladen.",
     "restartHint": "Der Stilmodell-Server hat nicht neu geladen. Er nutzt die Version beim nächsten Start.",
     "serverTraining": "Das Stilmodell wird gerade trainiert. Bis dahin übernimmt Claude.",
-    "serverUnloaded": "Der Stilmodell-Server läuft, hat aber kein Modell geladen."
+    "serverUnloaded": "Der Stilmodell-Server läuft, hat aber kein Modell geladen.",
+    "run": {
+      "heading": "Nachtrainieren",
+      "intro": "Trainiert in WSL2 eine neue Adapter-Version und vergleicht sie auf zurückgehaltenen Passagen deiner eigenen Texte mit der aktiven. Die neue Version wird nur aktiviert, wenn sie messbar besser ist. Während des Laufs pausieren die Stilmodell-Server.",
+      "start": "Jetzt trainieren",
+      "cancel": "Abbrechen",
+      "status": {
+        "waiting_gpu": "Wartet auf freien GPU-Speicher",
+        "running": "Training läuft",
+        "cancelling": "Wird abgebrochen…",
+        "swapped": "Gewechselt",
+        "kept": "Alte Version behalten",
+        "failed": "Fehlgeschlagen",
+        "cancelled": "Abgebrochen"
+      },
+      "phase": {
+        "starting": "startet",
+        "loading": "lädt Modell",
+        "training": "trainiert",
+        "evaluating": "bewertet",
+        "saving": "speichert"
+      },
+      "modes": {
+        "full": "Komplett",
+        "incremental": "Inkrementell"
+      },
+      "reason": {
+        "passed": "bestanden",
+        "too_few_held_out": "weniger als 30 zurückgehaltene Passagen, du entscheidest",
+        "loss_not_better": "Loss nicht um 1 % besser",
+        "not_significant": "Verbesserung nicht signifikant",
+        "auc_dropped": "Stil-Score trennt schlechter"
+      },
+      "date": "Datum",
+      "mode": "Art",
+      "examplesCol": "Beispiele",
+      "duration": "Dauer",
+      "loss": "Loss alt → neu",
+      "auc": "AUC alt → neu",
+      "decision": "Entscheidung",
+      "log": "Log-Auszug"
+    }
   },
   "errors": {
     "style_model": {
@@ -18,7 +59,14 @@
     },
     "retrain": {
       "version_not_found": "Die Adapter-Version {{version}} gibt es nicht.",
-      "no_previous": "Es gibt keine vorherige Version zum Zurückrollen."
+      "no_previous": "Es gibt keine vorherige Version zum Zurückrollen.",
+      "unsupported_os": "Nachtrainieren braucht Windows mit WSL2 und einer NVIDIA-GPU. Auf diesem System ist es nicht verfügbar.",
+      "no_wsl": "wsl.exe wurde nicht gefunden. Installiere WSL2, um das Stilmodell hier nachzutrainieren.",
+      "busy": "Es läuft bereits ein Nachtraining.",
+      "autopilot_running": "Ein Autopilot-Lauf ist aktiv. Starte das Nachtraining, wenn er fertig ist.",
+      "server_outdated": "Ein laufender Stilmodell-Server ist zu alt, um für das Training zu pausieren. Schließe ihn (oder aktualisiere BookForge in WSL) und versuche es erneut.",
+      "no_new_data": "Seit dem Training der aktiven Version gibt es keine neuen Trainingspaare.",
+      "not_running": "Es läuft kein Nachtraining."
     }
   }
 }

@@ -3,8 +3,8 @@ from typing import Literal
 from fastapi import APIRouter
 
 from app.finetune import client
-from app.retrain import versions
-from app.retrain.models import StyleModelVersions
+from app.retrain import runner, versions
+from app.retrain.models import RetrainStatus, StyleModelRun, StyleModelVersions
 
 router = APIRouter(tags=["retrain"])
 
@@ -39,3 +39,23 @@ def activate(language: Lang, genre: Genre, version: str) -> StyleModelVersions:
 @router.post("/api/style-model/{language}/{genre}/rollback")
 def rollback(language: Lang, genre: Genre) -> StyleModelVersions:
     return _reload(language, genre, versions.rollback(language, genre))
+
+
+@router.get("/api/style-model/retrain")
+def retrain_status() -> RetrainStatus:
+    return runner.status()
+
+
+@router.post("/api/style-model/{language}/{genre}/retrain")
+def start_retrain(language: Lang, genre: Genre) -> RetrainStatus:
+    return runner.start(language, genre)
+
+
+@router.post("/api/style-model/retrain/cancel")
+def cancel_retrain() -> RetrainStatus:
+    return runner.cancel()
+
+
+@router.get("/api/style-model/{language}/{genre}/retrain/history")
+def retrain_history(language: Lang, genre: Genre) -> list[StyleModelRun]:
+    return runner.history(language, genre)
