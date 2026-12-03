@@ -1,22 +1,32 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Project } from '../api'
+import { ApiError, type Project } from '../api'
 import { betaReadersApi, MAX_PERSONAS, type Persona, type PersonaCreate } from '../betaReadersApi'
 import type { ProjectTab } from '../projectTab'
 import { useAction, useApiData } from '../useApi'
 import BetaPersonaCard from './BetaPersonaCard'
 import BetaPersonaForm from './BetaPersonaForm'
+import BetaReportView from './BetaReportView'
+import BetaRunPanel from './BetaRunPanel'
 import { ErrorMessage } from './ErrorMessage'
 
 const DEFAULT_SUGGESTIONS = 3
 
-/** Simulated beta readers (M21): the reader personas from the target audience. */
+/** Simulated beta readers (M21): reader personas, reading run, engagement curve and report. */
 export default function BetaReadersTab({ project }: { project: Project }) {
   const { t } = useTranslation()
   const slug = project.slug
   const { data, setData, error: loadError } = useApiData(() => betaReadersApi.listPersonas(slug), [slug])
   const [adding, setAdding] = useState(false)
   const { run, busy, busyKey, error } = useAction<'suggest' | 'more' | 'create'>()
+  const report = useApiData(
+    () =>
+      betaReadersApi.report(slug).catch((e: unknown) => {
+        if (e instanceof ApiError && e.code === 'beta.no_report') return null
+        throw e
+      }),
+    [slug],
+  )
 
   if (!data) return loadError ? <ErrorMessage error={loadError} /> : <p className="muted">…</p>
   const personas = data
@@ -81,6 +91,10 @@ export default function BetaReadersTab({ project }: { project: Project }) {
         </div>
       )}
       <ErrorMessage error={error} />
+
+      <BetaRunPanel slug={slug} onFinished={report.reload} />
+      <ErrorMessage error={report.error} />
+      {report.data && <BetaReportView report={report.data} />}
     </section>
   )
 }
