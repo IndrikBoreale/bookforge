@@ -1,3 +1,4 @@
+import { ListTree } from 'lucide-react'
 import { outlineApi } from '../outlineApi'
 import { useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
@@ -29,6 +30,8 @@ export const tab: ProjectTab = {
   path: 'outline',
   labelKey: 'tabs.outline',
   order: 30,
+  group: 'write',
+  icon: ListTree,
   visible: (project) => !project.translation_of,
   render: ({ slug }) => <OutlineTab slug={slug} />,
 }

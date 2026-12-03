@@ -1,3 +1,4 @@
+import { Glasses } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError, type Project } from '../api'
@@ -103,5 +104,7 @@ export const tab: ProjectTab = {
   path: 'beta-readers',
   labelKey: 'tabs.betaReaders',
   order: 75,
+  group: 'review',
+  icon: Glasses,
   render: ({ project }) => <BetaReadersTab project={project} />,
 }
