@@ -2,12 +2,14 @@ import { useTranslation } from 'react-i18next'
 
 type Props = { category: string; severity: string; source: string }
 
-/** Category, severity and (for threads, setups and state conflicts) source of a fixable issue (M20). */
+/** Category, severity and (for threads, setups, state conflicts and beta readers) source of a fixable issue (M20). */
 export default function IssueBadges({ category, severity, source }: Props) {
   const { t } = useTranslation()
-  // State conflicts keep the category of the state check (M12)
+  // State conflicts keep the category of the state check (M12), reader findings their own (M21)
   const label = t(`findingCategory.${category}`, {
-    defaultValue: t(`timeline.conflict.${category}`, { defaultValue: category }),
+    defaultValue: t(`timeline.conflict.${category}`, {
+      defaultValue: t(`betaReaders.category.${category}`, { defaultValue: category }),
+    }),
   })
   return (
     <>

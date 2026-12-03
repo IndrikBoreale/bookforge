@@ -232,3 +232,54 @@ class BetaReport(BaseModel):
     characters: list[CharacterVerdict] = Field(default_factory=list)
     ending: Ending = Field(default_factory=Ending)
     top_findings: list[TopFinding] = Field(default_factory=list)
+
+
+# --- Chapter panel and hand-over to the M20 auto-fix ---
+
+IssueState = Literal["open", "fixed", "dismissed"]
+
+
+class ChapterReaction(BaseModel):
+    """One persona's reaction to the chapter, without its findings (listed separately)."""
+
+    persona_id: int
+    name: str
+    engagement: int
+    would_continue: Continue
+    continue_reason: str = ""
+    stop_quote: str = ""
+    impression: str = ""
+    # The chapter text changed since this reaction was read
+    outdated: bool = False
+    created_at: datetime
+
+
+class ChapterFinding(ReaderFinding):
+    """A finding anchored in the current chapter text (offset None: the quote is gone)."""
+
+    persona_id: int
+    name: str
+    outdated: bool = False
+    fingerprint: str
+    # State of the chapter issue with this fingerprint (source `beta_reader`), if any
+    issue_id: int | None = None
+    issue_status: IssueState | None = None
+
+
+class BetaChapter(BaseModel):
+    chapter: int
+    outdated: bool
+    reactions: list[ChapterReaction]
+    findings: list[ChapterFinding]
+
+
+class AddIssuesRequest(BaseModel):
+    # Fingerprints of the findings to add; None adds every non-positive finding of the chapter
+    fingerprints: list[str] | None = None
+
+
+class AddIssuesResult(BaseModel):
+    issue_ids: list[int]
+    # Findings not added: dismissed before, or their quote is no longer in the chapter
+    skipped_dismissed: int = 0
+    skipped_missing: int = 0

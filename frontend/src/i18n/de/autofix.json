@@ -42,7 +42,8 @@
       "thread": "Handlungsstrang",
       "setup": "Vorbereitung",
       "state": "Zustandsprüfung",
-      "verify": "Prüfung nach Korrektur"
+      "verify": "Prüfung nach Korrektur",
+      "beta_reader": "Testleser"
     },
     "proposeConflict": "Korrektur vorschlagen",
     "verify": {

@@ -2,9 +2,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Response
 
+from app.beta_readers import chapter, jobs, personas, report, store
 from app.beta_readers import estimate as beta_estimate
-from app.beta_readers import jobs, personas, report, store
 from app.beta_readers.models import (
+    AddIssuesRequest,
+    AddIssuesResult,
+    BetaChapter,
     BetaJob,
     BetaReport,
     Persona,
@@ -73,3 +76,17 @@ def run_status(slug: str) -> BetaJob | None:
 def get_report(slug: str) -> BetaReport:
     projects.get_project(slug)
     return report.load(slug)
+
+
+@router.get("/chapters/{number}")
+def chapter_findings(slug: str, number: int) -> BetaChapter:
+    """Reactions and findings of one chapter, anchored in its current text."""
+    projects.get_project(slug)
+    return chapter.chapter_view(slug, number)
+
+
+@router.post("/chapters/{number}/issues")
+def add_issues(slug: str, number: int, data: AddIssuesRequest | None = None) -> AddIssuesResult:
+    """Adds findings as open chapter issues (source `beta_reader`) for the M20 auto-fix."""
+    projects.get_project(slug)
+    return chapter.add_issues(slug, number, data or AddIssuesRequest())

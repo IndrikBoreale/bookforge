@@ -170,11 +170,13 @@ def replace_from_review(slug: str, findings, existing: set[int]) -> int:
 
 def dismissed_findings(slug: str, limit: int = 30) -> list[LogicIssue]:
     """The latest findings the author dismissed (review, verification, state check), for
-    the ignore list of the next review."""
+    the ignore list of the next review. Beta reader findings are matters of taste, not
+    errors the review would report, so they stay out."""
     with connect(slug) as conn:
         rows = conn.execute(
             "SELECT * FROM chapter_issues WHERE status = 'dismissed'"
-            " AND source NOT IN ('thread', 'setup') ORDER BY resolved_at DESC, id DESC LIMIT ?",
+            " AND source NOT IN ('thread', 'setup', 'beta_reader')"
+            " ORDER BY resolved_at DESC, id DESC LIMIT ?",
             (limit,),
         ).fetchall()
     return [_issue(r) for r in rows]

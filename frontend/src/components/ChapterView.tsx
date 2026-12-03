@@ -16,6 +16,7 @@ import ChapterRevise from './ChapterRevise'
 import ChapterVersions from './ChapterVersions'
 import CraftPanel from './CraftPanel'
 import AutopilotPanel from './AutopilotPanel'
+import BetaChapterPanel from './BetaChapterPanel'
 import StylePanel from './StylePanel'
 import { useCostEstimate } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
@@ -263,6 +264,17 @@ export default function ChapterView({ project, number }: Props) {
 ${text}` : text))}
           />
         </section>
+      )}
+
+      {hasDraft && streamText === null && !isTranslation && (
+        <BetaChapterPanel
+          // Reloads after a new version, so outdated reactions and fixed issues show
+          key={chapter.version_count}
+          slug={slug}
+          number={number}
+          onShow={showInEditor}
+          onAdded={reloadChapter}
+        />
       )}
 
       {hasDraft && streamText === null && (
