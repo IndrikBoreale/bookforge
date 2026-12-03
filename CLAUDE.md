@@ -17,6 +17,7 @@
 - **Summary:** the description opens with exactly three sentences: what changes, why, and the effect.
 - **Risks:** a dedicated section on merge risks (breaking changes, data or migration impact, setup changes, untested areas), or "None known".
 - **Dependencies:** one slice of several has `[n/m]` in its title and names predecessor and successor.
+- **Release label:** every PR gets exactly one of `release:major`, `release:minor`, `release:patch`, `release:none` (`gh pr create --label release:minor`; add it with `gh pr edit --add-label` if the PR was opened without). A PR never edits version numbers or `CHANGELOG.md`; the release PR does. Rules: [docs/releasing.md](docs/releasing.md).
 
 ### Splitting pull requests
 - Split by concern, not by line count; what only works together stays together (e.g. a migration and its code).
