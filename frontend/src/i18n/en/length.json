@@ -16,7 +16,10 @@
       "chapters_above_max": "The plan has more chapters than allowed.",
       "chapter_below_min": "Below the minimum chapter length: chapter {{short}}.",
       "chapter_above_max": "Above the maximum chapter length: chapter {{long}}."
-    }
+    },
+    "expand": "Expand chapter",
+    "expandHint": "Claude deepens the scenes until the chapter reaches about {{target}} words.",
+    "confirmExpand": "Claude lengthens chapter {{number}} by deepening its scenes. The automatic check and your own review are needed again afterwards. Continue?"
   },
   "driftFlag": {
     "below_min": "below minimum length",
@@ -30,6 +33,9 @@
       "length_chapters_above_max": "The book has {{chapters}} chapters, the requirement is at most {{chapters_max}}.",
       "length_chapter_below_min": "Shorter than {{chapter_min}} words: chapter {{numbers}}.",
       "length_chapter_above_max": "Longer than {{chapter_max}} words: chapter {{numbers}}."
+    },
+    "chapter": {
+      "not_short": "Chapter {{number}} already has {{words}} words and reaches its target of {{target}}."
     }
   }
 }

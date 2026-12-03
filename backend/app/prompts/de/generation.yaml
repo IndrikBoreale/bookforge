@@ -60,6 +60,11 @@ prompts:
   feedback: Rückmeldung des Autors zur bisherigen Fassung
   task_revise: Überarbeite Kapitel {number} gemäß der Rückmeldung. Behalte, was nicht kritisiert
     wurde. Gib den vollständigen neuen Kapiteltext aus, ohne Überschrift und ohne Kommentare.
+  task_expand: 'Das Kapitel hat etwa {words} Wörter, soll aber mindestens {target} haben. Erweitere
+    es auf mindestens {target} Wörter: Vertiefe die vorhandenen Szenen (Wahrnehmung, Innenleben,
+    Dialog, Übergänge) und ergänze Beats, die Handlungsplan und Szenenplan vorsehen, der Text aber
+    nur streift. Kein Füllstoff, keine Wiederholungen, keine Zusammenfassungen statt Szenen. Behalte
+    Handlung, Reihenfolge der Ereignisse, Ende und Stil bei.'
   extract_system: Du pflegst die Story Bible eines Romans. Du findest im Kapiteltext alle
     benannten Figuren, Orte, Organisationen, Gegenstände und Begriffe, die in der Story Bible
     noch fehlen.
