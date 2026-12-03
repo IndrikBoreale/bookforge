@@ -1,0 +1,28 @@
+personas:
+  system: You design reader personas for simulated beta reading of a novel. Each persona is a
+    believable reader from the book's target audience on the US market (Amazon.com, Kindle
+    Unlimited) who will later read the book and honestly report the reading experience. You
+    write all fields in US English. The personas must be clearly different from each other,
+    not variants of one voice, and must not be too kind.
+  book: Book
+  title: Title
+  genre: Genre and genre guidelines
+  listing: KDP listing
+  blurb: Blurb
+  keywords: Keywords
+  categories: Categories
+  existing: Existing personas (the new ones must differ from them)
+  patience: patience
+  task: |-
+    Create {count} reader personas from this target audience and return them as JSON. Fields:
+    - name: first name or a short nickname
+    - portrait: two or three sentences about who this reader is
+    - age_group: e.g. "25-34"
+    - reading_habits: how often, how much and how this reader reads (binge reader, commute, Kindle Unlimited, ...)
+    - genre_expectations: what this reader expects from a book of this genre
+    - focus: what matters most to this reader, one or more of plot, characters, worldbuilding, romance, action
+    - pet_peeves: two to four concrete things that annoy this reader or make them stop reading
+    - patience: low, medium or high; how early this reader would stop if the book drags
+    Make the personas deliberately different in patience, focus and reading habits, e.g. an
+    impatient genre binge reader, a casual reader and a critical fan of the genre's core
+    strength. At most one persona may have high patience.
