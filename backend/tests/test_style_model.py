@@ -184,3 +184,128 @@ def test_style_model_unavailable(client, project):
     assert response.status_code == 503
     assert response.json()["detail"]["code"] == "style_model.unavailable"
     assert client.get("/api/health").json()["style_model"] == "unavailable"
+
+
+# --- M22: neutral cache and passage cap -------------------------------------------------
+
+
+def _neutralize_until_done(client):
+    client.post("/api/style-model/de/fantasy/neutralize")
+    client.get("/api/style-model/de/fantasy/job")
+    return client.get("/api/style-model/de/fantasy/job").json()
+
+
+def test_neutralize_submits_only_uncached_passages(client, batch):
+    add_own(client, long_text(DE_PARAGRAPHS, 20))
+    first = _neutralize_until_done(client)
+    passages = dataset.own_passages("de", "fantasy")
+    assert first["passages"] == len(passages) and first["failed"] == 1
+    status = client.get("/api/style-model/de/fantasy").json()
+    # Only the failed passage p-0 is left
+    assert status["new_passages"] == 1
+    assert status["neutral_pairs"] == len(passages) - 1
+
+    def poll(batch_id):
+        return {"status": "ended", "results": {"p-0": {"ok": True, "text": "Neutral 0"}}}
+
+    submitted = []
+    llm.set_batch(lambda requests: submitted.append(requests) or "batch_2", poll)
+    second = client.post("/api/style-model/de/fantasy/neutralize").json()
+    assert second["status"] == "in_progress" and second["passages"] == 1
+    assert [r["params"]["messages"][0]["content"] for r in submitted[0]] == [passages[0]]
+    assert client.get("/api/style-model/de/fantasy/job").json()["done"] == 1
+    status = client.get("/api/style-model/de/fantasy").json()
+    assert status["new_passages"] == 0 and status["neutral_pairs"] == len(passages)
+
+
+def test_neutralize_without_new_passages_sends_no_batch(client, batch):
+    add_own(client, long_text(DE_PARAGRAPHS, 20))
+    passages = dataset.own_passages("de", "fantasy")
+    dataset.neutral_cache.store("de", "fantasy", [(p, "Neutral " + p) for p in passages])
+    status = client.get("/api/style-model/de/fantasy").json()
+    assert status["new_passages"] == 0
+    assert status["estimated_cost_usd"] == 0
+    assert status["neutral_pairs"] == len(passages)
+
+    submitted = []
+    llm.set_batch(lambda requests: submitted.append(requests) or "b", batch_poll_unused)
+    response = client.post("/api/style-model/de/fantasy/neutralize")
+    assert response.status_code == 200
+    assert response.json() is None
+    assert submitted == []
+    # The cache is per genre
+    assert client.get("/api/style-model/de/scifi").json()["new_passages"] == len(passages)
+
+
+def batch_poll_unused(batch_id):
+    raise AssertionError("no batch expected")
+
+
+def test_neutralize_with_all_cached_returns_last_job(client, batch):
+    add_own(client, long_text(DE_PARAGRAPHS, 20))
+    done = _neutralize_until_done(client)
+    failed = dataset.own_passages("de", "fantasy")[0]
+    dataset.neutral_cache.store("de", "fantasy", [(failed, "Neutral")])
+    submitted = []
+    llm.set_batch(lambda requests: submitted.append(requests) or "b", batch_poll_unused)
+    again = client.post("/api/style-model/de/fantasy/neutralize").json()
+    assert again == done
+    assert submitted == []
+
+
+def test_passage_cap_prefers_new_passages(client, monkeypatch):
+    # Distinct paragraphs, so no two passages are equal
+    paragraphs = [f"Tag {i}. {p}" for i, p in enumerate(DE_PARAGRAPHS * 40)]
+    add_own(client, "\n\n".join(paragraphs))
+    monkeypatch.setattr(dataset, "MAX_PASSAGES", 10_000)
+    everything = dataset.own_passages("de", "fantasy")
+    assert len(everything) > 8 and len(set(everything)) == len(everything)
+    old, new = everything[:-3], everything[-3:]
+    dataset.neutral_cache.store("de", "fantasy", [(p, "N") for p in old])
+
+    monkeypatch.setattr(dataset, "MAX_PASSAGES", 6)
+    picked = dataset.own_passages("de", "fantasy")
+    assert len(picked) == 6
+    assert all(p in picked for p in new)
+    assert picked == [p for p in everything if p in picked]  # original order
+    assert dataset.own_passages("de", "fantasy") == picked  # deterministic sample
+
+    # More new passages than the cap: only new ones, in order
+    monkeypatch.setattr(dataset, "MAX_PASSAGES", 2)
+    assert dataset.own_passages("de", "fantasy") == new[:2]
+
+
+def test_cache_backfill_from_finished_jobs():
+    from app import db
+
+    passages = ["Erste Passage.", "Zweite Passage.", "Dritte Passage."]
+    rows = [
+        ("de", "fantasy", "ended", passages, {"0": "Eins", "2": "Drei"}),
+        ("de", None, "ended", passages[:1], {"0": "Alt"}),
+        ("de", "fantasy", "in_progress", ["Laufend."], {}),
+    ]
+    with db.connect() as conn:
+        for language, genre, status, texts, results in rows:
+            conn.execute(
+                "INSERT INTO finetune_jobs (language, genre, batch_id, status, passages,"
+                " results, created_at, finished_at) VALUES (?, ?, 'b', ?, ?, ?, 't', 't')",
+                (language, genre, status, json.dumps(texts), json.dumps(results)),
+            )
+        # Run the step again as on a database from before M22
+        conn.execute("DROP TABLE neutral_cache")
+        conn.execute("DELETE FROM schema_migrations WHERE name LIKE '%_neutral_cache'")
+
+    cache = dataset.neutral_cache
+    assert cache.lookup("de", "fantasy", passages + ["Laufend."]) == {
+        "Erste Passage.": "Eins",
+        "Dritte Passage.": "Drei",
+    }
+    # Jobs without a genre count for every genre; an existing entry is kept
+    assert cache.lookup("de", "scifi", passages) == {"Erste Passage.": "Alt"}
+    assert cache.lookup("en", "fantasy", passages) == {}
+
+    with db.connect() as conn:
+        count = conn.execute("SELECT count(*) FROM neutral_cache").fetchone()[0]
+        conn.execute("DELETE FROM schema_migrations WHERE name LIKE '%_neutral_cache'")
+    with db.connect() as conn:
+        assert conn.execute("SELECT count(*) FROM neutral_cache").fetchone()[0] == count

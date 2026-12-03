@@ -103,10 +103,10 @@ export default function StyleModelPage() {
           <section className="card stack">
             <h3>2. {t('styleModel.data')}</h3>
             <p className="muted">
-              {t('styleModel.dataIntro', { passages: data.passages, cost: money.format(data.estimated_cost_usd) })}
+              {t('styleModel.dataIntro', { passages: data.new_passages, cost: money.format(data.estimated_cost_usd) })}
             </p>
             <div className="row">
-              <button className="secondary" disabled={busy || running || data.passages === 0} onClick={() => void run(() => styleModelApi.startNeutralize(language, genre))}>
+              <button className="secondary" disabled={busy || running || data.new_passages === 0} onClick={() => void run(() => styleModelApi.startNeutralize(language, genre))}>
                 {t('styleModel.neutralize')}
               </button>
               {running && (
