@@ -92,3 +92,21 @@ def reactions(slug: str, numbers: list[int], persona_ids: list[int]) -> dict[int
     for items in result.values():
         items.sort(key=lambda r: order[r.persona_id])
     return result
+
+
+def chapter_rows(slug: str, number: int) -> list[dict]:
+    """Stored reactions of one chapter with the text hash they were read from."""
+    with connect(slug) as conn:
+        rows = conn.execute(
+            "SELECT persona_id, text_hash, created_at, data FROM beta_reactions WHERE chapter = ?",
+            (number,),
+        ).fetchall()
+    return [
+        {
+            "persona_id": r["persona_id"],
+            "text_hash": r["text_hash"],
+            "created_at": r["created_at"],
+            "reaction": Reaction.model_validate(json.loads(r["data"])),
+        }
+        for r in rows
+    ]
