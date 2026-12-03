@@ -1,41 +1,41 @@
 /* Simulated beta readers (M21) */
 .beta-personas { list-style: none; padding: 0; margin: 0 0 16px; }
-.beta-persona { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.beta-persona { padding: 12px 0; border-bottom: 1px solid var(--line); }
 .beta-persona p { margin: 6px 0; }
 .beta-persona.inactive { opacity: 0.6; }
 .beta-tags { display: flex; gap: 6px; flex-wrap: wrap; align-items: baseline; }
 .beta-peeves { margin: 4px 0 8px; padding-left: 20px; }
-.beta-focus { display: flex; gap: 12px; flex-wrap: wrap; border: none; padding: 0; margin: 0; font-family: system-ui, sans-serif; font-size: 0.85rem; }
-.beta-focus legend { color: var(--muted); margin-bottom: 4px; }
+.beta-focus { display: flex; gap: 12px; flex-wrap: wrap; border: none; padding: 0; margin: 0; font-family: var(--font-ui); font-size: 0.85rem; }
+.beta-focus legend { color: var(--mu); margin-bottom: 4px; }
 .badge.patience-low { border-color: var(--bad); color: var(--bad); }
-.badge.patience-high { border-color: var(--good); color: var(--good); }
+.badge.patience-high { border-color: var(--ok); color: var(--ok); }
 .beta-run { margin-top: 24px; }
 .beta-run-settings { flex-wrap: wrap; gap: 16px; }
-.beta-run-settings label { display: flex; flex-direction: column; gap: 4px; font-family: system-ui, sans-serif; font-size: 0.85rem; }
+.beta-run-settings label { display: flex; flex-direction: column; gap: 4px; font-family: var(--font-ui); font-size: 0.85rem; }
 .beta-run-settings input { width: 6em; }
-.beta-phases { display: flex; gap: 16px; list-style: none; padding: 0; margin: 4px 0; font-family: system-ui, sans-serif; font-size: 0.85rem; color: var(--muted); }
-.beta-phases li.active { color: var(--text); font-weight: 600; }
-.beta-phases li.done { color: var(--good); }
+.beta-phases { display: flex; gap: 16px; list-style: none; padding: 0; margin: 4px 0; font-family: var(--font-ui); font-size: 0.85rem; color: var(--mu); }
+.beta-phases li.active { color: var(--tx); font-weight: 600; }
+.beta-phases li.done { color: var(--ok); }
 .beta-report { margin-top: 24px; }
 .beta-chart { margin: 0; }
-.beta-chart svg { width: 100%; height: auto; display: block; font-family: system-ui, sans-serif; }
-.beta-chart .grid { stroke: var(--border); }
-.beta-chart .axis-label { fill: var(--muted); font-size: 11px; }
+.beta-chart svg { width: 100%; height: auto; display: block; font-family: var(--font-ui); }
+.beta-chart .grid { stroke: var(--line); }
+.beta-chart .axis-label { fill: var(--mu); font-size: 11px; }
 .beta-chart .series polyline { fill: none; stroke-width: 2; }
 .beta-chart .series circle.stop { stroke: var(--bad); stroke-width: 3; }
-.beta-chart .legend { display: flex; gap: 16px; flex-wrap: wrap; font-family: system-ui, sans-serif; font-size: 0.8rem; color: var(--muted); }
+.beta-chart .legend { display: flex; gap: 16px; flex-wrap: wrap; font-family: var(--font-ui); font-size: 0.8rem; color: var(--mu); }
 .beta-chart .key::before { content: ''; display: inline-block; width: 12px; height: 3px; margin-right: 6px; vertical-align: middle; background: var(--series); }
-.beta-chart .series { --series: var(--text); }
-.beta-chart .series-0 { --series: #2b6cb0; }
-.beta-chart .series-1 { --series: #c05621; }
-.beta-chart .series-2 { --series: #2f855a; }
-.beta-chart .series-3 { --series: #805ad5; }
-.beta-chart .series-4 { --series: #b7791f; }
+.beta-chart .series { --series: var(--tx); }
+.beta-chart .series-0 { --series: var(--chart-1); }
+.beta-chart .series-1 { --series: var(--chart-2); }
+.beta-chart .series-2 { --series: var(--chart-3); }
+.beta-chart .series-3 { --series: var(--chart-4); }
+.beta-chart .series-4 { --series: var(--chart-5); }
 .beta-chart .series polyline { stroke: var(--series); }
 .beta-chart .series circle { fill: var(--series); }
 .beta-verdicts { list-style: none; padding: 0; margin: 0; }
-.beta-verdicts li { padding: 8px 0; border-bottom: 1px solid var(--border); }
-.beta-stars { color: #c9a227; letter-spacing: 1px; }
+.beta-verdicts li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.beta-stars { color: var(--warn); letter-spacing: 1px; }
 .badge.stop, .badge.twist-unprepared { border-color: var(--bad); color: var(--bad); }
-.badge.twist-fair { border-color: var(--good); color: var(--good); }
-.beta-findings blockquote, .beta-verdicts blockquote { margin: 4px 0; padding-left: 10px; border-left: 3px solid var(--border); color: var(--muted); }
+.badge.twist-fair { border-color: var(--ok); color: var(--ok); }
+.beta-findings blockquote, .beta-verdicts blockquote { margin: 4px 0; padding-left: 10px; border-left: 3px solid var(--line); color: var(--mu); }
