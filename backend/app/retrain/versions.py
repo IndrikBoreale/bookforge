@@ -137,3 +137,8 @@ def prune(language: str, genre: str, keep: int = KEEP) -> list[str]:
     for version in removed:
         shutil.rmtree(folder / "versions" / version)
     return removed
+
+
+def version_dir(language: str, genre: str, version: str) -> Path | None:
+    """Folder of a version (`manual` is the model folder itself), None for an invalid id."""
+    return _version_path(model_dir(language, genre), version)

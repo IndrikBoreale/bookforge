@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     style_model_url_scifi: str = "http://localhost:8021"
     default_book_language: str = "de"
 
+    # Style-model retraining in WSL2 (M22): distribution (empty = default) and free VRAM
+    # required before a run starts.
+    finetune_wsl_distro: str = ""
+    finetune_min_free_vram_gb: float = 10.0
+
     # Context sync via a private Git repo (empty = off), see docs/sync.md.
     bookforge_sync_repo: str = ""
     bookforge_sync_branch: str = "main"

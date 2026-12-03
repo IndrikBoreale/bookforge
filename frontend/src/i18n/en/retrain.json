@@ -10,7 +10,48 @@
     "reloaded": "The running style model server loaded the version.",
     "restartHint": "The style model server did not reload. It uses the version on its next start.",
     "serverTraining": "The style model is training. Until it finishes, Claude takes over.",
-    "serverUnloaded": "The style model server is running but has no model loaded."
+    "serverUnloaded": "The style model server is running but has no model loaded.",
+    "run": {
+      "heading": "Retraining",
+      "intro": "Trains a new adapter version in WSL2 and compares it with the active one on held-out passages of your own text. The new version is only activated if it is measurably better. The style model servers pause during the run.",
+      "start": "Train now",
+      "cancel": "Cancel",
+      "status": {
+        "waiting_gpu": "Waiting for free GPU memory",
+        "running": "Training",
+        "cancelling": "Cancelling…",
+        "swapped": "Swapped",
+        "kept": "Kept old version",
+        "failed": "Failed",
+        "cancelled": "Cancelled"
+      },
+      "phase": {
+        "starting": "starting",
+        "loading": "loading model",
+        "training": "training",
+        "evaluating": "evaluating",
+        "saving": "saving"
+      },
+      "modes": {
+        "full": "Full",
+        "incremental": "Incremental"
+      },
+      "reason": {
+        "passed": "passed",
+        "too_few_held_out": "fewer than 30 held-out passages, you decide",
+        "loss_not_better": "loss did not improve by 1 %",
+        "not_significant": "improvement not significant",
+        "auc_dropped": "style score separates worse"
+      },
+      "date": "Date",
+      "mode": "Mode",
+      "examplesCol": "Examples",
+      "duration": "Duration",
+      "loss": "Loss old → new",
+      "auc": "AUC old → new",
+      "decision": "Decision",
+      "log": "Log excerpt"
+    }
   },
   "errors": {
     "style_model": {
@@ -18,7 +59,14 @@
     },
     "retrain": {
       "version_not_found": "Adapter version {{version}} does not exist.",
-      "no_previous": "There is no previous version to roll back to."
+      "no_previous": "There is no previous version to roll back to.",
+      "unsupported_os": "Retraining needs Windows with WSL2 and an NVIDIA GPU. It is not available on this system.",
+      "no_wsl": "wsl.exe was not found. Install WSL2 to retrain the style model here.",
+      "busy": "A retraining is already running.",
+      "autopilot_running": "An autopilot run is active. Start the retraining after it has finished.",
+      "server_outdated": "A running style model server is too old to pause for training. Close it (or update BookForge in WSL) and try again.",
+      "no_new_data": "There are no new training pairs since the active version was trained.",
+      "not_running": "No retraining is running."
     }
   }
 }

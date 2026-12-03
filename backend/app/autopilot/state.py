@@ -74,3 +74,9 @@ def _require_startable(slug: str, number: int, check_busy: bool = True) -> None:
         with _lock:
             if (slug, number) in _running:
                 raise conflict("autopilot.running", number=number)
+
+
+def any_running() -> bool:
+    """Whether an autopilot run is active in any project (M22 retraining waits for it)."""
+    with _lock:
+        return bool(_running)
