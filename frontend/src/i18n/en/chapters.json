@@ -4,7 +4,6 @@
     "empty": "No chapters yet.",
     "label": "Chapter {{number}}",
     "words": "{{n}} words",
-    "total": "{{n}} words in total",
     "new": "Plan chapter {{number}} by hand",
     "title": "Title",
     "titlePlaceholder": "Optional, e.g. The Light",

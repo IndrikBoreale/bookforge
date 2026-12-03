@@ -15,7 +15,6 @@ export const MARKETING_FIELDS = [
 export type MarketingField = (typeof MARKETING_FIELDS)[number]
 export type BlurbPlacement = MarketingTexts['blurb_in_export']
 export type CategorySuggestion = Model<'CategorySuggestion'>
-export type MarketingIssue = Model<'app__marketing__rules__Issue'>
 export type MarketingOverview = Model<'MarketingOverview'>
 export type MarketingUpdate = Body<'MarketingUpdate'>
 

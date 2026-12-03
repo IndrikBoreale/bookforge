@@ -8,9 +8,7 @@ export type AutopilotRun = Model<'AutopilotRun'>
 export type AutopilotState = Model<'AutopilotState'>
 export type AutopilotEstimate = Model<'AutopilotEstimate'>
 export type AutopilotRound = Model<'Round'>
-export type AutopilotGate = Model<'GateResult'>
 export type AutopilotFinding = Model<'AutopilotFinding'>
-export type AutopilotChange = Model<'PassageChange'>
 
 export const autopilotApi = {
   getAutopilotSettings: (slug: string) => request<AutopilotSettings>(`${p(slug)}/autopilot/settings`),

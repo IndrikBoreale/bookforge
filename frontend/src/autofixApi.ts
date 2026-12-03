@@ -6,7 +6,6 @@ import type { StateConflict } from './timelineApi'
 // Types come from the generated OpenAPI schema (see api.ts).
 
 export type IssueFix = Model<'IssueFix'>
-export type FixStatus = IssueFix['status']
 export type FixEdit = Model<'FixEdit'>
 export type EditPreview = Model<'EditPreview'>
 export type FixQueue = Model<'FixQueue'>
