@@ -1,0 +1,62 @@
+{
+  "tabs": {
+    "betaReaders": "Beta readers"
+  },
+  "betaReaders": {
+    "heading": "Beta readers",
+    "intro": "Simulated readers from your target audience read the book without spoilers and report how it feels to read it: where it drags, where they are confused, which characters work and where they would stop.",
+    "hypothesis": "The results are a hypothesis about readers, not a replacement for real beta readers.",
+    "personas": "Reader personas",
+    "empty": "No personas yet. Let Claude suggest readers from the genre and your KDP texts, or add one yourself.",
+    "suggest": "Suggest readers",
+    "suggestNew": "Suggest new readers",
+    "suggestOne": "Suggest one more",
+    "suggesting": "Suggesting …",
+    "confirmReplace": "Replace all current personas with new suggestions?",
+    "add": "Add persona",
+    "full": "At most {{max}} personas.",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "confirmDelete": "Delete the persona “{{name}}”?",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "inactive": "inactive",
+    "patienceBadge": "Patience: {{value}}",
+    "field": {
+      "name": "Name",
+      "ageGroup": "Age group",
+      "portrait": "Portrait",
+      "readingHabits": "Reading habits",
+      "genreExpectations": "Genre expectations",
+      "focus": "Focus",
+      "petPeeves": "Pet peeves (one per line)",
+      "patience": "Patience"
+    },
+    "patience": {
+      "low": "low",
+      "medium": "medium",
+      "high": "high"
+    },
+    "focus": {
+      "plot": "Plot",
+      "characters": "Characters",
+      "worldbuilding": "Worldbuilding",
+      "romance": "Romance",
+      "action": "Action"
+    }
+  },
+  "costs": {
+    "actions": {
+      "beta_personas": "Beta reader personas"
+    }
+  },
+  "errors": {
+    "beta": {
+      "persona_not_found": "Persona {{id}} not found.",
+      "too_many_personas": "At most {{max}} personas are possible.",
+      "no_suggestions": "Claude returned no usable personas. Please try again."
+    }
+  }
+}

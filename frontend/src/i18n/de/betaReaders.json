@@ -1,0 +1,62 @@
+{
+  "tabs": {
+    "betaReaders": "Testleser"
+  },
+  "betaReaders": {
+    "heading": "Testleser",
+    "intro": "Simulierte Leser aus deiner Zielgruppe lesen das Buch ohne Spoiler und berichten, wie sich das Lesen anfühlt: wo es sich zieht, wo sie verwirrt sind, welche Figuren funktionieren und wo sie abbrechen würden.",
+    "hypothesis": "Die Ergebnisse sind eine Hypothese über Leser, kein Ersatz für echte Testleser.",
+    "personas": "Leser-Personas",
+    "empty": "Noch keine Personas. Lass Claude Leser aus Genre und KDP-Texten vorschlagen oder lege selbst eine an.",
+    "suggest": "Leser vorschlagen",
+    "suggestNew": "Neue Leser vorschlagen",
+    "suggestOne": "Einen weiteren vorschlagen",
+    "suggesting": "Schlage vor …",
+    "confirmReplace": "Alle aktuellen Personas durch neue Vorschläge ersetzen?",
+    "add": "Persona hinzufügen",
+    "full": "Höchstens {{max}} Personas.",
+    "edit": "Bearbeiten",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "delete": "Löschen",
+    "confirmDelete": "Persona „{{name}}“ löschen?",
+    "activate": "Aktivieren",
+    "deactivate": "Deaktivieren",
+    "inactive": "inaktiv",
+    "patienceBadge": "Geduld: {{value}}",
+    "field": {
+      "name": "Name",
+      "ageGroup": "Altersgruppe",
+      "portrait": "Porträt",
+      "readingHabits": "Lesegewohnheiten",
+      "genreExpectations": "Erwartungen an das Genre",
+      "focus": "Fokus",
+      "petPeeves": "Reizthemen (eins pro Zeile)",
+      "patience": "Geduld"
+    },
+    "patience": {
+      "low": "gering",
+      "medium": "mittel",
+      "high": "hoch"
+    },
+    "focus": {
+      "plot": "Handlung",
+      "characters": "Figuren",
+      "worldbuilding": "Weltenbau",
+      "romance": "Romantik",
+      "action": "Action"
+    }
+  },
+  "costs": {
+    "actions": {
+      "beta_personas": "Testleser-Personas"
+    }
+  },
+  "errors": {
+    "beta": {
+      "persona_not_found": "Persona {{id}} nicht gefunden.",
+      "too_many_personas": "Es sind höchstens {{max}} Personas möglich.",
+      "no_suggestions": "Claude hat keine brauchbaren Personas geliefert. Bitte versuche es erneut."
+    }
+  }
+}
