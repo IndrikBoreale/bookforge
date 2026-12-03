@@ -1,0 +1,23 @@
+{
+  "bookImport": {
+    "file": "Fertiges Buch (EPUB, PDF, Markdown oder Text)",
+    "title": "Titel des Bands",
+    "import": "Fertiges Buch importieren",
+    "importing": "Importiere…",
+    "hint": "Für Bände, die außerhalb von BookForge entstanden sind: Das Buch wird der nächste Band und an seinen Überschriften in Kapitel geteilt. Claude schreibt danach zu jedem Kapitel eine Zusammenfassung und Bible-Vorschläge, damit spätere Bände die Handlung kennen. Mit ↑ rückt der Band nach vorn, wenn er früher in der Reihe kommt.",
+    "started": "Importiert. Claude schreibt jetzt die Kapitelzusammenfassungen und Bible-Vorschläge.",
+    "checkBible": "Prüfe danach die vorgeschlagenen Bible-Einträge und übernimm sie in die Reihen-Bible.",
+    "progress": "Import: {{done}} von {{total}} Kapiteln verarbeitet.",
+    "resume": "Fortsetzen"
+  },
+  "costs": {
+    "actions": {
+      "import": "Buchimport"
+    }
+  },
+  "errors": {
+    "book_import": {
+      "empty": "Die Datei enthält keinen Text."
+    }
+  }
+}

@@ -232,16 +232,14 @@ def remove_volume(slug: str, project_slug: str) -> Series:
     return updated
 
 
-def next_volume(slug: str, data: NextVolume) -> Project:
-    """Start a new volume after the last one: same series settings, same author details."""
-    from app.series import recap
-
-    series = get_series(slug)
+def append_new_volume(series: Series, title: str, project_slug: str | None = None) -> Project:
+    """Create a project after the last volume: series settings, author details of the
+    previous volume."""
     previous = projects.get_project(series.volumes[-1]) if series.volumes else None
     project = projects.create_project(
         ProjectCreate(
-            title=data.title,
-            slug=data.slug,
+            title=title,
+            slug=project_slug,
             language=series.language,
             genre=series.genre,
             description="",
@@ -256,6 +254,16 @@ def next_volume(slug: str, data: NextVolume) -> Project:
         )
     )
     _touch(series, volumes=[*series.volumes, project.slug])
+    return project
+
+
+def next_volume(slug: str, data: NextVolume) -> Project:
+    """Start a new volume after the last one: same series settings, same author details."""
+    from app.series import recap
+
+    series = get_series(slug)
+    previous = projects.get_project(series.volumes[-1]) if series.volumes else None
+    project = append_new_volume(series, data.title, data.slug)
     if previous is not None and not recap.get_summary(slug, previous.slug).summary:
         try:
             recap.generate_summary(slug, previous.slug)
@@ -307,6 +315,7 @@ def detail(series: Series) -> SeriesDetail:
                 chapters=len(chapter_list),
                 approved=approved,
                 overrides=project.series_overrides,
+                imported=project.imported,
                 summary=summary.summary,
                 summary_generated=summary.generated,
                 summary_outdated=bool(summary.summary) and summary.approved_chapters != approved,
