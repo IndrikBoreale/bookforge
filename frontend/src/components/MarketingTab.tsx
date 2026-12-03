@@ -1,3 +1,4 @@
+import { Megaphone } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type Project } from '../api'
@@ -333,5 +334,7 @@ export const tab: ProjectTab = {
   path: 'marketing',
   labelKey: 'tabs.marketing',
   order: 80,
+  group: 'publish',
+  icon: Megaphone,
   render: ({ project, setProject }) => <MarketingTab project={project} onSaved={setProject} />,
 }

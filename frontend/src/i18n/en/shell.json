@@ -1,0 +1,15 @@
+{
+  "shell": {
+    "recent": "Recent projects",
+    "budget": "Project budget",
+    "spentTotal": "Spent overall",
+    "continue": "Continue writing",
+    "volume": "Volume {{number}} of a series"
+  },
+  "tabGroups": {
+    "write": "Write",
+    "review": "Review",
+    "publish": "Publish",
+    "meta": "Project"
+  }
+}

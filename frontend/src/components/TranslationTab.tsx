@@ -1,3 +1,4 @@
+import { Languages } from 'lucide-react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -172,6 +173,8 @@ export const tab: ProjectTab = {
   path: 'translation',
   labelKey: 'tabs.translation',
   order: 60,
+  group: 'review',
+  icon: Languages,
   visible: (project) => Boolean(project.translation_of),
   render: ({ project }) => <TranslationTab project={project} />,
 }

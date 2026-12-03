@@ -1,3 +1,4 @@
+import { BookOpen } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { bibleApi, ENTITY_TYPES, type Entity, type EntityInput, type EntityType } from '../bibleApi'
@@ -283,6 +284,8 @@ export const tab: ProjectTab = {
   path: 'bible',
   labelKey: 'tabs.bible',
   order: 40,
+  group: 'write',
+  icon: BookOpen,
   render: ({ project, slug }) => (
     <>
       <BibleTab slug={slug} />

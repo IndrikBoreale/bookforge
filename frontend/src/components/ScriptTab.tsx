@@ -1,3 +1,4 @@
+import { ScrollText } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { projectsApi } from '../projectsApi'
@@ -108,6 +109,8 @@ export const tab: ProjectTab = {
   path: 'script',
   labelKey: 'tabs.script',
   order: 20,
+  group: 'write',
+  icon: ScrollText,
   visible: (project) => !project.translation_of,
   render: ({ slug }) => <ScriptTab slug={slug} />,
 }

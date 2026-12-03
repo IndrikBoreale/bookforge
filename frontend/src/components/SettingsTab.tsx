@@ -1,3 +1,4 @@
+import { Settings } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GENRES, type BookLanguage, type Genre, type Project } from '../api'
@@ -383,6 +384,8 @@ export const tab: ProjectTab = {
   path: 'settings',
   labelKey: 'tabs.settings',
   order: 90,
+  group: 'meta',
+  icon: Settings,
   render: ({ project, setProject }) => (
     <>
       <SettingsTab project={project} onSaved={setProject} />

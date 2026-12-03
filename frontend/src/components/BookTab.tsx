@@ -1,3 +1,4 @@
+import { BookCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
@@ -192,5 +193,7 @@ export const tab: ProjectTab = {
   path: 'book',
   labelKey: 'tabs.book',
   order: 70,
+  group: 'review',
+  icon: BookCheck,
   render: ({ project, setProject }) => <BookTab project={project} onSaved={setProject} />,
 }

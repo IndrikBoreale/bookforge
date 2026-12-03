@@ -1,0 +1,15 @@
+{
+  "shell": {
+    "recent": "Zuletzt bearbeitet",
+    "budget": "Projektbudget",
+    "spentTotal": "Ausgaben gesamt",
+    "continue": "Weiterschreiben",
+    "volume": "Band {{number}} einer Reihe"
+  },
+  "tabGroups": {
+    "write": "Schreiben",
+    "review": "Prüfen",
+    "publish": "Veröffentlichen",
+    "meta": "Projekt"
+  }
+}
