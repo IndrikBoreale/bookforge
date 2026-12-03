@@ -5,10 +5,12 @@ import { saveBlob, type Project } from '../api'
 import { backupApi, type BackupInfo } from '../backupApi'
 import { ErrorMessage } from './ErrorMessage'
 import { useAction, useApiData } from '../useApi'
+import { useFormat } from '../useFormat'
 
 /** Project export, automatic backups with restore, and the backup settings. */
 export default function BackupCard({ project }: { project: Project }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const fmt = useFormat()
   const navigate = useNavigate()
   const slug = project.slug
   const backupList = useApiData(() => backupApi.listBackups(slug), [slug])
@@ -18,10 +20,9 @@ export default function BackupCard({ project }: { project: Project }) {
   const setSettings = settingsData.setData
   const [message, setMessage] = useState('')
   const { run, busy, error: actionError } = useAction()
-  const error = actionError ?? backupList.error ?? settingsData.error
+  const error = [actionError, backupList.error, settingsData.error]
 
-  const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
-  const fmt = (value: string) => dateFmt.format(new Date(value))
+  const when = (value: string) => fmt.date(value, 'medium')
   const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`
 
   async function act(action: () => Promise<void>) {
@@ -43,7 +44,7 @@ export default function BackupCard({ project }: { project: Project }) {
     })
 
   const restore = (backup: BackupInfo, mode: 'replace' | 'copy') => {
-    if (mode === 'replace' && !window.confirm(t('backup.confirmRestore', { date: fmt(backup.created_at) })))
+    if (mode === 'replace' && !window.confirm(t('backup.confirmRestore', { date: when(backup.created_at) })))
       return
     void act(async () => {
       const result = await backupApi.restoreBackup(slug, backup.name, mode)
@@ -88,7 +89,7 @@ export default function BackupCard({ project }: { project: Project }) {
           {backups.map((b) => (
             <li key={b.name}>
               <span>
-                {fmt(b.created_at)} · {t(`backup.reason.${b.reason}`)}
+                {when(b.created_at)} · {t(`backup.reason.${b.reason}`)}
               </span>
               <span className="muted">
                 {t('backup.listStats', { approved: b.approved, chapters: b.chapters, words: b.words })} ·{' '}

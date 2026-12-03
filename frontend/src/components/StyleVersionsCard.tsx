@@ -3,16 +3,17 @@ import type { BookLanguage, Genre } from '../api'
 import { retrainApi, type StyleModelVersions } from '../retrainApi'
 import { ErrorMessage } from './ErrorMessage'
 import { useAction, useApiData } from '../useApi'
+import { useFormat } from '../useFormat'
 
 type Props = { language: BookLanguage; genre: Genre; onChanged?: () => void }
 
 /** Adapter versions of one language/genre with Activate and Roll back (M22). */
 export default function StyleVersionsCard({ language, genre, onChanged }: Props) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const fmt = useFormat()
   const { data, setData, error: loadError } = useApiData(() => retrainApi.versions(language, genre), [language, genre])
   const { run, busy, error: actionError } = useAction()
-  const error = actionError ?? loadError
-  const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short', timeStyle: 'short' })
+  const error = [actionError, loadError]
 
   async function change(action: () => Promise<StyleModelVersions>) {
     const result = await run(action)
@@ -43,7 +44,7 @@ export default function StyleVersionsCard({ language, genre, onChanged }: Props)
               <span>
                 <strong>{v.manual ? t('retrain.manual') : v.id}</strong>{' '}
                 <span className="muted">
-                  {v.trained_at ? dateFmt.format(new Date(v.trained_at)) : '?'} ·{' '}
+                  {v.trained_at ? fmt.date(v.trained_at) : '?'} ·{' '}
                   {t('retrain.examples', { n: v.train_examples ?? '?' })}
                 </span>
                 {v.active && <span className="badge">{t('retrain.active')}</span>}

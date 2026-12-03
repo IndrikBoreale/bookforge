@@ -74,7 +74,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
             }}
           />
         </label>
-        <ErrorMessage error={error ?? loadError} />
+        <ErrorMessage error={[error, loadError]} />
         {uploaded && (
           <p className="hint">
             {t('prefill.ready')} <Link to={`/projects/${encodeURIComponent(slug)}/book`}>{t('prefill.openBook')}</Link>

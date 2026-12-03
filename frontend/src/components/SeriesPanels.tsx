@@ -77,8 +77,8 @@ export function SeriesBiblePanel({ project }: { project: Project }) {
     [series, project.slug],
   )
   const entities = data ?? []
-  const { run, error: actionError } = useAction()
-  const error = actionError ?? loadError
+  const { run, error: actionError } = useAction({ reload })
+  const error = [actionError, loadError]
 
   if (!series) return null
 
@@ -86,7 +86,6 @@ export function SeriesBiblePanel({ project }: { project: Project }) {
     await run(async () => {
       await action()
       setEditing(null)
-      void reload()
     })
   }
 
@@ -97,7 +96,6 @@ export function SeriesBiblePanel({ project }: { project: Project }) {
       t('series.promoted', { count: result.promoted.length }) +
         (result.conflicts.length ? ' ' + t('series.promoteConflicts', { names: result.conflicts.join(', ') }) : ''),
     )
-    void reload()
   }
 
   return (

@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../api'
 import { bookImportApi } from '../bookImportApi'
-import { useAction, useApiData } from '../useApi'
+import { useAction, useApiData, usePolling } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 
 const POLL_MS = 3000
@@ -15,15 +15,7 @@ export function ImportProgress({ slug, onDone }: { slug: string; onDone?: () => 
   const { data, reload, setData } = useApiData(() => bookImportApi.status(slug), [slug])
   const { run, busy, error } = useAction()
   const running = data?.running ?? false
-  const wasRunning = useRef(false)
-
-  useEffect(() => {
-    if (wasRunning.current && !running) onDone?.()
-    wasRunning.current = running
-    if (!running) return
-    const timer = setInterval(() => void reload(), POLL_MS)
-    return () => clearInterval(timer)
-  }, [running, reload, onDone])
+  usePolling(running, reload, POLL_MS, onDone)
 
   if (!data || data.total === 0 || (data.done === data.total && !running)) return null
   return (

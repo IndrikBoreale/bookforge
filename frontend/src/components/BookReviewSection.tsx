@@ -7,6 +7,7 @@ import { useApiData, type useAction } from '../useApi'
 import { useCostEstimate } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
+import { useFormat } from '../useFormat'
 
 type Props = {
   slug: string
@@ -17,7 +18,8 @@ type Props = {
 }
 
 export default function BookReviewSection({ slug, reviewAction, exportBusy, onReviewed }: Props) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const fmt = useFormat()
   const errorText = useErrorText()
   const navigate = useNavigate()
   const base = `/projects/${encodeURIComponent(slug)}`
@@ -26,7 +28,7 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
   const [withClaude, setWithClaude] = useState(true)
   const reviewCost = useCostEstimate(slug, 'review', undefined, withClaude)
   const busy = reviewAction.busy || exportBusy
-  const reviewError = reviewAction.error ?? reviewData.error
+  const reviewError = [reviewAction.error, reviewData.error]
 
   async function review() {
     if (withClaude && !reviewCost.confirmBudget()) return
@@ -36,9 +38,6 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
     })
   }
 
-  const num = new Intl.NumberFormat(i18n.language)
-  const pct = new Intl.NumberFormat(i18n.language, { style: 'percent', maximumFractionDigits: 0 })
-  const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
   const chapterLink = (n: number, quote?: string) =>
     `${base}/chapters/${n}${quote ? `?q=${encodeURIComponent(quote)}` : ''}`
 
@@ -61,7 +60,7 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
       <ErrorMessage error={reviewError} />
       {report && (
         <div className="stack">
-          <p className="muted">{t('book.reviewedAt', { date: dateFmt.format(new Date(report.created_at)) })}</p>
+          <p className="muted">{t('book.reviewedAt', { date: fmt.date(report.created_at, 'medium') })}</p>
 
           <h4>{t('book.continuity')}</h4>
           {report.continuity_error ? (
@@ -172,9 +171,9 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
                   <td>
                     <Link to={chapterLink(r.number)}>{t('chapters.label', { number: r.number })}</Link>
                   </td>
-                  <td>{num.format(r.words)}</td>
-                  <td>{num.format(r.sentence_length_mean)}</td>
-                  <td>{pct.format(r.dialogue_ratio)}</td>
+                  <td>{fmt.number(r.words)}</td>
+                  <td>{fmt.number(r.sentence_length_mean)}</td>
+                  <td>{fmt.percent(r.dialogue_ratio)}</td>
                   <td>
                     {r.flags.map((f) => (
                       <span key={f} className="badge warn">

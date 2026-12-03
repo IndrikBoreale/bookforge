@@ -1,4 +1,4 @@
-import { request, json, p, type BookLanguage, type Genre, type Model, type Project } from './api'
+import { del, request, json, p, upload, type BookLanguage, type Genre, type Model, type Project } from './api'
 
 // Projects, script upload and genre settings.
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -26,13 +26,9 @@ export const projectsApi = {
   updateProject: (slug: string, data: Partial<Project>) =>
     request<Project>(p(slug), json('PATCH', data)),
   listScript: (slug: string) => request<ScriptFile[]>(`${p(slug)}/script`),
-  uploadScript: (slug: string, files: File[]) => {
-    const form = new FormData()
-    files.forEach((f) => form.append('files', f))
-    return request<ScriptFile[]>(`${p(slug)}/script`, { method: 'POST', body: form })
-  },
+  uploadScript: (slug: string, files: File[]) => upload<ScriptFile[]>(`${p(slug)}/script`, { files }),
   readScript: (slug: string, name: string) =>
     request<{ name: string; content: string }>(`${p(slug)}/script/${encodeURIComponent(name)}`),
   deleteScript: (slug: string, name: string) =>
-    request<void>(`${p(slug)}/script/${encodeURIComponent(name)}`, { method: 'DELETE' }),
+    del(`${p(slug)}/script/${encodeURIComponent(name)}`),
 }

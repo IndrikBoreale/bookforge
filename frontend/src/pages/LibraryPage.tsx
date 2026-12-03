@@ -1,29 +1,27 @@
 import { Library } from 'lucide-react'
 import EmptyState from '../components/ui/EmptyState'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GENRES, type BookLanguage, type Genre } from '../api'
 import { libraryApi, type LibraryItem, type LibraryItemDetail, type LibraryKind } from '../libraryApi'
 import { ErrorMessage } from '../components/ErrorMessage'
-import { useAction, useApiData } from '../useApi'
+import { useAction, useApiData, usePolling } from '../useApi'
 import MetricsView from '../components/MetricsView'
+import { useFormat } from '../useFormat'
 
 export default function LibraryPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const fmt = useFormat()
   const { data: library, error: loadError, reload } = useApiData(() => libraryApi.listLibrary(), [])
   const items = library ?? []
   const [kind, setKind] = useState<LibraryKind>('reference')
   const [open, setOpen] = useState<LibraryItemDetail | null>(null)
   const { run, busyKey, error: actionError } = useAction<'upload'>()
   const busy = busyKey === 'upload'
-  const error = actionError ?? loadError
+  const error = [actionError, loadError]
 
   // Reload regularly while books are being indexed.
-  useEffect(() => {
-    if (!library?.some((i) => i.index_status === 'pending')) return
-    const timer = setInterval(() => void reload(), 3000)
-    return () => clearInterval(timer)
-  }, [library, reload])
+  usePolling(!!library?.some((i) => i.index_status === 'pending'), reload, 3000)
 
   async function upload(list: FileList | null) {
     if (!list?.length) return
@@ -59,7 +57,6 @@ export default function LibraryPage() {
     })
   }
 
-  const num = new Intl.NumberFormat(i18n.language)
 
   return (
     <main>
@@ -102,7 +99,7 @@ export default function LibraryPage() {
                   </button>
                   {item.author && <span className="muted">{item.author}</span>}
                   <span className="muted">
-                    {t('library.words', { count: item.word_count, n: num.format(item.word_count) })}
+                    {t('library.words', { count: item.word_count, n: fmt.number(item.word_count) })}
                   </span>
                   {item.source_project && <span className="badge">{t('library.fromChapters')}</span>}
                   <span className={`badge status-${item.index_status}`}>

@@ -1,11 +1,12 @@
 import { useTranslation } from 'react-i18next'
 import type { BetaReport } from '../betaReadersApi'
 import BetaEngagementChart from './BetaEngagementChart'
+import { useFormat } from '../useFormat'
 
 /** Overall report of the latest beta reading run (M21). */
 export default function BetaReportView({ report }: { report: BetaReport }) {
-  const { t, i18n } = useTranslation()
-  const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short', timeStyle: 'short' })
+  const { t } = useTranslation()
+  const fmt = useFormat()
   const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n)
 
   return (
@@ -13,7 +14,7 @@ export default function BetaReportView({ report }: { report: BetaReport }) {
       <h3>{t('betaReaders.report.heading')}</h3>
       <p className="muted">
         {t('betaReaders.report.meta', {
-          date: date.format(new Date(report.created_at)),
+          date: fmt.date(report.created_at),
           model: report.model,
           n: report.chapters.length,
         })}
