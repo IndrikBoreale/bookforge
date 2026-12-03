@@ -1,6 +1,7 @@
 from fastapi import APIRouter, BackgroundTasks, Response
 from fastapi.responses import StreamingResponse
 
+from app.activity import service as activity
 from app.backup.auto import auto_backup_safely
 from app.chapters import diff, issues, planning, store
 from app.chapters.models import (
@@ -190,6 +191,7 @@ def _after_approval(slug: str, number: int) -> None:
 @router.post("/{number}/approve")
 def approve(slug: str, number: int, background: BackgroundTasks) -> ChapterDetail:
     pipeline.approve(slug, number)
+    activity.record(slug, "chapter_approved", number)
     # Automatic project backup (M14) first, it is fast and must not wait for learning
     background.add_task(auto_backup_safely, slug)
     # Learning from corrections and style examples run in the background after the response
@@ -209,4 +211,5 @@ def check(slug: str, number: int) -> CheckReport:
     report = runner.check_chapter(slug, number)
     if report.content_hash == runner.content_hash(store.current_content(slug, number)):
         store.mark_auto_checked(slug, number)
+    activity.record(slug, "check_done", number, count=len(report.issues))
     return report

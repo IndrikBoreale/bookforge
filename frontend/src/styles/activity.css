@@ -1,0 +1,14 @@
+/* Activity feed card (dashboard and next to the chapter list). */
+.with-aside { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--sp-4); align-items: start; }
+.with-aside > .card { min-width: 0; }
+@media (max-width: 1100px) { .with-aside { grid-template-columns: minmax(0, 1fr); } }
+
+.activity-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); font-family: var(--font-ui); }
+.activity-list li { display: flex; align-items: flex-start; gap: var(--sp-2); }
+.activity-list a { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--sp-1) var(--sp-2); border-radius: var(--r-sm); color: var(--tx); text-decoration: none; flex: 1; }
+.activity-list a:hover { background: var(--surf2); }
+.activity-list .muted { font-size: 0.8rem; }
+.activity-icon { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; margin-top: 3px; border-radius: var(--r-pill); background: var(--surf2); color: var(--mu); }
+.activity-icon.ok { background: var(--ok-bg); color: var(--ok); }
+.activity-icon.warn { background: var(--warn-bg); color: var(--warn); }
+.activity-icon.bad { background: var(--bad-bg); color: var(--bad); }

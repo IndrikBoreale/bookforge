@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Response
 
+from app.activity import service as activity
 from app.chapters import store as chapters
 from app.timeline import service, store
 from app.timeline.models import (
@@ -71,7 +72,10 @@ def confirm(slug: str, number: int) -> ChapterTimeline:
 @router.post("/{number}/check")
 def check(slug: str, number: int) -> StateCheckReport:
     chapters.get_chapter(slug, number)
-    return service.check(slug, number)
+    report = service.check(slug, number)
+    if report.conflicts:
+        activity.record(slug, "contradictions_found", number, count=len(report.conflicts))
+    return report
 
 
 @router.post("/{number}/states", status_code=201)
