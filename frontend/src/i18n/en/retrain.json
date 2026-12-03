@@ -1,0 +1,24 @@
+{
+  "retrain": {
+    "versions": "Adapter versions",
+    "noVersions": "No trained adapter in data/models yet.",
+    "manual": "Hand-trained",
+    "active": "active",
+    "examples": "{{n}} examples",
+    "activate": "Activate",
+    "rollback": "Roll back to {{version}}",
+    "reloaded": "The running style model server loaded the version.",
+    "restartHint": "The style model server did not reload. It uses the version on its next start.",
+    "serverTraining": "The style model is training. Until it finishes, Claude takes over.",
+    "serverUnloaded": "The style model server is running but has no model loaded."
+  },
+  "errors": {
+    "style_model": {
+      "training": "The style model is training right now. Please try again later."
+    },
+    "retrain": {
+      "version_not_found": "Adapter version {{version}} does not exist.",
+      "no_previous": "There is no previous version to roll back to."
+    }
+  }
+}
