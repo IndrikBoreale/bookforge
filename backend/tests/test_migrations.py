@@ -34,6 +34,11 @@ def _schema(path) -> dict[str, list[tuple]]:
         conn.close()
 
 
+def _legacy(steps) -> int:
+    """user_version after migrating: the highest legacy step (timestamped steps keep it)."""
+    return max(step.legacy_number or 0 for step in steps)
+
+
 def _version(path) -> int:
     conn = sqlite3.connect(path)
     try:
@@ -111,7 +116,7 @@ def test_fresh_global_db_is_at_latest_version(tmp_path):
     with db.connect():
         pass
     path = get_settings().bookforge_data / "global.db"
-    assert _version(path) == len(db.MIGRATIONS)
+    assert _version(path) == _legacy(db.MIGRATIONS)
     schema = _schema(path)
     assert {"genre", "sync_id", "updated_at", "fingerprint", "source_project"} <= {
         c[0] for c in schema["library_items"]
@@ -133,7 +138,7 @@ def test_legacy_global_db_upgrades(tmp_path):
     assert item["title"] == "Alt" and item["genre"] is None
     assert item["sync_id"] and item["updated_at"] == item["created_at"]
     assert rule["sync_id"]
-    assert _version(path) == len(db.MIGRATIONS)
+    assert _version(path) == _legacy(db.MIGRATIONS)
     assert _schema(path) == _fresh_global_schema(tmp_path)
 
     # New rows still get sync IDs through the triggers.
@@ -161,7 +166,7 @@ def test_current_global_db_without_version_upgrades(tmp_path):
 
     with db.connect() as conn:
         assert conn.execute("SELECT text FROM learned_rules").fetchone()[0] == "Regel"
-    assert _version(path) == len(db.MIGRATIONS)
+    assert _version(path) == _legacy(db.MIGRATIONS)
     assert _schema(path) == before
 
 
@@ -176,7 +181,7 @@ def test_legacy_project_db_upgrades(client, project, with_feature_tables):
     with project_db.connect(slug):
         pass
     fresh = _schema(path)
-    assert _version(path) == len(project_db.MIGRATIONS)
+    assert _version(path) == _legacy(project_db.MIGRATIONS)
 
     # Rebuild the file as an older version would have left it.
     path.unlink()
@@ -195,7 +200,7 @@ def test_legacy_project_db_upgrades(client, project, with_feature_tables):
 
     with project_db.connect(slug) as conn:
         assert conn.execute("SELECT name FROM entities").fetchone()[0] == "Mara"
-    assert _version(path) == len(project_db.MIGRATIONS)
+    assert _version(path) == _legacy(project_db.MIGRATIONS)
     assert _schema(path) == fresh
 
     # The feature modules work on the upgraded database.
@@ -227,7 +232,7 @@ def test_chapter_workflow_migration(client, project):
         statuses = [r[0] for r in conn.execute("SELECT status FROM chapters ORDER BY number")]
         assert statuses == ["approved", "review_pending", "planned"]
         assert conn.execute("SELECT COUNT(*) FROM chapter_issues").fetchone()[0] == 0
-    assert _version(path) == len(project_db.MIGRATIONS)
+    assert _version(path) == _legacy(project_db.MIGRATIONS)
 
 
 def test_migrate_applies_only_pending_steps(tmp_path):
@@ -278,7 +283,7 @@ def test_legacy_series_db_upgrades(client, project):
     with series_db.connect(slug):
         pass
     fresh = _schema(path)
-    assert _version(path) == len(series_db.MIGRATIONS)
+    assert _version(path) == _legacy(series_db.MIGRATIONS)
 
     path.unlink()
     conn = sqlite3.connect(path)
@@ -294,7 +299,7 @@ def test_legacy_series_db_upgrades(client, project):
 
     with series_db.connect(slug) as conn:
         assert conn.execute("SELECT name FROM entities").fetchone()[0] == "Mara"
-    assert _version(path) == len(series_db.MIGRATIONS)
+    assert _version(path) == _legacy(series_db.MIGRATIONS)
     assert _schema(path) == fresh
 
     bible = client.get(f"/api/series/{slug}/bible")

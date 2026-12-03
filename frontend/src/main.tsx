@@ -8,6 +8,7 @@ import './styles/diff.css'
 import './styles/craft.css'
 import './styles/autopilot.css'
 import './styles/autofix.css'
+import './styles/betaReaders.css'
 import './i18n'
 import App from './App.tsx'
 
