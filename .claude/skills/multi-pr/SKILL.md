@@ -14,6 +14,7 @@ description: How BookForge work that needs several pull requests is planned, sli
 ## 2. Vertical slices
 - Cut by sub-feature, not by layer: each slice carries its own migration, service, route, frontend API file, UI and i18n, and works on its own once merged.
 - Mechanical preparation (rename, move, extraction) that later slices need is its own slice before them.
+- Size each slice with the logic-line bands from `CLAUDE.md`: put an estimate into "Contains" (e.g. "~400 LoC"), so approving the table also approves the sizes. Join a slice under ~150 LoC with its neighbour; cut a slice over ~900 LoC further, or note why it cannot be split.
 
 ## 3. Slices section template
 
@@ -23,8 +24,8 @@ description: How BookForge work that needs several pull requests is planned, sli
     | # | Slice | Contains | Depends on | Branch |
     |---|---|---|---|---|
     | 0 | Spec | this file, ROADMAP row | – | claude/<area>-0-spec |
-    | 1 | <sub-feature A> | migration, service, route, UI | 0 | claude/<area>-1-<name> |
-    | 2 | <sub-feature B> | service, route, UI | 1 | claude/<area>-2-<name> |
+    | 1 | <sub-feature A> | migration, service, route, UI (~400 LoC) | 0 | claude/<area>-1-<name> |
+    | 2 | <sub-feature B> | service, route, UI (~300 LoC) | 1 | claude/<area>-2-<name> |
 
 - The table has no PR or status column, so a slice never needs an extra "record PR #N" commit. Status comes from GitHub: `gh pr list --state all --search "head:claude/<area>-"`.
 - `docs/ROADMAP.md` changes only when the milestone starts and when it is done, not per slice.
