@@ -2,7 +2,9 @@
   "errors": {
     "costs": {
       "budget_exceeded": "The project budget is used up ({{spent}} of {{limit}} USD).",
-      "chapter_required": "Please choose a chapter."
+      "chapter_required": "Please choose a chapter.",
+      "pricing_fetch_failed": "The Anthropic pricing page cannot be reached. Please try again later.",
+      "pricing_parse_failed": "The price table on the Anthropic page has an unknown format. Please enter the prices by hand."
     },
     "network": "Backend not reachable. Is it running?",
     "validation": "The input is invalid.",
