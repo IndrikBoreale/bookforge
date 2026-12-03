@@ -37,6 +37,31 @@ function Invoke-Step([string]$Name, [string]$Dir, [scriptblock]$Command) {
     }
 }
 
+# Prints the PR size in logic lines and its band (see "Splitting pull requests"
+# in CLAUDE.md). Informational only, never fails.
+function Write-SizeReport {
+    $base = git merge-base origin/main HEAD 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not $base) { return }
+    $rows = @(git diff --numstat $base | ForEach-Object {
+            $a, $d, $p = $_ -split "`t", 3
+            if ($a -ne '-') { [pscustomobject]@{ N = [int]$a + [int]$d; P = $p } }
+        })
+    $rows += @(git ls-files --others --exclude-standard | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | ForEach-Object {
+            [pscustomobject]@{ N = @(Get-Content -LiteralPath $_ -ErrorAction SilentlyContinue).Count; P = $_ }
+        })
+    $logic = $tests = $other = 0
+    foreach ($r in $rows) {
+        if ($r.P -match '(^|/)tests?/' -or $r.P -match '\.test\.[jt]sx?$') { $tests += $r.N }
+        elseif ($r.P -match '/(i18n|prompts|migrations)/') { $other += $r.N }
+        elseif ($r.P -match '^backend/app/.*\.py$' -or $r.P -match '^frontend/src/.*\.(ts|tsx|css)$') { $logic += $r.N }
+        else { $other += $r.N }
+    }
+    $band = if ($logic -gt 900) { 'over 900, propose a split or say why not (mechanical PRs have no limit)' }
+    elseif ($logic -gt 600) { '600-900, add a Review guide to the PR description' }
+    else { 'up to 600, one PR' }
+    Write-Host "PR size: $logic logic lines (+$tests tests, +$other other). Band: $band"
+}
+
 $backend = $frontend = $finetune = [bool]$All
 if (-not $All) {
     git fetch -q origin main 2>$null
@@ -50,6 +75,7 @@ if (-not $All) {
         Write-Host 'No changes against origin/main. Use --all to run every check.'
         exit 0
     }
+    Write-SizeReport
     if ($changed -match '^(\.github/workflows/ci\.yml|frontend/scripts/check-size\.mjs|scripts/check\.(sh|ps1))$') {
         $backend = $frontend = $finetune = $true
     }

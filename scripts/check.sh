@@ -37,6 +37,30 @@ step() {
   fi
 }
 
+# size_report: prints the PR size in logic lines and its band (see "Splitting pull
+# requests" in CLAUDE.md). Informational only, never fails.
+size_report() {
+  local base
+  base="$(git merge-base origin/main HEAD 2>/dev/null)" || return 0
+  {
+    git diff --numstat "$base"
+    git ls-files --others --exclude-standard -z | xargs -0 -r wc -l 2>/dev/null \
+      | awk '{ n = $1; sub(/^ *[0-9]+ /, ""); if ($0 != "total") print n "\t0\t" $0 }'
+  } | awk -F'\t' '
+    $1 == "-" { next }
+    { n = $1 + $2; p = $3 }
+    p ~ /(^|\/)tests?\// || p ~ /\.test\.[jt]sx?$/ { t += n; next }
+    p ~ /\/(i18n|prompts|migrations)\// { o += n; next }
+    p ~ /^backend\/app\/.*\.py$/ || p ~ /^frontend\/src\/.*\.(ts|tsx|css)$/ { l += n; next }
+    { o += n }
+    END {
+      if (l > 900) band = "over 900, propose a split or say why not (mechanical PRs have no limit)"
+      else if (l > 600) band = "600-900, add a Review guide to the PR description"
+      else band = "up to 600, one PR"
+      printf "PR size: %d logic lines (+%d tests, +%d other). Band: %s\n", l, t, o, band
+    }'
+}
+
 backend=$ALL frontend=$ALL finetune=$ALL
 if [ "$ALL" -eq 0 ]; then
   git fetch -q origin main 2>/dev/null || echo "warning: git fetch failed, comparing with the last known origin/main"
@@ -49,6 +73,7 @@ if [ "$ALL" -eq 0 ]; then
     echo "No changes against origin/main. Use --all to run every check."
     exit 0
   fi
+  size_report
   grep -qE '^(\.github/workflows/ci\.yml|frontend/scripts/check-size\.mjs|scripts/check\.(sh|ps1))$' <<<"$changed" \
     && backend=1 frontend=1 finetune=1
   grep -q '^backend/' <<<"$changed" && backend=1 && frontend=1
