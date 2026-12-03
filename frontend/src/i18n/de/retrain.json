@@ -51,6 +51,43 @@
       "auc": "AUC alt → neu",
       "decision": "Entscheidung",
       "log": "Log-Auszug"
+    },
+    "hint": {
+      "title": "Nachtraining empfohlen.",
+      "first_training": "Es gibt genug eigenen Text für ein erstes Stilmodell.",
+      "new_data": "Seit dem letzten Training ist genug neuer Text dazugekommen.",
+      "propose": "Starte es mit „Jetzt trainieren“ auf der Stilmodell-Seite.",
+      "automatic": "Es läuft automatisch im nächsten Zeitfenster, wenn der PC unbenutzt ist.",
+      "overCap": "Die neutralen Fassungen würden {{cost}} kosten, mehr als die Kostengrenze. Es startet daher nicht von selbst. Starte es von Hand.",
+      "compact": "Ein Nachtraining des Stilmodells wird empfohlen (Stilmodell-Seite)."
+    },
+    "settings": {
+      "heading": "Automatisches Nachtraining: Einstellungen",
+      "newData": "Neu seit dem letzten Training: {{words}} von {{wordsThreshold}} Wörtern, {{corrections}} von {{correctionsThreshold}} Korrekturpaaren.",
+      "reason": {
+        "not_ready": "Noch nicht genug eigener Text für ein Stilmodell.",
+        "first_training": "Ein erstes Training wird empfohlen.",
+        "not_enough_new_data": "Noch nicht genug neue Daten.",
+        "too_recent": "Wieder empfohlen ab {{date}} (Mindestabstand).",
+        "new_data": "Ein Nachtraining wird empfohlen."
+      },
+      "mode": "Modus für diese Sprache und dieses Genre",
+      "modes": {
+        "off": "Aus",
+        "propose": "Vorschlagen (Hinweis und „Jetzt trainieren“)",
+        "automatic": "Automatisch"
+      },
+      "modeHint": "Automatisch läuft nur, solange BookForge läuft: im Zeitfenster, wenn PC und BookForge lange genug unbenutzt sind, nie während eines Autopilot-Laufs und nach einem Fehler höchstens ein weiterer Versuch pro Tag. Die neue Version wird nur aktiviert, wenn sie messbar besser ist.",
+      "windowStart": "Zeitfenster von",
+      "windowEnd": "Zeitfenster bis",
+      "share": "Oder % der trainierten Wörter",
+      "min_new_words": "Mindestens neue Wörter",
+      "min_new_corrections": "Oder neue Korrekturpaare",
+      "min_days": "Tage seit letztem Training",
+      "idle_minutes": "Leerlauf in Minuten",
+      "cost_cap_usd": "Kostengrenze für neutrale Fassungen (USD)",
+      "save": "Speichern",
+      "saved": "Gespeichert."
     }
   },
   "errors": {

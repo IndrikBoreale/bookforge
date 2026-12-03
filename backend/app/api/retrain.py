@@ -3,8 +3,15 @@ from typing import Literal
 from fastapi import APIRouter
 
 from app.finetune import client
-from app.retrain import runner, versions
-from app.retrain.models import RetrainStatus, StyleModelRun, StyleModelVersions
+from app.retrain import runner, trigger, versions
+from app.retrain.models import (
+    RetrainRecommendation,
+    RetrainSettings,
+    RetrainStatus,
+    StyleModelRun,
+    StyleModelVersions,
+)
+from app.retrain.settings import load_settings, save_settings
 
 router = APIRouter(tags=["retrain"])
 
@@ -48,6 +55,7 @@ def retrain_status() -> RetrainStatus:
 
 @router.post("/api/style-model/{language}/{genre}/retrain")
 def start_retrain(language: Lang, genre: Genre) -> RetrainStatus:
+    trigger.clear_cache()
     return runner.start(language, genre)
 
 
@@ -59,3 +67,20 @@ def cancel_retrain() -> RetrainStatus:
 @router.get("/api/style-model/{language}/{genre}/retrain/history")
 def retrain_history(language: Lang, genre: Genre) -> list[StyleModelRun]:
     return runner.history(language, genre)
+
+
+# A path of its own: `/api/style-model/retrain/settings` would match `{language}/{genre}`.
+@router.get("/api/style-model/retrain-settings")
+def get_retrain_settings() -> RetrainSettings:
+    return load_settings()
+
+
+@router.put("/api/style-model/retrain-settings")
+def put_retrain_settings(data: RetrainSettings) -> RetrainSettings:
+    trigger.clear_cache()
+    return save_settings(data)
+
+
+@router.get("/api/style-model/{language}/{genre}/retrain/recommendation")
+def retrain_recommendation(language: Lang, genre: Genre) -> RetrainRecommendation:
+    return trigger.recommendation(language, genre)
