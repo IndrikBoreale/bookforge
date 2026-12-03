@@ -34,6 +34,7 @@ description: How BookForge work that needs several pull requests is planned, sli
 - Start slice N+1 only after slice N is merged, branching from the current `main`. Nothing can then be merged in the wrong order.
 - Exception, only when the owner asks for slices in parallel: branch slice N+1 from slice N's branch and open its PR as a **draft** with base = slice N's branch. A draft cannot be merged, so the order is enforced. After slice N is merged: rebase onto `main`, set the base to `main`, run `scripts/check`, then mark it ready for review.
 - Title `[n/m] <what changes>`; description: "Depends on PR #N, merge after it. Next: [n+1/m] <slice>".
+- Release label per slice by what that slice alone changes for the user (`docs/releasing.md`): mechanical and preparatory slices `release:none`, the slice that makes the feature usable `release:minor`.
 
 ## 5. Orchestrator loop
 The planning session drives the series, so the owner only merges. For each slice, starting with slice 0:
@@ -41,8 +42,8 @@ The planning session drives the series, so the owner only merges. For each slice
 
        Slice [n/m] of <area>: <row "Contains" from the Slices table in docs/features/<area>.md>.
        Branch claude/<area>-<n>-<name> from the latest origin/main. Follow CLAUDE.md and the multi-pr skill.
-       When scripts/check is green, open the PR (approved with the slice table) titled "[n/m] <what changes>",
-       description "Depends on PR #<prev>, merge after it. Next: [n+1/m] <slice>". Do not merge. Then stop.
+       When scripts/check is green, open the PR (approved with the slice table) titled "[n/m] <what changes>"
+       with its release:* label (docs/releasing.md), description "Depends on PR #<prev>, merge after it. Next: [n+1/m] <slice>". Do not merge. Then stop.
 
 2. **Check the PR.** When the slice session reports, confirm its PR exists: `gh pr list --state open --search "head:claude/<area>-<n>-"`. If not, answer the session or ask the owner; do not open it yourself.
 3. **Wait for the merge** with a background command (Bash, `run_in_background`), not a loop of tool calls: `scripts/wait-merge.sh <pr>` (Windows: `scripts/wait-merge.ps1 <pr>`). It exits 0 on merged and 1 on closed. CI, conflicts and review comments stay with Auto-fix in the slice session.

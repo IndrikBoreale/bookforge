@@ -1,0 +1,74 @@
+name: Release
+
+# After every merge into main:
+# 1. If main now holds a merged release PR (version files at an untagged version with a
+#    changelog section), tag it and publish a GitHub Release.
+# 2. Rebuild the release PR (branch release/next) from main: next version from the
+#    release:* labels of the PRs merged since the last tag, plus a changelog section.
+#    With nothing to release, an open release PR is closed.
+# Only the owner merges the release PR. Rules: docs/releasing.md.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Tag a merged release
+        run: |
+          status=$(python3 scripts/release.py status)
+          if [ "${status%% *}" = tag ]; then
+            version=${status#tag }
+            python3 scripts/release.py notes "$version" > "$RUNNER_TEMP/notes.md"
+            gh release create "v$version" --target "$GITHUB_SHA" --title "v$version" \
+              --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+          git fetch --tags --force
+
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Open or update the release PR
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C release/next
+          version=$(python3 scripts/release.py prepare)
+          open=$(gh pr list --head release/next --state open --json number --jq '.[0].number // empty')
+          if [ "$version" = none ]; then
+            if [ -n "$open" ]; then
+              gh pr close "$open" --delete-branch --comment "Nothing left to release."
+            fi
+            exit 0
+          fi
+          (cd backend && uv lock)
+          (cd frontend && npm install --package-lock-only --ignore-scripts --no-audit --no-fund)
+          git commit -am "Release v$version"
+          git push --force origin release/next
+          body="$RUNNER_TEMP/body.md"
+          python3 scripts/release.py notes "$version" > "$body"
+          printf '\n\n---\nMerging this PR tags `v%s` and publishes a GitHub Release. Only the owner merges it.\n' "$version" >> "$body"
+          if [ -n "$open" ]; then
+            gh pr edit "$open" --title "Release v$version" --body-file "$body"
+          else
+            gh pr create --base main --head release/next --title "Release v$version" \
+              --body-file "$body" --label release:none
+          fi
