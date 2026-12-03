@@ -112,6 +112,16 @@ def stream_fix(slug: str, number: int, issue_id: int) -> StreamingResponse:
     )
 
 
+@router.post("/{number}/expand")
+def stream_expand(slug: str, number: int) -> StreamingResponse:
+    store.get_chapter(slug, number)  # 404 before streaming
+    return StreamingResponse(
+        pipeline.stream_expand(slug, number),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
 @router.post("/{number}/draft")
 def stream_draft(slug: str, number: int, data: DraftRequest) -> StreamingResponse:
     store.get_chapter(slug, number)  # 404 before streaming

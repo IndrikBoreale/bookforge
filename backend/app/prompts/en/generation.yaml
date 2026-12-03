@@ -60,6 +60,11 @@ prompts:
   feedback: Author's feedback on the current version
   task_revise: Revise chapter {number} according to the feedback. Keep whatever was not criticised.
     Output the complete new chapter text, no heading, no comments.
+  task_expand: 'The chapter has about {words} words, but should have at least {target}. Lengthen
+    it to at least {target} words: deepen the existing scenes (perception, inner life, dialogue,
+    transitions) and add beats that the outline and the scene plan cover but the text only touches.
+    No filler, no repetition, no summaries in place of scenes. Keep the plot, the order of events,
+    the ending and the style.'
   extract_system: You maintain a novel's story bible. You find every named character, place,
     organization, item and term in the chapter text that is missing from the story bible.
   extract_task: 'List every named element in chapter {number} that is missing from the story
