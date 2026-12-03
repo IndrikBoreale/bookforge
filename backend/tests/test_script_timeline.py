@@ -3,7 +3,7 @@ import json
 import pytest
 
 from app.llm import client as llm
-from tests.test_script_review import NOTES, PLOT
+from tests.fixtures import NOTES, PLOT
 
 
 class TimelineFromScript:

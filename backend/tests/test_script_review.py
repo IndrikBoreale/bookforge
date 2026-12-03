@@ -3,9 +3,7 @@ import json
 import pytest
 
 from app.llm import client as llm
-
-PLOT = "# Plot\nMara ist 30 Jahre alt und hütet den Leuchtturm von Skarvik."
-NOTES = "# Figuren\nMara, 45, lebt seit ihrer Kindheit in Skarvik."
+from tests.fixtures import NOTES, PLOT
 
 
 def analysis(contradictions=None):

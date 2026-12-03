@@ -9,8 +9,11 @@ import pytest
 from app.config import get_settings
 from app.migrations import MigrationError, applied_names, load_migrations, migrate
 from app.projects import db as project_db
-from tests.test_backup import _export, _rewrite, _upload, book, claude  # noqa: F401
-from tests.test_migrations import make_old
+from tests.helpers import backup
+from tests.helpers.backup import _export, _rewrite, _upload
+from tests.helpers.migrations import make_old
+
+book = backup.book
 
 LOG_STEP = "def up(conn):\n    conn.execute(\"INSERT INTO log VALUES ('{name}')\")\n"
 
@@ -165,7 +168,7 @@ def test_timestamps_need_no_sequence(tmp_path):
     assert len(steps) == 3
 
 
-def test_backup_import_of_old_project_db(client, book):  # noqa: F811
+def test_backup_import_of_old_project_db(client, book):
     """A backup made before the switch: no schema_migrations, user_version 6, the autofix
     step (0007) not applied yet. The import migrates it to the current schema."""
     data = _export(client, book)
