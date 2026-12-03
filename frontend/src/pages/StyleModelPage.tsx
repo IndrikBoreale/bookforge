@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { GENRES, type BookLanguage, type Genre } from '../api'
 import { styleModelApi } from '../styleModelApi'
 import { ErrorMessage } from '../components/ErrorMessage'
+import StyleVersionsCard from '../components/StyleVersionsCard'
 import { useAction, useApiData } from '../useApi'
 
 const POLL_MS = 30_000
@@ -143,7 +144,9 @@ export default function StyleModelPage() {
 
           <section className="card stack">
             <h3>4. {t('styleModel.status')}</h3>
-            {data.model ? (
+            {data.model?.loaded === false ? (
+              <p className="muted">{t(data.model.training ? 'retrain.serverTraining' : 'retrain.serverUnloaded')}</p>
+            ) : data.model ? (
               <p className="good">
                 {t('styleModel.running', {
                   base: data.model.base_model,
@@ -156,6 +159,8 @@ export default function StyleModelPage() {
               <p className="muted">{t('styleModel.notRunning')}</p>
             )}
           </section>
+
+          <StyleVersionsCard language={language} genre={genre} onChanged={() => void reload()} />
         </>
       )}
     </main>
