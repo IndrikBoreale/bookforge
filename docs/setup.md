@@ -294,6 +294,21 @@ bash scripts/check.sh
 
 Everything you create is stored in the **`data`** folder inside `bookforge`. Copy this folder to an external drive or cloud storage now and then. On macOS, Time Machine backs it up automatically if it is in your Documents folder.
 
+## Optional: retrain the style model from BookForge (Windows only)
+
+The local style model (see [style-model.md](style-model.md)) can be retrained with the **Train now** button on the style model page. BookForge then starts `finetune/retrain.py` in WSL2, pauses both style model servers while it trains, compares the new adapter with the active one and activates it only if it is measurably better.
+
+**Windows:** this needs the WSL2 setup from the style model guide (Ubuntu with `uv` and the NVIDIA driver, `finetune/setup_wsl.sh`) and style model servers from this version or newer. Two optional lines in `.env` adjust it:
+
+```
+FINETUNE_WSL_DISTRO=Ubuntu
+FINETUNE_MIN_FREE_VRAM_GB=10
+```
+
+`FINETUNE_WSL_DISTRO` names the WSL distribution (empty = your default distribution). `FINETUNE_MIN_FREE_VRAM_GB` is the free GPU memory BookForge waits for before it starts a run (default 10 GB). Keep BookForge running until the run has finished; the run continues in WSL if you close it, and BookForge picks up the result on its next start.
+
+**macOS:** not supported. Retraining needs WSL2 and an NVIDIA GPU; the card on the style model page says so.
+
 ## Troubleshooting
 
 Error messages inside BookForge (credits used up, sync not set up, connection problems and more) are explained in **[troubleshooting.md](troubleshooting.md)**.

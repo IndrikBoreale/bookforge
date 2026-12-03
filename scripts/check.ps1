@@ -110,7 +110,7 @@ if ($finetune) {
     Invoke-Step 'ruff check' finetune { uv @ft ruff check . }
     Invoke-Step 'ruff format' finetune { uv @ft ruff format --check . }
     Invoke-Step 'pytest' finetune { uv @ft python -m pytest -q tests }
-    Invoke-Step 'py_compile' finetune { uv @ft python -m py_compile train.py serve.py }
+    Invoke-Step 'py_compile' finetune { uv @ft python -m py_compile train.py serve.py retrain.py }
 }
 
 Write-Host ''

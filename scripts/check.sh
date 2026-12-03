@@ -107,7 +107,7 @@ if [ "$finetune" -eq 1 ]; then
   step "ruff check" finetune ft ruff check .
   step "ruff format" finetune ft ruff format --check .
   step "pytest" finetune ft python -m pytest -q tests
-  step "py_compile" finetune ft python -m py_compile train.py serve.py
+  step "py_compile" finetune ft python -m py_compile train.py serve.py retrain.py
 fi
 
 echo
