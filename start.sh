@@ -9,7 +9,7 @@ if [ ! -f .env ]; then
 fi
 
 if command -v docker >/dev/null 2>&1; then
-  docker compose up -d languagetool || echo "Warning: LanguageTool could not be started (is Docker running?)."
+  docker compose up -d languagetool 2>/dev/null || echo "Warning: LanguageTool could not be started (is Docker running?). Spell check is disabled."
 else
   echo "Warning: Docker not found, spell check is disabled."
 fi
@@ -22,5 +22,10 @@ BACKEND_PID=$!
 trap 'kill $BACKEND_PID 2>/dev/null || true' EXIT
 
 cd frontend
-[ -d node_modules ] || npm install
+# Install when node_modules is missing or older than package.json / package-lock.json
+# (npm writes node_modules/.package-lock.json on every install).
+stamp=node_modules/.package-lock.json
+if [ ! -f "$stamp" ] || [ package.json -nt "$stamp" ] || { [ -f package-lock.json ] && [ package-lock.json -nt "$stamp" ]; }; then
+  npm install
+fi
 npm run dev -- --open
