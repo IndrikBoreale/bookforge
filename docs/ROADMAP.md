@@ -59,6 +59,7 @@ Detailed specs live in `docs/features/`, one file per area. Read only the one yo
 | M20 | Whole-book review auto-fix: located edit proposals per finding (also across chapters) as one-click diffs, version kind `fix`, re-check | in review | [autofix](features/autofix.md) |
 | M21 | Simulated beta readers: reader personas from the target audience read the book spoiler-free (Batch API), engagement curve per persona, overall report (twists, characters, ending), findings handed to the M20 auto-fix | in review | [beta-readers](features/beta-readers.md) |
 | M22 | Automatic style-model retraining: detects enough new approved text per language/genre, trains incrementally in WSL2 when the GPU is free, evaluates against the active adapter on a fixed held-out set and swaps only if better, with versions and rollback | in review | [retrain](features/retrain.md) |
+| M23 | Frontend redesign: platform look with sidebar app shell, design tokens for light and dark, grouped project tabs, KPI dashboard, Ctrl+K command palette, display fixes on every page | in progress | [redesign](features/redesign.md) |
 
 New milestone: add a row here and a spec under `docs/features/` (see the `new-feature` skill in `.claude/skills/`).
 
