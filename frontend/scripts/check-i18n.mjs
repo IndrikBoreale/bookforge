@@ -1,12 +1,16 @@
 // Fails if the de and en translation files differ in their file names or merged key sets,
-// or if two feature files of one language define the same key.
+// or if two feature files of one language define the same key, or if a backend error code
+// raised via backend/app/errors.py (`AppError`, `not_found`, `conflict`, `bad_request` with a literal
+// code) has no `errors.<code>` text in en/ (plural forms such as `<code>_one` count).
 // The files of a language are merged recursively like in src/i18n/index.ts, so a section such as
 // `errors` may span several files, as long as every leaf key is defined in exactly one of them.
 // Usage: node scripts/check-i18n.mjs  (run by `npm run lint`)
 import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 
 const ROOT = join(import.meta.dirname, '..', 'src', 'i18n')
+const REPO = join(import.meta.dirname, '..', '..')
+const BACKEND = join(REPO, 'backend', 'app')
 const LANGUAGES = ['de', 'en']
 const errors = []
 
@@ -51,9 +55,28 @@ for (const lang of others) {
   }
 }
 
+// Every error code the backend raises needs an English text (useErrorText looks up `errors.<code>`).
+const RAISE = /\b(?:not_found|conflict|bad_request|AppError)\(\s*(?:\d+\s*,\s*)?["']([\w.]+)["']/g
+const PLURALS = ['', '_zero', '_one', '_two', '_few', '_many', '_other']
+let codeCount = 0
+const seen = new Set()
+for (const file of readdirSync(BACKEND, { recursive: true })) {
+  if (!file.endsWith('.py')) continue
+  const path = join(BACKEND, file)
+  for (const [, code] of readFileSync(path, 'utf8').matchAll(RAISE)) {
+    if (seen.has(code)) continue
+    seen.add(code)
+    codeCount++
+    if (!PLURALS.some((suffix) => keys.en.has(`errors.${code}${suffix}`))) {
+      const where = relative(REPO, path).replaceAll('\\', '/')
+      errors.push(`en: missing "errors.${code}" for the backend error raised in ${where}`)
+    }
+  }
+}
+
 if (errors.length) {
   console.error(`i18n key check failed:\n  ${errors.join('\n  ')}`)
   process.exit(1)
 }
 const fileCount = Object.values(files).reduce((n, list) => n + list.length, 0)
-console.log(`i18n key check passed (${fileCount} files, ${keys[base].size} keys per language).`)
+console.log(`i18n key check passed (${fileCount} files, ${keys[base].size} keys per language, ${codeCount} backend error codes).`)

@@ -1,0 +1,187 @@
+"""Runs the CI checks locally, but only for the parts this branch changes
+(compared with origin/main, including uncommitted and untracked files).
+
+Usage: scripts/check.sh [--all]   (Windows: scripts/check.ps1 [--all])
+The wrappers only start this file; it needs nothing beyond the standard library.
+"""
+
+import contextlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+USAGE = "Usage: scripts/check.sh [--all]  (Windows: scripts/check.ps1 [--all])"
+
+# Changes to these files run every check.
+SHARED = re.compile(
+    r"^(\.github/workflows/ci\.yml|frontend/scripts/check-size\.mjs|scripts/check\.(sh|ps1|py))$"
+)
+FINETUNE = ["uv", "run", "--no-project", "--python", "3.12"]
+FINETUNE += ["--with", "pytest", "--with", "ruff", "--with", "pyyaml"]
+
+COLOR = sys.stdout.isatty() and "NO_COLOR" not in os.environ
+
+
+def paint(text: str, code: str) -> str:
+    return f"\033[{code}m{text}\033[0m" if COLOR else text
+
+
+def git(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace"
+    )
+
+
+def lines(*args: str) -> list[str]:
+    return [line for line in git(*args).stdout.splitlines() if line]
+
+
+class Runner:
+    def __init__(self) -> None:
+        self.area = ""
+        self.passed: list[str] = []
+        self.failed: list[str] = []
+
+    def start(self, area: str) -> None:
+        self.area = area
+        print(area, flush=True)
+
+    def step(self, name: str, folder: str, *cmd: str) -> None:
+        """Runs a command quietly in a sub folder; prints its output only on failure."""
+        print(f"  {name:<28}", end="", flush=True)
+        exe = shutil.which(cmd[0]) or cmd[0]  # finds npm.cmd and uv.exe on Windows
+        with tempfile.TemporaryFile() as log:
+            try:
+                code = subprocess.run(
+                    [exe, *cmd[1:]], cwd=ROOT / folder, stdout=log, stderr=subprocess.STDOUT
+                ).returncode
+            except OSError as exc:
+                log.write(f"{exc}\n".encode())
+                code = 1
+            log.seek(0)
+            output = log.read().decode("utf-8", errors="replace")
+        if code == 0:
+            print("ok")
+            self.passed.append(f"{self.area}/{name}")
+            return
+        print(paint("FAILED", "31"))
+        for line in output.splitlines()[-40:]:
+            print(f"      {line}")
+        self.failed.append(f"{self.area}/{name}")
+
+
+def size_report() -> None:
+    """Prints the PR size in logic lines and its band (see "Splitting pull requests"
+    in CLAUDE.md). Informational only, never fails."""
+    base = git("merge-base", "origin/main", "HEAD")
+    if base.returncode != 0:
+        return
+    rows: list[tuple[int, str]] = []
+    for line in lines("diff", "--numstat", base.stdout.strip()):
+        added, deleted, path = line.split("\t", 2)
+        if added != "-":
+            rows.append((int(added) + int(deleted), path))
+    for path in lines("ls-files", "--others", "--exclude-standard"):
+        with contextlib.suppress(OSError):
+            rows.append(((ROOT / path).read_bytes().count(b"\n"), path))
+    logic = tests = other = 0
+    for n, path in rows:
+        if re.search(r"(^|/)tests?/", path) or re.search(r"\.test\.[jt]sx?$", path):
+            tests += n
+        elif re.search(r"/(i18n|prompts|migrations)/", path):
+            other += n
+        elif re.match(r"^backend/app/.*\.py$", path) or re.match(
+            r"^frontend/src/.*\.(ts|tsx|css)$", path
+        ):
+            logic += n
+        else:
+            other += n
+    if logic > 900:
+        band = "over 900, propose a split or say why not (mechanical PRs have no limit)"
+    elif logic > 600:
+        band = "600-900, add a Review guide to the PR description"
+    else:
+        band = "up to 600, one PR"
+    print(f"PR size: {logic} logic lines (+{tests} tests, +{other} other). Band: {band}")
+
+
+def changed_areas() -> dict[str, bool] | None:
+    """Areas the branch touches; None if nothing changed against origin/main."""
+    if git("fetch", "-q", "origin", "main").returncode != 0:
+        print("warning: git fetch failed, comparing with the last known origin/main")
+    changed = lines("diff", "--name-only", "origin/main...HEAD")
+    changed += lines("diff", "--name-only", "HEAD")
+    changed += lines("ls-files", "--others", "--exclude-standard")
+    if not changed:
+        return None
+    size_report()
+    shared = any(SHARED.match(p) for p in changed)
+    backend = shared or any(p.startswith("backend/") for p in changed)
+    return {
+        "backend": backend,
+        "frontend": backend or any(p.startswith("frontend/") for p in changed),
+        "finetune": shared or any(p.startswith("finetune/") for p in changed),
+    }
+
+
+def main(argv: list[str]) -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    run_all = False
+    for arg in argv:
+        if arg in ("--all", "-All", "-all"):
+            run_all = True
+        elif arg in ("-h", "--help"):
+            print(USAGE)
+            return 0
+        else:
+            print(f"Unknown argument: {arg}", file=sys.stderr)
+            return 2
+
+    areas = dict.fromkeys(("backend", "frontend", "finetune"), True)
+    if not run_all:
+        found = changed_areas()
+        if found is None:
+            print("No changes against origin/main. Use --all to run every check.")
+            return 0
+        areas = found
+    if not any(areas.values()):
+        print("No backend, frontend or finetune changes: nothing to check.")
+        return 0
+
+    r = Runner()
+    if areas["backend"]:
+        r.start("backend")
+        r.step("ruff format", "backend", "uv", "run", "ruff", "format", "--check", ".")
+        r.step("ruff check", "backend", "uv", "run", "ruff", "check", ".")
+        r.step("pytest", "backend", "uv", "run", "pytest", "-q", "-n", "auto")
+    if areas["frontend"]:
+        r.start("frontend")
+        if not (ROOT / "frontend" / "node_modules").is_dir():
+            r.step("npm ci", "frontend", "npm", "ci")
+        r.step("lint", "frontend", "npm", "run", "lint")
+        # Generates src/api.gen.ts from the backend first (prebuild: gen:api).
+        r.step("build", "frontend", "npm", "run", "build")
+    if areas["finetune"]:
+        r.start("finetune")
+        r.step("ruff check", "finetune", *FINETUNE, "ruff", "check", ".")
+        r.step("ruff format", "finetune", *FINETUNE, "ruff", "format", "--check", ".")
+        r.step("pytest", "finetune", *FINETUNE, "python", "-m", "pytest", "-q", "tests")
+        compile_files = ["train.py", "serve.py", "retrain.py"]
+        r.step("py_compile", "finetune", *FINETUNE, "python", "-m", "py_compile", *compile_files)
+
+    print()
+    if not r.failed:
+        print(paint(f"All {len(r.passed)} checks passed.", "32"))
+        return 0
+    total = len(r.passed) + len(r.failed)
+    print(paint(f"{len(r.failed)} of {total} checks failed: {', '.join(r.failed)}", "31"))
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -276,7 +276,7 @@ git pull
 
 ## Checking changes before a push (contributors only)
 
-If you change code, run the checks before you push. The frontend's API types (`frontend/src/api.gen.ts`) are not stored in Git: they are generated from the backend on every start, build and check. After changing backend models or routes while BookForge runs, run `npm run gen:api` in the `frontend` folder. They run only what your branch changes (compared with `main`), print a short summary and fail if something is wrong. Add `--all` to run every check. Run the command for your system in the `bookforge` folder.
+If you change code, run the checks before you push. The frontend's API types (`frontend/src/api.gen.ts`) are not stored in Git: they are generated from the backend on every start, build and check. After changing backend models or routes while BookForge runs, run `npm run gen:api` in the `frontend` folder. They run only what your branch changes (compared with `main`), print a short summary and fail if something is wrong. Add `--all` to run every check. Both commands start the same `scripts/check.py` through `uv`, so they behave identically. Run the command for your system in the `bookforge` folder.
 
 Windows (PowerShell):
 
