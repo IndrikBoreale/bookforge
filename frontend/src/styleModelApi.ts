@@ -13,6 +13,7 @@ export type StyleModelStatus = {
   readiness: 'too_little' | 'first_try' | 'good'
   sources: { item_id: number; title: string; words: number; from_chapters: boolean }[]
   passages: number
+  new_passages: number
   correction_pairs: number
   neutral_pairs: number
   estimated_cost_usd: number

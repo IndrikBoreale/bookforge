@@ -25,7 +25,7 @@ def status(language: Lang, genre: Genre) -> dict:
 
 
 @router.post("/api/style-model/{language}/{genre}/neutralize")
-def neutralize(language: Lang, genre: Genre) -> dict:
+def neutralize(language: Lang, genre: Genre) -> dict | None:
     return dataset.start_neutralize(language, genre)
 
 
