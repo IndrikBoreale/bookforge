@@ -1,21 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useFormat } from '../useFormat'
 import { costsApi, type CostAction, type CostEstimate } from '../costsApi'
 
+/** USD amounts in the UI language; same as `useFormat().money`. */
 export function useMoney() {
-  const { i18n } = useTranslation()
-  const fmt = new Intl.NumberFormat(i18n.language, {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
-  const small = new Intl.NumberFormat(i18n.language, {
-    style: 'currency',
-    currency: 'USD',
-    maximumSignificantDigits: 2,
-  })
-  return (value: number) => (value > 0 && value < 0.01 ? small.format(value) : fmt.format(value))
+  return useFormat().money
 }
 
 /**
@@ -29,8 +19,10 @@ export function useCostEstimate(
   chapter?: number,
   enabled = true,
 ): { hint: ReactNode; confirmBudget: () => boolean } {
-  const { t, i18n } = useTranslation()
-  const money = useMoney()
+  const { t } = useTranslation()
+  const fmt = useFormat()
+  const money = fmt.money
+  const confirm = useBudgetConfirm()
   const [estimate, setEstimate] = useState<CostEstimate | null>(null)
 
   useEffect(() => {
@@ -48,7 +40,6 @@ export function useCostEstimate(
 
   if (!enabled || !estimate) return { hint: null, confirmBudget: () => true }
 
-  const num = new Intl.NumberFormat(i18n.language)
   const budget = {
     spent: money(estimate.budget.spent_usd),
     limit: money(estimate.budget.limit_usd ?? 0),
@@ -57,8 +48,8 @@ export function useCostEstimate(
     <p className="muted cost-estimate">
       {t('costs.estimate', {
         cost: money(estimate.cost_usd),
-        input: num.format(estimate.input_tokens),
-        output: num.format(estimate.output_tokens),
+        input: fmt.number(estimate.input_tokens),
+        output: fmt.number(estimate.output_tokens),
         batch: estimate.batch ? t('costs.estimateBatch') : '',
       })}
       {estimate.exceeds_budget && (
@@ -69,12 +60,26 @@ export function useCostEstimate(
       )}
     </p>
   )
-  const confirmBudget = () =>
+  return { hint, confirmBudget: () => confirm(estimate) }
+}
+
+type BudgetEstimate = Pick<CostEstimate, 'cost_usd' | 'exceeds_budget' | 'budget'>
+
+/** Asks before a call whose estimate exceeds the project budget; true when it may start. */
+export function useBudgetConfirm() {
+  const { t } = useTranslation()
+  const money = useMoney()
+  return (estimate: BudgetEstimate) =>
     !estimate.exceeds_budget ||
     // Already used up: the backend asks for its own confirmation, don't ask twice.
     estimate.budget.state === 'exceeded' ||
-    window.confirm(t('costs.estimateConfirm', { cost: money(estimate.cost_usd), ...budget }))
-  return { hint, confirmBudget }
+    window.confirm(
+      t('costs.estimateConfirm', {
+        cost: money(estimate.cost_usd),
+        spent: money(estimate.budget.spent_usd),
+        limit: money(estimate.budget.limit_usd ?? 0),
+      }),
+    )
 }
 
 export function useActionLabel() {

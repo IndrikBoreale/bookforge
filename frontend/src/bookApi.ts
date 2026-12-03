@@ -1,4 +1,4 @@
-import { ApiError, request, json, p, type Model } from './api'
+import { download, request, json, p, type Model } from './api'
 
 // Book review and export (M5).
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -17,20 +17,5 @@ export const bookApi = {
   runBookReview: (slug: string, continuity: boolean) =>
     request<BookReport>(`${p(slug)}/book/review`, json('POST', { continuity })),
   getPreflight: (slug: string) => request<Preflight>(`${p(slug)}/book/preflight`),
-  async exportBook(slug: string, fmt: ExportFormat): Promise<{ blob: Blob; filename: string }> {
-    let response: Response
-    try {
-      response = await fetch(`${p(slug)}/book/export/${fmt}`, { method: 'POST' })
-    } catch {
-      throw new ApiError('network')
-    }
-    if (!response.ok) {
-      const body = await response.json().catch(() => null)
-      const detail = body?.detail
-      throw detail?.code ? new ApiError(detail.code, detail.params ?? {}) : new ApiError('unknown')
-    }
-    const disposition = response.headers.get('content-disposition') ?? ''
-    const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)
-    return { blob: await response.blob(), filename: decodeURIComponent(match?.[1] ?? `book.${fmt}`) }
-  },
+  exportBook: (slug: string, fmt: ExportFormat) => download(`${p(slug)}/book/export/${fmt}`, `book.${fmt}`),
 }

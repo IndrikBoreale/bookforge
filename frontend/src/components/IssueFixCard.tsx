@@ -123,7 +123,7 @@ export default function IssueFixCard({ slug, issue, disabled, onApplied }: Props
           {busyKey === 'propose' ? t('autofix.proposing') : t(fix ? 'autofix.proposeAgain' : 'autofix.propose')}
         </button>
       </div>
-      <ErrorMessage error={error ?? loadError} />
+      <ErrorMessage error={[error, loadError]} />
     </div>
   )
 }

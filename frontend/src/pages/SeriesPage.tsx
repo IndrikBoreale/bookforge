@@ -139,15 +139,11 @@ export default function SeriesPage() {
   const series = seriesData.data
   const projectsData = useApiData(() => projectsApi.listProjects(), [slug])
   const projects = projectsData.data ?? []
-  const { run, error: actionError } = useAction()
-  const error = actionError ?? seriesData.error ?? projectsData.error
+  const load = () => Promise.all([seriesData.reload(), projectsData.reload()])
+  const { run: act, error: actionError } = useAction({ reload: load })
+  const error = [actionError, seriesData.error, projectsData.error]
 
-  function load() {
-    void seriesData.reload()
-    void projectsData.reload()
-  }
-
-  if (!series) return error ? <ErrorMessage error={error} /> : <Skeleton />
+  if (!series) return error.some(Boolean) ? <ErrorMessage error={error} /> : <Skeleton />
 
   const candidates = projects.filter(
     (p) =>
@@ -157,18 +153,9 @@ export default function SeriesPage() {
       (p.genre === null || p.genre === series.genre),
   )
 
-  async function act(action: () => Promise<unknown>) {
-    await run(async () => {
-      await action()
-      load()
-    })
-  }
-
   async function updateVolume(action: () => Promise<SeriesDetail | null>) {
-    const updated = await run(action)
-    if (updated === undefined) return
+    const updated = await act(action)
     if (updated) seriesData.setData(updated)
-    else load()
   }
 
   return (
@@ -241,7 +228,7 @@ export default function SeriesPage() {
             </button>
           </div>
         )}
-        <SeriesImportForm series={series.slug} onImported={load} />
+        <SeriesImportForm series={series.slug} onImported={() => void load()} />
       </section>
 
       <SeriesBible series={series} />

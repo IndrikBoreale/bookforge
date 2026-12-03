@@ -1,11 +1,11 @@
-import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError, type BookLanguage, type Genre } from '../api'
 import { retrainApi, type StyleModelRun } from '../retrainApi'
 import { ErrorMessage } from './ErrorMessage'
 import RetrainSettingsForm from './RetrainSettingsForm'
-import { useAction, useApiData } from '../useApi'
+import { useAction, useApiData, usePolling } from '../useApi'
 import { useErrorText } from './useErrorText'
+import { useFormat } from '../useFormat'
 
 const POLL_MS = 10_000
 
@@ -22,33 +22,21 @@ const pair = (a: number | null | undefined, b: number | null | undefined, digits
 
 /** "Train now", running status with Cancel and the run history of one language/genre (M22). */
 export default function RetrainCard({ language, genre, onFinished }: Props) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const fmt = useFormat()
   const errorText = useErrorText()
   const status = useApiData(() => retrainApi.status(), [])
   const history = useApiData(() => retrainApi.history(language, genre), [language, genre])
-  const { run, busy, error: actionError } = useAction()
-  const error = actionError ?? status.error ?? history.error
-  const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short', timeStyle: 'short' })
+  const { run: act, busy, error: actionError } = useAction({
+    reload: () => Promise.all([status.reload(), history.reload()]),
+  })
+  const error = [actionError, status.error, history.error]
 
   const active = status.data?.run ?? null
-  const wasActive = useRef(false)
-  const reloadStatus = status.reload
-  const reloadHistory = history.reload
-  useEffect(() => {
-    if (wasActive.current && !active) {
-      void reloadHistory()
-      onFinished?.()
-    }
-    wasActive.current = !!active
-    if (!active) return
-    const timer = setInterval(() => void reloadStatus(), POLL_MS)
-    return () => clearInterval(timer)
-  }, [active, reloadStatus, reloadHistory, onFinished])
-
-  async function act(action: () => Promise<unknown>) {
-    const result = await run(action)
-    if (result) await Promise.all([reloadStatus(), reloadHistory()])
-  }
+  usePolling(!!active, status.reload, POLL_MS, () => {
+    void history.reload()
+    onFinished?.()
+  })
 
   if (!status.data) return <ErrorMessage error={error} />
   const unavailable = status.data.unavailable
@@ -104,7 +92,7 @@ export default function RetrainCard({ language, genre, onFinished }: Props) {
           <tbody>
             {history.data.map((r) => (
               <tr key={r.id}>
-                <td>{dateFmt.format(new Date(r.started_at))}</td>
+                <td>{fmt.date(r.started_at)}</td>
                 <td>{t(`retrain.run.modes.${r.mode}`)}</td>
                 <td>{r.train_examples}</td>
                 <td>{duration(r)}</td>

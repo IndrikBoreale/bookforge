@@ -28,7 +28,7 @@ export default function SettingsTab({
   const [dictionary, setDictionary] = useState(project.dictionary.join('\n'))
   const genreSettings = useGenreSettings(project, language)
   const { run, error: saveError } = useAction()
-  const error = saveError ?? genreSettings.error
+  const error = [saveError, genreSettings.error]
   const [saved, setSaved] = useState(false)
 
   async function save(e: FormEvent) {

@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { autofixApi, type FixJob, type ProposeAllResult } from '../autofixApi'
-import { useAction, useApiData } from '../useApi'
+import { useAction, useApiData, usePolling } from '../useApi'
 import { useCostEstimate } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
 import IssueBadges from './IssueBadges'
+import { useFormat } from '../useFormat'
 
 const POLL_MS = 30_000
 
@@ -17,24 +18,20 @@ type Props = {
 
 /** "Fixes" queue in the Book tab (M20): open findings, their proposal status, "Propose all". */
 export default function FixQueue({ slug, refreshKey }: Props) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const fmt = useFormat()
   const { data: queue, reload, error: loadError } = useApiData(() => autofixApi.queue(slug), [slug, refreshKey])
   const { run: act, busy, error } = useAction()
   const [result, setResult] = useState<ProposeAllResult | null>(null)
-  const { run: poll, error: pollError } = useAction()
   const running = queue?.job?.status === 'in_progress'
   const count = queue?.candidates.length ?? 0
   const cost = useCostEstimate(slug, 'autofix', undefined, count > 0 && !running)
 
   // Poll the batch while it runs; the queue reloads once it has ended
-  useEffect(() => {
-    if (!running) return
-    const timer = setInterval(async () => {
-      const job = await poll(() => autofixApi.job(slug))
-      if (job && job.status === 'ended') await reload()
-    }, POLL_MS)
-    return () => clearInterval(timer)
-  }, [running, slug, poll, reload])
+  const pollError = usePolling(running, async () => {
+    const job = await autofixApi.job(slug)
+    if (job?.status === 'ended') await reload()
+  }, POLL_MS)
 
   async function proposeAll() {
     if (!cost.confirmBudget()) return
@@ -46,7 +43,6 @@ export default function FixQueue({ slug, refreshKey }: Props) {
   if (!queue) return <ErrorMessage error={loadError} />
 
   const base = `/projects/${encodeURIComponent(slug)}`
-  const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short', timeStyle: 'short' })
 
   return (
     <section className="card stack">
@@ -64,14 +60,14 @@ export default function FixQueue({ slug, refreshKey }: Props) {
       </div>
       <p className="muted">{t('autofix.queue.intro', { n: queue.batch_from })}</p>
       {!running && cost.hint}
-      <ErrorMessage error={error ?? pollError ?? loadError} />
+      <ErrorMessage error={[error, pollError, loadError]} />
       {result && result.mode === 'immediate' && (
         <p className="muted">
           {t('autofix.queue.proposed', { n: result.proposed.length })}
           {Object.keys(result.failed).length > 0 && ` ${t('autofix.queue.failed', { n: Object.keys(result.failed).length })}`}
         </p>
       )}
-      {queue.job && <JobStatus job={queue.job} format={(d) => dateFmt.format(new Date(d))} />}
+      {queue.job && <JobStatus job={queue.job} format={(d) => fmt.date(d)} />}
       {queue.items.length === 0 ? (
         <p className="good">{t('autofix.queue.empty')}</p>
       ) : (

@@ -1,4 +1,4 @@
-import { request, json, p, download, type Model } from './api'
+import { request, json, p, download, upload, type Model } from './api'
 
 // Backup and restore (M14).
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -16,18 +16,9 @@ export const backupApi = {
   backupSettings: () => request<BackupSettings>('/api/backup/settings'),
   saveBackupSettings: (data: Omit<BackupSettings, 'resolved_folder'>) =>
     request<BackupSettings>('/api/backup/settings', json('PUT', data)),
-  inspectArchive: (file: File) => {
-    const form = new FormData()
-    form.append('file', file)
-    return request<ArchiveInfo>('/api/backup/inspect', { method: 'POST', body: form })
-  },
-  importArchive: (file: File, slug: string, replace: boolean) => {
-    const form = new FormData()
-    form.append('file', file)
-    form.append('slug', slug)
-    form.append('replace', String(replace))
-    return request<RestoreResult>('/api/backup/import', { method: 'POST', body: form })
-  },
+  inspectArchive: (file: File) => upload<ArchiveInfo>('/api/backup/inspect', { file }),
+  importArchive: (file: File, slug: string, replace: boolean) =>
+    upload<RestoreResult>('/api/backup/import', { file, slug, replace: String(replace) }),
   listBackups: (slug: string) => request<BackupInfo[]>(`${p(slug)}/backups`),
   createBackup: (slug: string) => request<BackupInfo>(`${p(slug)}/backups`, { method: 'POST' }),
   restoreBackup: (slug: string, name: string, mode: 'replace' | 'copy') =>

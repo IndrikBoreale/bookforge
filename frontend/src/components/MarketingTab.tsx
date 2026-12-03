@@ -8,6 +8,7 @@ import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import type { ProjectTab } from '../projectTab'
 import Skeleton from './ui/Skeleton'
+import { useFormat } from '../useFormat'
 
 type Props = { project: Project; onSaved: (p: Project) => void }
 
@@ -57,7 +58,8 @@ function Counter({ length, max }: { length: number; max: number }) {
 }
 
 export default function MarketingTab({ project, onSaved }: Props) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const fmt = useFormat()
   const slug = project.slug
   const [draft, setDraft] = useState<MarketingTexts | null>(null)
   const {
@@ -80,7 +82,6 @@ export default function MarketingTab({ project, onSaved }: Props) {
   if (!overview || !draft) return loadError ? <ErrorMessage error={loadError} /> : <Skeleton />
 
   const limits = overview.limits
-  const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
 
   function edit(update: Partial<MarketingTexts>) {
     setDraft((d) => (d ? { ...d, ...update } : d))
@@ -176,7 +177,7 @@ export default function MarketingTab({ project, onSaved }: Props) {
           </button>
         </div>
         {generatedAt && (
-          <p className="muted">{t('marketing.generatedAt', { date: dateFmt.format(new Date(generatedAt)) })}</p>
+          <p className="muted">{t('marketing.generatedAt', { date: fmt.date(generatedAt, 'medium') })}</p>
         )}
       </section>
     )

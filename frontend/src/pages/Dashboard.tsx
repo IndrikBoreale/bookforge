@@ -29,7 +29,7 @@ export default function Dashboard() {
   const templates = templatesData.data ?? []
   const [templateId, setTemplateId] = useState('')
   const { run, error: createError } = useAction()
-  const error = createError ?? projectsData.error ?? templatesData.error
+  const error = [createError, projectsData.error, templatesData.error]
 
   const available = templates.filter((tpl) => tpl.language === language)
   const chosen = available.find((tpl) => tpl.id === templateId)
