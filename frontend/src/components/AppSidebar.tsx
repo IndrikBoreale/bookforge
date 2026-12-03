@@ -1,33 +1,16 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, useLocation, useMatch } from 'react-router-dom'
-import {
-  Coins,
-  Feather,
-  FolderOpen,
-  GraduationCap,
-  Library,
-  Monitor,
-  Moon,
-  Sparkles,
-  Sun,
-  type LucideIcon,
-} from 'lucide-react'
+import { Feather, Monitor, Moon, Search, Sun, type LucideIcon } from 'lucide-react'
 import { costsApi } from '../costsApi'
 import { coverColor, initials } from '../cover'
 import { setUiLanguage, SUPPORTED_LANGUAGES } from '../i18n'
+import { NAV, openPalette } from '../nav'
 import { projectsApi } from '../projectsApi'
 import { getTheme, setTheme, THEMES, type Theme } from '../theme'
 import { useApiData } from '../useApi'
 import { useMoney } from './useCosts'
 
-const NAV: { to: string; labelKey: string; icon: LucideIcon }[] = [
-  { to: '/', labelKey: 'nav.projects', icon: FolderOpen },
-  { to: '/library', labelKey: 'nav.library', icon: Library },
-  { to: '/learning', labelKey: 'nav.learning', icon: GraduationCap },
-  { to: '/style-model', labelKey: 'nav.styleModel', icon: Sparkles },
-  { to: '/costs', labelKey: 'costs.nav', icon: Coins },
-]
 const THEME_ICONS: Record<Theme, LucideIcon> = { system: Monitor, light: Sun, dark: Moon }
 const RECENT = 5
 
@@ -87,6 +70,11 @@ export default function AppSidebar() {
         </span>
         <span className="side-label">{t('app.title')}</span>
       </Link>
+      <button className="side-search" onClick={openPalette} title={t('palette.open')}>
+        <Search size={16} />
+        <span className="side-label">{t('palette.search')}</span>
+        <kbd className="side-label">{t('palette.shortcut')}</kbd>
+      </button>
       <nav className="side-nav">
         {NAV.map(({ to, labelKey, icon: Icon }) => (
           <NavLink key={to} to={to} end={to === '/'} title={t(labelKey)}>

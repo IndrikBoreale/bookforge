@@ -1,0 +1,26 @@
+{
+  "ui": {
+    "lastProject": "Last edited",
+    "newProject": "New project",
+    "noProjects": "No projects yet",
+    "noProjectsHint": "Create your first book with the form below or import one.",
+    "chaptersApproved": "{{done}} of {{total}} chapters approved",
+    "words": "{{n}} words",
+    "kpiWords": "Total words",
+    "kpiApproved": "Approved chapters",
+    "kpiIssues": "Open issues",
+    "kpiCosts": "Costs so far",
+    "inProjects_one": "in {{count}} project",
+    "inProjects_other": "in {{count}} projects",
+    "share": "{{pct}} % of all chapters",
+    "issuesOpen": "need attention",
+    "issuesNone": "all clear",
+    "calls_one": "{{count}} model call",
+    "calls_other": "{{count}} model calls",
+    "status": "Status",
+    "wordsColumn": "Words",
+    "progress": "Progress",
+    "chaptersCount_one": "{{count}} chapter",
+    "chaptersCount_other": "{{count}} chapters"
+  }
+}
