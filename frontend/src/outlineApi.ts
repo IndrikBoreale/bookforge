@@ -19,6 +19,8 @@ export type PlanStatus = Model<'PlanStatus'>
 
 export const outlineApi = {
   getOutline: (slug: string) => request<Outline>(`${p(slug)}/outline`),
+  chapterTarget: (slug: string, number: number) =>
+    request<Model<'ChapterTarget'>>(`${p(slug)}/outline/target/${number}`),
   saveOutline: (slug: string, entries: OutlineEntryInput[], target_chapters: number | null) =>
     request<Outline>(`${p(slug)}/outline`, json('PUT', { entries, target_chapters })),
   generateOutline: (slug: string, target_chapters: number | null, instructions: string) =>

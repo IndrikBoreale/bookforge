@@ -11,3 +11,17 @@ Spec for M11. Status and decisions: [ROADMAP](../ROADMAP.md).
 - Generation context (scene plan and draft): the chapter's place in the outline ("chapter N of M", goal, key events, POV, the next two entries), open threads, open setups (marked due or overdue) and setups to plant in this chapter.
 - Whole-book review: open threads and setups are listed in the report and passed to the continuity check. Export preflight warns about open threads and unpaid setups.
 - Data lives in the project database (`outline_entries`, `outline_meta`, `plot_threads`, `setups`), created by the migrations in `app/projects/db.py`. Translation projects have no outline.
+
+## Length limits and chapter word targets
+- **Limits** (`project.length`, card "Length and requirements" in the outline tab): book words, words per chapter and number of chapters, each with an optional minimum and maximum, e.g. a publisher's 100,000-word minimum. Empty fields mean Claude decides; `style.chapter_words` stays the guide value.
+- **Word target per chapter** (`outline_entries.target_words`): Claude proposes one per chapter when generating the outline (climaxes longer, transitions shorter). `outline/length.py` `fit_targets` then fills gaps with the guide value, clamps every target to the chapter limits and scales all targets so their sum meets the book limits. The author can edit each target in the outline editor; the editor shows the planned total and the limits it misses (`Outline.length`).
+- **Drafts** use the chapter's own target (`context.target_words(project, number)`, also `GET /outline/target/{n}` for the chapter view).
+- **Warnings, no blocking:** the whole-book review compares each chapter with its own target (`too_short`/`too_long`) and flags `below_min`/`above_max` against the chapter limits; the export preflight warns about the book and chapter limits and the Book tab shows progress towards the book minimum.
+
+### Slices
+Merge strictly in this order. A slice starts from `main` only after its predecessor is merged.
+
+| # | Slice | Contains | Depends on | Branch |
+|---|---|---|---|---|
+| 1 | Limits and planning | limits setting, per-chapter targets (migration), outline prompt, drafts, review and preflight warnings, UI (~550 LoC) | – | claude/book-length-1-limits |
+| 2 | Expand short chapters | "Expand chapter" stream with a length brief, button in chapter view and Book tab (~200 LoC) | 1 | claude/book-length-2-expand |

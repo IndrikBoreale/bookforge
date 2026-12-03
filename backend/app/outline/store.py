@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 
 from app.db import row_to_dict
 from app.errors import bad_request, not_found
+from app.outline.length import plan_report
 from app.outline.models import (
     THREAD_ORDER,
     Outline,
@@ -50,11 +51,13 @@ def get_outline(slug: str) -> Outline:
         rows = conn.execute("SELECT * FROM outline_entries ORDER BY number").fetchall()
         meta = _meta(conn)
     target = meta.get("target_chapters")
+    entries = [OutlineEntry.model_validate(dict(r)) for r in rows]
     return Outline(
-        entries=[OutlineEntry.model_validate(dict(r)) for r in rows],
+        entries=entries,
         target_chapters=int(target) if target else None,
         generated_at=meta.get("generated_at"),
         updated_at=meta.get("updated_at"),
+        length=plan_report([e.target_words for e in entries], projects.get_project(slug)),
     )
 
 
@@ -69,10 +72,19 @@ def save_outline(
     with connect(slug) as conn:
         conn.execute("DELETE FROM outline_entries")
         conn.executemany(
-            "INSERT INTO outline_entries (number, title, goal, events, pov, notes)"
-            " VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO outline_entries"
+            " (number, title, goal, events, pov, notes, target_words)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
             [
-                (i, e.title.strip(), e.goal.strip(), e.events.strip(), e.pov.strip(), e.notes)
+                (
+                    i,
+                    e.title.strip(),
+                    e.goal.strip(),
+                    e.events.strip(),
+                    e.pov.strip(),
+                    e.notes,
+                    e.target_words,
+                )
                 for i, e in enumerate(entries, start=1)
             ],
         )

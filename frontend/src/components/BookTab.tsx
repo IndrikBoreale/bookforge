@@ -130,6 +130,16 @@ export default function BookTab({ project, onSaved }: Props) {
         {preflight && (
           <>
             <p>{t('book.exportSummary', { chapters: preflight.chapters, words: num.format(preflight.words) })}</p>
+            {preflight.words_min != null && (
+              <p className="row">
+                <span className="meter">
+                  <span style={{ width: `${Math.min(100, (preflight.words / preflight.words_min) * 100)}%` }} />
+                </span>
+                <span className="muted">
+                  {t('lengthLimits.progress', { words: num.format(preflight.words), min: num.format(preflight.words_min) })}
+                </span>
+              </p>
+            )}
             {preflight.items.length > 0 && (
               <ul className="preflight">
                 {preflight.items.map((item, i) => (

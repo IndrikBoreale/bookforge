@@ -2,18 +2,20 @@ import { ListTree } from 'lucide-react'
 import EmptyState from './ui/EmptyState'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { outlineApi, type OutlineEntryInput } from '../outlineApi'
+import { outlineApi, type Outline, type OutlineEntryInput } from '../outlineApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import { chapterValue } from './outlineChapters'
+import OutlineLengthSummary from './OutlineLengthSummary'
 import ScriptGateHint from './ScriptGateHint'
 
-const emptyEntry = (): OutlineEntryInput => ({ title: '', goal: '', events: '', pov: '', notes: '' })
+const emptyEntry = (): OutlineEntryInput => ({ title: '', goal: '', events: '', pov: '', notes: '', target_words: null })
 
 export default function OutlineEditor({ slug, onGenerated }: { slug: string; onGenerated: () => Promise<void> }) {
   const { t } = useTranslation()
   const [entries, setEntries] = useState<OutlineEntryInput[]>([])
   const [target, setTarget] = useState<number | null>(null)
+  const [length, setLength] = useState<Outline['length'] | null>(null)
   const [instructions, setInstructions] = useState('')
   const [dirty, setDirty] = useState(false)
   const { run, busy, busyKey, error } = useAction<'save' | 'generate'>()
@@ -22,7 +24,17 @@ export default function OutlineEditor({ slug, onGenerated }: { slug: string; onG
   const { error: loadError, reload: load } = useApiData(
     () =>
       outlineApi.getOutline(slug).then((o) => {
-        setEntries(o.entries.map(({ title, goal, events, pov, notes }) => ({ title, goal, events, pov, notes })))
+        setEntries(
+          o.entries.map(({ title, goal, events, pov, notes, target_words }) => ({
+            title,
+            goal,
+            events,
+            pov,
+            notes,
+            target_words,
+          })),
+        )
+        setLength(o.length)
         setTarget(o.target_chapters)
         setDirty(false)
       }),
@@ -106,6 +118,7 @@ export default function OutlineEditor({ slug, onGenerated }: { slug: string; onG
           </button>
         </div>
         <ErrorMessage error={error ?? loadError} />
+        {length && entries.length > 0 && <OutlineLengthSummary length={length} dirty={dirty} />}
         {entries.length === 0 && <EmptyState icon={ListTree} title={t('outline.empty')} />}
         <ol className="outline-list">
           {entries.map((entry, i) => (
@@ -140,6 +153,18 @@ export default function OutlineEditor({ slug, onGenerated }: { slug: string; onG
                 <label>
                   {t('outline.pov')}
                   <input value={entry.pov} onChange={(e) => change(i, { pov: e.target.value })} />
+                </label>
+                <label>
+                  {t('outline.targetWords')}
+                  <input
+                    type="number"
+                    min={100}
+                    max={50000}
+                    step={50}
+                    placeholder={t('outline.targetAuto')}
+                    value={entry.target_words ?? ''}
+                    onChange={(e) => change(i, { target_words: e.target.value === '' ? null : Number(e.target.value) })}
+                  />
                 </label>
               </div>
               <label>

@@ -1,0 +1,35 @@
+{
+  "lengthLimits": {
+    "heading": "Umfang und Vorgaben",
+    "intro": "Vorgaben, etwa eines Verlags, an denen sich Buchplan und Entwürfe orientieren. Leere Felder heißen: Claude entscheidet selbst (Richtwert {{words}} Wörter pro Kapitel aus den Einstellungen).",
+    "book": "Wörter im Buch",
+    "chapter": "Wörter pro Kapitel",
+    "count": "Anzahl Kapitel",
+    "min": "mindestens",
+    "max": "höchstens",
+    "none": "keine Vorgabe",
+    "progress": "{{words}} von mindestens {{min}} Wörtern",
+    "issue": {
+      "book_below_min": "Der Plan liegt unter der Mindestwortzahl des Buchs.",
+      "book_above_max": "Der Plan liegt über der Höchstwortzahl des Buchs.",
+      "chapters_below_min": "Der Plan hat weniger Kapitel als vorgegeben.",
+      "chapters_above_max": "Der Plan hat mehr Kapitel als vorgegeben.",
+      "chapter_below_min": "Unter der Mindestlänge pro Kapitel: Kapitel {{short}}.",
+      "chapter_above_max": "Über der Höchstlänge pro Kapitel: Kapitel {{long}}."
+    }
+  },
+  "driftFlag": {
+    "below_min": "unter Mindestlänge",
+    "above_max": "über Höchstlänge"
+  },
+  "errors": {
+    "export": {
+      "length_book_below_min": "Das Buch hat {{words}} Wörter, vorgegeben sind mindestens {{book_min}}.",
+      "length_book_above_max": "Das Buch hat {{words}} Wörter, vorgegeben sind höchstens {{book_max}}.",
+      "length_chapters_below_min": "Das Buch hat {{chapters}} Kapitel, vorgegeben sind mindestens {{chapters_min}}.",
+      "length_chapters_above_max": "Das Buch hat {{chapters}} Kapitel, vorgegeben sind höchstens {{chapters_max}}.",
+      "length_chapter_below_min": "Kürzer als {{chapter_min}} Wörter: Kapitel {{numbers}}.",
+      "length_chapter_above_max": "Länger als {{chapter_max}} Wörter: Kapitel {{numbers}}."
+    }
+  }
+}

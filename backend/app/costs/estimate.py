@@ -87,7 +87,7 @@ def _chapter(slug: str, number: int, rewrite: bool) -> tuple[str, bool, int, int
     from app.generation import context, pipeline
 
     system, prompt, _kind = pipeline._draft_prompt(slug, number, "x" if rewrite else "")
-    output = int(context.target_words(project) * TOKENS_PER_WORD) + THINKING_ALLOWANCE
+    output = int(context.target_words(project, number) * TOKENS_PER_WORD) + THINKING_ALLOWANCE
     return model, False, 1, tokens(system) + tokens(prompt) + PROMPT_OVERHEAD, output
 
 

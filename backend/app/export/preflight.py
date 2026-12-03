@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.bible import store as bible
 from app.export.book import BookData, collect
+from app.outline import length
 from app.outline import service as outline
 
 Severity = Literal["error", "warning"]
@@ -22,6 +23,9 @@ class Preflight(BaseModel):
     items: list[PreflightItem]
     chapters: int
     words: int
+    # Book length limits for the progress display (None = no limit)
+    words_min: int | None = None
+    words_max: int | None = None
 
 
 def run(slug: str, review_issue_count: int | None = None) -> tuple[Preflight, BookData]:
@@ -64,6 +68,33 @@ def run(slug: str, review_issue_count: int | None = None) -> tuple[Preflight, Bo
     if review_issue_count:
         add("warning", "export.review_findings", count=review_issue_count)
 
-    words = sum(len(c.content.split()) for c in book.chapters)
+    limits = book.project.length
+    counts = {c.number: len(c.content.split()) for c in book.chapters}
+    lengths = length.report(counts, limits)
+    for issue in lengths.issues:
+        add(
+            "warning",
+            f"export.length_{issue}",
+            words=lengths.total,
+            chapters=lengths.chapters,
+            book_min=limits.book_words_min,
+            book_max=limits.book_words_max,
+            chapters_min=limits.chapters_min,
+            chapters_max=limits.chapters_max,
+            chapter_min=limits.chapter_words_min,
+            chapter_max=limits.chapter_words_max,
+            numbers=", ".join(
+                map(str, lengths.short_chapters if "below" in issue else lengths.long_chapters)
+            ),
+        )
+    words = lengths.total
     ok = not any(i.severity == "error" for i in items)
-    return Preflight(ok=ok, items=items, chapters=len(book.chapters), words=words), book
+    preflight = Preflight(
+        ok=ok,
+        items=items,
+        chapters=len(book.chapters),
+        words=words,
+        words_min=limits.book_words_min,
+        words_max=limits.book_words_max,
+    )
+    return preflight, book

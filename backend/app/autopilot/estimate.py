@@ -32,7 +32,9 @@ def _unit_costs(slug: str, number: int, cfg: AutopilotSettings) -> tuple[float, 
     writer, reviewer, verifier = _models(cfg)
     text = chapters.current_content(slug, number)
     text_tokens = (
-        tokens(text) if text.strip() else int(context.target_words(project) * TOKENS_PER_WORD)
+        tokens(text)
+        if text.strip()
+        else int(context.target_words(project, number) * TOKENS_PER_WORD)
     )
     review_input = tokens(review._system(project)) + tokens(
         review.review_prompt(project, number, "")

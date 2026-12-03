@@ -88,7 +88,7 @@ def _draft_prompt(slug: str, number: int, feedback: str) -> tuple[str, str, str]
         )
         kind = "regenerated"
     else:
-        task = t["task_draft"].format(number=number, words=context.target_words(project))
+        task = t["task_draft"].format(number=number, words=context.target_words(project, number))
         kind = "generated"
     return context.system_prompt(project), f"{base}\n\n{task}", kind
 
