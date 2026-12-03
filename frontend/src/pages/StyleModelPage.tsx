@@ -4,6 +4,7 @@ import { GENRES, type BookLanguage, type Genre } from '../api'
 import { styleModelApi } from '../styleModelApi'
 import { ErrorMessage } from '../components/ErrorMessage'
 import RetrainCard from '../components/RetrainCard'
+import RetrainHint from '../components/RetrainHint'
 import StyleVersionsCard from '../components/StyleVersionsCard'
 import { useAction, useApiData } from '../useApi'
 
@@ -82,6 +83,7 @@ export default function StyleModelPage() {
           </label>
         </div>
         <p className="muted">{t('styleModel.genreIntro')}</p>
+        <RetrainHint key={`${language}-${genre}-${versionsKey}`} language={language} genre={genre} />
         <ErrorMessage error={error} />
       </section>
 

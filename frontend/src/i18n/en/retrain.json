@@ -51,6 +51,43 @@
       "auc": "AUC old → new",
       "decision": "Decision",
       "log": "Log excerpt"
+    },
+    "hint": {
+      "title": "Retraining recommended.",
+      "first_training": "There is enough own text for a first style model.",
+      "new_data": "Enough new text has come in since the last training.",
+      "propose": "Start it with \"Train now\" on the style model page.",
+      "automatic": "It runs automatically in the next time window when the PC is idle.",
+      "overCap": "Creating the neutral versions would cost {{cost}}, above the cost cap, so it will not start by itself. Start it by hand.",
+      "compact": "Retraining of the style model is recommended (style model page)."
+    },
+    "settings": {
+      "heading": "Automatic retraining: settings",
+      "newData": "New since the last training: {{words}} of {{wordsThreshold}} words, {{corrections}} of {{correctionsThreshold}} correction pairs.",
+      "reason": {
+        "not_ready": "Not enough own text for a style model yet.",
+        "first_training": "A first training is recommended.",
+        "not_enough_new_data": "Not enough new data yet.",
+        "too_recent": "Recommended again from {{date}} (minimum interval).",
+        "new_data": "Retraining is recommended."
+      },
+      "mode": "Mode for this language and genre",
+      "modes": {
+        "off": "Off",
+        "propose": "Propose (hint and \"Train now\")",
+        "automatic": "Automatic"
+      },
+      "modeHint": "Automatic runs only while BookForge runs: inside the time window, after the PC and BookForge have been idle long enough, never during an autopilot run, at most one retry per day after a failure. The new version is only activated if it is measurably better.",
+      "windowStart": "Window from",
+      "windowEnd": "Window until",
+      "share": "Or % of trained words",
+      "min_new_words": "New words at least",
+      "min_new_corrections": "Or new correction pairs",
+      "min_days": "Days since last training",
+      "idle_minutes": "Idle minutes",
+      "cost_cap_usd": "Cost cap for neutral versions (USD)",
+      "save": "Save",
+      "saved": "Saved."
     }
   },
   "errors": {

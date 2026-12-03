@@ -282,6 +282,8 @@ ${text}` : text))}
           <h3>{t('styleModel.panel')}</h3>
           <StylePanel
             slug={slug}
+            language={project.language}
+            genre={project.genre}
             number={number}
             content={content}
             locked={locked}

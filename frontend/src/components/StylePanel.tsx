@@ -4,9 +4,13 @@ import { styleModelApi, type ParagraphScore } from '../styleModelApi'
 import { systemApi } from '../systemApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
+import RetrainHint from './RetrainHint'
+import type { BookLanguage, Genre } from '../api'
 
 type Props = {
   slug: string
+  language: BookLanguage
+  genre?: Genre | null
   number: number
   content: string
   locked: boolean
@@ -17,7 +21,7 @@ type Props = {
 
 const SHOW = 8
 
-export default function StylePanel({ slug, number, content, locked, dirty, onShow, onReplace }: Props) {
+export default function StylePanel({ slug, language, genre, number, content, locked, dirty, onShow, onReplace }: Props) {
   const { t } = useTranslation()
   // A failed health check counts as "style model unavailable", not as an error.
   const health = useApiData(() => systemApi.health(), [])
@@ -44,6 +48,7 @@ export default function StylePanel({ slug, number, content, locked, dirty, onSho
   return (
     <div className="stack">
       {available === false && <p className="hint">{t('styleModel.panelUnavailable')}</p>}
+      <RetrainHint language={language} genre={genre} compact />
       <div className="row">
         <button className="small secondary" disabled={!available || busy || dirty} onClick={() => void score()}>
           {busyKey === 'score' ? t('chapter.working') : t('styleModel.score')}

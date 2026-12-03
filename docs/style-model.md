@@ -85,10 +85,30 @@ Running both at the same time needs about twice the graphics memory. With 12 GB,
 
 As long as this window is open, the BookForge start page shows the local style model as running, and **Rate style** and **Revise** are available in every chapter. BookForge expects the fantasy model at `http://localhost:8020` and the sci-fi model at `http://localhost:8021` (configurable via `STYLE_MODEL_URL_FANTASY` and `STYLE_MODEL_URL_SCIFI` in `.env`; `STYLE_MODEL_URL` overrides both). If the model on a port belongs to a different genre or language, BookForge reports that instead of making wrong suggestions.
 
+## 5. Automatic retraining (M22)
+
+Instead of repeating steps 1 and 3 by hand, BookForge can retrain the style model for you. The **Retraining** card on the style model page sets this up per language and genre.
+
+**What is measured.** BookForge compares the training data with what the active adapter version was trained on. New data are your new own passages and new correction pairs from approved chapters. A retraining is recommended when all of these hold:
+- at least 10,000 new words (or 20 % of the words the active version was trained on, whichever is more), **or** at least 150 new correction pairs;
+- your own text is at least at "first try" (20,000 words);
+- the last training is at least 7 days ago.
+
+Without an adapter, a first training is recommended as soon as there is enough own text. The card shows the new data next to the thresholds; all thresholds can be changed there. Passages from the fixed held-out set never count, because they are only used for the comparison.
+
+**Modes.**
+- **Off:** no hint, nothing runs by itself.
+- **Propose** (default): the style model page and the style panel in the chapter view show "Retraining recommended". You start it with **Train now**.
+- **Automatic:** BookForge starts the run itself, but only when all of these hold: the time is inside the window (default 01:00–06:00), the PC has had no keyboard or mouse input for 30 minutes, BookForge has had no request that changes something for 30 minutes, and no autopilot run is active. Missing neutral versions are created first with the Batch API. If they would cost more than the cost cap (default 2 USD), the run stays a proposal. After a failed run, there is at most one more attempt that day. While a run is active, Windows does not go to sleep.
+
+Automatic retraining only runs while BookForge runs. It does not start Windows or BookForge by itself.
+
+**Rollback.** A new version is only activated if it is measurably better on your held-out passages; otherwise the old one stays active. The last three versions are kept. In the **Adapter versions** card, **Activate** switches to any of them and **Roll back** returns to the previous one.
+
 ## Troubleshooting
 
 - **`nvidia-smi` not found:** update the NVIDIA driver on Windows, then run `wsl --shutdown` in PowerShell and reopen Ubuntu.
 - **Not enough graphics memory (CUDA out of memory):** use `--batch 1 --max-seq 1024` when training.
 - **BookForge doesn't see the style model:** check that `serve.py` is running and open `http://localhost:8020/health` (fantasy) or `http://localhost:8021/health` (sci-fi) in your browser.
 - **Old model without a genre (before M9):** it keeps working. Start it on the port of the genre it is meant for.
-- **Retrain:** with more text or after many more approved chapters, simply repeat step 1 (export) and step 3.
+- **Retrain:** see step 5, or repeat step 1 (export) and step 3 by hand.
