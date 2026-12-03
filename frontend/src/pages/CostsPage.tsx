@@ -23,9 +23,10 @@ export default function CostsPage() {
   const pricing = pricingData.data
   const setPricing = pricingData.setData
   const [newModel, setNewModel] = useState('')
-  const { run, error: actionError } = useAction()
+  const { run, busy, error: actionError } = useAction()
   const error = actionError ?? usageData.error ?? pricingData.error
   const [saved, setSaved] = useState(false)
+  const [refreshed, setRefreshed] = useState<string[] | null>(null)
 
   function setPrice(model: string, key: keyof ModelPrice, value: string) {
     if (!pricing) return
@@ -50,7 +51,16 @@ export default function CostsPage() {
     const result = await run(action)
     if (!result) return
     setPricing(result)
+    setRefreshed(null)
     setSaved(true)
+  }
+
+  async function refresh() {
+    const result = await run(costsApi.refreshPricing)
+    if (!result) return
+    setPricing(result.pricing)
+    setSaved(false)
+    setRefreshed(result.changed)
   }
 
   return (
@@ -137,7 +147,23 @@ export default function CostsPage() {
             <button type="button" className="secondary" onClick={() => void save(costsApi.resetPricing)}>
               {t('costs.resetPricing')}
             </button>
+            <button
+              type="button"
+              className="secondary"
+              title={t('costs.refreshHint')}
+              disabled={busy}
+              onClick={() => void refresh()}
+            >
+              {t('costs.refreshPricing')}
+            </button>
             {saved && <span className="muted">{t('common.saved')}</span>}
+            {refreshed && (
+              <span className="muted">
+                {refreshed.length
+                  ? t('costs.refreshed', { count: refreshed.length, models: refreshed.join(', ') })
+                  : t('costs.upToDate')}
+              </span>
+            )}
           </div>
         </section>
       )}

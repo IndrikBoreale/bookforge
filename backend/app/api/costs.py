@@ -2,7 +2,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
 from app.costs import estimate as estimates
-from app.costs import pricing, tracker
+from app.costs import price_fetch, pricing, tracker
 from app.projects import store as projects
 
 router = APIRouter(tags=["costs"])
@@ -25,6 +25,11 @@ def get_pricing() -> pricing.Pricing:
 @router.put("/api/costs/pricing")
 def save_pricing(data: pricing.Pricing) -> pricing.Pricing:
     return pricing.save_pricing(data)
+
+
+@router.post("/api/costs/pricing/refresh")
+def refresh_pricing() -> price_fetch.PriceUpdate:
+    return price_fetch.update_from_web()
 
 
 @router.delete("/api/costs/pricing")
