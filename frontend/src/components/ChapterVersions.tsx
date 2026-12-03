@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { chaptersApi, type ChapterDetail } from '../chaptersApi'
 import DiffView from './DiffView'
+import Collapsible from './ui/Collapsible'
 
 type Props = {
   slug: string
@@ -22,8 +23,7 @@ export default function ChapterVersions({ slug, number, chapter, content, dirtyC
   const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short', timeStyle: 'short' })
 
   return (
-    <section className="card stack">
-      <h3>{t('chapter.versions')}</h3>
+    <Collapsible id="versions" title={t('chapter.versions')}>
       <ul className="version-list">
         {chapter.versions.map((v) => (
           <li key={v.version}>
@@ -58,6 +58,6 @@ export default function ChapterVersions({ slug, number, chapter, content, dirtyC
           <pre className="preview">{viewVersion.content}</pre>
         </div>
       )}
-    </section>
+    </Collapsible>
   )
 }

@@ -1,3 +1,5 @@
+import { Library } from 'lucide-react'
+import EmptyState from '../components/ui/EmptyState'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GENRES, type BookLanguage, type Genre } from '../api'
@@ -89,7 +91,7 @@ export default function LibraryPage() {
         <ErrorMessage error={error} />
 
         {items.length === 0 ? (
-          <p className="muted">{t('library.empty')}</p>
+          <EmptyState icon={Library} title={t('library.empty')} />
         ) : (
           <ul className="library-list">
             {items.map((item) => (

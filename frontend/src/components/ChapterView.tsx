@@ -18,6 +18,7 @@ import CraftPanel from './CraftPanel'
 import AutopilotPanel from './AutopilotPanel'
 import BetaChapterPanel from './BetaChapterPanel'
 import StylePanel from './StylePanel'
+import Collapsible from './ui/Collapsible'
 import { useCostEstimate } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
 import { selectInEditor } from './editorSelection'
@@ -210,8 +211,7 @@ export default function ChapterView({ project, number }: Props) {
       />
 
       {!locked && !isTranslation && chapter.status !== 'planned' && streamText === null && (
-        <section className="card stack">
-          <h3>{t('autopilot.heading')}</h3>
+        <Collapsible id="autopilot" title={t('autopilot.heading')}>
           <AutopilotPanel
             slug={slug}
             number={number}
@@ -224,7 +224,7 @@ export default function ChapterView({ project, number }: Props) {
             onFinished={reloadChapter}
             onShow={showInEditor}
           />
-        </section>
+        </Collapsible>
       )}
 
       {hasDraft && streamText === null && (
@@ -243,8 +243,7 @@ export default function ChapterView({ project, number }: Props) {
       )}
 
       {hasDraft && streamText === null && !isTranslation && (
-        <section className="card stack">
-          <h3>{t('craft.heading')}</h3>
+        <Collapsible id="craft" title={t('craft.heading')}>
           <CraftPanel
             slug={slug}
             number={number}
@@ -263,7 +262,7 @@ export default function ChapterView({ project, number }: Props) {
             onUseFeedback={(text) => setFeedback((f) => (f.trim() ? `${f.trimEnd()}
 ${text}` : text))}
           />
-        </section>
+        </Collapsible>
       )}
 
       {hasDraft && streamText === null && !isTranslation && (
@@ -278,8 +277,7 @@ ${text}` : text))}
       )}
 
       {hasDraft && streamText === null && (
-        <section className="card stack">
-          <h3>{t('styleModel.panel')}</h3>
+        <Collapsible id="style" title={t('styleModel.panel')}>
           <StylePanel
             slug={slug}
             language={project.language}
@@ -291,7 +289,7 @@ ${text}` : text))}
             onShow={showInEditor}
             onReplace={(original, replacement) => setContent((c) => c.replace(original, replacement))}
           />
-        </section>
+        </Collapsible>
       )}
 
       {!locked && hasDraft && (

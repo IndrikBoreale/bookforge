@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { betaReadersApi, type BetaChapter, type ChapterFinding } from '../betaReadersApi'
 import { useAction } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
+import Collapsible from './ui/Collapsible'
 
 type Props = {
   slug: string
@@ -44,8 +45,7 @@ export default function BetaChapterPanel({ slug, number, onShow, onAdded }: Prop
   const open = data.findings.filter(addable)
 
   return (
-    <section className="card stack">
-      <h3>{t('betaReaders.chapter.heading')}</h3>
+    <Collapsible id="beta" title={t('betaReaders.chapter.heading')}>
       <p className="muted">{t('betaReaders.hypothesis')}</p>
       {data.outdated && <p className="warning">{t('betaReaders.chapter.outdated')}</p>}
 
@@ -102,6 +102,6 @@ export default function BetaChapterPanel({ slug, number, onShow, onAdded }: Prop
       )}
       {notice && <p className="muted">{notice}</p>}
       <ErrorMessage error={error} />
-    </section>
+    </Collapsible>
   )
 }

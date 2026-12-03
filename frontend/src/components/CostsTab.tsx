@@ -7,6 +7,7 @@ import { ErrorMessage } from './ErrorMessage'
 import { UsageTable } from './UsageTable'
 import { useActionLabel, useMoney } from './useCosts'
 import type { ProjectTab } from '../projectTab'
+import Skeleton from './ui/Skeleton'
 
 /** Warning line for the project page when the budget is nearly or fully used up. */
 export function BudgetBanner({ slug }: { slug: string }) {
@@ -49,7 +50,7 @@ export default function CostsTab({ slug }: { slug: string }) {
     setSaved(true)
   }
 
-  if (!usage) return loadError ? <ErrorMessage error={loadError} /> : <p className="muted">…</p>
+  if (!usage) return loadError ? <ErrorMessage error={loadError} /> : <Skeleton />
   const { budget } = usage
 
   return (

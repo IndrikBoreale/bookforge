@@ -7,6 +7,7 @@ import { projectsApi } from '../projectsApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import type { ProjectTab } from '../projectTab'
+import Skeleton from './ui/Skeleton'
 
 type Props = { project: Project; onSaved: (p: Project) => void }
 
@@ -76,7 +77,7 @@ export default function MarketingTab({ project, onSaved }: Props) {
   const [dirty, setDirty] = useState(false)
   const [saved, setSaved] = useState(false)
 
-  if (!overview || !draft) return loadError ? <ErrorMessage error={loadError} /> : <p className="muted">…</p>
+  if (!overview || !draft) return loadError ? <ErrorMessage error={loadError} /> : <Skeleton />
 
   const limits = overview.limits
   const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })

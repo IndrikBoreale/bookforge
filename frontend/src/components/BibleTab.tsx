@@ -1,4 +1,5 @@
-import { BookOpen } from 'lucide-react'
+import { BookMarked, BookOpen } from 'lucide-react'
+import EmptyState from './ui/EmptyState'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { bibleApi, ENTITY_TYPES, type Entity, type EntityInput, type EntityType } from '../bibleApi'
@@ -233,7 +234,7 @@ export default function BibleTab({ slug }: { slug: string }) {
       )}
 
       {visible.length === 0 ? (
-        <p className="muted">{t('bible.empty')}</p>
+        <EmptyState icon={BookMarked} title={t('bible.empty')} />
       ) : (
         <ul className="entity-list">
           {visible.map((entity) => (
