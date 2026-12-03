@@ -2,8 +2,67 @@
 
 BookForge is a tool that runs on your own computer and writes books chapter by chapter, using your writing style, your script and your rules. You approve every chapter before the next one is written. Characters, places and terms that BookForge invents go into a knowledge base (the Story Bible) and stay valid for all later chapters. The export is optimized for Kindle Create and KDP.
 
-- **Interface:** German and English (switch in the top bar).
+The workflow: plan the book, write it chapter by chapter, check and revise it, then publish it.
+
+- **Interface:** German and English (switch in the sidebar), light and dark theme.
 - **Book output:** primarily German, with a built-in translation to English.
+
+## Features
+
+Claude (Anthropic's language model) writes and reviews; you decide. Nothing is approved, overwritten or published without your click. Status per milestone: [ROADMAP](docs/ROADMAP.md).
+
+### Plan the book
+
+Everything that Claude needs to know before the first chapter is written.
+
+- **Projects with genre** – Every project is fantasy or science fiction, optionally with mixed-in genres such as LitRPG. The genre brings researched guidelines for tone, worldbuilding and language that you can switch off or extend per project. [Spec](docs/features/genres.md)
+- **Script upload and script review** – Upload your (incomplete) script as Markdown, text, EPUB or PDF. Claude analyses it, extracts characters, places, plot points and open gaps, and lists contradictions with suggested resolutions; writing starts once they are resolved. [Spec](docs/features/script-review.md)
+- **Story Bible** – One knowledge base for characters, places and terms. New names from approved chapters are suggested for it, so later chapters stay consistent.
+- **Book outline and length** – Claude proposes a chapter outline from the script, and you edit, add and reorder chapters. Word and chapter limits plus a word target per chapter keep the book at the length you plan. [Spec](docs/features/outline.md)
+- **Plot threads and setups** – Tracks open plot threads and foreshadowing with their planned payoff chapter, so nothing is forgotten by the end of the book. [Spec](docs/features/outline.md)
+- **Timeline and character state** – Every chapter gets an in-story time and records where characters are, what they know, carry and suffered. Claude proposes the changes after each approval; you confirm them. [Spec](docs/features/timeline.md)
+- **Series** – Groups books as volumes with shared genre, style and a series Bible. Later volumes get a recap of earlier ones and the same translation glossary. [Spec](docs/features/series.md)
+- **Import finished books** – Imports an existing book (e.g. an already published volume) into a series, split into chapters, so the next volume can build on it. [Spec](docs/features/series.md)
+- **Book info suggestions** – After an import or script upload, BookForge suggests author, imprint, acknowledgements and similar book info. You accept or dismiss each suggestion. [Spec](docs/features/prefill.md)
+
+### Write chapter by chapter
+
+- **Chapter pipeline** – For each chapter: notes, a scene plan that Claude suggests and you edit, a draft streamed live, revisions with your feedback, and your approval. The context includes the script, Story Bible, style rules and summaries of all previous chapters. [Spec](docs/features/chapters.md)
+- **Planning ahead and review workflow** – Create all chapters from the outline and approve their scene plans in advance. Each chapter then moves through planned, plan approved, written, checked and approved, so you always see what is still open. [Spec](docs/features/chapters.md#m31-chapter-planning-ahead-and-review-workflow)
+- **Passage rewrite and version diff** – Select a passage and let Claude rewrite only that part. Every version of a chapter is kept and can be compared side by side. [Spec](docs/features/chapters.md#m16-version-diff-and-passage-rewrite)
+- **Expand short chapters** – A chapter below its word target can be lengthened with one click: Claude deepens its scenes without changing the plot. [Spec](docs/features/outline.md)
+- **Autopilot** – Runs the revision loop for one chapter (draft, checks, review, targeted rewrites) until the quality gates pass or a round or cost limit stops it. It never approves; you review the result and the diff. [Spec](docs/features/autopilot.md)
+
+### Check and revise
+
+Several independent checks, each with its own focus, from spelling to the reader's experience.
+
+- **Chapter checks** – Spelling and grammar via LanguageTool, overly long sentences, forbidden words and misspelled names, highlighted directly in the text. [Spec](docs/features/checks.md)
+- **Editorial craft review** – Measures dialogue share, pacing, point of view and repetitions per chapter, compares them with your style and the rest of the book, and adds an editor's comment from Claude. [Spec](docs/features/craft.md)
+- **Whole-book review** – Checks continuity across all chapters (contradictions, open threads, characters knowing too much), style drift, repetitions and chapter lengths. [Spec](docs/features/export.md)
+- **Auto-fix** – Turns findings from the reviews into located edit proposals, also across several chapters. You accept or reject each one as a diff with one click. [Spec](docs/features/autofix.md)
+- **Simulated beta readers** – Reader personas from your target audience read the book and report where it gets boring or confusing, which characters don't work and whether the twists and the ending land, with an engagement curve per reader. [Spec](docs/features/beta-readers.md)
+
+### Your style
+
+BookForge learns how you write and keeps getting closer to it.
+
+- **Library and style profile** – Upload your own texts and reference books (PDF, EPUB, TXT, MD). BookForge measures their style, builds a style guide and picks matching example passages for every chapter. Your own texts count three times as much as reference books.
+- **Learning from feedback** – Your corrections to drafts are condensed into style rules that apply to all projects. You confirm or delete each rule. [Spec](docs/features/learning.md)
+- **Local style model** – An optional model trained on your texts on your own GPU revises and rates passages in your style. It can retrain automatically when enough new approved text exists and only replaces the active version if it performs better; older versions can be restored. Guide: [docs/style-model.md](docs/style-model.md)
+
+### Publish
+
+- **Export** – DOCX ready for Kindle Create (chapter headings, page breaks, front matter, correct quotation marks), plus EPUB and Markdown. A preflight warns about empty chapters, missing titles and open errors. [Spec](docs/features/export.md)
+- **Translation German to English** – Creates an English project from a finished German book, with a glossary deciding which names stay. Chapters are translated, checked and approved one by one. [Spec](docs/features/translation.md)
+- **KDP listing texts** – Drafts the book description, tagline, keywords, categories, author bio and a reading excerpt following Amazon's rules; every field is editable. [Spec](docs/features/marketing.md)
+
+### Around the work
+
+- **Dashboard and navigation** – A dashboard with key figures per project, project tabs grouped by Write, Review, Publish and Project, and a `Ctrl+K` command palette.
+- **Costs and budget** – Every Claude call is recorded with its cost. Expensive actions show an estimate first, and a project budget stops new calls when it is used up. [Spec](docs/features/costs.md)
+- **Backup and restore** – Exports a project as a single file and backs it up automatically after every chapter approval. Archives can be restored or moved to another computer. [Spec](docs/features/backup.md)
+- **Context sync** – Shares learned rules, your own texts and style templates between your computers through a private Git repository. Guide: [docs/sync.md](docs/sync.md)
 
 ## Which guide is for you?
 
@@ -54,12 +113,15 @@ After the first run, put your API key into `.env` (`ANTHROPIC_API_KEY=sk-ant-...
 | `ANTHROPIC_API_KEY` | (empty) | Required. Your Anthropic API key. |
 | `BOOKFORGE_MODEL_WRITER` | `claude-opus-5-5` | Model that writes chapters. |
 | `BOOKFORGE_MODEL_ANALYSIS` | `claude-opus-5-5` | Model for checks and analysis. |
+| `BOOKFORGE_MODEL_REVIEW` | `claude-sonnet-5-5` | Cheaper model for review steps, e.g. the autopilot's chapter review. |
 | `BOOKFORGE_MODEL_FAST` | `claude-haiku-5-5` | Fast model for small picks, e.g. locating the passage of a review finding. |
 | `BOOKFORGE_DATA` | `./data` | Where books, texts and databases are stored. |
 | `LANGUAGETOOL_URL` | `http://localhost:8010` | LanguageTool server. |
 | `STYLE_MODEL_URL_FANTASY` | `http://localhost:8020` | Optional local style model for fantasy projects, see [docs/style-model.md](docs/style-model.md). |
 | `STYLE_MODEL_URL_SCIFI` | `http://localhost:8021` | Optional local style model for science fiction projects. |
 | `STYLE_MODEL_URL` | (empty) | If set, overrides both style model URLs. |
+| `FINETUNE_WSL_DISTRO` | (empty = default) | WSL2 distribution used for style-model retraining. |
+| `FINETUNE_MIN_FREE_VRAM_GB` | `10.0` | Free GPU memory (GB) required before a retraining run starts. |
 | `BOOKFORGE_SYNC_REPO` | (empty = off) | Private Git repo for the context sync, see [docs/sync.md](docs/sync.md). |
 | `BOOKFORGE_SYNC_BRANCH` | `main` | Branch for the context sync. |
 | `BOOKFORGE_DEVICE_NAME` | computer name | Device name shown in the sync. |
@@ -87,9 +149,11 @@ Learned rules, your own texts and style templates can be shared with your other 
 ## Documentation
 
 - [Step-by-step setup on Windows and macOS](docs/setup.md)
-- [Context sync between devices](docs/sync.md)
+- [Error messages and how to fix them](docs/troubleshooting.md)
+- [Context sync and moving projects between devices](docs/sync.md)
 - [Local style model (fine-tuning)](docs/style-model.md)
 - [Genre guide: fantasy and science fiction](docs/GENRES.md)
+- [KDP listing rules](docs/kdp-marketing.md)
 - [Roadmap and design decisions](docs/ROADMAP.md), feature specs in [docs/features/](docs/features/)
 
 ## Development
@@ -99,22 +163,4 @@ scripts/check.sh          # macOS/Linux; Windows: scripts\check.ps1
 scripts/check.sh --all    # every check, not only the changed parts
 ```
 
-- All changes go through pull requests, which the repository owner has to approve and merge. Never commit directly to `main`.
-- UI texts always use i18n keys in `frontend/src/i18n/de/<feature>.json` and `en/<feature>.json`. Backend errors are returned as `{code, params}` (see `backend/app/errors.py`).
-- Never commit `data/`, `.env`, reference books, manuscripts or model weights.
-
-## Milestones
-
-- [x] M0 Scaffolding, CI, repository rules
-- [x] M1 Projects, script import, Story Bible
-- [x] M2 Library and style profile
-- [x] M3 Chapter pipeline with approval
-- [x] M4 Chapter checks
-- [x] M5 Whole-book checks and Kindle Create export
-- [x] M6 Translation German to English
-- [x] M7 Learning from feedback
-- [x] M8 Fine-tuning (guide: [docs/style-model.md](docs/style-model.md))
-- [x] M9 Genre per project (fantasy/sci-fi), genre guidelines and a style model per genre (see [docs/GENRES.md](docs/GENRES.md))
-- [x] M10 Context sync between devices (guide: [docs/sync.md](docs/sync.md))
-- [x] M14 Project backup and restore
-- [x] M17 Editorial craft review per chapter
+All changes go through pull requests that only the repository owner merges. Working rules, conventions and where code lives: [CLAUDE.md](CLAUDE.md).
