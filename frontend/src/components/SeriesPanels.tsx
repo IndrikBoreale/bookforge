@@ -6,6 +6,7 @@ import { projectsApi } from '../projectsApi'
 import { seriesApi } from '../seriesApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
+import { ImportProgress } from './SeriesImportForm'
 
 /** Shown above the tabs of a volume: series link and the settings it overrides. */
 export function SeriesBanner({
@@ -58,6 +59,7 @@ export function SeriesBanner({
           </button>
         </div>
       )}
+      {project.imported && <ImportProgress slug={project.slug} />}
       <ErrorMessage error={error} />
     </div>
   )

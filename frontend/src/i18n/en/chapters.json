@@ -80,7 +80,8 @@
     "translated": "translated",
     "passage": "passage rewritten",
     "autopilot": "Autopilot",
-    "fix": "logic fix"
+    "fix": "logic fix",
+    "imported": "imported"
   },
   "diff": {
     "heading": "Compare versions",

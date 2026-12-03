@@ -1,0 +1,23 @@
+{
+  "bookImport": {
+    "file": "Finished book (EPUB, PDF, Markdown or text)",
+    "title": "Title of the volume",
+    "import": "Import finished book",
+    "importing": "Importing…",
+    "hint": "For volumes written outside BookForge: the book becomes the next volume, split into chapters at its headings. Claude then writes a summary and Bible suggestions for every chapter, so later volumes know the story. Move the volume up with ↑ if it comes earlier in the series.",
+    "started": "Imported. Claude is now writing the chapter summaries and Bible suggestions.",
+    "checkBible": "Check the suggested Bible entries afterwards and move them to the series Bible.",
+    "progress": "Import: {{done}} of {{total}} chapters processed.",
+    "resume": "Resume"
+  },
+  "costs": {
+    "actions": {
+      "import": "Book import"
+    }
+  },
+  "errors": {
+    "book_import": {
+      "empty": "The file contains no text."
+    }
+  }
+}
