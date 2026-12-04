@@ -35,6 +35,11 @@ jobs:
             backend:
               - *shared
               - backend/**
+              # tests/test_docs.py checks the README's .env table and the docs' links
+              - README.md
+              - CONTRIBUTING.md
+              - SECURITY.md
+              - docs/**
             frontend:
               - *shared
               - frontend/**
