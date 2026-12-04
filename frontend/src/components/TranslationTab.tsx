@@ -9,6 +9,7 @@ import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
 import type { ProjectTab } from '../projectTab'
 import { useFormat } from '../useFormat'
+import JobProgress from './ui/JobProgress'
 
 const POLL_MS = 30_000
 
@@ -130,6 +131,15 @@ export default function TranslationTab({ project }: { project: Project }) {
               {running ? t('translation.running') : t('translation.ended')} ·{' '}
               <span className="muted">{fmt.date(job.created_at)}</span>
             </p>
+            {running && (
+              <JobProgress
+                running
+                startedAt={job.created_at}
+                done={Object.values(job.chapters).filter((s) => s !== 'pending').length}
+                total={Object.keys(job.chapters).length}
+                unit={t('translation.chaptersUnit')}
+              />
+            )}
             <ul className="chapter-list">
               {Object.entries(job.chapters).map(([n, state]) => (
                 <li key={n}>
