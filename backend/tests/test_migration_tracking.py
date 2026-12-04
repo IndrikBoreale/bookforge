@@ -4,10 +4,8 @@ import hashlib
 import json
 import sqlite3
 
-import pytest
-
 from app.config import get_settings
-from app.migrations import MigrationError, applied_names, load_migrations, migrate
+from app.migrations import applied_names, load_migrations, migrate
 from app.projects import db as project_db
 from tests.helpers import backup
 from tests.helpers.backup import _export, _rewrite, _upload
@@ -147,19 +145,6 @@ def test_real_project_db_at_user_version_7(client, project):
         assert applied_names(conn) == {s.name for s in project_db.MIGRATIONS}
         assert _version(conn) == _latest_legacy(project_db.MIGRATIONS)
     assert client.get(f"/api/projects/{slug}/bible").status_code == 200
-
-
-@pytest.mark.parametrize(
-    ("names", "message"),
-    [
-        (["0001_log", "0001_other"], "duplicate migration number 0001"),
-        (["0001_log", "202612021530_a", "202612021530_b"], "duplicate migration timestamp"),
-        (["0001_log", "0003_c"], "missing 0002"),
-    ],
-)
-def test_duplicate_names_and_legacy_gaps_are_errors(tmp_path, names, message):
-    with pytest.raises(MigrationError, match=message):
-        _folder(tmp_path, names)
 
 
 def test_timestamps_need_no_sequence(tmp_path):

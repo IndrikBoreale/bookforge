@@ -9,13 +9,14 @@ Events with a chapter number also become proposed time anchors of existing chapt
 have no confirmed anchor yet, so the per-chapter timeline does not start empty.
 """
 
-import threading
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
+from app import jsonfile
+from app.busy import Busy
 from app.chapters import store as chapters
-from app.errors import AppError, bad_request, conflict
+from app.errors import AppError, bad_request
 from app.generation import context
 from app.generation.prompts import T as BASE_T
 from app.llm import client as llm
@@ -34,8 +35,7 @@ from app.timeline.prompts import T
 
 TIMELINE_FILE = "script_timeline.json"
 
-_busy: set[str] = set()
-_busy_lock = threading.Lock()
+_busy = Busy()
 
 SCHEMA = {
     "type": "object",
@@ -67,17 +67,13 @@ def _path(slug: str) -> Path:
 
 
 def _load(slug: str) -> StoredScriptTimeline:
-    path = _path(slug)
-    if not path.is_file():
-        return StoredScriptTimeline()
-    return StoredScriptTimeline.model_validate_json(path.read_text("utf-8"))
+    return jsonfile.read_model(
+        _path(slug), StoredScriptTimeline, StoredScriptTimeline(), lenient=False
+    )
 
 
 def _save(slug: str, stored: StoredScriptTimeline) -> None:
-    path = _path(slug)
-    tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(stored.model_dump_json(indent=2), "utf-8")
-    tmp.replace(path)
+    jsonfile.write_model(_path(slug), stored)
 
 
 def _new_id() -> str:
@@ -194,16 +190,11 @@ def _apply_to_chapters(slug: str, events: list[ScriptEvent]) -> list[int]:
 
 def generate(slug: str) -> ScriptTimeline:
     project = projects.get_project(slug)
-    if project.translation_of:
-        raise bad_request("translation.use_retranslate")
+    projects.require_original(project, "translation.use_retranslate")
     files = script_review.script_files(slug)
     if not files:
         raise bad_request("script.empty")
-    with _busy_lock:
-        if slug in _busy:
-            raise conflict("timeline.script_busy")
-        _busy.add(slug)
-    try:
+    with _busy.guard(slug, "timeline.script_busy"):
         shown = [e for e in _load(slug).events if e.status == "confirmed"]
         lang = project.language
         raw = llm.complete_json(
@@ -227,7 +218,4 @@ def generate(slug: str) -> ScriptTimeline:
             applied_chapters=_apply_to_chapters(slug, events),
         )
         _save(slug, stored)
-    finally:
-        with _busy_lock:
-            _busy.discard(slug)
     return get_timeline(slug)

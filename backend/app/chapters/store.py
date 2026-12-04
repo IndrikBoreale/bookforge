@@ -6,7 +6,6 @@ its plan is approved and all previous chapters are accepted. Approved chapters a
 Translation projects have no plan step: their chapters come from the original."""
 
 import re
-from datetime import UTC, datetime
 
 from app.bible import store as bible
 from app.chapters import issues as chapter_issues
@@ -19,16 +18,13 @@ from app.chapters.models import (
     VersionInfo,
     VersionKind,
 )
+from app.clock import now_iso
 from app.errors import AppError, bad_request, conflict, not_found
 from app.projects.db import connect
 from app.projects.store import project_dir, slugify
 from app.text.analysis import words
 
 CHAPTER_DIR = "chapters"
-
-
-def _now() -> str:
-    return datetime.now(UTC).isoformat()
 
 
 def _word_count(text: str) -> int:
@@ -121,7 +117,7 @@ def create_chapter(slug: str, data: ChapterCreate) -> Chapter:
         raise conflict("translation.chapters_from_source")
     with connect(slug) as conn:
         last = conn.execute("SELECT MAX(number) FROM chapters").fetchone()[0] or 0
-        now = _now()
+        now = now_iso()
         conn.execute(
             "INSERT INTO chapters (number, title, brief, created_at, updated_at)"
             " VALUES (?, ?, ?, ?, ?)",
@@ -133,7 +129,7 @@ def create_chapter(slug: str, data: ChapterCreate) -> Chapter:
 def ensure_chapter(slug: str, number: int, title: str = "") -> Chapter:
     """Create a chapter with a fixed number if it is missing (translation projects)."""
     with connect(slug) as conn:
-        now = _now()
+        now = now_iso()
         conn.execute(
             "INSERT OR IGNORE INTO chapters (number, title, created_at, updated_at)"
             " VALUES (?, ?, ?, ?)",
@@ -180,7 +176,7 @@ def _set_status(slug: str, number: int, status: str) -> Chapter:
     with connect(slug) as conn:
         conn.execute(
             "UPDATE chapters SET status = ?, updated_at = ? WHERE number = ?",
-            (status, _now(), number),
+            (status, now_iso(), number),
         )
     return get_chapter(slug, number)
 
@@ -218,7 +214,7 @@ def update_chapter(slug: str, number: int, data: ChapterUpdate) -> Chapter:
         with connect(slug) as conn:
             conn.execute(
                 f"UPDATE chapters SET {sets}, updated_at = ? WHERE number = ?",
-                (*changes.values(), _now(), number),
+                (*changes.values(), now_iso(), number),
             )
     return get_chapter(slug, number)
 
@@ -240,12 +236,12 @@ def add_version(
         conn.execute(
             "INSERT INTO chapter_versions (chapter, version, kind, content, feedback, created_at)"
             " VALUES (?, ?, ?, ?, ?, ?)",
-            (number, last + 1, kind, content, feedback, _now()),
+            (number, last + 1, kind, content, feedback, now_iso()),
         )
         # New text: both checks are due again
         conn.execute(
             "UPDATE chapters SET status = 'review_pending', updated_at = ? WHERE number = ?",
-            (_now(), number),
+            (now_iso(), number),
         )
     return get_chapter(slug, number)
 
@@ -267,7 +263,7 @@ def _remove_chapter_files(slug: str, number: int) -> None:
 
 def mark_approved(slug: str, number: int, summary: str) -> Chapter:
     with connect(slug) as conn:
-        now = _now()
+        now = now_iso()
         conn.execute(
             "UPDATE chapters SET status = 'approved', summary = ?, approved_at = ?,"
             " updated_at = ? WHERE number = ?",
@@ -294,7 +290,7 @@ def reopen(slug: str, number: int) -> Chapter:
         conn.execute(
             "UPDATE chapters SET status = 'review_pending', approved_at = NULL, updated_at = ?"
             " WHERE number = ?",
-            (_now(), number),
+            (now_iso(), number),
         )
     _remove_chapter_files(slug, number)
     return get_chapter(slug, number)
@@ -313,7 +309,7 @@ def unlock_for_fix(slug: str, number: int) -> Chapter:
         conn.execute(
             "UPDATE chapters SET status = 'review_pending', approved_at = NULL, updated_at = ?"
             " WHERE number = ?",
-            (_now(), number),
+            (now_iso(), number),
         )
     _remove_chapter_files(slug, number)
     return get_chapter(slug, number)

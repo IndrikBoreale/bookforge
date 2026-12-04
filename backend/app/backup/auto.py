@@ -10,6 +10,7 @@ import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 
+from app import jsonfile
 from app.backup import archive
 from app.backup.models import BackupInfo, BackupReason, BackupSettings, BackupSettingsOut
 from app.config import get_settings
@@ -31,14 +32,7 @@ def get_settings_file() -> Path:
 
 
 def load_settings() -> BackupSettings:
-    path = get_settings_file()
-    if not path.is_file():
-        return BackupSettings()
-    try:
-        return BackupSettings.model_validate_json(path.read_text("utf-8"))
-    except ValueError:
-        log.warning("Invalid %s, using defaults", path)
-        return BackupSettings()
+    return jsonfile.read_model(get_settings_file(), BackupSettings, BackupSettings())
 
 
 def backup_root(settings: BackupSettings | None = None) -> Path:
@@ -65,11 +59,7 @@ def save_settings(data: BackupSettings) -> BackupSettingsOut:
         probe.unlink()
     except OSError:
         raise bad_request("backup.folder_invalid", folder=str(folder)) from None
-    path = get_settings_file()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(data.model_dump_json(indent=2), "utf-8")
-    tmp.replace(path)
+    jsonfile.write_model(get_settings_file(), data)
     return settings_out(data)
 
 

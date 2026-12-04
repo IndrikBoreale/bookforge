@@ -3,6 +3,7 @@
 import json
 from datetime import UTC, datetime
 
+from app import batch_jobs
 from app.chapters import store as chapters
 from app.chapters.models import ChapterUpdate
 from app.db import row_to_dict
@@ -11,9 +12,11 @@ from app.llm import client as llm
 from app.projects import store as projects
 from app.projects.db import connect
 from app.projects.models import Project, ProjectUpdate
-from app.translation.glossary import list_glossary, system_prompt
+from app.translation.glossary import T, list_glossary, system_prompt
 from app.translation.models import TranslationJob
 from app.translation.projects import require_translation
+
+TABLE = "translation_jobs"
 
 CHAPTER_SCHEMA = {
     "type": "object",
@@ -40,36 +43,34 @@ def _chapter_prompt(source_slug: str, number: int, previous: str = "", feedback:
     chapter = chapters.get_chapter(source_slug, number)
     parts = []
     if earlier:
-        parts.append(
-            "## Story so far (German summaries, for context only)\n\n"
-            + "\n\n".join(f"Chapter {c.number}: {c.summary.strip()}" for c in earlier)
-        )
+        lines = [
+            T["summary_line"].format(number=c.number, summary=c.summary.strip()) for c in earlier
+        ]
+        parts.append(T["story_so_far"] + "\n\n" + "\n\n".join(lines))
     parts.append(
-        f"## Chapter {number} (German original)\n\n"
-        f"Title: {chapter.title or '(none)'}\n\n{chapters.current_content(source_slug, number)}"
+        T["original"].format(
+            number=number,
+            title=chapter.title or T["no_title"],
+            content=chapters.current_content(source_slug, number),
+        )
     )
     if previous:
-        parts.append(f"## Current English translation\n\n{previous}")
+        parts.append(f"{T['current']}\n\n{previous}")
     if feedback.strip():
-        parts.append(f"## Author's feedback on the current translation\n\n{feedback.strip()}")
-    parts.append(
-        "Translate the chapter. Return the English chapter title (empty if the original has "
-        "none) and the complete English text."
-        + (" Revise the current translation according to the feedback." if feedback.strip() else "")
-    )
+        parts.append(f"{T['feedback']}\n\n{feedback.strip()}")
+    parts.append(T["chapter_task"] + (T["revise"] if feedback.strip() else ""))
     return "\n\n".join(parts)
 
 
 def _book_prompt(source: Project) -> str:
     b = source.book
-    return (
-        "Translate these parts of the book into US English. For the title, choose an English "
-        "title that would work for US readers (keep it if it is a name). Return empty strings "
-        "for empty parts.\n\n"
-        f"## Title\n\n{source.title}\n\n"
-        f"## Subtitle\n\n{b.subtitle}\n\n## Acknowledgements\n\n{b.acknowledgements}\n\n"
-        f"## About the author\n\n{b.about_author}"
+    parts = T["book_parts"].format(
+        title=source.title,
+        subtitle=b.subtitle,
+        acknowledgements=b.acknowledgements,
+        about_author=b.about_author,
     )
+    return T["book_task"] + "\n\n" + parts
 
 
 def _approved_source_chapters(source_slug: str) -> list[int]:
@@ -83,8 +84,7 @@ def _row_to_job(row) -> TranslationJob:
 
 
 def latest_job(slug: str) -> TranslationJob | None:
-    with connect(slug) as conn:
-        row = conn.execute("SELECT * FROM translation_jobs ORDER BY id DESC LIMIT 1").fetchone()
+    row = batch_jobs.latest_row(slug, TABLE)
     return _row_to_job(row) if row else None
 
 
@@ -136,6 +136,13 @@ def poll(slug: str) -> TranslationJob | None:
     job = latest_job(slug)
     if job is None or job.status == "ended":
         return job
+    with batch_jobs.claimed(slug, TABLE, job.id) as mine:
+        if mine:
+            _take_over(slug, job)
+    return latest_job(slug)
+
+
+def _take_over(slug: str, job: TranslationJob) -> None:
     info = llm.batch_poll(job.batch_id)
     counts = info.get("counts", {})
     states = dict(job.chapters)
@@ -176,7 +183,6 @@ def poll(slug: str) -> TranslationJob | None:
                 job.id,
             ),
         )
-    return latest_job(slug)
 
 
 def _save_translation(slug: str, number: int, data: dict) -> None:

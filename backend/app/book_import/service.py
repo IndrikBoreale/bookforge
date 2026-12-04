@@ -8,11 +8,11 @@ series Bible work exactly as for volumes written in BookForge. The suggestions s
 """
 
 import logging
-import threading
 from pathlib import Path
 
 from app.book_import.models import ImportStatus
 from app.book_import.split import split_book
+from app.busy import Busy
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
 from app.costs.tracker import usage_context
@@ -26,8 +26,7 @@ from app.series import store as series_store
 
 log = logging.getLogger(__name__)
 
-_lock = threading.Lock()
-_running: set[str] = set()
+_running = Busy()
 _errors: dict[str, str] = {}
 
 SOURCE_FILE = "import_source.json"
@@ -103,12 +102,10 @@ def status(slug: str) -> ImportStatus:
 
 def claim(slug: str) -> bool:
     """Mark the import as running; False if it already runs. Call before process()."""
-    with _lock:
-        if slug in _running:
-            return False
-        _running.add(slug)
-        _errors.pop(slug, None)
-        return True
+    if not _running.claim(slug):
+        return False
+    _errors.pop(slug, None)
+    return True
 
 
 def process(slug: str) -> None:
@@ -140,5 +137,4 @@ def process(slug: str) -> None:
         log.exception("Processing the imported book %s failed", slug)
         _errors[slug] = error_code(exc)
     finally:
-        with _lock:
-            _running.discard(slug)
+        _running.release(slug)

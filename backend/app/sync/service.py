@@ -6,12 +6,13 @@ Upload:  pull, write the DB to files, commit, push (one retry).
 
 import logging
 import threading
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel
 
+from app.clock import now_iso
 from app.config import get_settings
 from app.db import connect
 from app.errors import AppError, bad_request
@@ -66,10 +67,6 @@ def _require_config():
     return settings
 
 
-def _now() -> str:
-    return datetime.now(UTC).isoformat()
-
-
 def _pull_locked() -> ImportResult:
     settings = _require_config()
     folder = repo_dir()
@@ -78,7 +75,7 @@ def _pull_locked() -> ImportResult:
         result = import_all(folder)
     else:
         result = ImportResult()
-    _set_state(last_pull=_now(), last_error=None)
+    _set_state(last_pull=now_iso(), last_error=None)
     return result
 
 
@@ -115,7 +112,7 @@ def push() -> SyncResult:
                 except git.PushRejected:
                     if attempt == 1:
                         raise AppError(409, "sync.push_rejected") from None
-            _set_state(last_push=_now(), last_error=None)
+            _set_state(last_push=now_iso(), last_error=None)
         except Exception as exc:
             _remember_error(exc)
             raise

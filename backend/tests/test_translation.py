@@ -301,3 +301,26 @@ def test_translation_requires_api_key(client, source):
 def test_only_translation_projects(client, source):
     response = client.get(f"/api/projects/{source}/translation")
     assert response.json()["detail"]["code"] == "translation.not_translation"
+
+
+def test_concurrent_polls_apply_results_once(client, source, fakes):
+    """A second poll arriving while the first one takes over the ended batch must not store
+    the translations a second time."""
+    batch, _calls = fakes
+    slug = create(client, source)["slug"]
+    client.post(f"/api/projects/{slug}/translation/glossary")
+    client.post(f"/api/projects/{slug}/translation/glossary/confirm")
+    client.post(f"/api/projects/{slug}/translation/start")
+    batch.polls = 1  # The next poll reports the batch as ended
+    ended = batch.poll
+
+    def overlapping_poll(batch_id):
+        result = ended(batch_id)
+        if batch.polls == 2:
+            client.get(f"/api/projects/{slug}/translation/job")  # Arrives meanwhile
+        return result
+
+    llm.set_batch(batch.submit, overlapping_poll)
+    assert client.get(f"/api/projects/{slug}/translation/job").json()["status"] == "ended"
+    kinds = [v["kind"] for v in client.get(f"/api/projects/{slug}/chapters/1").json()["versions"]]
+    assert kinds.count("translated") == 1

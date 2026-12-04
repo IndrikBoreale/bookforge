@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, BinaryIO
 
+from app import jsonfile
 from app.backup.layout import (
     DB_FILE,
     MANIFEST,
@@ -187,11 +188,7 @@ def _read_yaml(path: Path, model):
 
 
 def _write_yaml(path: Path, data: dict) -> None:
-    import yaml
-
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), "utf-8")
-    tmp.replace(path)
+    jsonfile.write_yaml(path, data)
 
 
 def _prepare_series(folder: Path, manifest: ManifestSeries) -> tuple["Series", list[str]]:

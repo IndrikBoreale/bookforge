@@ -14,6 +14,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 
 from app.autopilot import settings as autopilot_settings
+from app.autopilot import state
 from app.autopilot.estimate import (
     PASSAGE_CONTEXT_WORDS,
     PASSAGE_WORDS,
@@ -32,12 +33,9 @@ from app.autopilot.loop import (
 )
 from app.autopilot.models import AutopilotRun
 from app.autopilot.state import (
-    _cancelled,
     _latest_version,
-    _lock,
     _path,
     _require_startable,
-    _running,
     _save,
     load_run,
 )
@@ -52,15 +50,12 @@ __all__ = [
     "VERIFY_OUTPUT",
     "_Runner",
     "_Stop",
-    "_cancelled",
     "_execute",
     "_latest_version",
-    "_lock",
     "_mark_checked",
     "_models",
     "_path",
     "_require_startable",
-    "_running",
     "_save",
     "_unit_costs",
     "cancel",
@@ -87,8 +82,7 @@ def start(slug: str, number: int) -> AutopilotRun:
     # The autopilot never confirms an exhausted budget on the author's behalf
     tracker.check_budget(tracker.UsageContext(project=slug, chapter=number))
     cfg = autopilot_settings.get(slug)
-    guard = pipeline._Guard(slug, number)
-    guard.__enter__()  # chapter.busy if a draft or passage rewrite is running
+    pipeline.claim_chapter(slug, number)  # chapter.busy if a draft or rewrite is running
     run = AutopilotRun(
         chapter=number,
         status="running",
@@ -98,22 +92,17 @@ def start(slug: str, number: int) -> AutopilotRun:
         max_iterations=cfg.max_iterations,
         started_at=datetime.now(UTC),
     )
-    with _lock:
-        _running.add((slug, number))
-        _cancelled.discard((slug, number))
+    state.begin(slug, number)
     try:
         _save(slug, run)
     except Exception:
-        with _lock:
-            _running.discard((slug, number))
-        guard.__exit__()
+        state.end(slug, number)
+        pipeline.release_chapter(slug, number)
         raise
-    spawn(lambda: _execute(slug, number, cfg, run, guard))
+    spawn(lambda: _execute(slug, number, cfg, run))
     return run
 
 
 def cancel(slug: str, number: int) -> AutopilotRun | None:
-    with _lock:
-        if (slug, number) in _running:
-            _cancelled.add((slug, number))
+    state.request_cancel(slug, number)
     return load_run(slug, number)

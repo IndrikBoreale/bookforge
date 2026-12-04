@@ -9,6 +9,7 @@ summaries) that the prompt cache reuses. Rejected findings are not proposed agai
 import json
 from datetime import UTC, datetime
 
+from app import batch_jobs
 from app.autofix import store
 from app.autofix.models import FixJob, FixQueue, Passage, ProposeAllResult, QueueItem
 from app.autofix.propose import book_prefix, call_args, prepare, propose, store_result
@@ -21,6 +22,7 @@ from app.llm.tasks import error_code
 from app.projects import store as projects
 from app.projects.db import connect
 
+TABLE = "autofix_jobs"
 BATCH_FROM = 5
 BUDGET_EXCEEDED = "costs.budget_exceeded"
 # Proposals worth (re)proposing: none yet, or one the text has moved past
@@ -33,13 +35,8 @@ def _job(row) -> FixJob:
     return FixJob.model_validate(data)
 
 
-def _latest_row(slug: str):
-    with connect(slug) as conn:
-        return conn.execute("SELECT * FROM autofix_jobs ORDER BY id DESC LIMIT 1").fetchone()
-
-
 def latest_job(slug: str) -> FixJob | None:
-    row = _latest_row(slug)
+    row = batch_jobs.latest_row(slug, TABLE)
     return _job(row) if row else None
 
 
@@ -76,8 +73,7 @@ def candidates(slug: str) -> list[int]:
 
 def propose_all(slug: str) -> ProposeAllResult:
     project = projects.get_project(slug)
-    if project.translation_of:
-        raise bad_request("autofix.translation")
+    projects.require_original(project, "autofix.translation")
     queue = get_queue(slug)
     if queue.job and queue.job.status == "in_progress":
         raise conflict("autofix.job_running")
@@ -149,9 +145,16 @@ def _batch(slug: str, ids: list[int], prefix: str) -> ProposeAllResult:
 
 def poll(slug: str) -> FixJob | None:
     """Query the running batch; when it has ended, store its proposals."""
-    row = _latest_row(slug)
+    row = batch_jobs.latest_row(slug, TABLE)
     if row is None or row["status"] == "ended":
         return _job(row) if row else None
+    with batch_jobs.claimed(slug, TABLE, row["id"]) as mine:
+        if mine:
+            _apply(slug, row)
+    return latest_job(slug)
+
+
+def _apply(slug: str, row) -> None:
     job = _job(row)
     with usage_context(action="autofix_propose"):
         info = llm.batch_poll(job.batch_id)
@@ -180,7 +183,6 @@ def poll(slug: str) -> FixJob | None:
                 job.id,
             ),
         )
-    return latest_job(slug)
 
 
 def _take_over(slug, issue_id, item, outcome, job, latest) -> tuple[str, str]:

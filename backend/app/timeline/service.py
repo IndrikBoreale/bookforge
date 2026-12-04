@@ -8,6 +8,7 @@ from app.chapters import store as chapters
 from app.errors import bad_request
 from app.generation import context
 from app.generation.prompts import T as BASE_T
+from app.hooks import on_chapter_approved
 from app.llm import client as llm
 from app.llm.tasks import run_safely, valid_items
 from app.projects import store as projects
@@ -144,8 +145,7 @@ def _name_index(slug: str) -> dict[str, int]:
 def propose(slug: str, number: int) -> None:
     """Claude proposes time anchor, events and state changes for an approved chapter."""
     project = projects.get_project(slug)
-    if project.translation_of:
-        raise bad_request("translation.use_retranslate")
+    projects.require_original(project, "translation.use_retranslate")
     content = chapters.current_content(slug, number)
     if not content.strip():
         raise bad_request("chapter.no_draft", number=number)
@@ -182,6 +182,7 @@ def propose(slug: str, number: int) -> None:
     store.replace_proposals(slug, number, entry, states)
 
 
+@on_chapter_approved
 def propose_safely(slug: str, number: int) -> None:
     """For the background task after approval: never fails, only logs."""
 

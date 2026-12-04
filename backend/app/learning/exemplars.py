@@ -5,8 +5,10 @@ from datetime import UTC, datetime
 
 from app.chapters import store as chapters
 from app.db import connect
+from app.hooks import on_chapter_approved
 from app.library import store as library
 from app.library.models import DEFAULT_WEIGHT
+from app.llm.tasks import run_safely
 from app.projects import store as projects
 from app.style.metrics import compute_metrics
 from app.style.passages import index_item
@@ -70,3 +72,8 @@ def refresh(slug: str) -> int | None:
     (folder / library.TEXT_FILE).write_text(text, "utf-8")
     index_item(item_id)
     return item_id
+
+
+@on_chapter_approved
+def refresh_safely(slug: str, number: int) -> None:
+    run_safely(lambda: refresh(slug), "Style examples could not be updated")
