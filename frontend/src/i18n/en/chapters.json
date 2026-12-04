@@ -158,9 +158,10 @@
     "create": "Create chapters from the outline",
     "beats_one": "Create the scene plan for {{count}} chapter",
     "beats_other": "Create scene plans for {{count}} chapters",
-    "progress": "Claude is planning chapter {{number}} ({{done}} of {{total}}) …",
     "stop": "Stop",
-    "done": "Planning finished. Review the plans and approve them one by one."
+    "done": "Planning finished. Review the plans and approve them one by one.",
+    "unit": "chapters",
+    "current": "Now: chapter {{number}}"
   },
   "workflow": {
     "planned": "Planned",
