@@ -14,13 +14,23 @@ import hashlib
 import json
 from dataclasses import dataclass
 
-from app.beta_readers.models import CATEGORIES, SEVERITIES, Persona, Reaction
+from pydantic import BaseModel
+
+from app.beta_readers.models import (
+    Category,
+    CharacterReaction,
+    Continue,
+    Persona,
+    Reaction,
+    Severity,
+)
 from app.beta_readers.personas import _plain
 from app.chapters import store as chapters
 from app.craft.service import anchor
 from app.errors import AppError
 from app.genres import service as genres
 from app.llm import client as llm
+from app.llm.schema import strict_schema
 from app.llm.tasks import valid_items
 from app.marketing import service as marketing
 from app.projects.models import Project
@@ -31,75 +41,32 @@ T = load_prompts("beta_readers", "reading")
 RECAP_MAX_TOKENS = 4000
 REACTION_MAX_TOKENS = 24000
 
-_TEXT = {"type": "string"}
-_STRINGS = {"type": "array", "items": _TEXT}
 
-REACTION_SCHEMA: dict = {
-    "type": "object",
-    "properties": {
-        "readers": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "persona_id": {"type": "integer"},
-                    "engagement": {"type": "integer"},
-                    "would_continue": {"type": "string", "enum": ["yes", "hesitant", "no"]},
-                    "continue_reason": _TEXT,
-                    "stop_quote": _TEXT,
-                    "impression": _TEXT,
-                    "findings": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "quote": _TEXT,
-                                "category": {"type": "string", "enum": list(CATEGORIES)},
-                                "severity": {"type": "string", "enum": list(SEVERITIES)},
-                                "explanation": _TEXT,
-                            },
-                            "required": ["quote", "category", "severity", "explanation"],
-                            "additionalProperties": False,
-                        },
-                    },
-                    "characters": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "name": _TEXT,
-                                "reaction": {
-                                    "type": "string",
-                                    "enum": ["likes", "indifferent", "annoyed"],
-                                },
-                                "reason": _TEXT,
-                            },
-                            "required": ["name", "reaction", "reason"],
-                            "additionalProperties": False,
-                        },
-                    },
-                    "guesses": _STRINGS,
-                    "questions": _STRINGS,
-                },
-                "required": [
-                    "persona_id",
-                    "engagement",
-                    "would_continue",
-                    "continue_reason",
-                    "stop_quote",
-                    "impression",
-                    "findings",
-                    "characters",
-                    "guesses",
-                    "questions",
-                ],
-                "additionalProperties": False,
-            },
-        }
-    },
-    "required": ["readers"],
-    "additionalProperties": False,
-}
+class _Finding(BaseModel):
+    quote: str
+    category: Category
+    severity: Severity
+    explanation: str
+
+
+class _Reaction(BaseModel):
+    persona_id: int
+    engagement: int
+    would_continue: Continue
+    continue_reason: str
+    stop_quote: str
+    impression: str
+    findings: list[_Finding]
+    characters: list[CharacterReaction]
+    guesses: list[str]
+    questions: list[str]
+
+
+class _Reactions(BaseModel):
+    readers: list[_Reaction]
+
+
+REACTION_SCHEMA = strict_schema(_Reactions)
 
 
 @dataclass

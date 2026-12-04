@@ -13,6 +13,8 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
+from pydantic import BaseModel
+
 from app import jsonfile
 from app.busy import Busy
 from app.chapters import store as chapters
@@ -20,6 +22,7 @@ from app.errors import AppError, bad_request
 from app.generation import context
 from app.generation.prompts import T as BASE_T
 from app.llm import client as llm
+from app.llm.schema import strict_schema
 from app.outline import store as outline
 from app.projects import store as projects
 from app.script_review import service as script_review
@@ -37,29 +40,21 @@ TIMELINE_FILE = "script_timeline.json"
 
 _busy = Busy()
 
-SCHEMA = {
-    "type": "object",
-    "properties": {
-        "sufficient": {"type": "boolean"},
-        "note": {"type": "string"},
-        "events": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "keep": {"type": "integer"},
-                    "time_anchor": {"type": "string"},
-                    "event": {"type": "string"},
-                    "chapter": {"type": "integer"},
-                },
-                "required": ["keep", "time_anchor", "event", "chapter"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    "required": ["sufficient", "note", "events"],
-    "additionalProperties": False,
-}
+
+class _Event(BaseModel):
+    keep: int
+    time_anchor: str
+    event: str
+    chapter: int
+
+
+class _Timeline(BaseModel):
+    sufficient: bool
+    note: str
+    events: list[_Event]
+
+
+SCHEMA = strict_schema(_Timeline)
 
 
 def _path(slug: str) -> Path:

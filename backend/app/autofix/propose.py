@@ -1,6 +1,10 @@
 """Propose located edits for one finding (M20): one writer-model call covering all passages
 in all chapters involved, so the edits fit together. Only the replacement texts come back."""
 
+from typing import Literal
+
+from pydantic import create_model
+
 from app.autofix import store
 from app.autofix.locate import locate
 from app.autofix.locate_plan import locate_plan
@@ -15,6 +19,7 @@ from app.costs.tracker import usage_context
 from app.errors import AppError, conflict
 from app.generation import context
 from app.llm import client as llm
+from app.llm.schema import strict_schema
 from app.projects import store as projects
 from app.projects.models import Project
 from app.prompts import load_prompts
@@ -25,29 +30,18 @@ CONTEXT_WORDS = 150
 
 
 def _schema(ids: list[str]) -> dict:
-    return {
-        "type": "object",
-        "properties": {
-            "edits": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "passage_id": {"type": "string", "enum": ids},
-                        "op": {"type": "string", "enum": ["replace", "insert_after"]},
-                        "replacement": {"type": "string"},
-                        "rationale": {"type": "string"},
-                    },
-                    "required": ["passage_id", "op", "replacement", "rationale"],
-                    "additionalProperties": False,
-                },
-            },
-            "needs_author": {"type": "boolean"},
-            "question": {"type": "string"},
-        },
-        "required": ["edits", "needs_author", "question"],
-        "additionalProperties": False,
-    }
+    """The answer schema; `passage_id` may only name one of the given passages."""
+    edit = create_model(
+        "ProposedEdit",
+        passage_id=(Literal[tuple(ids)], ...),
+        op=(Literal["replace", "insert_after"], ...),
+        replacement=(str, ...),
+        rationale=(str, ...),
+    )
+    answer = create_model(
+        "Proposal", edits=(list[edit], ...), needs_author=(bool, ...), question=(str, ...)
+    )
+    return strict_schema(answer)
 
 
 def _tail(text: str) -> str:
