@@ -42,6 +42,7 @@ class Wsl:
         return ["wsl.exe", *(["-d", distro] if distro else [])]
 
     def unavailable(self) -> str | None:
+        # i18n-codes: retrain.unsupported_os retrain.no_wsl
         if platform.system() != "Windows":
             return "retrain.unsupported_os"
         return None if shutil.which("wsl.exe") else "retrain.no_wsl"

@@ -339,6 +339,7 @@ def anthropic_batch_poll(batch_id: str) -> dict[str, Any]:
                 entry["usage"] = tracker.usage_dict(message.usage)
                 results[item.custom_id] = entry
             else:
+                # i18n-codes: batch.errored batch.canceled batch.expired
                 results[item.custom_id] = {"ok": False, "error": f"batch.{result.type}"}
         info["results"] = results
         return info
