@@ -4,6 +4,7 @@ import yaml
 
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
+from app.errors import AppError
 from app.finetune import dataset
 from app.generation.context import system_prompt
 from app.genres import service
@@ -262,3 +263,10 @@ def test_mixed_genres_learned_rules_and_cleanup(client, project):
     client.patch(f"/api/projects/{slug}", json={"extra_genres": ["scifi"]})
     switched = client.patch(f"/api/projects/{slug}", json={"genre": "scifi"}).json()
     assert switched["extra_genres"] == []
+
+
+def test_load_rejects_unknown_languages():
+    with pytest.raises(AppError) as err:
+        service.load("fantasy", "../../evil")
+    assert err.value.status_code == 400
+    assert err.value.detail["code"] == "genre.unknown_language"

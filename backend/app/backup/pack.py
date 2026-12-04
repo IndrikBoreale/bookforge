@@ -16,6 +16,7 @@ from app.backup.layout import (
     SERIES_DB,
     SERIES_PREFIX,
     SKIP_SUFFIXES,
+    SLUG_RE,
     _staging_root,
 )
 from app.backup.models import (
@@ -30,6 +31,7 @@ from app.backup.models import (
     ManifestStats,
 )
 from app.config import get_settings
+from app.errors import not_found
 from app.projects import store as projects
 from app.projects.models import StyleProfile
 
@@ -153,6 +155,8 @@ def _series_entries(slug: str, work: Path) -> tuple[ManifestSeries | None, list[
 
 def write_archive(slug: str, target: Path, reason: BackupReason = "manual") -> Manifest:
     """Write the project as an archive to `target` (written via a temp file)."""
+    if not SLUG_RE.fullmatch(slug):
+        raise not_found("project.not_found", slug=slug)
     project = projects.get_project(slug)
     folder = projects.project_dir(slug)
     target.parent.mkdir(parents=True, exist_ok=True)
