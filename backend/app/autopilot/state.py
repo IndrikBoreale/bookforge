@@ -1,6 +1,7 @@
 """Autopilot run state: which runs are active or cancelled, the run log in
 autopilot/chapter-<n>.json, and the checks before a run may start."""
 
+import logging
 import threading
 from datetime import UTC, datetime
 
@@ -13,6 +14,8 @@ from app.chapters import store as chapters
 from app.errors import bad_request, conflict
 from app.projects import store as projects
 from app.script_review import service as script_review
+
+log = logging.getLogger(__name__)
 
 # Active runs, key (slug, number); a cancel request is only recorded for an active run
 RUNNING = Busy()
@@ -69,8 +72,20 @@ def load_run(slug: str, number: int) -> AutopilotRun | None:
     if run is None:
         return None
     if run.status == "running" and (slug, number) not in RUNNING:
-        # The app was restarted during the run
-        run = run.model_copy(update={"status": "interrupted", "stop_reason": "interrupted"})
+        # The app was restarted during the run: recorded once, with the time it was noticed,
+        # so the job list shows it for a while like any other ended run
+        run = run.model_copy(
+            update={
+                "status": "interrupted",
+                "stop_reason": "interrupted",
+                "step": "done",
+                "finished_at": datetime.now(UTC),
+            }
+        )
+        try:
+            _save(slug, run)
+        except OSError:
+            log.warning("Recording the interrupted autopilot run of %s failed", slug)
     return run
 
 

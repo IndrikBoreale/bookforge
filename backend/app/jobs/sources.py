@@ -22,6 +22,10 @@ ADVANCE_EVERY = 20.0
 
 _advanced: dict[tuple[str, str], float] = {}
 _first_seen: dict[str, datetime] = {}
+# Old autopilot logs already read once in this process, by modification time: such a log
+# changes only by being written again (a run interrupted by a restart is recorded on its
+# first read, which writes it)
+_settled: dict[str, float] = {}
 
 
 def when(value: datetime | str | None) -> datetime | None:
@@ -60,8 +64,12 @@ def autopilot(project: Project) -> list[Job]:
     jobs = []
     for path in folder.glob("chapter-*.json"):
         number = int(path.stem.split("-")[1])
-        if path.stat().st_mtime < cutoff and (project.slug, number) not in state.RUNNING:
+        mtime = path.stat().st_mtime
+        old = mtime < cutoff and (project.slug, number) not in state.RUNNING
+        if old and _settled.get(str(path)) == mtime:
             continue
+        if old:
+            _settled[str(path)] = mtime
         try:
             run = state.load_run(project.slug, number)
         except AppError:  # the chapter was deleted, its log is left over
@@ -72,6 +80,7 @@ def autopilot(project: Project) -> list[Job]:
             "running": "running",
             "finished": "done",
             "cancelled": "cancelled",
+            "interrupted": "interrupted",
         }.get(run.status, "failed")
         finished = when(run.finished_at)
         if not recent(status, finished):

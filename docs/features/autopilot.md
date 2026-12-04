@@ -42,7 +42,7 @@ Spec for M19. Status and decisions: [ROADMAP](../ROADMAP.md).
 - The Batch API is not used: every round depends on the previous one.
 
 ### Storage and learning
-- Log of the last run: `autopilot/chapter-<n>.json` (status, step, stop reason, cost, per round the gates, findings, changes with before/after text and reasons, open notes). A run that was still `running` when the app restarted is shown as `interrupted`.
+- Log of the last run: `autopilot/chapter-<n>.json` (status, step, stop reason, cost, per round the gates, findings, changes with before/after text and reasons, open notes). A run that was still `running` when the app restarted is shown as `interrupted`, in the panel and in the job list; this is written to the log the first time it is read, with `finished_at` set to that moment.
 - Version kind `autopilot`: like `passage` it splits the history for learning (M7) and the fine-tuning dataset (M8), and its notes are not learned as the author's feedback.
 
 ### API
