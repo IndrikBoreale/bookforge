@@ -14,6 +14,7 @@
     "reviewing": "Reviewing the whole book …",
     "reviewIntro": "Reviews all chapters with text: Claude reads the full manuscript for contradictions, timeline errors and open plot threads. Plus the chapter checks, style deviations and recurring phrases. The logic review costs roughly 0.30 to 1.50 USD depending on book length.",
     "reviewedAt": "Last review: {{date}}",
+    "reviewInterrupted": "The last full review was interrupted by a restart. It does not continue on its own, so no costs arise unasked; start it again when you want.",
     "continuity": "Logic and continuity",
     "continuitySkipped": "Reviewed without Claude.",
     "noFindings": "No contradictions found.",

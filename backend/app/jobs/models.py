@@ -13,7 +13,8 @@ JobKind = Literal[
     "scene_plans",
     "book_review",
 ]
-JobStatus = Literal["running", "done", "failed", "cancelled"]
+# "interrupted": the app was restarted while the job ran (server jobs, the autopilot)
+JobStatus = Literal["running", "done", "failed", "cancelled", "interrupted"]
 
 
 class Job(BaseModel):
