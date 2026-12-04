@@ -2,7 +2,7 @@
 
 import json
 import logging
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from typing import Literal
 
 from pydantic import BaseModel
@@ -73,10 +73,12 @@ def generate_beats(slug: str, number: int) -> Chapter:
     return chapters.update_chapter(slug, number, ChapterUpdate(beats=beats))
 
 
-def _draft_prompt(slug: str, number: int, feedback: str) -> tuple[str, str, str]:
+def _draft_prompt(
+    slug: str, number: int, feedback: str, exclude: Collection[str] = ()
+) -> tuple[str, str, str]:
     project = projects.get_project(slug)
     t = T[project.language]
-    base = context.chapter_context(project, number)
+    base = context.chapter_context(project, number, exclude=exclude)
     previous = chapters.current_content(slug, number)
     if feedback.strip() and previous:
         task = "\n\n".join(
@@ -98,9 +100,12 @@ def _event(payload: dict) -> str:
     return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
 
-def stream_draft(slug: str, number: int, feedback: str = "") -> Iterator[str]:
-    """Server-sent events: text chunks, at the end done (with chapter) or error."""
-    yield from _stream_text(slug, number, feedback)
+def stream_draft(
+    slug: str, number: int, feedback: str = "", exclude: Collection[str] = ()
+) -> Iterator[str]:
+    """Server-sent events: text chunks, at the end done (with chapter) or error.
+    `exclude` leaves per-chapter context parts out (M25)."""
+    yield from _stream_text(slug, number, feedback, exclude=exclude)
 
 
 def stream_fix(slug: str, number: int, issue_id: int) -> Iterator[str]:
@@ -135,7 +140,12 @@ def stream_expand(slug: str, number: int) -> Iterator[str]:
 
 
 def _stream_text(
-    slug: str, number: int, feedback: str, issue_id: int | None = None, expand: bool = False
+    slug: str,
+    number: int,
+    feedback: str,
+    issue_id: int | None = None,
+    expand: bool = False,
+    exclude: Collection[str] = (),
 ) -> Iterator[str]:
     # A fix or an expansion may change an accepted chapter
     unlock = issue_id is not None or expand
@@ -160,7 +170,7 @@ def _stream_text(
         yield _event({"type": "error", **exc.detail})
         return
     try:
-        system, prompt, kind = _draft_prompt(slug, number, feedback)
+        system, prompt, kind = _draft_prompt(slug, number, feedback, exclude)
         parts: list[str] = []
         action = "rewrite" if kind == "regenerated" else "draft"
         with usage_context(action=action):

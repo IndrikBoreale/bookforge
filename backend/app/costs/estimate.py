@@ -5,6 +5,7 @@ allowance for thinking tokens, which are billed as output. The estimate delibera
 prompt-cache savings, so it tends to be on the safe (higher) side.
 """
 
+from collections.abc import Collection
 from typing import Literal
 
 from pydantic import BaseModel
@@ -70,7 +71,9 @@ def _translation(slug: str) -> tuple[str, bool, int, int, int]:
     return get_settings().bookforge_model_writer, True, len(numbers) + 1, input_tokens, output
 
 
-def _chapter(slug: str, number: int, rewrite: bool) -> tuple[str, bool, int, int, int]:
+def _chapter(
+    slug: str, number: int, rewrite: bool, exclude: Collection[str] = ()
+) -> tuple[str, bool, int, int, int]:
     project = projects.get_project(slug)
     chapters.get_chapter(slug, number)
     model = get_settings().bookforge_model_writer
@@ -86,12 +89,14 @@ def _chapter(slug: str, number: int, rewrite: bool) -> tuple[str, bool, int, int
         return model, False, 1, tokens(prompt), output
     from app.generation import context, pipeline
 
-    system, prompt, _kind = pipeline._draft_prompt(slug, number, "x" if rewrite else "")
+    system, prompt, _kind = pipeline._draft_prompt(slug, number, "x" if rewrite else "", exclude)
     output = int(context.target_words(project, number) * TOKENS_PER_WORD) + THINKING_ALLOWANCE
     return model, False, 1, tokens(system) + tokens(prompt) + PROMPT_OVERHEAD, output
 
 
-def estimate(slug: str, action: Action, chapter: int | None = None) -> Estimate:
+def estimate(
+    slug: str, action: Action, chapter: int | None = None, exclude: Collection[str] = ()
+) -> Estimate:
     cost = None
     if action == "autofix":
         from app.autofix import estimate as autofix
@@ -109,7 +114,9 @@ def estimate(slug: str, action: Action, chapter: int | None = None) -> Estimate:
     else:
         if chapter is None:
             raise bad_request("costs.chapter_required")
-        model, batch, calls, inp, out = _chapter(slug, chapter, rewrite=action == "rewrite")
+        model, batch, calls, inp, out = _chapter(
+            slug, chapter, rewrite=action == "rewrite", exclude=exclude
+        )
     if cost is None:
         cost = pricing.cost_usd(model, input_tokens=inp, output_tokens=out, batch=batch)
     return make(slug, action, model, batch, calls, inp, out, cost)

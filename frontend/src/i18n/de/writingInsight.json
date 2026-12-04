@@ -1,0 +1,39 @@
+{
+  "writingInsight": {
+    "title": "Was Claude sieht",
+    "summary": "{{tokens}} Tokens · etwa {{cost}}",
+    "barLabel": "Anteil der Kontextteile an der Eingabe",
+    "include": "{{part}} mitschicken",
+    "cacheHint": "Der Systemteil wird zwischen Aufrufen zwischengespeichert und kostet bei Wiederholung weniger.",
+    "excludedHint_one": "Ein Teil wird bei diesem Entwurf weggelassen.",
+    "excludedHint_other": "{{count}} Teile werden bei diesem Entwurf weggelassen.",
+    "parts": {
+      "system": "Systemteil (zwischengespeichert)",
+      "chapter": "Kapitelkontext",
+      "task": "Auftrag"
+    },
+    "sections": {
+      "role": "Rolle",
+      "style": "Stilleitfaden",
+      "genre": "Genre",
+      "targets": "Satzlängen",
+      "preferred": "Bevorzugte Wörter",
+      "forbidden": "Verbotene Wörter",
+      "naming": "Namensregeln",
+      "learned": "Gelernte Regeln",
+      "script": "Skript",
+      "script_decisions": "Entscheidungen zum Skript",
+      "series_recap": "Rückblick auf frühere Bände",
+      "bible": "Story Bible",
+      "summaries": "Frühere Kapitel",
+      "previous_end": "Ende des Vorkapitels",
+      "heading": "Kapitelkopf",
+      "outline": "Outline und Handlungsstränge",
+      "brief": "Notizen",
+      "beats": "Szenenplan",
+      "timeline": "Timeline und Figurenstand",
+      "examples": "Stilbeispiele",
+      "task": "Schreibauftrag"
+    }
+  }
+}

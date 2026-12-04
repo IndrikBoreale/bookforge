@@ -1,0 +1,30 @@
+/* M25 context inspector: what Claude receives for a draft */
+.context-inspector { border: 1px solid var(--line); border-radius: var(--r-md); padding: 8px 12px; }
+.context-inspector > summary { display: flex; justify-content: space-between; gap: 12px; cursor: pointer; font-weight: 600; }
+.context-inspector[open] > summary { margin-bottom: 10px; }
+.context-inspector .context-bar { display: flex; gap: 2px; height: 14px; border-radius: var(--r-sm); overflow: hidden; margin-bottom: 12px; }
+.context-inspector .context-seg { min-width: 2px; transition: flex-grow 0.3s ease, opacity 0.2s; }
+.context-inspector .part-system { background: color-mix(in srgb, var(--ac) 55%, transparent); }
+.context-inspector .part-system.alt { background: color-mix(in srgb, var(--ac) 40%, transparent); }
+.context-inspector .part-chapter { background: var(--ok); }
+.context-inspector .part-chapter.alt { background: color-mix(in srgb, var(--ok) 70%, transparent); }
+.context-inspector .part-task { background: var(--warn); }
+.context-inspector .context-seg.excluded {
+  opacity: 0.35;
+  background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--surf) 3px 5px);
+}
+.context-inspector .context-group h4 { display: flex; align-items: center; gap: 6px; margin: 8px 0 4px; font-size: 0.85rem; }
+.context-inspector .context-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.context-inspector .context-list { list-style: none; margin: 0; padding: 0; }
+.context-inspector .context-list li { border-top: 1px solid var(--line); }
+.context-inspector .context-list li.excluded .context-name { text-decoration: line-through; color: var(--mu); }
+.context-inspector .context-list summary {
+  display: grid; grid-template-columns: 20px 1fr 80px 56px; align-items: center; gap: 8px;
+  padding: 4px 0; cursor: pointer; list-style: none;
+}
+.context-inspector .context-list summary::-webkit-details-marker { display: none; }
+.context-inspector .context-list .num { text-align: right; font-variant-numeric: tabular-nums; }
+.context-inspector .context-preview {
+  white-space: pre-wrap; font-family: var(--font-serif); font-size: 0.85rem; max-height: 180px; overflow: auto;
+  margin: 0 0 8px 28px; padding: 8px; background: var(--bg); border-radius: var(--r-sm);
+}
