@@ -98,6 +98,19 @@
       "local_style_rewrite": "Revise style-only paragraphs with the local style model",
       "save": "Save settings",
       "saved": "Saved."
+    },
+    "timeline": {
+      "label": "Course of the autopilot run",
+      "draft": "Draft",
+      "start": "Starting text",
+      "version": "Version {{n}}",
+      "round": "Round {{n}}",
+      "best": "Best round",
+      "gates": "{{passed}}/{{total}} checks passed",
+      "running": "Running …",
+      "gateChart": "{{gate}} over the rounds",
+      "noChanges": "Round {{n}} did not rewrite the text.",
+      "diffOf": "Changes of round {{n}} (version {{from}} → {{to}})"
     }
   },
   "errors": {

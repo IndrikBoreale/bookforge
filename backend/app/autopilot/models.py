@@ -98,7 +98,14 @@ class Round(BaseModel):
     changes: list[PassageChange] = Field(default_factory=list)
     # Findings that cannot be fixed by a passage rewrite (no anchor in the text)
     open_notes: list[str] = Field(default_factory=list)
+    # Running total of the run's cost at the end of this round (incl. its rewrites)
     cost_usd: float = 0
+    # M27: what this round alone cost, when it ran, and the version its rewrites produced
+    # (diff `version` -> `rewrite_version` shows what the round changed); old logs: defaults
+    cost_delta_usd: float = 0
+    started_at: datetime | None = None
+    finished_at: datetime | None = None
+    rewrite_version: int | None = None
 
 
 class AutopilotRun(BaseModel):
@@ -112,6 +119,8 @@ class AutopilotRun(BaseModel):
     best_round: int | None = None
     rounds: list[Round] = Field(default_factory=list)
     cost_usd: float = 0
+    # M27: cost of the draft written before round 1 (0 when the chapter had text)
+    draft_cost_usd: float = 0
     max_cost_usd: float = 0
     max_iterations: int = 0
     started_at: datetime

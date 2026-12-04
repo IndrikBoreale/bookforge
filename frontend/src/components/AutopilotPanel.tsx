@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api'
 import { autopilotApi } from '../autopilotApi'
@@ -9,6 +9,9 @@ import { useMoney } from './useCosts'
 import SettingsForm from './AutopilotSettingsForm'
 import RoundView from './AutopilotRoundView'
 import ResultDiff from './AutopilotResultDiff'
+import AutopilotTimeline from './AutopilotTimeline'
+import AutopilotGateChart from './AutopilotGateChart'
+import AutopilotRoundDiff from './AutopilotRoundDiff'
 import '../styles/autopilot.css'
 
 type Props = {
@@ -34,6 +37,9 @@ export default function AutopilotPanel({ slug, number, hasDraft, ensureSaved, on
   const action = useAction()
   const run = state.data?.run ?? null
   const running = run?.status === 'running'
+  // M27: round picked in the timeline; its diff and gate values are highlighted
+  const [selected, setSelected] = useState<number | null>(null)
+  const selectedRound = run?.rounds.find((r) => r.index === selected) ?? null
   usePolling(running, state.reload, POLL_MS, onFinished)
   useEffect(() => onRunningChange(running), [running, onRunningChange])
 
@@ -102,6 +108,9 @@ export default function AutopilotPanel({ slug, number, hasDraft, ensureSaved, on
           )}
           {run.error && <p className="bad">{errorText(new ApiError(String(run.error.code), (run.error.params ?? {}) as Record<string, unknown>))}</p>}
           {!running && <p className="muted">{t('autopilot.approveHint')}</p>}
+          <AutopilotTimeline run={run} selected={selected} onSelect={(i) => setSelected((s) => (s === i ? null : i))} />
+          <AutopilotGateChart rounds={run.rounds} selected={selected} />
+          {selectedRound && <AutopilotRoundDiff slug={slug} number={number} round={selectedRound} />}
           {run.rounds.map((round, i) => (
             <RoundView key={round.index} round={round} last={!running && i === run.rounds.length - 1} onShow={onShow} />
           ))}
