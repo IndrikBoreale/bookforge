@@ -210,3 +210,19 @@ def test_rejected_proposals_do_not_return(client, book, claude):
 
 
 # --- Planning ahead, review order and logic fixes ---------------------------------------
+
+
+def test_remove_chapter_files_matches_only_that_number(book):
+    from app.chapters.store import CHAPTER_DIR, _remove_chapter_files
+    from app.projects.store import project_dir
+
+    folder = project_dir(book) / CHAPTER_DIR
+    folder.mkdir(parents=True, exist_ok=True)
+    names = ["01.md", "01-das-licht.md", "010-x.md", "01x.md", "02.md", "01.txt"]
+    for name in names:
+        (folder / name).write_text("x", encoding="utf-8")
+
+    _remove_chapter_files(book, 1)
+
+    left = sorted(p.name for p in folder.iterdir())
+    assert left == ["01.txt", "010-x.md", "01x.md", "02.md"]
