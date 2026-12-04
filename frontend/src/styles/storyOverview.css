@@ -1,0 +1,36 @@
+/* M29: the scene plan as a board of scene cards */
+.scene-board .scene-cards {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px;
+}
+.scene-board .scene-card {
+  position: relative; padding: 10px 12px; background: var(--surf); border: 1px solid var(--line);
+  border-radius: var(--r-md); box-shadow: var(--shadow-1); font-family: var(--font-ui); font-size: 0.9rem;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+.scene-board .scene-card[draggable="true"] { cursor: grab; }
+.scene-board .scene-card[draggable="true"]:hover { box-shadow: var(--shadow-2); }
+.scene-board .scene-card.dragging { opacity: 0.45; }
+.scene-board .scene-card.drop-target { border-color: var(--ac); transform: translateY(-2px); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ac) 30%, transparent); }
+.scene-board .scene-card:has(.scene-form) { grid-column: 1 / -1; cursor: default; }
+.scene-board .scene-add { display: grid; place-items: center; border-style: dashed; box-shadow: none; background: transparent; min-height: 90px; }
+.scene-add button, .scene-form button { display: inline-flex; align-items: center; gap: 6px; }
+
+.scene-view { gap: 6px; }
+.scene-head { display: flex; align-items: center; gap: 6px; }
+.scene-head .scene-grip { color: var(--mu); flex: none; }
+.scene-head .scene-title { flex: 1; min-width: 0; line-height: 1.3; }
+.scene-number {
+  flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  background: color-mix(in srgb, var(--ac) 14%, transparent); color: var(--ac); font-size: 0.75rem; font-weight: 600;
+}
+.scene-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--mu); font-size: 0.8rem; }
+.scene-meta span { display: inline-flex; align-items: center; gap: 4px; }
+.scene-summary {
+  margin: 0; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
+  white-space: pre-line;
+}
+.scene-board .icon-only { padding: 3px 6px; line-height: 0; }
+.scene-form .scene-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .scene-board .scene-card { transition: none; } }
+.scene-board .scene-empty { align-self: center; font-family: var(--font-ui); }

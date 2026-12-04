@@ -29,7 +29,10 @@ def test_full_chapter_flow(client, book, claude, tmp_path):
     client.post(f"/api/projects/{book}/chapters", json={"title": "Das Licht", "brief": "Abend"})
 
     beats = client.post(f"/api/projects/{book}/chapters/1/beats").json()
-    assert beats["beats"].startswith("1. Leuchtturm")
+    assert beats["beats"].startswith("1. **Leuchtturm**")
+    assert (
+        "   POV: Mara | Ort: Leuchtturm | Zeit: Abend | Figuren: Mara Lindqvist" in beats["beats"]
+    )
 
     events = draft(client, book, 1)
     assert [e["type"] for e in events][-1] == "done"
@@ -46,7 +49,7 @@ def test_full_chapter_flow(client, book, claude, tmp_path):
     prompt = claude.stream_calls[0]["prompt"]
     assert "Mara hütet den Leuchtturm" in system
     assert "**Mara Lindqvist**" in system
-    assert "1. Leuchtturm" in prompt and "Abend" in prompt
+    assert "1. **Leuchtturm**" in prompt and "Abend" in prompt
     assert "etwa 3000 Wörter" in prompt
 
     # Editing creates a new version, unchanged text doesn't

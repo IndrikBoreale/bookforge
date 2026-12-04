@@ -1,0 +1,27 @@
+{
+  "storyOverview": {
+    "scene": {
+      "title": "Scene title",
+      "pov": "Point of view",
+      "place": "Place",
+      "time": "Time",
+      "characters": "Characters",
+      "summary": "What happens, and what it is about emotionally",
+      "charactersHint": "Characters, separated by commas"
+    },
+    "board": {
+      "view": "Scene plan view",
+      "cards": "Cards",
+      "text": "Text",
+      "freeText": "This scene plan is free text. Let Claude create it again to see it as cards.",
+      "edit": "Edit scene {{n}}",
+      "done": "Done",
+      "earlier": "One place earlier",
+      "later": "One place later",
+      "remove": "Remove scene",
+      "add": "Add scene",
+      "newScene": "New scene",
+      "empty": "No scenes planned yet."
+    }
+  }
+}

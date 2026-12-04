@@ -1,0 +1,27 @@
+{
+  "storyOverview": {
+    "scene": {
+      "title": "Titel der Szene",
+      "pov": "Perspektive",
+      "place": "Ort",
+      "time": "Zeit",
+      "characters": "Figuren",
+      "summary": "Was passiert, und worum es emotional geht",
+      "charactersHint": "Figuren, durch Komma getrennt"
+    },
+    "board": {
+      "view": "Ansicht des Szenenplans",
+      "cards": "Karten",
+      "text": "Text",
+      "freeText": "Dieser Szenenplan ist freier Text. Lass ihn von Claude neu erstellen, um ihn als Karten zu sehen.",
+      "edit": "Szene {{n}} bearbeiten",
+      "done": "Fertig",
+      "earlier": "Eine Stelle früher",
+      "later": "Eine Stelle später",
+      "remove": "Szene entfernen",
+      "add": "Szene hinzufügen",
+      "newScene": "Neue Szene",
+      "empty": "Noch keine Szenen geplant."
+    }
+  }
+}

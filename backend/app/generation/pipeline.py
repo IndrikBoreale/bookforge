@@ -14,12 +14,11 @@ from app.bible.models import EntityCreate, EntityUpdate
 from app.busy import Busy
 from app.chapters import issues as chapter_issues
 from app.chapters import store as chapters
-from app.chapters.models import Chapter, ChapterUpdate
-from app.config import get_settings
+from app.chapters.models import Chapter
 from app.costs.tracker import usage_context, usage_since
 from app.errors import AppError, bad_request, conflict
 from app.export.book import SCENE_BREAK_RE
-from app.generation import context
+from app.generation import context, scenes
 from app.generation.prompts import T
 from app.genres import service as genres
 from app.llm import client as llm
@@ -58,21 +57,9 @@ def generate_beats(slug: str, number: int) -> Chapter:
     project = projects.get_project(slug)
     _no_translation(project)
     script_review.require_ready(slug)
-    t = T[project.language]
+    # M29: structured scenes, stored as canonical Markdown for the scene board
     with chapter_guard(slug, number):
-        prompt = "\n\n".join(
-            [
-                context.chapter_context(project, number, include_examples=False),
-                t["task_beats"].format(number=number),
-            ]
-        )
-        beats = llm.complete(
-            system=context.system_prompt(project),
-            prompt=prompt,
-            model=get_settings().bookforge_model_writer,
-            effort="medium",
-        )
-    return chapters.update_chapter(slug, number, ChapterUpdate(beats=beats))
+        return scenes.generate(project, number)
 
 
 def _draft_prompt(

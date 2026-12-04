@@ -190,6 +190,7 @@ export default function ChapterView({ project, number }: Props) {
         setBrief={setBrief}
         beats={beats}
         setBeats={setBeats}
+        language={project.language}
         source={source}
         onSave={() => void run('meta', saveMeta)}
         onGenerateBeats={() =>
