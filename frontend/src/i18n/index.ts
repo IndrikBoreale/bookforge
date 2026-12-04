@@ -8,8 +8,11 @@ import { initReactI18next } from 'react-i18next'
 type Messages = Record<string, unknown>
 const isObject = (value: unknown): value is Messages =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
+// Keys that could reach Object.prototype; never copied (guards against prototype pollution).
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 function deepMerge(target: Messages, source: Messages): Messages {
   for (const [key, value] of Object.entries(source)) {
+    if (UNSAFE_KEYS.has(key)) continue
     const existing = target[key]
     target[key] = isObject(existing) && isObject(value) ? deepMerge(existing, value) : value
   }
