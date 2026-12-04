@@ -25,6 +25,11 @@ updates:
     groups:
       frontend-minor-patch:
         update-types: [minor, patch]
+    ignore:
+      # openapi-typescript 7 needs the TypeScript 5 compiler API as a peer; the
+      # project uses TypeScript 7, so 7.x breaks `npm ci`. Stay on 6.x until it supports TS 7.
+      - dependency-name: openapi-typescript
+        versions: [">=7"]
 
   - package-ecosystem: github-actions
     directory: /
