@@ -63,39 +63,52 @@ def script_text(slug: str, lang: str) -> str:
 
 def system_prompt(project: Project) -> str:
     """Stays the same for all calls for a chapter so the prompt cache applies."""
+    return join(system_sections(project))
+
+
+def join(sections: list[tuple[str, str]]) -> str:
+    return "\n\n".join(text for _key, text in sections)
+
+
+def system_sections(project: Project) -> list[tuple[str, str]]:
+    """The system prompt as named parts (M25: shown in the context inspector)."""
     lang = project.language
     t = T[lang]
     profile = project.style_profile
     parts = [
-        t["role"],
-        _section(t["style"], profile.guideline or t["no_guideline"]),
-        t["targets"].format(
-            target=project.style.sentence_length_target, max=project.style.sentence_length_max
+        ("role", t["role"]),
+        ("style", _section(t["style"], profile.guideline or t["no_guideline"])),
+        (
+            "targets",
+            t["targets"].format(
+                target=project.style.sentence_length_target, max=project.style.sentence_length_max
+            ),
         ),
     ]
     genre = genres.prompt_section(project)
     if genre:
-        parts.insert(2, _section(t["genre"], genre))
+        parts.insert(2, ("genre", _section(t["genre"], genre)))
     if profile.preferred_words:
-        parts.append(_section(t["preferred"], ", ".join(profile.preferred_words)))
+        parts.append(("preferred", _section(t["preferred"], ", ".join(profile.preferred_words))))
     if profile.forbidden_words:
-        parts.append(_section(t["forbidden"], ", ".join(profile.forbidden_words)))
+        parts.append(("forbidden", _section(t["forbidden"], ", ".join(profile.forbidden_words))))
     if project.naming_rules:
-        parts.append(_section(t["naming"], "\n".join(f"- {r}" for r in project.naming_rules)))
+        rules = "\n".join(f"- {r}" for r in project.naming_rules)
+        parts.append(("naming", _section(t["naming"], rules)))
     learned = learned_rules(project.language, project.genre, project.extra_genres)
     if learned:
-        parts.append(_section(t["learned"], "\n".join(f"- {r}" for r in learned)))
-    parts.append(_section(t["script"], script_text(project.slug, lang)))
+        parts.append(("learned", _section(t["learned"], "\n".join(f"- {r}" for r in learned))))
+    parts.append(("script", _section(t["script"], script_text(project.slug, lang))))
     decisions = script_review.decisions_text(project.slug)
     if decisions:
-        parts.append(_section(t["script_decisions"], decisions))
+        parts.append(("script_decisions", _section(t["script_decisions"], decisions)))
     from app.series.recap import recap_section
 
     recap = recap_section(project)
     if recap:
-        parts.append(recap)
-    parts.append(_section(t["bible"], bible_text(project.slug, lang)))
-    return "\n\n".join(parts)
+        parts.append(("series_recap", recap))
+    parts.append(("bible", _section(t["bible"], bible_text(project.slug, lang))))
+    return parts
 
 
 def learned_rules(
@@ -124,6 +137,13 @@ def _earlier_text(chapter, t: dict) -> str:
 
 def chapter_context(project: Project, number: int, include_examples: bool = True) -> str:
     """Chapter-specific part: previous chapters, notes, scene plan, style examples."""
+    return join(chapter_sections(project, number, include_examples))
+
+
+def chapter_sections(
+    project: Project, number: int, include_examples: bool = True
+) -> list[tuple[str, str]]:
+    """The chapter context as named parts (M25: shown in the context inspector)."""
     slug = project.slug
     lang = project.language
     t = T[lang]
@@ -137,35 +157,37 @@ def chapter_context(project: Project, number: int, include_examples: bool = True
             + f"\n\n{_earlier_text(c, t)}"
             for c in earlier
         )
-        parts.append(_section(t["summaries"], summaries))
+        parts.append(("summaries", _section(t["summaries"], summaries)))
         previous = chapters.current_content(slug, earlier[-1].number)
         if previous.strip():
-            parts.append(_section(t["previous_end"], _tail(previous, PREVIOUS_TAIL_WORDS)))
+            tail = _tail(previous, PREVIOUS_TAIL_WORDS)
+            parts.append(("previous_end", _section(t["previous_end"], tail)))
 
     head = t["chapter"].format(number=number)
     lines = [f"# {head}"]
     if chapter.title:
         lines.append(f"{t['title']}: {chapter.title}")
-    parts.append("\n".join(lines))
+    parts.append(("heading", "\n".join(lines)))
     plan = outline.context_section(project, number)  # M11: outline, threads, setups
     if plan:
-        parts.append(plan)
+        parts.append(("outline", plan))
     if chapter.brief.strip():
-        parts.append(_section(t["brief"], chapter.brief))
+        parts.append(("brief", _section(t["brief"], chapter.brief)))
     if chapter.beats.strip():
-        parts.append(_section(t["beats"], chapter.beats))
+        parts.append(("beats", _section(t["beats"], chapter.beats)))
     # M12: timeline and character state as of the previous chapter
     from app.timeline.service import context_section
 
     state = context_section(project, number)
     if state:
-        parts.append(state)
+        parts.append(("timeline", state))
 
     if include_examples:
         examples = style_examples(project, chapter.beats or chapter.brief)
         if examples:
-            parts.append(_section(t["examples"], "\n\n---\n\n".join(examples)))
-    return "\n\n".join(parts)
+            joined = "\n\n---\n\n".join(examples)
+            parts.append(("examples", _section(t["examples"], joined)))
+    return parts
 
 
 def style_examples(project: Project, query: str) -> list[str]:

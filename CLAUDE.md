@@ -68,6 +68,7 @@ Only features that break the convention are listed. A spec's "Code map" section 
 | Auto-fix (M20) | UI in the chapter view (`IssueFixCard` in `ChapterIssues`, `StateCheckPanel`) and `FixQueue` in `BookTab`; code map in `autofix.md` |
 | Beta readers (M21) | package and texts `beta_readers`/`betaReaders`, errors `beta.*`; code map in `beta-readers.md` |
 | Retraining (M22) | scheduler started from `lifespan` in `main.py`, settings in `data/style_retrain.json`; UI on `pages/StyleModelPage`; code map in `retrain.md` |
+| Writing insight (M25) | `generation/insight.py`, route in `api/chapters.py` (`/context`); code map in `writing-insight.md` |
 | Book import (series) | routes under `/api/series/{slug}/volumes/import` and `/api/projects/{slug}/import`; UI `SeriesImportForm` on `pages/SeriesPage`, texts `bookImport.json`; spec and code map in `series.md` |
 | Costs (M13) | usage recorded in `llm/client.py`; UI `pages/CostsPage`, `CostsTab`, `UsageTable`, `useCosts` |
 | System, LLM, errors | `llm/`, `config.py`, `errors.py`; router `health.py`; UI `ErrorMessage`, `useErrorText`; tests `test_health`, `test_llm_errors` |
