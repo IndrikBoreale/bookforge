@@ -6,13 +6,14 @@ re-analysis and are passed to the writer, where they take precedence over the sc
 """
 
 import hashlib
-import threading
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
+from app import jsonfile
 from app.bible import store as bible
 from app.bible.models import EntityCreate
+from app.busy import Busy
 from app.errors import AppError, bad_request, conflict, not_found
 from app.generation.prompts import T
 from app.llm import client as llm
@@ -32,8 +33,7 @@ from app.script_review.schema import ANALYSIS_SCHEMA
 
 REVIEW_FILE = "script_review.json"
 
-_busy: set[str] = set()
-_busy_lock = threading.Lock()
+_busy = Busy()
 
 
 def _path(slug: str) -> Path:
@@ -41,17 +41,11 @@ def _path(slug: str) -> Path:
 
 
 def _load(slug: str) -> StoredReview:
-    path = _path(slug)
-    if not path.is_file():
-        return StoredReview()
-    return StoredReview.model_validate_json(path.read_text("utf-8"))
+    return jsonfile.read_model(_path(slug), StoredReview, StoredReview(), lenient=False)
 
 
 def _save(slug: str, stored: StoredReview) -> None:
-    path = _path(slug)
-    tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(stored.model_dump_json(indent=2), "utf-8")
-    tmp.replace(path)
+    jsonfile.write_model(_path(slug), stored)
 
 
 def script_files(slug: str) -> list[tuple[str, str]]:
@@ -204,16 +198,11 @@ def _parse(raw: dict, file_names: set[str]) -> tuple[ScriptExtraction, list[Cont
 
 def analyze(slug: str) -> ScriptReview:
     project = projects.get_project(slug)
-    if project.translation_of:
-        raise bad_request("translation.use_retranslate")
+    projects.require_original(project, "translation.use_retranslate")
     files = script_files(slug)
     if not files:
         raise bad_request("script.empty")
-    with _busy_lock:
-        if slug in _busy:
-            raise conflict("script.analysis_busy")
-        _busy.add(slug)
-    try:
+    with _busy.guard(slug, "script.analysis_busy"):
         stored = _load(slug)
         t = T[project.language]
         raw = llm.complete_json(
@@ -235,9 +224,6 @@ def analyze(slug: str) -> ScriptReview:
             contradictions=contradictions,
         )
         _save(slug, stored)
-    finally:
-        with _busy_lock:
-            _busy.discard(slug)
     return get_review(slug)
 
 

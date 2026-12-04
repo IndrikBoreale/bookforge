@@ -6,9 +6,9 @@ import hashlib
 import json
 import re
 from collections import Counter
-from datetime import UTC, datetime
 
 from app.chapters.models import IssueStatus, LogicIssue
+from app.clock import now_iso
 from app.errors import conflict, not_found
 from app.projects.db import connect
 
@@ -38,10 +38,6 @@ FIX_TEXT = {
         "quotes": ("“", "”"),
     },
 }
-
-
-def _now() -> str:
-    return datetime.now(UTC).isoformat()
 
 
 def _issue(row) -> LogicIssue:
@@ -112,7 +108,7 @@ def replace_from_review(slug: str, findings, existing: set[int]) -> int:
     (threads, setups, state conflicts; M20). A finding the author dismissed before (same
     fingerprint) is not created again; one that is still open keeps its id, so its fix
     proposals stay attached. Findings without a known chapter are only part of the report."""
-    now = _now()
+    now = now_iso()
     created = 0
     sources = ",".join("?" * len(REVIEW_SOURCES))
     with connect(slug) as conn:
@@ -214,7 +210,7 @@ def add_issue(
                 "INSERT INTO chapter_issues (chapters, category, severity, quote, explanation,"
                 " suggestion, status, created_at, quotes, source, fingerprint)"
                 " VALUES (?, ?, ?, ?, ?, ?, 'open', ?, '[]', ?, ?)",
-                (*values, suggestion, _now(), source, fingerprint),
+                (*values, suggestion, now_iso(), source, fingerprint),
             ).lastrowid
     return get_issue(slug, issue_id)
 
@@ -243,7 +239,7 @@ def set_status(
     with connect(slug) as conn:
         conn.execute(
             "UPDATE chapter_issues SET status = ?, fixed_chapter = ?, resolved_at = ? WHERE id = ?",
-            (status, fixed_chapter, None if status == "open" else _now(), issue_id),
+            (status, fixed_chapter, None if status == "open" else now_iso(), issue_id),
         )
     return get_issue(slug, issue_id)
 

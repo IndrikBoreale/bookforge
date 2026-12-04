@@ -1,6 +1,7 @@
 from fastapi import APIRouter, BackgroundTasks, Response
 from fastapi.responses import StreamingResponse
 
+from app import hooks
 from app.activity import service as activity
 from app.backup.auto import auto_backup_safely
 from app.chapters import diff, issues, planning, store
@@ -173,29 +174,14 @@ def extract_entities(slug: str, number: int) -> ChapterDetail:
     return store.get_detail(slug, number)
 
 
-def _after_approval(slug: str, number: int) -> None:
-    from app.learning import exemplars
-    from app.learning.service import learn_safely
-    from app.llm.tasks import run_safely
-    from app.outline.service import track_safely
-
-    learn_safely(slug, number)
-    track_safely(slug, number)
-    # M12: Claude proposes timeline and state changes for the author to confirm
-    from app.timeline.service import propose_safely
-
-    propose_safely(slug, number)
-    run_safely(lambda: exemplars.refresh(slug), "Style examples could not be updated")
-
-
 @router.post("/{number}/approve")
 def approve(slug: str, number: int, background: BackgroundTasks) -> ChapterDetail:
     pipeline.approve(slug, number)
     activity.record(slug, "chapter_approved", number)
     # Automatic project backup (M14) first, it is fast and must not wait for learning
     background.add_task(auto_backup_safely, slug)
-    # Learning from corrections and style examples run in the background after the response
-    background.add_task(_after_approval, slug, number)
+    # Every feature's approval hook (learning, tracking, ...) runs after the response
+    background.add_task(hooks.chapter_approved, slug, number)
     return store.get_detail(slug, number)
 
 

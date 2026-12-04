@@ -10,7 +10,6 @@ State conflicts become an issue when the author asks for a fix in the state chec
 from app.chapters import issues
 from app.chapters import store as chapters
 from app.chapters.models import LogicIssue
-from app.errors import bad_request
 from app.outline import service as outline
 from app.outline import store as plan
 from app.outline.models import PlotThread, Setup
@@ -125,8 +124,7 @@ def sync_plan(slug: str) -> None:
 def from_conflict(slug: str, number: int, conflict: StateConflict) -> LogicIssue:
     """The state conflict as an open issue of chapter `number` (reused if it already is one)."""
     project = projects.get_project(slug)
-    if project.translation_of:
-        raise bad_request("autofix.translation")
+    projects.require_original(project, "autofix.translation")
     chapters.get_chapter(slug, number)
     explanation = conflict.explanation.strip()
     if conflict.entity.strip():

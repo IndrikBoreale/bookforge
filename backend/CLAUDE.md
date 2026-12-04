@@ -19,8 +19,9 @@ Root rules and where code lives: [../CLAUDE.md](../CLAUDE.md). New feature: the 
 - Global data (library, passages, learned rules, fine-tune jobs, style templates, sync state): `data/global.db` via `app/db.py`.
 - Series (M18): `data/series/<slug>/series.yaml` plus `series.db` via `app/series/db.py` `connect(slug)`. Volume-scoped data is keyed by project slug.
 - Schema change: step 3 of the `new-feature` skill. New columns use `add_column(conn, table, column, decl)`. Tests for upgrades of old databases: `tests/test_migrations.py`, name tracking: `tests/test_migration_tracking.py`.
-- Lists and dicts go into `TEXT` columns as JSON: write with `json.dumps(value, ensure_ascii=False)`, read with `row_to_dict(row, json_fields=(...), bool_fields=(...))` from `app/db.py`. Timestamps are `datetime.now(UTC).isoformat()` strings.
-- Larger per-chapter results are JSON files in the project folder, written through a `.tmp` file and `replace()` (e.g. `craft/chapter-<n>.json`, `script_review.json`).
+- Lists and dicts go into `TEXT` columns as JSON: write with `json.dumps(value, ensure_ascii=False)`, read with `row_to_dict(row, json_fields=(...), bool_fields=(...))` from `app/db.py`. Timestamps are ISO strings from `app/clock.py` `now_iso()`.
+- Larger per-chapter results are JSON files in the project folder (e.g. `craft/chapter-<n>.json`, `script_review.json`): write with `app/jsonfile.py` `write_model` (atomic through `<name>.tmp`), read with `read_model(path, Model, default)`.
+- New SQLite databases open through `open_sqlite(path, migrations)` from `app/db.py`.
 
 ## Errors
 - Raise `not_found(code, **params)`, `conflict(...)`, `bad_request(...)` or `AppError(status, code, **params)` from `app/errors.py`. The response is `{"detail": {"code", "params"}}`.
@@ -38,8 +39,9 @@ Root rules and where code lives: [../CLAUDE.md](../CLAUDE.md). New feature: the 
 - Streamed endpoints return `StreamingResponse(..., media_type="text/event-stream")`. The generator yields `data: <json>\n\n` events with a `type` (`text`, `status`, `done`, `error`). Errors inside the stream are sent as `{"type": "error", "code", "params"}` instead of raising (see `app/generation/pipeline.py`).
 
 ## Background tasks
-- Work after chapter approval runs via FastAPI `BackgroundTasks` (`_after_approval` in `app/api/chapters.py`).
-- Each step is a `*_safely(slug, number)` function in the feature's service (`learn_safely`, `track_safely`, `propose_safely`): it skips translation projects and runs the work through `run_safely(task, failure_message, on_error=...)` from `app/llm/tasks.py`, which only logs failures. Failures must never affect the approval. Validate list items of a Claude JSON answer with `valid_items(raw, Model)`.
+- Work after chapter approval is registered per feature in `app/hooks.py`: decorate a `*_safely(slug, number)` function in the feature module with `@on_chapter_approved` (e.g. `learn_safely`, `track_safely`, `propose_safely`). The approve route runs all hooks in one FastAPI background task; `api/chapters.py` never lists them. The module must be imported by its router so the hook registers.
+- A hook skips translation projects and runs its work through `run_safely(task, failure_message, on_error=...)` from `app/llm/tasks.py`, which only logs failures; the registry wraps each hook the same way. Hooks must not depend on each other's order. Failures never affect the approval. Validate list items of a Claude JSON answer with `valid_items(raw, Model)`.
+- "Already running" guards use `Busy` from `app/busy.py` (`guard(key, code)`, or `acquire`/`release` across threads). Batch API jobs claim the job row with `app/batch_jobs.py` `claimed(...)` before taking over results, so two polls never apply them twice.
 
 ## Tests
 - `tests/conftest.py` isolates every test: temporary `BOOKFORGE_DATA`, no API key, unreachable LanguageTool and style model, fake embedder, `llm.reset_llm()`.

@@ -8,12 +8,12 @@ Layout of `data/models/style-<lang>-<genre>/` (read by `finetune/serve.py` via
 """
 
 import json
-import os
 import re
 import shutil
 from datetime import UTC, datetime
 from pathlib import Path
 
+from app import jsonfile
 from app.config import get_settings
 from app.errors import conflict, not_found
 from app.retrain.models import StyleModelVersion, StyleModelVersions
@@ -80,9 +80,7 @@ def _write_pointer(folder: Path, version: str, previous: str | None) -> None:
         "previous": previous,
         "activated_at": datetime.now(UTC).isoformat(),
     }
-    tmp = folder / f"{POINTER}.tmp"
-    tmp.write_text(json.dumps(data, indent=2), "utf-8")
-    os.replace(tmp, folder / POINTER)
+    jsonfile.write_json(folder / POINTER, data)
 
 
 def list_versions(language: str, genre: str) -> StyleModelVersions:

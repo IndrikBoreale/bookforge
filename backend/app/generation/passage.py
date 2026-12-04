@@ -13,7 +13,7 @@ from app.chapters.models import ChapterDetail, PassageAccept, PassageRequest
 from app.config import get_settings
 from app.errors import AppError, bad_request
 from app.generation import context
-from app.generation.pipeline import _event, _Guard, _no_translation
+from app.generation.pipeline import _event, _no_translation, claim_chapter, release_chapter
 from app.genres import service as genres
 from app.llm import client as llm
 from app.projects import store as projects
@@ -125,8 +125,7 @@ def stream_passage(slug: str, number: int, data: PassageRequest) -> Iterator[str
         chapters.require_editable(slug, number)
         _no_translation(projects.get_project(slug))
         system, prompt = passage_prompt(slug, number, data)
-        guard = _Guard(slug, number)
-        guard.__enter__()
+        claim_chapter(slug, number)
     except AppError as exc:
         yield _event({"type": "error", **exc.detail})
         return
@@ -145,7 +144,7 @@ def stream_passage(slug: str, number: int, data: PassageRequest) -> Iterator[str
         log.exception("Passage rewrite failed")
         yield _event({"type": "error", "code": "unknown", "params": {}})
     finally:
-        guard.__exit__()
+        release_chapter(slug, number)
 
 
 def accept_passage(slug: str, number: int, data: PassageAccept) -> ChapterDetail:

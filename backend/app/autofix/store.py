@@ -1,18 +1,14 @@
 """Persistence of fix proposals (issue_fixes in project.db)."""
 
 import json
-from datetime import UTC, datetime
 
 from app.autofix.models import FixEdit, FixStatus, FixVerification, IssueFix, Passage
+from app.clock import now_iso
 from app.errors import not_found
 from app.projects.db import connect
 
 # Proposals that still wait for the author; a new proposal replaces them
 PENDING = ("ready", "needs_author", "stale")
-
-
-def _now() -> str:
-    return datetime.now(UTC).isoformat()
 
 
 def _fix(row) -> IssueFix:
@@ -65,7 +61,7 @@ def create_fix(
                 json.dumps([p.model_dump() for p in passages], ensure_ascii=False),
                 json.dumps([e.model_dump() for e in edits], ensure_ascii=False),
                 json.dumps(bases),
-                _now(),
+                now_iso(),
             ),
         )
         fix_id = cursor.lastrowid
@@ -75,7 +71,7 @@ def create_fix(
 def set_status(
     slug: str, fix_id: int, status: FixStatus, edits: list[FixEdit] | None = None
 ) -> IssueFix:
-    resolved = None if status in PENDING else _now()
+    resolved = None if status in PENDING else now_iso()
     with connect(slug) as conn:
         if edits is not None:
             conn.execute(

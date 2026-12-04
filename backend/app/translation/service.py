@@ -75,8 +75,7 @@ __all__ = [
 
 def create_translation(source_slug: str) -> Project:
     source = projects.get_project(source_slug)
-    if source.translation_of:
-        raise bad_request("translation.is_translation")
+    projects.require_original(source, "translation.is_translation")
     if source.language != "de":
         raise bad_request("translation.only_german")
     if source.genre is None:

@@ -12,7 +12,7 @@ from app.chapters import store as chapters
 from app.chapters.models import LogicIssue
 from app.config import get_settings
 from app.costs.tracker import usage_context
-from app.errors import AppError, bad_request, conflict
+from app.errors import AppError, conflict
 from app.generation import context
 from app.llm import client as llm
 from app.projects import store as projects
@@ -156,8 +156,7 @@ def book_prefix(slug: str, lang: str) -> str:
 def prepare(slug: str, issue_id: int) -> tuple[Project, LogicIssue, list[Passage], dict[int, int]]:
     """Checks and locating, everything before the proposal call."""
     project = projects.get_project(slug)
-    if project.translation_of:
-        raise bad_request("autofix.translation")
+    projects.require_original(project, "autofix.translation")
     issue = chapter_issues.get_issue(slug, issue_id)
     if issue.status != "open":
         raise conflict("issue.not_open", id=issue_id)

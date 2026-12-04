@@ -19,7 +19,7 @@ from app.chapters import issues as chapter_issues
 from app.chapters import store as chapters
 from app.checks import runner
 from app.errors import bad_request, conflict
-from app.generation.pipeline import _Guard
+from app.generation.pipeline import chapter_guard
 from app.projects import store as projects
 
 log = logging.getLogger(__name__)
@@ -81,8 +81,7 @@ def _auto_check(slug: str, number: int) -> None:
 
 
 def accept(slug: str, fix_id: int, data: AcceptRequest) -> IssueFix:
-    if projects.get_project(slug).translation_of:
-        raise bad_request("autofix.translation")
+    projects.require_original(projects.get_project(slug), "autofix.translation")
     fix = _pending(slug, fix_id)
     issue = chapter_issues.get_issue(slug, fix.issue_id)
     if issue.status != "open":
@@ -92,7 +91,7 @@ def accept(slug: str, fix_id: int, data: AcceptRequest) -> IssueFix:
     edits = _edited(fix, data)
     with ExitStack() as locks:
         for number in sorted(fix.bases):
-            locks.enter_context(_Guard(slug, number))
+            locks.enter_context(chapter_guard(slug, number))
         texts = _new_texts(slug, fix, edits)
         if texts is None:
             store.set_status(slug, fix_id, "stale")

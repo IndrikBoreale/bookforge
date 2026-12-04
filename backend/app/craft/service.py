@@ -10,6 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app import jsonfile
 from app.bible import store as bible
 from app.chapters import store as chapters
 from app.checks.runner import content_hash
@@ -256,22 +257,11 @@ def _review_path(slug: str, number: int):
 
 
 def load_review(slug: str, number: int) -> CraftReview | None:
-    path = _review_path(slug, number)
-    if not path.is_file():
-        return None
-    try:
-        return CraftReview.model_validate_json(path.read_text("utf-8"))
-    except ValueError:
-        log.warning("Ignoring unreadable craft review %s", path)
-        return None
+    return jsonfile.read_model(_review_path(slug, number), CraftReview)
 
 
 def _save_review(slug: str, review: CraftReview) -> None:
-    path = _review_path(slug, review.chapter)
-    path.parent.mkdir(exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(review.model_dump_json(indent=2), "utf-8")
-    tmp.replace(path)
+    jsonfile.write_model(_review_path(slug, review.chapter), review)
 
 
 def _fmt(value: float | None, percent: bool = False) -> str:

@@ -7,15 +7,13 @@ A state row holds the *changes* of an entity during a chapter; empty fields mean
 
 import json
 import sqlite3
-from collections.abc import Iterator
-from contextlib import contextmanager
-from datetime import UTC, datetime
 
 from app.bible import store as bible
 from app.chapters import store as chapters
+from app.clock import now_iso
 from app.db import row_to_dict
 from app.errors import conflict, not_found
-from app.projects.db import connect as project_connect
+from app.projects.db import connect
 from app.timeline.models import (
     STATE_FIELDS,
     ChapterTimeline,
@@ -30,16 +28,6 @@ from app.timeline.models import (
     TimelineOverview,
     TimelineUpdate,
 )
-
-
-@contextmanager
-def connect(slug: str) -> Iterator[sqlite3.Connection]:
-    with project_connect(slug) as conn:
-        yield conn
-
-
-def _now() -> str:
-    return datetime.now(UTC).isoformat()
 
 
 def _entry(row: sqlite3.Row) -> TimelineEntry:
@@ -84,7 +72,7 @@ def set_entry(slug: str, number: int, data: TimelineUpdate) -> TimelineEntry:
                 merged["duration"].strip(),
                 json.dumps(merged["events"], ensure_ascii=False),
                 merged["status"],
-                _now(),
+                now_iso(),
             ),
         )
     return get_entry(slug, number)
@@ -137,7 +125,7 @@ def create_state(slug: str, number: int, data: StateCreate) -> EntityState:
             "INSERT INTO entity_states (chapter, entity_id, location, condition, knowledge,"
             " possessions, relationships, special, status, updated_at)"
             " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (number, data.entity_id, *fields.values(), data.status, _now()),
+            (number, data.entity_id, *fields.values(), data.status, now_iso()),
         )
         state_id = cur.lastrowid
     return get_state(slug, state_id)
@@ -153,7 +141,7 @@ def update_state(slug: str, state_id: int, data: StateUpdate) -> EntityState:
             (
                 *(str(merged[f]).strip() for f in STATE_FIELDS),
                 merged["status"],
-                _now(),
+                now_iso(),
                 state_id,
             ),
         )
@@ -174,7 +162,7 @@ def replace_proposals(
 ) -> None:
     """Stores Claude's proposals for a chapter. Old proposals of the chapter are replaced;
     anything the author already confirmed stays untouched."""
-    now = _now()
+    now = now_iso()
     with connect(slug) as conn:
         conn.execute(
             "DELETE FROM entity_states WHERE chapter = ? AND status = 'proposed'", (number,)
@@ -216,7 +204,7 @@ def replace_proposals(
 
 def confirm_chapter(slug: str, number: int) -> None:
     chapters.get_chapter(slug, number)
-    now = _now()
+    now = now_iso()
     with connect(slug) as conn:
         conn.execute(
             "UPDATE entity_states SET status = 'confirmed', updated_at = ?"
@@ -313,7 +301,7 @@ def propose_entry(slug: str, number: int, entry: TimelineUpdate) -> bool:
                 (entry.time_anchor or "").strip(),
                 (entry.duration or "").strip(),
                 json.dumps(entry.events or [], ensure_ascii=False),
-                _now(),
+                now_iso(),
             ),
         )
     return True

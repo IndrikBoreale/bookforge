@@ -8,6 +8,7 @@ from pathlib import Path
 
 import yaml
 
+from app import jsonfile
 from app.config import get_settings
 from app.errors import bad_request, conflict, not_found
 from app.ingest import Extracted
@@ -54,13 +55,18 @@ def project_dir(slug: str) -> Path:
     return path
 
 
+def require_original(project: Project, code: str) -> Project:
+    """Raises the bad request `code` for a translation project (features that only work on
+    the original book)."""
+    if project.translation_of:
+        raise bad_request(code)
+    return project
+
+
 def _write(project: Project) -> None:
     path = projects_root() / project.slug
     path.mkdir(parents=True, exist_ok=True)
-    data = project.model_dump(mode="json")
-    tmp = path / (PROJECT_FILE + ".tmp")
-    tmp.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), "utf-8")
-    tmp.replace(path / PROJECT_FILE)
+    jsonfile.write_yaml(path / PROJECT_FILE, project.model_dump(mode="json"))
 
 
 def _read(path: Path) -> Project:

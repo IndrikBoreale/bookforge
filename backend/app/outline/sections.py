@@ -1,6 +1,5 @@
 """Outline, plot threads and setups as Markdown sections for Claude prompts."""
 
-from app.errors import bad_request
 from app.outline import store
 from app.outline.models import (
     OutlineEntry,
@@ -8,6 +7,7 @@ from app.outline.models import (
     Setup,
 )
 from app.outline.prompts import T
+from app.projects import store as projects
 from app.projects.models import Project
 
 NEXT_ENTRIES = 2
@@ -18,8 +18,7 @@ def section(title: str, body: str) -> str:
 
 
 def require_original(project: Project) -> None:
-    if project.translation_of:
-        raise bad_request("outline.translation")
+    projects.require_original(project, "outline.translation")
 
 
 def _since(thread: PlotThread) -> str:
