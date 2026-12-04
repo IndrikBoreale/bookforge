@@ -34,6 +34,15 @@ prompts:
     - open_questions: wichtige Lücken, die beim Schreiben erfunden werden müssen.
     - contradictions: echte Widersprüche innerhalb des Scripts oder zur Story Bible (Fakten, Namen, Alter, Aussehen, Zeitlinie, Regeln der Welt, Beziehungen). Je Widerspruch: ein kurzes Thema, eine Erklärung, die beteiligten Stellen wörtlich (höchstens 25 Wörter, mit Dateiname) und zwei bis drei konkrete Lösungsvorschläge. Lücken und offene Fragen sind keine Widersprüche. Bereits geklärte Punkte meldest du nicht erneut.
     Alle Texte auf Deutsch. Gibt es keine Widersprüche, liefere eine leere Liste.
+  script_review_part: Teil {number} von {total}
+  script_review_part_task: |-
+    Das Script ist für einen Durchgang zu lang und wird in Teilen analysiert; dies ist einer davon. Halte nur fest, was dieser Teil sagt. Melde Widersprüche innerhalb dieses Teils, zur Story Bible und zu den oben zusammengefassten früheren Teilen. Wiederhole keine Widersprüche, die dort schon aufgeführt sind.
+  script_review_digest:
+    title: Frühere Teile des Scripts (Zusammenfassung der bisherigen Analyse)
+    entities: Elemente und genannte Merkmale
+    timeline: Zeitlinie bisher
+    world_rules: Regeln der Welt
+    contradictions: Bereits gemeldete Widersprüche
   bible: Story Bible (verbindliche Namen und Fakten)
   no_bible: (Noch leer.)
   proposed: Vorschlag

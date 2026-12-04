@@ -35,6 +35,15 @@ prompts:
     - open_questions: important gaps that must be invented while writing.
     - contradictions: real contradictions within the script or against the story bible (facts, names, ages, appearance, timeline, world rules, relationships). For each: a short topic, an explanation, the passages involved verbatim (at most 25 words, with file name) and two to three concrete ways to resolve it. Gaps and open questions are not contradictions. Do not report points that were already resolved.
     All texts in English. If there are no contradictions, return an empty list.
+  script_review_part: part {number} of {total}
+  script_review_part_task: |-
+    The script is too long for one pass and is analysed in parts; this is one of them. Extract only what this part says. Report contradictions within this part, against the story bible and against the earlier parts summarised above. Do not repeat contradictions already listed there.
+  script_review_digest:
+    title: Earlier parts of the script (summary of the analysis so far)
+    entities: Entities and stated traits
+    timeline: Timeline so far
+    world_rules: World rules
+    contradictions: Contradictions already reported
   bible: Story bible (binding names and facts)
   no_bible: (Empty so far.)
   proposed: proposal
