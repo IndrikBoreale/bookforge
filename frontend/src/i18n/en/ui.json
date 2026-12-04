@@ -44,7 +44,8 @@
         "running": "Running",
         "done": "Done",
         "failed": "Failed",
-        "cancelled": "Cancelled"
+        "cancelled": "Cancelled",
+        "interrupted": "Interrupted by a restart"
       }
     },
     "moreInfo": "More information"

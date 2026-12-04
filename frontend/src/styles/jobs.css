@@ -48,7 +48,7 @@
 .job-tray .job-item { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: var(--r-sm); border-left: 3px solid var(--line); }
 .job-tray .job-item.running { border-left-color: var(--ac); }
 .job-tray .job-item.done { border-left-color: var(--ok); }
-.job-tray .job-item.failed, .job-tray .job-item.cancelled { border-left-color: var(--bad); }
+.job-tray .job-item.failed, .job-tray .job-item.cancelled, .job-tray .job-item.interrupted { border-left-color: var(--bad); }
 .job-tray .job-title { color: var(--tx); text-decoration: none; font-size: 0.85rem; }
 .job-tray .job-title:hover { text-decoration: underline; }
 .job-tray .job-state { font-size: 0.8rem; }

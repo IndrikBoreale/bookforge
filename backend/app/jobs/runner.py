@@ -1,9 +1,11 @@
 """M27: work that used to run in the browser or inside one long request, as background
 threads with progress per step (scene plans for many chapters, the whole-book review).
 
-State lives in this process only: after a restart there is no running job, and the
-finished state of the last job per kind and project is gone too. The results themselves
-(scene plans, the review report) are stored by the features as before.
+The last job per kind and project is kept in jobs/<kind>.json in the project folder and
+written on every step. A job still "running" there without a live thread was stopped by a
+restart: it reads as "interrupted" (finished_at is when that was noticed) and is not
+resumed on its own, that would spend money. The results themselves (scene plans, the review
+report) are stored by the features as before.
 """
 
 import logging
@@ -14,19 +16,23 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app import jsonfile
 from app.busy import Busy
 from app.costs.tracker import UsageContext, usage_context
 from app.errors import AppError
+from app.projects import store as projects
 
 log = logging.getLogger(__name__)
 
 ServerKind = Literal["scene_plans", "book_review"]
+KINDS: tuple[ServerKind, ...] = ("scene_plans", "book_review")
+DIR = "jobs"
 
 
 class ServerJob(BaseModel):
     kind: ServerKind
     project: str
-    status: Literal["running", "done", "failed", "cancelled"] = "running"
+    status: Literal["running", "done", "failed", "cancelled", "interrupted"] = "running"
     phase: str | None = None
     done: int = 0
     total: int = 0
@@ -48,16 +54,42 @@ class JobHandle:
     def step(self, phase: str | None = None, done: int | None = None) -> None:
         if (self.job.kind, self.job.project) in _cancel:
             raise Cancelled
+        before = (self.job.phase, self.job.done)
         if phase is not None:
             self.job.phase = phase
         if done is not None:
             self.job.done = done
+        if (self.job.phase, self.job.done) != before:
+            _save(self.job)
 
 
 _running = Busy()
 _jobs: dict[tuple[str, str], ServerJob] = {}
 _cancel: set[tuple[str, str]] = set()
 _lock = threading.Lock()
+
+
+def _path(kind: ServerKind, slug: str):
+    return projects.project_dir(slug) / DIR / f"{kind}.json"
+
+
+def _save(job: ServerJob) -> None:
+    """Progress on disk is a convenience: a failed write never stops the job."""
+    try:
+        jsonfile.write_model(_path(job.kind, job.project), job)
+    except Exception:
+        log.warning("Saving the %s job of %s failed", job.kind, job.project, exc_info=True)
+
+
+def _load(kind: ServerKind, slug: str) -> ServerJob | None:
+    job = jsonfile.read_model(_path(kind, slug), ServerJob)
+    if job is None or job.kind != kind or job.project != slug:
+        return None
+    if job.status == "running" and (kind, slug) not in _running:
+        job.status = "interrupted"
+        job.finished_at = datetime.now(UTC)
+        _save(job)
+    return job
 
 
 def _thread(target: Callable[[], None]) -> None:
@@ -78,6 +110,7 @@ def start(
     with _lock:
         _jobs[key] = job
         _cancel.discard(key)
+    _save(job)
     # A thread starts with an empty context: book costs to the project explicitly
     ctx = UsageContext(project=slug, chapter=None, action=action)
 
@@ -97,6 +130,7 @@ def start(
             job.error = {"code": "unknown", "params": {}}
         finally:
             job.finished_at = datetime.now(UTC)
+            _save(job)
             _cancel.discard(key)
             _running.release(key)
 
@@ -105,8 +139,15 @@ def start(
 
 
 def get(kind: ServerKind, slug: str) -> ServerJob | None:
+    """The live job, else the last one on disk (e.g. from before a restart)."""
+    key = (kind, slug)
     with _lock:
-        return _jobs.get((kind, slug))
+        job = _jobs.get(key)
+        if job is None:
+            job = _load(kind, slug)
+            if job is not None:
+                _jobs[key] = job
+        return job
 
 
 def cancel(kind: ServerKind, slug: str) -> ServerJob:
@@ -119,5 +160,4 @@ def cancel(kind: ServerKind, slug: str) -> ServerJob:
 
 
 def for_project(slug: str) -> list[ServerJob]:
-    with _lock:
-        return [job for (_kind, project), job in _jobs.items() if project == slug]
+    return [job for kind in KINDS if (job := get(kind, slug)) is not None]
