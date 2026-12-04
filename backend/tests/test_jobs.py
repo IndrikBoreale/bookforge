@@ -1,5 +1,6 @@
 """M27: one job list across features, with remaining-time estimates."""
 
+import os
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -18,8 +19,10 @@ from app.retrain.models import RetrainStatus, StyleModelRun
 @pytest.fixture(autouse=True)
 def fresh_throttle():
     sources._advanced.clear()
+    sources._settled.clear()
     yield
     sources._advanced.clear()
+    sources._settled.clear()
 
 
 def jobs(client):
@@ -79,6 +82,26 @@ def test_autopilot_running_and_recently_finished(client, project):
 
     autopilot_state._save(slug, _run("finished", 60, rounds=2))
     assert jobs(client) == []  # ended too long ago
+
+
+def test_autopilot_interrupted_by_a_restart_is_listed(client, project):
+    slug = project["slug"]
+    client.post(f"/api/projects/{slug}/chapters", json={"title": "Eins"})
+    # A log still "running" without a live run, last written before the app was closed
+    autopilot_state._save(slug, _run("running", 120, rounds=2, finished=False))
+    path = autopilot_state._path(slug, 1)
+    long_ago = (datetime.now(UTC) - timedelta(hours=2)).timestamp()
+    os.utime(path, (long_ago, long_ago))
+
+    job = jobs(client)[0]
+    assert job["kind"] == "autopilot" and job["status"] == "interrupted"
+    assert job["phase"] == "interrupted" and job["cancel_path"] is None
+    assert job["finished_at"] is not None and job["eta_seconds"] is None
+    assert store.typical_seconds("autopilot") is None  # no duration from an interrupted run
+    # Recorded on disk once, so the chapter's autopilot panel says the same
+    run = client.get(f"/api/projects/{slug}/chapters/1/autopilot").json()["run"]
+    assert run["status"] == "interrupted" and run["finished_at"] is not None
+    assert jobs(client)[0]["status"] == "interrupted"
 
 
 def test_batch_jobs_are_advanced_with_the_project_context(client, project, monkeypatch):
