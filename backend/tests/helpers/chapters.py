@@ -61,12 +61,16 @@ class FakeClaude:
             yield text[i : i + 20]
 
 
-def sse(response):
+# M25 live-view events; most tests only look at text, status, done and error
+PROGRESS = {"phase", "scene", "usage"}
+
+
+def sse(response, progress=False):
     events = []
     for block in response.text.split("\n\n"):
         if block.startswith("data: "):
             events.append(json.loads(block[6:]))
-    return events
+    return events if progress else [e for e in events if e["type"] not in PROGRESS]
 
 
 def draft(client, slug, number, feedback=""):

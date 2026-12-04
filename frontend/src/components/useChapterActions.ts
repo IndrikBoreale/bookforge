@@ -5,7 +5,9 @@ import { ApiError } from '../api'
 import { chaptersApi, type ChapterDetail, type ContextPart, type DraftEvent, type LogicIssue } from '../chaptersApi'
 import { translationApi } from '../translationApi'
 import type { useChapterCheck } from './useChapterCheck'
+import { useDraftProgress } from './useDraftProgress'
 import { useErrorText } from './useErrorText'
+import { useFormat } from '../useFormat'
 
 type Options = {
   slug: string
@@ -57,6 +59,8 @@ export function useChapterActions({
   const errorText = useErrorText()
   const navigate = useNavigate()
   const { report, setReport, stale } = check
+  const progress = useDraftProgress()
+  const fmt = useFormat()
 
   async function run(label: string, action: () => Promise<ChapterDetail | void>) {
     setError(null)
@@ -82,17 +86,31 @@ export function useChapterActions({
     setNotice(null)
     setBusy('draft')
     setStreamText('')
+    progress.start()
     const controller = new AbortController()
     abortRef.current = controller
+    let usage: Extract<DraftEvent, { type: 'usage' }> | null = null
     try {
       await start((event) => {
-        if (event.type === 'text') setStreamText((s) => (s ?? '') + event.text)
+        progress.handle(event)
+        if (event.type === 'usage') usage = event
+        else if (event.type === 'text') setStreamText((s) => (s ?? '') + event.text)
         else if (event.type === 'status') setNotice(t(`progress.${event.code}`))
         else if (event.type === 'done') {
           apply(event.chapter)
           onDone?.()
           setReport(null)
-          setNotice(event.warning ? errorText(new ApiError(event.warning.code, event.warning.params)) : null)
+          setNotice(
+            event.warning
+              ? errorText(new ApiError(event.warning.code, event.warning.params))
+              : usage?.calls
+                ? t('writingInsight.usageDone', {
+                    input: fmt.number(usage.input_tokens),
+                    output: fmt.number(usage.output_tokens),
+                    cost: fmt.money(usage.cost_usd),
+                  })
+                : null,
+          )
         } else if (event.type === 'error') setError(new ApiError(event.code, event.params))
       }, controller.signal)
     } catch (err) {
@@ -190,5 +208,5 @@ export function useChapterActions({
     })
   }
 
-  return { run, saveMeta, write, stop, fixIssue, expand, dismissIssue, approvePlan, retranslateChapter, approve, removeChapter }
+  return { progress: progress.state, run, saveMeta, write, stop, fixIssue, expand, dismissIssue, approvePlan, retranslateChapter, approve, removeChapter }
 }
