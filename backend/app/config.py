@@ -48,10 +48,11 @@ class Settings(BaseSettings):
     def sync_configured(self) -> bool:
         return bool(self.bookforge_sync_repo.strip())
 
-    def style_model_url_for(self, genre: str) -> str:
+    def style_model_url_for(self, family: str) -> str:
+        """Server URL of the style model family ("fantasy" or "scifi")."""
         if self.style_model_url:
             return self.style_model_url
-        return self.style_model_url_scifi if genre == "scifi" else self.style_model_url_fantasy
+        return self.style_model_url_scifi if family == "scifi" else self.style_model_url_fantasy
 
     @property
     def api_key_configured(self) -> bool:

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Response
 
 from app.learning import service
 from app.learning.models import LearnedRule, LearningRun, RuleCreate, RuleUpdate
+from app.projects.models import Genre
 
 router = APIRouter(prefix="/api/learning", tags=["learning"])
 
@@ -12,7 +13,7 @@ router = APIRouter(prefix="/api/learning", tags=["learning"])
 def list_rules(
     language: Literal["de", "en"] | None = None,
     status: Literal["proposed", "active", "rejected"] | None = None,
-    genre: Literal["fantasy", "scifi"] | None = None,
+    genre: Genre | None = None,
 ) -> list[LearnedRule]:
     return service.list_rules(language, status, genre)
 

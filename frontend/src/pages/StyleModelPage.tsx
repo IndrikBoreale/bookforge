@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { GENRES, type BookLanguage, type Genre } from '../api'
+import { STYLE_FAMILIES, type BookLanguage, type StyleFamily } from '../api'
 import { styleModelApi } from '../styleModelApi'
 import { ErrorMessage } from '../components/ErrorMessage'
 import RetrainCard from '../components/RetrainCard'
@@ -19,7 +19,7 @@ export default function StyleModelPage() {
   const { t } = useTranslation()
   const fmt = useFormat()
   const [language, setLanguage] = useState<BookLanguage>('de')
-  const [genre, setGenre] = useState<Genre>('fantasy')
+  const [genre, setGenre] = useState<StyleFamily>('fantasy')
   const { data, error: loadError, reload } = useApiData(() => styleModelApi.styleModelStatus(language, genre), [language, genre])
   const { run, busy, error: actionError } = useAction({ reload })
 
@@ -60,8 +60,8 @@ export default function StyleModelPage() {
           </label>
           <label>
             {t('styleModel.genre')}
-            <select value={genre} onChange={(e) => setGenre(e.target.value as Genre)}>
-              {GENRES.map((g) => (
+            <select value={genre} onChange={(e) => setGenre(e.target.value as StyleFamily)}>
+              {STYLE_FAMILIES.map((g) => (
                 <option key={g} value={g}>
                   {t(`genre.${g}`)}
                 </option>

@@ -1,5 +1,8 @@
 # Genre guidelines Science Fiction (English). Sources and reasoning: docs/GENRES.md
 label: Science Fiction
+description: >-
+  Stories built on a scientific or technical novum. The default style derives the world consistently from it and shows its consequences in everyday life instead of lecturing.
+style_family: scifi
 subgenres:
   - id: hard
     label: Hard SF
@@ -31,6 +34,107 @@ subgenres:
     tone: >-
       Climate fiction: living with climate change, adaptation or collapse. Realistic and close
       to the present, often multiple viewpoints, concrete everyday consequences.
+  - id: dystopia
+    label: Dystopia
+    tone: >-
+      Dystopia: a society whose control reaches into everyday life. Tight viewpoint on one
+      character who slowly sees through the system; oppressive, precise, often cool prose.
+    guidelines:
+      - id: system_everyday
+        text: >-
+          Show the system's pressure in small everyday rules (queues, forms, rations, words that
+          are forbidden) before showing it in violence.
+      - id: realisation_arc
+        text: >-
+          The protagonist's realisation grows in steps; each step costs them something
+          (safety, a relationship, a belief).
+  - id: postapocalyptic
+    label: Post-apocalypse
+    tone: >-
+      Post-apocalypse: life after the collapse. Scarcity, survival and the question of what
+      community and morality are still worth. Sparse, physical prose close to the body.
+    guidelines:
+      - id: scarcity
+        text: >-
+          Scarcity is concrete and consistent: water, food, fuel, ammunition and medicine are
+          counted and their stock follows the story bible.
+      - id: moral_cost
+        text: >-
+          Survival forces moral choices; every group draws its lines differently and pays for
+          them.
+    bible_hints:
+      - "Collapse: cause, date and what still works (power, radio, vehicles, medicine)"
+      - "Supplies per group and settlement with the chapter of the last change"
+  - id: first_contact
+    label: First Contact
+    tone: >-
+      First contact: humanity meets the truly alien. Wonder, misunderstanding and fear,
+      told with scientific curiosity; the alien stays strange instead of being humans in masks.
+    guidelines:
+      - id: truly_alien
+        text: >-
+          Aliens are genuinely non-human in biology, senses, communication and values. Derive
+          their behaviour from these differences, not from human motives.
+      - id: communication_hard
+        text: >-
+          Understanding is slow and error-prone; misreadings have consequences. No universal
+          translator without cost or limits.
+    bible_hints:
+      - "Alien species: biology, senses, communication, social structure, what humans have misunderstood so far"
+  - id: time_travel
+    label: Time Travel / Alternate History
+    tone: >-
+      Time travel and alternate history: what if one moment had gone differently? Careful
+      worldbuilding from the point of divergence, often a cool, puzzle-like tone with paradoxes
+      as tension.
+    guidelines:
+      - id: paradox_rules
+        text: >-
+          Time travel follows fixed rules (fixed timeline, branching, changeable past) as set in
+          the story bible. No exception that conveniently rescues the plot.
+      - id: divergence
+        text: >-
+          In alternate history, derive every change from the point of divergence and keep
+          everything else historically accurate.
+    bible_hints:
+      - "Time rules: how travel works, what can be changed, how paradoxes behave"
+      - "Point of divergence and the resulting changes as a timeline"
+  - id: gamelit
+    label: SF-LitRPG / GameLit
+    tone: >-
+      SF-LitRPG and GameLit: a VR game or a game-like system in a science fiction setting.
+      Characters level, loot and quest; the tension lies between game and reality.
+    guidelines:
+      - id: system_format
+        text: >-
+          Render every system message in one fixed format set apart from the prose and never
+          change it within the book.
+      - id: stats_consistent
+        text: >-
+          Stats, levels, skills and inventory follow the story bible exactly; every change is
+          recorded and has a visible effect.
+      - id: game_reality
+        text: >-
+          Make clear what in-game success or failure means outside the game (money, health,
+          status, risk to life).
+    review_criteria:
+      - id: system_format
+        text: >-
+          System messages: do all of them use the same format, and do the numbers match the
+          last state in the story bible?
+    bible_hints:
+      - "Character sheet per main character: level, class, attributes, skills, inventory, chapter of the last change"
+      - "Game rules and their link to the real world (login, death, money, time dilation)"
+  - id: solarpunk
+    label: Solarpunk / Hopepunk
+    tone: >-
+      Solarpunk and hopepunk: a constructive future of sustainable technology and community.
+      Conflict without cynicism, people solve problems together; bright, warm, concrete prose.
+    guidelines:
+      - id: constructive_conflict
+        text: >-
+          Conflicts are real (scarcity, disagreement, old structures), but are solved through
+          cooperation and ingenuity, not by a lone hero's violence.
 guidelines:
   - id: novum
     text: >-

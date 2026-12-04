@@ -2,7 +2,8 @@ import { Library } from 'lucide-react'
 import EmptyState from '../components/ui/EmptyState'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { GENRES, type BookLanguage, type Genre } from '../api'
+import GenreOptions from '../components/GenreOptions'
+import { type BookLanguage, type Genre } from '../api'
 import { libraryApi, type LibraryItem, type LibraryItemDetail, type LibraryKind } from '../libraryApi'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { useAction, useApiData, usePolling } from '../useApi'
@@ -139,11 +140,7 @@ export default function LibraryPage() {
                       onChange={(e) => void update(item, { genre: e.target.value as Genre | 'both' })}
                     >
                       <option value="both">{t('genre.both')}</option>
-                      {GENRES.map((g) => (
-                        <option key={g} value={g}>
-                          {t(`genre.${g}`)}
-                        </option>
-                      ))}
+                      <GenreOptions />
                     </select>
                   </label>
                   <label>

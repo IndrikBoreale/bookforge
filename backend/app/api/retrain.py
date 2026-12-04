@@ -3,6 +3,7 @@ from typing import Literal
 from fastapi import APIRouter
 
 from app.finetune import client
+from app.projects.models import StyleFamily
 from app.retrain import runner, trigger, versions
 from app.retrain.models import (
     RetrainRecommendation,
@@ -16,7 +17,7 @@ from app.retrain.settings import load_settings, save_settings
 router = APIRouter(tags=["retrain"])
 
 Lang = Literal["de", "en"]
-Genre = Literal["fantasy", "scifi"]
+Genre = StyleFamily  # style model family, see api/finetune.py
 
 
 def _reload(language: str, genre: str, result: StyleModelVersions) -> StyleModelVersions:

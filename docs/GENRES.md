@@ -1,6 +1,6 @@
-# Genre guide: fantasy and science fiction (M9)
+# Genre guide (M9, M9.2)
 
-This document contains the results of the research on classic styles, craft methods and typical pitfalls of both genres. The owner approved it for BookForge (December 2026). The actual texts Claude receives as context live in `backend/app/genres/data/{fantasy,scifi}.{de,en}.yaml`. Per project, they can be switched on and off and extended under **Settings → Genre**.
+This document contains the results of the research on classic styles, craft methods and typical pitfalls of both genres. The owner approved it for BookForge (December 2026). The actual texts Claude receives as context live in `backend/app/genres/data/<genre>.{de,en}.yaml`. Per project, they can be switched on and off and extended under **Settings → Genre**.
 
 Items marked **[own]** are editorial recommendations without a separate source: style descriptions of individual subgenres and German language conventions. Everything else is backed by the sources listed below.
 
@@ -13,7 +13,7 @@ Items marked **[own]** are editorial recommendations without a separate source: 
 | Language notes and anglicism tolerance | System prompt |
 | Review criteria | Rewriting with feedback, whole-book check (continuity) |
 | Story Bible notes | Entity suggestions after every draft |
-| Style model | Separate QLoRA adapter per language and genre |
+| Style model | Separate QLoRA adapter per language and style family (fantasy, sci-fi); other genres have none |
 | Learned rules | Optionally assigned to a genre, otherwise valid for all genres |
 
 ## Mixed genres
@@ -80,6 +80,82 @@ Some books blend both genres, for example LitRPG with sci-fi elements (internet,
 - Inconsistent physics.
 - Unconsidered novum: technology without social consequences.
 
+## Catalogue extension (M9.2)
+
+M9.2 extends the catalogue to twelve fiction genres. The notes below summarise the craft conventions behind each genre's default rules. As above, **[own]** marks editorial recommendations without a separate source; the review of the German texts is an open owner check.
+
+### Fantasy: new subgenres
+- **LitRPG:** the game system is part of the world. Community conventions (Royal Road, LitRPG reader groups): system messages in one recognisable format, stats kept consistent across chapters, numbers dosed so they do not bury the story, quests as chapter drivers. Authors: Dakota Krout, Matt Dinniman, Shirtaloon.
+- **Progression fantasy:** the promise is visible growth in power; readers expect clear tiers, earned breakthroughs and opposition that scales. Several paths with costs keep choices meaningful. Authors: Will Wight, Andrew Rowe.
+- **Cultivation (xianxia/wuxia):** realms and stages, sects, pills and treasures, face and honour. Authors: Er Gen, I Eat Tomatoes, and Western authors in the tradition.
+- **Romantasy:** romance and world conflict carry equal weight; the romance promise (HEA/HFN) still applies. Authors: Sarah J. Maas, Rebecca Yarros.
+- **Cozy fantasy [own]:** low stakes, found family, comfort scenes. Authors: Travis Baldree, T. J. Klune.
+- **Portal fantasy / isekai:** the outsider's eye as the reader's way in; knowledge transfer with limits. Authors: C. S. Lewis, Seanan McGuire.
+- **Dark fantasy:** horror in a fantasy world, magic as corruption. Authors: Glen Cook, Mark Lawrence.
+
+### Science fiction: new subgenres
+- **Dystopia:** control shown in everyday life, the protagonist's realisation arc. Authors: Orwell, Huxley, Atwood, Zeh.
+- **Post-apocalypse:** scarcity, survival, moral cost. Authors: McCarthy, St. John Mandel.
+- **First contact:** the alien stays alien (Lem's *Solaris* as the classic argument against humans in masks). Authors: Lem, Chiang, Tchaikovsky.
+- **Time travel / alternate history:** fixed paradox rules, consistent derivation from the point of divergence. Authors: Willis, Dick, Harris.
+- **SF-LitRPG / GameLit:** the LitRPG rules plus the link between game and reality. Authors: Ernest Cline, Matt Dinniman.
+- **Solarpunk / hopepunk [own]:** constructive futures, conflict without cynicism. Authors: Becky Chambers.
+
+### Crime
+- **Fair play:** S. S. Van Dine's twenty rules and Ronald Knox's decalogue (Detection Club): all clues visible before the solution, the culprit introduced early, no solution by coincidence or the supernatural.
+- Red herrings must be resolvable; each scene changes the state of the investigation.
+- Subgenres: classic whodunit (Christie, Sayers), cosy crime (M. C. Beaton, Richard Osman), regional crime (German *Regionalkrimi*: Klüpfel & Kobr, Rita Falk), police procedural (Ed McBain, Nele Neuhaus), hardboiled/noir (Chandler, Hammett), historical crime (Ellis Peters, Volker Kutscher).
+- German specifics [own]: police and legal terms (Kommissar, Staatsanwaltschaft) by country; dialect dosed.
+
+### Thriller
+- **Suspense versus surprise:** Hitchcock's bomb under the table; knowledge gap between reader and character as a tool.
+- Concrete deadlines, an active and competent antagonist, escalation per act, chapter-end hooks (Lee Child, James Patterson's short chapters).
+- Subgenres: psychological (Highsmith, Gillian Flynn, Sebastian Fitzek), political/spy (le Carré), action (Lee Child), techno/science (Crichton, Marc Elsberg), legal/medical (Grisham, Tess Gerritsen), domestic (Paula Hawkins).
+
+### Horror
+- **Terror before horror:** Stephen King's *Danse Macabre* (terror, horror, revulsion) and Ann Radcliffe's distinction between terror and horror; anticipation creates fear.
+- Lovecraft's *Supernatural Horror in Literature*: fear of the unknown; cosmic horror shows traces, never the whole.
+- Fixed rules of the threat, isolation, pauses before escalation.
+- Subgenres: supernatural (Shirley Jackson), psychological, cosmic (Lovecraft, Ligotti), gothic (du Maurier), folk horror, body horror (Cronenberg's influence on fiction), slasher.
+
+### Romance
+- **Genre definition (Romance Writers of America):** a central love story and an emotionally satisfying, optimistic ending (HEA or HFN).
+- **Romance beats:** Gwen Hayes, *Romancing the Beat* (meet, attraction, deepening, crisis, grand gesture, reunion).
+- The inner obstacle (wound, belief) carries the conflict, not only a misunderstanding [own, common craft advice].
+- **Spice level:** reader expectations range from closed door to explicit; BookForge makes it a project setting. Consent clear in every intimate scene, also in dark romance [own].
+- Subgenres: contemporary (Emily Henry), romcom, dark romance (H. D. Carlton), romantic suspense (Nora Roberts), historical (Julia Quinn), paranormal (Nalini Singh), new adult (Colleen Hoover), sports/small-town.
+
+### Feel-good / women's fiction
+- The heroine's development is the centre; community and warm humour; positive ending without kitsch [own, based on publisher genre descriptions].
+- Subgenres: feel-good novel (café, small town, island; Jenny Colgan, Manuela Inusa), fresh start, chick lit (Sophie Kinsella), family secret in two timelines (Kate Morton, Lucinda Riley).
+
+### Drama / contemporary fiction
+- Subtext over statement (Hemingway's iceberg), scenes over summary, no moralising narrator, open endings allowed.
+- Motifs and precise everyday observation as the literary tools [own].
+- Subgenres: family drama (Jonathan Franzen), social novel (Juli Zeh), coming of age, psychological novel, novel of fate, literary novel.
+
+### Historical fiction
+- Researched everyday detail, period mindset instead of modern values, historical persons at the margins or as documented, anachronism checks for words and ideas (Hilary Mantel's Reith lectures on historical fiction).
+- Deliberate deviations from history noted in the Story Bible.
+- Subgenres by era (antiquity, Middle Ages, early modern, 19th and 20th century) and the family saga (Ken Follett, Rebecca Gablé, Carmen Korn).
+
+### Adventure & action
+- Journey in stages, nature as opponent, competence shown in action; the hero's journey (Joseph Campbell) as a common structure.
+- Subgenres: treasure hunt (Stevenson, Clive Cussler), survival (Jack London, Andy Weir), seafaring (Patrick O'Brian), western (Karl May, Larry McMurtry), war novel (Remarque).
+
+### Humour & satire
+- Comedy from character and situation, timing with the punchline at the end, escalation, running gags (John Vorhaus, *The Comic Toolbox*).
+- Satire needs a recognisable target and punches up [own].
+- Subgenres: comedy (P. G. Wodehouse), satire (Swift, Timur Vermes), picaresque, absurd (Douglas Adams, Terry Pratchett).
+
+### Children's & young adult
+- Audience-defined, so it mixes with other genres (e.g. youth + fantasy). Protagonist the readers' age or slightly older, solves problems themselves; sentence length, vocabulary and themes by age band (6-9, 9-12, 13-17) following common publisher guidelines.
+- YA: often first person present, serious themes treated honestly with hope.
+- Authors: Cornelia Funke, Kirsten Boie, J. K. Rowling, Suzanne Collins, John Green.
+
+### Not separate genres
+Erotica (romance with spice level explicit), mystery/paranormal mystery (crime mixed with horror or fantasy), dystopia (a science fiction subgenre), biographical novel (borderline biography). Slice [2/2] adds combination recipes for these.
+
 ## German-language specifics [own, partly backed]
 
 The only backed point is that neologisms are considered genre-defining in SF. The research did not turn up concrete German writing-guide rules, so the following points are editorial recommendations for books written in German.
@@ -129,3 +205,11 @@ The only backed point is that neologisms are considered genre-defining in SF. Th
 - SF Encyclopedia: Sense of Wonder, https://sf-encyclopedia.com/entry/sense_of_wonder
 - Schüler: Neologismen in der Science Fiction (Peter Lang), https://www.peterlang.com/view/product/25615
 - Elsen: Phantastische Namen (Uni Augsburg), https://opus.bibliothek.uni-augsburg.de/opus4/frontdoor/deliver/index/docId/47279/file/Elsen_Phantastische_Namen.pdf
+- Detection Club: Ronald Knox, A Detective Story Decalogue (1929); S. S. Van Dine, Twenty Rules for Writing Detective Stories (1928)
+- Alfred Hitchcock on suspense versus surprise (interviews with François Truffaut, *Hitchcock/Truffaut*)
+- Stephen King: Danse Macabre (1981); H. P. Lovecraft: Supernatural Horror in Literature (1927)
+- Romance Writers of America: definition of the romance genre; Gwen Hayes: Romancing the Beat (2016)
+- Hilary Mantel: BBC Reith Lectures 2017 on historical fiction
+- Joseph Campbell: The Hero with a Thousand Faces (1949)
+- John Vorhaus: The Comic Toolbox (1994)
+- Royal Road and LitRPG community guides on system messages and stat tracking

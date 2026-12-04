@@ -4,6 +4,7 @@ from app import __version__
 from app.checks import languagetool
 from app.config import get_settings
 from app.finetune import client as style_model
+from app.projects.models import STYLE_FAMILIES
 
 router = APIRouter(prefix="/api", tags=["system"])
 
@@ -11,7 +12,7 @@ router = APIRouter(prefix="/api", tags=["system"])
 @router.get("/health")
 def health() -> dict:
     settings = get_settings()
-    models = {g: "ok" if style_model.health(g) else "unavailable" for g in ("fantasy", "scifi")}
+    models = {g: "ok" if style_model.health(g) else "unavailable" for g in STYLE_FAMILIES}
     return {
         "status": "ok",
         "version": __version__,

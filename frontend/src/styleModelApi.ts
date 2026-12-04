@@ -1,4 +1,4 @@
-import { request, json, p, type BookLanguage, type Genre } from './api'
+import { request, json, p, type BookLanguage, type StyleFamily as Genre } from './api'
 
 // Style model (M8).
 // Types come from the generated OpenAPI schema (see api.ts).

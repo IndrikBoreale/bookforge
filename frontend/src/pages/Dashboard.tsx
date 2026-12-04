@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { GENRES, type BookLanguage, type Genre } from '../api'
+import { STYLE_FAMILIES, type BookLanguage, type Genre } from '../api'
+import GenreMixGrid from '../components/GenreMixGrid'
+import GenreOptions from '../components/GenreOptions'
 import { projectsApi } from '../projectsApi'
 import { syncApi } from '../syncApi'
 import { systemApi } from '../systemApi'
@@ -86,25 +88,15 @@ export default function Dashboard() {
             <option value="" disabled>
               {t('genre.choose')}
             </option>
-            {GENRES.map((g) => (
-              <option key={g} value={g}>
-                {t(`genre.${g}`)}
-              </option>
-            ))}
+            <GenreOptions />
           </select>
-          {genre &&
-            GENRES.filter((g) => g !== genre).map((g) => (
-              <label key={g} className="check" title={t('genre.mixHint')}>
-                <input
-                  type="checkbox"
-                  checked={extraGenres.includes(g)}
-                  onChange={(e) =>
-                    setExtraGenres((xs) => (e.target.checked ? [...xs, g] : xs.filter((x) => x !== g)))
-                  }
-                />
-                {t('genre.mixIn', { genre: t(`genre.${g}`) })}
-              </label>
-            ))}
+          {genre && (
+            <GenreMixGrid
+              genre={genre}
+              selected={extraGenres}
+              onToggle={(g, on) => setExtraGenres((xs) => (on ? [...xs, g] : xs.filter((x) => x !== g)))}
+            />
+          )}
           {available.length > 0 && (
             <select
               aria-label={t('templates.choose')}
@@ -158,7 +150,7 @@ export default function Dashboard() {
               </dd>
               <dt>{t('status.styleModel')}</dt>
               <dd className={health.style_model === 'ok' ? 'good' : 'muted'}>
-                {GENRES.map((g) =>
+                {STYLE_FAMILIES.map((g) =>
                   t('status.styleModelPerGenre', {
                     genre: t(`genre.${g}`),
                     state: health.style_models?.[g] === 'ok' ? t('status.ltOk') : t('status.styleModelOff'),

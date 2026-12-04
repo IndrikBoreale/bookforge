@@ -1,0 +1,90 @@
+# Genre-Richtlinien Historischer Roman (Deutsch). Quellen und Begründungen: docs/GENRES.md
+label: Historischer Roman
+description: >-
+  Geschichten in einer recherchierten Vergangenheit. Der Standardstil lässt den Alltag der
+  Epoche lebendig werden, lässt Figuren in ihrer Zeit denken und prüft Wörter, Dinge und Ideen
+  auf Anachronismen.
+style_family: null
+subgenres:
+  - id: antiquity
+    label: Antike
+    tone: >-
+      Antike: Griechenland, Rom, Ägypten und ihre Nachbarn. Götter, Sklaverei, Politik und
+      Krieg als Alltag; klares, leicht gehobenes Register.
+  - id: medieval
+    label: Mittelalter
+    tone: >-
+      Mittelalter: Stände, Kirche, Burgen, Städte und Pest. Glaube und Rangordnung prägen jeden
+      Gedanken; anschauliche, körperliche Prosa ohne Pseudo-Archaismen.
+  - id: early_modern
+    label: Frühe Neuzeit
+    tone: >-
+      Frühe Neuzeit: Renaissance, Reformation, Hexenprozesse, Entdeckungsreisen. Umbruch und
+      neue Ideen gegen alte Ordnungen.
+  - id: nineteenth
+    label: 19. Jahrhundert
+    tone: >-
+      19. Jahrhundert: Industrialisierung, Revolutionen, Auswanderung und bürgerliche
+      Gesellschaft. Soziale Gegensätze, Etikette und Fortschritt; oft breit, panoramisch erzählt.
+  - id: twentieth
+    label: 20. Jahrhundert / Weltkriege
+    tone: >-
+      20. Jahrhundert und Weltkriege: Front und Heimat, Diktatur, Widerstand, Teilung und
+      Wiederaufbau. Nüchtern, präzise, respektvoll gegenüber realem Leid.
+    guidelines:
+      - id: real_suffering
+        text: "Behandle reale Verbrechen respektvoll und genau; keine Verklärung, keine Nutzung als bloße Kulisse."
+  - id: saga
+    label: Familiensaga / Epochenroman
+    tone: >-
+      Familiensaga: mehrere Generationen über Jahrzehnte, Geschichte als Kraft, die eine
+      Familie formt. Breit, chronologisch, mit wiederkehrenden Orten und Gegenständen.
+    bible_hints:
+      - "Stammbaum mit Geburts-, Hochzeits- und Sterbedaten"
+guidelines:
+  - id: everyday_detail
+    text: "Lass die Epoche durch recherchierte Alltagsdetails lebendig werden: Essen, Kleidung, Licht, Gerüche, Arbeit, Geld, Reisezeiten."
+  - id: period_mindset
+    text: "Figuren denken in ihrer Zeit; moderne Werte sind keine Selbstverständlichkeit, und Abweichungen haben Grund und Preis."
+  - id: real_people_margin
+    text: "Historische Personen erscheinen am Rand oder wie belegt; ihre erfundenen Worte und Taten bleiben plausibel."
+  - id: anachronism_check
+    text: "Vermeide Anachronismen bei Wörtern, Dingen, Redewendungen und Begriffen (etwa „okay“, „Stress“, „Teenager“)."
+  - id: history_through_characters
+    text: "Zeige historische Ereignisse durch das Erleben der Figuren, nicht als Lehrbuchzusammenfassung."
+  - id: research_dosed
+    text: "Dosiere die Recherche: nur Details, die der Szene dienen; keine historischen Erklärabsätze über {info_dump_words} Wörter."
+  - id: period_dialogue
+    text: "Dialoge deuten die Epoche an (Anrede, Höflichkeit, Rhythmus) und bleiben heute lesbar."
+  - id: social_order
+    text: "Die gesellschaftliche Ordnung (Stand, Geschlecht, Religion, Recht) schafft echte Hindernisse und Folgen."
+  - id: accurate_dates
+    text: "Daten, Orte und Ereignisse stimmen mit der Überlieferung überein oder mit bewussten Abweichungen laut Story Bible."
+  - id: sensory_past
+    text: "Denke an die Sinne einer vormodernen Welt: Dunkelheit, Kälte, Gestank, Lärm und Stille."
+review_criteria:
+  - id: anachronisms
+    text: "Anachronismen: Gibt es Wörter, Dinge, Redewendungen oder Ideen, die nicht zur Epoche passen?"
+  - id: mindset
+    text: "Denkweise: Denken und urteilen Figuren ohne Erklärung mit modernen Werten?"
+  - id: facts
+    text: "Fakten: Stimmen Daten, Orte, Personen und Ereignisse mit der Zeitleiste der Story Bible überein?"
+  - id: research_dump
+    text: "Recherche-Dump: Gibt es historische Erklärpassagen über {info_dump_words} Wörter?"
+  - id: everyday
+    text: "Alltag: Hat die Szene konkrete Zeitdetails, oder könnte sie überall spielen?"
+  - id: real_people
+    text: "Historische Personen: Sind ihre Taten und Worte plausibel und respektvoll gegenüber der Überlieferung?"
+bible_hints:
+  - "Zeitleiste realer historischer Ereignisse parallel zur Handlung"
+  - "Quellen und Recherchenotizen pro Thema (Kleidung, Geld, Recht, Medizin)"
+  - "Bewusste Abweichungen von der Geschichte und ihr Grund"
+  - "Auftretende historische Personen und was über sie belegt ist"
+  - "Zeitgemäßer Wortschatz: Anreden, Maße, Währung, zu vermeidende Wörter"
+language_notes:
+  - "Zeitkolorit über Wortwahl und Anrede andeuten; kein Pastiche und keine Pseudo-Archaismen als Füllsel."
+  - "Redewendungen und Metaphern auf Herkunft prüfen; keine Technik-Metaphern vor ihrer Zeit."
+anglicisms:
+  low: "Moderne Anglizismen und Jugendsprache ganz vermeiden."
+  medium: "Moderner Wortschatz nur sparsam in der Erzählstimme, nie im Dialog."
+  high: "Eine moderne Erzählstimme ist erlaubt, Dialoge bleiben der Epoche treu."
