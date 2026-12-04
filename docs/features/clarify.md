@@ -7,7 +7,7 @@ Claude often guesses where the plan is silent, and the author then corrects the 
 - **Variants side by side**: a passage rewrite can produce up to three variants in columns; the author takes one.
 
 ## Decisions
-- Questions are an offer, never a gate: the draft works without them.
+- Questions are an offer, never a gate: the draft works without them. The card sits right above the chapter text with a short explanation and the cost estimate, so it is offered before every first draft without an extra dialog at plan approval.
 - Questions belong to planning: asking and answering are only possible while the chapter has no text (`clarify.has_text`). The plan lock does not apply, so questions also work after the plan is approved.
 - A new round replaces the unanswered questions and keeps the answered ones; the chapter context already lists the answers, so Claude does not ask them again.
 - Answers go into the chapter context as the part `clarifications` (after the scene plan; not excludable in the context inspector).
@@ -25,7 +25,7 @@ Claude often guesses where the plan is silent, and the author then corrects the 
 ## Code map
 - `backend/app/clarify/` (`models.py`, `store.py`, `service.py`), router `api/clarify.py`, prompts `prompts/{de,en}/clarify.yaml`, migration `project_db/202612041400_chapter_questions.py`, tests `test_clarify.py`.
 - Context part in `generation/context.py` (`chapter_sections`), estimate in `costs/estimate.py`.
-- Frontend texts `i18n/{de,en}/clarify.json`.
+- Frontend: `clarifyApi.ts`, `components/ClarifyCard.tsx` (shown between the chapter plan and the chapter text while the chapter has no text) and `ClarifyQuestion.tsx`, styles `styles/clarify.css`, texts `i18n/{de,en}/clarify.json`. Saving or removing a question refreshes the context inspector through `draftContextChanged` in `useDraftContext.ts`.
 
 ## Slices
 Merge strictly in this order.
@@ -33,6 +33,6 @@ Merge strictly in this order.
 | # | Slice | Contains | Depends on | Branch |
 |---|---|---|---|---|
 | 1 | Questions backend | this spec, ROADMAP row; table `chapter_questions`, ask/answer/delete routes, Bible target, context part, cost action (~300 LoC) | – | claude/m26-1-clarify-backend |
-| 2 | Questions UI | `ClarifyCard.tsx` in the chapter plan: ask button with cost hint, offered once at plan approval, question cards with option chips, free text and note/Bible switch, answered questions folded; README entry (~300 LoC) | 1 | claude/m26-2-clarify-ui |
+| 2 | Questions UI | `ClarifyCard.tsx` above the chapter text: ask button with cost hint and loading placeholder, question cards with option chips, free text and note/Bible switch, answered questions folded; README entry (~300 LoC) | 1 | claude/m26-2-clarify-ui |
 | 3 | Decision cards | resolution options for continuity findings and script contradictions (column `options`), `DecisionCard.tsx` that stores the decision or starts the fix stream (~400 LoC) | 2 | claude/m26-3-decision-cards |
 | 4 | Passage variants | passage rewrite with `variants: 1-3` (events carry a `variant` index), `PassageVariants.tsx` columns with differences to the original (~350 LoC) | 3 | claude/m26-4-passage-variants |

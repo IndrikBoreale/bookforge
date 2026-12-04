@@ -1,4 +1,28 @@
 {
+  "clarify": {
+    "title": "Questions from Claude",
+    "ask": "Clarify open points",
+    "askAgain": "New questions",
+    "asking": "Claude is checking the plan …",
+    "intro": "Before Claude writes, it can check the notes and scene plan against the script, Bible and earlier chapters and ask you about open points. Your answers go into the draft.",
+    "thinking": "Claude is reading the plan and looking for open points …",
+    "options": "Answer options",
+    "ownAnswer": "Or your own answer …",
+    "target": "Save the answer in",
+    "targets": {
+      "note": "This chapter only",
+      "bible": "Also in the Story Bible"
+    },
+    "entity": "Bible entry",
+    "entityPlaceholder": "Name of the entry",
+    "save": "Answer",
+    "skip": "Skip",
+    "allAnswered": "All questions are answered. Claude takes the answers into account when writing.",
+    "answered_one": "One answered question",
+    "answered_other": "{{count}} answered questions",
+    "inBible": "Bible: {{name}}",
+    "remove": "Remove question"
+  },
   "errors": {
     "clarify": {
       "has_text": "Chapter {{number}} already has text. Clarifying questions belong to planning before the first draft.",
