@@ -21,6 +21,31 @@
     "wordsColumn": "Words",
     "progress": "Progress",
     "chaptersCount_one": "{{count}} chapter",
-    "chaptersCount_other": "{{count}} chapters"
+    "chaptersCount_other": "{{count}} chapters",
+    "job": {
+      "elapsed": "running for {{time}}",
+      "left": "about {{time}} left",
+      "cancel": "Cancel",
+      "confirmCancel": "Really stop this job?",
+      "tray_one": "1 job running",
+      "tray_other": "{{count}} jobs running",
+      "tray_zero": "Background jobs",
+      "listLabel": "Background jobs",
+      "chapter": "ch. {{n}}",
+      "kind": {
+        "autopilot": "Autopilot",
+        "beta_readers": "Beta readers",
+        "translation": "Translation",
+        "autofix": "Fix proposals",
+        "retrain": "Style model training",
+        "book_import": "Book import"
+      },
+      "status": {
+        "running": "Running",
+        "done": "Done",
+        "failed": "Failed",
+        "cancelled": "Cancelled"
+      }
+    }
   }
 }
