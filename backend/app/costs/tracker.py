@@ -234,6 +234,14 @@ def _grouped(conn, column: str, where: str, params: tuple) -> list[UsageRow]:
     return [UsageRow.model_validate(dict(r)) for r in rows]
 
 
+def usage_since(slug: str, chapter: int, since: str) -> UsageTotals:
+    """All calls of one chapter since a timestamp (M25: live usage after a draft)."""
+    with connect() as conn:
+        return _totals(
+            conn, "WHERE project = ? AND chapter = ? AND created_at >= ?", (slug, chapter, since)
+        )
+
+
 def spent_since(slug: str, chapter: int, since: str, action_prefix: str) -> float:
     """Cost of one chapter's calls of one feature since a timestamp (e.g. an autopilot run)."""
     with connect() as conn:
