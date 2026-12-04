@@ -10,9 +10,18 @@ Several long processes run in the background and report themselves only as a lin
 - A round's own cost (`cost_delta_usd`) is the difference of the running total to the previous round (or to the draft cost before round 1). The running total `cost_usd` is updated after the round's rewrites, so the rewrite cost belongs to the round that made it.
 - A round's diff goes from the version it checked (`version`) to the version its rewrites produced (`rewrite_version`); the last round usually has none.
 - Old autopilot logs stay readable: the new fields have defaults.
+- The job list is a read model over the features' own status: autopilot logs, beta reader, translation and auto-fix batch jobs, the book import and style retraining. Nothing is stored twice; only the durations of finished jobs are kept (global table `job_durations`) for the estimate.
+- Batch API jobs move on only when polled. The job list polls them too, at most every 20 seconds per project and kind, and books any cost to the job's project with the feature's own action (`beta_readers`, `translation`, `autofix_propose`). A failing source is logged and left out; the others are still listed.
+- Time left: from the progress so far when a job reports some (`elapsed / done * (total - done)`), else the median of the last 20 finished jobs of the kind minus the elapsed time, else none.
+- Finished jobs stay in the list for 15 minutes. Batch API jobs cannot be stopped (`cancel_path` is empty); autopilot and retraining point to their existing cancel routes.
+- Not listed: the style-dataset neutralizing batch (global, short and started by hand on the style model page) and the book import's finished runs (no timestamps are stored).
+
+## API
+- `GET /api/jobs` returns `JobList.jobs[]`: `id`, `kind` (`autopilot`, `beta_readers`, `translation`, `autofix`, `retrain`, `book_import`), `project`, `project_title`, `chapter`, `status` (`running`, `done`, `failed`, `cancelled`), `phase`, `done`/`total`, `started_at`, `finished_at`, `eta_seconds`, `cancel_path` (POST) and `link` (frontend route). Running jobs come first.
 
 ## Code map
 - Autopilot data: `Round.started_at`, `finished_at`, `cost_delta_usd`, `rewrite_version` and `AutopilotRun.draft_cost_usd` in `autopilot/models.py`; set in `autopilot/loop.py` through `state.close_round`; tests in `test_autopilot.py`.
+- Job registry: `backend/app/jobs/` (`models.py`, `sources.py` with one collector per feature, `store.py` for durations, `service.py` with the list and the estimate), route `api/jobs.py`, migration `global_db/202612041800_job_durations.py`, `book_import.service.is_running`; tests `test_jobs.py`.
 - Autopilot UI: `AutopilotTimeline.tsx`, `AutopilotGateChart.tsx` and `AutopilotRoundDiff.tsx`, shown in `AutopilotPanel.tsx`; texts `autopilot.timeline.*`; styles in `styles/autopilot.css`.
 
 ## Slices
