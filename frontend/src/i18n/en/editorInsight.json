@@ -2,6 +2,31 @@
   "editorInsight": {
     "strip": "{{count}} findings in the chapter",
     "logic": "Logic error",
-    "legend": "Marked passages in the text: click into one to see what was found."
+    "legend": "Marked passages in the text: click into one to see what was found.",
+    "drift": {
+      "pick": "Put the cursor into a paragraph to see how close it is to the style profile.",
+      "chart": "How far the paragraph deviates from the style profile, per feature",
+      "about": "Measured locally against your style sources, without Claude. A deviation may be intended.",
+      "axis": {
+        "sentence_length": "Sentence length",
+        "long_sentences": "Long sentences",
+        "paragraph_length": "Paragraph length",
+        "dialogue": "Dialogue",
+        "word_choice": "Word choice"
+      },
+      "level": {
+        "close": "This paragraph is close to the style profile",
+        "some": "This paragraph deviates somewhat from the style profile",
+        "far": "This paragraph deviates clearly from the style profile"
+      },
+      "reason": {
+        "sentence_length": "Sentences average {{value}} words, the profile {{expected}}",
+        "long_sentences": "{{value}} of the sentences are longer than usual (profile: about {{expected}})",
+        "paragraph_length": "Paragraph of {{value}} words, the profile averages {{expected}}",
+        "dialogue": "Dialogue share here {{value}}, the profile {{expected}}",
+        "forbidden": "Forbidden word “{{word}}”",
+        "repeated": "“{{word}}” appears {{count}} times in the paragraph"
+      }
+    }
   }
 }

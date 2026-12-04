@@ -6,6 +6,8 @@ import ContextInspector from './ContextInspector'
 import EditorMarkCard, { type MarkActions } from './EditorMarkCard'
 import EditorOverlay from './EditorOverlay'
 import { editorMarks } from './editorMarks'
+import StyleDriftPanel from './StyleDriftPanel'
+import { useStyleDrift } from './useStyleDrift'
 import type { useChapterCheck } from './useChapterCheck'
 import DraftProgress from './DraftProgress'
 import type { DraftProgressState } from './useDraftProgress'
@@ -93,6 +95,10 @@ export default function ChapterEditor({
   )
   const found = caret === null ? -1 : marks.findIndex((m) => m.start <= caret && caret <= m.end)
   const active = found >= 0 ? found : null
+  // M28: style deviation per paragraph; the one at the cursor is explained below the editor
+  const drift = useStyleDrift(slug, content, hasDraft && streamText === null && !isTranslation)
+  const [driftAt, setDriftAt] = useState<number | null>(null)
+  const driftParagraph = (driftAt === null ? null : drift?.paragraphs.find((p) => p.start <= driftAt && driftAt <= p.end)) ?? null
   const markActions: MarkActions = {
     canReplace: !locked && !check.stale,
     disabled: !!busy || passageActive || autopilotRunning,
@@ -154,6 +160,7 @@ export default function ChapterEditor({
             active={active}
             card={active !== null && <EditorMarkCard mark={marks[active]} actions={markActions} />}
             onJump={(m) => selectInEditor(editorRef.current, m.start, 0, content.length)}
+            drift={drift?.paragraphs}
           />
           <textarea
             ref={editorRef}
@@ -166,6 +173,7 @@ export default function ChapterEditor({
               const el = e.currentTarget
               setSelection(el.selectionEnd > el.selectionStart ? { start: el.selectionStart, end: el.selectionEnd } : null)
               setCaret(el.selectionStart === el.selectionEnd ? el.selectionStart : null)
+              setDriftAt(el.selectionStart)
             }}
             onKeyDown={(e) => e.key === 'Escape' && setCaret(null)}
           />
@@ -173,6 +181,7 @@ export default function ChapterEditor({
       ) : (
         <p className="muted">{t('chapter.noText')}</p>
       )}
+      {drift && streamText === null && <StyleDriftPanel paragraph={driftParagraph} />}
       {context && streamText === null && <ContextInspector report={context} exclude={exclude} onExcludeChange={setExclude} />}
 
       {!locked && (
