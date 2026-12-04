@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { type CraftOverview } from '../craftApi'
+import '../styles/craft.css'
 
 export default function PacingChart({ data }: { data: CraftOverview }) {
   const { t } = useTranslation()

@@ -4,6 +4,7 @@ import { betaReadersApi, type BetaChapter, type ChapterFinding } from '../betaRe
 import { useAction } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import Collapsible from './ui/Collapsible'
+import '../styles/betaReaders.css'
 
 type Props = {
   slug: string

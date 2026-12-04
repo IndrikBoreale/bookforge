@@ -4,8 +4,6 @@ import { request, json, p, download, upload, type Model } from './api'
 // Types come from the generated OpenAPI schema (see api.ts).
 
 export type BackupManifest = Model<'Manifest'>
-export type BackupReason = BackupManifest['reason']
-export type BackupStats = Model<'ManifestStats'>
 export type ArchiveInfo = Model<'ArchiveInfo'>
 export type Notice = Model<'Notice'>
 export type RestoreResult = Model<'RestoreResult'>

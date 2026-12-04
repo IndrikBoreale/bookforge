@@ -1,7 +1,6 @@
 {
   "projects": {
     "heading": "Deine Buchprojekte",
-    "empty": "Noch keine Projekte. Lege unten dein erstes Buch an.",
     "title": "Titel",
     "titlePlaceholder": "Arbeitstitel des Buchs",
     "bookLanguage": "Buchsprache",
@@ -62,8 +61,7 @@
     "saved": "Vorlage „{{name}}“ gespeichert.",
     "missing": "Fehlt auf diesem Gerät: {{titles}}",
     "choose": "Stilvorlage",
-    "none": "Ohne Vorlage",
-    "delete": "Vorlage löschen"
+    "none": "Ohne Vorlage"
   },
   "sync": {
     "heading": "Kontext-Sync",

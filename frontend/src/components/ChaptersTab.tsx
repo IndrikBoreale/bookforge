@@ -11,6 +11,7 @@ import ScriptGateHint from './ScriptGateHint'
 import EmptyState from './ui/EmptyState'
 import type { ProjectTab } from '../projectTab'
 import { useFormat } from '../useFormat'
+import '../styles/activity.css'
 
 const REQUIREMENTS = ['script', 'outline', 'bible', 'timeline'] as const
 // Status pipeline in order; the progress bar fills one step per status.

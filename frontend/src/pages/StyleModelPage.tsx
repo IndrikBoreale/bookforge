@@ -8,8 +8,12 @@ import RetrainHint from '../components/RetrainHint'
 import StyleVersionsCard from '../components/StyleVersionsCard'
 import { useAction, useApiData, usePolling } from '../useApi'
 import { useFormat } from '../useFormat'
+import type { Page } from '../page'
+import { Sparkles } from 'lucide-react'
 
 const POLL_MS = 30_000
+
+export const page: Page = { path: '/style-model', labelKey: 'nav.styleModel', icon: Sparkles, navOrder: 40 }
 
 export default function StyleModelPage() {
   const { t } = useTranslation()

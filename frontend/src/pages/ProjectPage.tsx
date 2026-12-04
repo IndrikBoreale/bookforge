@@ -10,12 +10,15 @@ import ProjectHero from '../components/ProjectHero'
 import { SeriesBanner } from '../components/SeriesPanels'
 import { useApiData } from '../useApi'
 import Skeleton from '../components/ui/Skeleton'
+import type { Page } from '../page'
 
 
 function ChapterRoute({ project }: { project: Project }) {
   const { number = '1' } = useParams()
   return <ChapterView key={number} project={project} number={Number(number)} />
 }
+
+export const page: Page = { path: '/projects/:slug/*' }
 
 export default function ProjectPage() {
   const { slug = '' } = useParams()

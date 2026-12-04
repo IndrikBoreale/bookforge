@@ -8,6 +8,7 @@ import { ErrorMessage } from './ErrorMessage'
 import { chapterValue } from './outlineChapters'
 import OutlineLengthSummary from './OutlineLengthSummary'
 import ScriptGateHint from './ScriptGateHint'
+import '../styles/outline.css'
 
 const emptyEntry = (): OutlineEntryInput => ({ title: '', goal: '', events: '', pov: '', notes: '', target_words: null })
 

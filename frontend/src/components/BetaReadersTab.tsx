@@ -12,6 +12,7 @@ import BetaReportView from './BetaReportView'
 import BetaRunPanel from './BetaRunPanel'
 import { ErrorMessage } from './ErrorMessage'
 import Skeleton from './ui/Skeleton'
+import '../styles/betaReaders.css'
 
 const DEFAULT_SUGGESTIONS = 3
 

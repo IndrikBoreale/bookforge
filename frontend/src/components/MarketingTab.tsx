@@ -9,6 +9,7 @@ import { ErrorMessage } from './ErrorMessage'
 import type { ProjectTab } from '../projectTab'
 import Skeleton from './ui/Skeleton'
 import { useFormat } from '../useFormat'
+import '../styles/marketing.css'
 
 type Props = { project: Project; onSaved: (p: Project) => void }
 
