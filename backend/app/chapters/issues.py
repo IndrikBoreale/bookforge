@@ -23,6 +23,7 @@ FIX_TEXT = {
         "quote": "Textstelle",
         "explanation": "Erklärung",
         "suggestion": "Vorschlag",
+        "choice": "So soll der Fehler gelöst werden (Entscheidung des Autors)",
         "quotes": ("„", "“"),
     },
     "en": {
@@ -35,6 +36,7 @@ FIX_TEXT = {
         "quote": "Passage",
         "explanation": "Explanation",
         "suggestion": "Suggestion",
+        "choice": "Resolve it this way (the author's decision)",
         "quotes": ("“", "”"),
     },
 }
@@ -44,6 +46,7 @@ def _issue(row) -> LogicIssue:
     data = dict(row)
     data["chapters"] = json.loads(data["chapters"])
     data["quotes"] = json.loads(data.get("quotes") or "[]")
+    data["options"] = json.loads(data.get("options") or "[]")
     return LogicIssue(**data)
 
 
@@ -151,12 +154,14 @@ def replace_from_review(slug: str, findings, existing: set[int]) -> int:
                 finding.explanation,
                 finding.suggestion,
                 json.dumps(quotes, ensure_ascii=False),
+                json.dumps(_options(finding), ensure_ascii=False),
             )
             issue_id = previous.get(fp)
             if issue_id is not None and issue_id not in kept:
                 conn.execute(
                     "UPDATE chapter_issues SET chapters = ?, category = ?, severity = ?,"
-                    " quote = ?, explanation = ?, suggestion = ?, quotes = ?, source = 'review'"
+                    " quote = ?, explanation = ?, suggestion = ?, quotes = ?, options = ?,"
+                    " source = 'review'"
                     " WHERE id = ?",
                     (*values, issue_id),
                 )
@@ -164,8 +169,8 @@ def replace_from_review(slug: str, findings, existing: set[int]) -> int:
             else:
                 conn.execute(
                     "INSERT INTO chapter_issues (chapters, category, severity, quote,"
-                    " explanation, suggestion, quotes, status, created_at, source, fingerprint)"
-                    " VALUES (?, ?, ?, ?, ?, ?, ?, 'open', ?, 'review', ?)",
+                    " explanation, suggestion, quotes, options, status, created_at, source,"
+                    " fingerprint) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, 'review', ?)",
                     (*values, now, fp),
                 )
             created += 1
@@ -174,6 +179,15 @@ def replace_from_review(slug: str, findings, existing: set[int]) -> int:
             [(i,) for i in open_ids if i not in kept],
         )
     return created
+
+
+def _options(finding) -> list[str]:
+    """At most three distinct, non-empty resolution options of a finding."""
+    seen: list[str] = []
+    for option in (" ".join(o.split())[:300] for o in getattr(finding, "options", [])):
+        if option and option.casefold() not in {s.casefold() for s in seen}:
+            seen.append(option)
+    return seen[:3]
 
 
 def dismissed_findings(slug: str, limit: int = 30) -> list[LogicIssue]:
@@ -256,7 +270,7 @@ def set_status(
     return get_issue(slug, issue_id)
 
 
-def fix_feedback(issue: LogicIssue, lang: str) -> str:
+def fix_feedback(issue: LogicIssue, lang: str, choice: str = "") -> str:
     """Revision instruction for Claude, stored as the feedback of the new version."""
     t = FIX_TEXT.get(lang, FIX_TEXT["en"])
     lines = [t["intro"], "", f"{t['category']}: {issue.category} ({issue.severity})"]
@@ -266,6 +280,9 @@ def fix_feedback(issue: LogicIssue, lang: str) -> str:
         left, right = t["quotes"]
         lines.append(f"{t['quote']}: {left}{issue.quote.strip()}{right}")
     lines.append(f"{t['explanation']}: {issue.explanation.strip()}")
-    if issue.suggestion.strip():
+    if choice.strip():
+        # M26: the author decided how to resolve it; this replaces the suggestion
+        lines.append(f"{t['choice']}: {choice.strip()}")
+    elif issue.suggestion.strip():
         lines.append(f"{t['suggestion']}: {issue.suggestion.strip()}")
     return "\n".join(lines)

@@ -1,0 +1,63 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { GitFork } from 'lucide-react'
+import '../styles/clarify.css'
+
+type Props = {
+  options: string[]
+  disabled: boolean
+  /** Fix the chapter with the chosen resolution */
+  onDecide: (choice: string) => void
+}
+
+/** M26: ways to resolve a finding as choices; the chosen one becomes the instruction of the fix. */
+export default function DecisionCard({ options, disabled, onDecide }: Props) {
+  const { t } = useTranslation()
+  const [choice, setChoice] = useState<string | null>(null)
+  const [own, setOwn] = useState('')
+  const decision = own.trim() || choice || ''
+
+  return (
+    <div className="decision-card">
+      <p className="decision-head">
+        <GitFork size={15} aria-hidden />
+        {t('clarify.decide')}
+      </p>
+      <div className="decision-options" role="radiogroup" aria-label={t('clarify.decide')}>
+        {options.map((option, i) => {
+          const active = choice === option && !own.trim()
+          return (
+            <button
+              key={option}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              className={`decision-option${active ? ' active' : ''}`}
+              onClick={() => {
+                setChoice(option)
+                setOwn('')
+              }}
+            >
+              <span className="decision-letter" aria-hidden>
+                {String.fromCharCode(65 + i)}
+              </span>
+              {option}
+            </button>
+          )
+        })}
+      </div>
+      <input
+        value={own}
+        onChange={(e) => setOwn(e.target.value)}
+        placeholder={t('clarify.ownDecision')}
+        aria-label={t('clarify.ownDecision')}
+        maxLength={1000}
+      />
+      <div className="row">
+        <button className="small" disabled={disabled || !decision} onClick={() => onDecide(decision)}>
+          {t('clarify.fixWithDecision')}
+        </button>
+      </div>
+    </div>
+  )
+}

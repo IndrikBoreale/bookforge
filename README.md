@@ -42,6 +42,7 @@ Several independent checks, each with its own focus, from spelling to the reader
 - **Chapter checks** – Spelling and grammar via LanguageTool, overly long sentences, forbidden words and misspelled names, highlighted directly in the text. [Spec](docs/features/checks.md)
 - **Editorial craft review** – Measures dialogue share, pacing, point of view and repetitions per chapter, compares them with your style and the rest of the book, and adds an editor's comment from Claude. [Spec](docs/features/craft.md)
 - **Whole-book review** – Checks continuity across all chapters (contradictions, open threads, characters knowing too much), style drift, repetitions and chapter lengths. [Spec](docs/features/export.md)
+- **Decision cards** – Findings of the whole-book review come with two or three ways to resolve them. Pick one, or write your own, and Claude fixes the chapter exactly that way. [Spec](docs/features/clarify.md)
 - **Auto-fix** – Turns findings from the reviews into located edit proposals, also across several chapters. You accept or reject each one as a diff with one click. [Spec](docs/features/autofix.md)
 - **Simulated beta readers** – Reader personas from your target audience read the book and report where it gets boring or confusing, which characters don't work and whether the twists and the ending land, with an engagement curve per reader. [Spec](docs/features/beta-readers.md)
 

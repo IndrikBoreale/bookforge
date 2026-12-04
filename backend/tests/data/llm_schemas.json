@@ -694,6 +694,12 @@
             },
             "suggestion": {
               "type": "string"
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           "required": [
@@ -703,7 +709,8 @@
             "quote",
             "quotes",
             "explanation",
-            "suggestion"
+            "suggestion",
+            "options"
           ],
           "additionalProperties": false
         }
