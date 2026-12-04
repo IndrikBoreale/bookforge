@@ -56,7 +56,10 @@
     "suggestion": "Style model suggestion",
     "genre": "Genre",
     "genreIntro": "Each genre has its own model. Own texts without a genre (library) count for both, corrections only for projects of the selected genre.",
-    "server": "BookForge expects this model at {{url}}."
+    "server": "BookForge expects this model at {{url}}.",
+    "familyTipLabel": "Which genres use this model",
+    "familyUsedBy": "The {{family}} model is used by projects with the main genre: {{genres}}.",
+    "familyNone": "No local style model (style rewrite and score are skipped): {{genres}}."
   },
   "learning": {
     "heading": "Learning",
