@@ -7,6 +7,7 @@ import { useCostEstimate } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
 import IssueBadges from './IssueBadges'
 import { useFormat } from '../useFormat'
+import JobProgress from './ui/JobProgress'
 
 const POLL_MS = 30_000
 
@@ -100,7 +101,13 @@ export default function FixQueue({ slug, refreshKey }: Props) {
 function JobStatus({ job, format }: { job: FixJob; format: (date: string) => string }) {
   const { t } = useTranslation()
   if (job.status === 'in_progress') {
-    return <p className="hint">{t('autofix.queue.batchRunning', { date: format(job.created_at) })}</p>
+    const states = Object.values(job.states)
+    return (
+      <div className="stack">
+        <p className="hint">{t('autofix.queue.batchRunning', { date: format(job.created_at) })}</p>
+        <JobProgress running startedAt={job.created_at} done={states.filter((s) => s !== 'pending').length} total={states.length} />
+      </div>
+    )
   }
   const states = Object.values(job.states)
   const n = (s: string) => states.filter((x) => x === s).length

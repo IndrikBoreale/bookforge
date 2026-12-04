@@ -22,6 +22,7 @@ Several long processes run in the background and report themselves only as a lin
 ## Code map
 - Autopilot data: `Round.started_at`, `finished_at`, `cost_delta_usd`, `rewrite_version` and `AutopilotRun.draft_cost_usd` in `autopilot/models.py`; set in `autopilot/loop.py` through `state.close_round`; tests in `test_autopilot.py`.
 - Job registry: `backend/app/jobs/` (`models.py`, `sources.py` with one collector per feature, `store.py` for durations, `service.py` with the list and the estimate), route `api/jobs.py`, migration `global_db/202612041800_job_durations.py`, `book_import.service.is_running`; tests `test_jobs.py`.
+- Job UI: `frontend/src/jobsApi.ts`; `components/ui/JobProgress.tsx` (optional phase steps, bar with an indeterminate state while nothing is done yet, elapsed time, time left from the server or from done/total, cancel); `components/JobTray.tsx` in the `AppSidebar` footer (hidden without jobs, polls every 5 s while something runs, else every 30 s; the list opens beside the sidebar); used in `BetaRunPanel`, `RetrainCard`, `TranslationTab` and `FixQueue`; texts `ui.job.*`, styles `styles/jobs.css`.
 - Autopilot UI: `AutopilotTimeline.tsx`, `AutopilotGateChart.tsx` and `AutopilotRoundDiff.tsx`, shown in `AutopilotPanel.tsx`; texts `autopilot.timeline.*`; styles in `styles/autopilot.css`.
 
 ## Slices

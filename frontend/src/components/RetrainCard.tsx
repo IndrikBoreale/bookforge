@@ -6,6 +6,7 @@ import RetrainSettingsForm from './RetrainSettingsForm'
 import { useAction, useApiData, usePolling } from '../useApi'
 import { useErrorText } from './useErrorText'
 import { useFormat } from '../useFormat'
+import JobProgress from './ui/JobProgress'
 
 const POLL_MS = 10_000
 
@@ -51,6 +52,7 @@ export default function RetrainCard({ language, genre, onFinished }: Props) {
       {unavailable ? (
         <p className="muted">{errorText(new ApiError(unavailable))}</p>
       ) : active ? (
+        <>
         <div className="row spread">
           <span>
             {elsewhere && <strong>{`${active.language}/${t(`genre.${active.genre}`)}: `}</strong>}
@@ -58,7 +60,7 @@ export default function RetrainCard({ language, genre, onFinished }: Props) {
             {active.status === 'running' && active.phase && (
               <span className="muted">
                 {' '}
-                · {t(`retrain.run.phase.${active.phase}`, { defaultValue: active.phase })} {active.progress} %
+                · {t(`retrain.run.phase.${active.phase}`, { defaultValue: active.phase })}
               </span>
             )}
           </span>
@@ -68,6 +70,10 @@ export default function RetrainCard({ language, genre, onFinished }: Props) {
             </button>
           )}
         </div>
+        {active.status === 'running' && (
+          <JobProgress running startedAt={active.started_at} done={active.progress} total={100} />
+        )}
+        </>
       ) : (
         <div className="row">
           <button disabled={busy} onClick={() => void act(() => retrainApi.start(language, genre))}>
