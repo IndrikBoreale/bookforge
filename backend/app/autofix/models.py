@@ -49,9 +49,12 @@ class NewProblem(BaseModel):
 
 class FixVerification(BaseModel):
     """Haiku check after accepting (M20): is the finding resolved, did the edit add problems?
-    New problems are stored as open issues (source "verify"), see `new_issues`."""
+    New problems are stored as open issues (source "verify"), see `new_issues`. `skipped`:
+    the check did not run on accept ("budget": the budget was used up; "error": it failed),
+    `resolved` is then None and the author can run it again."""
 
-    resolved: bool
+    resolved: bool | None = None
+    skipped: Literal["budget", "error"] | None = None
     note: str = ""
     new_problems: list[NewProblem] = Field(default_factory=list)
     new_issues: list[int] = Field(default_factory=list)
@@ -67,7 +70,7 @@ class IssueFix(BaseModel):
     edits: list[FixEdit]
     bases: dict[int, int]  # chapter -> version the passages were located in
     previews: list[EditPreview] = Field(default_factory=list)
-    # Set after accepting; None: not checked (or the check failed)
+    # Set after accepting; None: not checked yet
     verification: FixVerification | None = None
     created_at: datetime
     resolved_at: datetime | None

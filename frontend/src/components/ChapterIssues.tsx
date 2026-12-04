@@ -6,6 +6,8 @@ import IssueFixCard from './IssueFixCard'
 type Props = {
   slug: string
   issues: LogicIssue[]
+  /** Fixed by an accepted fix, the chapter not approved again yet: shown read-only (M20) */
+  fixedIssues: LogicIssue[]
   fixParam: number | null
   busy: string | null
   hasDraft: boolean
@@ -18,7 +20,7 @@ type Props = {
 }
 
 /** Logic issues from the whole-book check that concern this chapter, to fix or dismiss. */
-export default function ChapterIssues({ slug, issues, fixParam, busy, hasDraft, dirty, onFix, onDismiss, onFixed }: Props) {
+export default function ChapterIssues({ slug, issues, fixedIssues, fixParam, busy, hasDraft, dirty, onFix, onDismiss, onFixed }: Props) {
   const { t } = useTranslation()
   return (
     <section className="card stack issues-card">
@@ -54,6 +56,21 @@ export default function ChapterIssues({ slug, issues, fixParam, busy, hasDraft, 
           </li>
         ))}
       </ul>
+      {fixedIssues.length > 0 && (
+        <>
+          <h4>{t('autofix.fixedIssues')}</h4>
+          <ul className="issue-list fixed-issues">
+            {fixedIssues.map((issue) => (
+              <li key={issue.id} id={`issue-${issue.id}`}>
+                <IssueBadges category={issue.category} severity={issue.severity} source={issue.source ?? 'review'} />
+                {issue.quote && <blockquote>{issue.quote}</blockquote>}
+                <p>{issue.explanation}</p>
+                <IssueFixCard slug={slug} issue={issue} disabled={!!busy || dirty} onApplied={onFixed} readOnly />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   )
 }

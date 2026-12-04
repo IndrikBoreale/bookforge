@@ -1,5 +1,6 @@
 """M20 slice 5: Haiku verification after accepting, and the ignore list of the next review."""
 
+from app.costs import tracker
 from app.llm import client as llm
 from tests.helpers.autofix import (
     CALL,
@@ -80,8 +81,74 @@ def test_failed_verification_keeps_the_fix(client, book, claude):
 
     llm.set_llm(broken)
     accepted = accept_fix(client, book, fix)
-    assert accepted["status"] == "accepted" and accepted["verification"] is None
+    assert accepted["status"] == "accepted"
+    assert accepted["verification"]["skipped"] == "error"
+    assert accepted["verification"]["resolved"] is None
     assert client.get(f"/api/projects/{book}/chapters/issues").json()[0]["status"] == "fixed"
+
+    # The author runs the check again once Claude answers
+    llm.set_llm(fixer)
+    again = client.post(f"/api/projects/{book}/autofix/fixes/{fix['id']}/verify")
+    assert again.status_code == 200, again.text
+    assert again.json()["verification"] == {
+        "resolved": True, "skipped": None, "note": "", "new_problems": [], "new_issues": [],
+    }  # fmt: skip
+
+
+def test_verification_skipped_for_budget_can_be_retried(client, book, claude):
+    chapter(client, book)
+    fixer, issues = review(client, book, claude, [finding([1])])
+    fix = proposed(client, book, fixer, issues[0], [edit("p1", FIXED)])
+    tracker.set_budget(book, 0.0)
+
+    accepted = accept_fix(client, book, fix)
+    assert accepted["status"] == "accepted"
+    assert accepted["verification"]["skipped"] == "budget" and fixer.verifies == []
+    url = f"/api/projects/{book}/autofix/fixes/{fix['id']}/verify"
+    blocked = client.post(url)
+    assert blocked.status_code == 409
+    assert blocked.json()["detail"]["code"] == "costs.budget_exceeded"
+
+    tracker.set_budget(book, None)
+    fixer.verdict = {"resolved": False, "note": "Noch da.", "new_problems": []}
+    verification = client.post(url).json()["verification"]
+    assert verification["resolved"] is False and verification["skipped"] is None
+    assert client.get(f"/api/projects/{book}/chapters/issues").json()[0]["status"] == "open"
+
+
+def test_only_accepted_fixes_can_be_verified(client, book, claude):
+    chapter(client, book)
+    fixer, issues = review(client, book, claude, [finding([1])])
+    base = f"/api/projects/{book}/autofix"
+    rejected = proposed(client, book, fixer, issues[0], [edit("p1", FIXED)])
+    client.post(f"{base}/fixes/{rejected['id']}/reject")
+    stale = proposed(client, book, fixer, issues[0], [edit("p1", FIXED)])
+    content = client.get(f"/api/projects/{book}/chapters/1").json()["content"]
+    client.put(
+        f"/api/projects/{book}/chapters/1/content",
+        json={"content": content.replace(LAMP, "Sie wartete.")},
+    )
+    assert accept_fix(client, book, stale)["detail"]["code"] == "autofix.stale"
+
+    for fix in (rejected, stale):
+        response = client.post(f"{base}/fixes/{fix['id']}/verify")
+        assert response.status_code == 409
+        assert response.json()["detail"]["code"] == "autofix.not_accepted"
+    assert fixer.verifies == []
+
+
+def test_fixed_issues_stay_on_the_chapter_until_re_approval(client, book, claude):
+    chapter(client, book)
+    fixer, issues = review(client, book, claude, [finding([1])])
+    fix = proposed(client, book, fixer, issues[0], [edit("p1", FIXED)])
+    accept_fix(client, book, fix)
+
+    detail = client.get(f"/api/projects/{book}/chapters/1").json()
+    assert detail["issues"] == []
+    assert [(i["id"], i["status"]) for i in detail["fixed_issues"]] == [(issues[0]["id"], "fixed")]
+
+    assert accept(client, book, 1).json()["status"] == "approved"
+    assert client.get(f"/api/projects/{book}/chapters/1").json()["fixed_issues"] == []
 
 
 def test_dismissed_findings_are_ignored_by_the_next_review(client, book, claude):

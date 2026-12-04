@@ -160,10 +160,11 @@ export default function ChapterView({ project, number }: Props) {
     <div className="stack chapter-view">
       <ChapterHeader slug={slug} status={chapter.status} isTranslation={isTranslation} />
 
-      {chapter.issues.length > 0 && (
+      {chapter.issues.length + (chapter.fixed_issues ?? []).length > 0 && (
         <ChapterIssues
           slug={slug}
           issues={chapter.issues}
+          fixedIssues={chapter.fixed_issues ?? []}
           fixParam={fixParam}
           busy={busy}
           hasDraft={chapter.version_count > 0}

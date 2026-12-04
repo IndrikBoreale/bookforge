@@ -4,7 +4,8 @@ Review and state findings: is the contradiction gone? Threads and setups: is the
 resolved, is the setup paid off? A finding that is not resolved is opened again, so the
 author can propose again. New contradictions the edit introduced become open issues with
 source "verify" in their chapter (a later review replaces them like its own findings). The
-check never blocks the accept: if it fails, the fix stays accepted without a verification.
+check never blocks the accept (`verify_safely`): if it fails or the budget is used up, the
+fix stays accepted with a `skipped` reason, and the author can run it again (`verify`).
 """
 
 import logging
@@ -17,6 +18,7 @@ from app.chapters.models import LogicIssue
 from app.config import get_settings
 from app.costs.tracker import usage_context
 from app.craft.service import anchor
+from app.errors import AppError
 from app.llm import client as llm
 from app.llm.tasks import valid_items
 from app.projects import store as projects
@@ -108,31 +110,39 @@ def _new_issues(slug: str, fix: IssueFix, problems: list[NewProblem]) -> list[in
 
 
 def verify(slug: str, fix: IssueFix, issue: LogicIssue) -> IssueFix:
-    """Checks the accepted fix and stores the result; the fix unchanged if the check fails."""
-    try:
-        t = T[projects.get_project(slug).language]
-        with usage_context(action="autofix_verify", chapter=min(fix.bases)):
-            result = llm.complete_json(
-                system=t["verify_system"],
-                prompt=_prompt(slug, fix, issue, t),
-                schema=SCHEMA,
-                model=get_settings().bookforge_model_fast,
-                max_tokens=1500,
-                effort="low",
-            )
-        resolved = result.get("resolved")
-        if not isinstance(resolved, bool):
-            return fix
-        problems = valid_items(result.get("new_problems", [])[:MAX_NEW], NewProblem)
-        verification = FixVerification(
-            resolved=resolved,
-            note=str(result.get("note", "")).strip(),
-            new_problems=problems,
-            new_issues=_new_issues(slug, fix, problems),
+    """Checks the accepted fix and stores the result. Raises budget and Claude errors."""
+    t = T[projects.get_project(slug).language]
+    with usage_context(action="autofix_verify", chapter=min(fix.bases)):
+        result = llm.complete_json(
+            system=t["verify_system"],
+            prompt=_prompt(slug, fix, issue, t),
+            schema=SCHEMA,
+            model=get_settings().bookforge_model_fast,
+            max_tokens=1500,
+            effort="low",
         )
-    except Exception:  # The fix is applied; the author still sees the changed text
-        log.exception("Verification of an accepted fix failed")
-        return fix
+    resolved = result.get("resolved")
+    if not isinstance(resolved, bool):
+        raise AppError(502, "llm.invalid_json")
+    problems = valid_items(result.get("new_problems", [])[:MAX_NEW], NewProblem)
+    verification = FixVerification(
+        resolved=resolved,
+        note=str(result.get("note", "")).strip(),
+        new_problems=problems,
+        new_issues=_new_issues(slug, fix, problems),
+    )
     if not resolved:
         chapter_issues.set_status(slug, issue.id, "open")
     return store.set_verification(slug, fix.id, verification)
+
+
+def verify_safely(slug: str, fix: IssueFix, issue: LogicIssue) -> IssueFix:
+    """`verify` on accept: a failure never blocks it, the fix keeps a `skipped` reason."""
+    try:
+        return verify(slug, fix, issue)
+    except Exception as e:  # The fix is applied; the author still sees the changed text
+        detail = e.detail if isinstance(e, AppError) else None
+        budget = isinstance(detail, dict) and detail.get("code") == "costs.budget_exceeded"
+        log.warning("Verification of accepted fix %s skipped", fix.id, exc_info=not budget)
+    skipped = FixVerification(skipped="budget" if budget else "error")
+    return store.set_verification(slug, fix.id, skipped)

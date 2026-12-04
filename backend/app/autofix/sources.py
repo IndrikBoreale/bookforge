@@ -96,9 +96,7 @@ def _awaiting_approval(slug: str) -> set[str]:
     fixed issue must not come back as a new one."""
     approved = {c.number for c in chapters.list_chapters(slug) if c.status == "approved"}
     return {
-        i.fingerprint
-        for i in issues.list_issues(slug, "fixed")
-        if i.source in PLAN_SOURCES and i.fixed_chapter and i.fixed_chapter not in approved
+        i.fingerprint for i in issues.awaiting_approval(slug, approved) if i.source in PLAN_SOURCES
     }
 
 
