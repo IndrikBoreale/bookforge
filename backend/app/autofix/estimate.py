@@ -3,12 +3,14 @@
 Per finding one writer-model proposal call (Batch API from `queue.BATCH_FROM` findings on)
 and, on the safe side, one Haiku locate call per chapter involved: a chapter whose quote
 does not anchor may need one. Open threads and setups (slice 4) need exactly one locate
-call over their candidate chapters and count as one passage. The real passages are only
+call over their candidate chapters and count as one passage. Repetitions (#167) need no
+locate call. The real passages are only
 known after locating, so each chapter counts with a typical passage and its surrounding text.
 """
 
 from app.autofix.propose import book_prefix
 from app.autofix.queue import BATCH_FROM, candidates
+from app.autofix.repetitions import SOURCE as REPETITION
 from app.autofix.sources import PLAN_SOURCES
 from app.chapters import issues as chapter_issues
 from app.config import get_settings
@@ -38,7 +40,7 @@ def estimate(slug: str) -> tuple[str, bool, int, int, int, float]:
         inp += shared + tokens(finding) + PROMPT_OVERHEAD
         inp += int(involved * PASSAGE_WORDS * TOKENS_PER_WORD)
         out += involved * EDIT_TOKENS + THINKING_ALLOWANCE
-        locates += involved
+        locates += 0 if issue.source == REPETITION else involved  # Positions are known
     batch = len(ids) >= BATCH_FROM
     model = settings.bookforge_model_writer
     cost = pricing.cost_usd(model, input_tokens=inp, output_tokens=out, batch=batch)

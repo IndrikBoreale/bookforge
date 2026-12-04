@@ -26,7 +26,7 @@
     },
     "queue": {
       "title": "Korrekturen",
-      "intro": "Offene Befunde der Gesamtprüfung, fällige Handlungsstränge und Vorbereitungen sowie Zustandskonflikte, die du beheben lassen willst. Mit „Alle vorschlagen“ schlägt Claude für jeden Befund ohne Vorschlag gezielte Korrekturen vor; ab {{n}} Befunden als Batch zum halben Preis (meist innerhalb einer Stunde). Jeden Vorschlag prüfst du in seinem Kapitel.",
+      "intro": "Offene Befunde der Gesamtprüfung, fällige Handlungsstränge und Vorbereitungen, wiederholte Wendungen sowie Zustandskonflikte, die du beheben lassen willst. Mit „Alle vorschlagen“ schlägt Claude für jeden Befund ohne Vorschlag gezielte Korrekturen vor; ab {{n}} Befunden als Batch zum halben Preis (meist innerhalb einer Stunde). Jeden Vorschlag prüfst du in seinem Kapitel.",
       "empty": "Keine offenen Befunde.",
       "proposeAll": "Alle vorschlagen ({{n}})",
       "proposing": "Schlage vor …",
@@ -43,7 +43,8 @@
       "setup": "Vorbereitung",
       "state": "Zustandsprüfung",
       "verify": "Prüfung nach Korrektur",
-      "beta_reader": "Testleser"
+      "beta_reader": "Testleser",
+      "repetition": "Wiederholung"
     },
     "proposeConflict": "Korrektur vorschlagen",
     "verify": {

@@ -9,7 +9,7 @@ Builds on the M3.1 logic issues (`chapter_issues`). Today "Fix error" rewrites t
 - Continuity findings of the whole-book review (M5), stored as `chapter_issues` (M3.1).
 - Open and overdue plot threads and setups (M11 `outline.plan_status`).
 - Character state conflicts from the per-chapter state check (M12 `timeline.service.check`), via a "Propose fix" button in `StateCheckPanel`.
-- Planned: repeated phrases from the review (`book.review.repetitions`); their positions are known exactly (#167).
+- Repeated phrases from the review (`book.review.repetitions`); their positions are known exactly, so they need no locating (#167).
 - Each issue gets a `source` and a fingerprint (category, chapters, normalized quote), so a later review recognizes findings that were already fixed or rejected.
 
 ### Flow
@@ -61,6 +61,13 @@ Builds on the M3.1 logic issues (`chapter_issues`). Today "Fix error" rewrites t
 - The queue items carry `source`; the UI labels non-review issues with a source badge (`IssueBadges`).
 - Estimate: a thread or setup counts one passage and one locate call.
 
+### Repeated phrases (#167)
+- Every whole-book review also syncs its repeated phrases into `chapter_issues` (`autofix/repetitions.py` `sync_repetitions`): one open issue per reported phrase with `source` and category `repetition`, severity `low`, the phrase as quote, the chapters it occurs in and the fingerprint `repetition:<phrase>`. Phrases no longer reported are removed; dismissed ones are not created again. Translation projects are skipped.
+- No locating step: `locate_repetition` finds the phrase's occurrences word by word, as the review counts them, in the current text of each chapter. The first occurrence in the book stays; every later one becomes a passage, the sentence around it (at most eight per proposal; the rest is reported again by the next review).
+- The proposal prompt adds `task_repetition`: replace each passage with the same sentence in which only the phrase is reworded, with variants that differ from each other. The verification asks whether the phrase no longer repeats (`verify_task_repetition`).
+- Accepting works as for every source: all edits together, `fix` versions, approval removed (M3.1 rule). The next review no longer reports the phrase, so its issue is gone.
+- Repetitions are counted locally, so they stay out of the review's ignore list. Estimate: one proposal call with one passage per chapter involved, no locate call.
+
 ### Verify and ignore (slice 5)
 - Accepting a fix ends with one Haiku call (`autofix/verify.py`, `BOOKFORGE_MODEL_FAST`, effort `low`, usage action `autofix_verify`). The prompt holds the finding and, per edit, the passage before and the passage after with about 400 characters around it. The question depends on the source: is the contradiction gone (review, state, verify), is the thread resolved (thread), is the setup paid off (setup). No cost estimate: it is one small call per accept.
 - Result in `issue_fixes.verification` (JSON: `resolved`, `skipped`, `note`, `new_problems`, `new_issues`), shown on the accepted proposal card.
@@ -99,10 +106,10 @@ Builds on the M3.1 logic issues (`chapter_issues`). Today "Fix error" rewrites t
 Decided by the owner on 2026-12-04 (TD-017, #125):
 - Approved chapters: a `fix` always removes the approval (M3.1 rule); the author re-approves with one click, which refreshes summary, tracking (M11) and timeline (M12). Fix edits never keep the approval.
 - Multi-chapter findings: all or nothing. The edits of one finding are proposed to fit together, so dropping one could leave the book inconsistent.
-- Repeated phrases become a source in a later change (#167); they need no locating.
+- Repeated phrases become a source (#167); they need no locating. See "Repeated phrases (#167)".
 
 ## Code map
-- Backend `autofix/`: sources (threads, setups, state conflicts) in `sources.py`, `locate_plan.py`; verification after accept `verify.py`; review ignore list `ignore.py`.
+- Backend `autofix/`: sources (threads, setups, state conflicts) in `sources.py`, `locate_plan.py`; repeated phrases in `repetitions.py` (synced from `book/review.py` `run_review`); verification after accept `verify.py`; review ignore list `ignore.py`.
 - UI: `IssueFixCard` in `ChapterIssues` and `StateCheckPanel`, `IssueBadges`, `FixQueue` in `BookTab`.
 - Tests: `test_autofix`, `test_autofix_queue`, `test_autofix_sources`, `test_autofix_verify`; shared helpers in `tests/helpers/autofix.py`.
 
