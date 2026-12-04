@@ -1,5 +1,5 @@
 name: Issue (bug or tech debt)
-description: A known defect, limitation or debt that needs a code change later.
+description: Owner only. A known defect, limitation or debt found in a PR. Others please use "Bug report".
 labels: [tech-debt]
 body:
   - type: markdown
