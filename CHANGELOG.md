@@ -6,6 +6,12 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.0.1 (2026-12-04)
+
+### Other changes
+
+- [1/4] Split oversized files, share backend test helpers and trim agent docs (PR #100)
+
 ## 1.0.0 (2026-12-03)
 
 ### Other changes
