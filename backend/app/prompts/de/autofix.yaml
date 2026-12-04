@@ -86,3 +86,16 @@ verify_task_beta_reader: 'Der Befund oben ist die Reaktion eines Testlesers auf 
 ignored_title: Befunde, die die Autorin oder der Autor verworfen hat
 ignored_task: Die Autorin oder der Autor hat die oben genannten Befunde geprüft und entschieden,
   den Text so zu lassen. Melde sie nicht noch einmal, auch nicht mit anderen Worten.
+repetition_found: 'Die Wendung „{phrase}“ kommt {total}-mal vor, in den Kapiteln {chapters}.'
+repetition_suggestion: Formuliere jedes Vorkommen außer dem ersten anders.
+task_repetition: 'Dieser Befund ist eine Wendung, die sich im Buch wiederholt: Im Text ist nichts
+  falsch, aber die Wiederholung fällt auf. Jede markierte Passage ist ein Satz, der die Wendung
+  enthält. Ersetze jede Passage (op "replace") durch denselben Satz, in dem nur die Wendung
+  anders formuliert ist, sodass sie sich nicht mehr wiederholt und die Varianten sich
+  voneinander unterscheiden. Bedeutung, Fakten und der Rest des Satzes bleiben gleich.'
+verify_task_repetition: 'Der Befund oben ist eine wiederholte Wendung. Ist die Wendung in den
+  geänderten Passagen anders formuliert, sodass sie sich dort nicht mehr wiederholt? Setze
+  resolved entsprechend und begründe dein Urteil in note in einem kurzen Satz auf Deutsch.
+  Nenne unter new_problems nur Widersprüche oder Fehler, die der geänderte Text selbst neu
+  schafft (Kapitel, ein kurzes wörtliches Zitat aus dem geänderten Text, Erklärung auf
+  Deutsch); sonst bleibt die Liste leer.'
