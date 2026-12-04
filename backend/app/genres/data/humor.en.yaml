@@ -1,0 +1,80 @@
+# Genre guidelines Humour & Satire (English). Sources and reasoning: docs/GENRES.md
+label: Humour & Satire
+description: >-
+  Stories that make readers laugh or sharpen their view of the world. The default style draws
+  comedy from character and situation, takes care with timing and gives satire a clear target.
+style_family: null
+subgenres:
+  - id: comedy
+    label: Comedy
+    tone: >-
+      Comedy: lovable characters in escalating situations. Light, quick, warm; misunderstandings
+      and embarrassment build to a comic climax.
+  - id: satire
+    label: Satire
+    tone: >-
+      Satire: exaggeration with a target (politics, business, media, society). Dry, sharp,
+      often deadpan; the absurd reveals the real.
+    guidelines:
+      - id: clear_target
+        text: "Every satirical exaggeration has a recognisable target in reality; punch up, not down."
+  - id: picaresque
+    label: Picaresque
+    tone: >-
+      Picaresque: a rogue hero drifts episodically through society and holds a mirror to it.
+      Cheeky first-person voice, episodic chapters, many types.
+  - id: absurd
+    label: Absurd / Whimsical
+    tone: >-
+      Absurd and whimsical: an impossible premise told with total seriousness. Inner logic is
+      sacred even when the world makes no sense.
+    guidelines:
+      - id: absurd_logic
+        text: "Treat the absurd premise with complete seriousness and consistent inner logic."
+guidelines:
+  - id: character_comedy
+    text: "Draw comedy from character and situation: what a person wants, why they cannot have it, how they react."
+  - id: timing
+    text: "Mind the timing: put the punchline at the end of the sentence or paragraph, and cut words after it."
+  - id: escalation
+    text: "Escalate comic situations step by step; each step is logical, the sum absurd."
+  - id: running_gags
+    text: "Use running gags with variation and a payoff; keep track of them in the story bible."
+  - id: heart
+    text: "Give the comedy a heart: the reader must care about the characters for the jokes to land."
+  - id: specificity
+    text: "Specific is funny: precise names, numbers and details beat general statements."
+  - id: straight_man
+    text: "Contrast helps: a straight character makes the eccentric one funnier."
+  - id: no_explaining
+    text: "Never explain a joke; trust the reader."
+  - id: variety
+    text: "Vary the comic means: wordplay, situational comedy, irony, understatement, slapstick."
+  - id: serious_moments
+    text: "Allow serious moments; contrast makes both the laughter and the emotion stronger."
+  - id: plot_matters
+    text: "The plot still matters: jokes decorate the story but do not replace it."
+review_criteria:
+  - id: joke_density
+    text: "Density: are there long passages without humour, or jokes that stop the story?"
+  - id: timing
+    text: "Timing: do punchlines sit at the end, or are they buried in the middle of sentences?"
+  - id: explained_jokes
+    text: "Explained jokes: does the text explain what is funny?"
+  - id: punching_down
+    text: "Target: does the humour mock the weak instead of the powerful?"
+  - id: running_gags
+    text: "Running gags: are they varied and consistent with the story bible?"
+  - id: info_dump
+    text: "Info dump: are there passages over {info_dump_words} words that kill the rhythm?"
+bible_hints:
+  - "Running gags with each appearance and variation, with chapter"
+  - "Characters' quirks, catchphrases and comic flaws"
+  - "Satirical targets and their real-world models"
+  - "Setups and their planned payoffs"
+language_notes:
+  - "Rhythm and word choice carry the jokes; read punchlines aloud in your head and cut what slows them down."
+anglicisms:
+  low: "Avoid trendy loanwords and slang."
+  medium: "Contemporary vocabulary is fine where it adds comedy."
+  high: "Slang, jargon and loanwords are welcome as comic material."

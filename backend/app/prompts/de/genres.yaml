@@ -10,3 +10,12 @@ blend_text: 'Dieses Buch mischt bewusst Genres: {main} als Grundlage, dazu Eleme
   ausschließen würde (etwa keine Technik-Metaphern in Fantasy oder keine Magie in Science
   Fiction), gilt sie nur, soweit die Welt laut Story Bible diese Elemente nicht etabliert.
   Beide Seiten folgen denselben festen Regeln der Welt.'
+spice:
+  clean: Keine Sexszenen auf der Seite. Intimität bleibt bei Blicken, Berührungen und Küssen;
+    alles Weitere geschieht hinter verschlossener Tür (Szenenwechsel oder Zeitsprung).
+  sensual: Intime Szenen sind erlaubt und emotional ausgespielt, aber nicht anatomisch
+    detailliert. Begehren, Spannung und Gefühl stehen im Vordergrund; am Höhepunkt blendet
+    die Szene ab.
+  explicit: Explizite Sexszenen auf der Seite sind erwünscht, mit klarer Sprache und
+    sinnlichem Detail. Jede Szene treibt Beziehung oder Figur voran, beide Seiten wollen
+    sie ausdrücklich, und Einwilligung ist im Text erkennbar.

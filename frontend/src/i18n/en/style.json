@@ -44,6 +44,7 @@
     "running": "Style model running ({{lang}}, {{genre}}, base {{base}}, {{examples}} training examples).",
     "notRunning": "No style model reachable. Start serve.py in WSL2 (step 3).",
     "panel": "Style model",
+    "panelNoFamily": "There is no local style model for this genre (only for fantasy and science fiction).",
     "panelUnavailable": "The local style model is not running. See the Style model page.",
     "score": "Rate style",
     "saveFirst": "Save changes first.",

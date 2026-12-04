@@ -35,7 +35,8 @@
     "style_model": {
       "unavailable": "The local style model is not reachable.",
       "error": "The style model reported an error ({{status}}).",
-      "genre_mismatch": "The style model server is running the wrong model (expected {{expected}}, found {{found}})."
+      "genre_mismatch": "The style model server is running the wrong model (expected {{expected}}, found {{found}}).",
+      "no_family": "There is no local style model for the genre {{genre}}. Style models exist for fantasy and science fiction."
     },
     "sync": {
       "not_configured": "Context sync is not set up (BOOKFORGE_SYNC_REPO in .env).",

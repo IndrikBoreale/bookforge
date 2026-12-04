@@ -10,3 +10,11 @@ blend_text: 'This book deliberately blends genres: {main} as the foundation, wit
   of the other genre (for example no technology metaphors in fantasy or no magic in science
   fiction), it applies only as far as the story bible does not establish those elements in
   this world. Both sides follow the same fixed rules of the world.'
+spice:
+  clean: No sex scenes on the page. Intimacy stays with looks, touches and kisses; anything
+    further happens behind a closed door (scene break or time skip).
+  sensual: Intimate scenes are allowed and played out emotionally, but without anatomical
+    detail. Desire, tension and feeling come first; the scene fades out at its peak.
+  explicit: Explicit, on-page sex scenes are wanted, in clear language with sensual detail.
+    Every scene moves the relationship or a character forward, both partners clearly want
+    it, and consent is visible in the text.

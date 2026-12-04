@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import { GENRES, type BookLanguage, type Genre, type Project } from '../api'
+import GenreOptions from './GenreOptions'
+import { type BookLanguage, type Genre, type Project } from '../api'
 import { seriesApi } from '../seriesApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
@@ -88,11 +89,7 @@ export default function SeriesCard({ projects }: { projects: Project[] }) {
               <option value="" disabled>
                 {t('genre.choose')}
               </option>
-              {GENRES.map((g) => (
-                <option key={g} value={g}>
-                  {t(`genre.${g}`)}
-                </option>
-              ))}
+              <GenreOptions />
             </select>
           </>
         )}

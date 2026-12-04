@@ -22,6 +22,7 @@ from app.costs import tracker
 from app.costs.tracker import usage_context
 from app.errors import AppError
 from app.generation import passage, pipeline
+from app.genres import service as genres
 from app.llm import client as llm
 from app.projects import store as projects
 
@@ -192,7 +193,8 @@ class _Runner:
         """Rewrite the passages from the back so earlier offsets stay valid. Returns the new
         text; round_.changes gets one entry per passage."""
         self.step("rewrite")
-        style_model = self.cfg.local_style_rewrite and self.project.genre is not None
+        family = genres.style_family(self.project)
+        style_model = self.cfg.local_style_rewrite and family is not None
         changes: list[PassageChange] = []
         for p in sorted(passages, key=lambda p: p.start, reverse=True):
             original = text[p.start : p.end]
@@ -202,9 +204,7 @@ class _Runner:
                 from app.finetune import client as style_client
 
                 try:
-                    replacement = style_client.rewrite(
-                        original, self.project.language, self.project.genre
-                    )
+                    replacement = style_client.rewrite(original, self.project.language, family)
                     by = "style_model"
                 except AppError:
                     replacement = None

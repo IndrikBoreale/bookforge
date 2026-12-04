@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { BookLanguage, Genre } from '../api'
+import type { BookLanguage, StyleFamily as Genre } from '../api'
 import { retrainApi, type RetrainSettings } from '../retrainApi'
 import { ErrorMessage } from './ErrorMessage'
 import { useAction, useApiData } from '../useApi'

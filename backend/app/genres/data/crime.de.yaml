@@ -1,0 +1,116 @@
+# Genre-Richtlinien Krimi (Deutsch). Quellen und Begründungen: docs/GENRES.md
+label: Krimi
+description: >-
+  Geschichten über ein Verbrechen und seine Aufklärung. Der Standardstil spielt fair mit dem
+  Leser: Jeder Hinweis steht vor der Auflösung auf der Seite, und jede Szene verändert den
+  Ermittlungsstand.
+style_family: null
+subgenres:
+  - id: whodunit
+    label: Klassischer Whodunit
+    tone: >-
+      Klassischer Whodunit: ein faires Rätsel mit geschlossenem Kreis von Verdächtigen, alle
+      Hinweise sichtbar, Auflösung am Ende. Klare, kontrollierte Prosa mit Raum für Witz und
+      Beobachtung.
+    guidelines:
+      - id: closed_circle
+        text: "Halte den Kreis der Verdächtigen begrenzt und präsent; jeder hat Motiv, Gelegenheit und ein Geheimnis."
+      - id: reveal_scene
+        text: "Die Lösung wird in einer Auflösungsszene erklärt, die auf Hinweise zurückgreift, die der Leser gesehen hat."
+  - id: cosy
+    label: Cosy Crime
+    tone: >-
+      Cosy Crime: eine Amateurermittlerin in einer engen Gemeinschaft, Gewalt hinter der
+      Bühne, Humor und Wärme. Leichter, plaudernder Ton; der Mord stört die Ordnung, die
+      Auflösung stellt sie wieder her.
+    guidelines:
+      - id: violence_offpage
+        text: "Halte Gewalt und blutige Details von der Seite fern; das Verbrechen wird entdeckt, nicht gezeigt."
+      - id: amateur_access
+        text: "Gib der Amateurermittlerin für jeden Ermittlungsschritt einen plausiblen Grund und Zugang."
+  - id: regional
+    label: Regionalkrimi
+    tone: >-
+      Regionalkrimi: starkes Lokalkolorit, regionale Eigenheiten und etwas Dialekt, ein
+      Ermittler mit Privatleben. Gemächlicher, humorvoller Ton, die Region als eigene Figur.
+    guidelines:
+      - id: local_colour
+        text: "Mach die Region über Essen, Landschaft, Bräuche und lokale Institutionen spürbar, nicht über Postkartenklischees."
+      - id: dialect_dosed
+        text: "Setze Dialekt sparsam ein: wenige Wörter und Wendungen pro Figur, immer aus dem Kontext verständlich."
+  - id: procedural
+    label: Polizeiroman / Procedural
+    tone: >-
+      Polizeiroman: realistische Ermittlungsarbeit, Zuständigkeiten, Kriminaltechnik und
+      Teamdynamik. Sachlich, präzise, oft mehrere Perspektiven im Team.
+    guidelines:
+      - id: procedure_real
+        text: "Folge realistischen Abläufen: Durchsuchungsbeschluss, Zuständigkeit, Beweiskette, Laborzeiten. Abkürzungen haben Folgen."
+  - id: noir
+    label: Hardboiled / Noir
+    tone: >-
+      Hardboiled und Noir: lakonischer Ich-Erzähler, korrupte Stadt, moralische Kompromisse.
+      Kurze, harte Sätze, scharfe Vergleiche, Dialoge voller Subtext.
+  - id: historical_crime
+    label: Historischer Krimi
+    tone: >-
+      Historischer Krimi: Ermittlung ohne moderne Forensik in einer recherchierten Epoche.
+      Schlussfolgerung, Zeugen und zeitgenössische Institutionen tragen den Fall; der Ton folgt
+      der Epoche.
+    guidelines:
+      - id: period_methods
+        text: "Nutze nur Ermittlungsmethoden, die es damals gab; keine Fingerabdrücke, DNA oder Handydaten vor ihrer Zeit."
+guidelines:
+  - id: fair_play
+    text: "Spiele fair: Jeder Hinweis, den die Lösung braucht, steht vor der Auflösung auf der Seite, auch wenn er versteckt ist."
+  - id: culprit_early
+    text: "Führe die Täterin oder den Täter früh ein und halte sie präsent; die Lösung darf nicht von einer fremden Figur kommen."
+  - id: case_progress
+    text: "Jede Szene verändert den Ermittlungsstand: ein neuer Hinweis, ein neuer Verdacht, eine widerlegte Theorie oder eine neue Gefahr."
+  - id: red_herrings
+    text: "Setze falsche Fährten sparsam ein und löse jede auf; den Leser in die Irre führen ist erlaubt, ihn belügen nicht."
+  - id: plausible_logic
+    text: "Ermittlungslogik und Kriminaltechnik sind plausibel; die Ermittler schließen in Schritten, denen der Leser folgen kann."
+  - id: clue_hiding
+    text: "Verstecke Hinweise offen: zwischen anderen Details, in einer Aufzählung, in einem Moment der Ablenkung, nicht durch Weglassen."
+  - id: motive_human
+    text: "Das Motiv ist menschlich und nachvollziehbar; die Lösung erklärt auch das frühere Verhalten der Täterfigur."
+  - id: investigator_arc
+    text: "Gib der Ermittlerfigur einen persönlichen Einsatz oder Bogen, der den Fall berührt, ohne ihn zu kapern."
+  - id: suspects_distinct
+    text: "Verdächtige unterscheiden sich in Stimme, Interesse und Verhalten; jeder könnte es aus eigenem Grund getan haben."
+  - id: tension_pacing
+    text: "Steigere den Druck im Buch: ein zweites Verbrechen, eine Frist oder eine Bedrohung der Ermittlerfigur."
+  - id: no_coincidence
+    text: "Keine Lösung durch Zufall oder plötzliches Geständnis; die Ermittler verdienen sich die Lösung."
+  - id: info_dosing
+    text: "Vermittle Hintergründe zu Opfer und Verdächtigen in Befragungen und Konflikten, nicht in Erklärabsätzen über {info_dump_words} Wörter."
+review_criteria:
+  - id: fair_play
+    text: "Fair Play: Ist jeder Hinweis, auf dem die Lösung beruht, vor der Auflösung für den Leser sichtbar?"
+  - id: case_progress
+    text: "Ermittlungsfortschritt: Verändert jede Szene den Stand des Falls?"
+  - id: clue_consistency
+    text: "Hinweiskonsistenz: Passen Zeiten, Orte, Alibis und Hinweise zur Story Bible?"
+  - id: investigator_knowledge
+    text: "Wissensstand: Weiß oder folgert die Ermittlerfigur etwas, das sie noch nicht wissen kann?"
+  - id: red_herring_resolved
+    text: "Falsche Fährten: Wird jede falsche Fährte bis zum Ende aufgelöst?"
+  - id: info_dump
+    text: "Info-Dump: Gibt es Erklärabsätze über {info_dump_words} Wörter ohne Konflikt oder Befragung?"
+  - id: procedure
+    text: "Abläufe: Sind Polizeiarbeit, Kriminaltechnik und Recht für Ort und Zeit plausibel?"
+bible_hints:
+  - "Die Wahrheit des Verbrechens: was wirklich geschah, wann, wie und warum, getrennt von dem, was die Ermittler wissen"
+  - "Hinweisliste: jeder Hinweis mit Kapitel des Auftauchens und seiner wahren Bedeutung"
+  - "Verdächtige mit Motiv, Gelegenheit, Alibi und Geheimnis sowie dem Kapitel, in dem das Alibi geprüft oder gebrochen wird"
+  - "Zeitleiste der Tatnacht und der Ermittlung"
+  - "Ermittlerteam: Rollen, Dienstgrade, Beziehungen und Privatleben"
+  - "Tatort und Ermittlungsorte mit ihrer Anordnung"
+language_notes:
+  - "Polizei- und Rechtsbegriffe korrekt für Land und Zeit verwenden (Kommissar, Staatsanwaltschaft, Untersuchungshaft)."
+  - "Verhördialoge kurz und zugespitzt; Subtext und Ausweichen verraten mehr als Aussagen."
+anglicisms:
+  low: "Anglizismen vermeiden; Sprache neutral, regional gefärbt, wo es passt."
+  medium: "Anglizismen in Dialogen erlaubt, wo sie zur Figur passen; die Erzählstimme bleibt neutral."
+  high: "Anglizismen und Szenejargon sind erlaubt, wo sie zu Figuren und Milieu passen."
