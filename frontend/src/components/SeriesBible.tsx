@@ -20,8 +20,8 @@ export default function SeriesBible({ series }: { series: SeriesDetail }) {
   const [editingId, setEditingId] = useState<number | 'new' | null>(null)
   const [draft, setDraft] = useState<SeriesEntityInput>(emptyEntity())
   const [aliasText, setAliasText] = useState('')
-  const { run, error: actionError, clearError } = useAction()
-  const error = actionError ?? loadError
+  const { run, error: actionError, clearError } = useAction({ reload })
+  const error = [actionError, loadError]
 
   const titleOf = (slug: string) =>
     series.volume_info.find((v) => v.slug === slug)?.title ?? slug
@@ -46,16 +46,12 @@ export default function SeriesBible({ series }: { series: SeriesDetail }) {
       if (editingId === 'new') await seriesApi.createEntity(series.slug, payload)
       else if (editingId !== null) await seriesApi.updateEntity(series.slug, editingId, payload)
       setEditingId(null)
-      await reload()
     })
   }
 
   async function remove(entity: SeriesEntity) {
     if (!confirm(t('bible.confirmDelete', { name: entity.name }))) return
-    await run(async () => {
-      await seriesApi.deleteEntity(series.slug, entity.id)
-      await reload()
-    })
+    await run(() => seriesApi.deleteEntity(series.slug, entity.id))
   }
 
   return (

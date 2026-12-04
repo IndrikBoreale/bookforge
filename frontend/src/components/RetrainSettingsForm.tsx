@@ -4,6 +4,7 @@ import type { BookLanguage, Genre } from '../api'
 import { retrainApi, type RetrainSettings } from '../retrainApi'
 import { ErrorMessage } from './ErrorMessage'
 import { useAction, useApiData } from '../useApi'
+import { useFormat } from '../useFormat'
 
 type Props = { language: BookLanguage; genre: Genre }
 type Mode = 'off' | 'propose' | 'automatic'
@@ -20,14 +21,14 @@ const NUMBERS: { key: NumberKey; step: number }[] = [
 /** Mode, time window, thresholds and cost cap of automatic retraining, plus new data vs. threshold (M22). */
 export default function RetrainSettingsForm({ language, genre }: Props) {
   const { t, i18n } = useTranslation()
+  const fmt = useFormat()
   const settings = useApiData(() => retrainApi.settings(), [])
   const rec = useApiData(() => retrainApi.recommendation(language, genre), [language, genre])
   const [edited, setForm] = useState<RetrainSettings | null>(null)
   const form = edited ?? settings.data
   const { run, busy, error: actionError } = useAction()
   const [saved, setSaved] = useState(false)
-  const error = actionError ?? settings.error ?? rec.error
-  const num = new Intl.NumberFormat(i18n.language)
+  const error = [actionError, settings.error, rec.error]
   const key = `${language}-${genre}`
 
   async function save() {
@@ -51,10 +52,10 @@ export default function RetrainSettingsForm({ language, genre }: Props) {
       {r && (
         <p className="muted">
           {t('retrain.settings.newData', {
-            words: num.format(r.new_words),
-            wordsThreshold: num.format(r.words_threshold),
-            corrections: num.format(r.new_corrections),
-            correctionsThreshold: num.format(r.corrections_threshold),
+            words: fmt.number(r.new_words),
+            wordsThreshold: fmt.number(r.words_threshold),
+            corrections: fmt.number(r.new_corrections),
+            correctionsThreshold: fmt.number(r.corrections_threshold),
           })}{' '}
           {t(`retrain.settings.reason.${r.reason}`, {
             date: r.next_possible_at ? new Date(r.next_possible_at).toLocaleDateString(i18n.language) : '',

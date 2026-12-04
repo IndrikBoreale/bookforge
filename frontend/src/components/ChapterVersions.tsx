@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { chaptersApi, type ChapterDetail } from '../chaptersApi'
 import DiffView from './DiffView'
 import Collapsible from './ui/Collapsible'
+import { useFormat } from '../useFormat'
 
 type Props = {
   slug: string
@@ -18,9 +19,9 @@ type Props = {
 
 /** Version history of a chapter with preview, restore and diff. */
 export default function ChapterVersions({ slug, number, chapter, content, dirtyContent, locked, onRestore, onError }: Props) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const fmt = useFormat()
   const [viewVersion, setViewVersion] = useState<{ version: number; content: string } | null>(null)
-  const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short', timeStyle: 'short' })
 
   return (
     <Collapsible id="versions" title={t('chapter.versions')}>
@@ -31,7 +32,7 @@ export default function ChapterVersions({ slug, number, chapter, content, dirtyC
               {t('chapter.version', { v: v.version })}
             </button>
             <span className="badge">{t(`versionKind.${v.kind}`)}</span>
-            <span className="muted">{dateFmt.format(new Date(v.created_at))} · {t('chapters.words', { n: v.word_count })}</span>
+            <span className="muted">{fmt.date(v.created_at)} · {t('chapters.words', { n: v.word_count })}</span>
             {v.feedback && <span className="muted feedback">„{v.feedback}“</span>}
           </li>
         ))}

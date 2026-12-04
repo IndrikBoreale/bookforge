@@ -117,7 +117,7 @@ export default function OutlineEditor({ slug, onGenerated }: { slug: string; onG
             {busyKey === 'generate' ? t('outline.generating') : t('outline.generate')}
           </button>
         </div>
-        <ErrorMessage error={error ?? loadError} />
+        <ErrorMessage error={[error, loadError]} />
         {length && entries.length > 0 && <OutlineLengthSummary length={length} dirty={dirty} />}
         {entries.length === 0 && <EmptyState icon={ListTree} title={t('outline.empty')} />}
         <ol className="outline-list">

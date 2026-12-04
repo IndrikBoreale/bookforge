@@ -4,13 +4,15 @@ import { ApiError } from '../api'
 import { syncApi } from '../syncApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
+import { useFormat } from '../useFormat'
 
 /** Context sync with the private GitHub repo: status, pull and upload. */
 export default function SyncCard({ onSynced }: { onSynced?: () => void }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const fmt = useFormat()
   const { data: status, error: statusError, reload: refresh } = useApiData(() => syncApi.syncStatus(), [])
   const { run: act, busyKey: running, error: actionError } = useAction<'pull' | 'push'>()
-  const error = actionError ?? statusError
+  const error = [actionError, statusError]
   const [message, setMessage] = useState('')
 
   // On startup the backend pulls in the background; reload the status while it runs.
@@ -33,8 +35,7 @@ export default function SyncCard({ onSynced }: { onSynced?: () => void }) {
     void refresh()
   }
 
-  const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
-  const when = (value: string | null) => (value ? dateFmt.format(new Date(value)) : t('sync.never'))
+  const when = (value: string | null) => (value ? fmt.date(value, 'medium') : t('sync.never'))
   const busy = running !== null || status.state === 'busy'
 
   return (
@@ -60,7 +61,7 @@ export default function SyncCard({ onSynced }: { onSynced?: () => void }) {
             <dd className={status.pending ? 'bad' : 'good'}>
               {status.pending ? t('sync.pendingCount', { count: status.pending }) : t('sync.pendingNone')}
             </dd>
-            {status.last_error && !error && (
+            {status.last_error && !error.some(Boolean) && (
               <>
                 <dt>{t('sync.lastError')}</dt>
                 <dd className="bad">

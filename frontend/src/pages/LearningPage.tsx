@@ -6,6 +6,7 @@ import { learningApi, type RuleStatus } from '../learningApi'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { useErrorText } from '../components/useErrorText'
 import { useAction, useApiData } from '../useApi'
+import { useFormat } from '../useFormat'
 
 const GROUPS: RuleStatus[] = ['proposed', 'active', 'rejected']
 
@@ -15,7 +16,8 @@ function sourceLink(source: string) {
 }
 
 export default function LearningPage() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const fmt = useFormat()
   const errorText = useErrorText()
   const [language, setLanguage] = useState<BookLanguage>('de')
   const rulesData = useApiData(() => learningApi.listRules(language), [language])
@@ -24,19 +26,10 @@ export default function LearningPage() {
   const runs = runsData.data ?? []
   const [newRule, setNewRule] = useState('')
   const [editing, setEditing] = useState<{ id: number; text: string } | null>(null)
-  const { run: runAction, error: actionError } = useAction()
-  const error = actionError ?? rulesData.error ?? runsData.error
-
-  async function act(action: () => Promise<unknown>) {
-    const done = await runAction(async () => {
-      await action()
-      return true
-    })
-    if (done) {
-      void rulesData.reload()
-      void runsData.reload()
-    }
-  }
+  const { run: act, error: actionError } = useAction({
+    reload: () => Promise.all([rulesData.reload(), runsData.reload()]),
+  })
+  const error = [actionError, rulesData.error, runsData.error]
 
   async function add(e: FormEvent) {
     e.preventDefault()
@@ -45,7 +38,6 @@ export default function LearningPage() {
     setNewRule('')
   }
 
-  const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short', timeStyle: 'short' })
 
   return (
     <main className="stack">
@@ -193,7 +185,7 @@ export default function LearningPage() {
             <tbody>
               {runs.map((run) => (
                 <tr key={run.id}>
-                  <td className="muted">{dateFmt.format(new Date(run.created_at))}</td>
+                  <td className="muted">{fmt.date(run.created_at)}</td>
                   <td>
                     <Link to={`/projects/${encodeURIComponent(run.project)}/chapters/${run.chapter}`}>
                       {run.project} · {t('chapters.label', { number: run.chapter })}

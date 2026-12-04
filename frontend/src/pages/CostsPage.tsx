@@ -24,7 +24,7 @@ export default function CostsPage() {
   const setPricing = pricingData.setData
   const [newModel, setNewModel] = useState('')
   const { run, busy, error: actionError } = useAction()
-  const error = actionError ?? usageData.error ?? pricingData.error
+  const error = [actionError, usageData.error, pricingData.error]
   const [saved, setSaved] = useState(false)
   const [refreshed, setRefreshed] = useState<string[] | null>(null)
 

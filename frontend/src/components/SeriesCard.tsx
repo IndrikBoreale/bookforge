@@ -17,7 +17,7 @@ export default function SeriesCard({ projects }: { projects: Project[] }) {
   const [language, setLanguage] = useState<BookLanguage>('de')
   const [genre, setGenre] = useState<Genre | ''>('')
   const { run, error: actionError } = useAction()
-  const error = actionError ?? seriesList.error
+  const error = [actionError, seriesList.error]
 
   const standalone = projects.filter((p) => !p.series && !p.translation_of && p.genre)
 
