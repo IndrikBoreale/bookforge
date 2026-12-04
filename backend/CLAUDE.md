@@ -25,7 +25,7 @@ Root rules and where code lives: [../CLAUDE.md](../CLAUDE.md). New feature: the 
 
 ## Errors
 - Raise `not_found(code, **params)`, `conflict(...)`, `bad_request(...)` or `AppError(status, code, **params)` from `app/errors.py`. The response is `{"detail": {"code", "params"}}`.
-- Codes are dotted, `<area>.<reason>` (e.g. `project.not_found`, `script.unresolved_contradictions`). Every code needs a text under `errors.<code>` in the feature's `frontend/src/i18n/{de,en}/<feature>.json` (generic codes in `errors.json`).
+- Codes are dotted, `<area>.<reason>` (e.g. `project.not_found`, `script.unresolved_contradictions`). Every code needs a text under `errors.<code>` in the feature's `frontend/src/i18n/{de,en}/<feature>.json` (generic codes in `errors.json`). `npm run lint` finds literal codes in raise helpers and `"code"`/`"error"` dicts; a code built from a variable or f-string needs a `# i18n-codes: a.b c.d` comment next to it.
 
 ## Claude calls (`app/llm/client.py`)
 - `llm.complete(system=, prompt=, effort=)` for text, `llm.complete_json(system=, prompt=, schema=, effort=)` for structured output (JSON schema enforced by the API), `llm.stream(...)` for streamed text, `batch_*` for the Batch API (translation).
