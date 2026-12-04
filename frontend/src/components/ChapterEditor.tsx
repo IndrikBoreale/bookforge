@@ -1,3 +1,4 @@
+import { Maximize2 } from 'lucide-react'
 import { useEffect, useMemo, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
@@ -5,6 +6,7 @@ import type { ChapterDetail, ContextPart, LogicIssue } from '../chaptersApi'
 import ContextInspector from './ContextInspector'
 import EditorMarkCard, { type MarkActions } from './EditorMarkCard'
 import EditorOverlay from './EditorOverlay'
+import FocusBar from './FocusBar'
 import { editorMarks } from './editorMarks'
 import StyleDriftPanel from './StyleDriftPanel'
 import { useStyleDrift } from './useStyleDrift'
@@ -120,6 +122,16 @@ export default function ChapterEditor({
   }
   // Live counter only; the Expand button uses the saved count the backend checks
   const words = countWords(streamText ?? content)
+  // M28: focus mode: the editor alone on the whole screen, the cursor line kept in the middle
+  const [focusMode, setFocusMode] = useState(false)
+  const canFocus = hasDraft && streamText === null
+  const focus = focusMode && canFocus
+  useEffect(() => {
+    if (!focus) return
+    document.body.classList.add('focus-lock')
+    editorRef.current?.focus()
+    return () => document.body.classList.remove('focus-lock')
+  }, [focus, editorRef])
 
   useEffect(() => {
     if (!chapter || !quote) return
@@ -139,11 +151,36 @@ export default function ChapterEditor({
   }, [chapter, quote, editorRef])
 
   return (
-    <section className="card stack">
-      <div className="row spread">
-        <h3>{t('chapter.text')}</h3>
-        <span className="muted">{t('chapter.wordsOfTarget', { n: words, target })}</span>
-      </div>
+    <section className={`card stack${focus ? ' focus-mode' : ''}`}>
+      {focus ? (
+        <FocusBar
+          words={words}
+          target={target}
+          canSave={!locked && !busy && dirtyContent}
+          onSave={onSaveText}
+          onExit={() => setFocusMode(false)}
+        />
+      ) : (
+        <div className="row spread">
+          <h3>{t('chapter.text')}</h3>
+          <div className="row">
+            <span className="muted">{t('chapter.wordsOfTarget', { n: words, target })}</span>
+            {canFocus && (
+              <button
+                className="small secondary"
+                onClick={() => {
+                  setFocusMode(true)
+                  // Centre the line the cursor is in right away
+                  const el = editorRef.current
+                  if (el) setCaret(el.selectionStart)
+                }}
+              >
+                <Maximize2 size={14} aria-hidden /> {t('editorInsight.focus.enter')}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
       {streamText !== null ? (
         <DraftProgress
           progress={progress}
@@ -161,6 +198,8 @@ export default function ChapterEditor({
             card={active !== null && <EditorMarkCard mark={marks[active]} actions={markActions} />}
             onJump={(m) => selectInEditor(editorRef.current, m.start, 0, content.length)}
             drift={drift?.paragraphs}
+            typewriter={focus}
+            caret={caret}
           />
           <textarea
             ref={editorRef}
@@ -175,7 +214,12 @@ export default function ChapterEditor({
               setCaret(el.selectionStart === el.selectionEnd ? el.selectionStart : null)
               setDriftAt(el.selectionStart)
             }}
-            onKeyDown={(e) => e.key === 'Escape' && setCaret(null)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Escape') return
+              // Escape closes an open card first, then leaves focus mode
+              if (active === null && focus) setFocusMode(false)
+              setCaret(null)
+            }}
           />
         </div>
       ) : (

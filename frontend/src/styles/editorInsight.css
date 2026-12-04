@@ -67,3 +67,24 @@
 .drift-panel.drift-far .drift-shape { fill: color-mix(in srgb, var(--bad) 20%, transparent); stroke: var(--bad); }
 .drift-panel .stack { flex: 1; min-width: 200px; }
 .drift-reasons { margin: 0; padding-left: 1.1em; }
+
+/* M28: focus mode: the chapter text alone on the whole screen */
+body.focus-lock { overflow: hidden; }
+.card.focus-mode {
+  position: fixed; inset: 0; z-index: 100; margin: 0; max-width: none; border: 0; border-radius: 0;
+  display: flex; flex-direction: column; gap: 8px; padding: 12px 24px 0; background: var(--bg);
+  animation: focus-in 0.2s ease both;
+}
+.focus-mode > :not(.focus-bar):not(.editor-wrap) { display: none; }
+.focus-mode .focus-bar { width: 100%; max-width: 76ch; margin-inline: auto; opacity: 0.55; transition: opacity 0.2s; }
+.focus-mode .focus-bar:hover, .focus-mode .focus-bar:focus-within { opacity: 1; }
+.focus-mode .focus-progress .meter { width: 160px; }
+.focus-bar button { display: inline-flex; align-items: center; gap: 6px; }
+.focus-mode .editor-wrap { flex: 1; min-height: 0; max-width: 68ch; }
+/* Room above and below so the first and last lines can sit in the middle too */
+.focus-mode .editor-wrap > .editor {
+  height: 100%; min-height: 0; padding-block: 40vh; border-color: transparent; background: transparent; resize: none;
+}
+.focus-mode .editor-wrap textarea.editor.overlaid:focus { outline: none; box-shadow: none; }
+@keyframes focus-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .card.focus-mode, .drift-radar .drift-shape { animation: none; transition: none; } }

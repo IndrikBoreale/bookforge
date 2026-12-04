@@ -27,6 +27,10 @@
         "forbidden": "Verbotenes Wort „{{word}}“",
         "repeated": "„{{word}}“ kommt {{count}}-mal im Absatz vor"
       }
+    },
+    "focus": {
+      "enter": "Fokus",
+      "exit": "Fokus verlassen"
     }
   }
 }
