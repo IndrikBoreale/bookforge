@@ -44,3 +44,17 @@
   font-size: 0.75rem; font-weight: 600; background: var(--surf2); color: var(--mu);
 }
 .decision-card button.decision-option.active .decision-letter { background: var(--ac); color: var(--ac-tx); }
+
+/* M26 passage variants side by side */
+.passage-rewrite .passage-count { margin-left: 8px; }
+.passage-rewrite .passage-count button.chip { font-weight: 400; }
+.passage-rewrite .passage-count button.chip:hover:not(:disabled) { background: var(--surf2); color: var(--tx); border-color: var(--mu); }
+.passage-rewrite .passage-count button.chip.active { background: var(--ac-bg); color: var(--ac); border-color: var(--ac); }
+.passage-variants { display: grid; gap: 12px; align-items: start; }
+.passage-variants .passage-variant {
+  display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-md);
+  min-width: 0; animation: clarify-in 0.3s ease both;
+}
+.passage-variants .passage-variant h5 { margin: 0; font-size: 0.85rem; color: var(--mu); text-transform: uppercase; letter-spacing: 0.04em; }
+.passage-variants .passage-variant > button { align-self: flex-start; }
+@media (max-width: 1100px) { .passage-variants { grid-template-columns: 1fr !important; } }

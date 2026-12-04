@@ -24,8 +24,9 @@ export type DiffResult = Model<'DiffResult'>
 export type DiffRequest = Body<'DiffRequest'>
 export type PassageRequest = Body<'PassageRequest'>
 export type PassageEvent =
-  | { type: 'text'; text: string }
-  | { type: 'done'; text: string }
+  | { type: 'text'; text: string; variant?: number }
+  /** `variants`: all finished variants (M26); `text` is the first */
+  | { type: 'done'; text: string; variants?: string[] }
   | { type: 'error'; code: string; params: Record<string, unknown> }
 export type ContextReport = Model<'ContextReport'>
 export type ContextSection = Model<'ContextSection'>
