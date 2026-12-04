@@ -9,7 +9,7 @@ Builds on the M3.1 logic issues (`chapter_issues`). Today "Fix error" rewrites t
 - Continuity findings of the whole-book review (M5), stored as `chapter_issues` (M3.1).
 - Open and overdue plot threads and setups (M11 `outline.plan_status`).
 - Character state conflicts from the per-chapter state check (M12 `timeline.service.check`), via a "Propose fix" button in `StateCheckPanel`.
-- Optional: repeated phrases from the review (`book.review.repetitions`); their positions are known exactly.
+- Planned: repeated phrases from the review (`book.review.repetitions`); their positions are known exactly (#167).
 - Each issue gets a `source` and a fingerprint (category, chapters, normalized quote), so a later review recognizes findings that were already fixed or rejected.
 
 ### Flow
@@ -24,7 +24,7 @@ Builds on the M3.1 logic issues (`chapter_issues`). Today "Fix error" rewrites t
    - Schema: `edits[{passage_id, op: replace|insert_after, replacement, rationale}]` plus `needs_author` with a question when the author must decide (e.g. which of two eye colours is right).
    - Proposals are stored in `issue_fixes` together with the base version of each chapter.
 3. **Review**: per chapter a prose diff of the local excerpt (`chapters/diff.py`, M16). Actions:
-   - Accept. All edits of a finding are applied atomically across chapters.
+   - Accept. All edits of a finding are applied atomically across chapters; single edits cannot be deselected (decided in TD-017). To drop one, edit its replacement or reject and propose again with an instruction.
    - Reject.
    - Propose again, with an optional instruction.
    - Edit the replacement text before accepting.
@@ -33,7 +33,7 @@ Builds on the M3.1 logic issues (`chapter_issues`). Today "Fix error" rewrites t
 
 ### Versions, approval and learning
 - New version kind `fix`. Like `autopilot`, it splits the history for learning (M7) and the fine-tuning dataset (M8) (`chapters/history.py` `PASSAGE_KINDS`). Its feedback is not learned as the author's feedback. It stays `fix` even if the author edited the replacement before accepting.
-- Approved chapters (proposed, to be confirmed): follow the M3.1 rule `unlock_for_fix`.
+- Approved chapters follow the M3.1 rule `unlock_for_fix` (decided in TD-017).
   - The chapter goes back to `review_pending`; later chapters stay approved.
   - The free M4 check runs right after applying, so the chapter is `auto_checked` and the author re-approves it with one click.
   - Re-approval regenerates the summary, thread tracking (M11) and timeline proposals (M12) as usual.
@@ -95,10 +95,11 @@ Builds on the M3.1 logic issues (`chapter_issues`). Today "Fix error" rewrites t
 - The autopilot works on one chapter before approval, in automatic rounds. M20 works on the whole book after the review, across chapters, and the author confirms every proposal. There is no loop.
 - M20 reuses `anchor`, `llm.complete(prefix=...)`, the verify pattern, `chapters/diff.py` and the chapter lock. It does not change `autopilot/`.
 
-### Open questions
-- Approved chapters: keep the M3.1 rule (re-approval needed), or let small `fix` edits keep the approval and only refresh summary, tracking and timeline in the background?
-- Multi-chapter findings: all or nothing (proposed), or single edits deselectable?
-- Include repeated phrases as a source? Left out of slice 4 to keep it small; a later slice can add them (positions are known exactly, so they need no locating).
+### Decisions
+Decided by the owner on 2026-12-04 (TD-017, #125):
+- Approved chapters: a `fix` always removes the approval (M3.1 rule); the author re-approves with one click, which refreshes summary, tracking (M11) and timeline (M12). Fix edits never keep the approval.
+- Multi-chapter findings: all or nothing. The edits of one finding are proposed to fit together, so dropping one could leave the book inconsistent.
+- Repeated phrases become a source in a later change (#167); they need no locating.
 
 ## Code map
 - Backend `autofix/`: sources (threads, setups, state conflicts) in `sources.py`, `locate_plan.py`; verification after accept `verify.py`; review ignore list `ignore.py`.
@@ -115,7 +116,7 @@ Merge strictly in this order. A slice starts from `main` only after its predeces
 | 2a | Located passage fixes for logic issues | migration (`chapter_issues` columns `quotes`, `source`, `fingerprint`; table `issue_fixes`), `quotes` in the review, locate by anchoring quotes only (no anchor: "cannot locate", the whole-chapter "Fix error" stays), propose (immediate), diff, edit, accept/reject/propose again, re-anchoring or `stale`, version kind `fix`, automatic M4 check, UI in `ChapterIssues`, i18n, tests | 1 | claude/autofix-2-passage-fixes | PR #59 | merged |
 | 2b | Locate fallbacks | Story Bible names and aliases, local embeddings over paragraphs, Haiku pick (usage action `autofix_locate`), tests | 2a | claude/autofix-2b-locate-fallbacks | PR #60 | merged |
 | 3 | Propose all | Book tab queue, Batch API, estimate action `autofix`, budget | 2b | claude/autofix-3-propose-all | PR #65 | merged |
-| 4 | More sources | plot threads and setups (M11), state conflicts (M12), optionally repetitions | 3 | claude/autofix-4-sources | PR #69 | merged |
+| 4 | More sources | plot threads and setups (M11), state conflicts (M12), repetitions moved to #167 | 3 | claude/autofix-4-sources | PR #69 | merged |
 | 5 | Verify and ignore | Haiku verification after accepting, fingerprint and ignore list passed to the next review | 4 | claude/autofix-5-verify | PR #71 | merged |
 
 Status: planned → in progress → open → merged. Slice 2a adds the `issue_fixes` migration, slice 3 the `autofix_jobs` table for batch runs, slice 5 the column `issue_fixes.verification`.
