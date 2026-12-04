@@ -33,7 +33,8 @@
       "beats": "Scene plan",
       "timeline": "Timeline and character state",
       "examples": "Style examples",
-      "task": "Writing task"
+      "task": "Writing task",
+      "clarifications": "Author's clarifications"
     },
     "phases": {
       "context": "Context",

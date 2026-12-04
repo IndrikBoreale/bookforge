@@ -1,0 +1,11 @@
+{
+  "errors": {
+    "clarify": {
+      "has_text": "Kapitel {{number}} hat schon Text. Rückfragen gehören zur Planung vor dem ersten Entwurf.",
+      "question_not_found": "Die Rückfrage gibt es nicht mehr.",
+      "entity_required": "Gib an, zu welchem Bible-Eintrag die Antwort gehört.",
+      "answer_applied": "Diese Antwort steht schon in der Story Bible. Ändere sie dort.",
+      "translation": "Übersetzungsprojekte haben keine Rückfragen."
+    }
+  }
+}
