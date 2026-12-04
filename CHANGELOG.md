@@ -6,6 +6,21 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.1.0 (2026-12-04)
+
+### Features
+
+- Retry fix verification and keep resolved fixes visible (PR #151)
+
+### Fixes
+
+- Fix small UI and wording inconsistencies (PR #149)
+- Show costs this month, record aborted streams and prune the activity log (PR #157)
+- Remap thread and setup chapters when the outline is reordered (PR #155)
+- Build the beta reader report in the background and persist book import state (PR #158)
+- Analyse long scripts in chunks (PR #154)
+- Revert openapi-typescript to 6.7.6 to fix frontend npm ci (PR #156)
+
 ## 1.0.2 (2026-12-04)
 
 ### Fixes
