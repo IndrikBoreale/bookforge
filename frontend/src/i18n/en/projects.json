@@ -40,16 +40,40 @@
     "languageNotes": "Language notes",
     "mixHeading": "Genre blend",
     "mixIntro": "Some books cannot be assigned to a single genre, for example LitRPG with fantasy elements (magic, elves, swords) and science fiction elements (internet, smartphones, spaceships). Mixed-in genres add their guidelines, review criteria and story bible hints. The main genre still decides the local style model.",
-    "extraSubgenre": "Subgenre {{genre}}"
+    "extraSubgenre": "Subgenre {{genre}}",
+    "spice": "Spice level",
+    "spiceLevel": {
+      "clean": "clean (closed door)",
+      "sensual": "sensual",
+      "explicit": "explicit"
+    },
+    "spiceHint": "How explicitly intimate scenes are written.",
+    "subgenreGuidelines": "Extra rules for subgenre {{subgenre}}"
   },
   "genre": {
     "label": "Genre",
     "fantasy": "Fantasy",
     "scifi": "Science fiction",
+    "crime": "Crime",
+    "thriller": "Thriller",
+    "horror": "Horror",
+    "romance": "Romance",
+    "feelgood": "Feel-good / women's fiction",
+    "drama": "Drama / contemporary fiction",
+    "historical": "Historical fiction",
+    "adventure": "Adventure & action",
+    "humor": "Humour & satire",
+    "youth": "Children's & young adult",
+    "group": {
+      "suspense": "Suspense",
+      "romance": "Romance & feel-good",
+      "speculative": "Speculative",
+      "literary": "Literary & general"
+    },
     "choose": "Choose genre …",
     "none": "no genre",
     "general": "all genres",
-    "both": "both genres",
+    "both": "all genres",
     "mixIn": "+ {{genre}}",
     "mixHint": "Mix in a genre, e.g. for LitRPG"
   },

@@ -1,6 +1,6 @@
 # Genres and mixed genres
 
-Specs for M9 and M9.1. Status and decisions: [ROADMAP](../ROADMAP.md). Research behind the default guidelines: [GENRES.md](../GENRES.md).
+Specs for M9, M9.1 and M9.2. Status and decisions: [ROADMAP](../ROADMAP.md). Research behind the default guidelines: [GENRES.md](../GENRES.md).
 
 ## M9 Genre
 - When creating a project, the genre is required: fantasy or science fiction. Older projects without a genre keep working but get a notice and no genre guidelines.
@@ -15,3 +15,16 @@ Specs for M9 and M9.1. Status and decisions: [ROADMAP](../ROADMAP.md). Research 
 - Guidelines, review criteria, Story Bible notes and language notes of all genres are combined; shared items (same ID) appear only once. The system prompt gets a "genre blend" note: rules that would exclude the other genre's elements only apply where the Story Bible does not establish them.
 - Deselected guidelines of mixed-in genres are stored as `<genre>:<id>`. Removing a mixed-in genre drops its subgenre and deselections.
 - The main genre alone decides the style model adapter and which corrections count for its training. Learned rules of all genres in the mix apply.
+
+## M9.2 Fiction genre catalogue
+- Twelve genres cover nearly all fiction (no non-fiction or biography): fantasy, science fiction, crime, thriller, horror, romance, feel-good / women's fiction, drama / contemporary fiction, historical fiction, adventure & action, humour & satire, children's & young adult. One `Genre` literal in `projects/models.py` is used by projects, series, library and learned rules. Research per genre: [GENRES.md](../GENRES.md).
+- Every genre YAML has a short `description` and a `style_family` (`fantasy`, `scifi` or `null`). The local style model exists per family (`StyleFamily`), not per genre; `genres.style_family(project)` decides it from the main genre. Genres without a family skip the style model like projects without a genre.
+- Subgenres can bring their own `guidelines`, `review_criteria`, `bible_hints` and `language_notes` (e.g. LitRPG: system message format, stats in the Bible, quests driving chapter goals). They follow the genre's items when the subgenre is selected, as `<subgenre>.<id>`, so deselection works as before. The settings form shows them under their own sub-heading.
+- Romance spice level (`clean`, `sensual`, `explicit`) in `genre_settings.spice`, filled into guidelines with `{spice}` like `{info_dump_words}`. The form shows it only when an active guideline uses it (romance, romantasy).
+- Genre select with groups (speculative, suspense, romance & feel-good, literary & general); mixed-in genres as a checkbox grid.
+
+### Slices
+| # | Content | Status |
+|---|---|---|
+| [1/2] | Genre catalogue: `StyleFamily`, one `Genre` literal, subgenre rules, spice level, grouped select and mix grid, all genre data de+en, `docs/GENRES.md` | in review |
+| [2/2] | Combination recipes ("your genre is missing? combine X + Y") with apply button, `InfoTip` info icons across the genre form and the style model page; README features, this spec and ROADMAP set to done | planned |

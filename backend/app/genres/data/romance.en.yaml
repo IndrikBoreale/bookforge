@@ -1,0 +1,120 @@
+# Genre guidelines Romance (English). Sources and reasoning: docs/GENRES.md
+label: Romance
+description: >-
+  Stories whose centre is a love story with a happy ending. The default style follows the
+  romance beats, builds tension between closeness and distance, and handles intimate scenes
+  at the project's spice level.
+style_family: null
+subgenres:
+  - id: contemporary
+    label: Contemporary Romance
+    tone: >-
+      Contemporary romance: a love story in today's world, everyday settings, careers and
+      families. Warm, emotional, close viewpoints, often alternating between both leads.
+  - id: romcom
+    label: Romantic Comedy
+    tone: >-
+      Romantic comedy: banter, situational comedy and a memorable meet-cute. Light, quick,
+      witty prose; the jokes come from the characters and their friction.
+    guidelines:
+      - id: banter
+        text: "Dialogue sparkles: quick exchanges where the leads challenge each other and reveal attraction through wit."
+  - id: dark
+    label: Dark Romance
+    tone: >-
+      Dark romance: a morally grey or dark love interest, power imbalance, obsession and danger.
+      Intense, emotionally charged prose; the darkness is part of the appeal.
+    guidelines:
+      - id: consent_clear
+        text: "However dark the setting, consent between the leads is clear in the text; the story never presents abuse as romance."
+      - id: content_notes
+        text: "Note dark themes (violence, coercion, trauma) in the story bible so a content warning can be written."
+    bible_hints:
+      - "Content warnings: dark themes of the book with chapter"
+  - id: suspense
+    label: Romantic Suspense
+    tone: >-
+      Romantic suspense: danger and love carry equal weight. Thriller pacing with emotional
+      depth; the threat forces the leads together and tests their trust.
+    guidelines:
+      - id: balance
+        text: "Balance suspense and romance: each act advances both the danger and the relationship."
+  - id: historical
+    label: Historical Romance
+    tone: >-
+      Historical romance: Regency, Victorian or other eras, with etiquette, class and
+      reputation as obstacles. Elegant, period-flavoured prose with modern readability.
+    guidelines:
+      - id: etiquette_obstacle
+        text: "Use the era's rules (chaperones, reputation, inheritance, class) as real obstacles the leads must navigate."
+  - id: paranormal
+    label: Paranormal Romance
+    tone: >-
+      Paranormal romance: shifters, vampires, fated mates and other supernatural beings. The
+      supernatural raises the stakes of the bond; sensual and atmospheric.
+    guidelines:
+      - id: lore_romance
+        text: "The supernatural rules (fated bond, hunger, pack hierarchy) shape the romance and are fixed in the story bible."
+  - id: new_adult
+    label: New Adult
+    tone: >-
+      New adult: leads in their early twenties facing first big decisions, college, first jobs
+      and independence. Immediate, emotional, often first person in present tense.
+  - id: sports_smalltown
+    label: Sports / Small-Town Romance
+    tone: >-
+      Sports and small-town romance: a team, a season or a close-knit town as the stage. The
+      community comments on and shapes the love story; warm and grounded.
+guidelines:
+  - id: hea
+    text: "The ending is happy: happily ever after or at least happy for now. Never break this promise."
+  - id: romance_beats
+    text: "Follow the romance beats: meeting, growing attraction, deepening, crisis or separation, grand gesture, reunion."
+  - id: inner_obstacle
+    text: "The main obstacle is inner (fear, wound, belief), not only an outer misunderstanding that one conversation could solve."
+  - id: tension_distance
+    text: "Build tension through closeness and distance: every step closer is followed by a reason to pull back."
+  - id: both_perspectives
+    text: "Give both leads an inner life the reader can feel; dual viewpoints alternate deliberately, if used."
+  - id: chemistry_shown
+    text: "Show chemistry in small physical details, looks and dialogue instead of asserting it."
+  - id: love_interest_growth
+    text: "Both leads change through the relationship; the love interest is a person, not a prize."
+  - id: dark_moment
+    text: "The dark moment grows out of the characters' flaws and is earned, not a contrived misunderstanding."
+  - id: secondary_cast
+    text: "Friends and family give advice, comic relief and contrast without stealing the focus from the couple."
+  - id: spice
+    text: "Intimate scenes: {spice}"
+  - id: emotion_specific
+    text: "Make emotions specific: name the bodily sensation and the thought, not just 'she felt happy'."
+  - id: tropes_aware
+    text: "Use the chosen tropes consciously and fulfil their promise, with a fresh twist where possible."
+review_criteria:
+  - id: romance_focus
+    text: "Focus: does the relationship develop in this chapter, or is it only in the background?"
+  - id: obstacle_credible
+    text: "Obstacle: is the conflict between the leads believable, or could one honest conversation solve it?"
+  - id: chemistry
+    text: "Chemistry: is attraction shown through actions, details and dialogue, or only asserted?"
+  - id: spice_level
+    text: "Spice: does the handling of intimate scenes match the project's level: {spice}"
+  - id: consent
+    text: "Consent: is consent between the leads clear in every intimate scene?"
+  - id: beat_position
+    text: "Beats: is the relationship at the right stage for this point in the book?"
+  - id: hea_promise
+    text: "Promise: does the book keep moving toward a happy ending?"
+bible_hints:
+  - "Relationship state per chapter: closeness, last conflict, what each lead hides"
+  - "Tropes of the book (for example enemies to lovers, fake dating, second chance)"
+  - "Inner obstacle and wound of each lead and how it is healed"
+  - "Romance beats with planned chapter"
+  - "Firsts: first meeting, first touch, first kiss, first night, with chapter"
+language_notes:
+  - "Avoid clichéd body language ('heart pounded', 'breath hitched') as a habit; vary and specify."
+  - "Intimate scenes use language that fits the spice level and the voice of the book."
+anglicisms:
+  low: "Avoid loanwords and trendy slang; a timeless, warm register."
+  medium: "Contemporary vocabulary is fine, especially in dialogue."
+  high: "Slang and contemporary expressions are fine where they suit the characters."

@@ -23,27 +23,48 @@ def _strip_genre(tmp_path, slug, remove=True):
     path.write_text(yaml.safe_dump(data, allow_unicode=True), "utf-8")
 
 
+def _ids(items):
+    return [i.id for i in items]
+
+
 @pytest.mark.parametrize("genre", service.GENRES)
-def test_yaml_files_are_complete_and_aligned(genre):
+@pytest.mark.parametrize("language", ["de", "en"])
+def test_yaml_file_is_complete(genre, language):
+    info = service.load(genre, language)
+    assert info.description and info.label
+    assert len(info.subgenres) >= 3
+    assert len(info.guidelines) >= 10
+    assert len(info.review_criteria) >= 6
+    assert info.bible_hints and info.language_notes
+    assert set(info.anglicisms) == {"low", "medium", "high"}
+    lists = [info.subgenres, info.guidelines, info.review_criteria]
+    lists += [x for s in info.subgenres for x in (s.guidelines, s.review_criteria)]
+    for items in lists:
+        assert len(_ids(items)) == len(set(_ids(items)))
+    texts = [i.text for items in lists[1:] for i in items]
+    for text in texts:
+        # Only the known placeholders, so _fill leaves no braces behind
+        rest = text.replace("{info_dump_words}", "").replace("{spice}", "")
+        assert "{" not in rest and "}" not in rest, text
+
+
+@pytest.mark.parametrize("genre", service.GENRES)
+def test_yaml_files_are_aligned(genre):
     de, en = service.load(genre, "de"), service.load(genre, "en")
-    for info in (de, en):
-        assert len(info.subgenres) >= 5
-        assert len(info.guidelines) >= 10
-        assert len(info.review_criteria) >= 5
-        assert info.bible_hints and info.language_notes
-        assert set(info.anglicisms) == {"low", "medium", "high"}
-        for items in (info.subgenres, info.guidelines, info.review_criteria):
-            ids = [i.id for i in items]
-            assert len(ids) == len(set(ids))
     # Same IDs in both languages so project settings fit translations
-    assert [s.id for s in de.subgenres] == [s.id for s in en.subgenres]
-    assert [g.id for g in de.guidelines] == [g.id for g in en.guidelines]
-    assert [c.id for c in de.review_criteria] == [c.id for c in en.review_criteria]
+    assert de.style_family == en.style_family
+    assert _ids(de.subgenres) == _ids(en.subgenres)
+    assert _ids(de.guidelines) == _ids(en.guidelines)
+    assert _ids(de.review_criteria) == _ids(en.review_criteria)
+    for sub_de, sub_en in zip(de.subgenres, en.subgenres, strict=True):
+        assert _ids(sub_de.guidelines) == _ids(sub_en.guidelines)
+        assert _ids(sub_de.review_criteria) == _ids(sub_en.review_criteria)
+        assert len(sub_de.bible_hints) == len(sub_en.bible_hints)
 
 
 def test_genre_is_required_on_create(client):
     assert client.post("/api/projects", json={"title": "Ohne Genre"}).status_code == 422
-    bad = client.post("/api/projects", json={"title": "Krimi", "genre": "crime"})
+    bad = client.post("/api/projects", json={"title": "Sachbuch", "genre": "nonfiction"})
     assert bad.status_code == 422
 
 
@@ -52,7 +73,7 @@ def test_project_defaults_and_genre_api(client, project):
     assert project["genre_settings"]["info_dump_words"] == 120
     assert project["genre_settings"]["anglicisms"] == "medium"
     genres = client.get("/api/genres").json()
-    assert [g["id"] for g in genres] == ["fantasy", "scifi"]
+    assert [g["id"] for g in genres] == list(service.GENRES)
     scifi = client.get("/api/genres/scifi", params={"language": "en"}).json()
     assert scifi["label"] == "Science Fiction"
     assert any(s["id"] == "cyberpunk" for s in scifi["subgenres"])

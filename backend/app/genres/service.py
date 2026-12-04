@@ -1,4 +1,4 @@
-"""Genre knowledge (fantasy, sci-fi) from the YAML files and the texts for Claude's context.
+"""Genre knowledge from the YAML files and the texts for Claude's context.
 
 The YAML files contain the approved default guidelines. Per project, individual guidelines
 can be deselected (genre_settings.disabled) and custom ones added (custom).
@@ -7,6 +7,10 @@ Mixed genres: a project has one main genre and optionally mixed-in genres (extra
 e.g. LitRPG as fantasy with sci-fi elements. The guidelines of all genres are combined; a
 guideline whose ID already exists in an earlier genre is skipped. Deselected guidelines of
 mixed-in genres are stored as "<genre>:<id>", those of the main genre as plain "<id>".
+
+Subgenres can bring their own guidelines, review criteria, bible hints and language notes
+(M9.2). They follow the genre's items when that subgenre is selected, with the ID
+"<subgenre>.<id>", so deselection works the same way.
 """
 
 from functools import cache
@@ -16,20 +20,20 @@ import yaml
 from pydantic import BaseModel
 
 from app.errors import bad_request
-from app.projects.models import BookLanguage, Genre, GenreSettings, Project
+from app.projects.models import (
+    GENRES,
+    BookLanguage,
+    Genre,
+    GenreSettings,
+    Project,
+    StyleFamily,
+)
 from app.prompts import load_prompts
 
 DATA_DIR = Path(__file__).parent / "data"
-GENRES: tuple[Genre, ...] = ("fantasy", "scifi")
 LANGUAGES: tuple[BookLanguage, ...] = ("de", "en")
 
 LABELS = load_prompts("genres")
-
-
-class Subgenre(BaseModel):
-    id: str
-    label: str
-    tone: str
 
 
 class Item(BaseModel):
@@ -37,10 +41,22 @@ class Item(BaseModel):
     text: str
 
 
+class Subgenre(BaseModel):
+    id: str
+    label: str
+    tone: str
+    guidelines: list[Item] = []
+    review_criteria: list[Item] = []
+    bible_hints: list[str] = []
+    language_notes: list[str] = []
+
+
 class GenreInfo(BaseModel):
     genre: Genre
     language: str
     label: str
+    description: str
+    style_family: StyleFamily | None = None
     subgenres: list[Subgenre]
     guidelines: list[Item]
     review_criteria: list[Item]
@@ -58,6 +74,16 @@ def load(genre: Genre, language: str) -> GenreInfo:
     path = DATA_DIR / f"{genre}.{language}.yaml"
     data = yaml.safe_load(path.read_text("utf-8"))
     return GenreInfo(genre=genre, language=language, **data)
+
+
+def family_of(genre: Genre) -> StyleFamily | None:
+    """Style model family of a genre; None means no local style model."""
+    return load(genre, "en").style_family
+
+
+def style_family(project: Project) -> StyleFamily | None:
+    """The main genre decides which style model a project uses (None = none)."""
+    return None if project.genre is None else family_of(project.genre)
 
 
 def validate_settings(
@@ -79,8 +105,9 @@ def validate_settings(
             raise bad_request("genre.unknown_subgenre", subgenre=sub)
 
 
-def _fill(text: str, settings: GenreSettings) -> str:
-    return text.replace("{info_dump_words}", str(settings.info_dump_words))
+def _fill(text: str, settings: GenreSettings, language: str) -> str:
+    text = text.replace("{info_dump_words}", str(settings.info_dump_words))
+    return text.replace("{spice}", LABELS[language]["spice"][settings.spice])
 
 
 def disabled_key(project: Project, genre: Genre, item_id: str) -> str:
@@ -94,12 +121,32 @@ def _subgenre(project: Project, genre: Genre, info: GenreInfo) -> Subgenre | Non
     return next((x for x in info.subgenres if x.id == sub_id), None)
 
 
+def _items(project: Project, genre: Genre, attr: str) -> list[Item]:
+    """The genre's items, then those of its selected subgenre as "<subgenre>.<id>"."""
+    info = load(genre, project.language)
+    items = list(getattr(info, attr))
+    if sub := _subgenre(project, genre, info):
+        items += [Item(id=f"{sub.id}.{i.id}", text=i.text) for i in getattr(sub, attr)]
+    return items
+
+
+def _texts(project: Project, attr: str) -> list[str]:
+    """Bible hints or language notes of all genres and their selected subgenres."""
+    result = []
+    for genre in project.genres:
+        info = load(genre, project.language)
+        result += getattr(info, attr)
+        if sub := _subgenre(project, genre, info):
+            result += getattr(sub, attr)
+    return _unique(result)
+
+
 def _merged(project: Project, attr: str) -> list[tuple[Genre, Item]]:
     """Items of all project genres, main genre first; repeated IDs only once."""
     seen: set[str] = set()
     result = []
     for genre in project.genres:
-        for item in getattr(load(genre, project.language), attr):
+        for item in _items(project, genre, attr):
             if item.id not in seen:
                 seen.add(item.id)
                 result.append((genre, item))
@@ -111,7 +158,7 @@ def active_guidelines(project: Project) -> list[str]:
         return []
     s = project.genre_settings
     items = [
-        _fill(g.text, s)
+        _fill(g.text, s, project.language)
         for genre, g in _merged(project, "guidelines")
         if disabled_key(project, genre, g.id) not in s.disabled
     ]
@@ -151,7 +198,7 @@ def prompt_section(project: Project) -> str:
     guidelines = active_guidelines(project)
     if guidelines:
         parts.append(f"### {labels['guidelines']}\n\n{_bullets(guidelines)}")
-    notes = _unique([n for i in infos for n in i.language_notes])
+    notes = _texts(project, "language_notes")
     notes.append(f"{labels['anglicisms']}: {main.anglicisms[s.anglicisms]}")
     parts.append(f"### {labels['language']}\n\n{_bullets(notes)}")
     return "\n\n".join(parts)
@@ -162,12 +209,12 @@ def review_section(project: Project) -> str:
     if project.genre is None:
         return ""
     s = project.genre_settings
-    criteria = [_fill(c.text, s) for _, c in _merged(project, "review_criteria")]
+    criteria = [_fill(c.text, s, project.language) for _, c in _merged(project, "review_criteria")]
     return f"## {LABELS[project.language]['review']}\n\n{_bullets(criteria)}"
 
 
 def bible_section(project: Project) -> str:
     if project.genre is None:
         return ""
-    hints = _unique([h for g in project.genres for h in load(g, project.language).bible_hints])
+    hints = _texts(project, "bible_hints")
     return f"## {LABELS[project.language]['bible']}\n\n{_bullets(hints)}"

@@ -5,7 +5,9 @@ import { del, request, json, p, upload, type BookLanguage, type Genre, type Mode
 
 export type GenreSettings = Model<'GenreSettings'>
 export type Anglicisms = GenreSettings['anglicisms']
+export type Spice = GenreSettings['spice']
 export type GenreInfo = Model<'GenreInfo'>
+export type Subgenre = GenreInfo['subgenres'][number]
 export type BookInfo = Model<'BookInfo'>
 export type ScriptFile = Model<'ScriptFile'>
 

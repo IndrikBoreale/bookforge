@@ -1,0 +1,87 @@
+# Genre guidelines Drama / Contemporary Fiction (English). Sources and reasoning: docs/GENRES.md
+label: Drama / Contemporary Fiction
+description: >-
+  Literary and book-club fiction about people, relationships and society. The default style
+  favours inner life and subtext over plot, dramatises in scenes and trusts the reader with
+  open questions.
+style_family: null
+subgenres:
+  - id: family
+    label: Family Drama
+    tone: >-
+      Family drama: siblings, parents and children, old wounds and loyalties. Several
+      generations or viewpoints, subtle tension at the kitchen table.
+  - id: social
+    label: Social Novel
+    tone: >-
+      Social novel: society in a cross-section, class, milieu and the present day. Precise
+      observation, several perspectives, the personal reflects the political.
+  - id: coming_of_age
+    label: Coming of Age
+    tone: >-
+      Coming of age: a young person discovers themselves and the world. Intense, often first
+      person, with the sharpness of first experiences.
+  - id: psychological
+    label: Psychological Novel
+    tone: >-
+      Psychological novel: the inner workings of a character in crisis. Close interior view,
+      slow pace, perception and memory as the plot.
+  - id: fate
+    label: Novel of Fate (illness, loss)
+    tone: >-
+      Novel of fate: illness, loss or a blow of fate and how people live on. Empathetic but
+      unsentimental, with room for humour and quiet moments.
+  - id: literary
+    label: Literary Novel
+    tone: >-
+      Literary novel: language and form in the foreground. Distinctive voice, experiments with
+      structure and perspective, ambiguity as a quality.
+guidelines:
+  - id: inner_life
+    text: "Inner life and subtext come before plot; what characters do not say matters as much as what they say."
+  - id: scenes_not_summary
+    text: "Dramatise key moments as scenes with confrontation instead of summarising them."
+  - id: no_moralising
+    text: "No moral lessons: the narrator does not judge; the reader draws conclusions."
+  - id: open_endings
+    text: "Open or ambivalent endings are allowed; resolve the emotional arc, not necessarily every question."
+  - id: precise_observation
+    text: "Observe everyday life precisely: gestures, objects and habits reveal character."
+  - id: motifs
+    text: "Work with motifs and recurring images that gain meaning over the book."
+  - id: complex_characters
+    text: "Characters are contradictory and complex; nobody is only good or only bad."
+  - id: voice
+    text: "The narrative voice is distinctive and consistent; style serves the perspective."
+  - id: avoid_cliche
+    text: "Avoid clichéd phrases and stock emotions; find the specific word."
+  - id: quiet_tension
+    text: "Build tension through relationships, secrets and decisions, even without outward action."
+  - id: backstory_woven
+    text: "Weave backstory into the present in fragments; no flashback passage over {info_dump_words} words without a trigger in the present."
+review_criteria:
+  - id: subtext
+    text: "Subtext: do characters say everything outright, or is there tension beneath the dialogue?"
+  - id: summary_vs_scene
+    text: "Scenes: are important moments summarised instead of dramatised?"
+  - id: moralising
+    text: "Moralising: does the narrator judge or explain what the reader should feel?"
+  - id: cliches
+    text: "Language: are there clichés, stock emotions or vague words?"
+  - id: character_depth
+    text: "Characters: are motives contradictory and human, or simplistic?"
+  - id: motif_consistency
+    text: "Motifs: are recurring images used consistently and with development?"
+bible_hints:
+  - "Inner conflicts, wounds and secrets per main character"
+  - "Relationships and their history between the characters"
+  - "Motifs and symbols with chapters where they appear"
+  - "Timeline of backstory and present"
+  - "Social milieu: work, money, places, language of each character"
+language_notes:
+  - "Prefer precise, unspectacular words; avoid ornamental adjectives and stacked metaphors."
+  - "Each character's speech reflects their milieu, age and education."
+anglicisms:
+  low: "Avoid loanwords and slang; a precise literary register."
+  medium: "Contemporary vocabulary where it characterises a milieu or person."
+  high: "Slang and loanwords are fine where they capture the present and the characters' voices."

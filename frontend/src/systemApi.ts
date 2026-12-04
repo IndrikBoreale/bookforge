@@ -1,4 +1,4 @@
-import { request, type BookLanguage, type Genre } from './api'
+import { request, type BookLanguage, type StyleFamily } from './api'
 
 // System status (health check).
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -11,7 +11,7 @@ export type Health = {
   default_book_language: BookLanguage
   languagetool: 'ok' | 'unavailable'
   style_model: 'ok' | 'unavailable'
-  style_models: Record<Genre, 'ok' | 'unavailable'>
+  style_models: Record<StyleFamily, 'ok' | 'unavailable'>
 }
 
 export const systemApi = {
