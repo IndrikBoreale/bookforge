@@ -31,8 +31,14 @@ export type ContextReport = Model<'ContextReport'>
 export type ContextSection = Model<'ContextSection'>
 /** Per-chapter context parts that may be left out of a draft (M25) */
 export type ContextPart = NonNullable<Body<'DraftRequest'>['exclude']>[number]
+/** Steps of a streamed draft (M25) */
+export type DraftPhase = 'context' | 'writing' | 'saving' | 'extracting'
+export type DraftUsage = { calls: number; input_tokens: number; output_tokens: number; cost_usd: number }
 export type DraftEvent =
   | { type: 'text'; text: string }
+  | { type: 'phase'; phase: DraftPhase }
+  | { type: 'scene'; index: number }
+  | ({ type: 'usage' } & DraftUsage)
   | { type: 'status'; code: string }
   | { type: 'done'; chapter: ChapterDetail; warning: { code: string; params: Record<string, unknown> } | null }
   | { type: 'error'; code: string; params: Record<string, unknown> }

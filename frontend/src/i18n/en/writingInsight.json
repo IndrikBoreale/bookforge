@@ -34,6 +34,16 @@
       "timeline": "Timeline and character state",
       "examples": "Style examples",
       "task": "Writing task"
-    }
+    },
+    "phases": {
+      "context": "Context",
+      "writing": "Writing",
+      "saving": "Saving",
+      "extracting": "Bible suggestions"
+    },
+    "scenes": "Scenes of the scene plan",
+    "live": "{{words}} words · ≈ {{tokens}} tokens · {{elapsed}}",
+    "estimateTotal": "estimated about {{cost}} for the whole draft",
+    "usageDone": "Draft done: {{input}} input / {{output}} output tokens, {{cost}}."
   }
 }

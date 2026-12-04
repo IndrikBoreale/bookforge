@@ -9,17 +9,20 @@ Drafting a chapter is a black box today: the author clicks "Write", waits, and s
 - Only per-chapter parts can be excluded (`summaries`, `previous_end`, `outline`, `timeline`, `examples`). The system part stays complete so the prompt cache keeps working across calls for a chapter.
 - Token counts use the same character-based estimate as the cost estimates (`costs/estimate.py` `tokens`). No API call.
 - Translation projects have no writing context (`chapter.context_translation`).
-- The current scene is detected from scene breaks (`* * *`) in the streamed text; the scene count comes from the lines of the scene plan.
+- The current scene is detected from scene breaks in the streamed text (the export's `SCENE_BREAK_RE`, e.g. `* * *`); the scene list comes from the numbered or bulleted lines of the scene plan (otherwise every non-empty line).
+- The live counter estimates tokens from characters; the real usage (all calls of the chapter since the draft started, including the Bible extraction) arrives as the `usage` event and is shown as a notice after the draft.
 
 ## API
 - `GET /api/projects/{slug}/chapters/{n}/context` returns `ContextReport`: `sections[]` (`key`, `part` = `system`/`chapter`/`task`, `chars`, `tokens`, `preview` cut at 600 characters), `tokens` (sum of the parts actually sent) and `estimate` (the `draft` cost estimate). Query `exclude` (repeatable) marks per-chapter parts as `excluded`; each section also says whether it is `excludable`.
+- Streamed draft, fix and expansion events (M25 slice 3, besides `text`, `status`, `done`, `error`): `phase` (`context`, `writing`, `saving`, `extracting`), `scene` (`index`, 0-based, sent when a scene break completes) and `usage` (`calls`, `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens`, `cost_usd`) right before `done`.
 - `POST .../chapters/{n}/draft` takes `exclude` (same keys) in its body; the excluded parts are left out of the chapter context of that draft only.
 
 ## Code map
 - `backend/app/generation/context.py`: `system_sections` and `chapter_sections` return `(key, text)` pairs; `system_prompt` and `chapter_context` join them unchanged.
 - `backend/app/generation/insight.py`: `report(slug, number)`.
+- `backend/app/generation/pipeline.py`: `_phase`, `SceneCounter` and the `usage` event in `_stream_text`; `costs/tracker.py` `usage_since`.
 - Route in `backend/app/api/chapters.py`; tests `backend/tests/test_writing_insight.py`.
-- Frontend: `components/ContextInspector.tsx` and `useDraftContext.ts`, shown in `ChapterEditor` before the first draft (the draft button asks first when the estimate exceeds the budget); texts `i18n/{de,en}/writingInsight.json`, styles `styles/writingInsight.css`.
+- Frontend: `components/ContextInspector.tsx` and `useDraftContext.ts`, shown in `ChapterEditor` before the first draft (the draft button asks first when the estimate exceeds the budget); `DraftProgress.tsx` and `useDraftProgress.ts` (state kept by `useChapterActions`) replace the plain live text while a draft streams; texts `i18n/{de,en}/writingInsight.json`, styles `styles/writingInsight.css`.
 
 ## Slices
 Merge strictly in this order.
