@@ -10,6 +10,9 @@ const isObject = (value: unknown): value is Messages =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 function deepMerge(target: Messages, source: Messages): Messages {
   for (const [key, value] of Object.entries(source)) {
+    // Keys that could reach Object.prototype are never copied (guards against prototype
+    // pollution). Written as direct comparisons so CodeQL recognises the guard.
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue
     const existing = target[key]
     target[key] = isObject(existing) && isObject(value) ? deepMerge(existing, value) : value
   }
