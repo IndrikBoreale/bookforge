@@ -10,11 +10,13 @@ series Bible work exactly as for volumes written in BookForge. The suggestions s
 import logging
 from pathlib import Path
 
-from app.book_import.models import ImportStatus
+from app import jsonfile
+from app.book_import.models import ImportState, ImportStatus
 from app.book_import.split import split_book
 from app.busy import Busy
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
+from app.clock import now_iso
 from app.costs.tracker import usage_context
 from app.errors import bad_request
 from app.llm.tasks import error_code, run_safely
@@ -26,10 +28,10 @@ from app.series import store as series_store
 
 log = logging.getLogger(__name__)
 
-_running = Busy()
-_errors: dict[str, str] = {}
+_running = Busy()  # the in-process guard; import_state.json survives a restart
 
 SOURCE_FILE = "import_source.json"
+STATE_FILE = "import_state.json"
 # Listing texts drafted after the import; the author bio is left out, it needs facts.
 MARKETING_FIELDS = ["blurb", "tagline", "keywords", "categories", "excerpt"]
 
@@ -57,6 +59,18 @@ def import_volume(series_slug: str, filename: str, content: bytes, title: str) -
 def _source_path(slug: str) -> Path:
     """Front and back matter of the imported file, kept until process() used them."""
     return projects.project_dir(slug) / SOURCE_FILE
+
+
+def _state_path(slug: str) -> Path:
+    return projects.project_dir(slug) / STATE_FILE
+
+
+def _load_state(slug: str) -> ImportState:
+    return jsonfile.read_model(_state_path(slug), ImportState, ImportState())
+
+
+def _save_state(slug: str, state: ImportState) -> None:
+    jsonfile.write_model(_state_path(slug), state)
 
 
 def _prefill(slug: str) -> None:
@@ -91,21 +105,23 @@ def _imported(slug: str) -> list:
 
 
 def status(slug: str) -> ImportStatus:
+    """A run that was still marked as running in the file without running in this process
+    was interrupted by a restart; it is not resumed on its own, that would spend money."""
     imported = _imported(slug)
+    running = slug in _running
+    state = ImportState() if running else _load_state(slug)
     return ImportStatus(
         total=len(imported),
         done=sum(1 for c in imported if c.status == "approved"),
-        running=slug in _running,
-        error=_errors.get(slug),
+        running=running,
+        error=state.error,
+        interrupted=state.running_since is not None,
     )
 
 
 def claim(slug: str) -> bool:
     """Mark the import as running; False if it already runs. Call before process()."""
-    if not _running.claim(slug):
-        return False
-    _errors.pop(slug, None)
-    return True
+    return _running.claim(slug)
 
 
 def process(slug: str) -> None:
@@ -114,7 +130,9 @@ def process(slug: str) -> None:
     from app.generation import pipeline
     from app.series import recap
 
+    state = ImportState(running_since=now_iso())
     try:
+        _save_state(slug, state)
         project = projects.get_project(slug)
         for chapter in _imported(slug):
             if chapter.status == "approved":
@@ -135,6 +153,10 @@ def process(slug: str) -> None:
             _prefill(slug)
     except Exception as exc:
         log.exception("Processing the imported book %s failed", slug)
-        _errors[slug] = error_code(exc)
+        state.error = error_code(exc)
     finally:
-        _running.release(slug)
+        state.running_since = None
+        try:
+            _save_state(slug, state)
+        finally:
+            _running.release(slug)

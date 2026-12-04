@@ -23,6 +23,7 @@ export function ImportProgress({ slug, onDone }: { slug: string; onDone?: () => 
       <span>{t('bookImport.progress', { done: data.done, total: data.total })}</span>{' '}
       {!running && (
         <>
+          {data.interrupted && <span className="muted">{t('bookImport.interrupted')}</span>}{' '}
           {data.error && <ErrorMessage error={new ApiError(data.error)} />}
           <button
             className="small"
