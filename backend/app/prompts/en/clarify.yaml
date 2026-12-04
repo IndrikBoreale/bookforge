@@ -1,0 +1,14 @@
+section: Author's clarifications
+bible_note: "(Chapter {number}) {answer}"
+task: |-
+  Before you write chapter {number}: check the notes and the scene plan against the script,
+  the Story Bible, the outline and the earlier chapters. Ask at most {max} questions about
+  points the plan leaves open and that would noticeably change the text (what characters
+  know and want, how a scene ends, what is revealed, place and time). No questions that are
+  already answered or that you can decide yourself from the context. Rather no question than
+  an unnecessary one.
+
+  Every question has 2 to 4 short, clearly different answer options. If a question is about
+  a specific character, place or term, give it in entity_name (as written in the Story
+  Bible, otherwise the name from the plan) and its type in entity_type (character, place,
+  organization, item, term); otherwise both null.

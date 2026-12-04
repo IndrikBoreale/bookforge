@@ -64,6 +64,7 @@ Status values: `planned` (row and spec exist, no code merged yet), `in progress`
 | M23 | Frontend redesign: platform look with sidebar app shell, design tokens for light and dark, grouped project tabs, KPI dashboard, Ctrl+K command palette, display fixes on every page | done | [redesign](features/redesign.md) |
 | M24 | Activity feed: append-only event log per project (drafts, approvals, checks, contradictions, beta reader reports, autopilot), shown on the dashboard and beside the chapter list | done | [activity](features/activity.md) |
 | M25 | Writing insight: context inspector (what Claude sees for a draft, with tokens and cost, per-chapter parts can be left out) and live writing view (phase stepper, current scene, live cost counter) | done | [writing-insight](features/writing-insight.md) |
+| M26 | Clarifying questions and decisions: Claude asks a few multiple-choice questions before a draft (answers go into the chapter context or the Story Bible), decision cards for continuity findings and script contradictions, passage rewrite variants side by side | in progress | [clarify](features/clarify.md) |
 
 New milestone: add a row here and a spec under `docs/features/` (see the `new-feature` skill in `.claude/skills/`).
 

@@ -1,0 +1,11 @@
+{
+  "errors": {
+    "clarify": {
+      "has_text": "Chapter {{number}} already has text. Clarifying questions belong to planning before the first draft.",
+      "question_not_found": "This question no longer exists.",
+      "entity_required": "Say which Story Bible entry the answer belongs to.",
+      "answer_applied": "This answer is already in the Story Bible. Change it there.",
+      "translation": "Translation projects have no clarifying questions."
+    }
+  }
+}
