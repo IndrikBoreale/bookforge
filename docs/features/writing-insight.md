@@ -1,0 +1,29 @@
+# Writing insight (M25)
+
+## Goal
+Drafting a chapter is a black box today: the author clicks "Write", waits, and sees text appear. M25 shows what Claude receives and what the draft is doing while it runs:
+- **Context inspector**: before a draft, the prompt is shown as named parts (script, Story Bible, summaries, end of the previous chapter, outline, timeline, style examples, task) with size, tokens and estimated cost. Per-chapter parts can be left out of a draft.
+- **Live writing view**: while the draft streams, a stepper shows the phase (context, writing, extracting, saving), the scene being written is highlighted in the scene plan, and a counter shows tokens and cost.
+
+## Decisions
+- Only per-chapter parts can be excluded (`summaries`, `previous_end`, `outline`, `timeline`, `examples`). The system part stays complete so the prompt cache keeps working across calls for a chapter.
+- Token counts use the same character-based estimate as the cost estimates (`costs/estimate.py` `tokens`). No API call.
+- Translation projects have no writing context (`chapter.context_translation`).
+- The current scene is detected from scene breaks (`* * *`) in the streamed text; the scene count comes from the lines of the scene plan.
+
+## API
+- `GET /api/projects/{slug}/chapters/{n}/context` returns `ContextReport`: `sections[]` (`key`, `part` = `system`/`chapter`/`task`, `chars`, `tokens`, `preview` cut at 600 characters), `tokens` (sum) and `estimate` (the `draft` cost estimate).
+
+## Code map
+- `backend/app/generation/context.py`: `system_sections` and `chapter_sections` return `(key, text)` pairs; `system_prompt` and `chapter_context` join them unchanged.
+- `backend/app/generation/insight.py`: `report(slug, number)`.
+- Route in `backend/app/api/chapters.py`; tests `backend/tests/test_writing_insight.py`.
+
+## Slices
+Merge strictly in this order.
+
+| # | Slice | Contains | Depends on | Branch |
+|---|---|---|---|---|
+| 1 | Context sections | this spec, ROADMAP row; named sections in `context.py` (joined prompt unchanged), `GET .../context` with tokens, preview and draft estimate (~120 LoC) | – | claude/m25-1-context-sections |
+| 2 | Inspector UI | `ContextInspector.tsx` (stacked SVG bar, expandable list, cost), `DraftRequest.exclude`, draft cost hint for the first draft, i18n, README feature entry (~350 LoC) | 1 | claude/m25-2-context-inspector |
+| 3 | Live phases | SSE events `phase`, `scene`, `usage` in `pipeline._stream_text`; `DraftProgress.tsx` with stepper, highlighted scene, live counter (~400 LoC) | 2 | claude/m25-3-live-phases |

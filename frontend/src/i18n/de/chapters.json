@@ -179,7 +179,8 @@
       "plan_not_approved": "Gib zuerst den Plan von Kapitel {{number}} frei.",
       "plan_has_text": "Der Plan von Kapitel {{number}} lässt sich nur wieder öffnen, solange es keinen Text gibt.",
       "no_plan": "Kapitel {{number}} hat noch keinen Plan. Schreib Notizen oder lass Claude einen Szenenplan erstellen.",
-      "auto_check_missing": "Lass zuerst die automatische Prüfung für Kapitel {{number}} laufen."
+      "auto_check_missing": "Lass zuerst die automatische Prüfung für Kapitel {{number}} laufen.",
+      "context_translation": "Übersetzungsprojekte haben keinen Schreibkontext."
     },
     "passage": {
       "invalid_range": "Die markierte Stelle ist ungültig. Bitte neu markieren.",
