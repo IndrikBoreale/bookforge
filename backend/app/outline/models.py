@@ -10,7 +10,7 @@ SetupStatus = Literal["planted", "paid_off", "dropped"]
 THREAD_ORDER: dict[str, int] = {"opened": 0, "developed": 1, "resolved": 2}
 
 
-class OutlineEntryInput(BaseModel):
+class OutlineEntryFields(BaseModel):
     title: str = Field(default="", max_length=200)
     goal: str = ""
     events: str = ""
@@ -19,7 +19,13 @@ class OutlineEntryInput(BaseModel):
     target_words: int | None = Field(default=None, ge=100, le=50_000)
 
 
-class OutlineEntry(OutlineEntryInput):
+class OutlineEntryInput(OutlineEntryFields):
+    # Chapter number this entry had when the outline was loaded (None = new entry). Saving
+    # moves thread and setup chapter numbers along with it.
+    source: int | None = Field(default=None, ge=1)
+
+
+class OutlineEntry(OutlineEntryFields):
     """One planned chapter. The chapter number is its position in the outline (1-based)."""
 
     number: int
