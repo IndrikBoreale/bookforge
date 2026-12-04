@@ -110,3 +110,10 @@ passage:
     does not ask to change. Length roughly like the original ({words} words) unless the instruction
     says otherwise. Output only the new text of the passage: no quotation marks around it,
     no heading, no comments.'
+  variant: 'You are writing variant {n} of {total}. The variants should differ clearly (sentence
+    structure, rhythm, imagery, emphasis); all of them follow the instruction. Approach of this
+    variant: {approach}'
+  approaches:
+  - close to the original, only improved where needed
+  - freer, with different sentence structure and rhythm
+  - bolder, with stronger imagery or a different emphasis

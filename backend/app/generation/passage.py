@@ -6,6 +6,8 @@ of kind "passage", so learning can tell it apart from the author's own edits.
 """
 
 import logging
+import queue
+import threading
 from collections.abc import Iterator
 
 from app.chapters import store as chapters
@@ -118,9 +120,58 @@ def rewrite_passage(
     return text
 
 
+def _variant_prompt(slug: str, prompt: str, n: int, total: int) -> str:
+    """M26: with several variants, each gets its own approach so they really differ."""
+    if total == 1:
+        return prompt
+    t = T[projects.get_project(slug).language]
+    approach = t["approaches"][n % len(t["approaches"])]
+    variant = t["variant"].format(n=n + 1, total=total, approach=approach)
+    return f"{prompt}\n\n{variant}"
+
+
+def _merge(streams: list[Iterator[str]]) -> Iterator[tuple[int, str]]:
+    """Reads several streams in parallel threads and yields (variant, piece) as they come.
+    Closing the generator (client gone) stops the remaining streams after their next piece."""
+    pieces: queue.Queue = queue.Queue()
+    stop = threading.Event()
+    done = object()
+
+    def pump(index: int, stream: Iterator[str]) -> None:
+        try:
+            for piece in stream:
+                if stop.is_set():
+                    break
+                pieces.put((index, piece, None))
+        except Exception as exc:
+            pieces.put((index, None, exc))
+        finally:
+            close = getattr(stream, "close", None)
+            if close is not None:
+                close()
+            pieces.put((index, done, None))
+
+    for index, stream in enumerate(streams):
+        threading.Thread(target=pump, args=(index, stream), daemon=True).start()
+    remaining = len(streams)
+    try:
+        while remaining:
+            index, piece, exc = pieces.get()
+            if exc is not None:
+                raise exc
+            if piece is done:
+                remaining -= 1
+                continue
+            yield index, piece
+    finally:
+        stop.set()
+
+
 def stream_passage(slug: str, number: int, data: PassageRequest) -> Iterator[str]:
-    """Server-sent events: text chunks, at the end done (with the full replacement) or error.
-    Nothing is stored; the author accepts or rejects the result."""
+    """Server-sent events: text chunks (with their `variant` index), at the end done (with
+    the full replacement in `text` and all variants in `variants`) or error. Several
+    variants are written in parallel (M26). Nothing is stored; the author accepts one or
+    rejects them."""
     try:
         chapters.require_editable(slug, number)
         _no_translation(projects.get_project(slug))
@@ -130,14 +181,21 @@ def stream_passage(slug: str, number: int, data: PassageRequest) -> Iterator[str
         yield _event({"type": "error", **exc.detail})
         return
     try:
-        parts: list[str] = []
-        for piece in llm.stream(system=system, prompt=prompt, effort="high"):
-            parts.append(piece)
-            yield _event({"type": "text", "text": piece})
-        text = _clean("".join(parts))
-        if not text:
+        total = data.variants
+        # Started here, so each stream keeps this request's usage context (costs)
+        streams = [
+            llm.stream(system=system, prompt=_variant_prompt(slug, prompt, n, total), effort="high")
+            for n in range(total)
+        ]
+        parts: list[list[str]] = [[] for _ in range(total)]
+        for index, piece in _merge(streams):
+            parts[index].append(piece)
+            yield _event({"type": "text", "variant": index, "text": piece})
+        texts = [_clean("".join(p)) for p in parts]
+        if not any(texts):
             raise AppError(502, "llm.empty")
-        yield _event({"type": "done", "text": text})
+        variants = [text for text in texts if text]
+        yield _event({"type": "done", "text": variants[0], "variants": variants})
     except AppError as exc:
         yield _event({"type": "error", **exc.detail})
     except Exception:

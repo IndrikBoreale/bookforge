@@ -213,3 +213,66 @@ def test_full_redraft_resets_history(project):
     chapters.add_version(slug, 1, "Ganz neu. Wirklich.", "regenerated", "neu")
     chapters.add_version(slug, 1, "Ganz neu. Wirklich wahr.", "edited")
     assert history.author_segments(slug, 1) == [("Ganz neu. Wirklich.", "Ganz neu. Wirklich wahr.")]
+
+
+# --- M26: variants side by side ---------------------------------------------------------
+
+
+class VariantClaude(PassageClaude):
+    def stream(self, **kwargs):
+        prompt = kwargs["prompt"]
+        if "Variante" in prompt:
+            self.stream_calls.append(kwargs)
+            n = prompt.split("Du schreibst Variante ")[1][0]
+            yield from (f"Variante {n}: ", "das Licht brennt.")
+            return
+        yield from super().stream(**kwargs)
+
+
+def test_passage_variants_stream_in_parallel(client, chapter, claude):
+    fake = VariantClaude()
+    llm.set_stream_llm(fake.stream)
+    start, end = select(CHAPTER_ONE, "Sie zündete die Lampe an.")
+    response = client.post(
+        f"/api/projects/{chapter}/chapters/1/passage",
+        json={"content": CHAPTER_ONE, "start": start, "end": end, "variants": 3},
+    )
+    events = sse(response)
+    texts = [e for e in events if e["type"] == "text"]
+    assert sorted({e["variant"] for e in texts}) == [0, 1, 2]
+    done = events[-1]
+    assert done["type"] == "done"
+    assert sorted(done["variants"]) == [f"Variante {n}: das Licht brennt." for n in (1, 2, 3)]
+    assert done["text"] == done["variants"][0]
+    approaches = {
+        c["prompt"].split("Ansatz dieser Variante:")[1].strip() for c in fake.stream_calls
+    }
+    assert len(approaches) == 3  # every variant gets its own approach
+    # Nothing is stored; one variant is accepted like a single rewrite
+    accepted = client.post(
+        f"/api/projects/{chapter}/chapters/1/passage/accept",
+        json={
+            "content": CHAPTER_ONE,
+            "start": start,
+            "end": end,
+            "replacement": done["variants"][1],
+        },
+    )
+    assert done["variants"][1] in accepted.json()["content"]
+
+
+def test_single_variant_prompt_unchanged(client, chapter, claude):
+    start, end = select(CHAPTER_ONE, "Sie zündete die Lampe an.")
+    client.post(
+        f"/api/projects/{chapter}/chapters/1/passage",
+        json={"content": CHAPTER_ONE, "start": start, "end": end, "variants": 1},
+    )
+    assert "Variante" not in claude.stream_calls[-1]["prompt"]
+
+
+def test_at_most_three_variants(client, chapter):
+    response = client.post(
+        f"/api/projects/{chapter}/chapters/1/passage",
+        json={"content": CHAPTER_ONE, "start": 0, "end": 5, "variants": 4},
+    )
+    assert response.status_code == 422
