@@ -9,6 +9,7 @@ import { NAV, openPalette } from '../nav'
 import { projectsApi } from '../projectsApi'
 import { getTheme, setTheme, THEMES, type Theme } from '../theme'
 import { useApiData } from '../useApi'
+import JobTray from './JobTray'
 import { useMoney } from './useCosts'
 
 const THEME_ICONS: Record<Theme, LucideIcon> = { system: Monitor, light: Sun, dark: Moon }
@@ -98,6 +99,7 @@ export default function AppSidebar() {
         </nav>
       )}
       <div className="side-foot">
+        <JobTray />
         <span className="side-label">
           <BudgetMeter slug={slug} />
         </span>
