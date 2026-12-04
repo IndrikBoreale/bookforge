@@ -38,6 +38,7 @@ DATA_DIR = Path(__file__).parent / "data"
 LANGUAGES: tuple[BookLanguage, ...] = ("de", "en")
 
 LABELS = load_prompts("genres")
+GENRE_FILES = {(g, lang): DATA_DIR / f"{g}.{lang}.yaml" for g in GENRES for lang in LANGUAGES}
 RECIPE_FILES = {lang: DATA_DIR / f"recipes.{lang}.yaml" for lang in LANGUAGES}
 
 
@@ -74,9 +75,10 @@ class GenreInfo(BaseModel):
 def load(genre: Genre, language: str) -> GenreInfo:
     if genre not in GENRES:
         raise bad_request("genre.unknown", genre=genre)
-    if language not in LANGUAGES:
+    # The path comes from a fixed table, never from the request values themselves
+    path = GENRE_FILES.get((genre, language))
+    if path is None:
         raise bad_request("genre.unknown_language", language=language)
-    path = DATA_DIR / f"{genre}.{language}.yaml"
     data = yaml.safe_load(path.read_text("utf-8"))
     return GenreInfo(genre=genre, language=language, **data)
 
