@@ -4,10 +4,13 @@
 `poll` (the `GET run` route) advances the job: A -> B -> C. Results of a finished batch are
 stored before the next phase is submitted, so a failed submit (e.g. the budget) only repeats
 the submit on the next poll and never books a batch twice. A claim keeps two concurrent polls
-from advancing the same job.
+from advancing the same job. Phase C (the report) runs in a background thread that holds the
+claim, so the polls return at once while it is built.
 """
 
 import json
+import threading
+from collections.abc import Callable
 
 from app import batch_jobs
 from app.activity import service as activity
@@ -174,12 +177,41 @@ def poll(slug: str) -> BetaJob | None:
     job = latest_job(slug)
     if job is None or job.status != "in_progress":
         return job
-    with batch_jobs.claimed(slug, TABLE, job.id) as mine:
-        if not mine:
-            return job
+    if not batch_jobs.claim(slug, TABLE, job.id):
+        return job  # another poll or the report thread holds the job
+    try:
         with usage_context(action=ACTION):
-            _advance(slug, job.id)
+            report_due = _advance(slug, job.id)
+        if report_due:  # the report thread takes over the claim and releases it
+            spawn(lambda: _build_report(slug, job.id))
+    except BaseException:
+        batch_jobs.release(slug, TABLE, job.id)
+        raise
+    if not report_due:
+        batch_jobs.release(slug, TABLE, job.id)
     return latest_job(slug)
+
+
+def _thread(target: Callable[[], None]) -> None:
+    threading.Thread(target=target, daemon=True, name="beta-report").start()
+
+
+# Replaceable in tests to run the report synchronously
+spawn: Callable[[Callable[[], None]], None] = _thread
+
+
+def _build_report(slug: str, job_id: int) -> None:
+    """Phase C in a background thread; it holds the poll's claim until it is done, so the
+    polls return at once. A failure ends the job instead of retrying a paid call per poll."""
+    try:
+        with usage_context(project=slug, action=ACTION):
+            _finish(slug, _row(slug, job_id))
+    except Exception as exc:
+        code = exc.detail["code"] if isinstance(exc, AppError) else "beta.report_failed"
+        errors = {**_row(slug, job_id)["errors"], "report": code}
+        _update(slug, job_id, status="failed", errors=errors, finished_at=now_iso())
+    finally:
+        batch_jobs.release(slug, TABLE, job_id)
 
 
 def _store_recaps(slug: str, job: dict, results: dict) -> dict[str, str]:
@@ -217,7 +249,8 @@ def _store_reactions(slug: str, job: dict, results: dict) -> tuple[dict, dict]:
     return states, errors
 
 
-def _advance(slug: str, job_id: int) -> None:
+def _advance(slug: str, job_id: int) -> bool:
+    """Advance the batch phases; True when the report (phase C) is due."""
     while True:
         job = _row(slug, job_id)
         phase, batch_id = job["phase"], job["batch_id"]
@@ -235,7 +268,7 @@ def _advance(slug: str, job_id: int) -> None:
             info = llm.batch_poll(batch_id)
             if info["status"] != "ended":
                 _update(slug, job_id, counts=info.get("counts", {}))
-                return
+                return False
             results = info.get("results", {})
             if phase == "recaps":
                 errors = _store_recaps(slug, job, results)
@@ -244,9 +277,7 @@ def _advance(slug: str, job_id: int) -> None:
                 states, errors = _store_reactions(slug, job, results)
                 _update(slug, job_id, states=states, errors=errors, phase="report", counts={})
             continue
-        if phase == "report":
-            _finish(slug, job)
-        return
+        return phase == "report"
 
 
 def _finish(slug: str, job: dict) -> None:

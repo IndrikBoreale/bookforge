@@ -172,6 +172,7 @@
       "no_personas": "Activate at least one persona first.",
       "no_chapters": "There are no approved chapters to read yet.",
       "no_reactions": "The readers returned no usable reactions.",
+      "report_failed": "The overall report could not be built. Start the run again; chapters already read are reused.",
       "no_report": "There is no report yet.",
       "no_findings": "None of these findings can be added as an issue."
     }

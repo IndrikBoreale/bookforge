@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from app.beta_readers import store
+from app.beta_readers import jobs, store
 from app.beta_readers.models import PersonaCreate
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
@@ -139,6 +139,11 @@ REPORT = {
         },
     ],
 }
+
+
+@pytest.fixture(autouse=True)
+def inline_report(monkeypatch):
+    monkeypatch.setattr(jobs, "spawn", lambda target: target())
 
 
 @pytest.fixture
