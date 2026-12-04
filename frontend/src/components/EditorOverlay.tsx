@@ -16,6 +16,27 @@ type Props = {
   onJump: (mark: EditorMark) => void
   /** Paragraphs that stray from the style profile, shaded in the strip */
   drift?: ParagraphScore[]
+  /** Focus mode: keep the cursor line in the middle of the editor */
+  typewriter?: boolean
+  caret?: number | null
+}
+
+/** Top of the character at `offset` inside the backdrop's content (not its viewport). */
+function offsetTop(backdrop: HTMLElement, offset: number): number | null {
+  const walker = document.createTreeWalker(backdrop, NodeFilter.SHOW_TEXT)
+  let left = offset
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const length = node.textContent?.length ?? 0
+    if (left <= length) {
+      const range = document.createRange()
+      range.setStart(node, left)
+      range.setEnd(node, Math.min(length, left + 1))
+      const rect = range.getClientRects()[0] ?? range.getBoundingClientRect()
+      return rect.top - backdrop.getBoundingClientRect().top + backdrop.scrollTop
+    }
+    left -= length
+  }
+  return null
 }
 
 /**
@@ -24,7 +45,7 @@ type Props = {
  * above shows it); its scroll follows the textarea. A strip on the right shows where the
  * findings are in the whole chapter.
  */
-export default function EditorOverlay({ editorRef, content, marks, active, card, onJump, drift = [] }: Props) {
+export default function EditorOverlay({ editorRef, content, marks, active, card, onJump, drift = [], typewriter = false, caret = null }: Props) {
   const { t } = useTranslation()
   const backdrop = useRef<HTMLDivElement | null>(null)
   const [scroll, setScroll] = useState(0)
@@ -46,6 +67,14 @@ export default function EditorOverlay({ editorRef, content, marks, active, card,
   useLayoutEffect(() => {
     if (backdrop.current && editorRef.current) backdrop.current.scrollTop = editorRef.current.scrollTop
   }, [content, editorRef])
+
+  // Typewriter scrolling: the line being written stays in the middle while typing
+  useLayoutEffect(() => {
+    const el = editorRef.current
+    if (!typewriter || caret === null || !el || !backdrop.current) return
+    const top = offsetTop(backdrop.current, caret)
+    if (top !== null) el.scrollTop = Math.max(0, top - el.clientHeight / 2)
+  }, [typewriter, caret, content, editorRef])
 
   useLayoutEffect(() => {
     const el = active === null ? null : backdrop.current?.querySelector<HTMLElement>(`[data-mark="${active}"]`)
