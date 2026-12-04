@@ -6,6 +6,13 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.6.0 (2026-12-04)
+
+### Features
+
+- [1/3] Mark check and whole-book findings right in the chapter editor (PR #203)
+- [2/3] Shade paragraphs that stray from the style profile in the chapter editor (PR #214)
+
 ## 1.5.1 (2026-12-04)
 
 ### Fixes
