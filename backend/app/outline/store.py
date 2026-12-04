@@ -11,6 +11,7 @@ from app.clock import now_iso
 from app.db import row_to_dict
 from app.errors import bad_request, not_found
 from app.outline.length import plan_report
+from app.outline.remap import build_mapping, remap_chapters
 from app.outline.models import (
     THREAD_ORDER,
     Outline,
@@ -62,10 +63,18 @@ def save_outline(
     entries: list[OutlineEntryInput],
     target_chapters: int | None = None,
     generated: bool = False,
+    remap: bool = False,
 ) -> Outline:
-    """Replaces the whole outline. Order of the list = chapter numbers."""
+    """Replaces the whole outline. Order of the list = chapter numbers.
+
+    With `remap`, thread and setup chapter numbers follow the entries' `source` numbers
+    (skipped when no entry has a source, e.g. a client that does not send them)."""
     now = now_iso()
     with connect(slug) as conn:
+        sources = [e.source for e in entries]
+        if remap and any(s is not None for s in sources):
+            old = [r["number"] for r in conn.execute("SELECT number FROM outline_entries")]
+            remap_chapters(conn, build_mapping(old, sources))
         conn.execute("DELETE FROM outline_entries")
         conn.executemany(
             "INSERT INTO outline_entries"

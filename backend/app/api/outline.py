@@ -29,7 +29,7 @@ def get_outline(slug: str) -> Outline:
 
 @router.put("/outline")
 def save_outline(slug: str, data: OutlineSave) -> Outline:
-    return store.save_outline(slug, data.entries, data.target_chapters)
+    return store.save_outline(slug, data.entries, data.target_chapters, remap=True)
 
 
 @router.get("/outline/target/{number}")
