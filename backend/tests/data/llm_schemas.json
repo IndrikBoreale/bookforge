@@ -1,0 +1,1720 @@
+{
+  "autofix.locate_fallback": {
+    "type": "object",
+    "properties": {
+      "paragraphs": {
+        "type": "array",
+        "items": {
+          "type": "integer"
+        }
+      }
+    },
+    "required": [
+      "paragraphs"
+    ],
+    "additionalProperties": false
+  },
+  "autofix.locate_plan": {
+    "type": "object",
+    "properties": {
+      "paragraphs": {
+        "type": "array",
+        "items": {
+          "type": "integer"
+        }
+      }
+    },
+    "required": [
+      "paragraphs"
+    ],
+    "additionalProperties": false
+  },
+  "autofix.propose[p1,p2]": {
+    "type": "object",
+    "properties": {
+      "edits": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "passage_id": {
+              "type": "string",
+              "enum": [
+                "p1",
+                "p2"
+              ]
+            },
+            "op": {
+              "type": "string",
+              "enum": [
+                "replace",
+                "insert_after"
+              ]
+            },
+            "replacement": {
+              "type": "string"
+            },
+            "rationale": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "passage_id",
+            "op",
+            "replacement",
+            "rationale"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "needs_author": {
+        "type": "boolean"
+      },
+      "question": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "edits",
+      "needs_author",
+      "question"
+    ],
+    "additionalProperties": false
+  },
+  "autofix.verify": {
+    "type": "object",
+    "properties": {
+      "resolved": {
+        "type": "boolean"
+      },
+      "note": {
+        "type": "string"
+      },
+      "new_problems": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "chapter": {
+              "type": "integer"
+            },
+            "quote": {
+              "type": "string"
+            },
+            "explanation": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "chapter",
+            "quote",
+            "explanation"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "resolved",
+      "note",
+      "new_problems"
+    ],
+    "additionalProperties": false
+  },
+  "autopilot.review": {
+    "type": "object",
+    "properties": {
+      "findings": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string",
+              "enum": [
+                "craft",
+                "continuity",
+                "outline"
+              ]
+            },
+            "category": {
+              "type": "string"
+            },
+            "severity": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "quote": {
+              "type": "string"
+            },
+            "comment": {
+              "type": "string"
+            },
+            "suggestion": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "source",
+            "category",
+            "severity",
+            "quote",
+            "comment",
+            "suggestion"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "findings"
+    ],
+    "additionalProperties": false
+  },
+  "autopilot.verify": {
+    "type": "object",
+    "properties": {
+      "results": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "integer"
+            },
+            "resolved": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "resolved"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "new_findings": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string",
+              "enum": [
+                "craft",
+                "continuity",
+                "outline"
+              ]
+            },
+            "category": {
+              "type": "string"
+            },
+            "severity": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "quote": {
+              "type": "string"
+            },
+            "comment": {
+              "type": "string"
+            },
+            "suggestion": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "source",
+            "category",
+            "severity",
+            "quote",
+            "comment",
+            "suggestion"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "results",
+      "new_findings"
+    ],
+    "additionalProperties": false
+  },
+  "beta_readers.personas": {
+    "type": "object",
+    "properties": {
+      "personas": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "portrait": {
+              "type": "string"
+            },
+            "age_group": {
+              "type": "string"
+            },
+            "reading_habits": {
+              "type": "string"
+            },
+            "genre_expectations": {
+              "type": "string"
+            },
+            "focus": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "plot",
+                  "characters",
+                  "worldbuilding",
+                  "romance",
+                  "action"
+                ]
+              }
+            },
+            "pet_peeves": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "patience": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "portrait",
+            "age_group",
+            "reading_habits",
+            "genre_expectations",
+            "focus",
+            "pet_peeves",
+            "patience"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "personas"
+    ],
+    "additionalProperties": false
+  },
+  "beta_readers.reading": {
+    "type": "object",
+    "properties": {
+      "readers": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "persona_id": {
+              "type": "integer"
+            },
+            "engagement": {
+              "type": "integer"
+            },
+            "would_continue": {
+              "type": "string",
+              "enum": [
+                "yes",
+                "hesitant",
+                "no"
+              ]
+            },
+            "continue_reason": {
+              "type": "string"
+            },
+            "stop_quote": {
+              "type": "string"
+            },
+            "impression": {
+              "type": "string"
+            },
+            "findings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "quote": {
+                    "type": "string"
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "boring",
+                      "confusing",
+                      "character",
+                      "immersion_break",
+                      "emotional",
+                      "highlight"
+                    ]
+                  },
+                  "severity": {
+                    "type": "string",
+                    "enum": [
+                      "low",
+                      "medium",
+                      "high"
+                    ]
+                  },
+                  "explanation": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "quote",
+                  "category",
+                  "severity",
+                  "explanation"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "characters": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "reaction": {
+                    "type": "string",
+                    "enum": [
+                      "likes",
+                      "indifferent",
+                      "annoyed"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "reaction",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "guesses": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "questions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "persona_id",
+            "engagement",
+            "would_continue",
+            "continue_reason",
+            "stop_quote",
+            "impression",
+            "findings",
+            "characters",
+            "guesses",
+            "questions"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "readers"
+    ],
+    "additionalProperties": false
+  },
+  "beta_readers.report": {
+    "type": "object",
+    "properties": {
+      "personas": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "persona_id": {
+              "type": "integer"
+            },
+            "stars": {
+              "type": "integer"
+            },
+            "would_recommend": {
+              "type": "boolean"
+            },
+            "would_buy_next": {
+              "type": "boolean"
+            },
+            "review": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "persona_id",
+            "stars",
+            "would_recommend",
+            "would_buy_next",
+            "review"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "twists": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "reveal": {
+              "type": "string"
+            },
+            "chapter": {
+              "type": "integer"
+            },
+            "verdict": {
+              "type": "string",
+              "enum": [
+                "predicted",
+                "fair",
+                "unprepared"
+              ]
+            },
+            "predicted_in": {
+              "type": "integer"
+            },
+            "explanation": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "reveal",
+            "chapter",
+            "verdict",
+            "predicted_in",
+            "explanation"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "characters": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "verdict": {
+              "type": "string",
+              "enum": [
+                "carries",
+                "flat",
+                "annoying"
+              ]
+            },
+            "consensus": {
+              "type": "boolean"
+            },
+            "explanation": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "verdict",
+            "consensus",
+            "explanation"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "ending": {
+        "type": "object",
+        "properties": {
+          "payoff": {
+            "type": "string"
+          },
+          "open_questions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "payoff",
+          "open_questions"
+        ],
+        "additionalProperties": false
+      },
+      "top_findings": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "chapter": {
+              "type": "integer"
+            },
+            "quote": {
+              "type": "string"
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "boring",
+                "confusing",
+                "character",
+                "immersion_break",
+                "emotional",
+                "highlight"
+              ]
+            },
+            "severity": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "explanation": {
+              "type": "string"
+            },
+            "personas": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              }
+            }
+          },
+          "required": [
+            "chapter",
+            "quote",
+            "category",
+            "severity",
+            "explanation",
+            "personas"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "personas",
+      "twists",
+      "characters",
+      "ending",
+      "top_findings"
+    ],
+    "additionalProperties": false
+  },
+  "book.review": {
+    "type": "object",
+    "properties": {
+      "findings": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "category": {
+              "type": "string",
+              "enum": [
+                "contradiction",
+                "timeline",
+                "knowledge",
+                "open_thread",
+                "name",
+                "earlier_volume"
+              ]
+            },
+            "severity": {
+              "type": "string",
+              "enum": [
+                "high",
+                "medium",
+                "low"
+              ]
+            },
+            "chapters": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              }
+            },
+            "quote": {
+              "type": "string"
+            },
+            "quotes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "chapter": {
+                    "type": "integer"
+                  },
+                  "quote": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "chapter",
+                  "quote"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "explanation": {
+              "type": "string"
+            },
+            "suggestion": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "category",
+            "severity",
+            "chapters",
+            "quote",
+            "quotes",
+            "explanation",
+            "suggestion"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "findings"
+    ],
+    "additionalProperties": false
+  },
+  "craft.review": {
+    "type": "object",
+    "properties": {
+      "summary": {
+        "type": "string"
+      },
+      "scenes": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "index": {
+              "type": "integer"
+            },
+            "tension": {
+              "type": "integer"
+            },
+            "pacing": {
+              "type": "string",
+              "enum": [
+                "slow",
+                "balanced",
+                "rushed"
+              ]
+            },
+            "goal": {
+              "type": "string"
+            },
+            "conflict": {
+              "type": "string"
+            },
+            "outcome": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "index",
+            "tension",
+            "pacing",
+            "goal",
+            "conflict",
+            "outcome",
+            "note"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "findings": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "category": {
+              "type": "string",
+              "enum": [
+                "tension",
+                "show_tell",
+                "pov",
+                "pacing",
+                "scene_goal",
+                "dialogue",
+                "genre",
+                "other"
+              ]
+            },
+            "severity": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "quote": {
+              "type": "string"
+            },
+            "comment": {
+              "type": "string"
+            },
+            "suggestion": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "category",
+            "severity",
+            "quote",
+            "comment",
+            "suggestion"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "summary",
+      "scenes",
+      "findings"
+    ],
+    "additionalProperties": false
+  },
+  "generation.entities": {
+    "type": "object",
+    "properties": {
+      "entities": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "character",
+                "place",
+                "organization",
+                "item",
+                "term"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "aliases": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "name",
+            "aliases",
+            "description"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "entities"
+    ],
+    "additionalProperties": false
+  },
+  "learning.rules": {
+    "type": "object",
+    "properties": {
+      "rules": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "existing_rule_id": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "before": {
+              "type": "string"
+            },
+            "after": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "text",
+            "existing_rule_id",
+            "before",
+            "after"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "rules"
+    ],
+    "additionalProperties": false
+  },
+  "marketing[all]": {
+    "type": "object",
+    "properties": {
+      "blurb": {
+        "type": "string"
+      },
+      "tagline": {
+        "type": "string"
+      },
+      "keywords": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "categories": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "path",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "author_bio": {
+        "type": "string"
+      },
+      "excerpt": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "integer"
+          },
+          "end": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "blurb",
+      "tagline",
+      "keywords",
+      "categories",
+      "author_bio",
+      "excerpt"
+    ],
+    "additionalProperties": false
+  },
+  "marketing[keywords,excerpt]": {
+    "type": "object",
+    "properties": {
+      "keywords": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "excerpt": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "integer"
+          },
+          "end": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "keywords",
+      "excerpt"
+    ],
+    "additionalProperties": false
+  },
+  "outline.outline": {
+    "type": "object",
+    "properties": {
+      "chapters": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "goal": {
+              "type": "string"
+            },
+            "events": {
+              "type": "string"
+            },
+            "pov": {
+              "type": "string"
+            },
+            "target_words": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "title",
+            "goal",
+            "events",
+            "pov",
+            "target_words"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "threads": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "opened_chapter": {
+              "type": "integer"
+            },
+            "resolved_chapter": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "title",
+            "description",
+            "opened_chapter",
+            "resolved_chapter"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "setups": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "payoff": {
+              "type": "string"
+            },
+            "planted_chapter": {
+              "type": "integer"
+            },
+            "payoff_chapter": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "description",
+            "payoff",
+            "planted_chapter",
+            "payoff_chapter"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "chapters",
+      "threads",
+      "setups"
+    ],
+    "additionalProperties": false
+  },
+  "outline.plan": {
+    "type": "object",
+    "properties": {
+      "threads": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "opened_chapter": {
+              "type": "integer"
+            },
+            "resolved_chapter": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "title",
+            "description",
+            "opened_chapter",
+            "resolved_chapter"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "setups": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "payoff": {
+              "type": "string"
+            },
+            "planted_chapter": {
+              "type": "integer"
+            },
+            "payoff_chapter": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "description",
+            "payoff",
+            "planted_chapter",
+            "payoff_chapter"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "threads",
+      "setups"
+    ],
+    "additionalProperties": false
+  },
+  "outline.tracking": {
+    "type": "object",
+    "properties": {
+      "thread_events": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "thread_id": {
+              "type": "integer"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "developed",
+                "resolved"
+              ]
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "thread_id",
+            "kind",
+            "note"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "new_threads": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "description": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "description",
+            "note"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "new_setups": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "payoff": {
+              "type": "string"
+            },
+            "payoff_chapter": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "description",
+            "payoff",
+            "payoff_chapter"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "payoffs": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "setup_id": {
+              "type": "integer"
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "setup_id",
+            "note"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "thread_events",
+      "new_threads",
+      "new_setups",
+      "payoffs"
+    ],
+    "additionalProperties": false
+  },
+  "prefill": {
+    "type": "object",
+    "properties": {
+      "author": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "subtitle": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "imprint": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "acknowledgements": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "about_author": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "description": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "copyright_year": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "author",
+      "subtitle",
+      "copyright_year",
+      "imprint",
+      "acknowledgements",
+      "about_author",
+      "description"
+    ],
+    "additionalProperties": false
+  },
+  "script_review.analysis": {
+    "type": "object",
+    "properties": {
+      "summary": {
+        "type": "string"
+      },
+      "entities": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": [
+                "character",
+                "place",
+                "organization",
+                "item",
+                "term"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "aliases": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": {
+              "type": "string"
+            },
+            "attributes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "key",
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "type",
+            "name",
+            "aliases",
+            "description",
+            "attributes"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "plot_points": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "timeline": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "world_rules": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "open_questions": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "contradictions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "topic": {
+              "type": "string"
+            },
+            "explanation": {
+              "type": "string"
+            },
+            "passages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string"
+                  },
+                  "quote": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file",
+                  "quote"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "topic",
+            "explanation",
+            "passages",
+            "options"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "summary",
+      "entities",
+      "plot_points",
+      "timeline",
+      "world_rules",
+      "open_questions",
+      "contradictions"
+    ],
+    "additionalProperties": false
+  },
+  "timeline.script": {
+    "type": "object",
+    "properties": {
+      "sufficient": {
+        "type": "boolean"
+      },
+      "note": {
+        "type": "string"
+      },
+      "events": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "keep": {
+              "type": "integer"
+            },
+            "time_anchor": {
+              "type": "string"
+            },
+            "event": {
+              "type": "string"
+            },
+            "chapter": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "keep",
+            "time_anchor",
+            "event",
+            "chapter"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "sufficient",
+      "note",
+      "events"
+    ],
+    "additionalProperties": false
+  },
+  "timeline.propose": {
+    "type": "object",
+    "properties": {
+      "time_anchor": {
+        "type": "string"
+      },
+      "duration": {
+        "type": "string"
+      },
+      "events": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "states": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "location": {
+              "type": "string"
+            },
+            "condition": {
+              "type": "string"
+            },
+            "knowledge": {
+              "type": "string"
+            },
+            "possessions": {
+              "type": "string"
+            },
+            "relationships": {
+              "type": "string"
+            },
+            "special": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "location",
+            "condition",
+            "knowledge",
+            "possessions",
+            "relationships",
+            "special"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "time_anchor",
+      "duration",
+      "events",
+      "states"
+    ],
+    "additionalProperties": false
+  },
+  "timeline.check": {
+    "type": "object",
+    "properties": {
+      "conflicts": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "category": {
+              "type": "string",
+              "enum": [
+                "knowledge",
+                "location",
+                "travel",
+                "injury",
+                "possession",
+                "time",
+                "other"
+              ]
+            },
+            "severity": {
+              "type": "string",
+              "enum": [
+                "high",
+                "medium",
+                "low"
+              ]
+            },
+            "entity": {
+              "type": "string"
+            },
+            "quote": {
+              "type": "string"
+            },
+            "explanation": {
+              "type": "string"
+            },
+            "suggestion": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "category",
+            "severity",
+            "entity",
+            "quote",
+            "explanation",
+            "suggestion"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "conflicts"
+    ],
+    "additionalProperties": false
+  },
+  "translation.chapter": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "text": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "title",
+      "text"
+    ],
+    "additionalProperties": false
+  },
+  "translation.book": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string"
+      },
+      "subtitle": {
+        "type": "string"
+      },
+      "acknowledgements": {
+        "type": "string"
+      },
+      "about_author": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "title",
+      "subtitle",
+      "acknowledgements",
+      "about_author"
+    ],
+    "additionalProperties": false
+  },
+  "translation.glossary": {
+    "type": "object",
+    "properties": {
+      "entries": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "source_id": {
+              "type": "integer"
+            },
+            "name": {
+              "type": "string"
+            },
+            "aliases": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": {
+              "type": "string"
+            },
+            "keep": {
+              "type": "boolean"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "source_id",
+            "name",
+            "aliases",
+            "description",
+            "keep",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "entries"
+    ],
+    "additionalProperties": false
+  }
+}
