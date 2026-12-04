@@ -10,7 +10,7 @@ import OutlineLengthSummary from './OutlineLengthSummary'
 import ScriptGateHint from './ScriptGateHint'
 import '../styles/outline.css'
 
-const emptyEntry = (): OutlineEntryInput => ({ title: '', goal: '', events: '', pov: '', notes: '', target_words: null })
+const emptyEntry = (): OutlineEntryInput => ({ source: null, title: '', goal: '', events: '', pov: '', notes: '', target_words: null })
 
 export default function OutlineEditor({ slug, onGenerated }: { slug: string; onGenerated: () => Promise<void> }) {
   const { t } = useTranslation()
@@ -26,7 +26,9 @@ export default function OutlineEditor({ slug, onGenerated }: { slug: string; onG
     () =>
       outlineApi.getOutline(slug).then((o) => {
         setEntries(
-          o.entries.map(({ title, goal, events, pov, notes, target_words }) => ({
+          // `source` keeps the loaded chapter number so saving moves threads and setups along.
+          o.entries.map(({ number, title, goal, events, pov, notes, target_words }) => ({
+            source: number,
             title,
             goal,
             events,
