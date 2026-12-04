@@ -1,8 +1,10 @@
 import { useTranslation } from 'react-i18next'
 import type { Genre, Project } from '../api'
-import type { Anglicisms, Spice } from '../projectsApi'
+import type { Anglicisms, Spice, Subgenre } from '../projectsApi'
 import GenreMixGrid from './GenreMixGrid'
 import GenreOptions from './GenreOptions'
+import GenreRecipes from './GenreRecipes'
+import InfoTip, { TipField } from './ui/InfoTip'
 import type { GenreSettings } from '../useGenreSettings'
 
 /** Genre, subgenre, mixed-in genres and guidelines of the settings form. */
@@ -12,37 +14,57 @@ export default function GenreFieldset({ project, settings }: { project: Project;
     genre, subgenre, setSubgenre, anglicisms, setAnglicisms, infoDump, setInfoDump, spice, setSpice,
     usesSpice, disabled, custom, setCustom, extraSubgenres, setExtraSubgenres, info, extraInfos,
     activeExtras, guidelines, criteria, texts, changeGenre, toggleExtra, toggleGuideline, fill,
+    applyRecipe, subOf, language,
   } = settings
+
+  /** Tone of a subgenre plus how many own rules it adds. */
+  function subTip(sub: Subgenre | undefined) {
+    if (!sub) return t('settings.subgenreTipNone')
+    const extra = sub.guidelines.length + sub.review_criteria.length
+    return (
+      <>
+        {sub.tone}
+        {extra > 0 && (
+          <>
+            <br />
+            {t('settings.subgenreExtras', { guidelines: sub.guidelines.length, criteria: sub.review_criteria.length })}
+          </>
+        )}
+      </>
+    )
+  }
+
+  const subSelect = (subs: Subgenre[], value: string, onChange: (v: string) => void) => (
+    <select value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">{t('settings.subgenreNone')}</option>
+      {subs.map((s) => (
+        <option key={s.id} value={s.id} title={s.tone}>
+          {s.label}
+        </option>
+      ))}
+    </select>
+  )
+
   return (
     <fieldset className="stack genre-settings">
       <legend>{t('settings.genreHeading')}</legend>
       <p className="muted">{t('settings.genreIntro')}</p>
       {!project.genre && <p className="hint">{t('settings.genreMissing')}</p>}
       <div className="row">
-        <label>
-          {t('settings.genreHeading')}
+        <TipField label={t('settings.genreHeading')} tip={info?.description ?? t('settings.genreTipNone')}>
           <select value={genre} onChange={(e) => changeGenre(e.target.value as Genre)} required>
             <option value="" disabled>
               {t('genre.choose')}
             </option>
             <GenreOptions />
           </select>
-        </label>
+        </TipField>
         {info && (
-          <label>
-            {t('settings.subgenre')}
-            <select value={subgenre} onChange={(e) => setSubgenre(e.target.value)}>
-              <option value="">{t('settings.subgenreNone')}</option>
-              {info.subgenres.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <TipField label={t('settings.subgenre')} tip={subTip(info.subgenres.find((s) => s.id === subgenre))}>
+            {subSelect(info.subgenres, subgenre, setSubgenre)}
+          </TipField>
         )}
-        <label>
-          {t('settings.anglicisms')}
+        <TipField label={t('settings.anglicisms')} tip={info?.anglicisms[anglicisms] ?? t('settings.anglicismsTip')}>
           <select value={anglicisms} onChange={(e) => setAnglicisms(e.target.value as Anglicisms)}>
             {(['low', 'medium', 'high'] as const).map((a) => (
               <option key={a} value={a}>
@@ -50,9 +72,8 @@ export default function GenreFieldset({ project, settings }: { project: Project;
               </option>
             ))}
           </select>
-        </label>
-        <label title={t('settings.infoDumpHint')}>
-          {t('settings.infoDump')}
+        </TipField>
+        <TipField label={t('settings.infoDump')} tip={t('settings.infoDumpHint')}>
           <input
             type="number"
             min={40}
@@ -61,10 +82,9 @@ export default function GenreFieldset({ project, settings }: { project: Project;
             value={infoDump}
             onChange={(e) => setInfoDump(Number(e.target.value))}
           />
-        </label>
+        </TipField>
         {usesSpice && (
-          <label title={t('settings.spiceHint')}>
-            {t('settings.spice')}
+          <TipField label={t('settings.spice')} tip={t('settings.spiceHint')}>
             <select value={spice} onChange={(e) => setSpice(e.target.value as Spice)}>
               {(['clean', 'sensual', 'explicit'] as const).map((s) => (
                 <option key={s} value={s}>
@@ -72,34 +92,32 @@ export default function GenreFieldset({ project, settings }: { project: Project;
                 </option>
               ))}
             </select>
-          </label>
+          </TipField>
         )}
       </div>
       {project.genre && genre !== project.genre && <p className="hint">{t('settings.genreChange')}</p>}
+      <GenreRecipes language={language} hasChoice={!!genre} onApply={applyRecipe} />
       {genre && (
         <>
-          <h4>{t('settings.mixHeading')}</h4>
-          <p className="muted">{t('settings.mixIntro')}</p>
+          <h4 className="tip-row">
+            {t('settings.mixHeading')}
+            <InfoTip text={t('settings.mixIntro')} />
+          </h4>
           <GenreMixGrid genre={genre} selected={activeExtras} onToggle={toggleExtra} />
           <div className="row">
             {activeExtras.map((g) => {
               const extra = extraInfos[g]
               if (!extra) return null
               return (
-                <label key={g}>
-                  {t('settings.extraSubgenre', { genre: t(`genre.${g}`) })}
-                  <select
-                    value={extraSubgenres[g] ?? ''}
-                    onChange={(e) => setExtraSubgenres((subs) => ({ ...subs, [g]: e.target.value }))}
-                  >
-                    <option value="">{t('settings.subgenreNone')}</option>
-                    {extra.subgenres.map((sub) => (
-                      <option key={sub.id} value={sub.id}>
-                        {sub.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <TipField
+                  key={g}
+                  label={t('settings.extraSubgenre', { genre: t(`genre.${g}`) })}
+                  tip={subTip(subOf(extra))}
+                >
+                  {subSelect(extra.subgenres, extraSubgenres[g] ?? '', (v) =>
+                    setExtraSubgenres((subs) => ({ ...subs, [g]: v })),
+                  )}
+                </TipField>
               )
             })}
           </div>
@@ -107,15 +125,6 @@ export default function GenreFieldset({ project, settings }: { project: Project;
       )}
       {info && genre && (
         <>
-          {subgenre && <p className="muted">{info.subgenres.find((s) => s.id === subgenre)?.tone}</p>}
-          {activeExtras.map((g) => {
-            const tone = extraInfos[g]?.subgenres.find((sub) => sub.id === extraSubgenres[g])?.tone
-            return tone ? (
-              <p key={g} className="muted">
-                {tone}
-              </p>
-            ) : null
-          })}
           <h4>{t('settings.guidelines')}</h4>
           <p className="muted">{t('settings.guidelinesIntro')}</p>
           {guidelines.map((g, i) => (
@@ -126,25 +135,33 @@ export default function GenreFieldset({ project, settings }: { project: Project;
               {g.sub && g.sub !== guidelines[i - 1]?.sub && (
                 <h5>{t('settings.subgenreGuidelines', { subgenre: g.sub.label })}</h5>
               )}
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={!disabled.includes(g.key)}
-                  onChange={(e) => toggleGuideline(g.key, e.target.checked)}
+              <div className="tip-row">
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={!disabled.includes(g.key)}
+                    onChange={(e) => toggleGuideline(g.key, e.target.checked)}
+                  />
+                  {fill(g.text)}
+                </label>
+                <InfoTip
+                  text={
+                    g.sub
+                      ? t('settings.originSubgenre', { subgenre: g.sub.label, genre: t(`genre.${g.genre}`) })
+                      : t('settings.originGenre', { genre: t(`genre.${g.genre}`) })
+                  }
                 />
-                {fill(g.text)}
-              </label>
+              </div>
             </div>
           ))}
-          <label>
-            {t('settings.custom')}
+          <TipField label={t('settings.custom')} tip={t('settings.originCustom')}>
             <textarea
               rows={3}
               placeholder={t('settings.customPlaceholder')}
               value={custom}
               onChange={(e) => setCustom(e.target.value)}
             />
-          </label>
+          </TipField>
           <details>
             <summary>{t('settings.reviewCriteria')}</summary>
             <ul>

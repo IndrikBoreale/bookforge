@@ -1,0 +1,132 @@
+# Combination recipes: styles without a genre of their own, built from the catalogue.
+# Same IDs, genres, subgenres, extras and settings as recipes.de.yaml; only texts differ.
+recipes:
+  - id: mystery
+    label: Mystery
+    description: A fair puzzle plot with an eerie, possibly supernatural undertone.
+    genre: crime
+    subgenre: whodunit
+    extras: {horror: supernatural}
+  - id: paranormal_mystery
+    label: Paranormal mystery
+    description: Investigation in a modern world where magic and supernatural beings are real.
+    genre: crime
+    subgenre: whodunit
+    extras: {fantasy: urban}
+  - id: erotica
+    label: Erotica / erotic romance
+    description: A love story whose intimate scenes are written out explicitly.
+    genre: romance
+    subgenre: contemporary
+    settings: {spice: explicit}
+  - id: romantasy
+    label: Romantasy (from the romance side)
+    description: Love story and magical world conflict carry equal weight, with full romance beats.
+    genre: fantasy
+    subgenre: romantasy
+    extras: {romance: null}
+  - id: mafia_romance
+    label: Mafia / bad-boy romance
+    description: A dangerous, morally grey love interest, crime-world stakes and action set pieces.
+    genre: romance
+    subgenre: dark
+    extras: {thriller: action}
+  - id: reverse_harem
+    label: Reverse harem / why choose
+    description: One heroine, several love interests, usually with alternating points of view; pick the spice level yourself.
+    genre: romance
+    subgenre: dark
+  - id: monster_romance
+    label: Monster romance
+    description: A non-human love interest in a warm fantasy setting.
+    genre: romance
+    subgenre: paranormal
+    extras: {fantasy: cozy}
+  - id: dystopian_ya
+    label: Dystopian young adult
+    description: A teenage protagonist rebels against a controlling system.
+    genre: youth
+    subgenre: young_adult
+    extras: {scifi: dystopia}
+  - id: ya_fantasy
+    label: YA fantasy / all ages
+    description: An epic fantasy quest told for and through young readers.
+    genre: youth
+    subgenre: young_adult
+    extras: {fantasy: epic}
+  - id: cozy_magic_mystery
+    label: Cozy mystery with magic
+    description: An amateur sleuth in a cosy community where small magic is part of daily life.
+    genre: crime
+    subgenre: cosy
+    extras: {fantasy: cozy}
+  - id: gothic_romance
+    label: Gothic romance
+    description: A historical love story in a brooding house full of secrets and dread.
+    genre: romance
+    subgenre: historical
+    extras: {horror: gothic}
+  - id: medieval_crime
+    label: Medieval crime
+    description: A murder investigated with the means and mindset of the Middle Ages.
+    genre: historical
+    subgenre: medieval
+    extras: {crime: historical_crime}
+  - id: historical_thriller
+    label: Historical thriller
+    description: Conspiracy and deception against a researched historical background; choose the epoch as subgenre.
+    genre: historical
+    extras: {thriller: political}
+  - id: war_novel
+    label: War novel
+    description: Soldiers and civilians in the world wars, between historical accuracy and survival.
+    genre: historical
+    subgenre: twentieth
+    extras: {adventure: war}
+  - id: space_western
+    label: Space western
+    description: Frontier towns, outlaws and lone riders on the edge of a star-spanning civilisation.
+    genre: scifi
+    subgenre: space_opera
+    extras: {adventure: western}
+  - id: weird_fiction
+    label: Weird fiction / new weird
+    description: Strange, decaying worlds where the incomprehensible is only ever hinted at.
+    genre: fantasy
+    subgenre: dark
+    extras: {horror: cosmic}
+  - id: magical_realism
+    label: Magical realism
+    description: Literary realism in which the miraculous is told as matter-of-fact.
+    genre: drama
+    subgenre: literary
+    extras: {fantasy: mythic}
+  - id: utopia
+    label: Utopia
+    description: A society that works better, examined through the people living in it.
+    genre: scifi
+    subgenre: solarpunk
+    extras: {drama: social}
+  - id: family_saga_secret
+    label: Family saga with a secret
+    description: Two timelines uncover what one generation hid from the next.
+    genre: feelgood
+    subgenre: family_secret
+    extras: {historical: saga}
+  - id: dramedy
+    label: Dramedy / tragicomedy
+    description: Family conflicts told with warmth and comic timing.
+    genre: drama
+    subgenre: family
+    extras: {humor: comedy}
+  - id: techno_thriller
+    label: Techno / AI thriller
+    description: An expert races against a plausible near-future technology gone wrong.
+    genre: thriller
+    subgenre: techno
+    extras: {scifi: hard}
+  - id: gamelit
+    label: GameLit without fantasy
+    description: A game or VR world with a visible system, without elves and magic.
+    genre: scifi
+    subgenre: gamelit

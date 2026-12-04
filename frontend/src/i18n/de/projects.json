@@ -48,7 +48,14 @@
       "explicit": "explizit"
     },
     "spiceHint": "Wie explizit intime Szenen geschrieben werden.",
-    "subgenreGuidelines": "Zusatzregeln Subgenre {{subgenre}}"
+    "subgenreGuidelines": "Zusatzregeln Subgenre {{subgenre}}",
+    "genreTipNone": "Wähle ein Genre, um zu sehen, was sein Standardstil bewirkt.",
+    "subgenreTipNone": "Ohne Subgenre gelten nur die Genre-Richtlinien. Ein Subgenre bringt seinen Ton und eigene Regeln mit.",
+    "subgenreExtras": "Bringt {{guidelines}} eigene Richtlinien und {{criteria}} Prüfkriterien mit.",
+    "anglicismsTip": "Wie frei Anglizismen und Slang verwendet werden dürfen.",
+    "originGenre": "Standardrichtlinie des Genres {{genre}}.",
+    "originSubgenre": "Zusatzregel des Subgenres {{subgenre}} ({{genre}}).",
+    "originCustom": "Deine eigenen Regeln, eine pro Zeile. Sie gelten immer, zusätzlich zu den Genre-Richtlinien."
   },
   "genre": {
     "label": "Genre",
@@ -75,7 +82,13 @@
     "general": "alle Genres",
     "both": "alle Genres",
     "mixIn": "+ {{genre}}",
-    "mixHint": "Genre beimischen, z.B. für LitRPG"
+    "mixHint": "Genre beimischen, z.B. für LitRPG",
+    "recipesHeading": "Dein Genre fehlt? So kombinierst du es",
+    "recipesIntro": "Stile ohne eigenes Genre sind Kombinationen aus Genres, Subgenres und Einstellungen. Übernehmen setzt alles auf einmal; danach kannst du es anpassen.",
+    "recipeSearch": "Suchen, z. B. Erotik, Mystery, Space Western",
+    "recipeApply": "Übernehmen",
+    "recipeConfirm": "„{{recipe}}“ übernehmen? Das ersetzt das gewählte Genre, die Subgenres und die Beimischungen.",
+    "recipeNone": "Keine Kombination passt zur Suche."
   },
   "templates": {
     "heading": "Stilvorlage",
