@@ -23,7 +23,7 @@ jobs:
       frontend: ${{ steps.filter.outputs.frontend }}
       finetune: ${{ steps.filter.outputs.finetune }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4.0.3
         id: filter
         with:
@@ -52,7 +52,7 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
@@ -70,7 +70,7 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v6
         with:
           node-version: 22
@@ -100,7 +100,7 @@ jobs:
       run:
         working-directory: finetune
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Same tool set as scripts/check.py; uv caches the packages between runs.
       - uses: astral-sh/setup-uv@v6
         with:
