@@ -7,7 +7,8 @@ at `/api/health`, and every backup records it as `app_version`.
 
 ## Release labels
 Every PR declares how it changes the version with exactly one label. The `Release label`
-check fails without one.
+check fails without one. Set it when creating the PR (`gh pr create --label ...`); a label
+added within two minutes of opening still passes, and a re-run reads the current labels.
 
 | Label | When | Examples |
 |---|---|---|
