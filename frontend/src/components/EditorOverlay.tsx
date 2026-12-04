@@ -1,7 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { ParagraphScore } from '../styleApi'
 import { markClass, type EditorMark } from './editorMarks'
 import '../styles/editorInsight.css'
+
+const DRIFT_SHOWN = 0.3 // quieter paragraphs are as the profile
 
 type Props = {
   editorRef: RefObject<HTMLTextAreaElement | null>
@@ -11,6 +14,8 @@ type Props = {
   active: number | null
   card: ReactNode
   onJump: (mark: EditorMark) => void
+  /** Paragraphs that stray from the style profile, shaded in the strip */
+  drift?: ParagraphScore[]
 }
 
 /**
@@ -19,7 +24,7 @@ type Props = {
  * above shows it); its scroll follows the textarea. A strip on the right shows where the
  * findings are in the whole chapter.
  */
-export default function EditorOverlay({ editorRef, content, marks, active, card, onJump }: Props) {
+export default function EditorOverlay({ editorRef, content, marks, active, card, onJump, drift = [] }: Props) {
   const { t } = useTranslation()
   const backdrop = useRef<HTMLDivElement | null>(null)
   const [scroll, setScroll] = useState(0)
@@ -47,6 +52,8 @@ export default function EditorOverlay({ editorRef, content, marks, active, card,
     setCardTop(el ? el.offsetTop + el.offsetHeight - scroll + 6 : null)
   }, [active, scroll, content])
 
+  const length = Math.max(1, content.length)
+  const shaded = drift.filter((p) => p.score >= DRIFT_SHOWN)
   const parts: ReactNode[] = []
   let at = 0
   marks.forEach((mark, i) => {
@@ -67,14 +74,25 @@ export default function EditorOverlay({ editorRef, content, marks, active, card,
       <div ref={backdrop} className="editor editor-backdrop" aria-hidden>
         {parts}
       </div>
-      {marks.length > 0 && (
+      {(marks.length > 0 || shaded.length > 0) && (
         <div className="editor-strip" aria-label={t('editorInsight.strip', { count: marks.length })}>
+          {shaded.map((p) => (
+            <span
+              key={p.start}
+              className="strip-drift"
+              style={{
+                top: `${(p.start / length) * 100}%`,
+                height: `${(Math.max(1, p.end - p.start) / length) * 100}%`,
+                opacity: p.score,
+              }}
+            />
+          ))}
           {marks.map((mark, i) => (
             <button
               key={i}
               type="button"
               className={`strip-mark ${markClass(mark)}`}
-              style={{ top: `${(mark.start / Math.max(1, content.length)) * 100}%` }}
+              style={{ top: `${(mark.start / length) * 100}%` }}
               title={t(mark.source === 'logic' ? 'editorInsight.logic' : `issueKind.${mark.issue.kind}`)}
               onClick={() => onJump(mark)}
             />

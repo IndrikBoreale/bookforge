@@ -12,9 +12,18 @@ Findings live in lists next to the chapter text today: the check panel, the logi
 - Check findings are located again while the author types: at their offset, else their text within 400 characters of it, else they are hidden until the next check. Replacements are offered only while the check matches the text (otherwise the offsets would be wrong); ignore and add word always work.
 - Whole-book findings are located by the quote for this chapter (or the main quote), exactly or by its first words.
 - Overlapping marks keep the earlier one.
+- Style deviation is local and free: the backend measures each paragraph (blank-line separated, lines without words such as scene breaks skipped) against the weighted metrics of the project's style sources (M2) on five axes, each 0 (as the profile) to 1 (far off):
+  - sentence length: mean of the paragraph against the profile mean, fully off at a ratio of 2.5;
+  - long sentences: share of sentences above the profile's 90 % value, beyond the expected 10 %;
+  - paragraph length: words against the profile's mean paragraph, same ratio rule;
+  - dialogue: dialogue share of the paragraph and two neighbours on each side against the profile share;
+  - word choice: a forbidden word (fully off) or a content word repeated three or more times.
+  Sentence and paragraph length are damped for paragraphs under 40 words (a one-line reply says little). The score is the mean of the two strongest axes; axes from 0.3 on become reasons. Without style sources nothing is shown.
+- The editor sends its unsaved text 1.5 s after the last keystroke; a failed request keeps the last result quietly. Paragraphs from 0.3 on are shaded in the strip; the radar chart below the editor explains the paragraph at the cursor.
 
 ## Code map
 - `frontend/src/components/editorMarks.ts` (locating findings), `EditorOverlay.tsx` (backdrop, strip, card position), `EditorMarkCard.tsx` (card and actions), wired in `ChapterEditor.tsx` with the check state from `useChapterCheck` and the fix/dismiss actions of the chapter view; styles `styles/editorInsight.css`, texts `i18n/{de,en}/editorInsight.json`.
+- Style deviation: `backend/app/style/drift.py` (`score_text`, `paragraph_scores`), route `POST /api/projects/{slug}/style/paragraph-scores` in `api/style.py`, tests `test_style_drift.py`; frontend `useStyleDrift.ts` (debounce), `StyleDriftPanel.tsx` (radar chart), shading in `EditorOverlay.tsx`.
 
 ## Slices
 Merge strictly in this order.

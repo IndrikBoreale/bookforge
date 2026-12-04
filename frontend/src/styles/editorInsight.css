@@ -46,3 +46,24 @@
 @keyframes card-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 .mark-badge.mark-logic, .mark-badge.mark-spelling, .mark-badge.mark-grammar, .mark-badge.mark-name { color: var(--bad); border-color: var(--bad); }
 .mark-badge.mark-forbidden_word, .mark-badge.mark-style, .mark-badge.mark-sentence_length { color: var(--warn); border-color: var(--warn); }
+
+/* M28: paragraphs that stray from the style profile, shaded behind the strip marks */
+.editor-strip .strip-drift {
+  position: absolute; left: -2px; width: 12px; border-radius: 2px; pointer-events: none;
+  background: color-mix(in srgb, var(--warn) 45%, transparent);
+}
+
+/* The paragraph at the cursor against the style profile */
+.drift-panel { width: 100%; max-width: 72ch; margin-inline: auto; align-items: center; gap: 16px; flex-wrap: wrap; }
+.drift-panel .drift-radar { width: 270px; height: auto; flex: none; }
+.drift-radar .drift-ring { fill: none; stroke: var(--line); stroke-width: 1; }
+.drift-radar .drift-spoke { stroke: var(--line); stroke-width: 1; }
+.drift-radar text { font-family: var(--font-ui); font-size: 10.5px; fill: var(--mu); }
+.drift-radar .drift-shape {
+  fill: color-mix(in srgb, var(--ac) 22%, transparent); stroke: var(--ac); stroke-width: 1.5; stroke-linejoin: round;
+  transition: all 0.25s ease;
+}
+.drift-panel.drift-some .drift-shape { fill: color-mix(in srgb, var(--warn) 22%, transparent); stroke: var(--warn); }
+.drift-panel.drift-far .drift-shape { fill: color-mix(in srgb, var(--bad) 20%, transparent); stroke: var(--bad); }
+.drift-panel .stack { flex: 1; min-width: 200px; }
+.drift-reasons { margin: 0; padding-left: 1.1em; }
