@@ -8,7 +8,9 @@ import { useAction, useApiData } from '../useApi'
 import type { Page } from '../page'
 import { Coins } from 'lucide-react'
 
-const PRICE_FIELDS: { key: keyof ModelPrice; label: string }[] = [
+// The long-context tier (if any) is kept as it is; only the base prices are editable.
+type PriceField = Exclude<keyof ModelPrice, 'long_context'>
+const PRICE_FIELDS: { key: PriceField; label: string }[] = [
   { key: 'input', label: 'costs.input' },
   { key: 'output', label: 'costs.output' },
   { key: 'cache_read', label: 'costs.cacheRead' },
@@ -32,7 +34,7 @@ export default function CostsPage() {
   const [saved, setSaved] = useState(false)
   const [refreshed, setRefreshed] = useState<string[] | null>(null)
 
-  function setPrice(model: string, key: keyof ModelPrice, value: string) {
+  function setPrice(model: string, key: PriceField, value: string) {
     if (!pricing) return
     setSaved(false)
     setPricing({
@@ -46,7 +48,7 @@ export default function CostsPage() {
     if (!pricing || !name || pricing.models[name]) return
     setPricing({
       ...pricing,
-      models: { ...pricing.models, [name]: { input: 0, output: 0, cache_read: 0, cache_write: 0 } },
+      models: { ...pricing.models, [name]: { input: 0, output: 0, cache_read: 0, cache_write: 0, long_context: null } },
     })
     setNewModel('')
   }

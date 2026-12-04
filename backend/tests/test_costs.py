@@ -73,6 +73,21 @@ def test_cost_calculation():
     assert not known and price.input == 4
 
 
+def test_overall_costs_since(client):
+    tracker.record("claude-opus-5-5", {"output_tokens": 1_000_000})
+    with tracker.connect() as conn:  # an older call from last year
+        conn.execute("UPDATE llm_usage SET created_at = '2025-01-01T00:00:00+00:00'")
+    tracker.record("claude-opus-5-5", {"output_tokens": 500_000})
+    assert client.get("/api/costs").json()["total"]["calls"] == 2
+    # The frontend sends JavaScript's toISOString() form with "Z"
+    month = client.get("/api/costs", params={"since": "2026-01-01T00:00:00.000Z"}).json()
+    assert month["total"]["calls"] == 1
+    assert month["total"]["cost_usd"] == pytest.approx(10)
+    # A non-UTC offset is converted, not compared as text
+    late = client.get("/api/costs", params={"since": "2025-01-01T00:30:00+01:00"}).json()
+    assert late["total"]["calls"] == 2
+
+
 def test_pricing_overrides(client):
     data = client.get("/api/costs/pricing").json()
     assert data["batch_discount"] == 0.5
