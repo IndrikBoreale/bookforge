@@ -1,0 +1,21 @@
+name: Idea
+description: Suggest a feature or an improvement.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome, but there is no promise that they will be built.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What you want to achieve
+      description: Describe your goal as an author, not only the solution you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+    validations:
+      required: false

@@ -1,5 +1,5 @@
 name: Owner check (TD)
-description: Something only the owner can verify or decide (real Claude calls, real manuscript, other OS, UX judgement).
+description: Owner only. Something only the owner can verify or decide (real Claude calls, real manuscript, other OS, UX judgement).
 title: "TD-000: <what to verify>"
 labels: [owner-check]
 body:
