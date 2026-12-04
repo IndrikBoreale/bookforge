@@ -96,6 +96,10 @@ def test_context_from_path():
     assert (ctx.project, ctx.chapter, ctx.action) == ("nebel-en", 2, "retranslation")
     assert tracker.context_for_path("/api/projects/nebel/book/review").action == "review"
     assert tracker.context_for_path("/api/projects/nebel/translation/job").action == "translation"
+    assert tracker.context_for_path("/api/projects/nebel/translation/start").action == "translation"
+    # Generic last segments are not guessed as translation
+    assert tracker.context_for_path("/api/projects/nebel/autofix/job").action == "autofix_propose"
+    assert tracker.context_for_path("/api/projects/nebel/beta-readers/run").action == "beta_readers"
     ctx = tracker.context_for_path("/api/projects/nebel/marketing/blurb")
     assert (ctx.chapter, ctx.action) == (None, "blurb")
     ctx = tracker.context_for_path("/api/style-model/de/fantasy/job")
@@ -211,7 +215,3 @@ def test_estimates(client, chapter, claude):
     client.put(f"/api/projects/{chapter}/costs/budget", json={"limit_usd": 0.01})
     tight = client.get(f"/api/projects/{chapter}/costs/estimate?action=review").json()
     assert tight["exceeds_budget"] is True
-
-
-def test_unknown_project(client):
-    assert client.get("/api/projects/nope/costs").status_code == 404

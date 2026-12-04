@@ -166,4 +166,4 @@ def test_import_rejects_empty_and_unknown_files(client, series):
 def test_running_import_is_not_started_twice():
     assert service.claim("doppelt")
     assert not service.claim("doppelt")
-    service._running.discard("doppelt")
+    service._running.release("doppelt")

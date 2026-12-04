@@ -8,12 +8,13 @@ from advancing the same job.
 """
 
 import json
-from datetime import UTC, datetime, timedelta
 
+from app import batch_jobs
 from app.activity import service as activity
 from app.beta_readers import reading, report, store
 from app.beta_readers import reading_store as saved
 from app.beta_readers.models import BetaJob, ModelChoice, Persona, RunRequest
+from app.clock import now_iso
 from app.config import get_settings
 from app.costs.tracker import usage_context
 from app.db import row_to_dict
@@ -23,7 +24,7 @@ from app.projects import store as projects
 from app.projects.db import connect
 
 ACTION = "beta_readers"
-CLAIM_TIMEOUT = timedelta(minutes=15)
+TABLE = "beta_jobs"
 _JSON = ("chapters", "personas", "states", "errors", "counts", "hashes")
 
 
@@ -34,10 +35,6 @@ def model_id(choice: ModelChoice) -> str:
         "opus": settings.bookforge_model_analysis,
         "haiku": settings.bookforge_model_fast,
     }[choice]
-
-
-def _now() -> str:
-    return datetime.now(UTC).isoformat()
 
 
 def active_personas(slug: str, ids: list[int] | None = None) -> list[Persona]:
@@ -78,17 +75,6 @@ def _update(slug: str, job_id: int, **fields) -> None:
     assignments = ", ".join(f"{k} = ?" for k in values)
     with connect(slug) as conn:
         conn.execute(f"UPDATE beta_jobs SET {assignments} WHERE id = ?", (*values.values(), job_id))
-
-
-def _claim(slug: str, job_id: int) -> bool:
-    stale = (datetime.now(UTC) - CLAIM_TIMEOUT).isoformat()
-    with connect(slug) as conn:
-        cur = conn.execute(
-            "UPDATE beta_jobs SET claimed_at = ? WHERE id = ? AND status = 'in_progress'"
-            " AND (claimed_at IS NULL OR claimed_at < ?)",
-            (_now(), job_id, stale),
-        )
-    return cur.rowcount == 1
 
 
 def _submit_recaps(project, book: reading.Book, numbers: list[int], model: str):
@@ -176,7 +162,7 @@ def start(slug: str, request: RunRequest) -> BetaJob:
                 json.dumps(draft["personas"]),
                 json.dumps(states),
                 json.dumps(hashes),
-                _now(),
+                now_iso(),
             ),
         )
     return latest_job(slug)
@@ -186,13 +172,13 @@ def poll(slug: str) -> BetaJob | None:
     """Advance the latest job as far as possible and return its status."""
     projects.get_project(slug)
     job = latest_job(slug)
-    if job is None or job.status != "in_progress" or not _claim(slug, job.id):
+    if job is None or job.status != "in_progress":
         return job
-    try:
+    with batch_jobs.claimed(slug, TABLE, job.id) as mine:
+        if not mine:
+            return job
         with usage_context(action=ACTION):
             _advance(slug, job.id)
-    finally:
-        _update(slug, job.id, claimed_at=None)
     return latest_job(slug)
 
 
@@ -267,8 +253,8 @@ def _finish(slug: str, job: dict) -> None:
     read = [int(k) for k, state in job["states"].items() if state in ("done", "reused")]
     if not read:
         errors = {**job["errors"], "report": "beta.no_reactions"}
-        _update(slug, job["id"], status="failed", errors=errors, finished_at=_now())
+        _update(slug, job["id"], status="failed", errors=errors, finished_at=now_iso())
         return
     report.build(slug, job["id"], job["model"], sorted(read), job["personas"])
-    _update(slug, job["id"], status="ended", phase="done", finished_at=_now())
+    _update(slug, job["id"], status="ended", phase="done", finished_at=now_iso())
     activity.record(slug, "beta_report_done", count=len(read))

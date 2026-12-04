@@ -4,7 +4,7 @@ background thread started by `service.start`."""
 import logging
 from datetime import UTC, datetime
 
-from app.autopilot import gates, review
+from app.autopilot import gates, review, state
 from app.autopilot.estimate import _models, _unit_costs
 from app.autopilot.models import (
     AutopilotFinding,
@@ -15,7 +15,6 @@ from app.autopilot.models import (
     StopReason,
 )
 from app.autopilot.prompts import REWRITE
-from app.autopilot.state import _cancelled, _latest_version, _lock, _running, _save, record_end
 from app.chapters import store as chapters
 from app.chapters.models import PassageRequest
 from app.checks import runner
@@ -39,8 +38,7 @@ class _Stop(Exception):
 # --- Run --------------------------------------------------------------------------------
 
 
-def _execute(slug: str, number: int, cfg: AutopilotSettings, run: AutopilotRun, guard) -> None:
-    key = (slug, number)
+def _execute(slug: str, number: int, cfg: AutopilotSettings, run: AutopilotRun) -> None:
     try:
         with usage_context(
             tracker.UsageContext(project=slug, chapter=number, action=f"{ACTION}_review")
@@ -70,17 +68,15 @@ def _execute(slug: str, number: int, cfg: AutopilotSettings, run: AutopilotRun, 
             run.cost_usd = round(
                 tracker.spent_since(slug, number, run.started_at.isoformat(), ACTION), 6
             )
-            run.end_version = _latest_version(slug, number)
+            run.end_version = state._latest_version(slug, number)
             run.step = "done"
             run.finished_at = datetime.now(UTC)
-            _save(slug, run)
+            state._save(slug, run)
         except Exception:
             log.exception("Saving the autopilot log failed")
-        record_end(slug, run)
-        with _lock:
-            _running.discard(key)
-            _cancelled.discard(key)
-        guard.__exit__()
+        state.record_end(slug, run)
+        state.end(slug, number)
+        pipeline.release_chapter(slug, number)
 
 
 def _mark_checked(slug: str, number: int) -> None:
@@ -111,12 +107,11 @@ class _Runner:
         return tracker.spent_since(self.slug, self.number, self.run.started_at.isoformat(), ACTION)
 
     def step(self, name) -> None:
-        with _lock:
-            if (self.slug, self.number) in _cancelled:
-                raise _Stop("cancelled")
+        if state.is_cancelled(self.slug, self.number):
+            raise _Stop("cancelled")
         self.run.step = name
         self.run.cost_usd = round(self.spent(), 6)
-        _save(self.slug, self.run)
+        state._save(self.slug, self.run)
 
     def remaining(self) -> float:
         return self.cfg.max_cost_usd - self.spent()
@@ -127,10 +122,10 @@ class _Runner:
         if chapters.current_content(self.slug, self.number).strip() != self.stored:
             raise _Stop("text_changed")
         if text == self.stored:
-            return _latest_version(self.slug, self.number)
+            return state._latest_version(self.slug, self.number)
         chapters.add_version(self.slug, self.number, text, kind, note)
         self.stored = text
-        return _latest_version(self.slug, self.number)
+        return state._latest_version(self.slug, self.number)
 
     # -- steps --
 
@@ -270,13 +265,13 @@ class _Runner:
                     findings = review.full_review(self.slug, self.number, text, self.reviewer)
                 ev = self.evaluate(text, issues, lt_ok, scores, findings, round_)
                 passed = all(g.passed for g in round_.gates)
-            round_.version = _latest_version(self.slug, self.number)
+            round_.version = state._latest_version(self.slug, self.number)
             round_.cost_usd = round(self.spent(), 6)
             previous_best = best.penalty if best else None
             if best is None or round_.penalty <= best.penalty:
                 best = round_
                 self.run.best_round = round_.index
-            _save(self.slug, self.run)
+            state._save(self.slug, self.run)
 
             if passed:
                 raise _Stop("passed")

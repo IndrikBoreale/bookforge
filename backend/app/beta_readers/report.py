@@ -7,6 +7,7 @@ here from the stored reactions, not by Claude. Stored as `beta_readers/report.js
 
 from datetime import UTC, datetime
 
+from app import jsonfile
 from app.beta_readers import reading_store as saved
 from app.beta_readers import store
 from app.beta_readers.models import (
@@ -232,15 +233,11 @@ def _path(slug: str):
 
 
 def _write(slug: str, result: BetaReport) -> None:
-    path = _path(slug)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(result.model_dump_json(indent=2), encoding="utf-8")
-    tmp.replace(path)
+    jsonfile.write_model(_path(slug), result)
 
 
 def load(slug: str) -> BetaReport:
-    path = _path(slug)
-    if not path.exists():
+    report = jsonfile.read_model(_path(slug), BetaReport, lenient=False)
+    if report is None:
         raise not_found("beta.no_report")
-    return BetaReport.model_validate_json(path.read_text(encoding="utf-8"))
+    return report

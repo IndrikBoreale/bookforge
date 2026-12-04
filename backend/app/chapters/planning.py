@@ -10,12 +10,12 @@ from app.outline import store as outline_store
 from app.outline.prompts import T as OUTLINE_T
 from app.outline.sections import entry_text
 from app.projects import store as projects
+from app.projects.db import connect
 from app.script_review import service as script_review
-from app.timeline import store as timeline
 
 
 def _timeline_entries(slug: str, script_timeline: int) -> int:
-    with timeline.connect(slug) as conn:
+    with connect(slug) as conn:
         anchors = conn.execute("SELECT COUNT(*) FROM chapter_timeline").fetchone()[0]
     return script_timeline + anchors
 

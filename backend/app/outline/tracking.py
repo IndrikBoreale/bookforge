@@ -2,6 +2,7 @@
 
 from app.chapters import store as chapters
 from app.errors import conflict
+from app.hooks import on_chapter_approved
 from app.llm import client as llm
 from app.llm.tasks import run_safely
 from app.outline import store
@@ -224,6 +225,7 @@ def _apply_tracking(
     return summary
 
 
+@on_chapter_approved
 def track_safely(slug: str, number: int) -> None:
     """Background task after approval: errors must not affect the approval."""
 

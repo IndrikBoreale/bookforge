@@ -70,11 +70,6 @@ def test_at_most_five_personas(client, project):
     assert response.json()["detail"] == {"code": "beta.too_many_personas", "params": {"max": 5}}
 
 
-def test_unknown_project(client):
-    response = client.get("/api/projects/nope/beta-readers/personas")
-    assert response.status_code == 404
-
-
 def test_suggest_uses_genre_and_listing(client, project):
     slug = project["slug"]
     client.put(

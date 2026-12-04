@@ -12,6 +12,7 @@ from app.genres import service as genres
 from app.llm import client as llm
 from app.projects import store as projects
 from app.projects.db import connect
+from app.prompts import load_prompts
 from app.series import glossary as series_glossary
 from app.translation.models import GlossaryEntry, GlossaryUpdate
 from app.translation.projects import require_translation
@@ -54,19 +55,10 @@ GLOSSARY_SCHEMA = {
     "additionalProperties": False,
 }
 
-GLOSSARY_SYSTEM = (
-    "You are a literary translator preparing a German novel for US readers. You decide how "
-    "each name of the story bible appears in the English edition."
-)
-
-GLOSSARY_TASK = (
-    "For every entry above, give the English name, English aliases and a one or two sentence "
-    "English description. Rules: personal names of characters stay unchanged (keep=true). "
-    "Place names, organizations, items and terms that carry meaning for the reader (e.g. "
-    "Schwarzwald -> Black Forest, Leuchtturmwache -> Lighthouse Watch) are translated "
-    "(keep=false); invented or proper place names without obvious meaning stay unchanged. "
-    "Use US English. Give a short reason in English. Return one entry per source_id."
-)
+# The translation always produces English, so only the English texts are used
+T = load_prompts("translation")["en"]
+GLOSSARY_SYSTEM = T["glossary_system"]
+GLOSSARY_TASK = T["glossary_task"]
 
 
 def generate_glossary(slug: str) -> list[GlossaryEntry]:
@@ -88,7 +80,7 @@ def generate_glossary(slug: str) -> list[GlossaryEntry]:
     result = (
         llm.complete_json(
             system=GLOSSARY_SYSTEM,
-            prompt="## Story bible (German)\n\n" + "\n".join(lines) + "\n\n" + GLOSSARY_TASK,
+            prompt=T["glossary_bible"] + "\n\n" + "\n".join(lines) + "\n\n" + GLOSSARY_TASK,
             schema=GLOSSARY_SCHEMA,
             effort="low",
         )
@@ -239,23 +231,13 @@ def system_prompt(slug: str) -> str:
         for e in glossary
     ]
     parts = [
-        "You are an award-winning literary translator. You translate a German novel into "
-        "natural, idiomatic US English for American readers. You keep the author's voice, "
-        "rhythm, tone and level of detail. You never add, omit or summarise content.",
-        "## Rules\n\n"
-        "- Use US spelling and punctuation, with “double quotes” for dialogue.\n"
-        "- Keep paragraph breaks. Keep scene breaks as a separate line * * *.\n"
-        "- Keep Markdown emphasis (*italic*, **bold**).\n"
-        "- Names follow the glossary exactly, including in possessives and compounds.\n"
-        "- Translate idioms and cultural references so they read naturally in English.",
-        "## Glossary (binding)\n\n" + ("\n".join(lines) or "(empty)"),
+        T["system"],
+        T["rules"],
+        T["glossary"] + "\n\n" + ("\n".join(lines) or T["glossary_empty"]),
     ]
     if source.style_profile.guideline.strip():
-        parts.append(
-            "## Author's style guide (German, for orientation)\n\n"
-            + source.style_profile.guideline.strip()
-        )
+        parts.append(T["style_guide"] + "\n\n" + source.style_profile.guideline.strip())
     genre = genres.prompt_section(projects.get_project(slug))
     if genre:
-        parts.append("## Genre conventions for the English text\n\n" + genre)
+        parts.append(T["genre"] + "\n\n" + genre)
     return "\n\n".join(parts)
