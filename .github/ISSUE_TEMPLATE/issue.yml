@@ -1,0 +1,42 @@
+name: Issue (bug or tech debt)
+description: A known defect, limitation or debt that needs a code change later.
+labels: [tech-debt]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use label `bug` for wrong behaviour, `tech-debt` for a known limitation. The fixing PR says `Fixes #<this issue>`.
+  - type: input
+    id: source
+    attributes:
+      label: Created by
+      description: The PR that found or caused this, if any.
+      placeholder: "PR #123"
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is wrong or missing, with file paths and how to reproduce.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact
+      description: Who it hurts and when (e.g. "projects with more than 50 chapters", "after a backend restart").
+    validations:
+      required: true
+  - type: textarea
+    id: todo
+    attributes:
+      label: What to do
+      description: The intended fix or the options to choose from.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Testable acceptance criteria, e.g. a test that passes or a behaviour that can be checked.
+    validations:
+      required: true
