@@ -6,6 +6,15 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.2.0 (2026-12-04)
+
+### Features
+
+- Add repeated phrases from the whole-book review as an auto-fix source (PR #169)
+- [1/3] Split the draft context into named sections and add a context report (PR #170)
+- [2/3] Add the context inspector before a chapter draft (PR #172)
+- [3/3] Show draft phases, the current scene and real usage while a chapter is written (PR #173)
+
 ## 1.1.1 (2026-12-04)
 
 ### Fixes
