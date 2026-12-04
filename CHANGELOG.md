@@ -6,6 +6,12 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.0.2 (2026-12-04)
+
+### Fixes
+
+- [2/4] Consolidate backend plumbing and register approval hooks per feature (PR #104)
+
 ## 1.0.1 (2026-12-04)
 
 ### Other changes
