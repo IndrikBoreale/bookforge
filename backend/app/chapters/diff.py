@@ -16,7 +16,9 @@ from app.text.analysis import words
 
 # Split after sentence-ending punctuation (also behind closing quotes) and at line breaks.
 # The whitespace stays with the preceding chunk, so the chunks add up to the original text.
-_BOUNDARY = re.compile(r"(?<=[.!?…:;“”\"»«’])[ \t]+|[ \t]*\n\s*")
+# Only where a match ends matters, so a line break needs no leading [ \t]* (which would
+# make long runs of spaces quadratic to scan).
+_BOUNDARY = re.compile(r"(?<=[.!?…:;“”\"»«’])[ \t]+|\n\s*")
 _TOKEN = re.compile(r"\s+|[\w’'-]+|[^\w\s]", re.UNICODE)
 # Below this similarity a changed sentence group is shown as rewritten as a whole
 MIN_WORD_DIFF_RATIO = 0.35
