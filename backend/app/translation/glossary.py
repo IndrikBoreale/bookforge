@@ -3,6 +3,8 @@
 import json
 import logging
 
+from pydantic import BaseModel
+
 from app.bible import store as bible
 from app.bible.models import EntityCreate, EntityUpdate
 from app.db import row_to_dict
@@ -10,6 +12,7 @@ from app.errors import AppError
 from app.generation.prompts import ENTITY_LABELS
 from app.genres import service as genres
 from app.llm import client as llm
+from app.llm.schema import strict_schema
 from app.projects import store as projects
 from app.projects.db import connect
 from app.prompts import load_prompts
@@ -31,29 +34,20 @@ def list_glossary(slug: str) -> list[GlossaryEntry]:
     return [_row_to_entry(r) for r in rows]
 
 
-GLOSSARY_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "entries": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "source_id": {"type": "integer"},
-                    "name": {"type": "string"},
-                    "aliases": {"type": "array", "items": {"type": "string"}},
-                    "description": {"type": "string"},
-                    "keep": {"type": "boolean"},
-                    "reason": {"type": "string"},
-                },
-                "required": ["source_id", "name", "aliases", "description", "keep", "reason"],
-                "additionalProperties": False,
-            },
-        }
-    },
-    "required": ["entries"],
-    "additionalProperties": False,
-}
+class _Entry(BaseModel):
+    source_id: int
+    name: str
+    aliases: list[str]
+    description: str
+    keep: bool
+    reason: str
+
+
+class _Glossary(BaseModel):
+    entries: list[_Entry]
+
+
+GLOSSARY_SCHEMA = strict_schema(_Glossary)
 
 # The translation always produces English, so only the English texts are used
 T = load_prompts("translation")["en"]

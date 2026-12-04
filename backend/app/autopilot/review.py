@@ -11,7 +11,9 @@
 import logging
 import re
 
-from app.autopilot.models import AutopilotFinding
+from pydantic import BaseModel
+
+from app.autopilot.models import AutopilotFinding, FindingSource, Severity
 from app.autopilot.prompts import REVIEW, VERIFY
 from app.chapters import store as chapters
 from app.checks import runner
@@ -20,6 +22,7 @@ from app.craft.service import anchor
 from app.errors import AppError
 from app.genres import service as genres
 from app.llm import client as llm
+from app.llm.schema import strict_schema
 from app.llm.tasks import valid_items
 from app.outline import service as outline
 from app.projects import store as projects
@@ -31,44 +34,32 @@ MAX_FINDINGS = 12
 PARAGRAPH = re.compile(r"(?:(?!\n\s*\n).)+", re.S)
 SCENE_BREAK = "* * *"
 
-_FINDING = {
-    "type": "object",
-    "properties": {
-        "source": {"type": "string", "enum": ["craft", "continuity", "outline"]},
-        "category": {"type": "string"},
-        "severity": {"type": "string", "enum": ["low", "medium", "high"]},
-        "quote": {"type": "string"},
-        "comment": {"type": "string"},
-        "suggestion": {"type": "string"},
-    },
-    "required": ["source", "category", "severity", "quote", "comment", "suggestion"],
-    "additionalProperties": False,
-}
 
-REVIEW_SCHEMA = {
-    "type": "object",
-    "properties": {"findings": {"type": "array", "items": _FINDING}},
-    "required": ["findings"],
-    "additionalProperties": False,
-}
+class _Finding(BaseModel):
+    source: FindingSource
+    category: str
+    severity: Severity
+    quote: str
+    comment: str
+    suggestion: str
 
-VERIFY_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "results": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {"id": {"type": "integer"}, "resolved": {"type": "boolean"}},
-                "required": ["id", "resolved"],
-                "additionalProperties": False,
-            },
-        },
-        "new_findings": {"type": "array", "items": _FINDING},
-    },
-    "required": ["results", "new_findings"],
-    "additionalProperties": False,
-}
+
+class _Review(BaseModel):
+    findings: list[_Finding]
+
+
+class _Result(BaseModel):
+    id: int
+    resolved: bool
+
+
+class _Verify(BaseModel):
+    results: list[_Result]
+    new_findings: list[_Finding]
+
+
+REVIEW_SCHEMA = strict_schema(_Review)
+VERIFY_SCHEMA = strict_schema(_Verify)
 
 
 def paragraphs(text: str) -> list[tuple[int, int]]:

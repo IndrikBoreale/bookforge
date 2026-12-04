@@ -9,7 +9,7 @@ call picks where the text should change or a passage be inserted.
 import re
 
 from app.autofix.locate import paragraphs
-from app.autofix.locate_fallback import EXCERPT_WORDS, MAX_RANKED, _rank
+from app.autofix.locate_fallback import EXCERPT_WORDS, MAX_RANKED, PICK_SCHEMA, _rank
 from app.autofix.models import Passage
 from app.chapters import store as chapters
 from app.chapters.models import LogicIssue
@@ -55,17 +55,11 @@ def _pick(slug: str, issue: LogicIssue, texts: dict[int, str], shortlist: list[C
         f"## {t['finding']}\n\n" + "\n".join(finding) + "\n\n"
         f"## {t['locate_plan_paragraphs']}\n\n{listing}\n\n{t['locate_plan_task']}"
     )
-    schema = {
-        "type": "object",
-        "properties": {"paragraphs": {"type": "array", "items": {"type": "integer"}}},
-        "required": ["paragraphs"],
-        "additionalProperties": False,
-    }
     with usage_context(action="autofix_locate", chapter=shortlist[0][0]):
         result = llm.complete_json(
             system=t["locate_system"],
             prompt=prompt,
-            schema=schema,
+            schema=PICK_SCHEMA,
             model=get_settings().bookforge_model_fast,
             max_tokens=1000,
             effort="low",

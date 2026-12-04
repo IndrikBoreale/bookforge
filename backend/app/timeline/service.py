@@ -3,6 +3,8 @@ for the generation context, and the per-chapter contradiction check."""
 
 from datetime import UTC, datetime
 
+from pydantic import BaseModel, create_model
+
 from app.bible import store as bible
 from app.chapters import store as chapters
 from app.errors import bad_request
@@ -10,6 +12,7 @@ from app.generation import context
 from app.generation.prompts import T as BASE_T
 from app.hooks import on_chapter_approved
 from app.llm import client as llm
+from app.llm.schema import strict_schema
 from app.llm.tasks import run_safely, valid_items
 from app.projects import store as projects
 from app.projects.models import Project
@@ -23,69 +26,24 @@ from app.timeline.models import (
 )
 from app.timeline.prompts import FIELD_LABELS, T
 
-_STATE_PROPS = {f: {"type": "string"} for f in STATE_FIELDS}
+_State = create_model("StateProposal", name=(str, ...), **{f: (str, ...) for f in STATE_FIELDS})
 
-PROPOSE_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "time_anchor": {"type": "string"},
-        "duration": {"type": "string"},
-        "events": {"type": "array", "items": {"type": "string"}},
-        "states": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {"name": {"type": "string"}, **_STATE_PROPS},
-                "required": ["name", *STATE_FIELDS],
-                "additionalProperties": False,
-            },
-        },
-    },
-    "required": ["time_anchor", "duration", "events", "states"],
-    "additionalProperties": False,
-}
 
-CHECK_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "conflicts": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "category": {
-                        "type": "string",
-                        "enum": [
-                            "knowledge",
-                            "location",
-                            "travel",
-                            "injury",
-                            "possession",
-                            "time",
-                            "other",
-                        ],
-                    },
-                    "severity": {"type": "string", "enum": ["high", "medium", "low"]},
-                    "entity": {"type": "string"},
-                    "quote": {"type": "string"},
-                    "explanation": {"type": "string"},
-                    "suggestion": {"type": "string"},
-                },
-                "required": [
-                    "category",
-                    "severity",
-                    "entity",
-                    "quote",
-                    "explanation",
-                    "suggestion",
-                ],
-                "additionalProperties": False,
-            },
-        }
-    },
-    "required": ["conflicts"],
-    "additionalProperties": False,
-}
+class _Proposal(BaseModel):
+    time_anchor: str
+    duration: str
+    events: list[str]
+    states: list[_State]
+
+
+PROPOSE_SCHEMA = strict_schema(_Proposal)
+
+
+class _Check(BaseModel):
+    conflicts: list[StateConflict]
+
+
+CHECK_SCHEMA = strict_schema(_Check)
 
 
 def state_text(slug: str, lang: str, number: int) -> str:
