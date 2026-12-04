@@ -133,11 +133,11 @@ def stream_draft(
     yield from _stream_text(slug, number, feedback, exclude=exclude)
 
 
-def stream_fix(slug: str, number: int, issue_id: int) -> Iterator[str]:
+def stream_fix(slug: str, number: int, issue_id: int, choice: str = "") -> Iterator[str]:
     """Fixes a logic problem from the whole-book check: Claude rewrites the chapter with
     the problem's explanation as feedback. An accepted chapter is unlocked for this and
-    has to pass both checks again."""
-    yield from _stream_text(slug, number, "", issue_id=issue_id)
+    has to pass both checks again. `choice` is the resolution the author picked (M26)."""
+    yield from _stream_text(slug, number, choice, issue_id=issue_id)
 
 
 def expand_target(project: Project, number: int) -> int:
@@ -188,7 +188,8 @@ def _stream_text(
             issue = chapter_issues.require_open(slug, issue_id, number)
             if not chapters.current_content(slug, number).strip():
                 raise bad_request("chapter.no_draft", number=number)
-            feedback = chapter_issues.fix_feedback(issue, project.language)
+            # For a fix, `feedback` carries the author's chosen resolution (M26)
+            feedback = chapter_issues.fix_feedback(issue, project.language, feedback)
             script_review.require_ready(slug)
         claim_chapter(slug, number)
     except AppError as exc:

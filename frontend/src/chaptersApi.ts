@@ -91,8 +91,16 @@ export const chaptersApi = {
     return chaptersApi.streamChapter(`${p(slug)}/chapters/${n}/draft`, { feedback, exclude }, onEvent, signal)
   },
   /** Claude fixes a logic error from the whole-book check (same events as streamDraft). */
-  streamFix(slug: string, n: number, issueId: number, onEvent: (event: DraftEvent) => void, signal?: AbortSignal) {
-    return chaptersApi.streamChapter(`${p(slug)}/chapters/${n}/issues/${issueId}/fix`, {}, onEvent, signal)
+  streamFix(
+    slug: string,
+    n: number,
+    issueId: number,
+    onEvent: (event: DraftEvent) => void,
+    signal?: AbortSignal,
+    /** The resolution the author chose on the decision card (M26) */
+    choice = '',
+  ) {
+    return chaptersApi.streamChapter(`${p(slug)}/chapters/${n}/issues/${issueId}/fix`, { choice }, onEvent, signal)
   },
   /** Claude lengthens a chapter below its word target (same events as streamDraft). */
   streamExpand(slug: string, n: number, onEvent: (event: DraftEvent) => void, signal?: AbortSignal) {

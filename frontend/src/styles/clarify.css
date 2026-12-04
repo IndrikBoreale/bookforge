@@ -26,3 +26,21 @@
 .clarify-card .clarify-answer { color: var(--ok); }
 .clarify-card .clarify-answered button { margin-left: auto; }
 .clarify-card .clarify-thinking .skeleton-lines { margin-top: 4px; }
+
+/* M26 decision cards for whole-book findings */
+.decision-card { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: var(--r-md); }
+.decision-card .decision-head { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; font-size: 0.9rem; }
+.decision-card .decision-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.decision-card button.decision-option {
+  display: flex; gap: 8px; align-items: flex-start; text-align: left; font-weight: 400; white-space: normal;
+  background: var(--surf); color: var(--tx); border: 1px solid var(--line); border-radius: var(--r-md); padding: 8px 10px;
+  transition: border-color 0.15s, background 0.15s;
+}
+.decision-card button.decision-option:hover:not(:disabled) { background: var(--surf2); border-color: var(--mu); }
+.decision-card button.decision-option.active,
+.decision-card button.decision-option.active:hover { background: var(--ac-bg); border-color: var(--ac); }
+.decision-card .decision-letter {
+  flex: none; width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center;
+  font-size: 0.75rem; font-weight: 600; background: var(--surf2); color: var(--mu);
+}
+.decision-card button.decision-option.active .decision-letter { background: var(--ac); color: var(--ac-tx); }
