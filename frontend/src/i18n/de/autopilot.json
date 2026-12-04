@@ -98,6 +98,19 @@
       "local_style_rewrite": "Reine Stil-Absätze mit dem lokalen Stilmodell überarbeiten",
       "save": "Einstellungen speichern",
       "saved": "Gespeichert."
+    },
+    "timeline": {
+      "label": "Ablauf des Autopilot-Laufs",
+      "draft": "Entwurf",
+      "start": "Ausgangstext",
+      "version": "Version {{n}}",
+      "round": "Runde {{n}}",
+      "best": "Beste Runde",
+      "gates": "{{passed}}/{{total}} Prüfungen bestanden",
+      "running": "Läuft …",
+      "gateChart": "Verlauf von {{gate}} über die Runden",
+      "noChanges": "Runde {{n}} hat den Text nicht umgeschrieben.",
+      "diffOf": "Änderungen von Runde {{n}} (Version {{from}} → {{to}})"
     }
   },
   "errors": {
