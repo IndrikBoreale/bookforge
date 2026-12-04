@@ -104,6 +104,11 @@ def _imported(slug: str) -> list:
     ]
 
 
+def is_running(slug: str) -> bool:
+    """Whether this process is working on the book's import right now (M27 job list)."""
+    return slug in _running
+
+
 def status(slug: str) -> ImportStatus:
     """A run that was still marked as running in the file without running in this process
     was interrupted by a restart; it is not resumed on its own, that would spend money."""
