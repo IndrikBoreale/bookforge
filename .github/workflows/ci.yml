@@ -53,7 +53,7 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
@@ -78,7 +78,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       # `npm run build` generates src/api.gen.ts from the backend (prebuild: gen:api), which needs uv.
       # The OpenAPI export only imports the app: runtime dependencies from the uv cache, no dev tools.
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
@@ -102,7 +102,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # Same tool set as scripts/check.py; uv caches the packages between runs.
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
           cache-dependency-glob: .github/workflows/ci.yml
