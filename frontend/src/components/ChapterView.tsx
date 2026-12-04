@@ -10,6 +10,7 @@ import { useApiData } from '../useApi'
 import ChapterApproval from './ChapterApproval'
 import ChapterCheckSection from './ChapterCheckSection'
 import ChapterEditor from './ChapterEditor'
+import ClarifyCard from './ClarifyCard'
 import ChapterHeader from './ChapterHeader'
 import ChapterIssues from './ChapterIssues'
 import ChapterMeta from './ChapterMeta'
@@ -200,6 +201,8 @@ export default function ChapterView({ project, number }: Props) {
         onApprovePlan={() => void approvePlan()}
         onReopenPlan={() => void run('plan', () => chaptersApi.reopenPlan(slug, number))}
       />
+
+      {!isTranslation && !locked && !hasDraft && <ClarifyCard slug={slug} number={number} />}
 
       <ChapterEditor
         slug={slug}
