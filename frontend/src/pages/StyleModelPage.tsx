@@ -2,6 +2,8 @@ import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { STYLE_FAMILIES, type BookLanguage, type StyleFamily } from '../api'
 import { styleModelApi } from '../styleModelApi'
+import { projectsApi } from '../projectsApi'
+import InfoTip from '../components/ui/InfoTip'
 import { ErrorMessage } from '../components/ErrorMessage'
 import RetrainCard from '../components/RetrainCard'
 import RetrainHint from '../components/RetrainHint'
@@ -22,6 +24,17 @@ export default function StyleModelPage() {
   const [genre, setGenre] = useState<StyleFamily>('fantasy')
   const { data, error: loadError, reload } = useApiData(() => styleModelApi.styleModelStatus(language, genre), [language, genre])
   const { run, busy, error: actionError } = useAction({ reload })
+  // Which genres use the selected family's model and which have no local style model
+  const genres = useApiData(() => projectsApi.listGenres(language), [language]).data ?? []
+  const names = (family: StyleFamily | null) =>
+    genres.filter((g) => g.style_family === family).map((g) => t(`genre.${g.id}`)).join(', ')
+  const familyTip = (
+    <>
+      {t('styleModel.familyUsedBy', { family: t(`genre.${genre}`), genres: names(genre) })}
+      <br />
+      {t('styleModel.familyNone', { genres: names(null) })}
+    </>
+  )
 
   // A finished retraining may have activated a new version: reload status and version list.
   const [versionsKey, setVersionsKey] = useState(0)
@@ -69,7 +82,10 @@ export default function StyleModelPage() {
             </select>
           </label>
         </div>
-        <p className="muted">{t('styleModel.genreIntro')}</p>
+        <p className="muted tip-row">
+          {t('styleModel.genreIntro')}
+          <InfoTip text={familyTip} label={t('styleModel.familyTipLabel')} />
+        </p>
         <RetrainHint key={`${language}-${genre}-${versionsKey}`} language={language} genre={genre} />
         <ErrorMessage error={error} />
       </section>

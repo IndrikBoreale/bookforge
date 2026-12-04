@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type BookLanguage, type Genre, type Project } from './api'
-import { projectsApi, type Anglicisms, type GenreInfo, type Spice, type Subgenre } from './projectsApi'
+import { recipeExtras, recipeSettings } from './genreRecipes'
+import { projectsApi, type Anglicisms, type GenreInfo, type GenreRecipe, type Spice, type Subgenre } from './projectsApi'
 import { useApiData } from './useApi'
 
 /** State of the genre part of the settings form (main genre, mix, guidelines). */
@@ -49,6 +50,19 @@ export function useGenreSettings(project: Project, language: BookLanguage) {
       setExtraSubgenres((subs) => Object.fromEntries(Object.entries(subs).filter(([k]) => k !== g)))
       setDisabled((d) => d.filter((x) => !x.startsWith(`${g}:`)))
     }
+  }
+
+  /** Main genre, subgenres, mixed-in genres and settings of a combination recipe. */
+  function applyRecipe(r: GenreRecipe) {
+    const extras = recipeExtras(r)
+    const settings = recipeSettings(r)
+    // Deselections stay only where their genre is still in the mix
+    setDisabled((d) => d.filter((x) => (x.includes(':') ? extras.includes(x.split(':')[0] as Genre) : r.genre === genre)))
+    setGenre(r.genre)
+    setSubgenre(r.subgenre ?? '')
+    setExtraGenres(extras)
+    setExtraSubgenres(settings.extra_subgenres ?? {})
+    if (settings.spice) setSpice(settings.spice)
   }
 
   function toggleGuideline(id: string, on: boolean) {
@@ -121,7 +135,7 @@ export function useGenreSettings(project: Project, language: BookLanguage) {
     genre, subgenre, setSubgenre, anglicisms, setAnglicisms, infoDump, setInfoDump, spice, setSpice,
     usesSpice, disabled, custom, setCustom, extraSubgenres, setExtraSubgenres, info, extraInfos,
     activeExtras, guidelines, criteria, texts, changeGenre, toggleExtra, toggleGuideline, fill,
-    payload, error,
+    applyRecipe, subOf, language, payload, error,
   }
 }
 

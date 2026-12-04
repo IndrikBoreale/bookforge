@@ -4,6 +4,9 @@ import { useNavigate } from 'react-router-dom'
 import { STYLE_FAMILIES, type BookLanguage, type Genre } from '../api'
 import GenreMixGrid from '../components/GenreMixGrid'
 import GenreOptions from '../components/GenreOptions'
+import GenreRecipes from '../components/GenreRecipes'
+import { recipeExtras, recipeSettings } from '../genreRecipes'
+import type { GenreRecipe } from '../projectsApi'
 import { projectsApi } from '../projectsApi'
 import { syncApi } from '../syncApi'
 import { systemApi } from '../systemApi'
@@ -31,6 +34,7 @@ export default function Dashboard() {
   const [language, setLanguage] = useState<BookLanguage>('de')
   const [genre, setGenre] = useState<Genre | ''>('')
   const [extraGenres, setExtraGenres] = useState<Genre[]>([])
+  const [recipe, setRecipe] = useState<GenreRecipe | null>(null)
   const templatesData = useApiData(() => syncApi.listTemplates(), [])
   const templates = templatesData.data ?? []
   const [templateId, setTemplateId] = useState('')
@@ -49,6 +53,8 @@ export default function Dashboard() {
         language,
         genre,
         extra_genres: extraGenres.filter((g) => g !== genre),
+        // Subgenres and spice of an applied recipe, as long as its main genre is kept
+        genre_settings: recipe?.genre === genre ? recipeSettings(recipe) : undefined,
         template_id: chosen?.id,
       }),
     )
@@ -115,6 +121,15 @@ export default function Dashboard() {
             {t('projects.create')}
           </button>
         </form>
+        <GenreRecipes
+          language={language}
+          hasChoice={!!genre}
+          onApply={(r) => {
+            setGenre(r.genre)
+            setExtraGenres(recipeExtras(r))
+            setRecipe(r)
+          }}
+        />
         {chosen && chosen.missing.length > 0 && (
           <p className="muted">{t('templates.missing', { titles: chosen.missing.join(', ') })}</p>
         )}
