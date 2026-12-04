@@ -75,8 +75,14 @@ def parse_prices(markdown: str) -> dict[str, ModelPrice]:
 
 
 def update_from_web() -> PriceUpdate:
-    fetched = parse_prices(fetch_markdown())
     current = get_pricing()
+    fetched = {
+        # The parsed table has base prices only; keep a known long-context tier.
+        name: price.model_copy(update={"long_context": old.long_context})
+        if (old := current.models.get(name)) and price.long_context is None
+        else price
+        for name, price in parse_prices(fetch_markdown()).items()
+    }
     changed = sorted(name for name, price in fetched.items() if current.models.get(name) != price)
     merged = Pricing(batch_discount=current.batch_discount, models={**current.models, **fetched})
     return PriceUpdate(pricing=save_pricing(merged), changed=changed)

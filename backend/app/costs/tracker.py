@@ -277,13 +277,20 @@ def project_usage(slug: str) -> ProjectUsage:
         )
 
 
-def overall_usage() -> OverallUsage:
+def overall_usage(since: datetime | None = None) -> OverallUsage:
+    """All calls, or only those from `since` on. created_at is stored as UTC ISO text
+    (+00:00), so `since` is normalised to that form before the string comparison."""
+    where, params = "", ()
+    if since is not None:
+        if since.tzinfo is None:
+            since = since.replace(tzinfo=UTC)
+        where, params = "WHERE created_at >= ?", (since.astimezone(UTC).isoformat(),)
     with connect() as conn:
         return OverallUsage(
-            total=_totals(conn, "", ()),
-            by_action=_grouped(conn, "action", "", ()),
-            by_model=_grouped(conn, "model", "", ()),
-            by_project=_grouped(conn, "project", "", ()),
+            total=_totals(conn, where, params),
+            by_action=_grouped(conn, "action", where, params),
+            by_model=_grouped(conn, "model", where, params),
+            by_project=_grouped(conn, "project", where, params),
         )
 
 

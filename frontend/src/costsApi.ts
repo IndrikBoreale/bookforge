@@ -15,7 +15,8 @@ export type CostEstimate = Model<'Estimate'>
 export type CostAction = CostEstimate['action']
 
 export const costsApi = {
-  overallCosts: () => request<OverallUsage>('/api/costs'),
+  overallCosts: (since?: Date) =>
+    request<OverallUsage>(since ? `/api/costs?since=${encodeURIComponent(since.toISOString())}` : '/api/costs'),
   getPricing: () => request<Pricing>('/api/costs/pricing'),
   savePricing: (data: Pricing) => request<Pricing>('/api/costs/pricing', json('PUT', data)),
   resetPricing: () => request<Pricing>('/api/costs/pricing', { method: 'DELETE' }),
