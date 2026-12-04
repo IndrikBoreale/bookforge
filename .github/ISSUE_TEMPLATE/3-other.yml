@@ -1,0 +1,13 @@
+name: Other
+description: A question or anything that is neither a bug nor an idea, e.g. a commercial license request.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is a spare-time project: there is no promise of a reply. Never paste your API key, manuscript or other private text here.
+  - type: textarea
+    id: request
+    attributes:
+      label: Your request
+    validations:
+      required: true

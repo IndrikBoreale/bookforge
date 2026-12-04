@@ -12,6 +12,7 @@ Issues are welcome:
 
 - **Bugs:** what you did, what you expected, what happened, your operating system and the BookForge version.
 - **Ideas:** what you want to achieve as an author, not only the solution you have in mind.
+- **Other:** questions or requests such as a commercial license.
 
 There is no promise of support, a reply or a fix. Please never paste your API key, your manuscript or other private text into an issue.
 

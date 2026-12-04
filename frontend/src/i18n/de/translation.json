@@ -35,7 +35,8 @@
     "feedbackPlaceholder": "Optional: Was soll anders werden? Z.B. lockerer, Dialoge natürlicher, Begriff X anders übersetzen.",
     "retranslateWithFeedback": "Mit dieser Rückmeldung neu übersetzen",
     "retranslateFresh": "Komplett neu übersetzen",
-    "approveIntro": "Nach der Freigabe ist das Kapitel gesperrt und kommt in den Export. Wieder öffnen ist jederzeit möglich."
+    "approveIntro": "Nach der Freigabe ist das Kapitel gesperrt und kommt in den Export. Wieder öffnen ist jederzeit möglich.",
+    "chaptersUnit": "Kapitel"
   },
   "translationState": {
     "pending": "in Arbeit",

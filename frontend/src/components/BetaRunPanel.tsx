@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { betaReadersApi, MODELS, SCOPES, type BetaJob, type BetaModel, type BetaScope } from '../betaReadersApi'
 import { useAction, useApiData, usePolling } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
+import JobProgress from './ui/JobProgress'
 import { useErrorText } from './useErrorText'
 import { useBudgetConfirm, useMoney } from './useCosts'
 import { useFormat } from '../useFormat'
@@ -101,12 +102,12 @@ export default function BetaRunPanel({ slug, onFinished }: { slug: string; onFin
         </button>
       </div>
       <ErrorMessage error={[error, jobError]} />
-      {job && <JobProgress job={job} />}
+      {job && <BetaJobStatus job={job} />}
     </div>
   )
 }
 
-function JobProgress({ job }: { job: BetaJob }) {
+function BetaJobStatus({ job }: { job: BetaJob }) {
   const { t } = useTranslation()
   const states = Object.values(job.states)
   const count = (state: string) => states.filter((s) => s === state).length
@@ -122,13 +123,15 @@ function JobProgress({ job }: { job: BetaJob }) {
         {count('reused') > 0 && ` · ${t('betaReaders.run.reused', { n: count('reused') })}`}
         {job.counts.processing ? ` · ${t('betaReaders.run.processing', { n: job.counts.processing })}` : ''}
       </p>
-      <ol className="beta-phases">
-        {(['recaps', 'reactions', 'report'] as const).map((phase) => (
-          <li key={phase} className={phaseClass(job, phase)}>
-            {t(`betaReaders.phase.${phase}`)}
-          </li>
-        ))}
-      </ol>
+      {/* M27: the shared job display; requests of the current phase as the bar */}
+      <JobProgress
+        running={job.status === 'in_progress'}
+        startedAt={job.created_at}
+        done={(job.counts.succeeded ?? 0) + (job.counts.errored ?? 0)}
+        total={Object.values(job.counts).reduce((a, b) => a + b, 0)}
+        steps={PHASES.map((phase) => ({ key: phase, label: t(`betaReaders.phase.${phase}`) }))}
+        current={job.phase === 'done' ? 'report' : job.phase}
+      />
       {failed.length > 0 && (
         <p className="muted">{t('betaReaders.run.failed', { list: failed.map(([key]) => key).join(', ') })}</p>
       )}
@@ -136,11 +139,4 @@ function JobProgress({ job }: { job: BetaJob }) {
   )
 }
 
-const ORDER = ['recaps', 'reactions', 'report', 'done']
-
-function phaseClass(job: BetaJob, phase: string) {
-  const current = ORDER.indexOf(job.phase)
-  const own = ORDER.indexOf(phase)
-  if (own < current) return 'done'
-  return own === current && job.status === 'in_progress' ? 'active' : ''
-}
+const PHASES = ['recaps', 'reactions', 'report'] as const

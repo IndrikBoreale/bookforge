@@ -1,0 +1,58 @@
+/* M27 job progress and sidebar job tray */
+.job-progress { display: flex; flex-direction: column; gap: 6px; }
+.job-progress .job-steps { display: flex; list-style: none; margin: 0; padding: 0; gap: 4px 14px; flex-wrap: wrap; font-size: 0.85rem; color: var(--mu); }
+.job-progress .job-steps li { display: inline-flex; align-items: center; gap: 6px; }
+.job-progress .job-steps li.done { color: var(--tx); }
+.job-progress .job-steps li.active { color: var(--tx); font-weight: 600; }
+.job-progress .job-step-dot {
+  width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); display: inline-grid; place-items: center; color: var(--ac-tx);
+}
+.job-progress .job-steps li.done .job-step-dot { background: var(--ok); border-color: var(--ok); }
+.job-progress .job-steps li.active .job-step-dot { border-color: var(--ac); animation: job-pulse 1.4s ease-in-out infinite; }
+@keyframes job-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ac) 50%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--ac) 0%, transparent); }
+}
+.job-progress .job-bar { display: flex; align-items: center; gap: 8px; }
+.job-progress .job-bar .meter { flex: 1; }
+.job-progress .meter > span { transition: width 0.6s ease; }
+.job-progress .meter.indeterminate > span {
+  width: 35% !important; animation: job-slide 1.6s ease-in-out infinite;
+}
+@keyframes job-slide { from { margin-left: -35%; } to { margin-left: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .job-progress .job-steps li.active .job-step-dot, .job-progress .meter.indeterminate > span { animation: none; }
+}
+.job-progress .job-times { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.job-progress .job-times button { margin-left: auto; }
+.job-progress.compact .job-steps { display: none; }
+.job-progress .num { font-variant-numeric: tabular-nums; font-size: 0.8rem; }
+
+.job-tray { position: relative; }
+.job-tray .job-tray-toggle {
+  width: 100%; display: flex; align-items: center; gap: 8px; background: var(--surf); color: var(--tx);
+  border: 1px solid var(--line); font-weight: 500; font-size: 0.85rem;
+}
+.job-tray .job-tray-toggle:hover:not(:disabled) { background: var(--surf2); }
+.job-tray .job-tray-toggle.busy svg { color: var(--ac); animation: job-pulse 1.4s ease-in-out infinite; border-radius: 50%; }
+.job-tray .job-count {
+  margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: var(--r-pill); background: var(--ac); color: var(--ac-tx);
+  font-size: 0.75rem; text-align: center;
+}
+.job-tray .job-list {
+  /* Fixed beside the sidebar: the sidebar scrolls (overflow-y: auto) and would clip a popover */
+  position: fixed; left: 240px; bottom: 16px; width: 320px; max-height: 70vh; overflow: auto; z-index: 20;
+  list-style: none; margin: 0; padding: 6px; background: var(--surf); border: 1px solid var(--line); border-radius: var(--r-md);
+  box-shadow: 0 8px 24px color-mix(in srgb, #000 25%, transparent); display: flex; flex-direction: column; gap: 6px;
+}
+.job-tray .job-item { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: var(--r-sm); border-left: 3px solid var(--line); }
+.job-tray .job-item.running { border-left-color: var(--ac); }
+.job-tray .job-item.done { border-left-color: var(--ok); }
+.job-tray .job-item.failed, .job-tray .job-item.cancelled { border-left-color: var(--bad); }
+.job-tray .job-title { color: var(--tx); text-decoration: none; font-size: 0.85rem; }
+.job-tray .job-title:hover { text-decoration: underline; }
+.job-tray .job-state { font-size: 0.8rem; }
+@media (max-width: 900px) {
+  .job-tray .job-count { margin-left: 0; }
+  .job-tray .job-list { left: 68px; }
+}
