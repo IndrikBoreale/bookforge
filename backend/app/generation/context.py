@@ -181,6 +181,12 @@ def chapter_sections(
         parts.append(("brief", _section(t["brief"], chapter.brief)))
     if chapter.beats.strip():
         parts.append(("beats", _section(t["beats"], chapter.beats)))
+    # M26: the author's answers to Claude's clarifying questions
+    from app.clarify.service import context_section as clarifications
+
+    answers = clarifications(project, number)
+    if answers:
+        parts.append(("clarifications", answers))
     # M12: timeline and character state as of the previous chapter
     from app.timeline.service import context_section
 
