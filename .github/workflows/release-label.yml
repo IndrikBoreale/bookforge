@@ -20,10 +20,24 @@ jobs:
     steps:
       - name: Require exactly one release label
         env:
-          LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          ACTION: ${{ github.event.action }}
+        # Labels are read from the API, not the event payload, so a re-run sees the current
+        # labels. A PR is often labelled right after it is opened: on "opened" the check waits
+        # up to two minutes; the "labeled" run then cancels this one instead of it failing.
         run: |
-          found=$(echo "$LABELS" | jq -r '[.[] | select(test("^release:(major|minor|patch|none)$"))] | join(", ")')
-          count=$(echo "$LABELS" | jq '[.[] | select(test("^release:(major|minor|patch|none)$"))] | length')
+          pattern='^release:(major|minor|patch|none)$'
+          tries=1
+          [ "$ACTION" = opened ] && tries=7
+          for i in $(seq "$tries"); do
+            labels=$(gh pr view "$PR" --repo "$REPO" --json labels --jq '[.labels[].name]')
+            count=$(echo "$labels" | jq --arg p "$pattern" '[.[] | select(test($p))] | length')
+            [ "$count" -eq 1 ] && break
+            [ "$i" -lt "$tries" ] && sleep 20
+          done
+          found=$(echo "$labels" | jq -r --arg p "$pattern" '[.[] | select(test($p))] | join(", ")')
           if [ "$count" -ne 1 ]; then
             echo "::error::Set exactly one label of release:major, release:minor, release:patch, release:none (found: ${found:-none}). See docs/releasing.md."
             exit 1
