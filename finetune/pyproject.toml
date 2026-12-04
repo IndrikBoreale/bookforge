@@ -1,6 +1,6 @@
 [project]
 name = "bookforge-finetune"
-version = "1.2.0"
+version = "1.3.0"
 description = "Local style model for BookForge: QLoRA training and server (WSL2 with NVIDIA GPU)"
 requires-python = ">=3.11,<3.13"
 # Heavy ML dependencies live only here, not in the BookForge backend.

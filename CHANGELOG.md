@@ -6,6 +6,15 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.3.0 (2026-12-04)
+
+### Features
+
+- [1/4] Add clarifying questions before a chapter draft (backend) (PR #175)
+- [2/4] Add the clarifying questions card to the chapter view (PR #177)
+- [3/4] Offer resolution options for whole-book findings as decision cards (PR #179)
+- [4/4] Rewrite a passage in up to three variants side by side (PR #180)
+
 ## 1.2.0 (2026-12-04)
 
 ### Features
