@@ -12,12 +12,14 @@ Drafting a chapter is a black box today: the author clicks "Write", waits, and s
 - The current scene is detected from scene breaks (`* * *`) in the streamed text; the scene count comes from the lines of the scene plan.
 
 ## API
-- `GET /api/projects/{slug}/chapters/{n}/context` returns `ContextReport`: `sections[]` (`key`, `part` = `system`/`chapter`/`task`, `chars`, `tokens`, `preview` cut at 600 characters), `tokens` (sum) and `estimate` (the `draft` cost estimate).
+- `GET /api/projects/{slug}/chapters/{n}/context` returns `ContextReport`: `sections[]` (`key`, `part` = `system`/`chapter`/`task`, `chars`, `tokens`, `preview` cut at 600 characters), `tokens` (sum of the parts actually sent) and `estimate` (the `draft` cost estimate). Query `exclude` (repeatable) marks per-chapter parts as `excluded`; each section also says whether it is `excludable`.
+- `POST .../chapters/{n}/draft` takes `exclude` (same keys) in its body; the excluded parts are left out of the chapter context of that draft only.
 
 ## Code map
 - `backend/app/generation/context.py`: `system_sections` and `chapter_sections` return `(key, text)` pairs; `system_prompt` and `chapter_context` join them unchanged.
 - `backend/app/generation/insight.py`: `report(slug, number)`.
 - Route in `backend/app/api/chapters.py`; tests `backend/tests/test_writing_insight.py`.
+- Frontend: `components/ContextInspector.tsx` and `useDraftContext.ts`, shown in `ChapterEditor` before the first draft (the draft button asks first when the estimate exceeds the budget); texts `i18n/{de,en}/writingInsight.json`, styles `styles/writingInsight.css`.
 
 ## Slices
 Merge strictly in this order.
@@ -25,5 +27,5 @@ Merge strictly in this order.
 | # | Slice | Contains | Depends on | Branch |
 |---|---|---|---|---|
 | 1 | Context sections | this spec, ROADMAP row; named sections in `context.py` (joined prompt unchanged), `GET .../context` with tokens, preview and draft estimate (~120 LoC) | – | claude/m25-1-context-sections |
-| 2 | Inspector UI | `ContextInspector.tsx` (stacked SVG bar, expandable list, cost), `DraftRequest.exclude`, draft cost hint for the first draft, i18n, README feature entry (~350 LoC) | 1 | claude/m25-2-context-inspector |
+| 2 | Inspector UI | `ContextInspector.tsx` (stacked bar, expandable list, cost), `DraftRequest.exclude`, draft cost hint for the first draft, i18n, README feature entry (~350 LoC) | 1 | claude/m25-2-context-inspector |
 | 3 | Live phases | SSE events `phase`, `scene`, `usage` in `pipeline._stream_text`; `DraftProgress.tsx` with stepper, highlighted scene, live counter (~400 LoC) | 2 | claude/m25-3-live-phases |

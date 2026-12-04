@@ -1,5 +1,6 @@
 """M25: what Claude sees for a chapter draft, as named parts with size and cost."""
 
+from collections.abc import Collection
 from typing import Literal
 
 from pydantic import BaseModel
@@ -21,10 +22,13 @@ class ContextSection(BaseModel):
     chars: int
     tokens: int
     preview: str
+    excludable: bool = False
+    excluded: bool = False
 
 
 class ContextReport(BaseModel):
     sections: list[ContextSection]
+    # Tokens actually sent: excluded parts are not counted
     tokens: int
     estimate: costs.Estimate
 
@@ -36,8 +40,9 @@ def _item(key: str, part: Part, text: str) -> ContextSection:
     )
 
 
-def report(slug: str, number: int) -> ContextReport:
-    """The draft prompt split into its parts. The system part is cached between calls."""
+def report(slug: str, number: int, exclude: Collection[str] = ()) -> ContextReport:
+    """The draft prompt split into its parts. The system part is cached between calls;
+    excluded per-chapter parts are listed but not counted."""
     project = projects.get_project(slug)
     chapters.get_chapter(slug, number)
     if project.translation_of:
@@ -48,10 +53,14 @@ def report(slug: str, number: int) -> ContextReport:
     base = context.join(chapter)
     task = prompt[len(base) :].strip()
     sections = [_item(k, "system", text) for k, text in system]
-    sections += [_item(k, "chapter", text) for k, text in chapter]
+    for key, text in chapter:
+        item = _item(key, "chapter", text)
+        item.excludable = key in context.EXCLUDABLE
+        item.excluded = item.excludable and key in exclude
+        sections.append(item)
     sections.append(_item("task", "task", task))
     return ContextReport(
         sections=sections,
-        tokens=sum(s.tokens for s in sections),
-        estimate=costs.estimate(slug, "draft", number),
+        tokens=sum(s.tokens for s in sections if not s.excluded),
+        estimate=costs.estimate(slug, "draft", number, exclude=exclude),
     )

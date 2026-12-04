@@ -2,6 +2,7 @@
 
 from app.generation import context, pipeline
 from app.projects import store as projects
+from tests.helpers.chapters import sse
 from tests.workflow import ready_to_write
 
 
@@ -53,3 +54,36 @@ def test_long_sections_are_cut_in_the_preview(client, book):
 def test_unknown_chapter(client, book):
     response = client.get(f"/api/projects/{book}/chapters/9/context")
     assert response.status_code == 404
+
+
+def test_excluded_parts_are_listed_but_not_counted(client, book):
+    _setup(client, book)
+    full = client.get(f"/api/projects/{book}/chapters/2/context").json()
+    cut = client.get(f"/api/projects/{book}/chapters/2/context?exclude=summaries").json()
+    summaries = next(s for s in cut["sections"] if s["key"] == "summaries")
+    assert summaries["excludable"] and summaries["excluded"]
+    assert not next(s for s in cut["sections"] if s["key"] == "brief")["excludable"]
+    assert cut["tokens"] == full["tokens"] - summaries["tokens"]
+    assert cut["estimate"]["input_tokens"] < full["estimate"]["input_tokens"]
+    bad = client.get(f"/api/projects/{book}/chapters/2/context?exclude=bible")
+    assert bad.status_code == 422
+
+
+def test_draft_leaves_excluded_parts_out(client, book, claude):
+    _setup(client, book)
+    from tests.workflow import accept
+
+    client.post(f"/api/projects/{book}/chapters/1/draft", json={})
+    accept(client, book, 1)
+    ready_to_write(client, book, 2)
+    claude.stream_calls.clear()
+    response = client.post(
+        f"/api/projects/{book}/chapters/2/draft", json={"exclude": ["summaries", "previous_end"]}
+    )
+    assert response.status_code == 200
+    project = projects.get_project(book)
+    assert sse(response)[-1]["type"] == "done"
+    sent = claude.stream_calls[-1]["prompt"]
+    parts = dict(context.chapter_sections(project, 2))
+    assert parts["summaries"] not in sent and parts["previous_end"] not in sent
+    assert parts["brief"] in sent

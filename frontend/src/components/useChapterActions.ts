@@ -2,7 +2,7 @@ import type { Dispatch, RefObject, SetStateAction } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../api'
-import { chaptersApi, type ChapterDetail, type DraftEvent, type LogicIssue } from '../chaptersApi'
+import { chaptersApi, type ChapterDetail, type ContextPart, type DraftEvent, type LogicIssue } from '../chaptersApi'
 import { translationApi } from '../translationApi'
 import type { useChapterCheck } from './useChapterCheck'
 import { useErrorText } from './useErrorText'
@@ -104,13 +104,13 @@ export function useChapterActions({
     }
   }
 
-  async function write(withFeedback: boolean) {
+  async function write(withFeedback: boolean, exclude: ContextPart[] = []) {
     if (chapter?.version_count && !rewriteCost.confirmBudget()) return
     await runStream(
       async (onEvent, signal) => {
         if (dirtyMeta) apply(await saveMeta())
         if (dirtyContent && chapter!.content) apply(await chaptersApi.saveChapterContent(slug, number, content))
-        await chaptersApi.streamDraft(slug, number, withFeedback ? feedback : '', onEvent, signal)
+        await chaptersApi.streamDraft(slug, number, withFeedback ? feedback : '', onEvent, signal, exclude)
       },
       () => setFeedback(''),
     )

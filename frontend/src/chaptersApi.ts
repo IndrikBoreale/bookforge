@@ -27,6 +27,10 @@ export type PassageEvent =
   | { type: 'text'; text: string }
   | { type: 'done'; text: string }
   | { type: 'error'; code: string; params: Record<string, unknown> }
+export type ContextReport = Model<'ContextReport'>
+export type ContextSection = Model<'ContextSection'>
+/** Per-chapter context parts that may be left out of a draft (M25) */
+export type ContextPart = NonNullable<Body<'DraftRequest'>['exclude']>[number]
 export type DraftEvent =
   | { type: 'text'; text: string }
   | { type: 'status'; code: string }
@@ -64,9 +68,21 @@ export const chaptersApi = {
     request<LogicIssue[]>(`${p(slug)}/chapters/issues${status ? `?status=${status}` : ''}`),
   dismissIssue: (slug: string, id: number) =>
     request<LogicIssue>(`${p(slug)}/chapters/issues/${id}/dismiss`, { method: 'POST' }),
+  /** What Claude receives for a draft, as named parts with tokens and cost (M25). */
+  draftContext: (slug: string, n: number, exclude: ContextPart[] = []) =>
+    request<ContextReport>(
+      `${p(slug)}/chapters/${n}/context${exclude.length ? '?' + exclude.map((k) => `exclude=${k}`).join('&') : ''}`,
+    ),
   /** Generate chapter text as a stream (server-sent events over POST). */
-  streamDraft(slug: string, n: number, feedback: string, onEvent: (event: DraftEvent) => void, signal?: AbortSignal) {
-    return chaptersApi.streamChapter(`${p(slug)}/chapters/${n}/draft`, { feedback }, onEvent, signal)
+  streamDraft(
+    slug: string,
+    n: number,
+    feedback: string,
+    onEvent: (event: DraftEvent) => void,
+    signal?: AbortSignal,
+    exclude: ContextPart[] = [],
+  ) {
+    return chaptersApi.streamChapter(`${p(slug)}/chapters/${n}/draft`, { feedback, exclude }, onEvent, signal)
   },
   /** Claude fixes a logic error from the whole-book check (same events as streamDraft). */
   streamFix(slug: string, n: number, issueId: number, onEvent: (event: DraftEvent) => void, signal?: AbortSignal) {

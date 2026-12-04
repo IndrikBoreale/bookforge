@@ -1,6 +1,7 @@
 """Builds the context for Claude: stable system part (cached) and chapter-specific request."""
 
 import logging
+from collections.abc import Collection
 
 from app.bible import store as bible
 from app.chapters import store as chapters
@@ -19,6 +20,8 @@ log = logging.getLogger(__name__)
 
 PREVIOUS_TAIL_WORDS = 1200
 EXAMPLE_COUNT = 3
+# M25: per-chapter parts the author may leave out of a draft (the system part stays cached)
+EXCLUDABLE = ("summaries", "previous_end", "outline", "timeline", "examples")
 
 
 def _section(title: str, body: str) -> str:
@@ -135,9 +138,12 @@ def _earlier_text(chapter, t: dict) -> str:
     return f"({t['planned_only']})\n\n{plan}" if plan else f"({t['planned_only']})"
 
 
-def chapter_context(project: Project, number: int, include_examples: bool = True) -> str:
+def chapter_context(
+    project: Project, number: int, include_examples: bool = True, exclude: Collection[str] = ()
+) -> str:
     """Chapter-specific part: previous chapters, notes, scene plan, style examples."""
-    return join(chapter_sections(project, number, include_examples))
+    sections = chapter_sections(project, number, include_examples)
+    return join([(k, text) for k, text in sections if k not in exclude])
 
 
 def chapter_sections(

@@ -1,0 +1,39 @@
+{
+  "writingInsight": {
+    "title": "What Claude sees",
+    "summary": "{{tokens}} tokens · about {{cost}}",
+    "barLabel": "Share of each context part in the input",
+    "include": "Send {{part}}",
+    "cacheHint": "The system part is cached between calls and costs less when repeated.",
+    "excludedHint_one": "One part is left out of this draft.",
+    "excludedHint_other": "{{count}} parts are left out of this draft.",
+    "parts": {
+      "system": "System part (cached)",
+      "chapter": "Chapter context",
+      "task": "Task"
+    },
+    "sections": {
+      "role": "Role",
+      "style": "Style guide",
+      "genre": "Genre",
+      "targets": "Sentence lengths",
+      "preferred": "Preferred words",
+      "forbidden": "Forbidden words",
+      "naming": "Naming rules",
+      "learned": "Learned rules",
+      "script": "Script",
+      "script_decisions": "Script decisions",
+      "series_recap": "Recap of earlier volumes",
+      "bible": "Story Bible",
+      "summaries": "Earlier chapters",
+      "previous_end": "End of the previous chapter",
+      "heading": "Chapter heading",
+      "outline": "Outline and plot threads",
+      "brief": "Notes",
+      "beats": "Scene plan",
+      "timeline": "Timeline and character state",
+      "examples": "Style examples",
+      "task": "Writing task"
+    }
+  }
+}
