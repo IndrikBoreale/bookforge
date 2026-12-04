@@ -21,6 +21,31 @@
     "wordsColumn": "Wörter",
     "progress": "Fortschritt",
     "chaptersCount_one": "{{count}} Kapitel",
-    "chaptersCount_other": "{{count}} Kapitel"
+    "chaptersCount_other": "{{count}} Kapitel",
+    "job": {
+      "elapsed": "läuft seit {{time}}",
+      "left": "noch etwa {{time}}",
+      "cancel": "Abbrechen",
+      "confirmCancel": "Diesen Ablauf wirklich abbrechen?",
+      "tray_one": "1 Ablauf läuft",
+      "tray_other": "{{count}} Abläufe laufen",
+      "tray_zero": "Hintergrund-Abläufe",
+      "listLabel": "Hintergrund-Abläufe",
+      "chapter": "Kap. {{n}}",
+      "kind": {
+        "autopilot": "Autopilot",
+        "beta_readers": "Testleser",
+        "translation": "Übersetzung",
+        "autofix": "Korrekturvorschläge",
+        "retrain": "Stilmodell-Training",
+        "book_import": "Buchimport"
+      },
+      "status": {
+        "running": "Läuft",
+        "done": "Fertig",
+        "failed": "Fehlgeschlagen",
+        "cancelled": "Abgebrochen"
+      }
+    }
   }
 }
