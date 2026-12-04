@@ -34,3 +34,19 @@
 .scene-form .scene-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
 @media (prefers-reduced-motion: reduce) { .scene-board .scene-card { transition: none; } }
 .scene-board .scene-empty { align-self: center; font-family: var(--font-ui); }
+
+/* M29: chapter briefing before writing */
+.briefing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 20px; }
+.briefing-block { gap: 6px; font-family: var(--font-ui); font-size: 0.9rem; min-width: 0; }
+.briefing-block h4 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mu); }
+.briefing-block p { margin: 0; }
+.briefing-ending {
+  margin: 0; padding: 2px 10px; border-left: 3px solid var(--line); color: var(--tx);
+  font-family: Georgia, var(--font-serif); font-style: italic; line-height: 1.5;
+}
+.briefing-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.briefing-list .badge { margin-right: 6px; }
+.briefing-list .due-due { color: var(--ac); border-color: var(--ac); }
+.briefing-list .due-overdue, .briefing-due { color: var(--warn); border-color: var(--warn); }
+.briefing-knows { font-size: 0.82rem; overflow-wrap: anywhere; }
+.briefing-block .small-link { font-size: 0.82rem; }

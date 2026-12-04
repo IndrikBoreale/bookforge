@@ -30,6 +30,7 @@ export type PassageEvent =
   | { type: 'done'; text: string; variants?: string[] }
   | { type: 'error'; code: string; params: Record<string, unknown> }
 export type ContextReport = Model<'ContextReport'>
+export type Briefing = Model<'Briefing'>
 export type ContextSection = Model<'ContextSection'>
 /** Per-chapter context parts that may be left out of a draft (M25) */
 export type ContextPart = NonNullable<Body<'DraftRequest'>['exclude']>[number]
@@ -73,6 +74,8 @@ export const chaptersApi = {
   cancelScenePlans: (slug: string) =>
     request<ServerJob>(`${p(slug)}/chapters/planning/beats/cancel`, { method: 'POST' }),
   planChapters: (slug: string) => request<Chapter[]>(`${p(slug)}/chapters/planning`, { method: 'POST' }),
+  /** M29: what to know before writing the chapter (no Claude call) */
+  briefing: (slug: string, n: number) => request<Briefing>(`${p(slug)}/chapters/${n}/briefing`),
   approvePlan: (slug: string, n: number) =>
     request<ChapterDetail>(`${p(slug)}/chapters/${n}/plan/approve`, { method: 'POST' }),
   reopenPlan: (slug: string, n: number) =>

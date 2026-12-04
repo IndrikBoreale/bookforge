@@ -22,6 +22,27 @@
       "add": "Add scene",
       "newScene": "New scene",
       "empty": "No scenes planned yet."
+    },
+    "briefing": {
+      "title": "Briefing for this chapter",
+      "dueCount_one": "{{count}} due",
+      "dueCount_other": "{{count}} due",
+      "previous": "Where chapter {{n}} ended",
+      "start": "Start of the book",
+      "firstChapter": "This is the first chapter.",
+      "due": "Due in this chapter",
+      "nothingDue": "No plot thread or setup is planned for this chapter.",
+      "badge": {
+        "due": "due",
+        "overdue": "overdue"
+      },
+      "thread": "Resolve the thread “{{title}}”",
+      "setup": "Pay off: {{description}}",
+      "toOutline": "View in the book plan",
+      "characters": "Characters at the start",
+      "noStates": "The timeline has no states of these characters yet.",
+      "knows": "knows: {{what}}",
+      "activity": "Latest on this chapter"
     }
   }
 }
