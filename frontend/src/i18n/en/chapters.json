@@ -179,7 +179,8 @@
       "plan_not_approved": "Approve the plan of chapter {{number}} first.",
       "plan_has_text": "The plan of chapter {{number}} can only be reopened while there is no text.",
       "no_plan": "Chapter {{number}} has no plan yet. Write notes or let Claude create a scene plan.",
-      "auto_check_missing": "Run the automatic check for chapter {{number}} first."
+      "auto_check_missing": "Run the automatic check for chapter {{number}} first.",
+      "context_translation": "Translation projects have no writing context."
     },
     "passage": {
       "invalid_range": "The selected range is invalid. Please select it again.",

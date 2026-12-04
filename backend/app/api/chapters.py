@@ -23,7 +23,7 @@ from app.chapters.models import (
 )
 from app.checks import runner
 from app.checks.models import CheckReport
-from app.generation import passage, pipeline
+from app.generation import insight, passage, pipeline
 
 router = APIRouter(prefix="/api/projects/{slug}/chapters", tags=["chapters"])
 
@@ -122,6 +122,12 @@ def stream_expand(slug: str, number: int) -> StreamingResponse:
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+@router.get("/{number}/context")
+def draft_context(slug: str, number: int) -> insight.ContextReport:
+    """M25: the parts of the draft prompt with size and estimated cost."""
+    return insight.report(slug, number)
 
 
 @router.post("/{number}/draft")
