@@ -21,7 +21,11 @@
     "answered_one": "Eine beantwortete Rückfrage",
     "answered_other": "{{count}} beantwortete Rückfragen",
     "inBible": "Bible: {{name}}",
-    "remove": "Rückfrage entfernen"
+    "remove": "Rückfrage entfernen",
+    "decide": "Wie soll das aufgelöst werden?",
+    "ownDecision": "Oder eigene Entscheidung …",
+    "fixWithDecision": "Mit dieser Entscheidung beheben",
+    "fixWithSuggestion": "Mit Claudes Vorschlag beheben"
   },
   "errors": {
     "clarify": {

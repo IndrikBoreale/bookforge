@@ -43,6 +43,8 @@ class Finding(BaseModel):
     quotes: list[ChapterQuote] = Field(default_factory=list)
     explanation: str
     suggestion: str
+    # M26: two to three ways to resolve it, offered as a decision card; old reports have none
+    options: list[str] = Field(default_factory=list)
 
 
 class ChapterCheck(BaseModel):
@@ -96,6 +98,7 @@ class _Finding(BaseModel):
     quotes: list[ChapterQuote]
     explanation: str
     suggestion: str
+    options: list[str]
 
 
 class _Review(BaseModel):

@@ -134,12 +134,12 @@ export function useChapterActions({
     )
   }
 
-  async function fixIssue(issue: LogicIssue) {
+  async function fixIssue(issue: LogicIssue, choice = '') {
     if (!confirm(t('chapter.confirmFix', { number }))) return
     await runStream(async (onEvent, signal) => {
       // Unsaved edits of an open chapter are kept as their own version first
       if (!locked && dirtyContent && chapter!.content) apply(await chaptersApi.saveChapterContent(slug, number, content))
-      await chaptersApi.streamFix(slug, number, issue.id, onEvent, signal)
+      await chaptersApi.streamFix(slug, number, issue.id, onEvent, signal, choice)
     })
   }
 

@@ -170,7 +170,7 @@ export default function ChapterView({ project, number }: Props) {
           busy={busy}
           hasDraft={chapter.version_count > 0}
           dirty={content !== chapter.content}
-          onFix={(issue) => void fixIssue(issue)}
+          onFix={(issue, choice) => void fixIssue(issue, choice)}
           onDismiss={(issue) => void dismissIssue(issue)}
           onFixed={reloadChapter}
         />

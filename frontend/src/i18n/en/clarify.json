@@ -21,7 +21,11 @@
     "answered_one": "One answered question",
     "answered_other": "{{count}} answered questions",
     "inBible": "Bible: {{name}}",
-    "remove": "Remove question"
+    "remove": "Remove question",
+    "decide": "How should this be resolved?",
+    "ownDecision": "Or your own decision …",
+    "fixWithDecision": "Fix with this decision",
+    "fixWithSuggestion": "Fix with Claude's suggestion"
   },
   "errors": {
     "clarify": {

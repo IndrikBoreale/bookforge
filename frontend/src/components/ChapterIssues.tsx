@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { LogicIssue } from '../chaptersApi'
 import IssueBadges from './IssueBadges'
+import DecisionCard from './DecisionCard'
 import IssueFixCard from './IssueFixCard'
 
 type Props = {
@@ -13,7 +14,8 @@ type Props = {
   hasDraft: boolean
   /** The editor has unsaved changes: located fixes would overwrite them */
   dirty: boolean
-  onFix: (issue: LogicIssue) => void
+  /** `choice`: the resolution picked on the decision card (M26) */
+  onFix: (issue: LogicIssue, choice?: string) => void
   onDismiss: (issue: LogicIssue) => void
   /** A located fix was applied (M20): the chapter must be reloaded */
   onFixed: () => void
@@ -44,9 +46,16 @@ export default function ChapterIssues({ slug, issues, fixedIssues, fixParam, bus
                 {t('chapter.issueSuggestion')}: {issue.suggestion}
               </p>
             )}
+            {issue.options.length > 0 && hasDraft && (
+              <DecisionCard options={issue.options} disabled={!!busy} onDecide={(choice) => onFix(issue, choice)} />
+            )}
             <div className="row">
-              <button className="small" disabled={!!busy || !hasDraft} onClick={() => onFix(issue)}>
-                {t('chapter.fixIssue')}
+              <button
+                className={issue.options.length > 0 ? 'small secondary' : 'small'}
+                disabled={!!busy || !hasDraft}
+                onClick={() => onFix(issue)}
+              >
+                {t(issue.options.length > 0 ? 'clarify.fixWithSuggestion' : 'chapter.fixIssue')}
               </button>
               <button className="small secondary" disabled={!!busy} onClick={() => onDismiss(issue)}>
                 {t('chapter.dismissIssue')}
