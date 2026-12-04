@@ -49,8 +49,16 @@
     "verify": {
       "resolved": "Checked: resolved",
       "unresolved": "Checked: not resolved yet. Propose again or fix it by hand.",
-      "newIssues": "The check found {{n}} new problem(s) in the changed text; they are listed as open issues of the chapter."
-    }
+      "newIssues": "The check found {{n}} new problem(s) in the changed text; they are listed as open issues of the chapter.",
+      "missing": "Not checked yet.",
+      "skipped": {
+        "budget": "Not checked: the project budget was used up.",
+        "error": "Not checked: the check failed."
+      },
+      "again": "Verify again",
+      "running": "Checking …"
+    },
+    "fixedIssues": "Fixed, waiting for the chapter to be approved again"
   },
   "errors": {
     "autofix": {
@@ -63,7 +71,8 @@
       "empty_replacement": "A replacement text is empty.",
       "stale": "The text changed since the proposal, the passage can no longer be found. Propose again.",
       "job_running": "A “Propose all” batch is still running. Wait until it has finished.",
-      "nothing_to_propose": "Every open finding already has a proposal or was rejected."
+      "nothing_to_propose": "Every open finding already has a proposal or was rejected.",
+      "not_accepted": "Only an accepted fix can be checked."
     }
   }
 }

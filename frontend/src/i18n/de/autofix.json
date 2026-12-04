@@ -49,8 +49,16 @@
     "verify": {
       "resolved": "Geprüft: behoben",
       "unresolved": "Geprüft: noch nicht behoben. Schlage erneut vor oder korrigiere von Hand.",
-      "newIssues": "Die Prüfung hat {{n}} neue(s) Problem(e) im geänderten Text gefunden; sie stehen als offene Befunde beim Kapitel."
-    }
+      "newIssues": "Die Prüfung hat {{n}} neue(s) Problem(e) im geänderten Text gefunden; sie stehen als offene Befunde beim Kapitel.",
+      "missing": "Noch nicht geprüft.",
+      "skipped": {
+        "budget": "Nicht geprüft: Das Projektbudget war aufgebraucht.",
+        "error": "Nicht geprüft: Die Prüfung ist fehlgeschlagen."
+      },
+      "again": "Erneut prüfen",
+      "running": "Prüfe …"
+    },
+    "fixedIssues": "Behoben, wartet auf die erneute Freigabe des Kapitels"
   },
   "errors": {
     "autofix": {
@@ -63,7 +71,8 @@
       "empty_replacement": "Ein Ersatztext ist leer.",
       "stale": "Der Text hat sich seit dem Vorschlag geändert, die Stelle ist nicht mehr auffindbar. Schlage neu vor.",
       "job_running": "Ein Batch von „Alle vorschlagen“ läuft noch. Warte, bis er fertig ist.",
-      "nothing_to_propose": "Jeder offene Befund hat schon einen Vorschlag oder wurde abgelehnt."
+      "nothing_to_propose": "Jeder offene Befund hat schon einen Vorschlag oder wurde abgelehnt.",
+      "not_accepted": "Nur eine übernommene Korrektur kann geprüft werden."
     }
   }
 }
