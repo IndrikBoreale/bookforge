@@ -28,7 +28,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--data", type=Path, required=True, help="Folder with train.jsonl, val.jsonl")
     p.add_argument("--out", type=Path, required=True, help="Output folder for the LoRA adapter")
     p.add_argument("--base-model", default=DEFAULT_BASE)
-    p.add_argument("--epochs", type=int, default=0, help="0 = automatisch nach Datenmenge")
+    p.add_argument("--epochs", type=int, default=0, help="0 = automatic, based on dataset size")
     p.add_argument("--rank", type=int, default=16)
     p.add_argument("--max-seq", type=int, default=2048)
     p.add_argument("--lr", type=float, default=2e-4)
