@@ -236,4 +236,43 @@ def retrain() -> list[Job]:
     ]
 
 
-PROJECT_SOURCES = (autopilot, beta_readers, translation, autofix, book_import)
+def server_jobs(project: Project) -> list[Job]:
+    """Scene plans and the whole-book review running as background threads (runner.py)."""
+    from app.jobs import runner
+
+    found = []
+    for job in runner.for_project(project.slug):
+        if not recent(job.status, job.finished_at):
+            continue
+        running = job.status == "running"
+        plans = job.kind == "scene_plans"
+        base = f"/api/projects/{project.slug}"
+        found.append(
+            Job(
+                id=f"{job.kind}:{project.slug}:{job.started_at.isoformat()}",
+                kind=job.kind,
+                project=project.slug,
+                project_title=project.title,
+                chapter=int(job.phase) if plans and running and job.phase else None,
+                status=job.status,
+                phase=None if plans else job.phase,
+                done=job.done,
+                total=job.total,
+                started_at=job.started_at,
+                finished_at=job.finished_at,
+                cancel_path=(
+                    (
+                        f"{base}/chapters/planning/beats/cancel"
+                        if plans
+                        else f"{base}/book/review/job/cancel"
+                    )
+                    if running
+                    else None
+                ),
+                link=f"/projects/{project.slug}/{'chapters' if plans else 'book'}",
+            )
+        )
+    return found
+
+
+PROJECT_SOURCES = (autopilot, beta_readers, translation, autofix, book_import, server_jobs)

@@ -1,0 +1,91 @@
+"""M27: scene plans and the whole-book review as background jobs with progress."""
+
+import pytest
+
+from app.jobs import runner
+from tests.helpers.chapters import draft
+from tests.workflow import accept
+
+
+@pytest.fixture(autouse=True)
+def synchronous(monkeypatch):
+    monkeypatch.setattr(runner, "spawn", lambda target: target())
+    runner._jobs.clear()
+    yield
+    runner._jobs.clear()
+
+
+def test_scene_plans_job(client, book, claude):
+    for title in ("Eins", "Zwei"):
+        client.post(f"/api/projects/{book}/chapters", json={"title": title})
+    client.patch(f"/api/projects/{book}/chapters/2", json={"beats": "1. Schon geplant."})
+    client.post(f"/api/projects/{book}/chapters", json={"title": "Drei"})
+
+    started = client.post(f"/api/projects/{book}/chapters/planning/beats")
+    assert started.status_code == 200, started.text
+    job = client.get(f"/api/projects/{book}/chapters/planning/beats").json()
+    assert job["status"] == "done" and (job["done"], job["total"]) == (2, 2)
+    beats = [c["beats"] for c in client.get(f"/api/projects/{book}/chapters").json()]
+    assert all(b.strip() for b in beats) and beats[1] == "1. Schon geplant."
+
+    again = client.post(f"/api/projects/{book}/chapters/planning/beats")
+    assert again.json()["detail"]["code"] == "jobs.no_scene_plans"
+    listed = [j for j in client.get("/api/jobs").json()["jobs"] if j["kind"] == "scene_plans"]
+    assert listed[0]["status"] == "done" and listed[0]["link"].endswith("/chapters")
+
+
+def test_book_review_job_reports_steps(client, book, claude, monkeypatch):
+    client.post(f"/api/projects/{book}/chapters", json={"title": "Eins", "brief": "Abend"})
+    draft(client, book, 1)
+    accept(client, book, 1)
+    steps = []
+    real = runner.JobHandle.step
+
+    def record(self, phase=None, done=None):
+        steps.append((phase, done))
+        real(self, phase, done)
+
+    monkeypatch.setattr(runner.JobHandle, "step", record)
+    response = client.post(f"/api/projects/{book}/book/review/job", json={"continuity": False})
+    assert response.status_code == 200, response.text
+    job = client.get(f"/api/projects/{book}/book/review/job").json()
+    assert job["status"] == "done" and job["total"] == 1
+    assert steps == [("checks", 0), ("summary", 1)]
+    assert client.get(f"/api/projects/{book}/book/review").json() is not None
+
+
+def test_cancel_stops_after_the_current_step(client, book, claude, monkeypatch):
+    for title in ("Eins", "Zwei"):
+        client.post(f"/api/projects/{book}/chapters", json={"title": title})
+    started = []
+
+    def spawn(target):
+        started.append(target)
+
+    monkeypatch.setattr(runner, "spawn", spawn)
+    client.post(f"/api/projects/{book}/chapters/planning/beats")
+    assert client.post(f"/api/projects/{book}/chapters/planning/beats").json()["detail"][
+        "code"
+    ] == ("jobs.already_running")
+    assert client.post(f"/api/projects/{book}/chapters/planning/beats/cancel").status_code == 200
+    started[0]()  # the thread runs now and sees the stop request at its first step
+    job = client.get(f"/api/projects/{book}/chapters/planning/beats").json()
+    assert job["status"] == "cancelled" and job["done"] == 0
+    assert (
+        client.post(f"/api/projects/{book}/chapters/planning/beats/cancel").json()["detail"]["code"]
+        == "jobs.not_running"
+    )
+
+
+def test_failure_is_kept_on_the_job(client, book, claude, monkeypatch):
+    client.post(f"/api/projects/{book}/chapters", json={"title": "Eins"})
+    from app.errors import AppError
+    from app.generation import pipeline
+
+    def broken(slug, number):
+        raise AppError(502, "llm.empty")
+
+    monkeypatch.setattr(pipeline, "generate_beats", broken)
+    client.post(f"/api/projects/{book}/chapters/planning/beats")
+    job = client.get(f"/api/projects/{book}/chapters/planning/beats").json()
+    assert job["status"] == "failed" and job["error"]["code"] == "llm.empty"

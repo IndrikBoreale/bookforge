@@ -1,4 +1,5 @@
 import { fetchOrThrow, readSse, request, json, p, BUDGET_EXCEEDED, confirmBudget, withBudgetHeader, type Body, type Model } from './api'
+import type { ServerJob } from './jobsApi'
 
 // Chapters, planning workflow, logic fixes, diff, passage rewrite (M3, M3.1, M16).
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -66,6 +67,11 @@ export const chaptersApi = {
   reopenChapter: (slug: string, n: number) =>
     request<ChapterDetail>(`${p(slug)}/chapters/${n}/reopen`, { method: 'POST' }),
   planningStatus: (slug: string) => request<PlanningStatus>(`${p(slug)}/chapters/planning`),
+  /** M27: scene plans for every planned chapter without one, as a background job */
+  startScenePlans: (slug: string) => request<ServerJob>(`${p(slug)}/chapters/planning/beats`, { method: 'POST' }),
+  scenePlansJob: (slug: string) => request<ServerJob | null>(`${p(slug)}/chapters/planning/beats`),
+  cancelScenePlans: (slug: string) =>
+    request<ServerJob>(`${p(slug)}/chapters/planning/beats/cancel`, { method: 'POST' }),
   planChapters: (slug: string) => request<Chapter[]>(`${p(slug)}/chapters/planning`, { method: 'POST' }),
   approvePlan: (slug: string, n: number) =>
     request<ChapterDetail>(`${p(slug)}/chapters/${n}/plan/approve`, { method: 'POST' }),

@@ -158,9 +158,10 @@
     "create": "Kapitel aus dem Buchplan anlegen",
     "beats_one": "Szenenplan für {{count}} Kapitel erstellen",
     "beats_other": "Szenenpläne für {{count}} Kapitel erstellen",
-    "progress": "Claude plant Kapitel {{number}} ({{done}} von {{total}}) …",
     "stop": "Anhalten",
-    "done": "Planung abgeschlossen. Prüfe die Pläne und gib sie einzeln frei."
+    "done": "Planung abgeschlossen. Prüfe die Pläne und gib sie einzeln frei.",
+    "unit": "Kapitel",
+    "current": "Gerade: Kapitel {{number}}"
   },
   "workflow": {
     "planned": "Geplant",

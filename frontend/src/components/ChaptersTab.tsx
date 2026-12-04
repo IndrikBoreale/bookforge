@@ -1,10 +1,11 @@
 import { NotebookPen } from 'lucide-react'
-import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
+import { Fragment, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import { type Project } from '../api'
+import { ApiError, type Project } from '../api'
 import { chaptersApi, type ChapterStatus } from '../chaptersApi'
-import { useAction, useApiData } from '../useApi'
+import { useAction, useApiData, usePolling } from '../useApi'
+import JobProgress from './ui/JobProgress'
 import ActivityFeed from './ActivityFeed'
 import { ErrorMessage } from './ErrorMessage'
 import ScriptGateHint from './ScriptGateHint'
@@ -14,6 +15,7 @@ import { useFormat } from '../useFormat'
 import '../styles/activity.css'
 
 const REQUIREMENTS = ['script', 'outline', 'bible', 'timeline'] as const
+const POLL_MS = 3000
 // Status pipeline in order; the progress bar fills one step per status.
 const STATUS_STEPS: ChapterStatus[] = ['planned', 'plan_approved', 'review_pending', 'auto_checked', 'approved']
 
@@ -41,19 +43,16 @@ export default function ChaptersTab({ project }: { project: Project }) {
   const [brief, setBrief] = useState('')
   const { run, busy: creating, error: createError } = useAction()
   // Planning errors (plan from outline and scene plans) share one slot
-  const { run: runPlan, busy: planBusy, error, setError } = useAction()
-  // Scene plans are a multi-step flow with progress and a stop button, so they keep their own busy state
-  const [beatsBusy, setBeatsBusy] = useState(false)
-  const [progress, setProgress] = useState<{ number: number; done: number; total: number } | null>(null)
+  const { run: runPlan, busy: planBusy, error } = useAction()
   const [notice, setNotice] = useState<string | null>(null)
-  const stopRef = useRef(false)
-
-  useEffect(
-    () => () => {
-      stopRef.current = true
-    },
-    [],
+  // M27: scene plans run as a background job on the server; poll it while it runs
+  const plansJob = useApiData(
+    () => (isTranslation ? Promise.resolve(null) : chaptersApi.scenePlansJob(slug)),
+    [slug, isTranslation],
   )
+  const job = plansJob.data
+  const beatsBusy = job?.status === 'running'
+  const pollError = usePolling(beatsBusy, plansJob.reload, POLL_MS, () => void reload())
 
   const totalWords = chapters.reduce((sum, c) => sum + c.word_count, 0)
   const withoutBeats = chapters.filter((c) => c.status === 'planned' && !c.beats.trim())
@@ -75,27 +74,16 @@ export default function ChaptersTab({ project }: { project: Project }) {
     })
   }
 
-  /** Scene plans one chapter after another, so the author sees progress and can stop. */
+  /** Scene plans one chapter after another on the server; the author sees progress and can stop. */
   async function generateBeats() {
-    setError(null)
     setNotice(null)
-    setBeatsBusy(true)
-    stopRef.current = false
-    const todo = withoutBeats.map((c) => c.number)
-    try {
-      for (const [i, number] of todo.entries()) {
-        if (stopRef.current) break
-        setProgress({ number, done: i, total: todo.length })
-        await chaptersApi.generateBeats(slug, number)
-      }
-      if (!stopRef.current) setNotice(t('planning.done'))
-    } catch (err) {
-      setError(err)
-    } finally {
-      setProgress(null)
-      setBeatsBusy(false)
-      await reload()
-    }
+    const started = await runPlan(() => chaptersApi.startScenePlans(slug))
+    if (started) plansJob.setData(started)
+  }
+
+  async function stopBeats() {
+    const stopped = await runPlan(() => chaptersApi.cancelScenePlans(slug))
+    if (stopped) plansJob.setData(stopped)
   }
 
   return (
@@ -128,13 +116,17 @@ export default function ChaptersTab({ project }: { project: Project }) {
               ? t('planning.unplanned', { count: planning.unplanned.length })
               : t('planning.allPlanned')}
           </p>
-          {progress ? (
-            <div className="row">
-              <span className="hint">{t('planning.progress', { number: progress.number, done: progress.done + 1, total: progress.total })}</span>
-              <button className="small danger" onClick={() => (stopRef.current = true)}>
-                {t('planning.stop')}
-              </button>
-            </div>
+          {job && beatsBusy ? (
+            <JobProgress
+              running
+              startedAt={job.started_at}
+              done={job.done}
+              total={job.total}
+              unit={t('planning.unit')}
+              detail={job.phase && <span className="hint">{t('planning.current', { number: job.phase })}</span>}
+              onCancel={() => void stopBeats()}
+              cancelLabel={t('planning.stop')}
+            />
           ) : (
             <div className="row">
               <button disabled={busy || !planning.ready || planning.unplanned.length === 0} onClick={() => void planFromOutline()}>
@@ -148,6 +140,9 @@ export default function ChaptersTab({ project }: { project: Project }) {
             </div>
           )}
           {notice && <p className="hint">{notice}</p>}
+          {job && !beatsBusy && job.status === 'done' && <p className="hint">{t('planning.done')}</p>}
+          {job?.error && <ErrorMessage error={new ApiError(job.error.code as string, (job.error.params ?? {}) as Record<string, unknown>)} />}
+          <ErrorMessage error={pollError} />
         </div>
       )}
 
