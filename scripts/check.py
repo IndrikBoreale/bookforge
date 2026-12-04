@@ -24,6 +24,22 @@ SHARED = re.compile(
 FINETUNE = ["uv", "run", "--no-project", "--python", "3.12"]
 FINETUNE += ["--with", "pytest", "--with", "ruff", "--with", "pyyaml"]
 
+# backend/tests/test_docs.py checks these files, so they run the backend tests.
+DOCS = re.compile(r"^(README\.md|CONTRIBUTING\.md|SECURITY\.md|docs/.*)$")
+
+# Changed file -> document that may need an update (CLAUDE.md, "Code"). Hints only, never fail.
+DOC_HINTS = [
+    (r"^backend/app/config\.py$", "README.md", "settings changed: .env table"),
+    (r"^(start\.(cmd|ps1|sh)|docker-compose\.yml)$", "docs/setup.md", "start scripts changed"),
+    (r"^(start\.(cmd|ps1|sh)|docker-compose\.yml)$", "README.md", "start scripts: Quick start"),
+    (r"^backend/app/main\.py$", "SECURITY.md", "app setup changed: CORS, host, ports"),
+    (
+        r"^(\.github/workflows/close-external-prs\.yml|\.github/ISSUE_TEMPLATE/.*)$",
+        "CONTRIBUTING.md",
+        "contribution or issue process changed",
+    ),
+]
+
 COLOR = sys.stdout.isatty() and "NO_COLOR" not in os.environ
 
 
@@ -110,6 +126,21 @@ def size_report() -> None:
     print(f"PR size: {logic} logic lines (+{tests} tests, +{other} other). Band: {band}")
 
 
+def docs_hints(changed: list[str]) -> None:
+    """Names documents that may need an update for this branch's changes. Informational only."""
+    hints = [
+        f"{doc} ({why})"
+        for pattern, doc, why in DOC_HINTS
+        if doc not in changed and any(re.match(pattern, p) for p in changed)
+    ]
+    added = lines("diff", "--name-only", "--diff-filter=A", "origin/main...HEAD")
+    added += lines("ls-files", "--others", "--exclude-standard")
+    if "README.md" not in changed:
+        hints += [f"README.md (new guide {p}: link it)" for p in added if re.match(r"^docs/", p)]
+    if hints:
+        print(paint("Docs to check:", "33"), "; ".join(dict.fromkeys(hints)))
+
+
 def changed_areas() -> dict[str, bool] | None:
     """Areas the branch touches; None if nothing changed against origin/main."""
     if git("fetch", "-q", "origin", "main").returncode != 0:
@@ -120,10 +151,12 @@ def changed_areas() -> dict[str, bool] | None:
     if not changed:
         return None
     size_report()
+    docs_hints(changed)
     shared = any(SHARED.match(p) for p in changed)
     backend = shared or any(p.startswith("backend/") for p in changed)
     return {
-        "backend": backend,
+        "backend": backend or any(DOCS.match(p) for p in changed),
+        # the build generates api.gen.ts from the backend
         "frontend": backend or any(p.startswith("frontend/") for p in changed),
         "finetune": shared or any(p.startswith("finetune/") for p in changed),
     }

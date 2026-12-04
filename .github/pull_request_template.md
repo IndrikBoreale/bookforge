@@ -11,4 +11,7 @@
 ## Dependencies
 <!-- Slices only: "Depends on PR #N, merge after it. Next: [n+1/m] <slice>". Otherwise delete this section. -->
 
+## Docs
+<!-- README (features, .env, requirements, start steps), docs/setup.md, SECURITY.md, CONTRIBUTING.md: "Updated: <files>" or "Not needed: <why>". -->
+
 ## How was it tested?
