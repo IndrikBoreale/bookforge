@@ -6,6 +6,17 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.5.0 (2026-12-04)
+
+### Features
+
+- [1/2] Extend the genre catalogue to 12 fiction genres with subgenre style rules and decouple the style model from the genre (PR #198)
+- [2/2] Add genre combination recipes and info icons to the genre settings (PR #205)
+
+### Fixes
+
+- Remove polynomial backtracking from the chapter diff sentence splitter (CodeQL ReDoS) (PR #202)
+
 ## 1.4.0 (2026-12-04)
 
 ### Features
