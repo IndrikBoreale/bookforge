@@ -8,6 +8,7 @@ import { ErrorMessage } from './ErrorMessage'
 import MetricsView from './MetricsView'
 import { useAction, useApiData } from '../useApi'
 import type { ProjectTab } from '../projectTab'
+import { useFormat } from '../useFormat'
 
 const toLines = (words: string[]) => words.join('\n')
 const fromLines = (text: string) =>
@@ -17,7 +18,8 @@ const fromLines = (text: string) =>
     .filter(Boolean)
 
 export default function StyleTab({ slug }: { slug: string }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const fmt = useFormat()
   const libraryData = useApiData(() => libraryApi.listLibrary(), [])
   const library = libraryData.data ?? []
   const [sources, setSources] = useState<StyleSource[]>([])
@@ -46,7 +48,7 @@ export default function StyleTab({ slug }: { slug: string }) {
     [slug],
   )
   const data = styleData.data
-  const error = saveError ?? libraryData.error ?? styleData.error
+  const error = [saveError, libraryData.error, styleData.error]
 
   function apply(overview: StyleOverview) {
     styleData.setData(overview)
@@ -105,7 +107,6 @@ export default function StyleTab({ slug }: { slug: string }) {
     })
   }
 
-  const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
 
   return (
     <div className="stack">
@@ -204,7 +205,7 @@ export default function StyleTab({ slug }: { slug: string }) {
         <p className="muted">
           {data.profile.guideline_generated_at
             ? t('style.generatedAt', {
-                date: dateFmt.format(new Date(data.profile.guideline_generated_at)),
+                date: fmt.date(data.profile.guideline_generated_at, 'medium'),
               })
             : t('style.guidelineIntro')}
         </p>

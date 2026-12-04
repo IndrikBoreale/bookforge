@@ -10,6 +10,7 @@ import EmptyState from './ui/EmptyState'
 import KpiCard from './ui/KpiCard'
 import Skeleton from './ui/Skeleton'
 import { useMoney } from './useCosts'
+import { useFormat } from '../useFormat'
 
 interface Stats {
   chapters: Chapter[]
@@ -50,9 +51,9 @@ function Progress({ done, total }: { done: number; total: number }) {
 
 /** Dashboard top: hero of the last edited project, KPI row and the project grid. */
 export default function DashboardOverview({ projects, loading }: { projects: Project[] | null; loading: boolean }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const fmt = useFormat()
   const money = useMoney()
-  const num = new Intl.NumberFormat(i18n.language)
   // Errors are ignored: the KPIs then stay at their placeholders.
   const stats = useApiData(() => loadStats(projects ?? []), [projects]).data
   const costs = useApiData(() => costsApi.overallCosts(), []).data
@@ -94,7 +95,7 @@ export default function DashboardOverview({ projects, loading }: { projects: Pro
             {lastStats && (
               <div className="hero-stats">
                 <span>{t('ui.chaptersApproved', { done: lastStats.approved, total: lastStats.chapters.length })}</span>
-                <span>{t('ui.words', { n: num.format(lastStats.words) })}</span>
+                <span>{t('ui.words', { n: fmt.number(lastStats.words) })}</span>
                 <Progress done={lastStats.approved} total={lastStats.chapters.length} />
               </div>
             )}
@@ -111,7 +112,7 @@ export default function DashboardOverview({ projects, loading }: { projects: Pro
       <div className="kpi-row">
         <KpiCard
           label={t('ui.kpiWords')}
-          value={dash ?? num.format(sum('words'))}
+          value={dash ?? fmt.number(sum('words'))}
           trend={t('ui.inProjects', { count: projects.length })}
           spark={cumulative(chapters, (c) => c.updated_at, (c) => c.word_count)}
         />
@@ -124,7 +125,7 @@ export default function DashboardOverview({ projects, loading }: { projects: Pro
         />
         <KpiCard
           label={t('ui.kpiIssues')}
-          value={dash ?? num.format(sum('issues'))}
+          value={dash ?? fmt.number(sum('issues'))}
           trend={stats ? t(sum('issues') ? 'ui.issuesOpen' : 'ui.issuesNone') : undefined}
           tone={sum('issues') ? 'bad' : 'ok'}
         />
@@ -148,7 +149,7 @@ export default function DashboardOverview({ projects, loading }: { projects: Pro
                 <span>
                   <strong>{p.title}</strong>
                   {p.genre ? t(`genre.${p.genre}`) : t('genre.none')} · {t(`bookLanguage.${p.language}`)}
-                  {s && <span>{t('ui.words', { n: num.format(s.words) })}</span>}
+                  {s && <span>{t('ui.words', { n: fmt.number(s.words) })}</span>}
                   {s && <Progress done={s.approved} total={s.chapters.length} />}
                 </span>
               </Link>

@@ -10,6 +10,7 @@ import { ErrorMessage } from './ErrorMessage'
 import ScriptGateHint from './ScriptGateHint'
 import EmptyState from './ui/EmptyState'
 import type { ProjectTab } from '../projectTab'
+import { useFormat } from '../useFormat'
 
 const REQUIREMENTS = ['script', 'outline', 'bible', 'timeline'] as const
 // Status pipeline in order; the progress bar fills one step per status.
@@ -18,7 +19,8 @@ const STATUS_STEPS: ChapterStatus[] = ['planned', 'plan_approved', 'review_pendi
 export default function ChaptersTab({ project }: { project: Project }) {
   const slug = project.slug
   const isTranslation = !!project.translation_of
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const fmt = useFormat()
   const navigate = useNavigate()
   const {
     data,
@@ -53,7 +55,6 @@ export default function ChaptersTab({ project }: { project: Project }) {
   )
 
   const totalWords = chapters.reduce((sum, c) => sum + c.word_count, 0)
-  const num = new Intl.NumberFormat(i18n.language)
   const withoutBeats = chapters.filter((c) => c.status === 'planned' && !c.beats.trim())
   const chapterUrl = (n: number) => `/projects/${encodeURIComponent(slug)}/chapters/${n}`
 
@@ -180,7 +181,7 @@ export default function ChaptersTab({ project }: { project: Project }) {
                           <span className="badge chapter-issue">{t('chapters.issuesBadge', { count: c.open_issues })}</span>
                         )}
                       </td>
-                      <td className="num">{num.format(c.word_count)}</td>
+                      <td className="num">{fmt.number(c.word_count)}</td>
                       <td>
                         <span className="meter" title={t(`chapterStatus.${c.status}`)}>
                           <span style={{ width: `${(step / STATUS_STEPS.length) * 100}%` }} />
@@ -215,7 +216,7 @@ export default function ChaptersTab({ project }: { project: Project }) {
               <tr>
                 <td />
                 <td colSpan={2}>{t('ui.chaptersCount', { count: chapters.length })}</td>
-                <td className="num">{num.format(totalWords)}</td>
+                <td className="num">{fmt.number(totalWords)}</td>
                 <td />
               </tr>
             </tfoot>
@@ -239,7 +240,7 @@ export default function ChaptersTab({ project }: { project: Project }) {
           </div>
         </form>
       )}
-      <ErrorMessage error={error ?? createError ?? loadError} />
+      <ErrorMessage error={[error, createError, loadError]} />
     </section>
   )
 }

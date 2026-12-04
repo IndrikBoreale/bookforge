@@ -53,26 +53,17 @@ export default function ThreadsCard({ slug, threads, reload }: { slug: string; t
   const { t } = useTranslation()
   const [draft, setDraft] = useState<ThreadDraft>(emptyThread)
   const [editing, setEditing] = useState<{ id: number; draft: ThreadDraft } | null>(null)
-  const { run: act, error } = useAction()
-
-  // Runs an API call, reloads the list and then calls `onDone`; stops at the first error.
-  async function run(action: () => Promise<unknown>, onDone?: () => void) {
-    await act(async () => {
-      await action()
-      await reload()
-      onDone?.()
-    })
-  }
+  const { run, error } = useAction({ reload })
 
   async function add(e: FormEvent) {
     e.preventDefault()
-    await run(() => outlineApi.createThread(slug, threadPayload(draft)), () => setDraft(emptyThread()))
+    if (await run(() => outlineApi.createThread(slug, threadPayload(draft)))) setDraft(emptyThread())
   }
 
   async function saveEdit(e: FormEvent) {
     e.preventDefault()
     if (!editing) return
-    await run(() => outlineApi.updateThread(slug, editing.id, threadPayload(editing.draft)), () => setEditing(null))
+    if (await run(() => outlineApi.updateThread(slug, editing.id, threadPayload(editing.draft)))) setEditing(null)
   }
 
   function startEdit(thread: PlotThread) {

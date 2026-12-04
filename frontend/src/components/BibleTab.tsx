@@ -155,7 +155,7 @@ export default function BibleTab({ slug }: { slug: string }) {
       </div>
       <p className="muted small-text">{t('bible.fromScriptHint')}</p>
       {notice && <p className="hint">{notice}</p>}
-      <ErrorMessage error={error ?? loadError} />
+      <ErrorMessage error={[error, loadError]} />
 
       {editingId !== null && (
         <form className="stack entity-form" onSubmit={save}>

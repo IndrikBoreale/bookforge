@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { scriptReviewApi, type Contradiction, type ScriptReview } from '../scriptReviewApi'
 import { useAction } from '../useApi'
+import { useFormat } from '../useFormat'
 import { ErrorMessage } from './ErrorMessage'
 
 type Props = {
@@ -13,7 +14,8 @@ type Props = {
 }
 
 export default function ScriptReviewPanel({ slug, review, analyzing, onAnalyze, onChange }: Props) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const fmt = useFormat()
   const { run: act, error } = useAction()
 
   if (!review || review.status === 'no_script') return null
@@ -48,7 +50,7 @@ export default function ScriptReviewPanel({ slug, review, analyzing, onAnalyze, 
       {analysis && (
         <p className="muted">
           {t('scriptReview.analyzedAt', {
-            date: new Date(analysis.analyzed_at).toLocaleString(i18n.language),
+            date: fmt.date(analysis.analyzed_at, 'medium'),
             files: analysis.files.join(', '),
           })}
         </p>

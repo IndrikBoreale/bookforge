@@ -6,10 +6,12 @@ import { backupApi, type ArchiveInfo, type RestoreResult } from '../backupApi'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
 import { useAction } from '../useApi'
+import { useFormat } from '../useFormat'
 
 /** Import a project archive (.bookforge.zip) from another device or a backup folder. */
 export default function ImportCard({ onImported }: { onImported?: () => void }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const fmt = useFormat()
   const errorText = useErrorText()
   const [file, setFile] = useState<File | null>(null)
   const [info, setInfo] = useState<ArchiveInfo | null>(null)
@@ -37,7 +39,6 @@ export default function ImportCard({ onImported }: { onImported?: () => void }) 
     onImported?.()
   }
 
-  const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
   const m = info?.manifest
 
   return (
@@ -58,7 +59,7 @@ export default function ImportCard({ onImported }: { onImported?: () => void }) 
             <dd>{m.project.title}</dd>
             <dt>{t('backup.created')}</dt>
             <dd>
-              {dateFmt.format(new Date(m.created_at))}
+              {fmt.date(m.created_at, 'medium')}
               {m.device && ` · ${m.device}`} · v{m.app_version}
             </dd>
             <dt>{t('backup.content')}</dt>

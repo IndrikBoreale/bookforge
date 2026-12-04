@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { betaReadersApi, MODELS, SCOPES, type BetaJob, type BetaModel, type BetaScope } from '../betaReadersApi'
-import { useAction, useApiData } from '../useApi'
+import { useAction, useApiData, usePolling } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
-import { useMoney } from './useCosts'
+import { useBudgetConfirm, useMoney } from './useCosts'
+import { useFormat } from '../useFormat'
 
 const POLL_MS = 5000
 
@@ -12,42 +13,28 @@ type Settings = { scope: BetaScope; model: BetaModel; sample: number }
 
 /** Start area of a beta reading run (M21): model, scope, cost estimate and progress. */
 export default function BetaRunPanel({ slug, onFinished }: { slug: string; onFinished: () => void }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const fmt = useFormat()
   const money = useMoney()
   const errorText = useErrorText()
   const [settings, setSettings] = useState<Settings>({ scope: 'all', model: 'sonnet', sample: 3 })
-  const { data: job, setData: setJob, error: jobError } = useApiData(() => betaReadersApi.runStatus(slug), [slug])
+  const { data: job, setData: setJob, error: jobError, reload } = useApiData(() => betaReadersApi.runStatus(slug), [slug])
   const running = job?.status === 'in_progress'
   const estimate = useApiData(
     () => betaReadersApi.estimateRun(slug, settings),
     [slug, settings.scope, settings.model, settings.sample, running],
   )
   const { run, busy, error } = useAction()
-  const { run: poll, error: pollError } = useAction()
-
-  useEffect(() => {
-    if (!running) return
-    const timer = setInterval(async () => {
-      const next = await poll(() => betaReadersApi.runStatus(slug))
-      if (next === undefined) return
-      setJob(next)
-      if (next?.status !== 'in_progress') onFinished()
-    }, POLL_MS)
-    return () => clearInterval(timer)
-  }, [running, slug, poll, setJob, onFinished])
+  const confirmBudget = useBudgetConfirm()
+  usePolling(running, reload, POLL_MS, onFinished)
 
   async function start() {
-    const e = estimate.data
-    if (e?.exceeds_budget && e.budget.state !== 'exceeded') {
-      const budget = { spent: money(e.budget.spent_usd), limit: money(e.budget.limit_usd ?? 0) }
-      if (!window.confirm(t('costs.estimateConfirm', { cost: money(e.cost_usd), ...budget }))) return
-    }
+    if (estimate.data && !confirmBudget(estimate.data)) return
     const started = await run(() => betaReadersApi.startRun(slug, settings))
     if (started) setJob(started)
   }
 
   const set = (patch: Partial<Settings>) => setSettings({ ...settings, ...patch })
-  const num = new Intl.NumberFormat(i18n.language)
   const e = estimate.data
 
   return (
@@ -93,8 +80,8 @@ export default function BetaRunPanel({ slug, onFinished }: { slug: string; onFin
         <p className="muted cost-estimate">
           {t('costs.estimate', {
             cost: money(e.cost_usd),
-            input: num.format(e.input_tokens),
-            output: num.format(e.output_tokens),
+            input: fmt.number(e.input_tokens),
+            output: fmt.number(e.output_tokens),
             batch: t('costs.estimateBatch'),
           })}
           {e.exceeds_budget && (
@@ -113,7 +100,7 @@ export default function BetaRunPanel({ slug, onFinished }: { slug: string; onFin
           {running ? t('betaReaders.run.running') : t('betaReaders.run.start')}
         </button>
       </div>
-      <ErrorMessage error={error ?? pollError ?? jobError} />
+      <ErrorMessage error={[error, jobError]} />
       {job && <JobProgress job={job} />}
     </div>
   )

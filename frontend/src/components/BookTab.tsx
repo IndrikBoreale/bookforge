@@ -12,11 +12,13 @@ import { ErrorMessage } from './ErrorMessage'
 import FixQueue from './FixQueue'
 import PrefillCard from './PrefillCard'
 import type { ProjectTab } from '../projectTab'
+import { useFormat } from '../useFormat'
 
 type Props = { project: Project; onSaved: (p: Project) => void }
 
 export default function BookTab({ project, onSaved }: Props) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const fmt = useFormat()
   const navigate = useNavigate()
   const slug = project.slug
   const hasTranslation = !project.translation_of && project.language === 'de'
@@ -38,8 +40,8 @@ export default function BookTab({ project, onSaved }: Props) {
   const exportAction = useAction<ExportFormat>()
   const busy = reviewAction.busy || exportAction.busy
   const error = saveAction.error
-  const exportError = exportAction.error ?? preflightData.error
-  const translationError = createAction.error ?? translationData.error
+  const exportError = [exportAction.error, preflightData.error]
+  const translationError = [createAction.error, translationData.error]
 
   async function saveInfo(e: FormEvent) {
     e.preventDefault()
@@ -72,7 +74,6 @@ export default function BookTab({ project, onSaved }: Props) {
       }),
   })
 
-  const num = new Intl.NumberFormat(i18n.language)
 
   // Accepted suggestions go into the form without dropping unsaved edits of other fields
   function acceptSuggestions(updated: Project) {
@@ -141,14 +142,14 @@ export default function BookTab({ project, onSaved }: Props) {
         <p className="muted">{t('book.exportIntro')}</p>
         {preflight && (
           <>
-            <p>{t('book.exportSummary', { chapters: preflight.chapters, words: num.format(preflight.words) })}</p>
+            <p>{t('book.exportSummary', { chapters: preflight.chapters, words: fmt.number(preflight.words) })}</p>
             {preflight.words_min != null && (
               <p className="row">
                 <span className="meter">
                   <span style={{ width: `${Math.min(100, (preflight.words / preflight.words_min) * 100)}%` }} />
                 </span>
                 <span className="muted">
-                  {t('lengthLimits.progress', { words: num.format(preflight.words), min: num.format(preflight.words_min) })}
+                  {t('lengthLimits.progress', { words: fmt.number(preflight.words), min: fmt.number(preflight.words_min) })}
                 </span>
               </p>
             )}

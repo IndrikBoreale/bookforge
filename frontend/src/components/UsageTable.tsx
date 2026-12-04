@@ -1,12 +1,13 @@
 import { useTranslation } from 'react-i18next'
 import type { UsageRow } from '../costsApi'
 import { useMoney } from './useCosts'
+import { useFormat } from '../useFormat'
 
 /** Token and cost breakdown; `label` turns a row key into display text. */
 export function UsageTable({ rows, label }: { rows: UsageRow[]; label: (key: string) => string }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const fmt = useFormat()
   const money = useMoney()
-  const num = new Intl.NumberFormat(i18n.language)
   if (rows.length === 0) return <p className="muted">{t('costs.empty')}</p>
   return (
     <table className="table">
@@ -25,11 +26,11 @@ export function UsageTable({ rows, label }: { rows: UsageRow[]; label: (key: str
         {rows.map((r) => (
           <tr key={r.key}>
             <td>{label(r.key)}</td>
-            <td>{num.format(r.calls)}</td>
-            <td>{num.format(r.input_tokens)}</td>
-            <td>{num.format(r.cache_read_tokens)}</td>
-            <td>{num.format(r.cache_write_tokens)}</td>
-            <td>{num.format(r.output_tokens)}</td>
+            <td>{fmt.number(r.calls)}</td>
+            <td>{fmt.number(r.input_tokens)}</td>
+            <td>{fmt.number(r.cache_read_tokens)}</td>
+            <td>{fmt.number(r.cache_write_tokens)}</td>
+            <td>{fmt.number(r.output_tokens)}</td>
             <td>{money(r.cost_usd)}</td>
           </tr>
         ))}

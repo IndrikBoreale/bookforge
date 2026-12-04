@@ -1,4 +1,4 @@
-import { ApiError, request, json, p, BUDGET_EXCEEDED, confirmBudget, withBudgetHeader, type Body, type Model } from './api'
+import { fetchOrThrow, readSse, request, json, p, BUDGET_EXCEEDED, confirmBudget, withBudgetHeader, type Body, type Model } from './api'
 
 // Chapters, planning workflow, logic fixes, diff, passage rewrite (M3, M3.1, M16).
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -103,32 +103,9 @@ export const chaptersApi = {
     signal: AbortSignal | undefined,
     budgetConfirmed: boolean,
   ) {
-    let response: Response
-    try {
-      const init = { ...json('POST', body), signal }
-      response = await fetch(url, budgetConfirmed ? withBudgetHeader(init) : init)
-    } catch {
-      throw new ApiError('network')
-    }
-    if (!response.ok || !response.body) {
-      const body = await response.json().catch(() => null)
-      const detail = body?.detail
-      throw detail?.code ? new ApiError(detail.code, detail.params ?? {}) : new ApiError('unknown')
-    }
-    const reader = response.body.getReader()
-    const decoder = new TextDecoder()
-    let buffer = ''
-    for (;;) {
-      const { value, done } = await reader.read()
-      if (done) break
-      buffer += decoder.decode(value, { stream: true })
-      let idx
-      while ((idx = buffer.indexOf('\n\n')) >= 0) {
-        const block = buffer.slice(0, idx)
-        buffer = buffer.slice(idx + 2)
-        if (block.startsWith('data: ')) onEvent(JSON.parse(block.slice(6)) as DraftEvent)
-      }
-    }
+    const init = { ...json('POST', body), signal }
+    const response = await fetchOrThrow(url, budgetConfirmed ? withBudgetHeader(init) : init)
+    await readSse<DraftEvent>(response, onEvent)
   },
   diffChapter: (slug: string, n: number, data: DiffRequest) =>
     request<DiffResult>(`${p(slug)}/chapters/${n}/diff`, json('POST', data)),
@@ -136,30 +113,7 @@ export const chaptersApi = {
     request<ChapterDetail>(`${p(slug)}/chapters/${n}/passage/accept`, json('POST', data)),
   /** Rewrite one passage as a stream (server-sent events over POST). Stores nothing. */
   async streamPassage(slug: string, n: number, data: PassageRequest, onEvent: (event: PassageEvent) => void, signal?: AbortSignal) {
-    let response: Response
-    try {
-      response = await fetch(`${p(slug)}/chapters/${n}/passage`, { ...json('POST', data), signal })
-    } catch {
-      throw new ApiError('network')
-    }
-    if (!response.ok || !response.body) {
-      const body = await response.json().catch(() => null)
-      const detail = body?.detail
-      throw detail?.code ? new ApiError(detail.code, detail.params ?? {}) : new ApiError('unknown')
-    }
-    const reader = response.body.getReader()
-    const decoder = new TextDecoder()
-    let buffer = ''
-    for (;;) {
-      const { value, done } = await reader.read()
-      if (done) break
-      buffer += decoder.decode(value, { stream: true })
-      let idx
-      while ((idx = buffer.indexOf('\n\n')) >= 0) {
-        const block = buffer.slice(0, idx)
-        buffer = buffer.slice(idx + 2)
-        if (block.startsWith('data: ')) onEvent(JSON.parse(block.slice(6)) as PassageEvent)
-      }
-    }
+    const response = await fetchOrThrow(`${p(slug)}/chapters/${n}/passage`, { ...json('POST', data), signal })
+    await readSse<PassageEvent>(response, onEvent)
   },
 }

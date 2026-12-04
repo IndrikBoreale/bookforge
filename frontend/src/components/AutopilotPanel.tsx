@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api'
 import { autopilotApi, type AutopilotRound, type AutopilotRun, type AutopilotSettings } from '../autopilotApi'
 import { chaptersApi, type DiffResult } from '../chaptersApi'
-import { useAction, useApiData } from '../useApi'
+import { useAction, useApiData, usePolling } from '../useApi'
 import { DiffText } from './DiffView'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
@@ -264,17 +264,8 @@ export default function AutopilotPanel({ slug, number, hasDraft, ensureSaved, on
   const action = useAction()
   const run = state.data?.run ?? null
   const running = run?.status === 'running'
-  const wasRunning = useRef(false)
-  const { reload } = state
-
-  useEffect(() => {
-    onRunningChange(running)
-    if (wasRunning.current && !running) onFinished()
-    wasRunning.current = running
-    if (!running) return
-    const timer = setInterval(() => void reload(), POLL_MS)
-    return () => clearInterval(timer)
-  }, [running, reload, onRunningChange, onFinished])
+  usePolling(running, state.reload, POLL_MS, onFinished)
+  useEffect(() => onRunningChange(running), [running, onRunningChange])
 
   async function start() {
     const e = estimate.data
@@ -318,7 +309,7 @@ export default function AutopilotPanel({ slug, number, hasDraft, ensureSaved, on
           </button>
         )}
       </div>
-      <ErrorMessage error={action.error ?? state.error} />
+      <ErrorMessage error={[action.error, state.error]} />
 
       {run && (
         <div className="stack">

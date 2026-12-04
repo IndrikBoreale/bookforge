@@ -140,7 +140,7 @@ export default function ChapterBlock({
           )}
         </div>
       </div>
-      <ErrorMessage error={error ?? asOfAction.error} />
+      <ErrorMessage error={[error, asOfAction.error]} />
 
       {editingTime ? (
         <form

@@ -87,7 +87,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
   )
   const [editing, setEditing] = useState<string | 'new' | null>(null)
   const { run: act, busy, busyKey, error: actionError } = useAction<'save' | 'generate' | 'confirm'>()
-  const error = actionError ?? loadError
+  const error = [actionError, loadError]
 
   // Returns true when the call succeeded and the timeline was updated.
   async function run(key: 'save' | 'generate' | 'confirm', fn: () => Promise<ScriptTimeline>) {

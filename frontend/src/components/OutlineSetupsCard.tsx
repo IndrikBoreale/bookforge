@@ -83,26 +83,17 @@ export default function SetupsCard({
   const { t } = useTranslation()
   const [draft, setDraft] = useState<SetupDraft>(emptySetup)
   const [editing, setEditing] = useState<{ id: number; draft: SetupDraft } | null>(null)
-  const { run: act, error } = useAction()
-
-  // Runs an API call, reloads the list and then calls `onDone`; stops at the first error.
-  async function run(action: () => Promise<unknown>, onDone?: () => void) {
-    await act(async () => {
-      await action()
-      await reload()
-      onDone?.()
-    })
-  }
+  const { run, error } = useAction({ reload })
 
   async function add(e: FormEvent) {
     e.preventDefault()
-    await run(() => outlineApi.createSetup(slug, setupPayload(draft)), () => setDraft(emptySetup()))
+    if (await run(() => outlineApi.createSetup(slug, setupPayload(draft)))) setDraft(emptySetup())
   }
 
   async function saveEdit(e: FormEvent) {
     e.preventDefault()
     if (!editing) return
-    await run(() => outlineApi.updateSetup(slug, editing.id, setupPayload(editing.draft)), () => setEditing(null))
+    if (await run(() => outlineApi.updateSetup(slug, editing.id, setupPayload(editing.draft)))) setEditing(null)
   }
 
   function startEdit(setup: Setup) {
