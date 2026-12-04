@@ -47,10 +47,10 @@ def import_archive(
 
 @router.post("/api/projects/{slug}/backup/export")
 def export_project(slug: str, background: BackgroundTasks) -> FileResponse:
-    projects.get_project(slug)
+    project = projects.get_project(slug)
     folder = Path(tempfile.mkdtemp(prefix="bookforge-export-"))
-    name = f"{slug}{auto.SUFFIX}"
-    archive.write_archive(slug, folder / name, "manual")
+    name = f"{project.slug}{auto.SUFFIX}"
+    archive.write_archive(project.slug, folder / name, "manual")
 
     def cleanup() -> None:
         import shutil
