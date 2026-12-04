@@ -23,6 +23,9 @@ export const GENRE_GROUPS = {
   literary: ['drama', 'historical', 'youth'],
 } as const satisfies Record<string, readonly Genre[]>
 export const GENRES: readonly Genre[] = Object.values(GENRE_GROUPS).flat()
+type UngroupedGenre = Exclude<Genre, (typeof GENRE_GROUPS)[keyof typeof GENRE_GROUPS][number]>
+/** Fails to compile when a backend genre is missing from GENRE_GROUPS. */
+export const ALL_GENRES_GROUPED: [UngroupedGenre] extends [never] ? true : UngroupedGenre = true
 /** The local style model exists per family, not per genre (M9.2). */
 export type StyleFamily = 'fantasy' | 'scifi'
 export const STYLE_FAMILIES = ['fantasy', 'scifi'] as const satisfies readonly StyleFamily[]
