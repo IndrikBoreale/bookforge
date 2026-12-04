@@ -5,7 +5,7 @@ import { systemApi } from '../systemApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import RetrainHint from './RetrainHint'
-import type { BookLanguage, Genre } from '../api'
+import { STYLE_FAMILIES, type BookLanguage, type Genre } from '../api'
 
 type Props = {
   slug: string
@@ -25,7 +25,9 @@ export default function StylePanel({ slug, language, genre, number, content, loc
   const { t } = useTranslation()
   // A failed health check counts as "style model unavailable", not as an error.
   const health = useApiData(() => systemApi.health(), [])
-  const available = health.data ? health.data.style_model === 'ok' : health.error ? false : null
+  // Only genres of a style model family have a local style model (M9.2).
+  const hasFamily = (STYLE_FAMILIES as readonly string[]).includes(genre ?? '')
+  const available = !hasFamily ? false : health.data ? health.data.style_model === 'ok' : health.error ? false : null
   const [scores, setScores] = useState<ParagraphScore[] | null>(null)
   const [suggestions, setSuggestions] = useState<Record<number, string>>({})
   const { run, busy, busyKey, error } = useAction()
@@ -47,7 +49,8 @@ export default function StylePanel({ slug, language, genre, number, content, loc
 
   return (
     <div className="stack">
-      {available === false && <p className="hint">{t('styleModel.panelUnavailable')}</p>}
+      {!hasFamily && <p className="hint">{t('styleModel.panelNoFamily')}</p>}
+      {hasFamily && available === false && <p className="hint">{t('styleModel.panelUnavailable')}</p>}
       <RetrainHint language={language} genre={genre} compact />
       <div className="row">
         <button className="small secondary" disabled={!available || busy || dirty} onClick={() => void score()}>

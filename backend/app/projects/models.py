@@ -1,10 +1,29 @@
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Literal, get_args
 
 from pydantic import BaseModel, Field, model_validator
 
 BookLanguage = Literal["de", "en"]
-Genre = Literal["fantasy", "scifi"]
+# M9.2: fiction genres. Each has its data in app/genres/data/<id>.<lang>.yaml.
+Genre = Literal[
+    "fantasy",
+    "scifi",
+    "crime",
+    "thriller",
+    "horror",
+    "romance",
+    "feelgood",
+    "drama",
+    "historical",
+    "adventure",
+    "humor",
+    "youth",
+]
+GENRES: tuple[Genre, ...] = get_args(Genre)
+# The local style model exists per family, not per genre (one adapter and port each).
+StyleFamily = Literal["fantasy", "scifi"]
+STYLE_FAMILIES: tuple[StyleFamily, ...] = get_args(StyleFamily)
+Spice = Literal["clean", "sensual", "explicit"]
 Anglicisms = Literal["low", "medium", "high"]
 # M18: project fields a series shares with its volumes (a volume can override each one).
 SharedField = Literal["extra_genres", "genre_settings", "style", "style_profile", "naming_rules"]
@@ -84,6 +103,9 @@ class GenreSettings(BaseModel):
     subgenre: str | None = Field(default=None, max_length=40)
     anglicisms: Anglicisms = "medium"
     info_dump_words: int = Field(default=120, ge=40, le=400)
+    spice: Spice = Field(
+        default="sensual", description="Romance only: how explicit intimate scenes are."
+    )
     disabled: list[str] = Field(
         default_factory=list, description="IDs abgewählter Standard-Richtlinien."
     )
@@ -101,7 +123,7 @@ class ProjectBase(BaseModel):
     extra_genres: list[Genre] = Field(
         default_factory=list,
         description="Mixed-in genres (e.g. LitRPG: fantasy with sci-fi elements). The main "
-        "genre still decides the style model.",
+        "genre still decides the style model family.",
     )
     genre_settings: GenreSettings = Field(default_factory=GenreSettings)
     description: str = ""

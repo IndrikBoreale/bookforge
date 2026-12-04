@@ -8,12 +8,15 @@ from app.chapters import store as chapters
 from app.config import get_settings
 from app.errors import bad_request
 from app.finetune import client, dataset
+from app.genres import service as genres
 from app.projects import store as projects
+from app.projects.models import StyleFamily
 
 router = APIRouter(tags=["style-model"])
 
 Lang = Literal["de", "en"]
-Genre = Literal["fantasy", "scifi"]
+# The URL keeps the name "genre"; its values are the style model families.
+Genre = StyleFamily
 
 
 @router.get("/api/style-model/{language}/{genre}")
@@ -58,7 +61,10 @@ def _project_model(slug: str) -> tuple[str, str]:
     project = projects.get_project(slug)
     if project.genre is None:
         raise bad_request("project.genre_missing")
-    return project.language, project.genre
+    family = genres.style_family(project)
+    if family is None:
+        raise bad_request("style_model.no_family", genre=project.genre)
+    return project.language, family
 
 
 @router.post("/api/projects/{slug}/chapters/{number}/style-score")

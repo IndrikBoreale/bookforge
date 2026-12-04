@@ -1,0 +1,90 @@
+# Genre-Richtlinien Abenteuer & Action (Deutsch). Quellen und Begründungen: docs/GENRES.md
+label: Abenteuer & Action
+description: >-
+  Geschichten über Reisen, Gefahr und Wagemut. Der Standardstil gliedert die Geschichte als
+  Reise in Etappen, macht Natur und Hindernisse zu echten Gegnern und zeigt die Kompetenz der
+  Figuren im Handeln.
+style_family: null
+subgenres:
+  - id: treasure
+    label: Klassisches Abenteuer / Schatzsuche
+    tone: >-
+      Klassisches Abenteuer: eine Karte, ein Schatz, exotische Orte und Rivalen. Lebendige,
+      farbige, optimistische Prosa mit Cliffhangern und Staunen.
+  - id: survival
+    label: Survival
+    tone: >-
+      Survival: allein oder in kleiner Gruppe gegen die Natur. Karg, körperlich, genau im
+      Vorgehen; jede Ressource und jede Entscheidung zählt.
+    guidelines:
+      - id: resources_counted
+        text: "Halte Nahrung, Wasser, Wärme und Verletzungen genau nach; Überlebenstechniken sind realistisch."
+  - id: seafaring
+    label: Seefahrt
+    tone: >-
+      Seefahrt: Schiffe, Mannschaften, Stürme und ferne Küsten. Seemannssprache sicher
+      verwendet, das Meer als Schauplatz und Gegner zugleich.
+    guidelines:
+      - id: nautical_correct
+        text: "Verwende Seemannsbegriffe, Manöver und Bordhierarchie korrekt für Epoche und Schiffstyp."
+  - id: western
+    label: Western
+    tone: >-
+      Western: Grenzland, Gesetz und Gesetzlosigkeit, weites Land und harte Entscheidungen.
+      Lakonische Dialoge, Landschaft als Stimmung, moralische Codes unter Druck.
+  - id: war
+    label: Kriegsroman
+    tone: >-
+      Kriegsroman: Soldaten und Zivilisten im Krieg, Kameradschaft, Angst und moralische
+      Verletzung. Nüchtern, unmittelbar, ohne Verklärung.
+    guidelines:
+      - id: no_glorification
+        text: "Zeige Gewalt und ihre Folgen ehrlich; keine Verherrlichung des Krieges."
+guidelines:
+  - id: journey_stages
+    text: "Gliedere die Geschichte als Reise mit klaren Etappen; jede Etappe hat ein eigenes Hindernis und verändert die Gruppe."
+  - id: nature_opponent
+    text: "Natur und Gelände sind echte Gegner mit eigenen Regeln: Wetter, Entfernung, Hunger, Erschöpfung."
+  - id: competence
+    text: "Zeige die Kompetenz der Figuren im Handeln: Sie beherrschen ihr Handwerk und setzen es unter Druck ein."
+  - id: obstacle_pacing
+    text: "Treibe das Tempo über Hindernisse; jedes gelöste Problem schafft ein neues."
+  - id: clear_geography
+    text: "Halte Geografie und Entfernungen klar; der Leser weiß immer, wo die Gruppe ist und wohin sie will."
+  - id: physical_action
+    text: "Schreibe Action körperlich und klar: Bewegung, Anstrengung, Ursache und Wirkung."
+  - id: stakes_personal
+    text: "Neben dem Ziel hat jede Figur einen persönlichen Einsatz auf der Reise."
+  - id: rivals
+    text: "Rivalen oder Gegenspieler verfolgen dasselbe Ziel und erzwingen das Tempo."
+  - id: wonder_places
+    text: "Mach Orte mit wenigen genauen Details lebendig und einprägsam statt mit langen Beschreibungen."
+  - id: cost_of_journey
+    text: "Die Reise kostet etwas: Verletzungen, Verluste und Erschöpfung bleiben."
+  - id: info_dosing
+    text: "Keine Erklärungen zu Orten oder Geschichte über {info_dump_words} Wörter; vermittle sie unterwegs."
+review_criteria:
+  - id: momentum
+    text: "Vorwärtsdrang: Kommt die Reise voran, oder steht das Kapitel still?"
+  - id: obstacle_real
+    text: "Hindernisse: Sind sie konkret und werden sie durch eigene Anstrengung der Figuren gelöst?"
+  - id: geography
+    text: "Geografie: Passen Orte, Entfernungen und Reisezeiten zur Story Bible?"
+  - id: action_clarity
+    text: "Action: Ist jede Actionsequenz räumlich und ursächlich klar?"
+  - id: competence_shown
+    text: "Kompetenz: Lösen Figuren Probleme mit Fähigkeiten, die eingeführt wurden?"
+  - id: info_dump
+    text: "Info-Dump: Gibt es Beschreibungspassagen über {info_dump_words} Wörter ohne Bewegung?"
+bible_hints:
+  - "Route mit Etappen, Entfernungen und Reisezeiten"
+  - "Ausrüstung und Vorräte der Gruppe mit Kapitel jeder Änderung"
+  - "Fähigkeiten und Spezialgebiete jeder Figur"
+  - "Rivalen und ihre Position auf der Route"
+  - "Verletzungen und Verluste mit Kapitel"
+language_notes:
+  - "Fachwortschatz (Segeln, Klettern, Waffen, Pferde) korrekt und sicher verwenden."
+anglicisms:
+  low: "Anglizismen vermeiden."
+  medium: "Anglizismen nur, wo das Setting modern ist."
+  high: "Anglizismen und Szenesprache sind erlaubt, wo sie zu Figuren und Setting passen."

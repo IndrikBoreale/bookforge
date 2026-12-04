@@ -1,0 +1,112 @@
+# Genre guidelines Crime (English). Sources and reasoning: docs/GENRES.md
+label: Crime
+description: >-
+  Stories about a crime and its investigation. The default style plays fair with the reader:
+  every clue is on the page before the solution, and each scene changes the state of the case.
+style_family: null
+subgenres:
+  - id: whodunit
+    label: Classic Whodunit
+    tone: >-
+      Classic whodunit: a fair puzzle with a closed circle of suspects, all clues visible,
+      the solution at the end. Clear, controlled prose with room for wit and observation.
+    guidelines:
+      - id: closed_circle
+        text: "Keep the circle of suspects limited and present; each has a motive, an opportunity and a secret."
+      - id: reveal_scene
+        text: "The solution is explained in one reveal scene that refers back to clues the reader has seen."
+  - id: cosy
+    label: Cosy Crime
+    tone: >-
+      Cosy crime: an amateur sleuth in a close community, violence off the page, humour and
+      warmth. Light, chatty tone; the murder disturbs the order, the solution restores it.
+    guidelines:
+      - id: violence_offpage
+        text: "Keep violence and gore off the page; the crime is discovered, not shown."
+      - id: amateur_access
+        text: "Give the amateur sleuth a plausible reason and access for every step of the investigation."
+  - id: regional
+    label: Regional Crime
+    tone: >-
+      Regional crime: a strong sense of place, local customs and a little dialect, an
+      investigator with a private life. Leisurely, humorous tone, the region as a character.
+    guidelines:
+      - id: local_colour
+        text: "Make the region tangible through food, landscape, customs and local institutions, not tourist clichés."
+      - id: dialect_dosed
+        text: "Use dialect sparingly: a few words and turns of phrase per character, always understandable from context."
+  - id: procedural
+    label: Police Procedural
+    tone: >-
+      Police procedural: realistic investigation work, jurisdictions, forensics and team
+      dynamics. Matter-of-fact, precise, often multiple viewpoints within the team.
+    guidelines:
+      - id: procedure_real
+        text: "Follow realistic procedure: warrants, jurisdiction, chain of evidence, lab times. Shortcuts have consequences."
+  - id: noir
+    label: Hardboiled / Noir
+    tone: >-
+      Hardboiled and noir: a laconic first-person narrator, a corrupt city, moral compromise.
+      Short, hard sentences, sharp similes, dialogue full of subtext.
+  - id: historical_crime
+    label: Historical Crime
+    tone: >-
+      Historical crime: an investigation without modern forensics in a researched era.
+      Deduction, witnesses and period institutions carry the case; the tone follows the era.
+    guidelines:
+      - id: period_methods
+        text: "Use only investigative methods that existed at the time; no fingerprints, DNA or phone records before their era."
+guidelines:
+  - id: fair_play
+    text: "Play fair: every clue needed for the solution appears on the page before the solution, even if disguised."
+  - id: culprit_early
+    text: "Introduce the culprit early and keep them present; the solution must not come from a stranger."
+  - id: case_progress
+    text: "Every scene changes the state of the investigation: a new clue, a new suspect, a disproved theory or a new danger."
+  - id: red_herrings
+    text: "Use red herrings sparingly and resolve each one; misleading the reader is allowed, lying to them is not."
+  - id: plausible_logic
+    text: "Investigative logic and forensics are plausible; the investigator reasons in steps the reader can follow."
+  - id: clue_hiding
+    text: "Hide clues in plain sight: among other details, in a list, in a moment of distraction, not through omission."
+  - id: motive_human
+    text: "The motive is human and understandable; the solution must make sense of the culprit's earlier behaviour."
+  - id: investigator_arc
+    text: "Give the investigator a personal stake or arc that touches the case without hijacking it."
+  - id: suspects_distinct
+    text: "Suspects are distinct in voice, interest and behaviour; each could have done it for a reason of their own."
+  - id: tension_pacing
+    text: "Raise the pressure over the book: a second crime, a deadline or a threat to the investigator."
+  - id: no_coincidence
+    text: "No solving through coincidence or a sudden confession; the investigator earns the solution."
+  - id: info_dosing
+    text: "Deliver background on victims and suspects in interviews and conflict, not in exposition paragraphs over {info_dump_words} words."
+review_criteria:
+  - id: fair_play
+    text: "Fair play: is every clue the solution relies on visible to the reader before the reveal?"
+  - id: case_progress
+    text: "Investigation progress: does every scene change the state of the case?"
+  - id: clue_consistency
+    text: "Clue consistency: do times, places, alibis and clues match the story bible?"
+  - id: investigator_knowledge
+    text: "Knowledge: does the investigator know or conclude something they could not know yet?"
+  - id: red_herring_resolved
+    text: "Red herrings: is every false trail resolved by the end?"
+  - id: info_dump
+    text: "Info dump: are there exposition paragraphs over {info_dump_words} words without conflict or questioning?"
+  - id: procedure
+    text: "Procedure: are police work, forensics and the law plausible for the setting and era?"
+bible_hints:
+  - "The truth of the crime: what really happened, when, how and why, kept separate from what the investigators know"
+  - "Clue list: each clue with the chapter where it appears and what it really means"
+  - "Suspects with motive, opportunity, alibi and secret, and the chapter each alibi is checked or broken"
+  - "Timeline of the crime night and of the investigation"
+  - "Investigation team: roles, ranks, relationships and private lives"
+  - "Places of the crime and the investigation with their layout"
+language_notes:
+  - "Use police and legal terms correctly for the country and era of the setting."
+  - "Interrogation dialogue is short and pointed; subtext and evasion reveal more than statements."
+anglicisms:
+  low: "Avoid trendy loanwords and slang; keep the language neutral and regional where it fits."
+  medium: "Contemporary vocabulary is fine in dialogue; the narration stays neutral."
+  high: "Slang and contemporary jargon are fine where they suit the characters and milieu."

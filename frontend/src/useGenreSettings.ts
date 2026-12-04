@@ -1,15 +1,18 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { type BookLanguage, type Genre, type Project } from './api'
-import { projectsApi, type Anglicisms, type GenreInfo } from './projectsApi'
+import { projectsApi, type Anglicisms, type GenreInfo, type Spice, type Subgenre } from './projectsApi'
 import { useApiData } from './useApi'
 
 /** State of the genre part of the settings form (main genre, mix, guidelines). */
 export function useGenreSettings(project: Project, language: BookLanguage) {
+  const { t } = useTranslation()
   const gs = project.genre_settings
   const [genre, setGenre] = useState<Genre | ''>(project.genre ?? '')
   const [subgenre, setSubgenre] = useState(gs.subgenre ?? '')
   const [anglicisms, setAnglicisms] = useState<Anglicisms>(gs.anglicisms)
   const [infoDump, setInfoDump] = useState(gs.info_dump_words)
+  const [spice, setSpice] = useState<Spice>(gs.spice)
   const [disabled, setDisabled] = useState<string[]>(gs.disabled)
   const [custom, setCustom] = useState(gs.custom.join('\n'))
   const [extraGenres, setExtraGenres] = useState<Genre[]>(project.extra_genres ?? [])
@@ -52,7 +55,8 @@ export function useGenreSettings(project: Project, language: BookLanguage) {
     setDisabled((d) => (on ? d.filter((x) => x !== id) : [...d, id]))
   }
 
-  const fill = (text: string) => text.replaceAll('{info_dump_words}', String(infoDump))
+  const fill = (text: string) =>
+    text.replaceAll('{info_dump_words}', String(infoDump)).replaceAll('{spice}', t(`settings.spiceLevel.${spice}`))
 
   // Main genre first, then the mixed-in genres. IDs already shown for an earlier genre are
   // skipped, as in the backend. Deselected guidelines of mixed-in genres are "<genre>:<id>".
@@ -61,20 +65,32 @@ export function useGenreSettings(project: Project, language: BookLanguage) {
     ? [info, ...activeExtras.flatMap((g) => (extraInfos[g] ? [extraInfos[g]] : []))]
     : []
   const keyOf = (g: Genre, id: string) => (g === genre ? id : `${g}:${id}`)
-  function merged(pick: (i: GenreInfo) => { id: string; text: string }[]) {
+  /** The selected subgenre of one of the project's genres, if any. */
+  const subOf = (i: GenreInfo) => i.subgenres.find((s) => s.id === (i.genre === genre ? subgenre : extraSubgenres[i.genre]))
+  // A subgenre's own items follow the genre's items as "<subgenre>.<id>", as in the backend.
+  function merged(pick: (i: GenreInfo | Subgenre) => { id: string; text: string }[]) {
     const seen = new Set<string>()
-    return genreInfos.flatMap((i) =>
-      pick(i)
+    return genreInfos.flatMap((i) => {
+      const sub = subOf(i)
+      const own = pick(i).map((item) => ({ ...item, sub: undefined as Subgenre | undefined }))
+      const extra = sub ? pick(sub).map((item) => ({ ...item, id: `${sub.id}.${item.id}`, sub })) : []
+      return [...own, ...extra]
         .filter((item) => {
           if (seen.has(item.id)) return false
           seen.add(item.id)
           return true
         })
-        .map((item) => ({ ...item, genre: i.genre, key: keyOf(i.genre, item.id) })),
-    )
+        .map((item) => ({ ...item, genre: i.genre, key: keyOf(i.genre, item.id) }))
+    })
   }
-  const unique = (items: string[]) => [...new Set(items)]
+  /** Bible hints or language notes of all genres and their selected subgenres. */
+  function texts(pick: (i: GenreInfo | Subgenre) => string[]) {
+    return [...new Set(genreInfos.flatMap((i) => [i, ...(subOf(i) ? [subOf(i)!] : [])]).flatMap(pick))]
+  }
   const guidelines = merged((i) => i.guidelines)
+  const criteria = merged((i) => i.review_criteria)
+  // The spice level only matters where a guideline uses it (romance, romantasy)
+  const usesSpice = [...guidelines, ...criteria].some((g) => g.text.includes('{spice}'))
 
   /** The genre part of the project update, or nothing while no genre is chosen. */
   function payload() {
@@ -89,6 +105,7 @@ export function useGenreSettings(project: Project, language: BookLanguage) {
             ),
             anglicisms,
             info_dump_words: infoDump,
+            spice,
             disabled,
             custom: custom
               .split('\n')
@@ -101,9 +118,9 @@ export function useGenreSettings(project: Project, language: BookLanguage) {
 
   const error = infoData.error ?? extraData.error
   return {
-    genre, subgenre, setSubgenre, anglicisms, setAnglicisms, infoDump, setInfoDump, disabled,
-    custom, setCustom, extraSubgenres, setExtraSubgenres, info, extraInfos, activeExtras,
-    genreInfos, guidelines, changeGenre, toggleExtra, toggleGuideline, fill, merged, unique,
+    genre, subgenre, setSubgenre, anglicisms, setAnglicisms, infoDump, setInfoDump, spice, setSpice,
+    usesSpice, disabled, custom, setCustom, extraSubgenres, setExtraSubgenres, info, extraInfos,
+    activeExtras, guidelines, criteria, texts, changeGenre, toggleExtra, toggleGuideline, fill,
     payload, error,
   }
 }
