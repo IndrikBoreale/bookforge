@@ -1,8 +1,12 @@
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useMemo, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
-import type { ChapterDetail, ContextPart } from '../chaptersApi'
+import type { ChapterDetail, ContextPart, LogicIssue } from '../chaptersApi'
 import ContextInspector from './ContextInspector'
+import EditorMarkCard, { type MarkActions } from './EditorMarkCard'
+import EditorOverlay from './EditorOverlay'
+import { editorMarks } from './editorMarks'
+import type { useChapterCheck } from './useChapterCheck'
 import DraftProgress from './DraftProgress'
 import type { DraftProgressState } from './useDraftProgress'
 import { useDraftContext } from './useDraftContext'
@@ -36,6 +40,10 @@ type Props = {
   onExpand: () => void
   onSaveText: () => void
   onAccepted: (detail: ChapterDetail) => void
+  /** M28: check findings and whole-book findings are drawn in the text */
+  check: ReturnType<typeof useChapterCheck>
+  onFixIssue: (issue: LogicIssue) => void
+  onDismissIssue: (issue: LogicIssue) => void
 }
 
 function countWords(text: string) {
@@ -68,12 +76,32 @@ export default function ChapterEditor({
   onExpand,
   onSaveText,
   onAccepted,
+  check,
+  onFixIssue,
+  onDismissIssue,
 }: Props) {
   const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const quote = searchParams.get('q')
   const [selection, setSelection] = useState<{ start: number; end: number } | null>(null)
   const [passageActive, setPassageActive] = useState(false)
+  // M28: findings drawn in the text; the one at the cursor shows its card
+  const [caret, setCaret] = useState<number | null>(null)
+  const marks = useMemo(
+    () => (hasDraft && streamText === null ? editorMarks(content, check.report, chapter.issues ?? [], number) : []),
+    [content, check.report, chapter.issues, number, hasDraft, streamText],
+  )
+  const found = caret === null ? -1 : marks.findIndex((m) => m.start <= caret && caret <= m.end)
+  const active = found >= 0 ? found : null
+  const markActions: MarkActions = {
+    canReplace: !locked && !check.stale,
+    disabled: !!busy || passageActive || autopilotRunning,
+    onApply: (issue, r) => check.applyReplacement(issue, r),
+    onIgnore: (issue) => void check.ignoreIssue(issue),
+    onAddWord: (issue) => void check.addWord(issue),
+    onFix: onFixIssue,
+    onDismiss: onDismissIssue,
+  }
   const [exclude, setExclude] = useState<ContextPart[]>([])
   const confirmBudget = useBudgetConfirm()
   // M25: before the first draft, show what Claude receives
@@ -118,18 +146,30 @@ export default function ChapterEditor({
           estimate={!hasDraft ? context?.estimate.cost_usd : undefined}
         />
       ) : hasDraft ? (
-        <textarea
-          ref={editorRef}
-          className="editor"
-          rows={24}
-          value={content}
-          readOnly={locked || passageActive || autopilotRunning}
-          onChange={(e) => setContent(e.target.value)}
-          onSelect={(e) => {
-            const el = e.currentTarget
-            setSelection(el.selectionEnd > el.selectionStart ? { start: el.selectionStart, end: el.selectionEnd } : null)
-          }}
-        />
+        <div className="editor-wrap">
+          <EditorOverlay
+            editorRef={editorRef}
+            content={content}
+            marks={marks}
+            active={active}
+            card={active !== null && <EditorMarkCard mark={marks[active]} actions={markActions} />}
+            onJump={(m) => selectInEditor(editorRef.current, m.start, 0, content.length)}
+          />
+          <textarea
+            ref={editorRef}
+            className="editor overlaid"
+            rows={24}
+            value={content}
+            readOnly={locked || passageActive || autopilotRunning}
+            onChange={(e) => setContent(e.target.value)}
+            onSelect={(e) => {
+              const el = e.currentTarget
+              setSelection(el.selectionEnd > el.selectionStart ? { start: el.selectionStart, end: el.selectionEnd } : null)
+              setCaret(el.selectionStart === el.selectionEnd ? el.selectionStart : null)
+            }}
+            onKeyDown={(e) => e.key === 'Escape' && setCaret(null)}
+          />
+        </div>
       ) : (
         <p className="muted">{t('chapter.noText')}</p>
       )}

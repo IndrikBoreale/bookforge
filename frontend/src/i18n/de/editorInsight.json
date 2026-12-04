@@ -1,0 +1,7 @@
+{
+  "editorInsight": {
+    "strip": "{{count}} Befunde im Kapitel",
+    "logic": "Logikfehler",
+    "legend": "Markierte Stellen im Text: Klicke hinein, um zu sehen, was gefunden wurde."
+  }
+}

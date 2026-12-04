@@ -40,7 +40,8 @@ Everything that Claude needs to know before the first chapter is written.
 
 Several independent checks, each with its own focus, from spelling to the reader's experience.
 
-- **Chapter checks** – Spelling and grammar via LanguageTool, overly long sentences, forbidden words and misspelled names, highlighted directly in the text. [Spec](docs/features/checks.md)
+- **Chapter checks** – Spelling and grammar via LanguageTool, overly long sentences, forbidden words and misspelled names, highlighted directly in the text.
+- **Findings in the text** – Check findings and logic errors from the whole-book review are marked right in the chapter editor, with a strip showing where they are; put the cursor into a mark to see the explanation and fix, ignore or dismiss it there. [Spec](docs/features/editor-insight.md) [Spec](docs/features/checks.md)
 - **Editorial craft review** – Measures dialogue share, pacing, point of view and repetitions per chapter, compares them with your style and the rest of the book, and adds an editor's comment from Claude. [Spec](docs/features/craft.md)
 - **Whole-book review** – Checks continuity across all chapters (contradictions, open threads, characters knowing too much), style drift, repetitions and chapter lengths. [Spec](docs/features/export.md)
 - **Background jobs** – A tray at the bottom of the sidebar shows what runs in the background across all books (autopilot, beta readers, translation, fix proposals, style model training, book import, scene plans, whole-book review) with progress, time left and a cancel button where possible; one click opens the job's page. [Spec](docs/features/jobs.md)
