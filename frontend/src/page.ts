@@ -1,0 +1,12 @@
+import type { LucideIcon } from 'lucide-react'
+
+/**
+ * A top-level page: every `pages/*.tsx` that exports `page` (and a default component)
+ * becomes a route in `App.tsx` (collected in `src/nav.ts`). With `navOrder` it also shows
+ * up in the sidebar nav and the command palette, sorted by `navOrder`; then `labelKey`
+ * (i18n key) and `icon` (lucide-react) are required. Pages without `navOrder` (a project,
+ * a series) are only reached through links.
+ */
+export type Page =
+  | { path: string; navOrder?: undefined; labelKey?: undefined; icon?: undefined }
+  | { path: string; navOrder: number; labelKey: string; icon: LucideIcon }

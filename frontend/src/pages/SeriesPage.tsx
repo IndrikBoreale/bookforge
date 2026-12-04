@@ -8,6 +8,7 @@ import { useAction, useApiData } from '../useApi'
 import Skeleton from '../components/ui/Skeleton'
 import { seriesApi, type SeriesDetail, type VolumeInfo } from '../seriesApi'
 import SeriesBible from '../components/SeriesBible'
+import type { Page } from '../page'
 
 function VolumeRow({
   series,
@@ -120,6 +121,8 @@ function VolumeRow({
     </li>
   )
 }
+
+export const page: Page = { path: '/series/:slug' }
 
 export default function SeriesPage() {
   const { slug = '' } = useParams()

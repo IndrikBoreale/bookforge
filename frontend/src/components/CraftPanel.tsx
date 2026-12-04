@@ -4,6 +4,7 @@ import { craftApi, type CraftMarker, type CraftMarkerKind, type CraftOverview, t
 import { useAction } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import PacingChart from './CraftPacingChart'
+import '../styles/craft.css'
 
 type Props = {
   slug: string

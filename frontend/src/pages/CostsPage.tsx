@@ -5,6 +5,8 @@ import { ErrorMessage } from '../components/ErrorMessage'
 import { UsageTable } from '../components/UsageTable'
 import { useActionLabel, useMoney } from '../components/useCosts'
 import { useAction, useApiData } from '../useApi'
+import type { Page } from '../page'
+import { Coins } from 'lucide-react'
 
 const PRICE_FIELDS: { key: keyof ModelPrice; label: string }[] = [
   { key: 'input', label: 'costs.input' },
@@ -12,6 +14,8 @@ const PRICE_FIELDS: { key: keyof ModelPrice; label: string }[] = [
   { key: 'cache_read', label: 'costs.cacheRead' },
   { key: 'cache_write', label: 'costs.cacheWrite' },
 ]
+
+export const page: Page = { path: '/costs', labelKey: 'costs.nav', icon: Coins, navOrder: 50 }
 
 export default function CostsPage() {
   const { t } = useTranslation()

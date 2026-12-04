@@ -17,13 +17,6 @@ export type BookLanguage = Project['language']
 export type Genre = NonNullable<Project['genre']>
 export const GENRES = ['fantasy', 'scifi'] as const satisfies readonly Genre[]
 export type SharedField = Project['series_overrides'][number]
-export const SHARED_FIELDS = [
-  'extra_genres',
-  'genre_settings',
-  'style',
-  'style_profile',
-  'naming_rules',
-] as const satisfies readonly SharedField[]
 
 /** Header that confirms a Claude call although the project budget is used up (M13). */
 const BUDGET_HEADER = 'X-BookForge-Budget-Confirmed'

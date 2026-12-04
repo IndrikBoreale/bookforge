@@ -30,7 +30,6 @@
     "toSource": "Go to original “{{title}}”",
     "chaptersIntro": "Chapters come from the translation in the Translation tab. You can review, retranslate and approve each one.",
     "original": "Show original",
-    "noText": "Not translated yet.",
     "translateNow": "Translate now",
     "retranslate": "Retranslate",
     "feedbackPlaceholder": "Optional: what should change? E.g. more casual, more natural dialogue, translate term X differently.",

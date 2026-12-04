@@ -7,6 +7,8 @@ import { ErrorMessage } from '../components/ErrorMessage'
 import { useErrorText } from '../components/useErrorText'
 import { useAction, useApiData } from '../useApi'
 import { useFormat } from '../useFormat'
+import type { Page } from '../page'
+import { GraduationCap } from 'lucide-react'
 
 const GROUPS: RuleStatus[] = ['proposed', 'active', 'rejected']
 
@@ -14,6 +16,8 @@ function sourceLink(source: string) {
   const [project, chapter] = source.split('#')
   return chapter ? `/projects/${encodeURIComponent(project)}/chapters/${chapter}` : null
 }
+
+export const page: Page = { path: '/learning', labelKey: 'nav.learning', icon: GraduationCap, navOrder: 30 }
 
 export default function LearningPage() {
   const { t } = useTranslation()
