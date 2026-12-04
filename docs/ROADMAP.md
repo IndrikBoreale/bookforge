@@ -66,6 +66,7 @@ Status values: `planned` (row and spec exist, no code merged yet), `in progress`
 | M25 | Writing insight: context inspector (what Claude sees for a draft, with tokens and cost, per-chapter parts can be left out) and live writing view (phase stepper, current scene, live cost counter) | done | [writing-insight](features/writing-insight.md) |
 | M26 | Clarifying questions and decisions: Claude asks a few multiple-choice questions before a draft (answers go into the chapter context or the Story Bible), decision cards for continuity findings and script contradictions, passage rewrite variants side by side | done | [clarify](features/clarify.md) |
 | M27 | Jobs and autopilot made visible: autopilot round timeline with gate charts and per-round diffs, one progress display and a sidebar job tray for every long process (autopilot, beta readers, translation, auto-fix, retraining, scene plans, whole-book review) | done | [jobs](features/jobs.md) |
+| M28 | Editor insight: check and whole-book findings marked right in the chapter text with a card per finding, style deviation per paragraph, focus mode with a quiet word-target progress | in progress | [editor-insight](features/editor-insight.md) |
 
 New milestone: add a row here and a spec under `docs/features/` (see the `new-feature` skill in `.claude/skills/`).
 
