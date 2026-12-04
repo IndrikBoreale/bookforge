@@ -10,7 +10,6 @@ Most steps are the same on both systems. Where they differ, the step has a **Win
 - **macOS:** a Mac with macOS 13 (Ventura) or newer, Apple Silicon (M1 or later) or Intel
 - About 5 GB of free disk space (more if you use the spell check)
 - An internet connection
-- A GitHub account with access to the BookForge repository (the repository is private; ask the owner to invite you)
 - A payment method for the Anthropic API (BookForge uses Claude to write, and Anthropic bills by usage)
 
 > Not sure which chip your Mac has? Click the **Apple menu** → **About This Mac**. It shows "Chip: Apple M…" (Apple Silicon) or "Processor: Intel…".
@@ -101,7 +100,7 @@ The first time BookForge starts, Docker downloads LanguageTool (about 1 GB). Thi
 
 **Option A: download as ZIP (easiest)**
 
-1. Sign in to https://github.com and open the BookForge repository (the link the owner sent you).
+1. Open https://github.com/IndrikBoreale/bookforge. You don't need a GitHub account.
 2. Click the green **Code** button, then **Download ZIP**.
 3. Open your **Downloads** folder and extract the ZIP file:
    - **Windows:** right-click the ZIP file and choose **Extract All…**.
@@ -122,7 +121,7 @@ cd $HOME\Documents
 git clone https://github.com/IndrikBoreale/bookforge.git
 ```
 
-A browser window may open asking you to sign in to GitHub. Afterwards you have the folder `Documents\bookforge`.
+Afterwards you have the folder `Documents\bookforge`.
 
 **macOS:** run in the Terminal:
 
@@ -134,7 +133,7 @@ cd ~/Documents
 git clone https://github.com/IndrikBoreale/bookforge.git
 ```
 
-If Git is not installed yet, macOS offers to install the **Command Line Developer Tools**. Click **Install**, wait until it finishes and run the `git clone` command again. Git asks for your GitHub username and a password: use a [personal access token](https://github.com/settings/tokens) as the password, not your GitHub password. If that sounds complicated, use Option A.
+If Git is not installed yet, macOS offers to install the **Command Line Developer Tools**. Click **Install**, wait until it finishes and run the `git clone` command again.
 
 ## Step 6: Get your Anthropic API key
 
