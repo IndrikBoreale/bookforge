@@ -18,11 +18,22 @@ from pydantic import BaseModel, Field
 from app.config import get_settings
 
 
-class ModelPrice(BaseModel):
+class TierPrice(BaseModel):
     input: float = Field(ge=0)
     output: float = Field(ge=0)
     cache_read: float = Field(ge=0)
     cache_write: float = Field(ge=0)
+
+
+class LongContextPrice(TierPrice):
+    """Prices for a whole call whose prompt (input plus cache tokens) exceeds `threshold`."""
+
+    threshold: int = Field(gt=0)
+
+
+class ModelPrice(TierPrice):
+    # None for models without a long-context surcharge (and in older pricing.json files).
+    long_context: LongContextPrice | None = None
 
 
 class Pricing(BaseModel):
@@ -46,9 +57,15 @@ DEFAULT_MODELS: dict[str, ModelPrice] = {
     "claude-sonnet-5-5": _p(2.0, 10.0, 0.10),
     "claude-sonnet-5": _p(2.0, 10.0, 0.20),
     "claude-sonnet-4-6": _p(3.0, 15.0, 0.30),
-    # Haiku 5.5 costs more above 100K prompt tokens ($0.50 / $2.50); BookForge prompts for
-    # Haiku stay well below that, so the base price is used.
-    "claude-haiku-5-5": _p(0.10, 0.50, 0.01),
+    # Haiku 5.5 costs 5x above 100K prompt tokens; the cache prices of that tier are
+    # assumed to scale the same way.
+    "claude-haiku-5-5": _p(0.10, 0.50, 0.01).model_copy(
+        update={
+            "long_context": LongContextPrice(
+                threshold=100_000, input=0.50, output=2.50, cache_read=0.05, cache_write=0.625
+            )
+        }
+    ),
     "claude-haiku-4-5": _p(1.0, 5.0, 0.10),
 }
 
@@ -127,7 +144,10 @@ def cost_usd(
     pricing: Pricing | None = None,
 ) -> float:
     pricing = pricing or get_pricing()
-    price, _known = price_for(model, pricing)
+    base, _known = price_for(model, pricing)
+    long = base.long_context
+    prompt = input_tokens + cache_read_tokens + cache_write_tokens
+    price: TierPrice = long if long and prompt > long.threshold else base
     total = (
         input_tokens * price.input
         + output_tokens * price.output

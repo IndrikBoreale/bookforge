@@ -7,12 +7,20 @@ from app.activity.models import ActivityEvent, ActivityKind
 from app.db import row_to_dict
 from app.projects.db import connect
 
+# Events kept per project; older ones are deleted on every append.
+KEEP = 1000
+
 
 def append(slug: str, kind: ActivityKind, chapter: int | None = None, **params: int | str) -> None:
     with connect(slug) as conn:
         conn.execute(
             "INSERT INTO activity_events (kind, chapter, params, created_at) VALUES (?, ?, ?, ?)",
             (kind, chapter, json.dumps(params, ensure_ascii=False), datetime.now(UTC).isoformat()),
+        )
+        conn.execute(
+            "DELETE FROM activity_events WHERE id NOT IN (SELECT id FROM activity_events"
+            " ORDER BY created_at DESC, id DESC LIMIT ?)",
+            (KEEP,),
         )
 
 

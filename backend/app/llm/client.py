@@ -109,6 +109,21 @@ def _report_message(message, model: str) -> None:
     report_usage(getattr(message, "model", None) or model, message.usage)
 
 
+def _report_partial(stream, model: str, text: str | None = None) -> None:
+    """Usage of a stream that aborted or failed mid-way. Input and cache tokens come from the
+    message snapshot; output tokens are only counted at the end, so they are estimated from
+    the text received so far (about four characters per token)."""
+    try:
+        snapshot = stream.current_message_snapshot
+    except Exception:  # no message_start yet: nothing was billed
+        return
+    if text is None:
+        text = "".join(getattr(b, "text", "") for b in getattr(snapshot, "content", None) or [])
+    usage = tracker.usage_dict(snapshot.usage)
+    usage["output_tokens"] = max(usage["output_tokens"], -(-len(text) // 4))
+    report_usage(getattr(snapshot, "model", None) or model, usage)
+
+
 def _text_of(message) -> str:
     if message.stop_reason == "refusal":
         raise AppError(422, "llm.refused")
@@ -136,7 +151,11 @@ def anthropic_llm(
         prefix=prefix,
     )
     with _translate_errors(model), client.beta.messages.stream(**params) as stream:
-        message = stream.get_final_message()
+        try:
+            message = stream.get_final_message()
+        except BaseException:
+            _report_partial(stream, model)
+            raise
     _report_message(message, model)
     return _text_of(message)
 
@@ -148,10 +167,20 @@ def anthropic_stream_llm(
     params = _request(
         system=system, prompt=prompt, model=model, max_tokens=max_tokens, effort=effort, schema=None
     )
+    recorded = False
+    received: list[str] = []
     with _translate_errors(model), client.beta.messages.stream(**params) as stream:
-        yield from stream.text_stream
-        final = stream.get_final_message()
-    _report_message(final, model)
+        try:
+            for piece in stream.text_stream:
+                received.append(piece)
+                yield piece
+            final = stream.get_final_message()
+            _report_message(final, model)
+            recorded = True
+        finally:
+            # Aborted by the reader (generator closed) or failed mid-way: book what was used.
+            if not recorded:
+                _report_partial(stream, model, "".join(received))
     if final.stop_reason == "refusal":
         raise AppError(422, "llm.refused")
     if final.stop_reason == "max_tokens":
@@ -257,15 +286,22 @@ def stream(
 
 def _with_context(inner: Iterator[str], ctx: tracker.UsageContext) -> Iterator[str]:
     """Each step of a streaming response may run in a fresh context copy (threadpool), so
-    the usage context captured at call time is restored around every step."""
+    the usage context captured at call time is restored around every step, including the
+    close of an aborted stream, which books its partial usage."""
     it = iter(inner)
-    while True:
-        with tracker.usage_context(ctx):
-            try:
-                piece = next(it)
-            except StopIteration:
-                return
-        yield piece
+    try:
+        while True:
+            with tracker.usage_context(ctx):
+                try:
+                    piece = next(it)
+                except StopIteration:
+                    return
+            yield piece
+    finally:
+        close = getattr(it, "close", None)
+        if close is not None:
+            with tracker.usage_context(ctx):
+                close()
 
 
 # --- Batch API (half price, asynchronous: whole-book translation, "Propose all") ---

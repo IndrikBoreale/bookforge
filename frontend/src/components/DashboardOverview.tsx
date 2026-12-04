@@ -56,7 +56,10 @@ export default function DashboardOverview({ projects, loading }: { projects: Pro
   const money = useMoney()
   // Errors are ignored: the KPIs then stay at their placeholders.
   const stats = useApiData(() => loadStats(projects ?? []), [projects]).data
-  const costs = useApiData(() => costsApi.overallCosts(), []).data
+  const costs = useApiData(() => {
+    const now = new Date()
+    return costsApi.overallCosts(new Date(now.getFullYear(), now.getMonth(), 1))
+  }, []).data
 
   if (!projects) return loading ? <Skeleton height={180} /> : null
   if (projects.length === 0)

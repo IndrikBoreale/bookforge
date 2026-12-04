@@ -9,7 +9,7 @@
     "kpiWords": "Total words",
     "kpiApproved": "Approved chapters",
     "kpiIssues": "Open issues",
-    "kpiCosts": "Costs so far",
+    "kpiCosts": "Costs this month",
     "inProjects_one": "in {{count}} project",
     "inProjects_other": "in {{count}} projects",
     "share": "{{pct}} % of all chapters",
