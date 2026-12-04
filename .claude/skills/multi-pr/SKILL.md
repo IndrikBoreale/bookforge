@@ -43,7 +43,8 @@ The planning session drives the series, so the owner only merges. For each slice
        Slice [n/m] of <area>: <row "Contains" from the Slices table in docs/features/<area>.md>.
        Branch claude/<area>-<n>-<name> from the latest origin/main. Follow CLAUDE.md and the multi-pr skill.
        When scripts/check is green, open the PR (approved with the slice table) titled "[n/m] <what changes>"
-       with its release:* label (docs/releasing.md), description "Depends on PR #<prev>, merge after it. Next: [n+1/m] <slice>". Do not merge. Then stop.
+       with its release:* label (docs/releasing.md), description "Depends on PR #<prev>, merge after it. Next: [n+1/m] <slice>".
+       File its owner checks and issues (follow-ups skill). Do not merge. Then stop.
 
 2. **Check the PR.** When the slice session reports, confirm its PR exists: `gh pr list --state open --search "head:claude/<area>-<n>-"`. If not, answer the session or ask the owner; do not open it yourself.
 3. **Wait for the merge** with a background command (Bash, `run_in_background`), not a loop of tool calls: `scripts/wait-merge.sh <pr>` (Windows: `scripts/wait-merge.ps1 <pr>`). It exits 0 on merged and 1 on closed. CI, conflicts and review comments stay with Auto-fix in the slice session.
