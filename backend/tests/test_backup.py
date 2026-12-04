@@ -4,8 +4,6 @@ import io
 import json
 import zipfile
 
-import pytest
-
 from app.backup import archive, auto
 from app.backup.models import FORMAT_VERSION
 from app.config import get_settings
@@ -18,6 +16,7 @@ from tests.helpers.chapters import draft
 from tests.workflow import accept
 
 book = backup.book
+saga = backup.saga
 
 
 def _state(client, slug) -> dict:
@@ -217,26 +216,6 @@ def test_settings_validation_and_backup_names(client, book):
     )
     assert missing.status_code == 404
     assert archive.free_slug(book) == f"{book}-2"
-
-
-@pytest.fixture
-def saga(client, project):
-    """Series 'Küstensaga' with two volumes and Mara in the series Bible."""
-    from app.llm import client as llm
-
-    first = project["slug"]
-    client.patch(f"/api/projects/{first}", json={"naming_rules": ["Nordische Namen"]})
-    client.post(
-        f"/api/projects/{first}/bible",
-        json={"type": "character", "name": "Mara Lindqvist", "aliases": ["Mara"]},
-    )
-    series = client.post("/api/series", json={"title": "Küstensaga", "from_project": first})
-    s = series.json()["slug"]
-    client.post(f"/api/series/{s}/volumes/{first}/promote")
-    client.put(f"/api/series/{s}/volumes/{first}/summary", json={"summary": "Band 1."})
-    llm.set_llm(lambda **kw: "Rückblick.")
-    second = client.post(f"/api/series/{s}/volumes/next", json={"title": "Das Nebelmeer"})
-    return s, first, second.json()["slug"]
 
 
 def test_series_volume_round_trip(client, saga, tmp_path, monkeypatch):
