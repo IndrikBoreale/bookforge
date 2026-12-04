@@ -6,6 +6,18 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.6.0 (2026-12-04)
+
+### Features
+
+- [1/3] Mark check and whole-book findings right in the chapter editor (PR #203)
+- [2/3] Shade paragraphs that stray from the style profile in the chapter editor (PR #214)
+- [3/3] Add a focus mode to the chapter editor with a quiet word-target progress (PR #222)
+
+### Fixes
+
+- Keep scene-plan and book-review job state across a backend restart (PR #219)
+
 ## 1.5.1 (2026-12-04)
 
 ### Fixes
