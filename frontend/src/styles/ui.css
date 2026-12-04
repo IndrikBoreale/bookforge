@@ -77,3 +77,22 @@ kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font-fa
 .collapsible.open .collapsible-toggle svg { transform: rotate(90deg); }
 .collapsible-body { margin-top: var(--sp-3); }
 .collapsible-body[hidden] { display: none; }
+
+/* InfoTip: info icon with a popover (hover, focus, click; Esc closes) and TipField */
+.infotip { position: relative; display: inline-flex; vertical-align: middle; }
+.infotip-button {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: none;
+  border-radius: var(--r-pill); background: none; color: var(--mu); cursor: help;
+}
+.infotip-button:hover, .infotip-button[aria-expanded='true'] { color: var(--ac); background: var(--ac-bg); }
+.infotip-pop {
+  position: absolute; z-index: 30; top: calc(100% + 4px); left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: min(320px, 80vw); padding: 8px 10px; border: 1px solid var(--line);
+  border-radius: var(--r-md); background: var(--surf); box-shadow: var(--shadow-1);
+  font-family: var(--font-ui); font-size: 0.8rem; font-weight: 400; line-height: 1.4; color: var(--tx);
+  text-align: left; text-transform: none; white-space: normal;
+}
+.infotip-pop[hidden] { display: none; }
+.tip-field { display: flex; flex-direction: column; gap: 4px; font-family: var(--font-ui); font-size: 0.85rem; color: var(--mu); }
+.tip-field-head { display: inline-flex; align-items: center; gap: 2px; }
+.tip-row { display: flex; align-items: center; gap: 4px; }
