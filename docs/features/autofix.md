@@ -63,10 +63,12 @@ Builds on the M3.1 logic issues (`chapter_issues`). Today "Fix error" rewrites t
 
 ### Verify and ignore (slice 5)
 - Accepting a fix ends with one Haiku call (`autofix/verify.py`, `BOOKFORGE_MODEL_FAST`, effort `low`, usage action `autofix_verify`). The prompt holds the finding and, per edit, the passage before and the passage after with about 400 characters around it. The question depends on the source: is the contradiction gone (review, state, verify), is the thread resolved (thread), is the setup paid off (setup). No cost estimate: it is one small call per accept.
-- Result in `issue_fixes.verification` (JSON: `resolved`, `note`, `new_problems`, `new_issues`), shown on the accepted proposal card.
+- Result in `issue_fixes.verification` (JSON: `resolved`, `skipped`, `note`, `new_problems`, `new_issues`), shown on the accepted proposal card.
   - Not resolved: the issue is open again, so the author can propose again or fix it by hand.
   - New problems: at most three; each whose quote anchors in a changed chapter becomes an open issue with `source` `verify` and category `contradiction` in that chapter. The next review replaces them like its own findings.
-  - If the call fails (API error, budget), the fix stays accepted without a verification; the check never undoes an accept.
+  - If the call fails on accept, the fix stays accepted with `skipped` (`budget` or `error`) and `resolved` null; the check never undoes an accept (`verify_safely`).
+  - Retry: `POST /api/projects/{slug}/autofix/fixes/{id}/verify` runs the check again for an accepted fix (others: `autofix.not_accepted`); it raises `costs.budget_exceeded` and `llm.*` like any call. The card shows "Verify again" while the verification is missing or skipped.
+  - Fixed issues stay visible: `ChapterDetail.fixed_issues` lists the chapter's issues with status `fixed` whose fixed chapter is not approved again yet (the rule of `sources._awaiting_approval`); `ChapterIssues` shows them read-only with their accepted fix card.
 - Ignore list: the next whole-book review gets the latest 30 dismissed findings (review, verify, state; with category, chapters, quote and explanation) as a prompt section and the instruction not to report them again (`autofix/ignore.py`). `issues.replace_from_review` also drops every finding whose fingerprint matches a dismissed one.
 - A finding that is still open keeps its issue id across reviews (same fingerprint), so its proposals, including a rejected one, stay attached and "Propose all" does not propose it again.
 - Threads and setups: tracking (M11) marks a thread resolved or a setup paid off only when the chapter is approved again. Until then `sync_plan` does not re-create a thread or setup issue that was fixed in a chapter that is not approved; after re-approval, a thread that tracking still sees as open comes back as a new issue.

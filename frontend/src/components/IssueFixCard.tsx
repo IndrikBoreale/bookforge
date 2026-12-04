@@ -12,14 +12,16 @@ type Props = {
   issue: LogicIssue
   /** Another action runs or the editor has unsaved changes */
   disabled: boolean
-  /** The fix was applied: the chapter text changed */
+  /** The fix was applied (or verified again): the chapter must be reloaded */
   onApplied: () => void
+  /** The issue is already fixed: shows the accepted fix and its verification only */
+  readOnly?: boolean
 }
 
-type Key = 'propose' | 'accept' | 'reject'
+type Key = 'propose' | 'accept' | 'reject' | 'verify'
 
 /** Located edit proposal for one logic issue (M20): diff per passage, edit, accept, reject. */
-export default function IssueFixCard({ slug, issue, disabled, onApplied }: Props) {
+export default function IssueFixCard({ slug, issue, disabled, onApplied, readOnly = false }: Props) {
   const { t } = useTranslation()
   const { data: fix, setData, error: loadError } = useApiData(() => autofixApi.get(slug, issue.id), [slug, issue.id])
   const { run, busy, busyKey, error } = useAction<Key>()
@@ -44,8 +46,18 @@ export default function IssueFixCard({ slug, issue, disabled, onApplied }: Props
     } else void autofixApi.get(slug, issue.id).then((latest) => latest && setData(latest))
   }
   const reject = async (current: IssueFix) => show(await run(() => autofixApi.reject(slug, current.id), 'reject'))
+  const verify = async (current: IssueFix) => {
+    const result = await run(() => autofixApi.verify(slug, current.id), 'verify')
+    if (result) {
+      setData(result)
+      onApplied() // An unresolved finding is open again
+    }
+  }
 
-  const pending = fix && (fix.status === 'ready' || fix.status === 'needs_author')
+  const pending = !readOnly && fix && (fix.status === 'ready' || fix.status === 'needs_author')
+  const verification = fix?.status === 'accepted' ? fix.verification : undefined
+  // Not checked yet, or skipped on accept (budget used up, Claude failed)
+  const unverified = fix?.status === 'accepted' && (!verification || verification.skipped)
   const off = disabled || busy
 
   return (
@@ -56,17 +68,27 @@ export default function IssueFixCard({ slug, issue, disabled, onApplied }: Props
           {fix.status === 'stale' && <span className="muted">{t('autofix.staleHint')}</span>}
         </div>
       )}
-      {fix?.status === 'accepted' && fix.verification && (
+      {verification && typeof verification.resolved === 'boolean' && (
         <div className="stack fix-verification">
           <div className="row">
-            <span className={`badge ${fix.verification.resolved ? 'fix-ready' : 'fix-stale'}`}>
-              {t(fix.verification.resolved ? 'autofix.verify.resolved' : 'autofix.verify.unresolved')}
+            <span className={`badge ${verification.resolved ? 'fix-ready' : 'fix-stale'}`}>
+              {t(verification.resolved ? 'autofix.verify.resolved' : 'autofix.verify.unresolved')}
             </span>
-            {fix.verification.note && <span className="muted">{fix.verification.note}</span>}
+            {verification.note && <span className="muted">{verification.note}</span>}
           </div>
-          {(fix.verification.new_issues ?? []).length > 0 && (
-            <p className="hint">{t('autofix.verify.newIssues', { n: fix.verification.new_issues?.length })}</p>
+          {(verification.new_issues ?? []).length > 0 && (
+            <p className="hint">{t('autofix.verify.newIssues', { n: verification.new_issues?.length })}</p>
           )}
+        </div>
+      )}
+      {fix && unverified && (
+        <div className="row fix-verification">
+          <span className="muted">
+            {t(verification?.skipped ? `autofix.verify.skipped.${verification.skipped}` : 'autofix.verify.missing')}
+          </span>
+          <button className="small secondary" disabled={off} onClick={() => void verify(fix)}>
+            {busyKey === 'verify' ? t('autofix.verify.running') : t('autofix.verify.again')}
+          </button>
         </div>
       )}
       {pending && fix.question && <p className="fix-question">{fix.question}</p>}
@@ -102,28 +124,30 @@ export default function IssueFixCard({ slug, issue, disabled, onApplied }: Props
             </div>
           )
         })}
-      <div className="row">
-        {pending && fix.edits.length > 0 && (
-          <button className="small" disabled={off} onClick={() => void accept(fix)}>
-            {busyKey === 'accept' ? t('autofix.accepting') : t('autofix.accept')}
+      {!readOnly && (
+        <div className="row">
+          {pending && fix.edits.length > 0 && (
+            <button className="small" disabled={off} onClick={() => void accept(fix)}>
+              {busyKey === 'accept' ? t('autofix.accepting') : t('autofix.accept')}
+            </button>
+          )}
+          {pending && (
+            <button className="small secondary" disabled={off} onClick={() => void reject(fix)}>
+              {t('autofix.reject')}
+            </button>
+          )}
+          <input
+            className="fix-instruction"
+            value={instruction}
+            placeholder={t(pending ? 'autofix.instructionAgain' : 'autofix.instruction')}
+            disabled={off}
+            onChange={(e) => setInstruction(e.target.value)}
+          />
+          <button className="small secondary" disabled={off} onClick={() => void propose()}>
+            {busyKey === 'propose' ? t('autofix.proposing') : t(fix ? 'autofix.proposeAgain' : 'autofix.propose')}
           </button>
-        )}
-        {pending && (
-          <button className="small secondary" disabled={off} onClick={() => void reject(fix)}>
-            {t('autofix.reject')}
-          </button>
-        )}
-        <input
-          className="fix-instruction"
-          value={instruction}
-          placeholder={t(pending ? 'autofix.instructionAgain' : 'autofix.instruction')}
-          disabled={off}
-          onChange={(e) => setInstruction(e.target.value)}
-        />
-        <button className="small secondary" disabled={off} onClick={() => void propose()}>
-          {busyKey === 'propose' ? t('autofix.proposing') : t(fix ? 'autofix.proposeAgain' : 'autofix.propose')}
-        </button>
-      </div>
+        </div>
+      )}
       <ErrorMessage error={[error, loadError]} />
     </div>
   )

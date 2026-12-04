@@ -71,6 +71,18 @@ def list_issues(
     return issues
 
 
+def awaiting_approval(
+    slug: str, approved: set[int], chapter: int | None = None
+) -> list[LogicIssue]:
+    """Issues fixed in a chapter that is not approved again yet (M20). `approved`: the
+    numbers of the approved chapters."""
+    return [
+        i
+        for i in list_issues(slug, "fixed", chapter)
+        if i.fixed_chapter and i.fixed_chapter not in approved
+    ]
+
+
 def open_counts(conn) -> Counter[int]:
     """Number of open problems per chapter, for the chapter list."""
     counts: Counter[int] = Counter()

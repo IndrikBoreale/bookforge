@@ -14,7 +14,7 @@ from contextlib import ExitStack
 from app.autofix import store
 from app.autofix.locate import reanchor
 from app.autofix.models import AcceptRequest, FixEdit, IssueFix
-from app.autofix.verify import verify
+from app.autofix.verify import verify, verify_safely
 from app.chapters import issues as chapter_issues
 from app.chapters import store as chapters
 from app.checks import runner
@@ -103,7 +103,16 @@ def accept(slug: str, fix_id: int, data: AcceptRequest) -> IssueFix:
     for number in texts:
         _auto_check(slug, number)
     chapter_issues.set_status(slug, issue.id, "fixed", fixed_chapter=min(texts))
-    return verify(slug, store.set_status(slug, fix_id, "accepted", edits=edits), issue)
+    return verify_safely(slug, store.set_status(slug, fix_id, "accepted", edits=edits), issue)
+
+
+def verify_again(slug: str, fix_id: int) -> IssueFix:
+    """Runs the verification of an accepted fix again, e.g. after it was skipped."""
+    projects.require_original(projects.get_project(slug), "autofix.translation")
+    fix = store.get_fix(slug, fix_id)
+    if fix.status != "accepted":
+        raise conflict("autofix.not_accepted", id=fix_id)
+    return verify(slug, fix, chapter_issues.get_issue(slug, fix.issue_id))
 
 
 def reject(slug: str, fix_id: int) -> IssueFix:
