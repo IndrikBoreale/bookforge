@@ -9,7 +9,8 @@
     "checkBible": "Prüfe danach die vorgeschlagenen Bible-Einträge und übernimm sie in die Reihen-Bible.",
     "progress": "Import: {{done}} von {{total}} Kapiteln verarbeitet.",
     "checkBook": "Die Vorschläge für die Buchangaben stehen danach im Tab Buch.",
-    "resume": "Fortsetzen"
+    "resume": "Fortsetzen",
+    "interrupted": "Der letzte Lauf wurde durch einen Neustart unterbrochen. Er läuft nicht von selbst weiter, damit keine Kosten ungefragt entstehen."
   },
   "costs": {
     "actions": {

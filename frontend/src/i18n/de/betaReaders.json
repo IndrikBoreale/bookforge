@@ -172,6 +172,7 @@
       "no_personas": "Aktiviere zuerst mindestens eine Persona.",
       "no_chapters": "Es gibt noch keine freigegebenen Kapitel zum Lesen.",
       "no_reactions": "Die Leser haben keine verwertbaren Reaktionen geliefert.",
+      "report_failed": "Der Gesamtbericht konnte nicht erstellt werden. Starte den Lauf erneut; gelesene Kapitel werden wiederverwendet.",
       "no_report": "Es gibt noch keinen Bericht.",
       "no_findings": "Keiner dieser Befunde kann als Problem übernommen werden."
     }

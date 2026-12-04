@@ -15,4 +15,4 @@ Spec for M18. Status and decisions: [ROADMAP](../ROADMAP.md).
 
 ## Code map
 - Series: backend `series/`; UI `pages/SeriesPage`, `SeriesBible`, `SeriesPanels`, `SeriesCard`; tests `test_series`, `test_series_volumes` (helpers in `tests/helpers/series.py`).
-- Book import: package `book_import/` (`split.py` chapter headings, `service.py` import and background processing), router `api/book_import.py` (routes under `/api/series/{slug}/volumes/import` and `/api/projects/{slug}/import`); UI `SeriesImportForm` (with `ImportProgress`), texts `bookImport.json`; tests `test_book_import`.
+- Book import: package `book_import/` (`split.py` chapter headings, `service.py` import and background processing; its state `{running_since, error}` is kept in the project's `import_state.json`, so after a restart the status shows an interrupted run or the last error, without resuming on its own), router `api/book_import.py` (routes under `/api/series/{slug}/volumes/import` and `/api/projects/{slug}/import`); UI `SeriesImportForm` (with `ImportProgress`), texts `bookImport.json`; tests `test_book_import`.

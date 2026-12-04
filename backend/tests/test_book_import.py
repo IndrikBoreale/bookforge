@@ -4,7 +4,9 @@ import pytest
 
 from app.bible import store as bible_store
 from app.book_import import service
+from app.book_import.models import ImportState
 from app.book_import.split import CHUNK_WORDS, split_chapters
+from app.busy import Busy
 from app.chapters import store as chapters
 from app.errors import AppError
 from app.generation import context
@@ -126,7 +128,7 @@ def test_import_creates_processed_volume(client, series):
     assert series_bible.list_entities(series) == []
 
     status = client.get(f"/api/projects/{slug}/import").json()
-    assert status == {"total": 2, "done": 2, "running": False, "error": None}
+    assert status == {"total": 2, "done": 2, "running": False, "error": None, "interrupted": False}
 
 
 def test_next_volume_gets_recap_of_imported_volume(client, series):
@@ -152,7 +154,30 @@ def test_failed_processing_can_be_resumed(client, series):
     llm.set_llm(fake_llm())
     status = client.post(f"/api/projects/{slug}/import/resume").json()
     status = client.get(f"/api/projects/{slug}/import").json()
-    assert status == {"total": 2, "done": 2, "running": False, "error": None}
+    assert status == {"total": 2, "done": 2, "running": False, "error": None, "interrupted": False}
+
+
+def test_state_survives_a_restart(client, series, monkeypatch):
+    calls: list = []
+    llm.set_llm(fake_llm(calls, fail_at=3))
+    text = book(f"Kapitel 1\n\n{STORY}", f"Kapitel 2\n\n{STORY}")
+    slug = upload(client, series, text).json()["slug"]
+    monkeypatch.setattr(service, "_running", Busy())  # restart: the memory is gone
+    status = client.get(f"/api/projects/{slug}/import").json()
+    assert status["error"] == "llm.unavailable" and not status["interrupted"]
+
+    # A run that was still going when the backend stopped is reported, not resumed
+    service._save_state(slug, ImportState(running_since="2026-01-01T00:00:00+00:00"))
+    monkeypatch.setattr(service, "_running", Busy())
+    calls.clear()
+    status = client.get(f"/api/projects/{slug}/import").json()
+    assert status["interrupted"] and not status["running"] and status["done"] == 1
+    assert calls == []
+
+    llm.set_llm(fake_llm())
+    client.post(f"/api/projects/{slug}/import/resume")
+    status = client.get(f"/api/projects/{slug}/import").json()
+    assert status == {"total": 2, "done": 2, "running": False, "error": None, "interrupted": False}
 
 
 def test_import_rejects_empty_and_unknown_files(client, series):

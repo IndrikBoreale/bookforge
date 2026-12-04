@@ -9,7 +9,8 @@
     "checkBible": "Check the suggested Bible entries afterwards and move them to the series Bible.",
     "progress": "Import: {{done}} of {{total}} chapters processed.",
     "checkBook": "The suggested book info is then waiting in the Book tab.",
-    "resume": "Resume"
+    "resume": "Resume",
+    "interrupted": "The last run was interrupted by a restart. It does not continue on its own, so no costs arise unasked."
   },
   "costs": {
     "actions": {
