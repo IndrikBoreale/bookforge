@@ -6,6 +6,7 @@ The workflow: plan the book, write it chapter by chapter, check and revise it, t
 
 - **Interface:** German and English (switch in the sidebar), light and dark theme.
 - **Book output:** primarily German, with a built-in translation to English.
+- **License:** free for non-commercial use (private persons, pupils, students, schools). Commercial use, including selling books written with BookForge, is not allowed without a separate license. See [License](#license).
 
 ## Features
 
@@ -91,8 +92,6 @@ The first time you upload a text to the library, BookForge downloads an embeddin
 
 ## Quick start
 
-> The repository is private. You need to be invited as a collaborator by the owner first.
-
 ```bash
 git clone https://github.com/IndrikBoreale/bookforge.git
 cd bookforge
@@ -150,6 +149,8 @@ All books, reference texts and databases live in the `data/` folder (configurabl
 
 Learned rules, your own texts and style templates can be shared with your other computers through a private GitHub repository of your own. Guide: [docs/sync.md](docs/sync.md).
 
+**Sent to Anthropic:** to write and check text, BookForge sends parts of your script, chapters and Story Bible to the Anthropic API with your own API key. Anthropic bills you directly for this usage; BookForge itself costs nothing.
+
 ## Documentation
 
 - [Step-by-step setup on Windows and macOS](docs/setup.md)
@@ -168,3 +169,22 @@ scripts/check.sh --all    # every check, not only the changed parts
 ```
 
 All changes go through pull requests that only the repository owner merges. Working rules, conventions and where code lives: [CLAUDE.md](CLAUDE.md).
+
+## Contributing
+
+BookForge is a spare-time project without support or guarantees. Bug reports and ideas are welcome as [issues](https://github.com/IndrikBoreale/bookforge/issues); pull requests are not accepted and are closed automatically. Details: [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: [SECURITY.md](SECURITY.md).
+
+## License
+
+BookForge is free to use for non-commercial purposes under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). It is source-available software, not open source in the OSI sense.
+
+| Allowed without asking | Needs a separate commercial license |
+|---|---|
+| Writing books for yourself, family and friends | Selling a book written or revised with BookForge (e.g. on Amazon KDP or through a publisher) |
+| School, university and study work | Writing, editing or translating for paying clients |
+| Hobby novels and fan fiction you don't sell | Offering BookForge or a modified version as a paid product or service |
+| Use by schools, universities and charitable organizations | Any other use meant to earn money |
+
+For a commercial license, open an [issue](https://github.com/IndrikBoreale/bookforge/issues) titled "Commercial license" or contact [IndrikBoreale](https://github.com/IndrikBoreale) on GitHub. There is no promise that one will be granted.
+
+BookForge comes without warranty; see the "No Liability" section of the license.

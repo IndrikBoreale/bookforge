@@ -1,0 +1,38 @@
+name: Bug report
+description: Something in BookForge does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. This is a spare-time project: there is no promise of a reply or a fix. Never paste your API key, manuscript or other private text here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead. Include the error message if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open project X, tab Y.
+        2. Click Z.
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: BookForge version
+      description: The release you downloaded, or the top entry in `CHANGELOG.md` of your BookForge folder.
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows, macOS, Linux]
+    validations:
+      required: true
