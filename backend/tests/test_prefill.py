@@ -124,7 +124,7 @@ def test_failed_suggestions_do_not_break_the_import(client, series):
     llm.set_llm(fake_llm(prefill_fails=True))
     slug = upload(client, series, full_book()).json()["slug"]
     status = client.get(f"/api/projects/{slug}/import").json()
-    assert status == {"total": 2, "done": 2, "running": False, "error": None}
+    assert status == {"total": 2, "done": 2, "running": False, "error": None, "interrupted": False}
     # The matter found by heading is still suggested.
     fields = client.get(f"/api/projects/{slug}/prefill").json()["fields"]
     assert set(fields) == {"imprint", "acknowledgements", "about_author"}
