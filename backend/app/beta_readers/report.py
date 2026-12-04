@@ -7,14 +7,16 @@ here from the stored reactions, not by Claude. Stored as `beta_readers/report.js
 
 from datetime import UTC, datetime
 
+from pydantic import BaseModel
+
 from app import jsonfile
 from app.beta_readers import reading_store as saved
 from app.beta_readers import store
 from app.beta_readers.models import (
-    CATEGORIES,
     MAX_TOP_FINDINGS,
     SEVERITIES,
     BetaReport,
+    Category,
     CharacterVerdict,
     CurvePoint,
     Ending,
@@ -22,13 +24,16 @@ from app.beta_readers.models import (
     PersonaCurve,
     PersonaVerdict,
     Reaction,
+    Severity,
     TopFinding,
     TwistCheck,
+    TwistVerdict,
 )
 from app.chapters import store as chapters
 from app.craft.service import anchor
 from app.errors import not_found
 from app.llm import client as llm
+from app.llm.schema import strict_schema
 from app.llm.tasks import valid_items
 from app.projects import store as projects
 from app.prompts import load_prompts
@@ -36,77 +41,41 @@ from app.prompts import load_prompts
 T = load_prompts("beta_readers", "report")
 REPORT_FILE = ("beta_readers", "report.json")
 
-_TEXT = {"type": "string"}
-_INT = {"type": "integer"}
-_BOOL = {"type": "boolean"}
+
+class _PersonaVerdict(BaseModel):
+    persona_id: int
+    stars: int
+    would_recommend: bool
+    would_buy_next: bool
+    review: str
 
 
-def _obj(properties: dict) -> dict:
-    return {
-        "type": "object",
-        "properties": properties,
-        "required": list(properties),
-        "additionalProperties": False,
-    }
+class _Twist(BaseModel):
+    reveal: str
+    chapter: int
+    verdict: TwistVerdict
+    predicted_in: int
+    explanation: str
 
 
-def _list(item: dict) -> dict:
-    return {"type": "array", "items": item}
+class _TopFinding(BaseModel):
+    chapter: int
+    quote: str
+    category: Category
+    severity: Severity
+    explanation: str
+    personas: list[int]
 
 
-def _enum(values) -> dict:
-    return {"type": "string", "enum": list(values)}
+class _Report(BaseModel):
+    personas: list[_PersonaVerdict]
+    twists: list[_Twist]
+    characters: list[CharacterVerdict]
+    ending: Ending
+    top_findings: list[_TopFinding]
 
 
-SCHEMA: dict = _obj(
-    {
-        "personas": _list(
-            _obj(
-                {
-                    "persona_id": _INT,
-                    "stars": _INT,
-                    "would_recommend": _BOOL,
-                    "would_buy_next": _BOOL,
-                    "review": _TEXT,
-                }
-            )
-        ),
-        "twists": _list(
-            _obj(
-                {
-                    "reveal": _TEXT,
-                    "chapter": _INT,
-                    "verdict": _enum(("predicted", "fair", "unprepared")),
-                    "predicted_in": _INT,
-                    "explanation": _TEXT,
-                }
-            )
-        ),
-        "characters": _list(
-            _obj(
-                {
-                    "name": _TEXT,
-                    "verdict": _enum(("carries", "flat", "annoying")),
-                    "consensus": _BOOL,
-                    "explanation": _TEXT,
-                }
-            )
-        ),
-        "ending": _obj({"payoff": _TEXT, "open_questions": _list(_TEXT)}),
-        "top_findings": _list(
-            _obj(
-                {
-                    "chapter": _INT,
-                    "quote": _TEXT,
-                    "category": _enum(CATEGORIES),
-                    "severity": _enum(SEVERITIES),
-                    "explanation": _TEXT,
-                    "personas": _list(_INT),
-                }
-            )
-        ),
-    }
-)
+SCHEMA = strict_schema(_Report)
 
 
 def _reaction_text(t: dict, name: str, r: Reaction) -> str:

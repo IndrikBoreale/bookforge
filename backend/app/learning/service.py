@@ -5,6 +5,8 @@ import difflib
 import json
 from datetime import UTC, datetime
 
+from pydantic import BaseModel
+
 from app.chapters import store as chapters
 from app.chapters.history import author_segments
 from app.checks.rules import sentence_spans
@@ -14,6 +16,7 @@ from app.hooks import on_chapter_approved
 from app.learning import exemplars  # noqa: F401  (registers its approval hook)
 from app.learning.models import LearnedRule, LearningRun, RuleCreate, RuleUpdate
 from app.llm import client as llm
+from app.llm.schema import strict_schema
 from app.llm.tasks import run_safely
 from app.projects import store as projects
 from app.prompts import load_prompts
@@ -151,27 +154,18 @@ def _learning_material(slug: str, number: int) -> tuple[list[tuple[str, str]], l
     return pairs, feedback
 
 
-LEARN_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "rules": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "text": {"type": "string"},
-                    "existing_rule_id": {"type": ["integer", "null"]},
-                    "before": {"type": "string"},
-                    "after": {"type": "string"},
-                },
-                "required": ["text", "existing_rule_id", "before", "after"],
-                "additionalProperties": False,
-            },
-        }
-    },
-    "required": ["rules"],
-    "additionalProperties": False,
-}
+class _Rule(BaseModel):
+    text: str
+    existing_rule_id: int | None
+    before: str
+    after: str
+
+
+class _Rules(BaseModel):
+    rules: list[_Rule]
+
+
+LEARN_SCHEMA = strict_schema(_Rules)
 
 SYSTEM = load_prompts("learning", "system")
 

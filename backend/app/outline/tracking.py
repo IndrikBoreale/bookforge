@@ -1,9 +1,14 @@
 """Tracking after approval: Claude proposes thread developments, setups and payoffs."""
 
+from typing import Literal
+
+from pydantic import BaseModel
+
 from app.chapters import store as chapters
 from app.errors import conflict
 from app.hooks import on_chapter_approved
 from app.llm import client as llm
+from app.llm.schema import strict_schema
 from app.llm.tasks import run_safely
 from app.outline import store
 from app.outline.models import (
@@ -30,61 +35,38 @@ from app.projects import store as projects
 
 # --- Tracking after approval ---------------------------------------------------------
 
-TRACK_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "thread_events": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "thread_id": {"type": "integer"},
-                    "kind": {"type": "string", "enum": ["developed", "resolved"]},
-                    "note": {"type": "string"},
-                },
-                "required": ["thread_id", "kind", "note"],
-                "additionalProperties": False,
-            },
-        },
-        "new_threads": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "title": {"type": "string"},
-                    "description": {"type": "string"},
-                    "note": {"type": "string"},
-                },
-                "required": ["title", "description", "note"],
-                "additionalProperties": False,
-            },
-        },
-        "new_setups": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "description": {"type": "string"},
-                    "payoff": {"type": "string"},
-                    "payoff_chapter": {"type": "integer"},
-                },
-                "required": ["description", "payoff", "payoff_chapter"],
-                "additionalProperties": False,
-            },
-        },
-        "payoffs": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {"setup_id": {"type": "integer"}, "note": {"type": "string"}},
-                "required": ["setup_id", "note"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    "required": ["thread_events", "new_threads", "new_setups", "payoffs"],
-    "additionalProperties": False,
-}
+
+class _ThreadEvent(BaseModel):
+    thread_id: int
+    kind: Literal["developed", "resolved"]
+    note: str
+
+
+class _NewThread(BaseModel):
+    title: str
+    description: str
+    note: str
+
+
+class _NewSetup(BaseModel):
+    description: str
+    payoff: str
+    payoff_chapter: int
+
+
+class _Payoff(BaseModel):
+    setup_id: int
+    note: str
+
+
+class _Tracking(BaseModel):
+    thread_events: list[_ThreadEvent]
+    new_threads: list[_NewThread]
+    new_setups: list[_NewSetup]
+    payoffs: list[_Payoff]
+
+
+TRACK_SCHEMA = strict_schema(_Tracking)
 
 
 def _forget_tracking(slug: str, number: int) -> None:

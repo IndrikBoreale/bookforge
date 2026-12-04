@@ -16,6 +16,7 @@ from app.generation import context
 from app.generation.prompts import T
 from app.genres import service as genres
 from app.llm import client as llm
+from app.llm.schema import strict_schema
 from app.outline import service as outline
 from app.outline.models import PlanStatus
 from app.projects import store as projects
@@ -85,59 +86,23 @@ class BookReport(BaseModel):
         return len(self.continuity or []) + sum(c.total for c in self.checks)
 
 
-REVIEW_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "findings": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "category": {
-                        "type": "string",
-                        "enum": [
-                            "contradiction",
-                            "timeline",
-                            "knowledge",
-                            "open_thread",
-                            "name",
-                            "earlier_volume",
-                        ],
-                    },
-                    "severity": {"type": "string", "enum": ["high", "medium", "low"]},
-                    "chapters": {"type": "array", "items": {"type": "integer"}},
-                    "quote": {"type": "string"},
-                    "quotes": {
-                        "type": "array",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "chapter": {"type": "integer"},
-                                "quote": {"type": "string"},
-                            },
-                            "required": ["chapter", "quote"],
-                            "additionalProperties": False,
-                        },
-                    },
-                    "explanation": {"type": "string"},
-                    "suggestion": {"type": "string"},
-                },
-                "required": [
-                    "category",
-                    "severity",
-                    "chapters",
-                    "quote",
-                    "quotes",
-                    "explanation",
-                    "suggestion",
-                ],
-                "additionalProperties": False,
-            },
-        }
-    },
-    "required": ["findings"],
-    "additionalProperties": False,
-}
+class _Finding(BaseModel):
+    category: Literal[
+        "contradiction", "timeline", "knowledge", "open_thread", "name", "earlier_volume"
+    ]
+    severity: Literal["high", "medium", "low"]
+    chapters: list[int]
+    quote: str
+    quotes: list[ChapterQuote]
+    explanation: str
+    suggestion: str
+
+
+class _Review(BaseModel):
+    findings: list[_Finding]
+
+
+REVIEW_SCHEMA = strict_schema(_Review)
 
 
 def _book_chapters(slug: str) -> list[tuple[int, str, str]]:

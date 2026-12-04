@@ -1,9 +1,12 @@
 """Whole-book outline generation and planning from the script: Claude proposes entries,
 planned threads and setups."""
 
+from pydantic import BaseModel
+
 from app.chapters import store as chapters
 from app.errors import conflict
 from app.llm import client as llm
+from app.llm.schema import strict_schema
 from app.outline import length, store
 from app.outline.models import (
     DeriveResult,
@@ -28,67 +31,44 @@ from app.script_review import service as script_review
 
 # --- Outline generation ------------------------------------------------------------
 
-OUTLINE_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "chapters": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "title": {"type": "string"},
-                    "goal": {"type": "string"},
-                    "events": {"type": "string"},
-                    "pov": {"type": "string"},
-                    "target_words": {"type": "integer"},
-                },
-                "required": ["title", "goal", "events", "pov", "target_words"],
-                "additionalProperties": False,
-            },
-        },
-        "threads": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "title": {"type": "string"},
-                    "description": {"type": "string"},
-                    "opened_chapter": {"type": "integer"},
-                    "resolved_chapter": {"type": "integer"},
-                },
-                "required": ["title", "description", "opened_chapter", "resolved_chapter"],
-                "additionalProperties": False,
-            },
-        },
-        "setups": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "description": {"type": "string"},
-                    "payoff": {"type": "string"},
-                    "planted_chapter": {"type": "integer"},
-                    "payoff_chapter": {"type": "integer"},
-                },
-                "required": ["description", "payoff", "planted_chapter", "payoff_chapter"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    "required": ["chapters", "threads", "setups"],
-    "additionalProperties": False,
-}
+
+class _Chapter(BaseModel):
+    title: str
+    goal: str
+    events: str
+    pov: str
+    target_words: int
+
+
+class _Thread(BaseModel):
+    title: str
+    description: str
+    opened_chapter: int
+    resolved_chapter: int
+
+
+class _Setup(BaseModel):
+    description: str
+    payoff: str
+    planted_chapter: int
+    payoff_chapter: int
+
+
+class _Outline(BaseModel):
+    chapters: list[_Chapter]
+    threads: list[_Thread]
+    setups: list[_Setup]
+
+
+class _Plan(BaseModel):
+    threads: list[_Thread]
+    setups: list[_Setup]
+
+
+OUTLINE_SCHEMA = strict_schema(_Outline)
 
 # Threads and setups only (derived from the script without touching the outline).
-PLAN_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "threads": OUTLINE_SCHEMA["properties"]["threads"],
-        "setups": OUTLINE_SCHEMA["properties"]["setups"],
-    },
-    "required": ["threads", "setups"],
-    "additionalProperties": False,
-}
+PLAN_SCHEMA = strict_schema(_Plan)
 
 
 def _int(value: object) -> int | None:

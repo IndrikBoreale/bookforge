@@ -19,6 +19,7 @@ from app.craft.prompts import T
 from app.errors import bad_request
 from app.genres import service as genres
 from app.llm import client as llm
+from app.llm.schema import strict_schema
 from app.llm.tasks import valid_items
 from app.projects import store as projects
 from app.projects.models import Project
@@ -104,46 +105,21 @@ class CraftOverview(CraftMetricsView):
     review_stale: bool = False
 
 
-REVIEW_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "summary": {"type": "string"},
-        "scenes": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "index": {"type": "integer"},
-                    "tension": {"type": "integer"},
-                    "pacing": {"type": "string", "enum": list(Pacing.__args__)},
-                    "goal": {"type": "string"},
-                    "conflict": {"type": "string"},
-                    "outcome": {"type": "string"},
-                    "note": {"type": "string"},
-                },
-                "required": ["index", "tension", "pacing", "goal", "conflict", "outcome", "note"],
-                "additionalProperties": False,
-            },
-        },
-        "findings": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "category": {"type": "string", "enum": list(FindingCategory.__args__)},
-                    "severity": {"type": "string", "enum": list(Severity.__args__)},
-                    "quote": {"type": "string"},
-                    "comment": {"type": "string"},
-                    "suggestion": {"type": "string"},
-                },
-                "required": ["category", "severity", "quote", "comment", "suggestion"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    "required": ["summary", "scenes", "findings"],
-    "additionalProperties": False,
-}
+class _Finding(BaseModel):
+    category: FindingCategory
+    severity: Severity
+    quote: str
+    comment: str
+    suggestion: str
+
+
+class _Review(BaseModel):
+    summary: str
+    scenes: list[SceneReview]
+    findings: list[_Finding]
+
+
+REVIEW_SCHEMA = strict_schema(_Review)
 
 
 def _chapter_text(slug: str, number: int) -> str:

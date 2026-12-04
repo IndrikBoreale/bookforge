@@ -3,12 +3,15 @@
 import json
 from datetime import UTC, datetime
 
+from pydantic import BaseModel
+
 from app import batch_jobs
 from app.chapters import store as chapters
 from app.chapters.models import ChapterUpdate
 from app.db import row_to_dict
 from app.errors import AppError, bad_request, conflict
 from app.llm import client as llm
+from app.llm.schema import strict_schema
 from app.projects import store as projects
 from app.projects.db import connect
 from app.projects.models import Project, ProjectUpdate
@@ -18,24 +21,22 @@ from app.translation.projects import require_translation
 
 TABLE = "translation_jobs"
 
-CHAPTER_SCHEMA = {
-    "type": "object",
-    "properties": {"title": {"type": "string"}, "text": {"type": "string"}},
-    "required": ["title", "text"],
-    "additionalProperties": False,
-}
 
-BOOK_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "title": {"type": "string"},
-        "subtitle": {"type": "string"},
-        "acknowledgements": {"type": "string"},
-        "about_author": {"type": "string"},
-    },
-    "required": ["title", "subtitle", "acknowledgements", "about_author"],
-    "additionalProperties": False,
-}
+class _Chapter(BaseModel):
+    title: str
+    text: str
+
+
+class _Book(BaseModel):
+    title: str
+    subtitle: str
+    acknowledgements: str
+    about_author: str
+
+
+CHAPTER_SCHEMA = strict_schema(_Chapter)
+
+BOOK_SCHEMA = strict_schema(_Book)
 
 
 def _chapter_prompt(source_slug: str, number: int, previous: str = "", feedback: str = "") -> str:

@@ -3,6 +3,9 @@
 import json
 import logging
 from collections.abc import Iterator
+from typing import Literal
+
+from pydantic import BaseModel
 
 from app.activity import service as activity
 from app.bible import store as bible
@@ -18,6 +21,7 @@ from app.generation import context
 from app.generation.prompts import T
 from app.genres import service as genres
 from app.llm import client as llm
+from app.llm.schema import strict_schema
 from app.projects import store as projects
 from app.projects.models import Project
 from app.script_review import service as script_review
@@ -197,30 +201,18 @@ def _stream_text(
         release_chapter(slug, number)
 
 
-ENTITY_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "entities": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "type": {
-                        "type": "string",
-                        "enum": ["character", "place", "organization", "item", "term"],
-                    },
-                    "name": {"type": "string"},
-                    "aliases": {"type": "array", "items": {"type": "string"}},
-                    "description": {"type": "string"},
-                },
-                "required": ["type", "name", "aliases", "description"],
-                "additionalProperties": False,
-            },
-        }
-    },
-    "required": ["entities"],
-    "additionalProperties": False,
-}
+class _Entity(BaseModel):
+    type: Literal["character", "place", "organization", "item", "term"]
+    name: str
+    aliases: list[str]
+    description: str
+
+
+class _Entities(BaseModel):
+    entities: list[_Entity]
+
+
+ENTITY_SCHEMA = strict_schema(_Entities)
 
 
 def extract_entities(slug: str, number: int) -> int:
