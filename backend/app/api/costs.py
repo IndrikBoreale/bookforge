@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
@@ -13,8 +15,9 @@ class BudgetUpdate(BaseModel):
 
 
 @router.get("/api/costs")
-def overall() -> tracker.OverallUsage:
-    return tracker.overall_usage()
+def overall(since: datetime | None = None) -> tracker.OverallUsage:
+    """since: only calls from this moment on (e.g. the start of the month)."""
+    return tracker.overall_usage(since)
 
 
 @router.get("/api/costs/pricing")

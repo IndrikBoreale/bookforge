@@ -9,7 +9,7 @@
     "kpiWords": "Wörter gesamt",
     "kpiApproved": "Freigegebene Kapitel",
     "kpiIssues": "Offene Probleme",
-    "kpiCosts": "Kosten bisher",
+    "kpiCosts": "Kosten diesen Monat",
     "inProjects_one": "in {{count}} Projekt",
     "inProjects_other": "in {{count}} Projekten",
     "share": "{{pct}} % aller Kapitel",

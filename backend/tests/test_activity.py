@@ -103,3 +103,40 @@ def test_autopilot_end_is_recorded(project):
         ("autopilot_failed", 3),
         ("autopilot_finished", 3),
     ]
+
+
+def test_old_events_are_pruned(project, monkeypatch):
+    from app.activity import store
+
+    monkeypatch.setattr(store, "KEEP", 3)
+    slug = project["slug"]
+    for n in range(1, 6):
+        activity.record(slug, "chapter_drafted", n)
+    events = activity.for_project(slug, 10)
+    assert [e.chapter for e in events] == [5, 4, 3]
+
+
+def test_all_projects_feed_is_cached_until_a_db_changes(client, project, monkeypatch):
+    from app.activity import store
+
+    slug = project["slug"]
+    activity.record(slug, "chapter_drafted", 1)
+    assert len(activity.for_all(5)) == 1  # fills the cache
+
+    reads = []
+    real = store.latest
+    monkeypatch.setattr(store, "latest", lambda *a: reads.append(a[0]) or real(*a))
+    assert len(activity.for_all(5)) == 1
+    assert len(activity.for_all(3)) == 1  # a smaller limit is served from the cache too
+    assert reads == []
+
+    activity.record(slug, "chapter_drafted", 2)  # a new event invalidates the project
+    assert [e.chapter for e in activity.for_all(5)] == [2, 1]
+    assert reads == [slug]
+    # A write from elsewhere (another process) changes the file stamp
+    from app.projects.db import connect
+
+    with connect(slug) as conn:
+        conn.execute("DELETE FROM activity_events WHERE chapter = 1")
+    assert [e.chapter for e in activity.for_all(5)] == [2]
+    assert reads == [slug, slug]
