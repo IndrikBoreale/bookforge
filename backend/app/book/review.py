@@ -2,6 +2,7 @@
 repetitions. The result is stored in project.db."""
 
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Literal
 
@@ -260,7 +261,14 @@ def repetitions(slug: str, book: list[tuple[int, str, str]], limit: int = 20) ->
     ]
 
 
-def run_review(slug: str, with_continuity: bool = True) -> BookReport:
+def run_review(
+    slug: str,
+    with_continuity: bool = True,
+    progress: Callable[[str, int], None] | None = None,
+) -> BookReport:
+    """`progress(phase, done)` reports the steps of a background run (M27): continuity,
+    then one check per chapter, then the summary; it may raise to stop the run."""
+    step = progress or (lambda _phase, _done: None)
     book = _book_chapters(slug)
     if not book:
         raise bad_request("book.no_text")
@@ -268,6 +276,7 @@ def run_review(slug: str, with_continuity: bool = True) -> BookReport:
     findings = None
     continuity_error = None
     if with_continuity:
+        step("continuity", 0)
         try:
             findings = continuity(slug, book)
         except Exception as exc:  # Claude errors must not prevent the rest of the check
@@ -276,13 +285,15 @@ def run_review(slug: str, with_continuity: bool = True) -> BookReport:
 
     checks = []
     lt_status = "ok"
-    for n, title, text in book:
+    for i, (n, title, text) in enumerate(book):
+        step("checks", i)
         issues, status = runner.check_text(slug, text)
         if status != "ok":
             lt_status = status
         counts = dict(Counter(i.kind for i in issues))
         checks.append(ChapterCheck(number=n, title=title, counts=counts, total=len(issues)))
 
+    step("summary", len(book))
     rows, means = drift(slug, book)
     report = BookReport(
         created_at=datetime.now(UTC),

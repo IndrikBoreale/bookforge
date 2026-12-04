@@ -1,0 +1,9 @@
+{
+  "errors": {
+    "jobs": {
+      "already_running": "Dieser Ablauf läuft für das Buch schon.",
+      "not_running": "Der Ablauf läuft nicht mehr.",
+      "no_scene_plans": "Alle geplanten Kapitel haben schon einen Szenenplan."
+    }
+  }
+}

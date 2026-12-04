@@ -3,11 +3,14 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api'
 import { bookApi } from '../bookApi'
-import { useApiData, type useAction } from '../useApi'
+import { useApiData, usePolling, type useAction } from '../useApi'
+import JobProgress from './ui/JobProgress'
 import { useCostEstimate } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
 import { useFormat } from '../useFormat'
+
+const POLL_MS = 2000
 
 type Props = {
   slug: string
@@ -27,16 +30,32 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
   const report = reviewData.data
   const [withClaude, setWithClaude] = useState(true)
   const reviewCost = useCostEstimate(slug, 'review', undefined, withClaude)
-  const busy = reviewAction.busy || exportBusy
-  const reviewError = [reviewAction.error, reviewData.error]
+  // M27: the review runs as a background job with a step per chapter; poll it while it runs
+  const reviewJob = useApiData(() => bookApi.reviewJob(slug), [slug])
+  const job = reviewJob.data
+  const running = job?.status === 'running'
+  const pollError = usePolling(running, reviewJob.reload, POLL_MS, () => {
+    void reviewData.reload()
+    void onReviewed()
+  })
+  const busy = reviewAction.busy || exportBusy || running
+  const jobError = job?.error ? new ApiError(job.error.code as string, (job.error.params ?? {}) as Record<string, unknown>) : null
+  const reviewError = [reviewAction.error, reviewData.error, pollError, jobError]
 
   async function review() {
     if (withClaude && !reviewCost.confirmBudget()) return
-    await reviewAction.run(async () => {
-      reviewData.setData(await bookApi.runBookReview(slug, withClaude))
-      await onReviewed()
-    })
+    const started = await reviewAction.run(() => bookApi.startReviewJob(slug, withClaude))
+    if (started) reviewJob.setData(started)
   }
+
+  async function stop() {
+    const stopped = await reviewAction.run(() => bookApi.cancelReviewJob(slug))
+    if (stopped) reviewJob.setData(stopped)
+  }
+
+  const steps = (['continuity', 'checks', 'summary'] as const)
+    .filter((key) => key !== 'continuity' || job?.phase === 'continuity' || withClaude)
+    .map((key) => ({ key, label: t(`book.reviewSteps.${key}`) }))
 
   const chapterLink = (n: number, quote?: string) =>
     `${base}/chapters/${n}${quote ? `?q=${encodeURIComponent(quote)}` : ''}`
@@ -51,12 +70,24 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
             {t('book.withClaude')}
           </label>
           <button className="secondary" disabled={busy} onClick={() => void review()}>
-            {reviewAction.busy ? t('book.reviewing') : t('book.runReview')}
+            {running || reviewAction.busy ? t('book.reviewing') : t('book.runReview')}
           </button>
         </div>
       </div>
       <p className="muted">{t('book.reviewIntro')}</p>
-      {reviewCost.hint}
+      {!running && reviewCost.hint}
+      {job && running && (
+        <JobProgress
+          running
+          startedAt={job.started_at}
+          done={job.done}
+          total={job.total}
+          unit={t('planning.unit')}
+          steps={steps}
+          current={job.phase}
+          onCancel={() => void stop()}
+        />
+      )}
       <ErrorMessage error={reviewError} />
       {report && (
         <div className="stack">

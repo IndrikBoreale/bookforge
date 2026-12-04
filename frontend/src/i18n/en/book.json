@@ -38,7 +38,12 @@
     "plan": "Open plot threads and setups",
     "planClear": "All tracked threads and setups are resolved.",
     "openSetup": "Open setup",
-    "overdue": "overdue"
+    "overdue": "overdue",
+    "reviewSteps": {
+      "continuity": "Logic with Claude",
+      "checks": "Checks per chapter",
+      "summary": "Summary"
+    }
   },
   "findingCategory": {
     "contradiction": "Contradiction",
