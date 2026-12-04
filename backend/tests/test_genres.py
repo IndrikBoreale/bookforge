@@ -291,3 +291,49 @@ def test_load_rejects_unknown_languages():
         service.load("fantasy", "../../evil")
     assert err.value.status_code == 400
     assert err.value.detail["code"] == "genre.unknown_language"
+
+
+@pytest.mark.parametrize("language", service.LANGUAGES)
+def test_recipes_reference_existing_genres_and_subgenres(language):
+    recipes = service.recipes(language)
+    assert len({r.id for r in recipes}) == len(recipes)
+    for r in recipes:
+        assert r.genre not in r.extras, r.id
+        for genre, sub in [(r.genre, r.subgenre), *r.extras.items()]:
+            assert genre in service.GENRES, r.id
+            subs = {s.id for s in service.load(genre, language).subgenres}
+            assert sub is None or sub in subs, f"{r.id}: {genre}/{sub}"
+        if r.settings.spice:
+            assert "romance" in [r.genre, *r.extras], r.id
+
+
+def test_recipes_match_between_languages():
+    de, en = service.recipes("de"), service.recipes("en")
+    shape = ("id", "genre", "subgenre", "extras", "settings")
+    assert [r.model_dump(include=set(shape)) for r in de] == [
+        r.model_dump(include=set(shape)) for r in en
+    ]
+
+
+def test_recipe_api_and_applying_a_recipe(client):
+    recipes = client.get("/api/genres/recipes", params={"language": "en"}).json()
+    erotica = next(r for r in recipes if r["id"] == "erotica")
+    assert erotica["summary"] == "Romance (Contemporary Romance)"
+    mystery = next(r for r in recipes if r["id"] == "mystery")
+    # A recipe is valid project input: main genre, subgenre, mix-ins and settings
+    created = client.post(
+        "/api/projects",
+        json={
+            "title": "Mystery",
+            "genre": mystery["genre"],
+            "extra_genres": list(mystery["extras"]),
+            "genre_settings": {
+                "subgenre": mystery["subgenre"],
+                "extra_subgenres": {g: s for g, s in mystery["extras"].items() if s},
+            },
+        },
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["extra_genres"] == ["horror"]
+    genres = client.get("/api/genres").json()
+    assert {g["id"]: g["style_family"] for g in genres}["crime"] is None

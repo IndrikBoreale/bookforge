@@ -1,0 +1,132 @@
+# Kombinations-Rezepte: Stile ohne eigenes Genre, aus dem Katalog zusammengesetzt.
+# Gleiche IDs, Genres, Subgenres, Beimischungen und Einstellungen wie recipes.en.yaml.
+recipes:
+  - id: mystery
+    label: Mystery
+    description: Ein faires Rätsel mit unheimlichem, womöglich übernatürlichem Unterton.
+    genre: crime
+    subgenre: whodunit
+    extras: {horror: supernatural}
+  - id: paranormal_mystery
+    label: Paranormal Mystery
+    description: Ermittlung in einer modernen Welt, in der Magie und übernatürliche Wesen real sind.
+    genre: crime
+    subgenre: whodunit
+    extras: {fantasy: urban}
+  - id: erotica
+    label: Erotik / Erotischer Roman
+    description: Eine Liebesgeschichte, deren intime Szenen explizit ausgeschrieben werden.
+    genre: romance
+    subgenre: contemporary
+    settings: {spice: explicit}
+  - id: romantasy
+    label: Romantasy (von der Romance-Seite)
+    description: Liebesgeschichte und magischer Weltkonflikt sind gleichrangig, mit allen Romance-Beats.
+    genre: fantasy
+    subgenre: romantasy
+    extras: {romance: null}
+  - id: mafia_romance
+    label: Mafia- / Bad-Boy-Romance
+    description: Ein gefährlicher, moralisch grauer Love Interest, Unterwelt-Einsätze und Action-Szenen.
+    genre: romance
+    subgenre: dark
+    extras: {thriller: action}
+  - id: reverse_harem
+    label: Reverse Harem / Why Choose
+    description: Eine Heldin, mehrere Love Interests, meist mit wechselnden Perspektiven; das Spice-Level wählst du selbst.
+    genre: romance
+    subgenre: dark
+  - id: monster_romance
+    label: Monster Romance
+    description: Ein nicht-menschlicher Love Interest in einer warmen Fantasy-Welt.
+    genre: romance
+    subgenre: paranormal
+    extras: {fantasy: cozy}
+  - id: dystopian_ya
+    label: Dystopisches Jugendbuch
+    description: Eine jugendliche Hauptfigur lehnt sich gegen ein kontrollierendes System auf.
+    genre: youth
+    subgenre: young_adult
+    extras: {scifi: dystopia}
+  - id: ya_fantasy
+    label: YA Fantasy / All Age
+    description: Eine epische Fantasy-Queste, erzählt für und durch junge Leser.
+    genre: youth
+    subgenre: young_adult
+    extras: {fantasy: epic}
+  - id: cozy_magic_mystery
+    label: Cozy Mystery mit Magie
+    description: Eine Hobbyermittlerin in einer gemütlichen Gemeinschaft, in der kleine Magie zum Alltag gehört.
+    genre: crime
+    subgenre: cosy
+    extras: {fantasy: cozy}
+  - id: gothic_romance
+    label: Gothic Romance
+    description: Eine historische Liebesgeschichte in einem düsteren Haus voller Geheimnisse und Grauen.
+    genre: romance
+    subgenre: historical
+    extras: {horror: gothic}
+  - id: medieval_crime
+    label: Mittelalterkrimi
+    description: Ein Mord, ermittelt mit den Mitteln und dem Denken des Mittelalters.
+    genre: historical
+    subgenre: medieval
+    extras: {crime: historical_crime}
+  - id: historical_thriller
+    label: Historischer Thriller
+    description: Verschwörung und Täuschung vor recherchiertem historischem Hintergrund; die Epoche wählst du als Subgenre.
+    genre: historical
+    extras: {thriller: political}
+  - id: war_novel
+    label: Kriegsroman
+    description: Soldaten und Zivilisten in den Weltkriegen, zwischen historischer Genauigkeit und Überleben.
+    genre: historical
+    subgenre: twentieth
+    extras: {adventure: war}
+  - id: space_western
+    label: Space Western
+    description: Grenzsiedlungen, Gesetzlose und einsame Reiter am Rand einer Sternenzivilisation.
+    genre: scifi
+    subgenre: space_opera
+    extras: {adventure: western}
+  - id: weird_fiction
+    label: Weird Fiction / New Weird
+    description: Fremde, verfallende Welten, in denen das Unbegreifliche nur angedeutet wird.
+    genre: fantasy
+    subgenre: dark
+    extras: {horror: cosmic}
+  - id: magical_realism
+    label: Magischer Realismus
+    description: Literarischer Realismus, in dem das Wunderbare ganz selbstverständlich erzählt wird.
+    genre: drama
+    subgenre: literary
+    extras: {fantasy: mythic}
+  - id: utopia
+    label: Utopie
+    description: Eine Gesellschaft, die besser funktioniert, betrachtet durch die Menschen, die in ihr leben.
+    genre: scifi
+    subgenre: solarpunk
+    extras: {drama: social}
+  - id: family_saga_secret
+    label: Familiensaga mit Geheimnis
+    description: Zwei Zeitebenen decken auf, was eine Generation vor der nächsten verborgen hat.
+    genre: feelgood
+    subgenre: family_secret
+    extras: {historical: saga}
+  - id: dramedy
+    label: Dramedy / Tragikomödie
+    description: Familienkonflikte, erzählt mit Wärme und komischem Timing.
+    genre: drama
+    subgenre: family
+    extras: {humor: comedy}
+  - id: techno_thriller
+    label: Techno- / KI-Thriller
+    description: Eine Expertin kämpft gegen eine plausible, außer Kontrolle geratene Technik der nahen Zukunft.
+    genre: thriller
+    subgenre: techno
+    extras: {scifi: hard}
+  - id: gamelit
+    label: GameLit ohne Fantasy
+    description: Eine Spiel- oder VR-Welt mit sichtbarem System, ohne Elfen und Magie.
+    genre: scifi
+    subgenre: gamelit

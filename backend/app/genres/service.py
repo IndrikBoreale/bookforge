@@ -11,6 +11,9 @@ mixed-in genres are stored as "<genre>:<id>", those of the main genre as plain "
 Subgenres can bring their own guidelines, review criteria, bible hints and language notes
 (M9.2). They follow the genre's items when that subgenre is selected, with the ID
 "<subgenre>.<id>", so deselection works the same way.
+
+Recipes (recipes.<lang>.yaml) describe styles without a genre of their own as a combination
+of catalogue entries, e.g. erotica = romance (contemporary) with explicit spice.
 """
 
 from functools import cache
@@ -26,6 +29,7 @@ from app.projects.models import (
     Genre,
     GenreSettings,
     Project,
+    Spice,
     StyleFamily,
 )
 from app.prompts import load_prompts
@@ -34,6 +38,8 @@ DATA_DIR = Path(__file__).parent / "data"
 LANGUAGES: tuple[BookLanguage, ...] = ("de", "en")
 
 LABELS = load_prompts("genres")
+GENRE_FILES = {(g, lang): DATA_DIR / f"{g}.{lang}.yaml" for g in GENRES for lang in LANGUAGES}
+RECIPE_FILES = {lang: DATA_DIR / f"recipes.{lang}.yaml" for lang in LANGUAGES}
 
 
 class Item(BaseModel):
@@ -69,11 +75,50 @@ class GenreInfo(BaseModel):
 def load(genre: Genre, language: str) -> GenreInfo:
     if genre not in GENRES:
         raise bad_request("genre.unknown", genre=genre)
-    if language not in LANGUAGES:
+    # The path comes from a fixed table, never from the request values themselves
+    path = GENRE_FILES.get((genre, language))
+    if path is None:
         raise bad_request("genre.unknown_language", language=language)
-    path = DATA_DIR / f"{genre}.{language}.yaml"
     data = yaml.safe_load(path.read_text("utf-8"))
     return GenreInfo(genre=genre, language=language, **data)
+
+
+class RecipeSettings(BaseModel):
+    spice: Spice | None = None
+
+
+class GenreRecipe(BaseModel):
+    id: str
+    label: str
+    description: str
+    genre: Genre
+    subgenre: str | None = None
+    extras: dict[Genre, str | None] = {}
+    settings: RecipeSettings = RecipeSettings()
+    summary: str = ""
+
+
+def _part(genre: Genre, subgenre: str | None, language: str) -> str:
+    info = load(genre, language)
+    sub = next((s.label for s in info.subgenres if s.id == subgenre), None)
+    return f"{info.label} ({sub})" if sub else info.label
+
+
+@cache
+def recipes(language: str) -> tuple[GenreRecipe, ...]:
+    """Combination recipes with a summary like "Crime (Classic Whodunit) + Horror"."""
+    # The path comes from a fixed table, never from the request value itself
+    path = RECIPE_FILES.get(language)
+    if path is None:
+        raise bad_request("genre.unknown_language", language=language)
+    data = yaml.safe_load(path.read_text("utf-8"))
+    result = []
+    for raw in data["recipes"]:
+        r = GenreRecipe(**raw)
+        parts = [(r.genre, r.subgenre), *r.extras.items()]
+        r.summary = " + ".join(_part(g, sub, language) for g, sub in parts)
+        result.append(r)
+    return tuple(result)
 
 
 def family_of(genre: Genre) -> StyleFamily | None:

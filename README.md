@@ -16,7 +16,8 @@ Claude (Anthropic's language model) writes and reviews; you decide. Nothing is a
 
 Everything that Claude needs to know before the first chapter is written.
 
-- **Projects with genre** – Every project is fantasy or science fiction, optionally with mixed-in genres such as LitRPG. The genre brings researched guidelines for tone, worldbuilding and language that you can switch off or extend per project. [Spec](docs/features/genres.md)
+- **Genre catalogue** – Every project picks one of twelve fiction genres (fantasy, science fiction, crime, thriller, horror, romance, feel-good, drama, historical, adventure, humour, children's & YA) with a subgenre, optionally mixing in more genres such as fantasy with sci-fi for LitRPG. Each genre and subgenre brings a researched default style for tone, worldbuilding and language that you can switch off or extend per project; info icons explain every choice. [Spec](docs/features/genres.md)
+- **Genre recipes** – A style without a genre of its own, such as erotica, mystery, romantasy or space western, is one click away: "Your genre is missing?" lists combinations of genre, subgenres, mix-ins and spice level and applies them to the project. [Spec](docs/features/genres.md#m92-fiction-genre-catalogue)
 - **Script upload and script review** – Upload your (incomplete) script as Markdown, text, EPUB or PDF. Claude analyses it, extracts characters, places, plot points and open gaps, and lists contradictions with suggested resolutions; writing starts once they are resolved. [Spec](docs/features/script-review.md)
 - **Story Bible** – One knowledge base for characters, places and terms. New names from approved chapters are suggested for it, so later chapters stay consistent.
 - **Book outline and length** – Claude proposes a chapter outline from the script, and you edit, add and reorder chapters. Word and chapter limits plus a word target per chapter keep the book at the length you plan. [Spec](docs/features/outline.md)
@@ -162,7 +163,7 @@ Learned rules, your own texts and style templates can be shared with your other 
 - [Error messages and how to fix them](docs/troubleshooting.md)
 - [Context sync and moving projects between devices](docs/sync.md)
 - [Local style model (fine-tuning)](docs/style-model.md)
-- [Genre guide: fantasy and science fiction](docs/GENRES.md)
+- [Genre guide: research behind the default styles](docs/GENRES.md)
 - [KDP listing rules](docs/kdp-marketing.md)
 - [Roadmap and design decisions](docs/ROADMAP.md), feature specs in [docs/features/](docs/features/)
 

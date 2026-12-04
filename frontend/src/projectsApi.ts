@@ -8,18 +8,23 @@ export type Anglicisms = GenreSettings['anglicisms']
 export type Spice = GenreSettings['spice']
 export type GenreInfo = Model<'GenreInfo'>
 export type Subgenre = GenreInfo['subgenres'][number]
+export type GenreEntry = Model<'GenreEntry'>
+export type GenreRecipe = Model<'GenreRecipe'>
 export type BookInfo = Model<'BookInfo'>
 export type ScriptFile = Model<'ScriptFile'>
 
 export const projectsApi = {
   getGenre: (genre: Genre, language: BookLanguage) =>
     request<GenreInfo>(`/api/genres/${genre}?language=${language}`),
+  listGenres: (language: BookLanguage) => request<GenreEntry[]>(`/api/genres?language=${language}`),
+  listRecipes: (language: BookLanguage) => request<GenreRecipe[]>(`/api/genres/recipes?language=${language}`),
   listProjects: () => request<Project[]>('/api/projects'),
   createProject: (data: {
     title: string
     language: BookLanguage
     genre: Genre
     extra_genres?: Genre[]
+    genre_settings?: Partial<GenreSettings>
     description?: string
     template_id?: string
   }) =>
