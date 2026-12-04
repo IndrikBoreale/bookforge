@@ -2,11 +2,12 @@
 autopilot/chapter-<n>.json, and the checks before a run may start."""
 
 import threading
+from datetime import UTC, datetime
 
 from app import jsonfile
 from app.activity import service as activity
 from app.autopilot import settings as autopilot_settings
-from app.autopilot.models import AutopilotRun
+from app.autopilot.models import AutopilotRun, Round
 from app.busy import Busy
 from app.chapters import store as chapters
 from app.errors import bad_request, conflict
@@ -98,3 +99,12 @@ def _require_startable(slug: str, number: int, check_busy: bool = True) -> None:
 def any_running() -> bool:
     """Whether an autopilot run is active in any project (M22 retraining waits for it)."""
     return bool(RUNNING)
+
+
+def close_round(run: AutopilotRun, round_: Round, spent: float) -> None:
+    """M27: end time and cost of a round (running total and its own share); called after
+    its checks and again after its rewrites."""
+    round_.finished_at = datetime.now(UTC)
+    round_.cost_usd = round(spent, 6)
+    before = run.rounds[-2].cost_usd if len(run.rounds) > 1 else run.draft_cost_usd
+    round_.cost_delta_usd = round(max(0.0, round_.cost_usd - before), 6)

@@ -237,7 +237,11 @@ class _Runner:
     def loop(self) -> None:
         cfg = self.cfg
         chapter = chapters.get_chapter(self.slug, self.number)
-        text = self.draft() if chapter.version_count == 0 else self.stored
+        if chapter.version_count == 0:
+            text = self.draft()
+            self.run.draft_cost_usd = round(self.spent(), 6)
+        else:
+            text = self.stored
         findings: list[AutopilotFinding] | None = None
         # Rewritten passages of the previous round: (start, end) in the new text + findings
         rewritten: list[tuple[int, int, list[AutopilotFinding]]] = []
@@ -245,7 +249,7 @@ class _Runner:
         index = 0
         while True:
             index += 1
-            round_ = Round(index=index)
+            round_ = Round(index=index, started_at=datetime.now(UTC))
             self.run.rounds.append(round_)
             self.step("check")
             text, issues, lt_ok = self.check(text, round_)
@@ -266,7 +270,7 @@ class _Runner:
                 ev = self.evaluate(text, issues, lt_ok, scores, findings, round_)
                 passed = all(g.passed for g in round_.gates)
             round_.version = state._latest_version(self.slug, self.number)
-            round_.cost_usd = round(self.spent(), 6)
+            state.close_round(self.run, round_, self.spent())
             previous_best = best.penalty if best else None
             if best is None or round_.penalty <= best.penalty:
                 best = round_
@@ -301,7 +305,9 @@ class _Runner:
             carried = [f for f in findings if id(f) not in inside]
             text = self.rewrite(text, planned, round_)
             note = self.texts["version_note"].format(round=index, count=len(planned))
-            self.commit(text, note)
+            round_.rewrite_version = self.commit(text, note)
+            state.close_round(self.run, round_, self.spent())
+            state._save(self.slug, self.run)
             rewritten = self._new_spans(round_, planned)
             findings = carried
 

@@ -341,3 +341,29 @@ def test_gates_and_penalty():
     assert not results["continuity"].passed
     assert not results["style"].passed and results["style"].value == 0.5
     assert gates.penalty(cfg, ev) == 3 + 10 + 2
+
+
+def test_rounds_record_time_cost_and_rewrite_version(client, chapter):
+    """M27: data for the round timeline."""
+    chapters.add_version(chapter, 1, DRAFT, "generated")
+    use(FakeAutopilotClaude(reviews=[[finding()], []]))
+    result = run(client, chapter)
+    first, second = result["rounds"]
+    assert result["draft_cost_usd"] == 0  # the chapter already had text
+    for r in (first, second):
+        assert r["started_at"] and r["finished_at"] and r["finished_at"] >= r["started_at"]
+    # Round 1 rewrote a passage: its diff goes from its checked version to the new one
+    assert first["version"] == 1 and first["rewrite_version"] == 2
+    assert second["version"] == 2 and second["rewrite_version"] is None
+    # Deltas add up to the running total
+    assert second["cost_usd"] >= first["cost_usd"]
+    total = first["cost_delta_usd"] + second["cost_delta_usd"]
+    assert abs(total - second["cost_usd"]) < 1e-6
+
+
+def test_drafted_run_records_draft_cost(client, chapter):
+    use(FakeAutopilotClaude())
+    result = run(client, chapter)
+    first = result["rounds"][0]
+    assert result["draft_cost_usd"] >= 0
+    assert abs(first["cost_usd"] - result["draft_cost_usd"] - first["cost_delta_usd"]) < 1e-6
