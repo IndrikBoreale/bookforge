@@ -232,6 +232,9 @@ export default function ChapterView({ project, number }: Props) {
           apply(detail)
           setReport(null)
         }}
+        check={check}
+        onFixIssue={(issue) => void fixIssue(issue)}
+        onDismissIssue={(issue) => void dismissIssue(issue)}
       />
 
       {!locked && !isTranslation && chapter.status !== 'planned' && streamText === null && (
