@@ -56,7 +56,10 @@
     "suggestion": "Vorschlag des Stilmodells",
     "genre": "Genre",
     "genreIntro": "Für jedes Genre gibt es ein eigenes Modell. Eigene Texte ohne Genre (Bibliothek) zählen für beide, Korrekturen nur für Projekte des gewählten Genres.",
-    "server": "BookForge erwartet dieses Modell unter {{url}}."
+    "server": "BookForge erwartet dieses Modell unter {{url}}.",
+    "familyTipLabel": "Welche Genres dieses Modell nutzen",
+    "familyUsedBy": "Das Modell {{family}} nutzen Projekte mit dem Hauptgenre: {{genres}}.",
+    "familyNone": "Kein lokales Stilmodell (Stil-Überarbeitung und Bewertung entfallen): {{genres}}."
   },
   "learning": {
     "heading": "Lernen",

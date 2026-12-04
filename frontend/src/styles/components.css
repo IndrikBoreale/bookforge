@@ -116,3 +116,8 @@ textarea:disabled, input:disabled { opacity: 0.75; }
 .hint.status-ready { border-color: color-mix(in srgb, var(--ok) 35%, transparent); border-left-color: var(--ok); background: var(--ok-bg); }
 .hint.status-needs_resolution, .hint.status-stale, .hint.status-not_analyzed { border-color: color-mix(in srgb, var(--bad) 35%, transparent); border-left-color: var(--bad); background: var(--bad-bg); }
 
+.genre-recipes summary { cursor: pointer; font-family: var(--font-ui); }
+.genre-recipes input[type='search'] { margin: 6px 0; max-width: 320px; }
+.genre-recipe-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.genre-recipe-list li { display: grid; grid-template-columns: minmax(160px, 1fr) 2fr auto; gap: 8px; align-items: center; }
+@media (max-width: 700px) { .genre-recipe-list li { grid-template-columns: 1fr auto; } }

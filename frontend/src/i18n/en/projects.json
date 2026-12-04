@@ -48,7 +48,14 @@
       "explicit": "explicit"
     },
     "spiceHint": "How explicitly intimate scenes are written.",
-    "subgenreGuidelines": "Extra rules for subgenre {{subgenre}}"
+    "subgenreGuidelines": "Extra rules for subgenre {{subgenre}}",
+    "genreTipNone": "Choose a genre to see what its default style does.",
+    "subgenreTipNone": "Without a subgenre only the genre guidelines apply. Choose one for its tone and extra rules.",
+    "subgenreExtras": "Adds {{guidelines}} own guidelines and {{criteria}} review criteria.",
+    "anglicismsTip": "How freely loanwords and slang may be used.",
+    "originGenre": "Default guideline of the genre {{genre}}.",
+    "originSubgenre": "Extra rule of the subgenre {{subgenre}} ({{genre}}).",
+    "originCustom": "Your own rules, one per line. They always apply, in addition to the genre guidelines."
   },
   "genre": {
     "label": "Genre",
@@ -75,7 +82,13 @@
     "general": "all genres",
     "both": "all genres",
     "mixIn": "+ {{genre}}",
-    "mixHint": "Mix in a genre, e.g. for LitRPG"
+    "mixHint": "Mix in a genre, e.g. for LitRPG",
+    "recipesHeading": "Your genre is missing? Combine it",
+    "recipesIntro": "Styles without a genre of their own are combinations of genres, subgenres and settings. Apply sets all of them at once; you can adjust them afterwards.",
+    "recipeSearch": "Search, e.g. erotica, mystery, space western",
+    "recipeApply": "Apply",
+    "recipeConfirm": "Apply \"{{recipe}}\"? This replaces the chosen genre, subgenres and mixed-in genres.",
+    "recipeNone": "No combination matches your search."
   },
   "templates": {
     "heading": "Style template",
