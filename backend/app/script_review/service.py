@@ -18,6 +18,7 @@ from app.errors import AppError, bad_request, conflict, not_found
 from app.generation.prompts import T
 from app.llm import client as llm
 from app.projects import store as projects
+from app.script_review import chunks
 from app.script_review.models import (
     AdoptResult,
     Contradiction,
@@ -114,18 +115,25 @@ def decisions_text(slug: str) -> str:
     return "\n".join(f"- **{d.topic}**: {d.resolution}" for d in _load(slug).decisions)
 
 
-def _prompt(slug: str, lang: str, files: list[tuple[str, str]], decisions: list[Decision]) -> str:
+def _script(files: list[tuple[str, str]]) -> str:
+    return "\n\n".join(f"### {name}\n\n{content.strip()}" for name, content in files)
+
+
+def _context(slug: str, lang: str, decisions: list[Decision]) -> list[str]:
+    """Story Bible and the author's decisions: stable across the parts of a long script."""
     from app.generation.context import bible_text
 
     t = T[lang]
-    script = "\n\n".join(f"### {name}\n\n{content.strip()}" for name, content in files)
-    parts = [
-        f"## {t['script']}\n\n{script}",
-        f"## {t['bible']}\n\n{bible_text(slug, lang)}",
-    ]
+    parts = [f"## {t['bible']}\n\n{bible_text(slug, lang)}"]
     if decisions:
         lines = "\n".join(f"- {d.topic}: {d.resolution}" for d in decisions)
         parts.append(f"## {t['script_decisions']}\n\n{lines}")
+    return parts
+
+
+def _prompt(slug: str, lang: str, files: list[tuple[str, str]], decisions: list[Decision]) -> str:
+    t = T[lang]
+    parts = [f"## {t['script']}\n\n{_script(files)}", *_context(slug, lang, decisions)]
     parts.append(t["script_review_task"])
     return "\n\n".join(parts)
 
@@ -196,6 +204,45 @@ def _parse(raw: dict, file_names: set[str]) -> tuple[ScriptExtraction, list[Cont
     return extraction, contradictions
 
 
+def _call(lang: str, prompt: str, file_names: set[str], prefix: str | None = None):
+    raw = llm.complete_json(
+        system=T[lang]["script_review_system"],
+        prompt=prompt,
+        schema=ANALYSIS_SCHEMA,
+        max_tokens=32000,
+        effort="medium",
+        prefix=prefix,
+    )
+    if not isinstance(raw, dict):
+        raise AppError(502, "llm.invalid_json")
+    return _parse(raw, file_names)
+
+
+def _run(
+    slug: str, lang: str, files: list[tuple[str, str]], decisions: list[Decision]
+) -> tuple[ScriptExtraction, list[Contradiction]]:
+    """One call for a normal script; a long one is analysed part by part (see chunks.py).
+    Every part gets the same system prompt and cached Bible prefix plus a digest of the
+    parts before it, so contradictions across parts are still found."""
+    file_names = {name for name, _ in files}
+    parts = chunks.split(files)
+    if len(parts) == 1:
+        return _call(lang, _prompt(slug, lang, files, decisions), file_names)
+    t = T[lang]
+    prefix = "\n\n".join(_context(slug, lang, decisions))
+    results: list[tuple[ScriptExtraction, list[Contradiction]]] = []
+    for number, part in enumerate(parts, 1):
+        heading = t["script_review_part"].format(number=number, total=len(parts))
+        sections = [f"## {t['script']} ({heading})\n\n{_script(part)}"]
+        if results:
+            labels = t["script_review_digest"]
+            summary = chunks.digest(results, labels, t["aliases"])
+            sections.append(f"## {labels['title']}\n\n{summary}")
+        sections += [t["script_review_task"], t["script_review_part_task"]]
+        results.append(_call(lang, "\n\n".join(sections), file_names, prefix=prefix))
+    return chunks.merge(results)
+
+
 def analyze(slug: str) -> ScriptReview:
     project = projects.get_project(slug)
     projects.require_original(project, "translation.use_retranslate")
@@ -204,17 +251,7 @@ def analyze(slug: str) -> ScriptReview:
         raise bad_request("script.empty")
     with _busy.guard(slug, "script.analysis_busy"):
         stored = _load(slug)
-        t = T[project.language]
-        raw = llm.complete_json(
-            system=t["script_review_system"],
-            prompt=_prompt(slug, project.language, files, stored.decisions),
-            schema=ANALYSIS_SCHEMA,
-            max_tokens=32000,
-            effort="medium",
-        )
-        if not isinstance(raw, dict):
-            raise AppError(502, "llm.invalid_json")
-        extraction, contradictions = _parse(raw, {name for name, _ in files})
+        extraction, contradictions = _run(slug, project.language, files, stored.decisions)
         stored = _load(slug)  # decisions may have changed meanwhile
         stored.analysis = ScriptAnalysis(
             fingerprint=fingerprint(files),
