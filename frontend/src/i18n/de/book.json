@@ -14,6 +14,7 @@
     "reviewing": "Prüfe das ganze Buch …",
     "reviewIntro": "Prüft alle Kapitel mit Text: Claude liest das ganze Manuskript auf Widersprüche, Zeitfehler und offene Handlungsfäden. Dazu kommen die Kapitelprüfungen, Abweichungen im Stil und wiederkehrende Wendungen. Die Logik-Prüfung kostet je nach Buchlänge etwa 0,30 bis 1,50 US-Dollar.",
     "reviewedAt": "Letzte Prüfung: {{date}}",
+    "reviewInterrupted": "Die letzte Gesamtprüfung wurde durch einen Neustart unterbrochen. Sie läuft nicht von selbst weiter, damit keine Kosten ungefragt entstehen; starte sie bei Bedarf erneut.",
     "continuity": "Logik und Kontinuität",
     "continuitySkipped": "Ohne Claude geprüft.",
     "noFindings": "Keine Widersprüche gefunden.",

@@ -160,6 +160,7 @@
     "beats_other": "Create scene plans for {{count}} chapters",
     "stop": "Stop",
     "done": "Planning finished. Review the plans and approve them one by one.",
+    "interrupted": "The last planning run was interrupted by a restart. Finished scene plans are kept; start again for the rest. It does not continue on its own, so no costs arise unasked.",
     "unit": "chapters",
     "current": "Now: chapter {{number}}"
   },
