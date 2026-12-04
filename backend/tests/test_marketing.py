@@ -185,6 +185,12 @@ def test_keyword_rules():
     assert rules.check_keywords([f"k{i} saga" for i in range(7)], "en") == []
 
 
+def test_emoji_detection():
+    assert rules.EMOJI_RE.search("Ein Roboter \U0001f916")
+    assert rules.EMOJI_RE.search("Sonne ☀")
+    assert not rules.EMOJI_RE.search("Plain text, no emoji.")
+
+
 def test_html_to_markdown():
     html = "<p><b>Hook.</b></p><p>Text <i>kursiv</i>.<br>Zeile</p><ul><li>Eins</li></ul>"
     assert rules.html_to_markdown(html) == "**Hook.**\n\nText *kursiv*.\nZeile\n\n- Eins"

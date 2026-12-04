@@ -50,7 +50,7 @@ TAG_RE = re.compile(r"<\s*(/?)\s*([a-zA-Z0-9]+)[^>]*>")
 URL_RE = re.compile(r"(https?://|www\.)\S+|\b[\w.-]+\.(com|de|net|org|io|at|ch)\b", re.I)
 EMAIL_RE = re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")
 PHONE_RE = re.compile(r"(?:\+|\b0)\d[\d\s/-]{6,}\d")
-EMOJI_RE = re.compile("[\U0001f000-\U0001faff☀-➿\U0001f900-\U0001f9ff]")
+EMOJI_RE = re.compile("[\U0001f000-\U0001faff☀-➿]")
 
 
 class Issue(BaseModel):
