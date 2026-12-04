@@ -43,6 +43,30 @@
       "noStates": "Die Zeitlinie hat noch keine Zustände dieser Figuren.",
       "knows": "weiß: {{what}}",
       "activity": "Zuletzt an diesem Kapitel"
+    },
+    "matrix": {
+      "title": "Story-Matrix",
+      "empty": "Noch keine Kapitel",
+      "emptyHint": "Sobald es Kapitel gibt, zeigt die Matrix, wer wo vorkommt und wie die Handlungsstränge laufen.",
+      "chapter": "Kapitel",
+      "chapterTitle": "Kapitel {{n}}: {{title}}",
+      "characters": "Figuren",
+      "threads": "Handlungsstränge",
+      "setups": "Vorbereitungen",
+      "mentions_one": "{{count}}-mal genannt",
+      "mentions_other": "{{count}}-mal genannt",
+      "state": "Zustand in der Zeitlinie",
+      "overdue": "Auflösung überfällig",
+      "mark": {
+        "opened": "Eröffnet in Kapitel {{n}}",
+        "developed": "Weitergeführt in Kapitel {{n}}",
+        "resolved": "Aufgelöst in Kapitel {{n}}",
+        "due": "Auflösung geplant in Kapitel {{n}}",
+        "planted": "Vorbereitet in Kapitel {{n}}",
+        "paid": "Eingelöst in Kapitel {{n}}",
+        "payoff": "Einlösung geplant in Kapitel {{n}}"
+      },
+      "legend": "Farbe: wie oft eine Figur im Kapiteltext genannt wird; grüner Punkt: Zustand in der Zeitlinie. ○ eröffnet · ● weitergeführt · ✓ aufgelöst · ◌ Auflösung geplant · ▲ vorbereitet · ◆ eingelöst · ◇ Einlösung geplant. Gestrichelt: noch offen. Rot: Einlösung überfällig."
     }
   }
 }

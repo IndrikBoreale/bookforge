@@ -16,6 +16,9 @@ export const SETUP_STATUSES: SetupStatus[] = ['planted', 'paid_off', 'dropped']
 export type SetupInput = Model<'SetupInput'>
 export type DeriveResult = Model<'DeriveResult'>
 export type PlanStatus = Model<'PlanStatus'>
+export type StoryMatrix = Model<'StoryMatrix'>
+export type ThreadLane = Model<'ThreadLane'>
+export type SetupMark = Model<'SetupMark'>
 
 export const outlineApi = {
   getOutline: (slug: string) => request<Outline>(`${p(slug)}/outline`),
@@ -38,6 +41,8 @@ export const outlineApi = {
   deleteThread: (slug: string, id: number) =>
     request<void>(`${p(slug)}/threads/${id}`, { method: 'DELETE' }),
   listSetups: (slug: string) => request<Setup[]>(`${p(slug)}/setups`),
+  /** M29: chapters against characters, threads and setups (no Claude call) */
+  storyMatrix: (slug: string) => request<StoryMatrix>(`${p(slug)}/story-matrix`),
   createSetup: (slug: string, data: Partial<SetupInput>) =>
     request<Setup>(`${p(slug)}/setups`, json('POST', data)),
   updateSetup: (slug: string, id: number, data: Partial<SetupInput>) =>

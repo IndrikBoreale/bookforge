@@ -43,6 +43,30 @@
       "noStates": "The timeline has no states of these characters yet.",
       "knows": "knows: {{what}}",
       "activity": "Latest on this chapter"
+    },
+    "matrix": {
+      "title": "Story matrix",
+      "empty": "No chapters yet",
+      "emptyHint": "Once there are chapters, the matrix shows who appears where and how the plot threads run.",
+      "chapter": "Chapter",
+      "chapterTitle": "Chapter {{n}}: {{title}}",
+      "characters": "Characters",
+      "threads": "Plot threads",
+      "setups": "Setups",
+      "mentions_one": "named once",
+      "mentions_other": "named {{count}} times",
+      "state": "State in the timeline",
+      "overdue": "Payoff overdue",
+      "mark": {
+        "opened": "Opened in chapter {{n}}",
+        "developed": "Developed in chapter {{n}}",
+        "resolved": "Resolved in chapter {{n}}",
+        "due": "Resolution planned in chapter {{n}}",
+        "planted": "Planted in chapter {{n}}",
+        "paid": "Paid off in chapter {{n}}",
+        "payoff": "Payoff planned in chapter {{n}}"
+      },
+      "legend": "Colour: how often a character is named in the chapter text; green dot: state in the timeline. ○ opened · ● developed · ✓ resolved · ◌ resolution planned · ▲ planted · ◆ paid off · ◇ payoff planned. Dashed: still open. Red: payoff overdue."
     }
   }
 }
