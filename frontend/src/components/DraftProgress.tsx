@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { parseScenes } from './sceneFormat'
 import { Check } from 'lucide-react'
 import type { DraftPhase } from '../chaptersApi'
 import { useFormat } from '../useFormat'
@@ -9,8 +10,11 @@ import '../styles/writingInsight.css'
 const PHASES: DraftPhase[] = ['context', 'writing', 'saving', 'extracting']
 const CHARS_PER_TOKEN = 3.5 // same rough rule as the backend estimate
 
-/** Scenes of a scene plan: numbered or bulleted lines, otherwise every non-empty line. */
+/** Scenes of a scene plan: the titles of a scene board (M29), numbered or bulleted lines,
+ * otherwise every non-empty line. */
 function sceneLines(beats: string): string[] {
+  const board = parseScenes(beats)
+  if (board?.length) return board.map((s) => s.title)
   const lines = beats.split('\n').map((l) => l.trim()).filter(Boolean)
   const items = lines.filter((l) => /^(\d+[.)]|[-*•])\s+/.test(l))
   return (items.length ? items : lines).map((l) => l.replace(/^(\d+[.)]|[-*•])\s+/, ''))

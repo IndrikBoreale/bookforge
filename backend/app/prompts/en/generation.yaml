@@ -57,10 +57,6 @@ prompts:
   brief: Author's notes for this chapter
   beats: Scene plan
   examples: Style examples from the library. Take only tone and rhythm, never phrases or content
-  task_beats: 'Create the scene plan for chapter {number}. Output only a numbered Markdown
-    list of 3 to 8 scenes. Each scene: setting, characters involved, what happens, emotional
-    core. The chapter must follow on from the previous one and move the plot forward as the
-    script intends.'
   task_draft: 'Now write chapter {number} in full, scene by scene following the scene plan.
     Length about {words} words. Output only the chapter text as Markdown: no chapter heading,
     no preface, no comments. Mark scene breaks with a separate line * * *. Use English quotation
@@ -117,3 +113,14 @@ passage:
   - close to the original, only improved where needed
   - freer, with different sentence structure and rhythm
   - bolder, with stronger imagery or a different emphasis
+scenes:
+  task: 'Create the scene plan for chapter {number} with 3 to 8 scenes. For each scene: a short
+    title, whose point of view it is told from (pov), place, time (relative to the previous
+    scene or as a time of day), the characters involved with their names from the story bible,
+    and in summary, in two to four sentences, what happens and what the emotional core of the
+    scene is. An empty string where something is open. The chapter must follow on from the
+    previous one and move the plot forward as the script intends.'
+  pov: POV
+  place: Place
+  time: Time
+  characters: Characters

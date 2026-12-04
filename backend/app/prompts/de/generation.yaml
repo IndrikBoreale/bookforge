@@ -57,10 +57,6 @@ prompts:
   beats: Szenenplan
   examples: Stilbeispiele aus der Bibliothek. Nur Ton und Rhythmus übernehmen, keine Formulierungen
     und keine Inhalte
-  task_beats: 'Erstelle den Szenenplan für Kapitel {number}. Gib nur eine nummerierte Markdown-Liste
-    mit 3 bis 8 Szenen aus. Jede Szene: Ort, beteiligte Figuren, was passiert, emotionaler
-    Kern. Das Kapitel muss an das vorherige anschließen und die Handlung im Sinne des Scripts
-    weiterführen.'
   task_draft: 'Schreibe jetzt Kapitel {number} vollständig aus, Szene für Szene gemäß Szenenplan.
     Umfang etwa {words} Wörter. Gib nur den Kapiteltext als Markdown aus: keine Kapitelüberschrift,
     keine Vorbemerkung, keine Kommentare. Szenenwechsel markierst du mit einer eigenen Zeile
@@ -119,3 +115,14 @@ passage:
   - nah am Original, nur gezielt verbessert
   - freier, mit anderem Satzbau und Rhythmus
   - mutiger, mit stärkerer Bildsprache oder anderer Gewichtung
+scenes:
+  task: 'Erstelle den Szenenplan für Kapitel {number} mit 3 bis 8 Szenen. Für jede Szene: ein
+    kurzer Titel, aus wessen Sicht sie erzählt wird (pov), Ort, Zeit (relativ zur vorherigen
+    Szene oder als Tageszeit), die beteiligten Figuren mit ihren Namen aus der Story Bible,
+    und in summary in zwei bis vier Sätzen, was passiert und was der emotionale Kern der Szene
+    ist. Leere Zeichenkette, wenn eine Angabe offen ist. Das Kapitel muss an das vorherige
+    anschließen und die Handlung im Sinne des Scripts weiterführen.'
+  pov: POV
+  place: Ort
+  time: Zeit
+  characters: Figuren

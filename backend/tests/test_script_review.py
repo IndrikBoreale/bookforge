@@ -39,6 +39,16 @@ def analysis(contradictions=None):
     }
 
 
+SCENE = {
+    "title": "Leuchtturm",
+    "pov": "",
+    "place": "",
+    "time": "",
+    "characters": [],
+    "summary": "Mara steigt hinauf.",
+}
+
+
 class FakeAnalyst:
     def __init__(self, result):
         self.result = result
@@ -48,8 +58,8 @@ class FakeAnalyst:
         self.calls.append(kwargs)
         if "contradictions" in (kwargs.get("schema") or {}).get("properties", {}):
             return json.dumps(self.result)
-        if "Szenenplan für Kapitel" in kwargs["prompt"]:
-            return "1. Leuchtturm."
+        if "scenes" in (kwargs.get("schema") or {}).get("properties", {}):
+            return json.dumps({"scenes": [SCENE]})
         raise AssertionError("unexpected call")
 
 

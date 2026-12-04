@@ -1,4 +1,6 @@
 import { useTranslation } from 'react-i18next'
+import type { BookLanguage } from '../api'
+import SceneBoard from './SceneBoard'
 
 type Props = {
   number: number
@@ -16,6 +18,8 @@ type Props = {
   setBrief: (value: string) => void
   beats: string
   setBeats: (value: string) => void
+  /** Book language: the labels inside the scene plan (M29) */
+  language: BookLanguage
   /** Original chapter of a translation project */
   source: { title: string; content: string } | null
   onSave: () => void
@@ -67,10 +71,7 @@ export default function ChapterMeta(props: Props) {
         {t('chapters.brief')}
         <textarea rows={3} value={brief} disabled={!planEditable} onChange={(e) => setBrief(e.target.value)} placeholder={t('chapters.briefPlaceholder')} />
       </label>
-      <label>
-        {t('chapter.beats')}
-        <textarea rows={8} value={beats} disabled={!planEditable} onChange={(e) => setBeats(e.target.value)} placeholder={t('chapter.beatsPlaceholder')} />
-      </label>
+      <SceneBoard beats={beats} setBeats={setBeats} editable={planEditable} language={props.language} placeholder={t('chapter.beatsPlaceholder')} />
       {props.planApproved && (
         <div className="row">
           <span className="muted">{t('chapter.planLocked')}</span>
