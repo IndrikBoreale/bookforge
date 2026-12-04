@@ -1,8 +1,9 @@
 from fastapi import APIRouter, Query
+from pydantic import BaseModel, Field
 
 from app.projects.models import StyleProfile
 from app.projects.store import get_project
-from app.style import profile
+from app.style import drift, profile
 from app.style.passages import search
 
 router = APIRouter(prefix="/api/projects/{slug}/style", tags=["style"])
@@ -34,3 +35,13 @@ def examples(
 ) -> list[dict]:
     item_ids = [s.item_id for s in get_project(slug).style_profile.sources]
     return search(q, item_ids, limit)
+
+
+class DriftRequest(BaseModel):
+    text: str = Field(max_length=400_000)
+
+
+@router.post("/paragraph-scores")
+def paragraph_scores(slug: str, data: DriftRequest) -> drift.DriftReport:
+    """M28: local style deviation per paragraph of an unsaved chapter text (no Claude)."""
+    return drift.paragraph_scores(slug, data.text)

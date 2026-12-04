@@ -2,6 +2,31 @@
   "editorInsight": {
     "strip": "{{count}} Befunde im Kapitel",
     "logic": "Logikfehler",
-    "legend": "Markierte Stellen im Text: Klicke hinein, um zu sehen, was gefunden wurde."
+    "legend": "Markierte Stellen im Text: Klicke hinein, um zu sehen, was gefunden wurde.",
+    "drift": {
+      "pick": "Setze den Cursor in einen Absatz, um zu sehen, wie nah er am Stilprofil ist.",
+      "chart": "Abweichung des Absatzes vom Stilprofil je Merkmal",
+      "about": "Lokal gemessen an deinen Stilquellen, ohne Claude. Abweichungen können gewollt sein.",
+      "axis": {
+        "sentence_length": "Satzlänge",
+        "long_sentences": "Lange Sätze",
+        "paragraph_length": "Absatzlänge",
+        "dialogue": "Dialog",
+        "word_choice": "Wortwahl"
+      },
+      "level": {
+        "close": "Dieser Absatz liegt nah am Stilprofil",
+        "some": "Dieser Absatz weicht etwas vom Stilprofil ab",
+        "far": "Dieser Absatz weicht deutlich vom Stilprofil ab"
+      },
+      "reason": {
+        "sentence_length": "Sätze im Schnitt {{value}} Wörter lang, im Profil {{expected}}",
+        "long_sentences": "{{value}} der Sätze sind länger als sonst üblich (im Profil etwa {{expected}})",
+        "paragraph_length": "Absatz mit {{value}} Wörtern, im Profil im Schnitt {{expected}}",
+        "dialogue": "Dialoganteil an dieser Stelle {{value}}, im Profil {{expected}}",
+        "forbidden": "Verbotenes Wort „{{word}}“",
+        "repeated": "„{{word}}“ kommt {{count}}-mal im Absatz vor"
+      }
+    }
   }
 }
