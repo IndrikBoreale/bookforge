@@ -44,6 +44,7 @@
     "upToDate": "Die Preise sind aktuell.",
     "actions": {
       "draft": "Entwurf",
+      "clarify": "Rückfragen",
       "rewrite": "Überarbeitung",
       "beats": "Szenenplan",
       "entities": "Bible-Vorschläge",

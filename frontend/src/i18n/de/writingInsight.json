@@ -33,7 +33,8 @@
       "beats": "Szenenplan",
       "timeline": "Timeline und Figurenstand",
       "examples": "Stilbeispiele",
-      "task": "Schreibauftrag"
+      "task": "Schreibauftrag",
+      "clarifications": "Klärungen des Autors"
     },
     "phases": {
       "context": "Kontext",

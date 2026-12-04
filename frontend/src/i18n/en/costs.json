@@ -44,6 +44,7 @@
     "upToDate": "Prices are up to date.",
     "actions": {
       "draft": "Draft",
+      "clarify": "Clarifying questions",
       "rewrite": "Rewrite",
       "beats": "Scene plan",
       "entities": "Bible suggestions",

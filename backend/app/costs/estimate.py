@@ -16,12 +16,13 @@ from app.costs import pricing, tracker
 from app.errors import bad_request
 from app.projects import store as projects
 
-Action = Literal["review", "translation", "rewrite", "draft", "autofix", "beta_readers"]
+Action = Literal["review", "translation", "rewrite", "draft", "autofix", "beta_readers", "clarify"]
 
 CHARS_PER_TOKEN = 3.5
 TOKENS_PER_WORD = 1.8
 THINKING_ALLOWANCE = 4000
 REVIEW_OUTPUT = 8000
+CLARIFY_OUTPUT = 1500
 PROMPT_OVERHEAD = 1500  # task texts and genre notes not built here
 
 
@@ -94,6 +95,18 @@ def _chapter(
     return model, False, 1, tokens(system) + tokens(prompt) + PROMPT_OVERHEAD, output
 
 
+def _clarify(slug: str, number: int) -> tuple[str, bool, int, int, int]:
+    from app.generation import context
+
+    project = projects.get_project(slug)
+    chapters.get_chapter(slug, number)
+    prompt = context.system_prompt(project) + context.chapter_context(
+        project, number, include_examples=False
+    )
+    model = get_settings().bookforge_model_analysis
+    return model, False, 1, tokens(prompt) + PROMPT_OVERHEAD, CLARIFY_OUTPUT + THINKING_ALLOWANCE
+
+
 def estimate(
     slug: str, action: Action, chapter: int | None = None, exclude: Collection[str] = ()
 ) -> Estimate:
@@ -114,9 +127,12 @@ def estimate(
     else:
         if chapter is None:
             raise bad_request("costs.chapter_required")
-        model, batch, calls, inp, out = _chapter(
-            slug, chapter, rewrite=action == "rewrite", exclude=exclude
-        )
+        if action == "clarify":
+            model, batch, calls, inp, out = _clarify(slug, chapter)
+        else:
+            model, batch, calls, inp, out = _chapter(
+                slug, chapter, rewrite=action == "rewrite", exclude=exclude
+            )
     if cost is None:
         cost = pricing.cost_usd(model, input_tokens=inp, output_tokens=out, batch=batch)
     return make(slug, action, model, batch, calls, inp, out, cost)

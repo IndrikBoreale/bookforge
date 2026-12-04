@@ -1,0 +1,14 @@
+section: Klärungen des Autors
+bible_note: "(Kapitel {number}) {answer}"
+task: |-
+  Bevor du Kapitel {number} schreibst: Prüfe Notizen und Szenenplan gegen Script, Story Bible,
+  Outline und die bisherigen Kapitel. Stelle höchstens {max} Fragen zu Punkten, die der Plan
+  offen lässt und die den Text spürbar verändern würden (Wissen und Motive von Figuren, wie
+  eine Szene ausgeht, was enthüllt wird, Ort und Zeit). Keine Fragen, die schon beantwortet
+  sind oder die du aus dem Kontext selbst entscheiden kannst. Lieber keine Frage als eine
+  unnötige.
+
+  Jede Frage hat 2 bis 4 kurze, klar verschiedene Antwortmöglichkeiten. Betrifft eine Frage
+  eine bestimmte Figur, einen Ort oder Begriff, nenne ihn in entity_name (so wie in der Story
+  Bible geschrieben, sonst der Name aus dem Plan) und seinen Typ in entity_type (character,
+  place, organization, item, term); sonst beide null.
