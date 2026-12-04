@@ -103,7 +103,13 @@
     "rewrite": "Rewrite selected passage",
     "accept": "Accept",
     "reject": "Discard",
-    "again": "Try again"
+    "again": "Try again",
+    "variants": "Number of variants",
+    "variantCount_one": "1 variant",
+    "variantCount_other": "{{count}} variants",
+    "variantsHint": "Claude writes {{count}} variants at once, each with a different approach. This costs about {{count}} times as much as one.",
+    "variantN": "Variant {{n}}",
+    "acceptVariant": "Use this one"
   },
   "check": {
     "heading": "Check",

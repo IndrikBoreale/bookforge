@@ -163,6 +163,8 @@ class PassageRequest(BaseModel):
     start: int = Field(ge=0)
     end: int = Field(ge=0)
     instruction: str = Field(default="", max_length=2000)
+    # M26: number of variants written in parallel (streaming only; accept takes one)
+    variants: int = Field(default=1, ge=1, le=3)
 
 
 class PassageAccept(PassageRequest):

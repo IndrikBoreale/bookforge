@@ -14,6 +14,7 @@ Claude often guesses where the plan is silent, and the author then corrects the 
 - Target `bible` writes the answer into the Story Bible as a **confirmed** entry: an existing entry (matched by name or alias) gets the answer appended to its description, otherwise a new entry is created with the type Claude named (default `term`). Proposed entries are avoided because the next draft replaces a chapter's proposed entries. A Bible answer cannot be changed afterwards (`clarify.answer_applied`); the author edits the Bible entry instead.
 - Translation projects have no questions (`clarify.translation`).
 - Cost action `clarify` (analysis model, cached book system prompt).
+- Passage variants: `PassageRequest.variants` (1 to 3) starts that many streams in parallel threads; each variant gets its own approach in the prompt (close to the original, freer, bolder) so they really differ. Text events carry a `variant` index, `done` lists all `variants` (`text` stays the first, so single rewrites are unchanged). Nothing is stored; accepting one works like a single rewrite (version kind `passage`). The cost is about the number of variants times one rewrite; the UI says so.
 - Decision cards: the whole-book review asks Claude for `options` per finding; at most three distinct ones are stored in `chapter_issues.options`. The chosen option replaces Claude's suggestion in the fix feedback (`issues.fix_feedback(..., choice)`). Findings from older reviews and other sources (threads, setups, state checks) have no options and keep the plain fix button.
 
 ## API
@@ -22,12 +23,14 @@ Claude often guesses where the plan is silent, and the author then corrects the 
 - `PATCH .../questions/{id}`: `{answer, target: note|bible, entity_name?}`.
 - `DELETE .../questions/{id}`: removes a question; a Bible entry it wrote stays.
 - `GET /api/projects/{slug}/costs/estimate?action=clarify&chapter=n`.
+- `POST /api/projects/{slug}/chapters/{n}/passage` takes `variants` (1 to 3).
 - `POST /api/projects/{slug}/chapters/{n}/issues/{id}/fix` takes an optional body `{choice}`; `LogicIssue.options` lists the resolution options.
 
 ## Code map
 - `backend/app/clarify/` (`models.py`, `store.py`, `service.py`), router `api/clarify.py`, prompts `prompts/{de,en}/clarify.yaml`, migration `project_db/202612041400_chapter_questions.py`, tests `test_clarify.py`.
 - Context part in `generation/context.py` (`chapter_sections`), estimate in `costs/estimate.py`.
 - Decision cards: `options` in `book/review.py` (`Finding`) and the review prompt in `prompts/{de,en}/generation.yaml`, column via `project_db/202612041600_issue_options.py`, stored in `chapters/issues.py`, `FixRequest` in `chapters/models.py`; UI `components/DecisionCard.tsx` in `ChapterIssues`; tests `test_decisions.py`.
+- Passage variants: `stream_passage`, `_variant_prompt` and `_merge` in `generation/passage.py`, texts `passage.variant`/`approaches` in `prompts/{de,en}/generation.yaml`; UI variant count in `PassageRewrite.tsx`, columns in `PassageVariants.tsx`; tests in `test_passage.py`.
 - Frontend: `clarifyApi.ts`, `components/ClarifyCard.tsx` (shown between the chapter plan and the chapter text while the chapter has no text) and `ClarifyQuestion.tsx`, styles `styles/clarify.css`, texts `i18n/{de,en}/clarify.json`. Saving or removing a question refreshes the context inspector through `draftContextChanged` in `useDraftContext.ts`.
 
 ## Slices

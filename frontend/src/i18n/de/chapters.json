@@ -103,7 +103,13 @@
     "rewrite": "Markierte Passage neu schreiben",
     "accept": "Übernehmen",
     "reject": "Verwerfen",
-    "again": "Noch einmal"
+    "again": "Noch einmal",
+    "variants": "Anzahl der Varianten",
+    "variantCount_one": "1 Variante",
+    "variantCount_other": "{{count}} Varianten",
+    "variantsHint": "Claude schreibt {{count}} Varianten gleichzeitig, jede mit einem anderen Ansatz. Das kostet etwa {{count}}-mal so viel wie eine.",
+    "variantN": "Variante {{n}}",
+    "acceptVariant": "Diese übernehmen"
   },
   "check": {
     "heading": "Prüfung",
