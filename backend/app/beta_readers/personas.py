@@ -6,11 +6,13 @@ project language; English projects get readers from the US market.
 
 import re
 
+from pydantic import BaseModel
+
 from app.beta_readers import store
 from app.beta_readers.models import (
-    FOCUS_VALUES,
     MAX_PERSONAS,
-    PATIENCE_VALUES,
+    Focus,
+    Patience,
     Persona,
     PersonaFields,
     SuggestRequest,
@@ -19,6 +21,7 @@ from app.costs.tracker import usage_context
 from app.errors import AppError, conflict
 from app.genres import service as genres
 from app.llm import client as llm
+from app.llm.schema import strict_schema
 from app.llm.tasks import valid_items
 from app.marketing import service as marketing
 from app.projects import store as projects
@@ -30,32 +33,23 @@ T = load_prompts("beta_readers", "personas")
 _TAG = re.compile(r"<[^>]+>")
 _SPACE = re.compile(r"\s+")
 
-_TEXT_FIELDS = ("name", "portrait", "age_group", "reading_habits", "genre_expectations")
 
-SCHEMA: dict = {
-    "type": "object",
-    "properties": {
-        "personas": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    **{f: {"type": "string"} for f in _TEXT_FIELDS},
-                    "focus": {
-                        "type": "array",
-                        "items": {"type": "string", "enum": list(FOCUS_VALUES)},
-                    },
-                    "pet_peeves": {"type": "array", "items": {"type": "string"}},
-                    "patience": {"type": "string", "enum": list(PATIENCE_VALUES)},
-                },
-                "required": [*_TEXT_FIELDS, "focus", "pet_peeves", "patience"],
-                "additionalProperties": False,
-            },
-        }
-    },
-    "required": ["personas"],
-    "additionalProperties": False,
-}
+class _Persona(BaseModel):
+    name: str
+    portrait: str
+    age_group: str
+    reading_habits: str
+    genre_expectations: str
+    focus: list[Focus]
+    pet_peeves: list[str]
+    patience: Patience
+
+
+class _Personas(BaseModel):
+    personas: list[_Persona]
+
+
+SCHEMA = strict_schema(_Personas)
 
 
 def _plain(html: str) -> str:

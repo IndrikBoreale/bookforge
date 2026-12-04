@@ -9,8 +9,11 @@ dropped. Nothing is written to the project until the author accepts a suggestion
 from datetime import UTC, datetime
 from typing import Literal
 
+from pydantic import create_model
+
 from app.book_import.split import Split, split_book
 from app.llm import client as llm
+from app.llm.schema import strict_schema
 from app.llm.tasks import run_safely
 from app.prefill import store
 from app.prefill.models import FIELDS, PrefillField, PrefillSource, PrefillSuggestions
@@ -25,16 +28,15 @@ TAIL_WORDS = 1000
 SUMMARY_WORDS = 3000
 MAX_CHARS = 6000  # per text field, guards against a whole chapter taken as matter
 
-_TEXT = {"type": ["string", "null"]}
-SCHEMA = {
-    "type": "object",
-    "properties": {
-        **{f: _TEXT for f in FIELDS if f != "copyright_year"},
-        "copyright_year": {"type": ["integer", "null"]},
+# Every field may be null (nothing found); the year last, as the schema always had it.
+_Answer = create_model(
+    "PrefillAnswer",
+    **{
+        f: (int | None if f == "copyright_year" else str | None, ...)
+        for f in sorted(FIELDS, key=lambda f: f == "copyright_year")
     },
-    "required": list(FIELDS),
-    "additionalProperties": False,
-}
+)
+SCHEMA = strict_schema(_Answer)
 
 
 def head_words(text: str, count: int) -> str:

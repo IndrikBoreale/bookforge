@@ -10,6 +10,8 @@ fix stays accepted with a `skipped` reason, and the author can run it again (`ve
 
 import logging
 
+from pydantic import BaseModel
+
 from app.autofix import store
 from app.autofix.models import FixVerification, IssueFix, NewProblem
 from app.chapters import issues as chapter_issues
@@ -20,6 +22,7 @@ from app.costs.tracker import usage_context
 from app.craft.service import anchor
 from app.errors import AppError
 from app.llm import client as llm
+from app.llm.schema import strict_schema
 from app.llm.tasks import valid_items
 from app.projects import store as projects
 from app.prompts import load_prompts
@@ -30,28 +33,14 @@ T = load_prompts("autofix")
 CONTEXT = 400  # Characters of surrounding text on each side of a changed passage
 MAX_NEW = 3
 
-SCHEMA = {
-    "type": "object",
-    "properties": {
-        "resolved": {"type": "boolean"},
-        "note": {"type": "string"},
-        "new_problems": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "chapter": {"type": "integer"},
-                    "quote": {"type": "string"},
-                    "explanation": {"type": "string"},
-                },
-                "required": ["chapter", "quote", "explanation"],
-                "additionalProperties": False,
-            },
-        },
-    },
-    "required": ["resolved", "note", "new_problems"],
-    "additionalProperties": False,
-}
+
+class _Verification(BaseModel):
+    resolved: bool
+    note: str
+    new_problems: list[NewProblem]
+
+
+SCHEMA = strict_schema(_Verification)
 
 
 def _surrounding(text: str, after: str) -> str:

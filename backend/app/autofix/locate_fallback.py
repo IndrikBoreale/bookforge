@@ -9,11 +9,14 @@ that picks from numbered paragraph excerpts. No result means "cannot locate".
 import logging
 import re
 
+from pydantic import BaseModel
+
 from app.bible import store as bible
 from app.chapters.models import LogicIssue
 from app.config import get_settings
 from app.costs.tracker import usage_context
 from app.llm import client as llm
+from app.llm.schema import strict_schema
 from app.projects import store as projects
 from app.prompts import load_prompts
 from app.style import passages as embeddings
@@ -29,6 +32,13 @@ MAX_RANKED = 8  # Candidates shown to Haiku after ranking
 MAX_UNRANKED = 60  # Candidates shown to Haiku when the embeddings are unavailable
 MAX_PICKS = 3
 EXCERPT_WORDS = 40
+
+
+class _Pick(BaseModel):
+    paragraphs: list[int]  # 1-based numbers of the listed paragraphs
+
+
+PICK_SCHEMA = strict_schema(_Pick)
 
 
 def _query(issue: LogicIssue, number: int) -> str:
@@ -80,19 +90,11 @@ def _pick(slug: str, issue: LogicIssue, number: int, text: str, spans: list[Span
         f"## {t['finding']}\n\n" + "\n".join(finding) + "\n\n"
         f"## {t['locate_paragraphs'].format(number=number)}\n\n{listing}\n\n{t['locate_task']}"
     )
-    schema = {
-        "type": "object",
-        "properties": {
-            "paragraphs": {"type": "array", "items": {"type": "integer"}},
-        },
-        "required": ["paragraphs"],
-        "additionalProperties": False,
-    }
     with usage_context(action="autofix_locate", chapter=number):
         result = llm.complete_json(
             system=t["locate_system"],
             prompt=prompt,
-            schema=schema,
+            schema=PICK_SCHEMA,
             model=get_settings().bookforge_model_fast,
             max_tokens=1000,
             effort="low",

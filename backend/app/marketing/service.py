@@ -3,6 +3,8 @@
 import re
 from datetime import UTC, datetime
 
+from pydantic import BaseModel, create_model
+
 from app.chapters import store as chapters
 from app.db import row_to_dict
 from app.errors import bad_request
@@ -10,6 +12,7 @@ from app.export.book import SCENE_BREAK, paragraphs
 from app.generation import context
 from app.genres import service as genres
 from app.llm import client as llm
+from app.llm.schema import strict_schema
 from app.marketing import rules
 from app.marketing.models import (
     FIELDS,
@@ -31,26 +34,25 @@ GUIDELINE_MAX_CHARS = 4000
 
 P = load_prompts("marketing")
 
-SCHEMAS: dict[str, dict] = {
-    "blurb": {"type": "string"},
-    "tagline": {"type": "string"},
-    "keywords": {"type": "array", "items": {"type": "string"}},
-    "categories": {
-        "type": "array",
-        "items": {
-            "type": "object",
-            "properties": {"path": {"type": "string"}, "reason": {"type": "string"}},
-            "required": ["path", "reason"],
-            "additionalProperties": False,
-        },
-    },
-    "author_bio": {"type": "string"},
-    "excerpt": {
-        "type": "object",
-        "properties": {"start": {"type": "integer"}, "end": {"type": "integer"}},
-        "required": ["start", "end"],
-        "additionalProperties": False,
-    },
+
+class _Category(BaseModel):
+    path: str
+    reason: str
+
+
+class _Excerpt(BaseModel):
+    start: int
+    end: int
+
+
+# Answer type per marketing field; a run asks only for the fields it generates.
+FIELD_TYPES: dict[str, object] = {
+    "blurb": str,
+    "tagline": str,
+    "keywords": list[str],
+    "categories": list[_Category],
+    "author_bio": str,
+    "excerpt": _Excerpt,
 }
 
 
@@ -264,6 +266,12 @@ def _excerpt(candidates: list[tuple[int, str]], start: int, end: int) -> tuple[s
     return "\n\n".join(chosen), chapter
 
 
+def answer_schema(fields: list[str]) -> dict:
+    """The answer schema with only the requested fields, all of them required."""
+    answer = create_model("MarketingAnswer", **{f: (FIELD_TYPES[f], ...) for f in fields})
+    return strict_schema(answer)
+
+
 def generate(slug: str, fields: list[MarketingField], feedback: str = "") -> MarketingOverview:
     project = projects.get_project(slug)
     fields = [f for f in FIELDS if f in set(fields)]
@@ -277,16 +285,10 @@ def generate(slug: str, fields: list[MarketingField], feedback: str = "") -> Mar
         fields.remove("excerpt")
 
     current = get_texts(slug)
-    schema = {
-        "type": "object",
-        "properties": {f: SCHEMAS[f] for f in fields},
-        "required": list(fields),
-        "additionalProperties": False,
-    }
     result = llm.complete_json(
         system=P[project.language]["system"],
         prompt=_prompt(project, fields, current, feedback, candidates),
-        schema=schema,
+        schema=answer_schema(fields),
         model=None,
         effort="medium",
     )
