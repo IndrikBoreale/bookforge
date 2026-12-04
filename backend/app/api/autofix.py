@@ -41,6 +41,12 @@ def reject(slug: str, fix_id: int) -> IssueFix:
     return service.with_previews(service.reject(slug, fix_id))
 
 
+@router.post("/fixes/{fix_id}/verify")
+def verify(slug: str, fix_id: int) -> IssueFix:
+    """Runs the Haiku verification of an accepted fix again (failed or skipped on accept)."""
+    return service.with_previews(service.verify_again(slug, fix_id))
+
+
 @router.get("/queue")
 def get_queue(slug: str) -> FixQueue:
     """Open findings with their proposal status, for the Book tab."""

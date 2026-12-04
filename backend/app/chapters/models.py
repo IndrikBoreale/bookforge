@@ -103,6 +103,8 @@ class ChapterDetail(Chapter):
     versions: list[VersionInfo]
     proposed_entities: list[Entity]
     issues: list[LogicIssue] = Field(default_factory=list)  # Open logic problems
+    # Fixed by a located fix (M20) while the fixed chapter is not approved again yet
+    fixed_issues: list[LogicIssue] = Field(default_factory=list)
 
 
 class ContentUpdate(BaseModel):

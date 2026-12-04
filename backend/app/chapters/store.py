@@ -102,7 +102,14 @@ def get_detail(slug: str, number: int) -> ChapterDetail:
         versions=list_versions(slug, number),
         proposed_entities=proposed,
         issues=chapter_issues.list_issues(slug, status="open", chapter=number),
+        fixed_issues=chapter_issues.awaiting_approval(slug, _approved(slug), number),
     )
+
+
+def _approved(slug: str) -> set[int]:
+    with connect(slug) as conn:
+        rows = conn.execute("SELECT number FROM chapters WHERE status = 'approved'").fetchall()
+    return {r["number"] for r in rows}
 
 
 def _is_translation(slug: str) -> bool:

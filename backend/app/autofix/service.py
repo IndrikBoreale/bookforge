@@ -3,7 +3,7 @@
 The Book tab's queue and "Propose all" live in `queue.py`."""
 
 from app.autofix import store
-from app.autofix.apply import accept, reject
+from app.autofix.apply import accept, reject, verify_again
 from app.autofix.models import EditPreview, IssueFix
 from app.autofix.propose import propose
 from app.autofix.queue import get_queue, poll, propose_all
@@ -17,6 +17,7 @@ __all__ = [
     "propose",
     "propose_all",
     "reject",
+    "verify_again",
     "with_previews",
 ]
 
