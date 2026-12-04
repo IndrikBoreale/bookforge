@@ -160,6 +160,7 @@
     "beats_other": "Szenenpläne für {{count}} Kapitel erstellen",
     "stop": "Anhalten",
     "done": "Planung abgeschlossen. Prüfe die Pläne und gib sie einzeln frei.",
+    "interrupted": "Die letzte Planung wurde durch einen Neustart unterbrochen. Fertige Szenenpläne bleiben erhalten; starte sie für den Rest erneut. Sie läuft nicht von selbst weiter, damit keine Kosten ungefragt entstehen.",
     "unit": "Kapitel",
     "current": "Gerade: Kapitel {{number}}"
   },

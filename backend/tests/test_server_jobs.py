@@ -89,3 +89,39 @@ def test_failure_is_kept_on_the_job(client, book, claude, monkeypatch):
     client.post(f"/api/projects/{book}/chapters/planning/beats")
     job = client.get(f"/api/projects/{book}/chapters/planning/beats").json()
     assert job["status"] == "failed" and job["error"]["code"] == "llm.empty"
+
+
+def test_restart_during_a_job_reports_it_interrupted(client, book, claude, monkeypatch):
+    for title in ("Eins", "Zwei"):
+        client.post(f"/api/projects/{book}/chapters", json={"title": title})
+    started = []
+    monkeypatch.setattr(runner, "spawn", started.append)
+    client.post(f"/api/projects/{book}/chapters/planning/beats")
+    # The thread reached the second chapter ...
+    runner.JobHandle(runner._jobs[("scene_plans", book)]).step(phase="2", done=1)
+    runner._jobs.clear()  # ... when the app was closed
+    runner._running.release(("scene_plans", book))
+
+    job = client.get(f"/api/projects/{book}/chapters/planning/beats").json()
+    assert job["status"] == "interrupted" and (job["done"], job["total"]) == (1, 2)
+    assert job["finished_at"] is not None
+    listed = [j for j in client.get("/api/jobs").json()["jobs"] if j["kind"] == "scene_plans"]
+    assert listed[0]["status"] == "interrupted" and listed[0]["cancel_path"] is None
+    assert (
+        client.post(f"/api/projects/{book}/chapters/planning/beats/cancel").json()["detail"]["code"]
+        == "jobs.not_running"
+    )
+
+    # Starting again works and replaces the interrupted job
+    monkeypatch.setattr(runner, "spawn", lambda target: target())
+    assert client.post(f"/api/projects/{book}/chapters/planning/beats").status_code == 200
+    assert client.get(f"/api/projects/{book}/chapters/planning/beats").json()["status"] == "done"
+
+
+def test_finished_job_survives_a_restart(client, book, claude):
+    client.post(f"/api/projects/{book}/chapters", json={"title": "Eins"})
+    client.post(f"/api/projects/{book}/chapters/planning/beats")
+    runner._jobs.clear()
+    job = client.get(f"/api/projects/{book}/chapters/planning/beats").json()
+    assert job["status"] == "done" and (job["done"], job["total"]) == (1, 1)
+    assert client.get(f"/api/projects/{book}/book/review/job").json() is None

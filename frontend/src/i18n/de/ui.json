@@ -44,7 +44,8 @@
         "running": "Läuft",
         "done": "Fertig",
         "failed": "Fehlgeschlagen",
-        "cancelled": "Abgebrochen"
+        "cancelled": "Abgebrochen",
+        "interrupted": "Durch Neustart unterbrochen"
       }
     },
     "moreInfo": "Mehr Informationen"

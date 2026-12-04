@@ -88,6 +88,7 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
           onCancel={() => void stop()}
         />
       )}
+      {job?.status === 'interrupted' && <p className="hint">{t('book.reviewInterrupted')}</p>}
       <ErrorMessage error={reviewError} />
       {report && (
         <div className="stack">

@@ -141,6 +141,7 @@ export default function ChaptersTab({ project }: { project: Project }) {
           )}
           {notice && <p className="hint">{notice}</p>}
           {job && !beatsBusy && job.status === 'done' && <p className="hint">{t('planning.done')}</p>}
+          {job?.status === 'interrupted' && <p className="hint">{t('planning.interrupted')}</p>}
           {job?.error && <ErrorMessage error={new ApiError(job.error.code as string, (job.error.params ?? {}) as Record<string, unknown>)} />}
           <ErrorMessage error={pollError} />
         </div>
