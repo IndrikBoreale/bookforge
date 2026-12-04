@@ -5,8 +5,6 @@ approved. Chapters may be planned ahead (any number), but a chapter is only writ
 its plan is approved and all previous chapters are accepted. Approved chapters are locked.
 Translation projects have no plan step: their chapters come from the original."""
 
-import re
-
 from app.bible import store as bible
 from app.chapters import issues as chapter_issues
 from app.chapters.models import (
@@ -263,8 +261,11 @@ def _chapter_file(slug: str, chapter: Chapter):
 def _remove_chapter_files(slug: str, number: int) -> None:
     folder = project_dir(slug) / CHAPTER_DIR
     if folder.is_dir():
-        for path in folder.glob(f"{number:02d}*.md"):
-            if re.fullmatch(rf"{number:02d}(-.*)?\.md", path.name):
+        prefix = f"{number:02d}"
+        for path in folder.glob(f"{prefix}*.md"):
+            if path.suffix != ".md":
+                continue
+            if path.stem == prefix or path.stem.startswith(prefix + "-"):
                 path.unlink()
 
 
