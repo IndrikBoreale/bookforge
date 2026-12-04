@@ -1,14 +1,10 @@
 """Reader recaps and reactions in project.db (tables `beta_recaps`, `beta_reactions`)."""
 
 import json
-from datetime import UTC, datetime
 
 from app.beta_readers.models import Reaction
+from app.clock import now_iso
 from app.projects.db import connect
-
-
-def _now() -> str:
-    return datetime.now(UTC).isoformat()
 
 
 def get_recaps(slug: str, hashes: dict[int, str]) -> dict[int, str]:
@@ -30,7 +26,7 @@ def save_recap(slug: str, number: int, text_hash: str, recap: str) -> None:
         conn.execute(
             "INSERT OR REPLACE INTO beta_recaps (chapter, text_hash, recap, created_at)"
             " VALUES (?, ?, ?, ?)",
-            (number, text_hash, recap, _now()),
+            (number, text_hash, recap, now_iso()),
         )
 
 
@@ -53,7 +49,7 @@ def save_reactions(
     job_id: int,
     model: str,
 ) -> None:
-    now = _now()
+    now = now_iso()
     with connect(slug) as conn:
         for reaction in reactions:
             conn.execute(

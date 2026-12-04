@@ -192,7 +192,7 @@ def test_cancel(client, wsl, servers):
 def test_start_refused(client, wsl, servers, monkeypatch, case):
     expected = f"retrain.{case}"
     if case == "autopilot":
-        monkeypatch.setattr(autopilot, "_running", {("buch", 1)})
+        monkeypatch.setattr(autopilot, "any_running", lambda: True)
         expected = "retrain.autopilot_running"
     elif case == "no_wsl":
         wsl.reason = expected

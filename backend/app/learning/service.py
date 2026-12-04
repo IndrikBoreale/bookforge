@@ -10,6 +10,8 @@ from app.chapters.history import author_segments
 from app.checks.rules import sentence_spans
 from app.db import connect, row_to_dict
 from app.errors import not_found
+from app.hooks import on_chapter_approved
+from app.learning import exemplars  # noqa: F401  (registers its approval hook)
 from app.learning.models import LearnedRule, LearningRun, RuleCreate, RuleUpdate
 from app.llm import client as llm
 from app.llm.tasks import run_safely
@@ -268,6 +270,7 @@ def learn_from_chapter(slug: str, number: int) -> LearningRun:
     )
 
 
+@on_chapter_approved
 def learn_safely(slug: str, number: int) -> None:
     """For background tasks: log errors instead of disrupting the approval."""
     run_safely(

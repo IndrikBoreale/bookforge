@@ -6,8 +6,8 @@ import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import UTC, datetime
 
+from app.clock import now_iso
 from app.db import row_to_dict
 from app.errors import bad_request, not_found
 from app.outline.length import plan_report
@@ -26,10 +26,6 @@ from app.outline.models import (
 )
 from app.projects import db as project_db
 from app.projects import store as projects
-
-
-def _now() -> str:
-    return datetime.now(UTC).isoformat()
 
 
 @contextmanager
@@ -68,7 +64,7 @@ def save_outline(
     generated: bool = False,
 ) -> Outline:
     """Replaces the whole outline. Order of the list = chapter numbers."""
-    now = _now()
+    now = now_iso()
     with connect(slug) as conn:
         conn.execute("DELETE FROM outline_entries")
         conn.executemany(
@@ -140,7 +136,7 @@ def _check_thread_plan(data: ThreadInput) -> None:
 
 def create_thread(slug: str, data: ThreadInput) -> PlotThread:
     _check_thread_plan(data)
-    now = _now()
+    now = now_iso()
     with connect(slug) as conn:
         cur = conn.execute(
             "INSERT INTO plot_threads (title, description, status, events,"
@@ -183,7 +179,7 @@ def update_thread(slug: str, thread_id: int, data: ThreadUpdate) -> PlotThread:
                 merged.planned_open_chapter,
                 merged.planned_resolve_chapter,
                 int(merged.proposed),
-                _now(),
+                now_iso(),
                 thread_id,
             ),
         )
@@ -251,7 +247,7 @@ def _check_setup(slug: str, data: SetupInput) -> None:
 
 def create_setup(slug: str, data: SetupInput) -> Setup:
     _check_setup(slug, data)
-    now = _now()
+    now = now_iso()
     with connect(slug) as conn:
         cur = conn.execute(
             f"INSERT INTO setups ({', '.join(_SETUP_FIELDS)}, created_at, updated_at)"
@@ -273,7 +269,7 @@ def update_setup(slug: str, setup_id: int, data: SetupUpdate) -> Setup:
     with connect(slug) as conn:
         conn.execute(
             f"UPDATE setups SET {sets}, updated_at = ? WHERE id = ?",
-            (*_setup_values(merged), _now(), setup_id),
+            (*_setup_values(merged), now_iso(), setup_id),
         )
     return get_setup(slug, setup_id)
 

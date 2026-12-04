@@ -188,9 +188,9 @@ def test_without_api_key(client, book):
 
 
 def test_busy_guard(book):
-    from app.generation.pipeline import _Guard
+    from app.generation.pipeline import chapter_guard
 
-    with _Guard(book, 1), pytest.raises(AppError) as exc, _Guard(book, 1):
+    with chapter_guard(book, 1), pytest.raises(AppError) as exc, chapter_guard(book, 1):
         pass
     assert exc.value.detail["code"] == "chapter.busy"
 

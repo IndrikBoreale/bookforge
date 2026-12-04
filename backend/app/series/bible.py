@@ -9,10 +9,10 @@
 import json
 import logging
 import sqlite3
-from datetime import UTC, datetime
 
 from app.bible import store as volume_bible
 from app.bible.models import Entity, EntityCreate
+from app.clock import now_iso
 from app.db import row_to_dict
 from app.errors import AppError, bad_request, conflict, not_found
 from app.series.db import connect
@@ -27,10 +27,6 @@ from app.series.models import (
 )
 
 log = logging.getLogger(__name__)
-
-
-def _now() -> str:
-    return datetime.now(UTC).isoformat()
 
 
 def _overrides(conn: sqlite3.Connection) -> dict[int, list[EntityOverride]]:
@@ -81,7 +77,7 @@ def get_entity(slug: str, entity_id: int) -> SeriesEntity:
 
 
 def create_entity(slug: str, data: SeriesEntityCreate, origin: str | None = None) -> SeriesEntity:
-    now = _now()
+    now = now_iso()
     with connect(slug) as conn:
         _check_names(conn, [data.name, *data.aliases], exclude_id=None)
         cur = conn.execute(
@@ -122,7 +118,7 @@ def update_entity(slug: str, entity_id: int, data: SeriesEntityUpdate) -> Series
                 json.dumps(merged.attributes, ensure_ascii=False),
                 merged.first_chapter,
                 merged.first_volume,
-                _now(),
+                now_iso(),
                 entity_id,
             ),
         )
@@ -159,7 +155,7 @@ def set_override(slug: str, entity_id: int, project_slug: str, data: OverrideInp
                 project_slug,
                 data.description,
                 json.dumps(data.attributes, ensure_ascii=False),
-                _now(),
+                now_iso(),
             ),
         )
     return get_entity(slug, entity_id)

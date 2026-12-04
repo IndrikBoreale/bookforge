@@ -2,7 +2,6 @@
 
 import json
 import sqlite3
-from datetime import UTC, datetime
 
 from app.beta_readers.models import (
     MAX_PERSONAS,
@@ -11,6 +10,7 @@ from app.beta_readers.models import (
     PersonaFields,
     PersonaUpdate,
 )
+from app.clock import now_iso
 from app.db import row_to_dict
 from app.errors import conflict, not_found
 from app.projects.db import connect
@@ -26,10 +26,6 @@ _COLUMNS = (
     "patience",
     "active",
 )
-
-
-def _now() -> str:
-    return datetime.now(UTC).isoformat()
 
 
 def _persona(row: sqlite3.Row) -> Persona:
@@ -53,7 +49,7 @@ def _values(data: dict) -> tuple:
 
 
 def _insert(conn: sqlite3.Connection, data: PersonaCreate) -> int:
-    now = _now()
+    now = now_iso()
     cur = conn.execute(
         f"INSERT INTO beta_personas ({', '.join(_COLUMNS)}, created_at, updated_at)"
         f" VALUES ({', '.join('?' * len(_COLUMNS))}, ?, ?)",
@@ -95,7 +91,7 @@ def update_persona(slug: str, persona_id: int, data: PersonaUpdate) -> Persona:
     with connect(slug) as conn:
         conn.execute(
             f"UPDATE beta_personas SET {assignments}, updated_at = ? WHERE id = ?",
-            (*_values(merged), _now(), persona_id),
+            (*_values(merged), now_iso(), persona_id),
         )
     return get_persona(slug, persona_id)
 

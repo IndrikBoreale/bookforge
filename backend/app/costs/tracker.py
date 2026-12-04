@@ -24,12 +24,6 @@ WARN_RATIO = 0.8
 CONFIRM_HEADER = "x-bookforge-budget-confirmed"
 
 
-@contextmanager
-def _db():
-    with connect() as conn:
-        yield conn
-
-
 # --- Context -------------------------------------------------------------------------
 
 
@@ -59,7 +53,9 @@ def usage_context(ctx: UsageContext | None = None, **changes: Any) -> Iterator[U
         _ctx.reset(token)
 
 
-# URL segment -> action. Unknown routes use their last non-numeric segment.
+# URL segment -> action. Unknown routes use their last non-numeric segment. A generic last
+# segment (GENERIC) says nothing by itself: it is looked up as "<previous>/<last>", and an
+# unknown pair is booked to the previous segment (e.g. beta-readers/run -> beta_readers).
 ACTIONS = {
     "beats": "beats",
     "draft": "draft",
@@ -67,12 +63,14 @@ ACTIONS = {
     "approve": "approval",
     "retranslate": "retranslation",
     "glossary": "glossary",
-    "start": "translation",
-    "job": "translation",
+    "translation/start": "translation",
+    "translation/job": "translation",
+    "autofix/job": "autofix_propose",
     "review": "review",
     "guideline": "style",
     "neutralize": "style_model",
 }
+GENERIC = {"start", "job", "run", "status", "cancel"}
 
 _PROJECT_PATH = re.compile(r"^/api/projects/(?P<slug>[^/]+)(?P<rest>/.*)?$")
 _CHAPTER = re.compile(r"/chapters/(\d+)(?:/|$)")
@@ -95,6 +93,8 @@ def context_for_path(path: str) -> UsageContext:
         last = segments[-1]
         if path.startswith("/api/style-model/"):
             last = "neutralize"
+        elif last in GENERIC and len(segments) > 1:
+            last = ACTIONS.get(f"{segments[-2]}/{last}", segments[-2])
         action = ACTIONS.get(last, last.replace("-", "_"))
     return UsageContext(project=project, chapter=chapter, action=action)
 
@@ -152,7 +152,7 @@ def record(
     ctx = ctx or current()
     tokens = usage_dict(usage)
     cost = pricing.cost_usd(model, batch=batch, **tokens)
-    with _db() as conn:
+    with connect() as conn:
         conn.execute(
             "INSERT INTO llm_usage (project, chapter, action, model, batch, input_tokens,"
             " output_tokens, cache_read_tokens, cache_write_tokens, cost_usd, created_at)"
@@ -234,14 +234,9 @@ def _grouped(conn, column: str, where: str, params: tuple) -> list[UsageRow]:
     return [UsageRow.model_validate(dict(r)) for r in rows]
 
 
-def project_spent(slug: str) -> float:
-    with _db() as conn:
-        return _totals(conn, "WHERE project = ?", (slug,)).cost_usd
-
-
 def spent_since(slug: str, chapter: int, since: str, action_prefix: str) -> float:
     """Cost of one chapter's calls of one feature since a timestamp (e.g. an autopilot run)."""
-    with _db() as conn:
+    with connect() as conn:
         row = conn.execute(
             "SELECT COALESCE(SUM(cost_usd), 0) FROM llm_usage"
             " WHERE project = ? AND chapter = ? AND created_at >= ? AND action LIKE ?",
@@ -252,7 +247,7 @@ def spent_since(slug: str, chapter: int, since: str, action_prefix: str) -> floa
 
 def project_usage(slug: str) -> ProjectUsage:
     where, params = "WHERE project = ?", (slug,)
-    with _db() as conn:
+    with connect() as conn:
         total = _totals(conn, where, params)
         numbers = [
             r[0]
@@ -283,7 +278,7 @@ def project_usage(slug: str) -> ProjectUsage:
 
 
 def overall_usage() -> OverallUsage:
-    with _db() as conn:
+    with connect() as conn:
         return OverallUsage(
             total=_totals(conn, "", ()),
             by_action=_grouped(conn, "action", "", ()),
@@ -327,13 +322,13 @@ def _budget(conn, slug: str, spent: float) -> Budget:
 
 
 def get_budget(slug: str) -> Budget:
-    with _db() as conn:
+    with connect() as conn:
         spent = _totals(conn, "WHERE project = ?", (slug,)).cost_usd
         return _budget(conn, slug, spent)
 
 
 def set_budget(slug: str, limit_usd: float | None) -> Budget:
-    with _db() as conn:
+    with connect() as conn:
         if limit_usd is None:
             conn.execute("DELETE FROM project_budgets WHERE project = ?", (slug,))
         else:

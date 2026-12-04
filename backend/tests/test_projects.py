@@ -1,3 +1,6 @@
+import pytest
+
+
 def test_create_project_derives_slug_and_defaults(client, project, tmp_path):
     assert project["slug"] == "die-nebelkueste"
     assert project["language"] == "de"
@@ -24,6 +27,13 @@ def test_list_and_update_project(client, project):
     listed = client.get("/api/projects").json()
     assert [p["slug"] for p in listed] == [slug]
     assert listed[0]["naming_rules"] == ["Namen klingen bretonisch"]
+
+
+@pytest.mark.parametrize("path", ["", "/costs", "/beta-readers/personas"])
+def test_unknown_project_is_404(client, path):
+    response = client.get(f"/api/projects/nope{path}")
+    assert response.status_code == 404
+    assert response.json()["detail"]["code"] == "project.not_found"
 
 
 def test_unknown_project_and_path_traversal(client):

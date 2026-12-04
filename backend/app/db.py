@@ -4,6 +4,7 @@ import json
 import sqlite3
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
+from pathlib import Path
 
 from app.config import get_settings
 from app.migrations import load_migrations, migrate
@@ -28,15 +29,21 @@ MIGRATIONS = load_migrations("global_db")
 
 
 @contextmanager
-def connect() -> Iterator[sqlite3.Connection]:
-    data = get_settings().bookforge_data
-    data.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(data / "global.db", timeout=30)
+def open_sqlite(path: Path, migrations: list) -> Iterator[sqlite3.Connection]:
+    """Connection with Row factory and foreign keys; applies pending migrations, commits on
+    a clean exit and always closes."""
+    conn = sqlite3.connect(path, timeout=30)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     try:
-        migrate(conn, MIGRATIONS)
+        migrate(conn, migrations)
         yield conn
         conn.commit()
     finally:
         conn.close()
+
+
+def connect():
+    data = get_settings().bookforge_data
+    data.mkdir(parents=True, exist_ok=True)
+    return open_sqlite(data / "global.db", MIGRATIONS)

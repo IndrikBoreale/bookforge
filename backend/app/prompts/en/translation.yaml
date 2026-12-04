@@ -1,0 +1,68 @@
+# The translation always goes from a German book to US English, so these texts are
+# English in both language files.
+glossary_system: You are a literary translator preparing a German novel for US readers. You decide how
+  each name of the story bible appears in the English edition.
+glossary_bible: '## Story bible (German)'
+glossary_task: 'For every entry above, give the English name, English aliases and a one or two sentence
+  English description. Rules: personal names of characters stay unchanged (keep=true). Place names, organizations,
+  items and terms that carry meaning for the reader (e.g. Schwarzwald -> Black Forest, Leuchtturmwache
+  -> Lighthouse Watch) are translated (keep=false); invented or proper place names without obvious meaning
+  stay unchanged. Use US English. Give a short reason in English. Return one entry per source_id.'
+system: You are an award-winning literary translator. You translate a German novel into natural, idiomatic
+  US English for American readers. You keep the author's voice, rhythm, tone and level of detail. You
+  never add, omit or summarise content.
+rules: '## Rules
+
+
+  - Use US spelling and punctuation, with “double quotes” for dialogue.
+
+  - Keep paragraph breaks. Keep scene breaks as a separate line * * *.
+
+  - Keep Markdown emphasis (*italic*, **bold**).
+
+  - Names follow the glossary exactly, including in possessives and compounds.
+
+  - Translate idioms and cultural references so they read naturally in English.'
+glossary: '## Glossary (binding)'
+glossary_empty: (empty)
+style_guide: '## Author''s style guide (German, for orientation)'
+genre: '## Genre conventions for the English text'
+story_so_far: '## Story so far (German summaries, for context only)'
+summary_line: 'Chapter {number}: {summary}'
+original: '## Chapter {number} (German original)
+
+
+  Title: {title}
+
+
+  {content}'
+no_title: (none)
+current: '## Current English translation'
+feedback: '## Author''s feedback on the current translation'
+chapter_task: Translate the chapter. Return the English chapter title (empty if the original has none)
+  and the complete English text.
+revise: ' Revise the current translation according to the feedback.'
+book_task: Translate these parts of the book into US English. For the title, choose an English title that
+  would work for US readers (keep it if it is a name). Return empty strings for empty parts.
+book_parts: '## Title
+
+
+  {title}
+
+
+  ## Subtitle
+
+
+  {subtitle}
+
+
+  ## Acknowledgements
+
+
+  {acknowledgements}
+
+
+  ## About the author
+
+
+  {about_author}'

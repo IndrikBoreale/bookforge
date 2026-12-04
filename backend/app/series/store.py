@@ -12,6 +12,7 @@ from pathlib import Path
 
 import yaml
 
+from app import jsonfile
 from app.config import get_settings
 from app.errors import bad_request, conflict, not_found
 from app.projects import store as projects
@@ -48,10 +49,7 @@ def series_dir(slug: str) -> Path:
 def _write(series: Series) -> None:
     path = series_root() / series.slug
     path.mkdir(parents=True, exist_ok=True)
-    data = series.model_dump(mode="json")
-    tmp = path / (SERIES_FILE + ".tmp")
-    tmp.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), "utf-8")
-    tmp.replace(path / SERIES_FILE)
+    jsonfile.write_yaml(path / SERIES_FILE, series.model_dump(mode="json"))
 
 
 def _read(path: Path) -> Series:
@@ -127,8 +125,7 @@ def track_overrides(before: Project, updated: Project, changes: dict) -> Project
 
 
 def _standalone(project: Project) -> None:
-    if project.translation_of:
-        raise bad_request("series.translation_volume")
+    projects.require_original(project, "series.translation_volume")
     if project.series:
         raise conflict("series.already_volume", series=project.series)
 

@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from app import jsonfile
 from app.prefill.models import PrefillSuggestions
 from app.projects import store as projects
 
@@ -13,17 +14,11 @@ def _path(slug: str) -> Path:
 
 
 def get(slug: str) -> PrefillSuggestions | None:
-    path = _path(slug)
-    if not path.is_file():
-        return None
-    return PrefillSuggestions.model_validate_json(path.read_text("utf-8"))
+    return jsonfile.read_model(_path(slug), PrefillSuggestions, lenient=False)
 
 
 def save(slug: str, suggestions: PrefillSuggestions) -> None:
-    path = _path(slug)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(suggestions.model_dump_json(indent=2), "utf-8")
-    tmp.replace(path)
+    jsonfile.write_model(_path(slug), suggestions)
 
 
 def clear(slug: str) -> None:

@@ -2,12 +2,12 @@
 
 import json
 import logging
-import threading
 from collections.abc import Iterator
 
 from app.activity import service as activity
 from app.bible import store as bible
 from app.bible.models import EntityCreate, EntityUpdate
+from app.busy import Busy
 from app.chapters import issues as chapter_issues
 from app.chapters import store as chapters
 from app.chapters.models import Chapter, ChapterUpdate
@@ -25,31 +25,25 @@ from app.style.metrics import compute_metrics
 
 log = logging.getLogger(__name__)
 
-_busy: set[tuple[str, int]] = set()
-_busy_lock = threading.Lock()
+# One generation per chapter at a time (draft, passage rewrite, autopilot); key (slug, number)
+BUSY = Busy()
 
 
-class _Guard:
-    """Prevents two generations from running for the same chapter at the same time."""
+def claim_chapter(slug: str, number: int) -> None:
+    """Raises chapter.busy if a generation for the chapter runs; pair with release_chapter."""
+    BUSY.acquire((slug, number), "chapter.busy", number=number)
 
-    def __init__(self, slug: str, number: int) -> None:
-        self.key = (slug, number)
 
-    def __enter__(self):
-        with _busy_lock:
-            if self.key in _busy:
-                raise conflict("chapter.busy", number=self.key[1])
-            _busy.add(self.key)
-        return self
+def release_chapter(slug: str, number: int) -> None:
+    BUSY.release((slug, number))
 
-    def __exit__(self, *exc):
-        with _busy_lock:
-            _busy.discard(self.key)
+
+def chapter_guard(slug: str, number: int):
+    return BUSY.guard((slug, number), "chapter.busy", number=number)
 
 
 def _no_translation(project) -> None:
-    if project.translation_of:
-        raise bad_request("translation.use_retranslate")
+    projects.require_original(project, "translation.use_retranslate")
 
 
 def generate_beats(slug: str, number: int) -> Chapter:
@@ -59,7 +53,7 @@ def generate_beats(slug: str, number: int) -> Chapter:
     _no_translation(project)
     script_review.require_ready(slug)
     t = T[project.language]
-    with _Guard(slug, number):
+    with chapter_guard(slug, number):
         prompt = "\n\n".join(
             [
                 context.chapter_context(project, number, include_examples=False),
@@ -156,8 +150,7 @@ def _stream_text(
                 raise bad_request("chapter.no_draft", number=number)
             feedback = chapter_issues.fix_feedback(issue, project.language)
             script_review.require_ready(slug)
-        guard = _Guard(slug, number)
-        guard.__enter__()
+        claim_chapter(slug, number)
     except AppError as exc:
         yield _event({"type": "error", **exc.detail})
         return
@@ -200,7 +193,7 @@ def _stream_text(
         log.exception("Generation failed")
         yield _event({"type": "error", "code": "unknown", "params": {}})
     finally:
-        guard.__exit__()
+        release_chapter(slug, number)
 
 
 ENTITY_SCHEMA = {
@@ -302,7 +295,7 @@ def approve(slug: str, number: int) -> Chapter:
     if project.translation_of:
         # Translations don't need a summary as memory
         return chapters.mark_approved(slug, number, "")
-    with _Guard(slug, number):
+    with chapter_guard(slug, number):
         summary = chapter_summary(slug, number, project.language)
     for entity in bible.list_entities(slug):
         if entity.status == "proposed" and entity.first_chapter == number:
