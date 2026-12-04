@@ -4,9 +4,12 @@ import io
 import json
 import zipfile
 
+import pytest
+
 from app.backup import archive, auto
 from app.backup.models import FORMAT_VERSION
 from app.config import get_settings
+from app.errors import AppError
 from app.library import store as library
 from app.projects import store as projects
 from tests.fixtures import DE_PARAGRAPHS, long_text
@@ -216,6 +219,16 @@ def test_settings_validation_and_backup_names(client, book):
     )
     assert missing.status_code == 404
     assert archive.free_slug(book) == f"{book}-2"
+
+
+def test_export_rejects_invalid_slugs(client, tmp_path):
+    bad = client.post("/api/projects/Not_A_Slug/backup/export")
+    assert bad.status_code == 404
+    assert bad.json()["detail"]["code"] == "project.not_found"
+    with pytest.raises(AppError) as err:
+        archive.write_archive("../evil", tmp_path / "evil.zip")
+    assert err.value.status_code == 404
+    assert not (tmp_path / "evil.zip").exists()
 
 
 def test_series_volume_round_trip(client, saga, tmp_path, monkeypatch):

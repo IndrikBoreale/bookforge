@@ -50,7 +50,8 @@
     },
     "genre": {
       "unknown": "Unknown genre \"{{genre}}\".",
-      "unknown_subgenre": "The subgenre \"{{subgenre}}\" does not match the genre."
+      "unknown_subgenre": "The subgenre \"{{subgenre}}\" does not match the genre.",
+      "unknown_language": "No genre guidelines for the language \"{{language}}\"."
     },
     "planning": {
       "not_ready": "Something is still missing for planning. See the list in the “Chapters” tab."
