@@ -8,6 +8,7 @@ import LengthLimitsCard from './LengthLimitsCard'
 import DeriveCard from './OutlineDeriveCard'
 import OutlineEditor from './OutlineEditor'
 import SetupsCard from './OutlineSetupsCard'
+import StoryMatrix from './StoryMatrix'
 import ThreadsCard from './OutlineThreadsCard'
 import type { ProjectTab } from '../projectTab'
 
@@ -38,6 +39,7 @@ export default function OutlineTab({
         }}
       />
       <OutlineEditor key={limitsVersion} slug={slug} onGenerated={reload} />
+      <StoryMatrix slug={slug} reloadKey={data} />
       <DeriveCard slug={slug} reload={reload} />
       <ThreadsCard slug={slug} threads={threads} reload={reload} />
       <SetupsCard slug={slug} setups={setups} threads={threads} reload={reload} />

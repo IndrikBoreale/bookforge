@@ -50,3 +50,44 @@
 .briefing-list .due-overdue, .briefing-due { color: var(--warn); border-color: var(--warn); }
 .briefing-knows { font-size: 0.82rem; overflow-wrap: anywhere; }
 .briefing-block .small-link { font-size: 0.82rem; }
+
+/* M29: story matrix (chapters × characters, threads, setups) */
+.matrix-scroll { overflow-x: auto; }
+.story-matrix { border-collapse: separate; border-spacing: 0; font-family: var(--font-ui); font-size: 0.82rem; }
+.story-matrix th, .story-matrix td { padding: 0; height: 26px; }
+.story-matrix thead th { min-width: 28px; text-align: center; font-weight: 600; color: var(--mu); }
+.story-matrix thead th a { display: block; padding: 2px 0; color: inherit; text-decoration: none; border-radius: 4px; }
+.story-matrix thead th a:hover { color: var(--ac); background: color-mix(in srgb, var(--ac) 10%, transparent); }
+.story-matrix thead th.unwritten { opacity: 0.5; }
+.story-matrix tbody th[scope="row"], .story-matrix .matrix-corner {
+  position: sticky; left: 0; z-index: 3; background: var(--surf); text-align: left; font-weight: 500;
+  max-width: 220px; min-width: 120px; padding-right: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.story-matrix .matrix-group th {
+  padding: 10px 0 4px; text-align: left; font-size: 0.75rem;
+  text-transform: uppercase; letter-spacing: 0.04em; color: var(--mu);
+}
+/* The row spans all chapters: only its label sticks to the left edge while scrolling */
+.story-matrix .matrix-group th span { position: sticky; left: 0; z-index: 3; padding-right: 8px; background: var(--surf); }
+.story-matrix td { position: relative; width: 28px; border-left: 1px solid color-mix(in srgb, var(--line) 50%, transparent); }
+.story-matrix .heat { position: absolute; inset: 3px; border-radius: 4px; background: var(--ac); }
+.story-matrix .state-dot {
+  position: absolute; right: 3px; bottom: 3px; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--surf); border: 1.5px solid var(--ok);
+}
+.story-matrix .lane-line { position: absolute; top: 50%; height: 2px; margin-top: -1px; background: var(--ac); left: 0; right: 0; }
+.story-matrix .lane-line.start { left: 50%; }
+.story-matrix .lane-line.end { right: 50%; }
+.story-matrix .lane-line.single { display: none; }
+.story-matrix .lane-line.planned { background: repeating-linear-gradient(90deg, var(--ac) 0 4px, transparent 4px 7px); opacity: 0.7; }
+.story-matrix .lane-mark {
+  position: absolute; inset: 0; display: grid; place-items: center; z-index: 1;
+  color: var(--ac); font-size: 1.05rem; line-height: 1; text-shadow: 0 0 3px var(--surf), 0 0 3px var(--surf);
+}
+.story-matrix .lane-mark.resolved, .story-matrix .lane-mark.paid { color: var(--ok); }
+.story-matrix .lane-mark.due, .story-matrix .lane-mark.payoff { opacity: 0.8; }
+.story-matrix tr.overdue th, .story-matrix tr.overdue .lane-mark { color: var(--bad); }
+.story-matrix tr.overdue .lane-line { background: var(--bad); }
+.story-matrix tr.overdue .lane-line.planned { background: repeating-linear-gradient(90deg, var(--bad) 0 4px, transparent 4px 7px); }
+.story-matrix tr.setup-dropped { opacity: 0.45; }
+.matrix-legend { font-family: var(--font-ui); font-size: 0.82rem; margin: 8px 0 0; }

@@ -28,10 +28,16 @@ The structure of the book lives in text today: a scene plan is a numbered list, 
   - the timeline states (M12) as the previous chapter left them, for the characters the chapter's title, notes or scene plan name by name or alias (all characters with a state if it names none, at most 8);
   - the last five activity events of this chapter.
 - The briefing sits on top of the chapter view, open until the chapter has text and folded after; the author's choice is remembered for both phases. It reloads when the saved plan changes, so the named characters follow the scene board.
+- The story matrix is also an aggregation without Claude, in the book plan tab, below the outline editor:
+  - Characters: confirmed Bible characters, counted by name and alias (case-sensitive, whole words) in each chapter's current text. A green dot marks a timeline state in that chapter. Rows are sorted by total mentions, at most 30. The colour is scaled to the largest count of the whole matrix, so rows can be compared.
+  - Threads: a line from the first recorded event (or the planned opening) to the resolution (recorded, else planned, else the last chapter while open). It is solid up to the last recorded event and dashed after.
+  - Setups: from the planting to the payoff (made, else planned, else open to the end). A setup still planted although its planned payoff chapter is already written is overdue and drawn red. Dropped setups are faded.
+  - Proposals of the outline are left out. Chapter numbers link into the chapter. The matrix reloads when the tab reloads its threads and setups.
 
 ## Code map
 - Backend: `app/generation/scenes.py` (`Scene`, `render`, `generate`), called from `pipeline.generate_beats` (route `POST /chapters/{n}/beats` and the scene-plan job of M27). Prompt and labels in `prompts/{de,en}/generation.yaml` (`scenes`). Tests in `test_scenes.py`; the chapter fakes return scenes (`tests/helpers/chapters.py`).
 - Briefing: `app/chapters/briefing.py` (`build`), route `GET /chapters/{n}/briefing` in `api/chapters.py`, tests `test_briefing.py`; UI `ChapterBriefing.tsx` on top of `ChapterView`, activity texts shared with the feed through `activityText.ts`.
+- Story matrix: `app/outline/matrix.py` (`build`), route `GET /story-matrix` in `api/outline.py`, tests `test_story_matrix.py`; UI `StoryMatrix.tsx` in `OutlineTab`, lane geometry in `storyMatrixLanes.ts`.
 - Frontend:
   - `components/sceneFormat.ts`: parses and renders the canonical form.
   - `SceneBoard.tsx`: cards, drag and drop, text view.
