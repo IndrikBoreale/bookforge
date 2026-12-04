@@ -112,3 +112,10 @@ passage:
     die Anweisung nicht ändern will. Umfang ungefähr wie das Original ({words} Wörter), sofern
     die Anweisung nichts anderes verlangt. Gib nur den neuen Text der Passage aus: keine Anführungszeichen
     um die Passage, keine Überschrift, keine Kommentare.'
+  variant: 'Du schreibst Variante {n} von {total}. Die Varianten sollen sich deutlich unterscheiden
+    (Satzbau, Rhythmus, Bildsprache, Gewichtung), alle erfüllen die Anweisung. Ansatz dieser Variante:
+    {approach}'
+  approaches:
+  - nah am Original, nur gezielt verbessert
+  - freier, mit anderem Satzbau und Rhythmus
+  - mutiger, mit stärkerer Bildsprache oder anderer Gewichtung

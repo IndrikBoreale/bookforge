@@ -4,11 +4,16 @@ import { ApiError } from '../api'
 import { chaptersApi, type ChapterDetail, type DiffSegment } from '../chaptersApi'
 import { DiffText } from './DiffView'
 import { ErrorMessage } from './ErrorMessage'
+import PassageVariants from './PassageVariants'
 import '../styles/diff.css'
+import '../styles/clarify.css'
 
 function countWords(text: string) {
   return (text.match(/[\p{L}]+(?:[-'’][\p{L}]+)*/gu) ?? []).length
 }
+
+type Request = { content: string; start: number; end: number; instruction: string; variants: number }
+type Proposal = { text: string; diff: DiffSegment[] | null }
 
 type Props = {
   slug: string
@@ -21,15 +26,15 @@ type Props = {
   onAccepted: (detail: ChapterDetail) => void
 }
 
-/** Select a passage in the editor and let Claude rewrite only that passage. */
+/** Select a passage in the editor and let Claude rewrite only that passage, in up to three variants (M26). */
 export default function PassageRewrite({ slug, number, content, selection, disabled, onActiveChange, onAccepted }: Props) {
   const { t } = useTranslation()
   const [instruction, setInstruction] = useState('')
+  const [count, setCount] = useState(1)
   // Frozen request while a rewrite runs, so later selection changes don't move it
-  const [request, setRequest] = useState<{ content: string; start: number; end: number; instruction: string } | null>(null)
-  const [streamText, setStreamText] = useState<string | null>(null)
-  const [proposal, setProposal] = useState<string | null>(null)
-  const [diff, setDiff] = useState<DiffSegment[] | null>(null)
+  const [request, setRequest] = useState<Request | null>(null)
+  const [streams, setStreams] = useState<string[] | null>(null)
+  const [proposals, setProposals] = useState<Proposal[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -41,46 +46,55 @@ export default function PassageRewrite({ slug, number, content, selection, disab
   const selected = selection ? content.slice(selection.start, selection.end) : ''
   const selectedWords = countWords(selected)
 
-  async function rewrite(req: { content: string; start: number; end: number; instruction: string }) {
+  async function rewrite(req: Request) {
     setError(null)
-    setProposal(null)
-    setDiff(null)
+    setProposals(null)
     setRequest(req)
-    setStreamText('')
+    setStreams(Array.from({ length: req.variants }, () => ''))
     setBusy(true)
     const controller = new AbortController()
     abortRef.current = controller
-    let result: string | null = null
+    // Set inside the event callback; an object, so TypeScript does not narrow it to null
+    const out: { texts: string[] | null } = { texts: null }
     try {
       await chaptersApi.streamPassage(slug, number, req, (event) => {
-        if (event.type === 'text') setStreamText((s) => (s ?? '') + event.text)
-        else if (event.type === 'done') result = event.text
+        if (event.type === 'text') {
+          const i = event.variant ?? 0
+          setStreams((s) => s && s.map((text, j) => (j === i ? text + event.text : text)))
+        } else if (event.type === 'done') out.texts = event.variants?.length ? event.variants : [event.text]
         else if (event.type === 'error') setError(new ApiError(event.code, event.params))
       }, controller.signal)
     } catch (err) {
       if (!controller.signal.aborted) setError(err)
     } finally {
       abortRef.current = null
-      setStreamText(null)
+      setStreams(null)
       setBusy(false)
     }
-    if (result === null) {
+    const texts = out.texts
+    if (texts === null) {
       setRequest(null)
       return
     }
-    setProposal(result)
+    setProposals(texts.map((text) => ({ text, diff: null })))
     const original = req.content.slice(req.start, req.end).trim()
-    chaptersApi.diffChapter(slug, number, { from_text: original, to_text: result }).then((r) => setDiff(r.segments)).catch(() => setDiff(null))
+    texts.forEach((text, i) =>
+      chaptersApi
+        .diffChapter(slug, number, { from_text: original, to_text: text })
+        .then((r) => setProposals((ps) => ps && ps.map((p, j) => (j === i ? { ...p, diff: r.segments } : p))))
+        .catch(() => undefined),
+    )
   }
 
-  async function accept() {
-    if (!request || proposal === null) return
+  async function accept(index: number) {
+    if (!request || !proposals) return
     setBusy(true)
     setError(null)
     try {
-      const detail = await chaptersApi.acceptPassage(slug, number, { ...request, replacement: proposal })
+      const { variants: _variants, ...base } = request
+      const detail = await chaptersApi.acceptPassage(slug, number, { ...base, replacement: proposals[index].text })
       setRequest(null)
-      setProposal(null)
+      setProposals(null)
       setInstruction('')
       onAccepted(detail)
     } catch (err) {
@@ -93,10 +107,10 @@ export default function PassageRewrite({ slug, number, content, selection, disab
   function reject() {
     abortRef.current?.abort()
     setRequest(null)
-    setProposal(null)
-    setDiff(null)
+    setProposals(null)
   }
 
+  const several = (request?.variants ?? 1) > 1
   return (
     <div className="stack passage-rewrite">
       <h4>{t('passage.heading')}</h4>
@@ -115,31 +129,61 @@ export default function PassageRewrite({ slug, number, content, selection, disab
             <button
               className="secondary"
               disabled={disabled || !selection || selectedWords === 0}
-              onClick={() => selection && void rewrite({ content, start: selection.start, end: selection.end, instruction })}
+              onClick={() =>
+                selection &&
+                void rewrite({ content, start: selection.start, end: selection.end, instruction, variants: count })
+              }
             >
               {t('passage.rewrite')}
             </button>
+            <div className="chips passage-count" role="radiogroup" aria-label={t('passage.variants')}>
+              {[1, 2, 3].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  role="radio"
+                  aria-checked={count === n}
+                  className={`chip${count === n ? ' active' : ''}`}
+                  disabled={disabled}
+                  onClick={() => setCount(n)}
+                >
+                  {t('passage.variantCount', { count: n })}
+                </button>
+              ))}
+            </div>
           </div>
+          {count > 1 && <p className="hint">{t('passage.variantsHint', { count })}</p>}
         </>
       )}
-      {active && streamText !== null && (
+      {active && several && (streams || proposals) && (
+        <PassageVariants streams={streams} proposals={proposals ?? []} busy={busy} onAccept={(i) => void accept(i)} />
+      )}
+      {active && !several && streams !== null && (
         <div className="live-text passage-live" aria-live="polite">
-          {streamText || t('chapter.waiting')}
+          {streams[0] || t('chapter.waiting')}
           <span className="cursor" />
         </div>
       )}
-      {active && proposal !== null && (
+      {active && !several && proposals !== null && (
         <>
           {request?.instruction && <p className="muted feedback">„{request.instruction}“</p>}
-          {diff ? <DiffText segments={diff} mode="inline" /> : <div className="summary">{proposal}</div>}
-          <div className="row">
-            <button disabled={busy} onClick={() => void accept()}>{t('passage.accept')}</button>
-            <button className="secondary" disabled={busy} onClick={() => request && void rewrite(request)}>{t('passage.again')}</button>
-            <button className="danger" disabled={busy} onClick={reject}>{t('passage.reject')}</button>
-          </div>
+          {proposals[0].diff ? (
+            <DiffText segments={proposals[0].diff} mode="inline" />
+          ) : (
+            <div className="summary">{proposals[0].text}</div>
+          )}
         </>
       )}
-      {active && streamText !== null && (
+      {active && proposals !== null && (
+        <div className="row">
+          {!several && (
+            <button disabled={busy} onClick={() => void accept(0)}>{t('passage.accept')}</button>
+          )}
+          <button className="secondary" disabled={busy} onClick={() => request && void rewrite(request)}>{t('passage.again')}</button>
+          <button className="danger" disabled={busy} onClick={reject}>{t('passage.reject')}</button>
+        </div>
+      )}
+      {active && streams !== null && (
         <div className="row">
           <button className="danger" onClick={reject}>{t('chapter.stop')}</button>
         </div>
