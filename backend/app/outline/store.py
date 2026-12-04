@@ -11,7 +11,6 @@ from app.clock import now_iso
 from app.db import row_to_dict
 from app.errors import bad_request, not_found
 from app.outline.length import plan_report
-from app.outline.remap import build_mapping, remap_chapters
 from app.outline.models import (
     THREAD_ORDER,
     Outline,
@@ -25,6 +24,7 @@ from app.outline.models import (
     ThreadInput,
     ThreadUpdate,
 )
+from app.outline.remap import build_mapping, remap_chapters
 from app.projects import db as project_db
 from app.projects import store as projects
 
