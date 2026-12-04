@@ -21,12 +21,13 @@ from app.config import REPO_ROOT, get_settings
 from app.db import connect, row_to_dict
 from app.errors import AppError, conflict
 from app.finetune import client
+from app.projects.models import STYLE_FAMILIES
 from app.retrain import export, versions
 from app.retrain.models import RetrainStatus, StyleModelRun
 
 log = logging.getLogger(__name__)
 
-GENRES = ("fantasy", "scifi")
+GENRES = STYLE_FAMILIES  # one style model per family
 HEARTBEAT_TIMEOUT = timedelta(minutes=10)
 GPU_RECHECK_SECONDS = 60
 ACTIVE = ("waiting_gpu", "running", "cancelling")

@@ -1,4 +1,4 @@
-import { json, request, type BookLanguage, type Genre, type Model } from './api'
+import { json, request, type BookLanguage, type StyleFamily as Genre, type Model } from './api'
 
 // Automatic style-model retraining (M22): adapter versions and training runs.
 // Types come from the generated OpenAPI schema (see api.ts).

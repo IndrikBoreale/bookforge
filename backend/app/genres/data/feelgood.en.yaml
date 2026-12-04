@@ -1,0 +1,77 @@
+# Genre guidelines Feel-good / Women's Fiction (English). Sources and reasoning: docs/GENRES.md
+label: Feel-good / Women's Fiction
+description: >-
+  Uplifting stories about a heroine's growth, friendship and community. The default style is
+  warm and humorous, puts her development at the centre and ends positively without kitsch.
+style_family: null
+subgenres:
+  - id: cozy_place
+    label: Feel-good Novel (café, small town, island)
+    tone: >-
+      Feel-good novel: a café, a small town or an island as a place of refuge. Gentle humour,
+      quirky locals and a heroine who finds her place; warm, sensuous, unhurried.
+  - id: fresh_start
+    label: Fresh-start Novel
+    tone: >-
+      Fresh-start novel: after a break-up, job loss or loss, the heroine starts over. Hopeful,
+      honest about pain, with small victories along the way.
+  - id: chick_lit
+    label: Chick Lit
+    tone: >-
+      Chick lit: a humorous first-person heroine in work, love and friendship chaos.
+      Self-ironic, fast and conversational, with comic set pieces.
+  - id: family_secret
+    label: Family Secret (dual timeline)
+    tone: >-
+      Family secret novel: two timelines, a present-day heroine uncovering what a mother or
+      grandmother hid. Emotional, slightly nostalgic; the past explains the present.
+    guidelines:
+      - id: timelines_linked
+        text: "Every chapter in the past answers or raises a question for the present; switch timelines at moments of tension."
+    bible_hints:
+      - "Both timelines with dates and the clue each past chapter reveals"
+guidelines:
+  - id: heroine_growth
+    text: "The heroine's development is the centre: she starts with a clear lack or fear and ends changed by her own choices."
+  - id: community
+    text: "Community comforts and challenges: friends, family and neighbours with their own small stories."
+  - id: warm_humour
+    text: "Humour is warm and comes from characters and situations, never at the expense of the vulnerable."
+  - id: positive_end
+    text: "The ending is positive and earned, without kitsch: not every problem is solved, but the heroine has grown."
+  - id: real_problems
+    text: "Problems are real (money, grief, career, family) and treated with honesty, even in a light tone."
+  - id: sensory_place
+    text: "Make the setting sensuous: smells of the bakery, weather on the coast, the sounds of the town."
+  - id: romance_optional
+    text: "A love story may run alongside, but the heroine's own path stays more important than the romance."
+  - id: small_victories
+    text: "Mark progress through small victories and setbacks; each chapter moves her a step forward or back."
+  - id: dialogue_natural
+    text: "Dialogue is natural and lively; friendships show in banter and support."
+  - id: no_preaching
+    text: "No life-coaching or moralising narrator; insights grow out of experience."
+review_criteria:
+  - id: heroine_active
+    text: "Heroine: does she act and decide, or does life simply happen to her?"
+  - id: tone_warm
+    text: "Tone: is the chapter warm and hopeful without slipping into kitsch or clichés?"
+  - id: humour
+    text: "Humour: does the humour come from characters and situations and land naturally?"
+  - id: preaching
+    text: "Preaching: does the narrator explain life lessons instead of letting them emerge?"
+  - id: community_alive
+    text: "Community: are secondary characters distinct and alive?"
+  - id: info_dump
+    text: "Backstory: are there passages of backstory over {info_dump_words} words that stall the present?"
+bible_hints:
+  - "The heroine's starting point, lack and goal, and the stage of her development per chapter"
+  - "Secondary characters of the community with their quirks and small storylines"
+  - "Places (café, shop, house) with their atmosphere and details"
+  - "Running jokes and recurring rituals"
+language_notes:
+  - "Conversational, warm narrative voice; humour through understatement and self-irony."
+anglicisms:
+  low: "Avoid loanwords and trendy slang."
+  medium: "Contemporary vocabulary is fine, especially in dialogue."
+  high: "Trendy expressions and slang are welcome where they suit the heroine's voice."

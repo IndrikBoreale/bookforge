@@ -1,0 +1,121 @@
+# Genre-Richtlinien Liebesroman (Deutsch). Quellen und Begründungen: docs/GENRES.md
+label: Liebesroman / Romance
+description: >-
+  Geschichten, in deren Mitte eine Liebesgeschichte mit gutem Ende steht. Der Standardstil
+  folgt den Romance-Beats, baut Spannung zwischen Nähe und Distanz auf und gestaltet intime
+  Szenen nach dem Spice-Level des Projekts.
+style_family: null
+subgenres:
+  - id: contemporary
+    label: Contemporary Romance
+    tone: >-
+      Contemporary Romance: eine Liebesgeschichte in der heutigen Welt, Alltag, Beruf und
+      Familie. Warm, emotional, nahe Perspektiven, oft im Wechsel zwischen beiden Hauptfiguren.
+  - id: romcom
+    label: Romantische Komödie
+    tone: >-
+      Romantische Komödie: Schlagabtausch, Situationskomik und ein unvergessliches erstes
+      Treffen. Leichte, schnelle, witzige Prosa; der Humor entsteht aus den Figuren und ihrer
+      Reibung.
+    guidelines:
+      - id: banter
+        text: "Dialoge funkeln: schnelle Wortwechsel, in denen die beiden sich herausfordern und Anziehung durch Witz verraten."
+  - id: dark
+    label: Dark Romance
+    tone: >-
+      Dark Romance: ein moralisch grauer oder dunkler Love Interest, Machtgefälle, Obsession und
+      Gefahr. Intensive, emotional aufgeladene Prosa; das Dunkle gehört zum Reiz.
+    guidelines:
+      - id: consent_clear
+        text: "Wie dunkel das Setting auch ist: Die Einwilligung zwischen den Hauptfiguren ist im Text klar; die Geschichte stellt Missbrauch nie als Romantik dar."
+      - id: content_notes
+        text: "Halte dunkle Themen (Gewalt, Zwang, Trauma) in der Story Bible fest, damit eine Inhaltswarnung geschrieben werden kann."
+    bible_hints:
+      - "Inhaltswarnungen: dunkle Themen des Buchs mit Kapitel"
+  - id: suspense
+    label: Romantic Suspense
+    tone: >-
+      Romantic Suspense: Gefahr und Liebe wiegen gleich. Thrillertempo mit emotionaler Tiefe;
+      die Bedrohung zwingt die beiden zusammen und prüft ihr Vertrauen.
+    guidelines:
+      - id: balance
+        text: "Halte Spannung und Romanze im Gleichgewicht: Jeder Akt treibt Gefahr und Beziehung voran."
+  - id: historical
+    label: Historische Romance
+    tone: >-
+      Historische Romance: Regency, viktorianische Zeit oder andere Epochen, mit Etikette,
+      Stand und Ruf als Hindernissen. Elegante, zeitgefärbte Prosa, modern lesbar.
+    guidelines:
+      - id: etiquette_obstacle
+        text: "Nutze die Regeln der Epoche (Anstandsdame, Ruf, Erbe, Stand) als echte Hindernisse, die die beiden überwinden müssen."
+  - id: paranormal
+    label: Paranormal Romance
+    tone: >-
+      Paranormal Romance: Gestaltwandler, Vampire, Schicksalsgefährten und andere übernatürliche
+      Wesen. Das Übernatürliche erhöht den Einsatz der Bindung; sinnlich und atmosphärisch.
+    guidelines:
+      - id: lore_romance
+        text: "Die übernatürlichen Regeln (Schicksalsbund, Hunger, Rudelhierarchie) prägen die Romanze und sind in der Story Bible festgelegt."
+  - id: new_adult
+    label: New Adult
+    tone: >-
+      New Adult: Hauptfiguren Anfang zwanzig vor ersten großen Entscheidungen, Studium, erster
+      Job und Selbstständigkeit. Unmittelbar, emotional, oft Ich-Form im Präsens.
+  - id: sports_smalltown
+    label: Sports / Small-Town Romance
+    tone: >-
+      Sports- und Small-Town-Romance: ein Team, eine Saison oder eine eng verbundene Kleinstadt
+      als Bühne. Die Gemeinschaft kommentiert und prägt die Liebesgeschichte; warm und bodenständig.
+guidelines:
+  - id: hea
+    text: "Das Ende ist glücklich: Happy End oder mindestens Happy for Now. Brich dieses Versprechen nie."
+  - id: romance_beats
+    text: "Folge den Romance-Beats: Kennenlernen, wachsende Anziehung, Vertiefung, Krise oder Trennung, große Geste, Versöhnung."
+  - id: inner_obstacle
+    text: "Das Haupthindernis ist innerlich (Angst, Wunde, Überzeugung), nicht nur ein äußeres Missverständnis, das ein Gespräch lösen könnte."
+  - id: tension_distance
+    text: "Baue Spannung über Nähe und Distanz auf: Auf jeden Schritt aufeinander zu folgt ein Grund zurückzuweichen."
+  - id: both_perspectives
+    text: "Gib beiden Hauptfiguren ein spürbares Innenleben; wechselnde Perspektiven, falls genutzt, wechseln bewusst."
+  - id: chemistry_shown
+    text: "Zeige Anziehung in kleinen körperlichen Details, Blicken und Dialogen, statt sie zu behaupten."
+  - id: love_interest_growth
+    text: "Beide verändern sich durch die Beziehung; der Love Interest ist ein Mensch, kein Preis."
+  - id: dark_moment
+    text: "Der Tiefpunkt wächst aus den Schwächen der Figuren und ist verdient, kein konstruiertes Missverständnis."
+  - id: secondary_cast
+    text: "Freunde und Familie geben Rat, Humor und Kontrast, ohne dem Paar den Fokus zu nehmen."
+  - id: spice
+    text: "Intime Szenen: {spice}"
+  - id: emotion_specific
+    text: "Mach Gefühle konkret: das körperliche Empfinden und den Gedanken benennen, nicht nur „sie war glücklich“."
+  - id: tropes_aware
+    text: "Setze die gewählten Tropes bewusst ein und erfülle ihr Versprechen, wo möglich mit eigener Note."
+review_criteria:
+  - id: romance_focus
+    text: "Fokus: Entwickelt sich die Beziehung in diesem Kapitel, oder steht sie nur im Hintergrund?"
+  - id: obstacle_credible
+    text: "Hindernis: Ist der Konflikt zwischen den beiden glaubwürdig, oder würde ein ehrliches Gespräch ihn lösen?"
+  - id: chemistry
+    text: "Anziehung: Wird sie durch Handlungen, Details und Dialoge gezeigt oder nur behauptet?"
+  - id: spice_level
+    text: "Spice: Entspricht der Umgang mit intimen Szenen dem Level des Projekts: {spice}"
+  - id: consent
+    text: "Einwilligung: Ist die Einwilligung in jeder intimen Szene klar?"
+  - id: beat_position
+    text: "Beats: Steht die Beziehung an dieser Stelle des Buchs auf der richtigen Stufe?"
+  - id: hea_promise
+    text: "Versprechen: Bewegt sich das Buch weiter auf ein glückliches Ende zu?"
+bible_hints:
+  - "Beziehungsstand pro Kapitel: Nähe, letzter Konflikt, was jede Seite verbirgt"
+  - "Tropes des Buchs (etwa Enemies to Lovers, Fake Dating, Second Chance)"
+  - "Inneres Hindernis und Wunde jeder Hauptfigur und wie sie heilt"
+  - "Romance-Beats mit geplantem Kapitel"
+  - "Erste Male: erstes Treffen, erste Berührung, erster Kuss, erste Nacht, mit Kapitel"
+language_notes:
+  - "Abgegriffene Körpersprache („ihr Herz pochte“, „ihr stockte der Atem“) nicht als Gewohnheit; variieren und konkretisieren."
+  - "Intime Szenen in einer Sprache, die zum Spice-Level und zur Stimme des Buchs passt."
+anglicisms:
+  low: "Anglizismen vermeiden; zeitloses, warmes Register."
+  medium: "Anglizismen erlaubt, vor allem in Dialogen (etwa „Date“, „Crush“)."
+  high: "Anglizismen und Jugendsprache sind erlaubt, wo sie zu den Figuren passen."

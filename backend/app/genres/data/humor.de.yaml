@@ -1,0 +1,80 @@
+# Genre-Richtlinien Humor & Satire (Deutsch). Quellen und Begründungen: docs/GENRES.md
+label: Humor & Satire
+description: >-
+  Geschichten, die zum Lachen bringen oder den Blick auf die Welt schärfen. Der Standardstil
+  holt Komik aus Figur und Situation, achtet auf Timing und gibt der Satire ein klares Ziel.
+style_family: null
+subgenres:
+  - id: comedy
+    label: Komödie
+    tone: >-
+      Komödie: liebenswerte Figuren in eskalierenden Situationen. Leicht, schnell, warm;
+      Missverständnisse und Peinlichkeiten steigern sich zum komischen Höhepunkt.
+  - id: satire
+    label: Satire
+    tone: >-
+      Satire: Übertreibung mit Ziel (Politik, Wirtschaft, Medien, Gesellschaft). Trocken,
+      scharf, oft mit unbewegter Miene; das Absurde enthüllt das Wirkliche.
+    guidelines:
+      - id: clear_target
+        text: "Jede satirische Übertreibung hat ein erkennbares Ziel in der Wirklichkeit; nach oben treten, nicht nach unten."
+  - id: picaresque
+    label: Schelmenroman
+    tone: >-
+      Schelmenroman: Ein Schelm zieht episodisch durch die Gesellschaft und hält ihr den Spiegel
+      vor. Freche Ich-Stimme, episodische Kapitel, viele Typen.
+  - id: absurd
+    label: Absurd / Skurril
+    tone: >-
+      Absurd und skurril: eine unmögliche Prämisse, mit vollem Ernst erzählt. Die innere Logik
+      ist heilig, auch wenn die Welt keinen Sinn ergibt.
+    guidelines:
+      - id: absurd_logic
+        text: "Behandle die absurde Prämisse mit vollem Ernst und konsequenter innerer Logik."
+guidelines:
+  - id: character_comedy
+    text: "Hol Komik aus Figur und Situation: was jemand will, warum er es nicht bekommt, wie er reagiert."
+  - id: timing
+    text: "Achte aufs Timing: Die Pointe steht am Satz- oder Absatzende, danach keine Wörter mehr."
+  - id: escalation
+    text: "Steigere komische Situationen schrittweise; jeder Schritt ist logisch, die Summe absurd."
+  - id: running_gags
+    text: "Nutze Running Gags mit Variation und Einlösung; halte sie in der Story Bible fest."
+  - id: heart
+    text: "Gib der Komik ein Herz: Der Leser muss die Figuren mögen, damit die Witze zünden."
+  - id: specificity
+    text: "Konkret ist komisch: genaue Namen, Zahlen und Details schlagen allgemeine Aussagen."
+  - id: straight_man
+    text: "Kontrast hilft: Eine ernsthafte Figur macht die exzentrische komischer."
+  - id: no_explaining
+    text: "Erkläre nie einen Witz; vertraue dem Leser."
+  - id: variety
+    text: "Variiere die komischen Mittel: Wortspiel, Situationskomik, Ironie, Understatement, Slapstick."
+  - id: serious_moments
+    text: "Erlaube ernste Momente; der Kontrast macht Lachen und Gefühl stärker."
+  - id: plot_matters
+    text: "Der Plot zählt trotzdem: Witze schmücken die Geschichte, ersetzen sie aber nicht."
+review_criteria:
+  - id: joke_density
+    text: "Dichte: Gibt es lange Passagen ohne Humor oder Witze, die die Geschichte anhalten?"
+  - id: timing
+    text: "Timing: Stehen Pointen am Ende, oder gehen sie mitten im Satz unter?"
+  - id: explained_jokes
+    text: "Erklärte Witze: Erklärt der Text, was komisch ist?"
+  - id: punching_down
+    text: "Ziel: Verspottet der Humor die Schwachen statt der Mächtigen?"
+  - id: running_gags
+    text: "Running Gags: Sind sie variiert und konsistent mit der Story Bible?"
+  - id: info_dump
+    text: "Info-Dump: Gibt es Passagen über {info_dump_words} Wörter, die den Rhythmus töten?"
+bible_hints:
+  - "Running Gags mit jedem Auftritt und jeder Variation, mit Kapitel"
+  - "Marotten, Sprüche und komische Schwächen der Figuren"
+  - "Satirische Ziele und ihre realen Vorbilder"
+  - "Vorbereitungen und ihre geplanten Pointen"
+language_notes:
+  - "Rhythmus und Wortwahl tragen die Witze; Pointen im Kopf laut lesen und streichen, was bremst."
+anglicisms:
+  low: "Modische Anglizismen vermeiden."
+  medium: "Anglizismen erlaubt, wo sie Komik erzeugen."
+  high: "Anglizismen, Jargon und Szenesprache sind als komisches Material willkommen."
