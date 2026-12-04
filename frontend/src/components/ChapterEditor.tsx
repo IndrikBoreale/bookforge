@@ -1,7 +1,10 @@
 import { useEffect, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
-import type { ChapterDetail } from '../chaptersApi'
+import type { ChapterDetail, ContextPart } from '../chaptersApi'
+import ContextInspector from './ContextInspector'
+import { useDraftContext } from './useDraftContext'
+import { useBudgetConfirm } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
 import PassageRewrite from './PassageRewrite'
 import { selectInEditor } from './editorSelection'
@@ -26,7 +29,7 @@ type Props = {
   error: unknown
   onStop: () => void
   onRetranslate: () => void
-  onWrite: () => void
+  onWrite: (exclude: ContextPart[]) => void
   onExpand: () => void
   onSaveText: () => void
   onAccepted: (detail: ChapterDetail) => void
@@ -67,6 +70,15 @@ export default function ChapterEditor({
   const quote = searchParams.get('q')
   const [selection, setSelection] = useState<{ start: number; end: number } | null>(null)
   const [passageActive, setPassageActive] = useState(false)
+  const [exclude, setExclude] = useState<ContextPart[]>([])
+  const confirmBudget = useBudgetConfirm()
+  // M25: before the first draft, show what Claude receives
+  const canDraft = !locked && !hasDraft && !isTranslation && chapter.status !== 'planned'
+  const context = useDraftContext(slug, number, exclude, canDraft && streamText === null && busy !== 'draft')
+  function startDraft() {
+    if (context && !confirmBudget(context.estimate)) return
+    onWrite(exclude)
+  }
   // Live counter only; the Expand button uses the saved count the backend checks
   const words = countWords(streamText ?? content)
 
@@ -114,6 +126,7 @@ export default function ChapterEditor({
       ) : (
         <p className="muted">{t('chapter.noText')}</p>
       )}
+      {context && <ContextInspector report={context} exclude={exclude} onExcludeChange={setExclude} />}
 
       {!locked && (
         <div className="row">
@@ -126,7 +139,7 @@ export default function ChapterEditor({
           ) : !hasDraft && chapter.status === 'planned' ? (
             <span className="hint">{t('chapter.planFirst')}</span>
           ) : !hasDraft ? (
-            <button disabled={!!busy} onClick={onWrite}>{t('chapter.write')}</button>
+            <button disabled={!!busy} onClick={startDraft}>{t('chapter.write')}</button>
           ) : (
             <button className="secondary" disabled={!!busy || !dirtyContent} onClick={onSaveText}>
               {t('chapter.saveText')}

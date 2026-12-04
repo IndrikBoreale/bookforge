@@ -221,7 +221,7 @@ export default function ChapterView({ project, number }: Props) {
         error={error}
         onStop={stop}
         onRetranslate={() => void retranslateChapter()}
-        onWrite={() => void write(false)}
+        onWrite={(exclude) => void write(false, exclude)}
         onExpand={() => void expand()}
         onSaveText={() => void run('content', () => chaptersApi.saveChapterContent(slug, number, content))}
         onAccepted={(detail) => {

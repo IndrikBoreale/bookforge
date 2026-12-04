@@ -111,8 +111,13 @@ class ContentUpdate(BaseModel):
     content: str = Field(min_length=1)
 
 
+ContextPart = Literal["summaries", "previous_end", "outline", "timeline", "examples"]
+
+
 class DraftRequest(BaseModel):
     feedback: str = ""
+    # M25: per-chapter context parts left out of this draft
+    exclude: list[ContextPart] = []
 
 
 # --- M16: version diff and passage rewrite ---------------------------------------------
