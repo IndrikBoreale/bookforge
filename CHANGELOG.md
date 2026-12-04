@@ -6,6 +6,14 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.5.1 (2026-12-04)
+
+### Fixes
+
+- Skip prototype keys in the i18n resource merge (CodeQL prototype pollution) (PR #208)
+- Remove the redundant emoji range from the marketing emoji regex (CodeQL) (PR #210)
+- Keep the InfoTip popover inside the viewport at the screen edges (PR #211)
+
 ## 1.5.0 (2026-12-04)
 
 ### Features
