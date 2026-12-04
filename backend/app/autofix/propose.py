@@ -9,6 +9,8 @@ from app.autofix import store
 from app.autofix.locate import locate
 from app.autofix.locate_plan import locate_plan
 from app.autofix.models import FixEdit, IssueFix, Passage
+from app.autofix.repetitions import SOURCE as REPETITION
+from app.autofix.repetitions import locate_repetition
 from app.autofix.sources import PLAN_SOURCES
 from app.bible import store as bible
 from app.chapters import issues as chapter_issues
@@ -122,7 +124,7 @@ def _prompt(
     if instruction.strip():
         parts.append(f"## {t['instruction']}\n\n{instruction.strip()}")
     # Source-specific task: threads and setups (nothing is wrong, something is missing),
-    # beta reader findings (the reading experience, not an error)
+    # beta reader findings (the reading experience, not an error), repetitions
     if f"task_{issue.source}" in t:
         parts.append(t[f"task_{issue.source}"])
     parts.append(t["task"])
@@ -154,7 +156,10 @@ def prepare(slug: str, issue_id: int) -> tuple[Project, LogicIssue, list[Passage
     issue = chapter_issues.get_issue(slug, issue_id)
     if issue.status != "open":
         raise conflict("issue.not_open", id=issue_id)
-    passages, bases = (locate_plan if issue.source in PLAN_SOURCES else locate)(slug, issue)
+    if issue.source == REPETITION:
+        passages, bases = locate_repetition(slug, issue)  # Positions are known, no locating
+    else:
+        passages, bases = (locate_plan if issue.source in PLAN_SOURCES else locate)(slug, issue)
     if not passages:
         raise conflict("autofix.not_located", id=issue_id)
     return project, issue, passages, bases

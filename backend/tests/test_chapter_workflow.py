@@ -101,6 +101,8 @@ def test_automatic_check_comes_before_human_review(client, book, claude):
 def test_logic_issues_from_book_review_can_be_fixed(client, book, claude, tmp_path):
     for number, title in ((1, "Eins"), (2, "Zwei")):
         client.post(f"/api/projects/{book}/chapters", json={"title": title, "brief": "Abend"})
+        if number == 2:  # Its own text, so the review finds no repeated phrases (#167)
+            claude.chapter_text = "Am Morgen lag Nebel über dem Hafen. Jonas flickte Netze."
         draft(client, book, number)
         assert accept(client, book, number).json()["status"] == "approved"
 

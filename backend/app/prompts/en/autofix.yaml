@@ -83,3 +83,15 @@ verify_task_beta_reader: 'The finding above is a test reader''s reaction to the 
 ignored_title: Findings the author dismissed
 ignored_task: The author has reviewed the findings listed above and decided to keep the text.
   Do not report them again, not even in other words.
+repetition_found: 'The phrase “{phrase}” occurs {total} times, in chapters {chapters}.'
+repetition_suggestion: Vary the wording in every occurrence but the first.
+task_repetition: 'This finding is a phrase that repeats across the book: nothing in the text is
+  wrong, but the repetition stands out. Each marked passage is a sentence that contains the
+  phrase. Replace every passage (op "replace") with the same sentence in which only the phrase
+  is reworded, so that it no longer repeats and the variants differ from each other. Keep the
+  meaning, the facts and the rest of the sentence.'
+verify_task_repetition: 'The finding above is a repeated phrase. Is the phrase reworded in the
+  changed passages, so that it no longer repeats there? Set resolved accordingly and explain
+  your judgement in note in one short sentence in English. Under new_problems list only
+  contradictions or errors that the changed text itself introduces (chapter, a short exact
+  quote from the changed text, explanation in English); otherwise leave the list empty.'

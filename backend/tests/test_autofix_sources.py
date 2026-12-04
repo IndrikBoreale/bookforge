@@ -1,17 +1,24 @@
-"""M20 slice 4: plot threads, setups (M11) and state conflicts (M12) as sources of fixes."""
+"""M20 slice 4: plot threads, setups (M11) and state conflicts (M12) as sources of fixes;
+repeated phrases of the review (#167)."""
 
 from app.autofix import estimate
+from app.autofix.repetitions import locate_repetition, occurrences
+from app.chapters import issues as chapter_issues
+from app.chapters import store as chapters
 from tests.helpers.autofix import (
     CALL,
     INSERT,
     LAMP,
+    accept_fix,
     by_source,
     chapter,
     edit,
     finding,
     plan,
+    proposed,
     review,
 )
+from tests.helpers.book import CH1, CH2, make_book
 
 
 def test_due_threads_and_setups_become_issues(client, book, claude):
@@ -101,3 +108,66 @@ def test_estimate_counts_one_locate_per_thread(client, book, claude):
     review(client, book, claude, [])
     _, _, calls, *_ = estimate.estimate(book)
     assert calls == 4  # Two proposals, two locate calls
+
+
+PHRASE = "der wind war kalt und nass"
+
+
+def test_repetition_is_fixed_in_all_but_the_first_occurrence(client, book, claude):
+    make_book(client, book, [("Das Licht", CH1), ("", CH2)])
+    fixer, issues = review(client, book, claude, [])
+    issue = by_source(issues, "repetition")[0]
+    assert issue["quote"] == PHRASE and issue["chapters"] == [1, 2]
+    assert issue["category"] == "repetition" and issue["fingerprint"] == f"repetition:{PHRASE}"
+    assert "2-mal" in issue["explanation"]
+    queue = client.get(f"/api/projects/{book}/autofix/queue").json()
+    assert [i["source"] for i in queue["items"]] == ["repetition"]
+
+    # No locating: the occurrence in chapter 2 is the passage, chapter 1 keeps the phrase
+    fix = proposed(client, book, fixer, issue, [edit("p1", "Die Luft war feucht und kühl.")])
+    assert [(p["chapter"], p["text"]) for p in fix["passages"]] == [
+        (2, "Der Wind war kalt und nass.")
+    ]
+    assert fix["bases"] == {"2": 1} and fixer.locates == []
+    assert "wiederholt" in fixer.prompts[-1]  # Source-specific task
+
+    assert accept_fix(client, book, fix)["status"] == "accepted"
+    assert chapters.list_versions(book, 2)[0].kind == "fix"
+    assert chapters.get_chapter(book, 2).status != "approved"  # M3.1 rule
+    assert chapters.get_chapter(book, 1).status == "approved"
+    content = chapters.current_content(book, 2)
+    assert content.startswith("Am Morgen lag Nebel über Skarvik. Die Luft war feucht und kühl.")
+    assert "wiederholte Wendung" in fixer.verifies[-1]["prompt"]
+
+    # The next review no longer reports the repetition
+    _, again = review(client, book, claude, [])
+    assert by_source(again, "repetition") == []
+    assert client.get(f"/api/projects/{book}/book/review").json()["repetitions"] == []
+
+
+def test_dismissed_repetition_stays_away(client, book, claude):
+    make_book(client, book, [("Das Licht", CH1), ("", CH2)])
+    _, issues = review(client, book, claude, [])
+    issue = by_source(issues, "repetition")[0]
+    _, _, calls, *_ = estimate.estimate(book)
+    assert calls == 1  # One proposal, no locate call
+    client.post(f"/api/projects/{book}/chapters/issues/{issue['id']}/dismiss")
+    _, again = review(client, book, claude, [])
+    assert by_source(again, "repetition") == []
+    # Matters of the local count, not of the review's ignore list
+    assert chapter_issues.dismissed_findings(book) == []
+
+
+def test_occurrences_and_passages_follow_the_words(client, book):
+    text = "Er sagte: „Der Wind, war kalt und nass!“ Dann ging er.\n\nDer Wind war kalt und nass"
+    assert [text[s:e] for s, e in occurrences(text, PHRASE)] == [
+        "Der Wind, war kalt und nass",
+        "Der Wind war kalt und nass",
+    ]
+    make_book(client, book, [("", text)], approve=False)
+    issue = chapter_issues.add_issue(
+        book, "repetition", [1], "repetition", "low", PHRASE, "", "", f"repetition:{PHRASE}"
+    )
+    passages, bases = locate_repetition(book, issue)
+    assert [p.text for p in passages] == ["Der Wind war kalt und nass"]
+    assert bases == {1: 1}

@@ -303,6 +303,10 @@ def run_review(slug: str, with_continuity: bool = True) -> BookReport:
     from app.autofix.sources import sync_plan
 
     sync_plan(slug)
+    # Repeated phrases too; their positions are known (#167)
+    from app.autofix.repetitions import sync_repetitions
+
+    sync_repetitions(slug, report.repetitions)
     with connect(slug) as conn:
         conn.execute(
             "INSERT INTO book_reports (data, created_at) VALUES (?, ?)",

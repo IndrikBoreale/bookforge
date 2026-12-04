@@ -47,7 +47,8 @@
     "open_thread": "Open thread",
     "name": "Name",
     "earlier_volume": "Earlier volume",
-    "open_setup": "Unpaid setup"
+    "open_setup": "Unpaid setup",
+    "repetition": "Repetition"
   },
   "severity": {
     "high": "high",
