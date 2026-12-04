@@ -6,6 +6,19 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.4.0 (2026-12-04)
+
+### Features
+
+- [1/4] Show autopilot runs as a timeline with gate charts and per-round diffs (PR #185)
+- [2/4] Add a job registry listing every background process across projects (PR #188)
+- [3/4] Show background jobs in a sidebar tray with a shared progress display (PR #191)
+- [4/4] Run scene plans and the whole-book review as background jobs (PR #196)
+
+### Fixes
+
+- Make slug and language validation explicit in backup export and genre loading (CodeQL path injection) (PR #194)
+
 ## 1.3.0 (2026-12-04)
 
 ### Features
