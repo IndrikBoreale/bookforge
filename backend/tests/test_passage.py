@@ -4,7 +4,7 @@ import pytest
 
 from app.chapters import history
 from app.chapters import store as chapters
-from app.chapters.diff import diff_texts
+from app.chapters.diff import _chunks, diff_texts
 from app.chapters.models import ChapterCreate
 from app.learning import service
 from app.llm import client as llm
@@ -48,6 +48,25 @@ def test_diff_shows_rewritten_sentence_as_a_whole():
 def test_diff_identical_and_empty():
     assert [s.op for s in diff_texts("Gleich. Gleich.", "Gleich. Gleich.")] == ["equal"]
     assert [s.op for s in diff_texts("", "Neu.")] == ["insert"]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("a.  \n b", ["a.  ", "\n ", "b"]),
+        ("x\t\t\ny", ["x\t\t\n", "y"]),
+        ("  \n start", ["  \n ", "start"]),
+        ("Eins. Zwei!\n\nDrei", ["Eins. ", "Zwei!\n\n", "Drei"]),
+    ],
+)
+def test_diff_chunks_split_at_sentences_and_line_breaks(text, expected):
+    assert _chunks(text) == expected
+
+
+def test_diff_chunks_long_whitespace_run_is_linear():
+    # A long run of tabs without a line break used to be scanned once per position
+    text = "a" + "\t" * 50_000 + "b"
+    assert _chunks(text) == [text]
 
 
 # --- Fixtures -------------------------------------------------------------------------
