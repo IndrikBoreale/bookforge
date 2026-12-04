@@ -2,7 +2,7 @@
 
 import json
 
-from app.generation import context
+from app.generation import context, pipeline
 from app.llm import client as llm
 from app.outline import length
 from app.projects import store as projects
@@ -173,3 +173,30 @@ def test_expand_refuses_a_chapter_at_its_target(client, project):
     events = _sse(client.post(f"/api/projects/{slug}/chapters/1/expand"))
     assert events == [{"type": "error", "code": "chapter.not_short", "params": events[0]["params"]}]
     assert events[0]["params"]["target"] == 100
+
+
+def test_expand_uses_the_chapters_word_count_at_the_boundary(client, project):
+    """The UI shows Expand while chapter.word_count < target; the backend must agree."""
+    slug = project["slug"]
+    # Hyphens, apostrophes and numbers are where word counters tend to differ
+    text = long_text(DE_PARAGRAPHS) + "\n\nDer Halb-Elf sagt's: 42 Schritte, nicht mehr."
+    make_book(client, slug, [("Eins", text)])
+    words = client.get(f"/api/projects/{slug}/chapters/1").json()["word_count"]
+
+    def expand_with_target(target: int) -> list[dict]:
+        client.put(
+            f"/api/projects/{slug}/outline",
+            json={"entries": [{"title": "A", "target_words": target}]},
+        )
+        assert pipeline.expand_target(projects.get_project(slug), 1) == target
+        return _sse(client.post(f"/api/projects/{slug}/chapters/1/expand"))
+
+    # Button hidden (word_count == target): the backend refuses with the same count
+    events = expand_with_target(words)
+    assert events[0]["code"] == "chapter.not_short"
+    assert events[0]["params"]["words"] == words
+    # Button shown (word_count == target - 1): the backend accepts
+    llm.set_llm(lambda **kwargs: json.dumps({"entities": []}))
+    llm.set_stream_llm(lambda **kwargs: iter([text]))
+    events = expand_with_target(words + 1)
+    assert events[-1]["type"] == "done", events[-1]
