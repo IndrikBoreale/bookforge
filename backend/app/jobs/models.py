@@ -3,7 +3,16 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-JobKind = Literal["autopilot", "beta_readers", "translation", "autofix", "retrain", "book_import"]
+JobKind = Literal[
+    "autopilot",
+    "beta_readers",
+    "translation",
+    "autofix",
+    "retrain",
+    "book_import",
+    "scene_plans",
+    "book_review",
+]
 JobStatus = Literal["running", "done", "failed", "cancelled"]
 
 

@@ -28,6 +28,9 @@ from app.chapters.models import (
 from app.checks import runner
 from app.checks.models import CheckReport
 from app.generation import insight, passage, pipeline
+from app.jobs import runner as jobs
+from app.jobs import server
+from app.jobs.runner import ServerJob
 
 router = APIRouter(prefix="/api/projects/{slug}/chapters", tags=["chapters"])
 
@@ -54,6 +57,22 @@ def planning_status(slug: str) -> PlanningStatus:
 def plan_chapters(slug: str) -> list[Chapter]:
     """Creates planned chapters for all outline entries without a chapter."""
     return planning.plan_from_outline(slug)
+
+
+@router.post("/planning/beats")
+def start_scene_plans(slug: str) -> ServerJob:
+    """M27: scene plans for every planned chapter without one, as a background job."""
+    return server.start_scene_plans(slug)
+
+
+@router.get("/planning/beats")
+def scene_plans_job(slug: str) -> ServerJob | None:
+    return jobs.get("scene_plans", slug)
+
+
+@router.post("/planning/beats/cancel")
+def cancel_scene_plans(slug: str) -> ServerJob:
+    return jobs.cancel("scene_plans", slug)
 
 
 @router.get("/issues")

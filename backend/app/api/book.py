@@ -8,6 +8,8 @@ from app.book import review
 from app.errors import AppError
 from app.export import book as export
 from app.export import preflight
+from app.jobs import runner, server
+from app.jobs.runner import ServerJob
 
 router = APIRouter(prefix="/api/projects/{slug}/book", tags=["book"])
 
@@ -30,6 +32,22 @@ def get_review(slug: str) -> review.BookReport | None:
 @router.post("/review")
 def run_review(slug: str, data: ReviewRequest) -> review.BookReport:
     return review.run_review(slug, with_continuity=data.continuity)
+
+
+@router.post("/review/job")
+def start_review_job(slug: str, data: ReviewRequest) -> ServerJob:
+    """M27: the review as a background job with progress; the report is stored as before."""
+    return server.start_book_review(slug, data.continuity)
+
+
+@router.get("/review/job")
+def review_job(slug: str) -> ServerJob | None:
+    return runner.get("book_review", slug)
+
+
+@router.post("/review/job/cancel")
+def cancel_review_job(slug: str) -> ServerJob:
+    return runner.cancel("book_review", slug)
 
 
 def _review_count(slug: str) -> int | None:

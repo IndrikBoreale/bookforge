@@ -38,7 +38,12 @@
     "plan": "Offene Handlungsfäden und Vorausdeutungen",
     "planClear": "Alle verfolgten Fäden und Vorausdeutungen sind aufgelöst.",
     "openSetup": "Offene Vorausdeutung",
-    "overdue": "überfällig"
+    "overdue": "überfällig",
+    "reviewSteps": {
+      "continuity": "Logik mit Claude",
+      "checks": "Prüfungen pro Kapitel",
+      "summary": "Auswertung"
+    }
   },
   "findingCategory": {
     "contradiction": "Widerspruch",

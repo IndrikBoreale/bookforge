@@ -1,4 +1,5 @@
 import { download, request, json, p, type Model } from './api'
+import type { ServerJob } from './jobsApi'
 
 // Book review and export (M5).
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -15,6 +16,11 @@ export const bookApi = {
   getBookReview: (slug: string) => request<BookReport | null>(`${p(slug)}/book/review`),
   runBookReview: (slug: string, continuity: boolean) =>
     request<BookReport>(`${p(slug)}/book/review`, json('POST', { continuity })),
+  /** M27: the review as a background job with progress; the report is stored as before */
+  startReviewJob: (slug: string, continuity: boolean) =>
+    request<ServerJob>(`${p(slug)}/book/review/job`, json('POST', { continuity })),
+  reviewJob: (slug: string) => request<ServerJob | null>(`${p(slug)}/book/review/job`),
+  cancelReviewJob: (slug: string) => request<ServerJob>(`${p(slug)}/book/review/job/cancel`, { method: 'POST' }),
   getPreflight: (slug: string) => request<Preflight>(`${p(slug)}/book/preflight`),
   exportBook: (slug: string, fmt: ExportFormat) => download(`${p(slug)}/book/export/${fmt}`, `book.${fmt}`),
 }
