@@ -17,6 +17,7 @@ from app.chapters.models import (
     DiffRequest,
     DiffResult,
     DraftRequest,
+    FixRequest,
     IssueStatus,
     LogicIssue,
     PassageAccept,
@@ -108,10 +109,12 @@ def reopen_plan(slug: str, number: int) -> ChapterDetail:
 
 
 @router.post("/{number}/issues/{issue_id}/fix")
-def stream_fix(slug: str, number: int, issue_id: int) -> StreamingResponse:
+def stream_fix(
+    slug: str, number: int, issue_id: int, data: FixRequest | None = None
+) -> StreamingResponse:
     store.get_chapter(slug, number)  # 404 before streaming
     return StreamingResponse(
-        pipeline.stream_fix(slug, number, issue_id),
+        pipeline.stream_fix(slug, number, issue_id, data.choice if data else ""),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )

@@ -68,6 +68,8 @@ class LogicIssue(BaseModel):
     fingerprint: str = ""
     explanation: str
     suggestion: str
+    # M26: ways to resolve the finding, chosen on a decision card
+    options: list[str] = Field(default_factory=list)
     status: IssueStatus
     fixed_chapter: int | None
     created_at: datetime
@@ -112,6 +114,12 @@ class ContentUpdate(BaseModel):
 
 
 ContextPart = Literal["summaries", "previous_end", "outline", "timeline", "examples"]
+
+
+class FixRequest(BaseModel):
+    # M26: the resolution the author chose on the decision card (one of the issue's options
+    # or an own text); empty fixes with the explanation and suggestion only
+    choice: str = Field(default="", max_length=1000)
 
 
 class DraftRequest(BaseModel):
