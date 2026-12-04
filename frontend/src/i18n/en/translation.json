@@ -35,7 +35,8 @@
     "feedbackPlaceholder": "Optional: what should change? E.g. more casual, more natural dialogue, translate term X differently.",
     "retranslateWithFeedback": "Retranslate with this feedback",
     "retranslateFresh": "Retranslate from scratch",
-    "approveIntro": "After approval the chapter is locked and included in the export. You can reopen it any time."
+    "approveIntro": "After approval the chapter is locked and included in the export. You can reopen it any time.",
+    "chaptersUnit": "chapters"
   },
   "translationState": {
     "pending": "in progress",
