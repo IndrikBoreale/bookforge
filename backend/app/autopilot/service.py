@@ -5,8 +5,9 @@ The run happens in a background thread so closing the browser does not stop it; 
 polls the status. The log of the last run is kept in autopilot/chapter-<n>.json. The
 autopilot never approves a chapter: the author still decides.
 
-The run state and log live in `state.py`, the cost estimate in `estimate.py`, the step
-loop in `loop.py`; this module stays the entry point and re-exports their names.
+The run state and log live in `state.py`, the cost estimate in `estimate.py`, the round
+loop in `loop.py`, its single steps in `steps.py`; this module stays the entry point and
+re-exports their names.
 """
 
 import threading
