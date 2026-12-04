@@ -87,3 +87,25 @@ def test_draft_leaves_excluded_parts_out(client, book, claude):
     parts = dict(context.chapter_sections(project, 2))
     assert parts["summaries"] not in sent and parts["previous_end"] not in sent
     assert parts["brief"] in sent
+
+
+def test_scene_counter_across_chunks():
+    counter = pipeline.SceneCounter()
+    assert counter.feed("Erste Szene.\n* *") is None
+    assert counter.feed(" *\nZweite") == 1
+    assert counter.feed(" Szene.\n\n***\n") == 2
+    assert counter.feed("Ein Satz mit * * * mitten drin.\n") is None
+
+
+def test_draft_stream_reports_phases_scenes_and_usage(client, book, claude):
+    claude.chapter_text = "Mara wacht.\n\n* * *\n\nJonas ruft.\n\n* * *\n\nDas Licht brennt."
+    _setup(client, book)
+    response = client.post(f"/api/projects/{book}/chapters/1/draft", json={})
+    events = sse(response, progress=True)
+    phases = [e["phase"] for e in events if e["type"] == "phase"]
+    assert phases == ["context", "writing", "saving", "extracting"]
+    assert [e["index"] for e in events if e["type"] == "scene"] == [1, 2]
+    kinds = [e["type"] for e in events]
+    assert kinds.index("usage") == len(kinds) - 2 and kinds[-1] == "done"
+    usage = next(e for e in events if e["type"] == "usage")
+    assert {"input_tokens", "output_tokens", "cost_usd", "calls"} <= usage.keys()

@@ -4,6 +4,7 @@ import pytest
 
 from app.costs import pricing, tracker
 from app.llm import client as llm
+from tests.helpers.chapters import sse
 from tests.workflow import accept, ready_to_write
 
 CHAPTER = "Mara stieg zum Leuchtturm hinauf.\n\nSie zündete die Lampe an."
@@ -46,7 +47,7 @@ def chapter(client, project):
 
 
 def events(response):
-    return [json.loads(b[6:]) for b in response.text.split("\n\n") if b.startswith("data: ")]
+    return sse(response)
 
 
 def draft(client, slug, feedback="", headers=None):

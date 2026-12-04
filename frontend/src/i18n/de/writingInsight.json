@@ -34,6 +34,16 @@
       "timeline": "Timeline und Figurenstand",
       "examples": "Stilbeispiele",
       "task": "Schreibauftrag"
-    }
+    },
+    "phases": {
+      "context": "Kontext",
+      "writing": "Schreiben",
+      "saving": "Speichern",
+      "extracting": "Bible-Vorschläge"
+    },
+    "scenes": "Szenen des Szenenplans",
+    "live": "{{words}} Wörter · ≈ {{tokens}} Tokens · {{elapsed}}",
+    "estimateTotal": "geschätzt etwa {{cost}} für den ganzen Entwurf",
+    "usageDone": "Entwurf fertig: {{input}} Eingabe- / {{output}} Ausgabe-Tokens, {{cost}}."
   }
 }

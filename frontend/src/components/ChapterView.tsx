@@ -82,7 +82,7 @@ export default function ChapterView({ project, number }: Props) {
   const locked = chapter?.status === 'approved'
   const dirtyMeta = !!chapter && (title !== chapter.title || brief !== chapter.brief || beats !== chapter.beats)
   const dirtyContent = !!chapter && content.trim() !== chapter.content.trim()
-  const { run, saveMeta, write, stop, fixIssue, expand, dismissIssue, approvePlan, retranslateChapter, approve, removeChapter } =
+  const { progress, run, saveMeta, write, stop, fixIssue, expand, dismissIssue, approvePlan, retranslateChapter, approve, removeChapter } =
     useChapterActions({
       slug,
       number,
@@ -209,6 +209,7 @@ export default function ChapterView({ project, number }: Props) {
         content={content}
         setContent={setContent}
         streamText={streamText}
+        progress={progress}
         target={target}
         expandTarget={expandTarget}
         hasDraft={hasDraft}

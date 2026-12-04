@@ -3,6 +3,7 @@
 import json
 import logging
 from collections.abc import Collection, Iterator
+from datetime import UTC, datetime
 from typing import Literal
 
 from pydantic import BaseModel
@@ -15,8 +16,9 @@ from app.chapters import issues as chapter_issues
 from app.chapters import store as chapters
 from app.chapters.models import Chapter, ChapterUpdate
 from app.config import get_settings
-from app.costs.tracker import usage_context
+from app.costs.tracker import usage_context, usage_since
 from app.errors import AppError, bad_request, conflict
+from app.export.book import SCENE_BREAK_RE
 from app.generation import context
 from app.generation.prompts import T
 from app.genres import service as genres
@@ -100,6 +102,29 @@ def _event(payload: dict) -> str:
     return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
 
+def _phase(name: str) -> str:
+    """M25: step of a draft for the live view (context, writing, saving, extracting)."""
+    return _event({"type": "phase", "phase": name})
+
+
+class SceneCounter:
+    """Counts scene breaks (a line `* * *`) in streamed text, across chunk borders.
+    `feed` returns the new 0-based scene index when a break was completed, else None."""
+
+    def __init__(self) -> None:
+        self.index = 0
+        self._line = ""
+
+    def feed(self, piece: str) -> int | None:
+        changed = False
+        *done, self._line = (self._line + piece).split("\n")
+        for line in done:
+            if SCENE_BREAK_RE.match(line):
+                self.index += 1
+                changed = True
+        return self.index if changed else None
+
+
 def stream_draft(
     slug: str, number: int, feedback: str = "", exclude: Collection[str] = ()
 ) -> Iterator[str]:
@@ -169,25 +194,34 @@ def _stream_text(
     except AppError as exc:
         yield _event({"type": "error", **exc.detail})
         return
+    started = datetime.now(UTC).isoformat()
     try:
+        yield _phase("context")
         system, prompt, kind = _draft_prompt(slug, number, feedback, exclude)
         parts: list[str] = []
         action = "rewrite" if kind == "regenerated" else "draft"
         with usage_context(action=action):
             pieces = llm.stream(system=system, prompt=prompt, effort="high")
+        yield _phase("writing")
+        scenes = SceneCounter()
         for piece in pieces:
             parts.append(piece)
             yield _event({"type": "text", "text": piece})
+            scene = scenes.feed(piece)
+            if scene is not None:
+                yield _event({"type": "scene", "index": scene})
         text = "".join(parts).strip()
         if not text:
             raise AppError(502, "llm.empty")
         if unlock:
             # Only now, so a failed fix leaves an accepted chapter untouched
             chapters.unlock_for_fix(slug, number)
+        yield _phase("saving")
         chapters.add_version(slug, number, text, kind, feedback.strip())
         activity.record(slug, "chapter_drafted", number, version_kind=kind)
         if issue_id is not None:
             chapter_issues.set_status(slug, issue_id, "fixed", fixed_chapter=number)
+        yield _phase("extracting")
         yield _event({"type": "status", "code": "chapter.extracting"})
         warning = None
         try:
@@ -198,6 +232,8 @@ def _stream_text(
         except Exception:
             log.exception("Entity extraction failed")
             warning = {"code": "chapter.extraction_failed", "params": {}}
+        usage = usage_since(slug, number, started)
+        yield _event({"type": "usage", **usage.model_dump()})
         detail = chapters.get_detail(slug, number)
         yield _event(
             {"type": "done", "chapter": detail.model_dump(mode="json"), "warning": warning}

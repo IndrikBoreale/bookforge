@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import type { ChapterDetail, ContextPart } from '../chaptersApi'
 import ContextInspector from './ContextInspector'
+import DraftProgress from './DraftProgress'
+import type { DraftProgressState } from './useDraftProgress'
 import { useDraftContext } from './useDraftContext'
 import { useBudgetConfirm } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
@@ -17,6 +19,7 @@ type Props = {
   content: string
   setContent: (content: string) => void
   streamText: string | null
+  progress: DraftProgressState
   target: number
   expandTarget: number
   hasDraft: boolean
@@ -48,6 +51,7 @@ export default function ChapterEditor({
   content,
   setContent,
   streamText,
+  progress,
   target,
   expandTarget,
   hasDraft,
@@ -74,7 +78,8 @@ export default function ChapterEditor({
   const confirmBudget = useBudgetConfirm()
   // M25: before the first draft, show what Claude receives
   const canDraft = !locked && !hasDraft && !isTranslation && chapter.status !== 'planned'
-  const context = useDraftContext(slug, number, exclude, canDraft && streamText === null && busy !== 'draft')
+  // Kept while the draft streams: its estimate is shown in the live view
+  const context = useDraftContext(slug, number, exclude, canDraft)
   function startDraft() {
     if (context && !confirmBudget(context.estimate)) return
     onWrite(exclude)
@@ -106,10 +111,12 @@ export default function ChapterEditor({
         <span className="muted">{t('chapter.wordsOfTarget', { n: words, target })}</span>
       </div>
       {streamText !== null ? (
-        <div className="live-text" aria-live="polite">
-          {streamText || t('chapter.waiting')}
-          <span className="cursor" />
-        </div>
+        <DraftProgress
+          progress={progress}
+          streamText={streamText}
+          beats={chapter.beats}
+          estimate={!hasDraft ? context?.estimate.cost_usd : undefined}
+        />
       ) : hasDraft ? (
         <textarea
           ref={editorRef}
@@ -126,7 +133,7 @@ export default function ChapterEditor({
       ) : (
         <p className="muted">{t('chapter.noText')}</p>
       )}
-      {context && <ContextInspector report={context} exclude={exclude} onExcludeChange={setExclude} />}
+      {context && streamText === null && <ContextInspector report={context} exclude={exclude} onExcludeChange={setExclude} />}
 
       {!locked && (
         <div className="row">
