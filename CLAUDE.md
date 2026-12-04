@@ -15,7 +15,8 @@
 ### Pull request structure
 - **Title:** self-explanatory, states what changes and where (e.g. "Add retry with backoff to the export gateway", not "Gateways adjusted"). Refer to PRs as `PR #<number>`.
 - **Summary:** the description opens with exactly three sentences: what changes, why, and the effect.
-- **Risks:** a dedicated section on merge risks (breaking changes, data or migration impact, setup changes, untested areas), or "None known".
+- **Risks:** a dedicated section on merge risks (breaking changes, data or migration impact, setup changes), or "None known". Information only.
+- **Follow-ups:** anything that needs a later action becomes a GitHub issue, never just a Risks bullet: an **owner check** `TD-<nnn>` (label `owner-check`) for what only the owner can verify or decide (real Claude calls, real manuscript, other OS, UX judgement), or an **issue** (label `bug` or `tech-debt`) for a known defect or limitation to fix in code. Create them right after opening the PR and list them in its `Follow-ups` section; that is covered by the PR approval. Only the owner closes an owner check (Claude may post evidence as a comment); an issue is closed by the PR that says `Fixes #N`, a PR that only enables a TD says `Refs #N`. Steps, numbering and duplicates: `follow-ups` skill. Before working in an area, check its open `bug`/`tech-debt` issues.
 - **Dependencies:** one slice of several has `[n/m]` in its title and names predecessor and successor.
 - **Release label:** every PR gets exactly one of `release:major`, `release:minor`, `release:patch`, `release:none` (`gh pr create --label release:minor`; add it with `gh pr edit --add-label` if the PR was opened without). A PR never edits version numbers or `CHANGELOG.md`; the release PR does. Rules: [docs/releasing.md](docs/releasing.md).
 
