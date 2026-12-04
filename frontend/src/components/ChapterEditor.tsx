@@ -67,6 +67,7 @@ export default function ChapterEditor({
   const quote = searchParams.get('q')
   const [selection, setSelection] = useState<{ start: number; end: number } | null>(null)
   const [passageActive, setPassageActive] = useState(false)
+  // Live counter only; the Expand button uses the saved count the backend checks
   const words = countWords(streamText ?? content)
 
   useEffect(() => {
@@ -133,7 +134,7 @@ export default function ChapterEditor({
           )}
         </div>
       )}
-      {hasDraft && !isTranslation && !autopilotRunning && (streamText === null ? words < expandTarget : locked) && (
+      {hasDraft && !isTranslation && !autopilotRunning && (streamText === null ? chapter.word_count < expandTarget : locked) && (
         <div className="row">
           {busy === 'draft' ? (
             <button className="danger" onClick={onStop}>{t('chapter.stop')}</button>

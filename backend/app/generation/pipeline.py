@@ -21,7 +21,7 @@ from app.llm import client as llm
 from app.projects import store as projects
 from app.projects.models import Project
 from app.script_review import service as script_review
-from app.style.metrics import compute_metrics
+from app.text.analysis import words as text_words
 
 log = logging.getLogger(__name__)
 
@@ -115,7 +115,8 @@ def _expand_feedback(project: Project, number: int) -> str:
     content = chapters.current_content(project.slug, number)
     if not content.strip():
         raise bad_request("chapter.no_draft", number=number)
-    words = compute_metrics(content, project.language).word_count
+    # Same count as the chapter's word_count, which the UI uses to show the Expand button
+    words = len(text_words(content))
     target = expand_target(project, number)
     if words >= target:
         raise bad_request("chapter.not_short", number=number, words=words, target=target)
