@@ -1,15 +1,17 @@
 import { useTranslation } from 'react-i18next'
-import { GENRES, type Genre, type Project } from '../api'
-import type { Anglicisms } from '../projectsApi'
+import type { Genre, Project } from '../api'
+import type { Anglicisms, Spice } from '../projectsApi'
+import GenreMixGrid from './GenreMixGrid'
+import GenreOptions from './GenreOptions'
 import type { GenreSettings } from '../useGenreSettings'
 
 /** Genre, subgenre, mixed-in genres and guidelines of the settings form. */
 export default function GenreFieldset({ project, settings }: { project: Project; settings: GenreSettings }) {
   const { t } = useTranslation()
   const {
-    genre, subgenre, setSubgenre, anglicisms, setAnglicisms, infoDump, setInfoDump, disabled,
-    custom, setCustom, extraSubgenres, setExtraSubgenres, info, extraInfos, activeExtras,
-    genreInfos, guidelines, changeGenre, toggleExtra, toggleGuideline, fill, merged, unique,
+    genre, subgenre, setSubgenre, anglicisms, setAnglicisms, infoDump, setInfoDump, spice, setSpice,
+    usesSpice, disabled, custom, setCustom, extraSubgenres, setExtraSubgenres, info, extraInfos,
+    activeExtras, guidelines, criteria, texts, changeGenre, toggleExtra, toggleGuideline, fill,
   } = settings
   return (
     <fieldset className="stack genre-settings">
@@ -23,11 +25,7 @@ export default function GenreFieldset({ project, settings }: { project: Project;
             <option value="" disabled>
               {t('genre.choose')}
             </option>
-            {GENRES.map((g) => (
-              <option key={g} value={g}>
-                {t(`genre.${g}`)}
-              </option>
-            ))}
+            <GenreOptions />
           </select>
         </label>
         {info && (
@@ -64,23 +62,26 @@ export default function GenreFieldset({ project, settings }: { project: Project;
             onChange={(e) => setInfoDump(Number(e.target.value))}
           />
         </label>
+        {usesSpice && (
+          <label title={t('settings.spiceHint')}>
+            {t('settings.spice')}
+            <select value={spice} onChange={(e) => setSpice(e.target.value as Spice)}>
+              {(['clean', 'sensual', 'explicit'] as const).map((s) => (
+                <option key={s} value={s}>
+                  {t(`settings.spiceLevel.${s}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       {project.genre && genre !== project.genre && <p className="hint">{t('settings.genreChange')}</p>}
       {genre && (
         <>
           <h4>{t('settings.mixHeading')}</h4>
           <p className="muted">{t('settings.mixIntro')}</p>
+          <GenreMixGrid genre={genre} selected={activeExtras} onToggle={toggleExtra} />
           <div className="row">
-            {GENRES.filter((g) => g !== genre).map((g) => (
-              <label key={g} className="check">
-                <input
-                  type="checkbox"
-                  checked={activeExtras.includes(g)}
-                  onChange={(e) => toggleExtra(g, e.target.checked)}
-                />
-                {t('genre.mixIn', { genre: t(`genre.${g}`) })}
-              </label>
-            ))}
             {activeExtras.map((g) => {
               const extra = extraInfos[g]
               if (!extra) return null
@@ -122,6 +123,9 @@ export default function GenreFieldset({ project, settings }: { project: Project;
               {activeExtras.length > 0 && g.genre !== guidelines[i - 1]?.genre && (
                 <h5>{t(`genre.${g.genre}`)}</h5>
               )}
+              {g.sub && g.sub !== guidelines[i - 1]?.sub && (
+                <h5>{t('settings.subgenreGuidelines', { subgenre: g.sub.label })}</h5>
+              )}
               <label className="check">
                 <input
                   type="checkbox"
@@ -144,7 +148,7 @@ export default function GenreFieldset({ project, settings }: { project: Project;
           <details>
             <summary>{t('settings.reviewCriteria')}</summary>
             <ul>
-              {merged((i) => i.review_criteria).map((c) => (
+              {criteria.map((c) => (
                 <li key={c.key}>{fill(c.text)}</li>
               ))}
             </ul>
@@ -152,7 +156,7 @@ export default function GenreFieldset({ project, settings }: { project: Project;
           <details>
             <summary>{t('settings.bibleHints')}</summary>
             <ul>
-              {unique(genreInfos.flatMap((i) => i.bible_hints)).map((h) => (
+              {texts((i) => i.bible_hints).map((h) => (
                 <li key={h}>{h}</li>
               ))}
             </ul>
@@ -160,7 +164,7 @@ export default function GenreFieldset({ project, settings }: { project: Project;
           <details>
             <summary>{t('settings.languageNotes')}</summary>
             <ul>
-              {unique([...genreInfos.flatMap((i) => i.language_notes), info.anglicisms[anglicisms]]).map((n) => (
+              {texts((i) => i.language_notes).concat(info.anglicisms[anglicisms]).map((n) => (
                 <li key={n}>{n}</li>
               ))}
             </ul>

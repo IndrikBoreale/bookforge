@@ -1,5 +1,8 @@
 # Genre guidelines Fantasy (English). Sources and reasoning: docs/GENRES.md
 label: Fantasy
+description: >-
+  Stories in invented worlds or with magic in our own. The default style keeps the world consistent and conveys it through action, with magic that has rules and costs.
+style_family: fantasy
 subgenres:
   - id: epic
     label: Epic / High Fantasy
@@ -31,6 +34,169 @@ subgenres:
     tone: >-
       Mythic fantasy: lyrical, symbolic tone, soft magic that creates wonder rather than
       solving problems. Imagery and rhythm matter more than explanation.
+  - id: litrpg
+    label: LitRPG
+    tone: >-
+      LitRPG: the world runs on a visible game system (status screen, levels, skills, quests,
+      loot) that the characters know and exploit. Brisk, often first person or tight third,
+      with dry humour and the pleasure of optimising.
+    guidelines:
+      - id: system_format
+        text: >-
+          Render every system message in one fixed format set apart from the prose (for
+          example a block in square brackets on its own line) and never change it within the
+          book.
+      - id: stats_consistent
+        text: >-
+          Stats, levels, skills and inventory follow the story bible exactly. Record every gain
+          or loss; numbers never drift between chapters.
+      - id: numbers_dosed
+        text: >-
+          Dose the numbers: a full status screen only at milestones, otherwise only the values
+          that change. Every stat change has a visible effect in the story.
+      - id: quests_drive
+        text: >-
+          Active quests and their rewards drive the chapter goals. Each chapter advances,
+          completes or complicates at least one quest.
+      - id: system_rules
+        text: >-
+          The system has rules and limits that characters can learn and exploit but never break
+          without cost. No new system feature that conveniently solves a problem.
+      - id: human_core
+        text: >-
+          Behind every level-up stands a human stake (fear, ambition, loyalty). Summarise
+          grinding instead of narrating it step by step.
+    review_criteria:
+      - id: system_format
+        text: >-
+          System messages: do all of them use the same format, and do the numbers match the
+          last state in the story bible?
+      - id: stat_payoff
+        text: >-
+          Stat changes: does every gain have a visible effect, or do numbers pile up without
+          consequence?
+      - id: quest_progress
+        text: "Quest progress: does the chapter move at least one active quest forward?"
+    bible_hints:
+      - "Character sheet per main character: level, class, attributes, skills with rank, inventory, chapter of the last change"
+      - "System rules: how XP, levels, skill ranks, classes and death work, and what the system cannot do"
+      - "Quest log: active, completed and failed quests with giver, reward and chapter"
+    language_notes:
+      - "Keep game terms (level, skill, quest, loot, HP) exactly in the form fixed in the story bible."
+  - id: progression
+    label: Progression Fantasy
+    tone: >-
+      Progression fantasy: the core promise is visible growth in power. Training, breakthroughs
+      and hard-won victories are the payoff; the tone ranges from earnest to wry and always
+      looks to the protagonist's next step.
+    guidelines:
+      - id: power_tiers
+        text: >-
+          Tier power clearly (ranks, stages, circles). The reader always knows where the
+          protagonist stands and what the next tier would change.
+      - id: paths_cost
+        text: >-
+          Every path of advancement (class, discipline, bloodline) has its own costs, limits and
+          trade-offs. No path is simply better than the others.
+      - id: earned_breakthroughs
+        text: >-
+          Breakthroughs are earned through training, insight or sacrifice the reader has seen.
+          Set them up chapters ahead and pay them off with weight.
+      - id: no_stagnation
+        text: >-
+          No stagnation: within a few chapters the protagonist makes visible progress or
+          suffers a meaningful setback.
+      - id: rising_opposition
+        text: >-
+          Opposition grows with the protagonist. Each new tier opens stronger threats and a
+          bigger world.
+      - id: training_specific
+        text: >-
+          Make training scenes specific: a concrete method, a measurable problem, a small
+          insight. Summarise repetition.
+    review_criteria:
+      - id: progress_visible
+        text: >-
+          Progress: does the protagonist gain, risk or lose power in this chapter, measured
+          against the established tiers?
+      - id: earned_power
+        text: >-
+          Earned power: is every breakthrough prepared, or does new power appear out of nowhere?
+    bible_hints:
+      - "Power system: tiers in order, what each tier enables, typical time and cost to advance"
+      - "Paths and disciplines with their costs, limits and counters"
+      - "Progress log per main character: current tier, abilities, chapter of each breakthrough"
+  - id: cultivation
+    label: Cultivation (Xianxia / Wuxia)
+    tone: >-
+      Cultivation: realms and stages of cultivation, sects, pills and treasures, face and
+      honour, master-disciple hierarchies. Formal titles stay consistent; the world rewards
+      strength and punishes arrogance, often with sharp, ironic narration.
+    guidelines:
+      - id: realms_consistent
+        text: >-
+          Cultivation realms and their stages follow the story bible strictly; a gap of a whole
+          realm is almost impossible to bridge without a prepared trump card.
+      - id: face_honour
+        text: >-
+          Face, debts and hierarchy shape every encounter. Insults have consequences, favours
+          create obligations.
+    bible_hints:
+      - "Cultivation realms in order with stages, lifespans and typical abilities"
+      - "Sects with ranks, honorifics and rivalries; pills, treasures and techniques with their effects"
+  - id: romantasy
+    label: Romantasy
+    tone: >-
+      Romantasy: the love story carries as much weight as the conflict of the world. Slow burn
+      or enemies to lovers, romance beats woven into magic and politics; often first person
+      and emotionally intense.
+    guidelines:
+      - id: romance_equal
+        text: >-
+          The relationship develops in every act alongside the external plot; romantic and
+          world stakes raise each other.
+      - id: romance_promise
+        text: >-
+          The ending fulfils the romance promise (happily ever after or happy for now), even if
+          the world conflict continues in a sequel.
+      - id: spice
+        text: "Intimate scenes: {spice}"
+    bible_hints:
+      - "Relationship state per chapter: closeness, open conflict, what each partner hides"
+  - id: cozy
+    label: Cozy Fantasy
+    tone: >-
+      Cozy fantasy: low stakes, found family and everyday life (an inn, a shop, a garden).
+      Warm, gentle tone; conflicts resolve without great violence, and the reader should feel
+      at home.
+    guidelines:
+      - id: low_stakes
+        text: >-
+          Keep the stakes personal and local. Threats are real but never brutal on the page.
+      - id: comfort
+        text: >-
+          Every chapter has a moment of comfort: food, craft, friendship or a small success.
+  - id: portal
+    label: Portal Fantasy / Isekai
+    tone: >-
+      Portal fantasy: a character from our world arrives in another one. Their strangeness is
+      the reader's way in; knowledge from home helps only within limits, and homesickness and
+      identity shape the arc.
+    guidelines:
+      - id: outsider_eye
+        text: >-
+          Filter the new world through the outsider's comparisons and mistakes, but let them
+          learn: stop explaining what they already understand.
+      - id: knowledge_limits
+        text: >-
+          Knowledge from home has limits (missing materials, other physics, social resistance).
+          No instant modern industry.
+  - id: dark
+    label: Dark Fantasy
+    tone: >-
+      Dark fantasy: horror elements in a fantasy world, a constant sense of threat, magic as a
+      corruption that costs body and soul. Atmospheric, oppressive prose; hope is scarce and
+      dear.
 guidelines:
   - id: incluing
     text: >-

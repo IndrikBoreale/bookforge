@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { ApiError, type BookLanguage, type Genre } from '../api'
+import { ApiError, type BookLanguage, type StyleFamily as Genre } from '../api'
 import { retrainApi, type StyleModelRun } from '../retrainApi'
 import { ErrorMessage } from './ErrorMessage'
 import RetrainSettingsForm from './RetrainSettingsForm'

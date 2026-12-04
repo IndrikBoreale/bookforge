@@ -85,7 +85,8 @@ def check(slug: str, text: str) -> tuple[list[Issue], bool]:
 
 def style_scores(project: Project, text: str) -> list[tuple[int, int, float]] | None:
     """(start, end, score 0-100) per paragraph, or None if the style model is unavailable."""
-    if project.genre is None:
+    family = genres.style_family(project)
+    if family is None:
         return None
     from app.finetune import client as style_model
 
@@ -93,7 +94,7 @@ def style_scores(project: Project, text: str) -> list[tuple[int, int, float]] | 
     if not spans:
         return []
     try:
-        scores = style_model.score([text[a:b] for a, b in spans], project.language, project.genre)
+        scores = style_model.score([text[a:b] for a, b in spans], project.language, family)
     except AppError:
         log.info("Style model not available, autopilot skips the style gate")
         return None

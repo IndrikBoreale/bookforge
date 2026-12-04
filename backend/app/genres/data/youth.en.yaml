@@ -1,0 +1,83 @@
+# Genre guidelines Children's & Young Adult (English). Sources and reasoning: docs/GENRES.md
+label: Children's & Young Adult
+description: >-
+  Books for young readers, defined by audience rather than content, so they mix well with
+  other genres. The default style matches sentence length, vocabulary and themes to the age
+  group and lets young protagonists solve their own problems.
+style_family: null
+subgenres:
+  - id: children
+    label: Children's Book (6-9)
+    tone: >-
+      Children's book for ages 6 to 9: short chapters, simple sentences, a clear and safe
+      world with small adventures. Warm, funny, lots of dialogue and action.
+    guidelines:
+      - id: short_sentences
+        text: "Keep sentences short and words concrete; explain new words through context or images."
+      - id: safe_world
+        text: "Danger stays manageable and the ending reassuring; fears are taken seriously and resolved."
+  - id: middle_grade
+    label: Middle Grade (9-12)
+    tone: >-
+      Middle grade for ages 9 to 12: friendship, family, school and big adventures. Humour,
+      wonder and growing independence; no romance beyond a crush, no graphic violence.
+    guidelines:
+      - id: mg_themes
+        text: "Focus on friendship, family, belonging and courage; keep romance to a crush at most."
+  - id: young_adult
+    label: Young Adult (13-17)
+    tone: >-
+      Young adult for ages 13 to 17: identity, first love, rebellion and big emotions. Intense,
+      immediate, often first person in present tense; serious themes handled honestly.
+    guidelines:
+      - id: ya_voice
+        text: "Write an authentic teenage voice without forced slang that ages quickly; emotions are big and real."
+      - id: ya_themes
+        text: "Serious themes (identity, mental health, loss) are allowed; treat them honestly, with hope and without preaching."
+guidelines:
+  - id: protagonist_age
+    text: "The protagonist is the readers' age or slightly older."
+  - id: own_solutions
+    text: "Young protagonists solve their problems themselves; adults may help but never take over the climax."
+  - id: age_language
+    text: "Match sentence length and vocabulary to the age group; never talk down to the reader."
+  - id: age_themes
+    text: "Themes and content (violence, romance, fear) suit the age group."
+  - id: fast_start
+    text: "Start in action or with a strong question; young readers need a hook on the first page."
+  - id: short_chapters
+    text: "Keep chapters short and end them with curiosity."
+  - id: dialogue_heavy
+    text: "Plenty of dialogue and action; description in small doses."
+  - id: no_moralising
+    text: "No moralising; lessons emerge from the story, not from an adult's speech."
+  - id: emotional_truth
+    text: "Take the protagonist's feelings seriously; what seems small to adults is big for them."
+  - id: humour
+    text: "Use humour that fits the age, from slapstick and word games to irony for teenagers."
+  - id: info_dosing
+    text: "No descriptive or explanatory passages over {info_dump_words} words."
+review_criteria:
+  - id: age_fit
+    text: "Age fit: do sentence length, vocabulary and content suit the target age group?"
+  - id: agency
+    text: "Agency: does the young protagonist act and decide, or do adults solve the problem?"
+  - id: preaching
+    text: "Preaching: are there moral lessons spoken by the narrator or an adult?"
+  - id: pace
+    text: "Pace: does every chapter move forward and end with a reason to read on?"
+  - id: voice
+    text: "Voice: does the protagonist sound like a young person of today, without forced slang?"
+  - id: info_dump
+    text: "Info dump: are there passages over {info_dump_words} words without action or dialogue?"
+bible_hints:
+  - "Target age group and content limits (violence, romance, language)"
+  - "Age, class or school year and family situation of each young character"
+  - "Friendships and rivalries among the young characters"
+  - "Rules of school, family or the world the characters must navigate"
+language_notes:
+  - "Avoid slang that will be dated in a year; suggest youthful speech through rhythm and attitude."
+anglicisms:
+  low: "Avoid loanwords and youth slang."
+  medium: "Contemporary words are fine in dialogue where young people actually use them."
+  high: "Youth slang and loanwords are fine for an authentic voice, but use them consistently."

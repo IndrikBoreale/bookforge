@@ -1,0 +1,101 @@
+# Genre guidelines Horror (English). Sources and reasoning: docs/GENRES.md
+label: Horror
+description: >-
+  Stories that frighten and unsettle. The default style builds dread through anticipation and
+  the senses, shows the threat late and incompletely, and keeps the rules of the horror fixed.
+style_family: null
+subgenres:
+  - id: supernatural
+    label: Supernatural Horror
+    tone: >-
+      Supernatural horror: ghosts, demons and curses intruding on an ordinary world. The
+      normal is established first so the uncanny can break it.
+  - id: psychological
+    label: Psychological Horror
+    tone: >-
+      Psychological horror: the horror lives in the mind. Unreliable perception, isolation and
+      doubt; the reader is never sure what is real.
+  - id: cosmic
+    label: Cosmic Horror
+    tone: >-
+      Cosmic horror: the incomprehensible and the indifference of the universe. Suggestion
+      instead of description, knowledge as a danger, an ornate but controlled register.
+    guidelines:
+      - id: unknowable
+        text: "Never fully describe or explain the cosmic threat; show its traces and the effect on those who glimpse it."
+  - id: gothic
+    label: Gothic
+    tone: >-
+      Gothic: an old house, an inheritance, family secrets, decay and atmosphere. Slow,
+      atmospheric, sensuous prose; the setting is a character.
+  - id: folk
+    label: Folk Horror
+    tone: >-
+      Folk horror: a village, rituals, landscape and old customs. The community is the threat;
+      the outsider realises too late what the festival is for.
+    guidelines:
+      - id: ritual_buildup
+        text: "Plant customs, songs and rituals early as harmless local colour; their true purpose is revealed late."
+  - id: body
+    label: Body Horror
+    tone: >-
+      Body horror: transformation, disease and the body out of control. Precise, clinical or
+      visceral detail used deliberately, never for its own sake.
+  - id: slasher
+    label: Slasher
+    tone: >-
+      Slasher: a killer, a group, a body count. Fast, visual and cruel, with sharp suspense
+      set pieces and a final survivor.
+guidelines:
+  - id: anticipation
+    text: "Build fear through anticipation rather than effect: the creak before the door opens is scarier than what is behind it."
+  - id: monster_late
+    text: "Reveal the threat late and incompletely; what the reader imagines is worse than what you describe."
+  - id: rules_consistent
+    text: "The horror follows fixed rules (what it wants, what attracts it, what protects against it) as set in the story bible."
+  - id: normal_first
+    text: "Establish the normal world and characters the reader cares about before the horror breaks in."
+  - id: senses
+    text: "Use the senses as the main tool, especially sound, smell, touch and the absence of expected sensations."
+  - id: rest_before_escalation
+    text: "Allow pauses of relief before each escalation; constant horror numbs the reader."
+  - id: isolation
+    text: "Cut the characters off from help step by step: physically, socially or through disbelief."
+  - id: plausible_choices
+    text: "Characters act plausibly; if they go into the cellar, give them a good reason."
+  - id: cost_real
+    text: "Losses are real and lasting; survival has a price."
+  - id: wrongness
+    text: "Create unease through small wrong details (a familiar object in the wrong place, a smile held too long)."
+  - id: ending_resonance
+    text: "The ending may leave a residue of threat; defeating the horror completely is optional."
+  - id: info_dosing
+    text: "Keep explanations of lore minimal; no exposition paragraphs over {info_dump_words} words that release the tension."
+review_criteria:
+  - id: dread
+    text: "Dread: is fear built through anticipation, or is it only asserted with words like 'terrifying'?"
+  - id: overexposure
+    text: "Overexposure: is the threat shown too early, too clearly or explained too much?"
+  - id: rules_consistency
+    text: "Rules: does the threat behave according to the rules in the story bible?"
+  - id: pacing_relief
+    text: "Rhythm: do tension and relief alternate, or does the horror numb through repetition?"
+  - id: character_logic
+    text: "Character logic: do characters act stupidly only so the horror can happen?"
+  - id: sensory
+    text: "Senses: does the scene use concrete sensory impressions beyond sight?"
+  - id: info_dump
+    text: "Info dump: are there explanation paragraphs over {info_dump_words} words?"
+bible_hints:
+  - "The threat: nature, origin, goals, rules, weaknesses and what has been shown of it so far, with chapter"
+  - "Victims and casualties with chapter and circumstances"
+  - "Places of horror with their layout, history and atmosphere"
+  - "Omens and early signs planted, and the chapter they pay off"
+  - "What the characters believe about the threat versus what is true"
+language_notes:
+  - "Avoid announcing fear with adjectives ('horrible', 'terrifying'); show what causes it."
+  - "Rhythm carries suspense: short sentences and paragraphs at the peak, longer ones for atmosphere."
+anglicisms:
+  low: "Avoid loanwords and slang; a timeless register suits most horror."
+  medium: "Contemporary vocabulary is fine in dialogue and modern settings."
+  high: "Slang and contemporary jargon are fine where they suit characters and setting."

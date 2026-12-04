@@ -1,0 +1,90 @@
+# Genre guidelines Historical Fiction (English). Sources and reasoning: docs/GENRES.md
+label: Historical Fiction
+description: >-
+  Stories set in a researched past. The default style brings everyday life of the era alive,
+  lets characters think in their own time and checks words, objects and ideas for
+  anachronisms.
+style_family: null
+subgenres:
+  - id: antiquity
+    label: Antiquity
+    tone: >-
+      Antiquity: Greece, Rome, Egypt and their neighbours. Gods, slavery, politics and war as
+      everyday reality; a clear, slightly elevated register.
+  - id: medieval
+    label: Middle Ages
+    tone: >-
+      Middle Ages: estates, church, castles, towns and plague. Faith and hierarchy shape every
+      thought; vivid, physical prose without faux-archaic filler.
+  - id: early_modern
+    label: Early Modern Period
+    tone: >-
+      Early modern period: Renaissance, Reformation, witch trials, voyages of discovery. Upheaval
+      and new ideas against old orders.
+  - id: nineteenth
+    label: 19th Century
+    tone: >-
+      19th century: industrialisation, revolutions, emigration and bourgeois society. Social
+      contrasts, etiquette and progress; often a broad, panoramic narration.
+  - id: twentieth
+    label: 20th Century / World Wars
+    tone: >-
+      20th century and the world wars: front lines and home fronts, dictatorship, resistance,
+      division and reconstruction. Sober, precise, respectful of real suffering.
+    guidelines:
+      - id: real_suffering
+        text: "Treat real atrocities with respect and accuracy; no glorification, no use as mere backdrop."
+  - id: saga
+    label: Family Saga / Epoch Novel
+    tone: >-
+      Family saga: several generations across decades, history as the force that shapes a
+      family. Broad, chronological, with recurring places and objects.
+    bible_hints:
+      - "Family tree with dates of birth, marriage and death"
+guidelines:
+  - id: everyday_detail
+    text: "Bring the era alive through researched everyday detail: food, clothing, light, smells, work, money, travel times."
+  - id: period_mindset
+    text: "Characters think within their era; modern values are not taken for granted, and deviations have a reason and a cost."
+  - id: real_people_margin
+    text: "Historical figures appear at the margins or as documented; their invented words and actions stay plausible."
+  - id: anachronism_check
+    text: "Avoid anachronisms in words, objects, idioms and concepts (for example 'okay', 'stress', 'teenager')."
+  - id: history_through_characters
+    text: "Show historical events through the characters' experience, not as a textbook summary."
+  - id: research_dosed
+    text: "Dose research: only details that serve the scene; no historical exposition over {info_dump_words} words."
+  - id: period_dialogue
+    text: "Dialogue suggests the era (forms of address, politeness, rhythm) while staying readable for today."
+  - id: social_order
+    text: "Social order (class, gender, religion, law) creates real obstacles and consequences."
+  - id: accurate_dates
+    text: "Dates, places and events match the historical record or deliberate deviations noted in the story bible."
+  - id: sensory_past
+    text: "Remember the senses of a pre-modern world: darkness, cold, smell, noise and silence."
+review_criteria:
+  - id: anachronisms
+    text: "Anachronisms: are there words, objects, idioms or ideas that do not fit the era?"
+  - id: mindset
+    text: "Mindset: do characters think and judge with modern values without explanation?"
+  - id: facts
+    text: "Facts: do dates, places, people and events match the story bible's timeline?"
+  - id: research_dump
+    text: "Research dump: are there passages of historical explanation over {info_dump_words} words?"
+  - id: everyday
+    text: "Everyday life: does the scene have concrete period details, or could it play anywhere?"
+  - id: real_people
+    text: "Historical persons: are their actions and words plausible and respectful of the record?"
+bible_hints:
+  - "Timeline of real historical events alongside the plot"
+  - "Sources and research notes per topic (clothing, money, law, medicine)"
+  - "Deliberate deviations from history and the reason for them"
+  - "Historical persons appearing, with what is documented about them"
+  - "Period vocabulary: forms of address, units, currency, words to avoid"
+language_notes:
+  - "Suggest period language with word choice and forms of address; avoid pastiche and faux-archaisms as filler."
+  - "Check idioms and metaphors for origin; no technology metaphors before their time."
+anglicisms:
+  low: "Avoid modern loanwords and slang entirely."
+  medium: "Modern vocabulary only in the narration, sparingly, never in dialogue."
+  high: "A modern narrative voice is allowed, but dialogue stays true to the era."

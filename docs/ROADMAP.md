@@ -48,6 +48,7 @@ Status values: `planned` (row and spec exist, no code merged yet), `in progress`
 | M8 | Fine-tuning a local model | done (training locally in WSL2) | [finetune](features/finetune.md), guide: [style-model](style-model.md) |
 | M9 | Genre per project (fantasy/sci-fi), genre guidelines, style model per genre | done | [genres](features/genres.md), research: [GENRES](GENRES.md) |
 | M9.1 | Mixed genres: main genre plus mixed-in genres (e.g. LitRPG) | done | [genres](features/genres.md#m91-mixed-genres) |
+| M9.2 | Fiction genre catalogue: 12 genres with subgenre rules, style model per family, combination recipes | in progress | [genres](features/genres.md#m92-fiction-genre-catalogue), research: [GENRES](GENRES.md) |
 | M10 | Context sync between devices via a private GitHub repository | done | [sync](features/sync.md), guide: [sync](sync.md) |
 | M11 | Book outline, plot threads and setups (foreshadowing) | done | [outline](features/outline.md) |
 | M12 | Timeline and character state per chapter | done | [timeline](features/timeline.md) |
