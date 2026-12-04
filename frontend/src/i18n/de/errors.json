@@ -50,7 +50,8 @@
     },
     "genre": {
       "unknown": "Unbekanntes Genre „{{genre}}“.",
-      "unknown_subgenre": "Das Subgenre „{{subgenre}}“ passt nicht zum Genre."
+      "unknown_subgenre": "Das Subgenre „{{subgenre}}“ passt nicht zum Genre.",
+      "unknown_language": "Keine Genre-Richtlinien für die Sprache „{{language}}“."
     },
     "planning": {
       "not_ready": "Für die Planung fehlt noch etwas. Siehe die Liste im Tab „Kapitel“."

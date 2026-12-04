@@ -16,11 +16,12 @@ import yaml
 from pydantic import BaseModel
 
 from app.errors import bad_request
-from app.projects.models import Genre, GenreSettings, Project
+from app.projects.models import BookLanguage, Genre, GenreSettings, Project
 from app.prompts import load_prompts
 
 DATA_DIR = Path(__file__).parent / "data"
 GENRES: tuple[Genre, ...] = ("fantasy", "scifi")
+LANGUAGES: tuple[BookLanguage, ...] = ("de", "en")
 
 LABELS = load_prompts("genres")
 
@@ -52,6 +53,8 @@ class GenreInfo(BaseModel):
 def load(genre: Genre, language: str) -> GenreInfo:
     if genre not in GENRES:
         raise bad_request("genre.unknown", genre=genre)
+    if language not in LANGUAGES:
+        raise bad_request("genre.unknown_language", language=language)
     path = DATA_DIR / f"{genre}.{language}.yaml"
     data = yaml.safe_load(path.read_text("utf-8"))
     return GenreInfo(genre=genre, language=language, **data)
