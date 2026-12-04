@@ -1,0 +1,7 @@
+{
+  "editorInsight": {
+    "strip": "{{count}} findings in the chapter",
+    "logic": "Logic error",
+    "legend": "Marked passages in the text: click into one to see what was found."
+  }
+}

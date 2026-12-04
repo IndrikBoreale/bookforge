@@ -1,0 +1,48 @@
+/* M28: findings drawn in the chapter text (backdrop behind a transparent textarea) */
+.editor-wrap { position: relative; width: 100%; max-width: 72ch; margin-inline: auto; }
+.editor-wrap > .editor { max-width: none; margin: 0; }
+.editor-wrap textarea.editor.overlaid {
+  position: relative; z-index: 1; background: transparent; overflow-y: scroll;
+}
+/* Same box, font and wrapping as the textarea; its own text is invisible, only marks show */
+.editor-wrap .editor-backdrop {
+  position: absolute; inset: 0; z-index: 0; height: 100%; min-height: 0; box-sizing: border-box;
+  border: 1px solid transparent; border-radius: var(--r-sm);
+  white-space: pre-wrap; overflow-wrap: break-word; word-break: normal;
+  overflow-y: scroll; scrollbar-color: transparent transparent; color: transparent; pointer-events: none;
+}
+.editor-backdrop mark { color: transparent; background: transparent; border-radius: 2px; padding: 0; }
+.editor-backdrop mark.mark-spelling, .editor-backdrop mark.mark-grammar, .editor-backdrop mark.mark-name {
+  text-decoration: underline wavy var(--bad); text-decoration-thickness: 1.5px; text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--bad) 85%, transparent);
+}
+.editor-backdrop mark.mark-forbidden_word, .editor-backdrop mark.mark-style {
+  text-decoration: underline wavy var(--warn); text-decoration-thickness: 1.5px; text-underline-offset: 3px;
+}
+.editor-backdrop mark.mark-sentence_length { background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.editor-backdrop mark.mark-typography { text-decoration: underline dotted var(--ac); text-underline-offset: 3px; }
+.editor-backdrop mark.mark-logic { background: color-mix(in srgb, var(--bad) 14%, transparent); box-shadow: inset 0 -2px 0 var(--bad); }
+.editor-backdrop mark.active { outline: 2px solid var(--ac); outline-offset: 1px; }
+
+/* Where the findings are in the whole chapter; click to jump */
+.editor-strip { position: absolute; top: 4px; bottom: 4px; right: -14px; width: 8px; z-index: 2; }
+.editor-strip .strip-mark {
+  position: absolute; left: 0; width: 8px; height: 4px; padding: 0; border: 0; border-radius: 2px; background: var(--ac); cursor: pointer;
+}
+.editor-strip .strip-mark:hover:not(:disabled) { height: 6px; background: var(--ac); }
+.editor-strip .strip-mark.mark-spelling, .editor-strip .strip-mark.mark-grammar, .editor-strip .strip-mark.mark-name,
+.editor-strip .strip-mark.mark-logic { background: var(--bad); }
+.editor-strip .strip-mark.mark-forbidden_word, .editor-strip .strip-mark.mark-style,
+.editor-strip .strip-mark.mark-sentence_length { background: var(--warn); }
+
+/* The card of the finding at the cursor, under the passage */
+.editor-card {
+  position: absolute; left: 24px; z-index: 3; max-width: min(440px, calc(100% - 48px)); padding: 10px 12px;
+  background: var(--surf); border: 1px solid var(--line); border-radius: var(--r-md);
+  box-shadow: 0 8px 24px color-mix(in srgb, #000 22%, transparent); font-family: var(--font-ui); font-size: 0.9rem;
+  animation: card-in 0.15s ease both;
+}
+.editor-card p { margin: 0; }
+@keyframes card-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+.mark-badge.mark-logic, .mark-badge.mark-spelling, .mark-badge.mark-grammar, .mark-badge.mark-name { color: var(--bad); border-color: var(--bad); }
+.mark-badge.mark-forbidden_word, .mark-badge.mark-style, .mark-badge.mark-sentence_length { color: var(--warn); border-color: var(--warn); }
