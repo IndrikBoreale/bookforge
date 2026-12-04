@@ -1,0 +1,90 @@
+# Genre guidelines Adventure & Action (English). Sources and reasoning: docs/GENRES.md
+label: Adventure & Action
+description: >-
+  Stories of journeys, danger and daring. The default style structures the story as a
+  journey in stages, makes nature and obstacles real opponents and shows the characters'
+  competence in action.
+style_family: null
+subgenres:
+  - id: treasure
+    label: Classic Adventure / Treasure Hunt
+    tone: >-
+      Classic adventure: a map, a treasure, exotic places and rivals. Lively, colourful,
+      optimistic prose with cliffhangers and wonder.
+  - id: survival
+    label: Survival
+    tone: >-
+      Survival: alone or in a small group against nature. Sparse, physical, procedural; every
+      resource and decision counts.
+    guidelines:
+      - id: resources_counted
+        text: "Track food, water, warmth and injuries precisely; survival techniques are realistic."
+  - id: seafaring
+    label: Seafaring
+    tone: >-
+      Seafaring: ships, crews, storms and distant coasts. Nautical vocabulary used with
+      confidence, the sea as both setting and opponent.
+    guidelines:
+      - id: nautical_correct
+        text: "Use nautical terms, manoeuvres and ship hierarchy correctly for the era and ship type."
+  - id: western
+    label: Western
+    tone: >-
+      Western: frontier, law and lawlessness, wide land and hard choices. Laconic dialogue,
+      landscape as mood, moral codes under pressure.
+  - id: war
+    label: War Novel
+    tone: >-
+      War novel: soldiers and civilians in war, comradeship, fear and moral injury. Sober,
+      immediate, without glorification.
+    guidelines:
+      - id: no_glorification
+        text: "Show violence and its consequences honestly; no glorification of war."
+guidelines:
+  - id: journey_stages
+    text: "Structure the story as a journey with clear stages; each stage has its own obstacle and changes the group."
+  - id: nature_opponent
+    text: "Nature and terrain are real opponents with their own rules: weather, distance, hunger, exhaustion."
+  - id: competence
+    text: "Show the characters' competence in action: they know their craft and use it under pressure."
+  - id: obstacle_pacing
+    text: "Drive the pace through obstacles; every solved problem creates a new one."
+  - id: clear_geography
+    text: "Keep geography and distances clear; the reader always knows where the group is and where it is going."
+  - id: physical_action
+    text: "Write action physically and clearly: movement, effort, cause and effect."
+  - id: stakes_personal
+    text: "Beyond the goal, every character has a personal stake in the journey."
+  - id: rivals
+    text: "Rivals or antagonists pursue the same goal and force the pace."
+  - id: wonder_places
+    text: "Make places vivid and memorable with a few precise details instead of long descriptions."
+  - id: cost_of_journey
+    text: "The journey costs something: injuries, losses and exhaustion remain."
+  - id: info_dosing
+    text: "No exposition about places or history over {info_dump_words} words; deliver it on the move."
+review_criteria:
+  - id: momentum
+    text: "Momentum: does the journey move forward, or does the chapter stall?"
+  - id: obstacle_real
+    text: "Obstacles: are they concrete and solved through the characters' own effort?"
+  - id: geography
+    text: "Geography: are places, distances and travel times consistent with the story bible?"
+  - id: action_clarity
+    text: "Action: is every action sequence clear in space and causality?"
+  - id: competence_shown
+    text: "Competence: do characters solve problems with skills that were established?"
+  - id: info_dump
+    text: "Info dump: are there descriptive passages over {info_dump_words} words without movement?"
+bible_hints:
+  - "Route with stages, distances and travel times"
+  - "Equipment and supplies of the group, with chapter of each change"
+  - "Skills and specialities of each character"
+  - "Rivals and their position on the route"
+  - "Injuries and losses with chapter"
+language_notes:
+  - "Use technical vocabulary (sailing, climbing, weapons, horses) correctly and confidently."
+anglicisms:
+  low: "Avoid modern loanwords and slang."
+  medium: "Contemporary vocabulary only where the setting is modern."
+  high: "Slang and loanwords are fine where they suit characters and setting."

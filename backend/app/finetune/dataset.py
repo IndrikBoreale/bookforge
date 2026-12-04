@@ -15,15 +15,17 @@ from app.config import get_settings
 from app.db import connect, row_to_dict
 from app.errors import bad_request, conflict
 from app.finetune import neutral_cache
+from app.genres import service as genres
 from app.library import store as library
 from app.llm import client as llm
 from app.projects import store as projects
+from app.projects.models import StyleFamily
 from app.prompts import load_prompts
 from app.style.passages import chunk_passages
 from app.text.analysis import split_paragraphs, words
 
 Language = Literal["de", "en"]
-Genre = Literal["fantasy", "scifi"]
+Genre = StyleFamily  # the style model exists per family, not per genre
 Readiness = Literal["too_little", "first_try", "good"]
 
 FIRST_TRY_WORDS = 20_000
@@ -70,7 +72,8 @@ def readiness(total: int) -> Readiness:
 
 
 def own_sources(language: str, genre: str) -> list[SourceInfo]:
-    """Own texts of this genre plus texts without a genre (they count for both)."""
+    """Own texts whose genre belongs to this family, plus texts without a genre (they count
+    for every family)."""
     return [
         SourceInfo(
             item_id=i.id,
@@ -79,7 +82,9 @@ def own_sources(language: str, genre: str) -> list[SourceInfo]:
             from_chapters=bool(i.source_project),
         )
         for i in library.list_items()
-        if i.kind == "own" and i.language == language and i.genre in (None, genre)
+        if i.kind == "own"
+        and i.language == language
+        and (i.genre is None or genres.family_of(i.genre) == genre)
     ]
 
 
@@ -109,7 +114,11 @@ def _paragraph_pairs(before: str, after: str) -> list[tuple[str, str]]:
 def correction_pairs(language: str, genre: str) -> list[tuple[str, str]]:
     pairs: list[tuple[str, str]] = []
     for project in projects.list_projects():
-        if project.language != language or project.genre != genre or project.translation_of:
+        if (
+            project.language != language
+            or genres.style_family(project) != genre
+            or project.translation_of
+        ):
             continue
         for chapter in chapters.list_chapters(project.slug):
             if chapter.status != "approved":

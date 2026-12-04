@@ -1,0 +1,102 @@
+# Genre-Richtlinien Horror (Deutsch). Quellen und Begründungen: docs/GENRES.md
+label: Horror
+description: >-
+  Geschichten, die ängstigen und verstören. Der Standardstil baut Grauen über Erwartung und
+  Sinneseindrücke auf, zeigt die Bedrohung spät und unvollständig und hält die Regeln des
+  Grauens fest.
+style_family: null
+subgenres:
+  - id: supernatural
+    label: Übernatürlicher Horror
+    tone: >-
+      Übernatürlicher Horror: Geister, Dämonen und Flüche dringen in eine gewöhnliche Welt ein.
+      Das Normale wird zuerst etabliert, damit das Unheimliche es brechen kann.
+  - id: psychological
+    label: Psychologischer Horror
+    tone: >-
+      Psychologischer Horror: Das Grauen wohnt im Kopf. Unzuverlässige Wahrnehmung, Isolation
+      und Zweifel; der Leser ist nie sicher, was wirklich ist.
+  - id: cosmic
+    label: Kosmischer Horror
+    tone: >-
+      Kosmischer Horror: das Unbegreifliche und die Gleichgültigkeit des Universums. Andeutung
+      statt Beschreibung, Wissen als Gefahr, ein reiches, aber kontrolliertes Register.
+    guidelines:
+      - id: unknowable
+        text: "Beschreibe oder erkläre die kosmische Bedrohung nie vollständig; zeige ihre Spuren und die Wirkung auf die, die sie erblicken."
+  - id: gothic
+    label: Gothic
+    tone: >-
+      Gothic: ein altes Haus, ein Erbe, Familiengeheimnisse, Verfall und Atmosphäre. Langsame,
+      atmosphärische, sinnliche Prosa; der Ort ist eine Figur.
+  - id: folk
+    label: Folk Horror
+    tone: >-
+      Folk Horror: ein Dorf, Rituale, Landschaft und alte Bräuche. Die Gemeinschaft ist die
+      Bedrohung; die Fremde begreift zu spät, wozu das Fest dient.
+    guidelines:
+      - id: ritual_buildup
+        text: "Pflanze Bräuche, Lieder und Rituale früh als harmloses Lokalkolorit; ihr wahrer Zweck zeigt sich spät."
+  - id: body
+    label: Body Horror
+    tone: >-
+      Body Horror: Verwandlung, Krankheit und der Körper außer Kontrolle. Präzises, klinisches
+      oder drastisches Detail, gezielt eingesetzt, nie als Selbstzweck.
+  - id: slasher
+    label: Slasher
+    tone: >-
+      Slasher: ein Mörder, eine Gruppe, steigende Opferzahl. Schnell, bildhaft und grausam, mit
+      scharfen Spannungssequenzen und einer letzten Überlebenden.
+guidelines:
+  - id: anticipation
+    text: "Erzeuge Angst durch Erwartung statt Effekt: Das Knarren vor dem Öffnen der Tür ist unheimlicher als das, was dahinter steht."
+  - id: monster_late
+    text: "Zeige die Bedrohung spät und unvollständig; was der Leser sich vorstellt, ist schlimmer als jede Beschreibung."
+  - id: rules_consistent
+    text: "Das Grauen folgt festen Regeln (was es will, was es anlockt, was davor schützt) laut Story Bible."
+  - id: normal_first
+    text: "Etabliere die normale Welt und Figuren, die dem Leser wichtig sind, bevor das Grauen einbricht."
+  - id: senses
+    text: "Nutze Sinneseindrücke als Hauptwerkzeug, besonders Geräusch, Geruch, Berührung und das Fehlen erwarteter Eindrücke."
+  - id: rest_before_escalation
+    text: "Gönne vor jeder Eskalation Atempausen; dauerndes Grauen stumpft ab."
+  - id: isolation
+    text: "Schneide die Figuren Schritt für Schritt von Hilfe ab: räumlich, sozial oder durch Unglauben."
+  - id: plausible_choices
+    text: "Figuren handeln plausibel; wenn sie in den Keller gehen, haben sie einen guten Grund."
+  - id: cost_real
+    text: "Verluste sind echt und bleiben; Überleben hat einen Preis."
+  - id: wrongness
+    text: "Erzeuge Unbehagen durch kleine falsche Details (ein vertrauter Gegenstand am falschen Ort, ein zu lang gehaltenes Lächeln)."
+  - id: ending_resonance
+    text: "Das Ende darf einen Rest Bedrohung zurücklassen; das Grauen vollständig zu besiegen ist optional."
+  - id: info_dosing
+    text: "Halte Erklärungen zur Mythologie knapp; keine Erklärabsätze über {info_dump_words} Wörter, die die Spannung lösen."
+review_criteria:
+  - id: dread
+    text: "Grauen: Entsteht Angst durch Erwartung, oder wird sie nur mit Wörtern wie „schrecklich“ behauptet?"
+  - id: overexposure
+    text: "Überbelichtung: Wird die Bedrohung zu früh, zu deutlich gezeigt oder zu viel erklärt?"
+  - id: rules_consistency
+    text: "Regeln: Verhält sich die Bedrohung nach den Regeln der Story Bible?"
+  - id: pacing_relief
+    text: "Rhythmus: Wechseln Spannung und Entlastung, oder stumpft das Grauen durch Wiederholung ab?"
+  - id: character_logic
+    text: "Figurenlogik: Handeln Figuren dumm, nur damit das Grauen geschehen kann?"
+  - id: sensory
+    text: "Sinne: Nutzt die Szene konkrete Eindrücke über das Sehen hinaus?"
+  - id: info_dump
+    text: "Info-Dump: Gibt es Erklärabsätze über {info_dump_words} Wörter?"
+bible_hints:
+  - "Die Bedrohung: Wesen, Ursprung, Ziele, Regeln, Schwächen und was bisher von ihr gezeigt wurde, mit Kapitel"
+  - "Opfer mit Kapitel und Umständen"
+  - "Orte des Grauens mit Grundriss, Geschichte und Atmosphäre"
+  - "Gepflanzte Vorzeichen und das Kapitel, in dem sie sich einlösen"
+  - "Was die Figuren über die Bedrohung glauben und was wahr ist"
+language_notes:
+  - "Angst nicht mit Adjektiven ankündigen („grauenhaft“, „furchtbar“); zeigen, was sie auslöst."
+  - "Rhythmus trägt Spannung: kurze Sätze und Absätze am Höhepunkt, längere für Atmosphäre."
+anglicisms:
+  low: "Anglizismen vermeiden; ein zeitloses Register passt zu den meisten Horrorstoffen."
+  medium: "Anglizismen in Dialogen und modernen Settings erlaubt."
+  high: "Anglizismen und Szenesprache sind erlaubt, wo sie zu Figuren und Setting passen."

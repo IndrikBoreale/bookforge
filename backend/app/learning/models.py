@@ -3,8 +3,10 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.projects.models import Genre
+
 RuleStatus = Literal["proposed", "active", "rejected"]
-RuleGenre = Literal["fantasy", "scifi"]
+RuleGenre = Genre
 
 
 class RuleExample(BaseModel):

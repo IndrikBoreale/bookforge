@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import GenreOptions from '../components/GenreOptions'
 import { Link } from 'react-router-dom'
-import { ApiError, GENRES, type BookLanguage, type Genre } from '../api'
+import { ApiError, type BookLanguage, type Genre } from '../api'
 import { learningApi, type RuleStatus } from '../learningApi'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { useErrorText } from '../components/useErrorText'
@@ -145,11 +146,7 @@ export default function LearningPage() {
                           }
                         >
                           <option value="general">{t('genre.general')}</option>
-                          {GENRES.map((g) => (
-                            <option key={g} value={g}>
-                              {t(`genre.${g}`)}
-                            </option>
-                          ))}
+                          <GenreOptions />
                         </select>
                       </label>
                       {r.status !== 'active' && (

@@ -15,7 +15,17 @@ export type Body<K extends keyof Schemas> = Schemas[K]
 export type Project = Model<'Project'>
 export type BookLanguage = Project['language']
 export type Genre = NonNullable<Project['genre']>
-export const GENRES = ['fantasy', 'scifi'] as const satisfies readonly Genre[]
+/** Genre groups of the genre select (`<optgroup>`), in display order. */
+export const GENRE_GROUPS = {
+  speculative: ['fantasy', 'scifi'],
+  suspense: ['crime', 'thriller', 'horror', 'adventure'],
+  romance: ['romance', 'feelgood', 'humor'],
+  literary: ['drama', 'historical', 'youth'],
+} as const satisfies Record<string, readonly Genre[]>
+export const GENRES: readonly Genre[] = Object.values(GENRE_GROUPS).flat()
+/** The local style model exists per family, not per genre (M9.2). */
+export type StyleFamily = 'fantasy' | 'scifi'
+export const STYLE_FAMILIES = ['fantasy', 'scifi'] as const satisfies readonly StyleFamily[]
 export type SharedField = Project['series_overrides'][number]
 
 /** Header that confirms a Claude call although the project budget is used up (M13). */

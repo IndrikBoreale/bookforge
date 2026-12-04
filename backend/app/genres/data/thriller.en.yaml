@@ -1,0 +1,104 @@
+# Genre guidelines Thriller (English). Sources and reasoning: docs/GENRES.md
+label: Thriller
+description: >-
+  Stories of danger, pursuit and a race against time. The default style keeps the pressure
+  rising: concrete deadlines, a competent antagonist and a hook at the end of every chapter.
+style_family: null
+subgenres:
+  - id: psychological
+    label: Psychological Thriller
+    tone: >-
+      Psychological thriller: unreliable perception, paranoia and manipulation. Close, often
+      first-person viewpoint; twists are honestly prepared and recolour what came before.
+    guidelines:
+      - id: honest_twist
+        text: "Every twist is prepared by details the reader has seen; on rereading, the earlier scenes read differently but still true."
+      - id: unreliable_rules
+        text: "If the narrator is unreliable, decide what they hide or misperceive and keep it consistent."
+  - id: political
+    label: Political / Spy Thriller
+    tone: >-
+      Political and spy thriller: institutions, deception and global stakes. Multiple
+      viewpoints, cool and precise prose, loyalty as the central question.
+    guidelines:
+      - id: tradecraft
+        text: "Tradecraft and institutions work plausibly: chains of command, cover stories, the cost of every operation."
+  - id: action
+    label: Action Thriller
+    tone: >-
+      Action thriller: short chapters, a ticking clock and physical set pieces. Fast, concrete
+      prose with clear spatial orientation; competence under pressure.
+    guidelines:
+      - id: set_piece_clarity
+        text: "In action scenes the reader always knows where everyone is, what they want and what is in the way."
+  - id: techno
+    label: Techno / Science Thriller
+    tone: >-
+      Techno and science thriller: believable technology or science as the threat, an expert
+      as the hero. Research-heavy but readable, with the fascination of the subject.
+    guidelines:
+      - id: tech_plausible
+        text: "The technology or science is plausible and explained through action and conflict; experts talk like experts but stay understandable."
+  - id: legal_medical
+    label: Legal / Medical Thriller
+    tone: >-
+      Legal and medical thriller: a professional world rendered precisely but readably.
+      Courtrooms, hospitals and procedures generate the tension.
+    guidelines:
+      - id: profession_precise
+        text: "Professional procedures (trial, diagnosis, surgery) are correct; jargon is used naturally and made clear through context."
+  - id: domestic
+    label: Domestic Thriller
+    tone: >-
+      Domestic thriller: the threat comes from close by, from marriage, family or neighbours.
+      Intimate, unsettling, everyday details that turn sinister.
+guidelines:
+  - id: chapter_hooks
+    text: "End chapters on a hook: an open question, a revelation or a sudden danger."
+  - id: concrete_deadline
+    text: "Make time pressure concrete: a deadline, a countdown or an event the protagonist must prevent."
+  - id: competent_antagonist
+    text: "The antagonist is competent and active, makes good moves and stays one step ahead for a long time."
+  - id: escalation
+    text: "Escalate per act: the stakes grow from personal to existential, and every success makes the situation worse."
+  - id: knowledge_gap
+    text: "Steer deliberately what the reader knows compared to the protagonist; dramatic irony and surprise are both tools."
+  - id: protagonist_active
+    text: "The protagonist acts instead of reacting; their decisions drive the plot, including bad ones."
+  - id: short_scenes
+    text: "Keep scenes lean; enter late, leave early. Cut backstory to what raises the tension."
+  - id: physical_cost
+    text: "Danger has physical and psychological costs; injuries and exhaustion last."
+  - id: plausible_logic
+    text: "Plot logic holds: no helpful coincidence, no stupid decision only to keep the plot going."
+  - id: reveal_timing
+    text: "Pace revelations: each answer raises a new, bigger question until the climax."
+  - id: info_dosing
+    text: "Deliver background in motion, never in exposition paragraphs over {info_dump_words} words."
+review_criteria:
+  - id: chapter_hooks
+    text: "Hooks: does the chapter end with a reason to keep reading?"
+  - id: tension_drop
+    text: "Tension: are there passages where pressure and danger disappear without a deliberate pause?"
+  - id: plot_holes
+    text: "Logic: do the characters act plausibly, or does the plot rely on coincidence or foolishness?"
+  - id: antagonist_presence
+    text: "Antagonist: is the opposing force present and active, directly or through its effects?"
+  - id: twist_fair
+    text: "Twists: is every surprise prepared and consistent with earlier scenes?"
+  - id: info_dump
+    text: "Info dump: are there exposition paragraphs over {info_dump_words} words that stop the action?"
+bible_hints:
+  - "The antagonist's plan: goal, steps, timeline and what they know about the protagonist at each point"
+  - "Deadlines and countdowns with dates and times"
+  - "What the reader knows versus what the protagonist knows, per act"
+  - "Organisations, agencies and their chains of command"
+  - "Injuries and their effects per character, with chapter"
+  - "Twists: what is revealed in which chapter and which earlier details prepare it"
+language_notes:
+  - "Favour short, active sentences in action scenes and longer ones in moments of reflection."
+  - "Professional jargon (police, military, medicine, law) is correct and consistent."
+anglicisms:
+  low: "Avoid loanwords and slang; keep a clean, neutral register."
+  medium: "Contemporary jargon is fine where professions or milieus use it."
+  high: "Jargon, slang and technical loanwords are welcome where they fit the characters."
