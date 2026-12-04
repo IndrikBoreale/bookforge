@@ -20,6 +20,10 @@ added within two minutes of opening still passes, and a re-run reads the current
 When in doubt between two labels, take the higher one. A PR never edits the version files or
 `CHANGELOG.md` itself; parallel PRs would conflict, and the merge order decides the number.
 
+Dependabot PRs (`.github/dependabot.yml`: backend, frontend, GitHub Actions; weekly) open
+with `release:none`. Before merging, switch to `release:patch` if the update fixes a security
+alert or changes something users notice.
+
 ## The release PR
 `.github/workflows/release.yml` runs after every merge into `main`. It calls
 `scripts/release.py prepare`, which reads the labels of all PRs merged since the last `v*`
