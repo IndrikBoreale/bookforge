@@ -6,6 +6,12 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.1.1 (2026-12-04)
+
+### Fixes
+
+- Count thinking tokens when an aborted stream is recorded (PR #165)
+
 ## 1.1.0 (2026-12-04)
 
 ### Features
