@@ -38,6 +38,7 @@ DATA_DIR = Path(__file__).parent / "data"
 LANGUAGES: tuple[BookLanguage, ...] = ("de", "en")
 
 LABELS = load_prompts("genres")
+RECIPE_FILES = {lang: DATA_DIR / f"recipes.{lang}.yaml" for lang in LANGUAGES}
 
 
 class Item(BaseModel):
@@ -104,9 +105,11 @@ def _part(genre: Genre, subgenre: str | None, language: str) -> str:
 @cache
 def recipes(language: str) -> tuple[GenreRecipe, ...]:
     """Combination recipes with a summary like "Crime (Classic Whodunit) + Horror"."""
-    if language not in LANGUAGES:
+    # The path comes from a fixed table, never from the request value itself
+    path = RECIPE_FILES.get(language)
+    if path is None:
         raise bad_request("genre.unknown_language", language=language)
-    data = yaml.safe_load((DATA_DIR / f"recipes.{language}.yaml").read_text("utf-8"))
+    data = yaml.safe_load(path.read_text("utf-8"))
     result = []
     for raw in data["recipes"]:
         r = GenreRecipe(**raw)
