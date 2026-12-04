@@ -7,7 +7,7 @@ The style model is a small language model (7 to 8 billion parameters) that is fi
 
 This feature is optional and aimed at advanced users.
 
-**One model per genre (since M9):** a separate model is trained and started for fantasy and for science fiction. Own texts in the library without a genre count for both; texts with a genre count only for that genre. Corrections only come from projects of the respective genre. Every project automatically uses the model of its genre. Projects with mixed genres (e.g. fantasy with sci-fi elements) use the model of their main genre, and their corrections count only for the main genre.
+**One model per family (since M9, families since M9.2):** a separate model is trained and started for the fantasy family and the science fiction family. Each genre names its family in its data (`style_family`); today only fantasy and science fiction have one, so projects of other genres (crime, romance, ...) have no local style model, and the autopilot skips its style steps for them. Own texts in the library without a genre count for every family; texts with a genre count only for that genre's family. Corrections only come from projects of the respective family. Every project automatically uses the model of its main genre's family, also with mixed genres.
 
 **Requirements:** Windows with an NVIDIA graphics card (at least 12 GB VRAM, e.g. RTX 3060), about 30 GB of free disk space, WSL2. macOS is not supported for training.
 

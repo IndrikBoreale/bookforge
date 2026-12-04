@@ -1,0 +1,84 @@
+# Genre-Richtlinien Kinder- & Jugendbuch (Deutsch). Quellen und Begründungen: docs/GENRES.md
+label: Kinder- & Jugendbuch
+description: >-
+  Bücher für junge Leser, bestimmt durch die Zielgruppe statt den Inhalt, daher gut zum
+  Mischen mit anderen Genres. Der Standardstil passt Satzlänge, Wortschatz und Themen der
+  Altersstufe an und lässt junge Hauptfiguren ihre Probleme selbst lösen.
+style_family: null
+subgenres:
+  - id: children
+    label: Kinderbuch (6-9)
+    tone: >-
+      Kinderbuch für 6 bis 9 Jahre: kurze Kapitel, einfache Sätze, eine klare und sichere Welt
+      mit kleinen Abenteuern. Warm, witzig, viel Dialog und Handlung.
+    guidelines:
+      - id: short_sentences
+        text: "Halte Sätze kurz und Wörter konkret; erkläre neue Wörter über Kontext oder Bilder."
+      - id: safe_world
+        text: "Gefahr bleibt überschaubar und das Ende beruhigend; Ängste werden ernst genommen und aufgelöst."
+  - id: middle_grade
+    label: Middle Grade (9-12)
+    tone: >-
+      Middle Grade für 9 bis 12 Jahre: Freundschaft, Familie, Schule und große Abenteuer. Humor,
+      Staunen und wachsende Selbstständigkeit; Romantik höchstens als Schwärmerei, keine
+      drastische Gewalt.
+    guidelines:
+      - id: mg_themes
+        text: "Stelle Freundschaft, Familie, Zugehörigkeit und Mut in den Mittelpunkt; Romantik höchstens als Schwärmerei."
+  - id: young_adult
+    label: Jugendbuch / Young Adult (13-17)
+    tone: >-
+      Jugendbuch für 13 bis 17 Jahre: Identität, erste Liebe, Rebellion und große Gefühle.
+      Intensiv, unmittelbar, oft Ich-Form im Präsens; ernste Themen ehrlich behandelt.
+    guidelines:
+      - id: ya_voice
+        text: "Schreibe eine glaubwürdige jugendliche Stimme ohne aufgesetzte Jugendsprache, die schnell veraltet; Gefühle sind groß und echt."
+      - id: ya_themes
+        text: "Ernste Themen (Identität, psychische Gesundheit, Verlust) sind erlaubt; behandle sie ehrlich, mit Hoffnung und ohne Belehrung."
+guidelines:
+  - id: protagonist_age
+    text: "Die Hauptfigur ist im Alter der Leser oder etwas älter."
+  - id: own_solutions
+    text: "Junge Hauptfiguren lösen ihre Probleme selbst; Erwachsene dürfen helfen, übernehmen aber nie den Höhepunkt."
+  - id: age_language
+    text: "Passe Satzlänge und Wortschatz der Altersstufe an; sprich nie von oben herab."
+  - id: age_themes
+    text: "Themen und Inhalte (Gewalt, Romantik, Angst) passen zur Altersstufe."
+  - id: fast_start
+    text: "Beginne mit Handlung oder einer starken Frage; junge Leser brauchen auf der ersten Seite einen Haken."
+  - id: short_chapters
+    text: "Halte Kapitel kurz und beende sie mit Neugier."
+  - id: dialogue_heavy
+    text: "Viel Dialog und Handlung; Beschreibungen in kleinen Portionen."
+  - id: no_moralising
+    text: "Keine Moralpredigt; Lehren entstehen aus der Geschichte, nicht aus der Rede eines Erwachsenen."
+  - id: emotional_truth
+    text: "Nimm die Gefühle der Hauptfigur ernst; was Erwachsenen klein erscheint, ist für sie groß."
+  - id: humour
+    text: "Nutze altersgerechten Humor, von Slapstick und Wortspiel bis zur Ironie für Jugendliche."
+  - id: info_dosing
+    text: "Keine Beschreibungs- oder Erklärpassagen über {info_dump_words} Wörter."
+review_criteria:
+  - id: age_fit
+    text: "Altersgerecht: Passen Satzlänge, Wortschatz und Inhalt zur Zielgruppe?"
+  - id: agency
+    text: "Eigenständigkeit: Handelt und entscheidet die junge Hauptfigur, oder lösen Erwachsene das Problem?"
+  - id: preaching
+    text: "Belehrung: Gibt es Moral, die die Erzählstimme oder ein Erwachsener ausspricht?"
+  - id: pace
+    text: "Tempo: Kommt jedes Kapitel voran und endet es mit einem Grund weiterzulesen?"
+  - id: voice
+    text: "Stimme: Klingt die Hauptfigur wie ein junger Mensch von heute, ohne aufgesetzte Jugendsprache?"
+  - id: info_dump
+    text: "Info-Dump: Gibt es Passagen über {info_dump_words} Wörter ohne Handlung oder Dialog?"
+bible_hints:
+  - "Zielgruppe und inhaltliche Grenzen (Gewalt, Romantik, Sprache)"
+  - "Alter, Klasse und Familiensituation jeder jungen Figur"
+  - "Freundschaften und Rivalitäten unter den jungen Figuren"
+  - "Regeln von Schule, Familie oder Welt, mit denen die Figuren umgehen müssen"
+language_notes:
+  - "Keine Jugendsprache, die in einem Jahr veraltet ist; Jugendlichkeit über Rhythmus und Haltung andeuten."
+anglicisms:
+  low: "Anglizismen und Jugendsprache vermeiden."
+  medium: "Anglizismen in Dialogen erlaubt, wo Jugendliche sie wirklich verwenden."
+  high: "Jugendsprache und Anglizismen sind für eine authentische Stimme erlaubt, aber einheitlich."

@@ -3,11 +3,12 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.projects.models import Genre
 from app.style.metrics import TextMetrics
 
 LibraryKind = Literal["own", "reference"]
 IndexStatus = Literal["pending", "ready", "failed", "unavailable"]
-LibraryGenre = Literal["fantasy", "scifi"]
+LibraryGenre = Genre
 
 DEFAULT_WEIGHT: dict[str, float] = {"own": 3.0, "reference": 1.0}
 

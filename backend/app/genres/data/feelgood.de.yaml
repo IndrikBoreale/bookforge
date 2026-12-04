@@ -1,0 +1,80 @@
+# Genre-Richtlinien Unterhaltung / Feel-Good (Deutsch). Quellen und Begründungen: docs/GENRES.md
+label: Unterhaltung / Feel-Good
+description: >-
+  Aufbauende Geschichten über die Entwicklung einer Heldin, Freundschaft und Gemeinschaft. Der
+  Standardstil ist warm und humorvoll, stellt ihre Entwicklung in die Mitte und endet positiv
+  ohne Kitsch.
+style_family: null
+subgenres:
+  - id: cozy_place
+    label: Wohlfühlroman (Café, Kleinstadt, Insel)
+    tone: >-
+      Wohlfühlroman: ein Café, eine Kleinstadt oder eine Insel als Zufluchtsort. Sanfter Humor,
+      eigenwillige Einheimische und eine Heldin, die ihren Platz findet; warm, sinnlich,
+      unaufgeregt.
+  - id: fresh_start
+    label: Neuanfang-Roman
+    tone: >-
+      Neuanfang-Roman: Nach Trennung, Jobverlust oder Verlust beginnt die Heldin neu.
+      Hoffnungsvoll, ehrlich im Schmerz, mit kleinen Siegen unterwegs.
+  - id: chick_lit
+    label: Chick-Lit
+    tone: >-
+      Chick-Lit: eine humorvolle Ich-Erzählerin im Chaos aus Job, Liebe und Freundschaft.
+      Selbstironisch, schnell und plaudernd, mit komischen Glanzszenen.
+  - id: family_secret
+    label: Familiengeheimnis (zwei Zeitebenen)
+    tone: >-
+      Familiengeheimnis-Roman: zwei Zeitebenen, eine Heldin der Gegenwart deckt auf, was Mutter
+      oder Großmutter verschwiegen hat. Emotional, leicht nostalgisch; die Vergangenheit erklärt
+      die Gegenwart.
+    guidelines:
+      - id: timelines_linked
+        text: "Jedes Kapitel in der Vergangenheit beantwortet eine Frage der Gegenwart oder wirft eine auf; wechsle die Zeitebene an Spannungspunkten."
+    bible_hints:
+      - "Beide Zeitebenen mit Daten und dem Hinweis, den jedes Vergangenheitskapitel enthüllt"
+guidelines:
+  - id: heroine_growth
+    text: "Die Entwicklung der Heldin steht im Zentrum: Sie beginnt mit einem klaren Mangel oder einer Angst und endet durch eigene Entscheidungen verändert."
+  - id: community
+    text: "Gemeinschaft tröstet und fordert: Freundinnen, Familie und Nachbarn mit eigenen kleinen Geschichten."
+  - id: warm_humour
+    text: "Der Humor ist warm und entsteht aus Figuren und Situationen, nie auf Kosten der Schwachen."
+  - id: positive_end
+    text: "Das Ende ist positiv und verdient, ohne Kitsch: Nicht jedes Problem ist gelöst, aber die Heldin ist gewachsen."
+  - id: real_problems
+    text: "Probleme sind echt (Geld, Trauer, Beruf, Familie) und werden ehrlich behandelt, auch im leichten Ton."
+  - id: sensory_place
+    text: "Mach den Ort sinnlich: Duft der Bäckerei, Wetter an der Küste, Geräusche der Stadt."
+  - id: romance_optional
+    text: "Eine Liebesgeschichte darf mitlaufen, aber der eigene Weg der Heldin bleibt wichtiger als die Romanze."
+  - id: small_victories
+    text: "Markiere Fortschritt durch kleine Siege und Rückschläge; jedes Kapitel bringt sie einen Schritt vor oder zurück."
+  - id: dialogue_natural
+    text: "Dialoge sind natürlich und lebendig; Freundschaft zeigt sich in Neckerei und Unterstützung."
+  - id: no_preaching
+    text: "Kein Lebensratgeber-Ton und keine moralisierende Erzählstimme; Einsichten wachsen aus Erfahrung."
+review_criteria:
+  - id: heroine_active
+    text: "Heldin: Handelt und entscheidet sie, oder passiert ihr das Leben nur?"
+  - id: tone_warm
+    text: "Ton: Ist das Kapitel warm und hoffnungsvoll, ohne in Kitsch oder Klischees zu kippen?"
+  - id: humour
+    text: "Humor: Entsteht er aus Figuren und Situationen und sitzt er natürlich?"
+  - id: preaching
+    text: "Belehrung: Erklärt die Erzählstimme Lebensweisheiten, statt sie entstehen zu lassen?"
+  - id: community_alive
+    text: "Gemeinschaft: Sind Nebenfiguren unterscheidbar und lebendig?"
+  - id: info_dump
+    text: "Vorgeschichte: Gibt es Rückblendenpassagen über {info_dump_words} Wörter, die die Gegenwart anhalten?"
+bible_hints:
+  - "Ausgangspunkt, Mangel und Ziel der Heldin und ihr Entwicklungsstand pro Kapitel"
+  - "Nebenfiguren der Gemeinschaft mit ihren Eigenheiten und kleinen Handlungssträngen"
+  - "Orte (Café, Laden, Haus) mit Atmosphäre und Details"
+  - "Running Gags und wiederkehrende Rituale"
+language_notes:
+  - "Plaudernde, warme Erzählstimme; Humor durch Untertreibung und Selbstironie."
+anglicisms:
+  low: "Anglizismen vermeiden."
+  medium: "Anglizismen erlaubt, vor allem in Dialogen."
+  high: "Modische Anglizismen und Jugendsprache sind willkommen, wo sie zur Stimme der Heldin passen."

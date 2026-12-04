@@ -44,6 +44,7 @@
     "running": "Stilmodell läuft ({{lang}}, {{genre}}, Basis {{base}}, {{examples}} Trainingsbeispiele).",
     "notRunning": "Kein Stilmodell erreichbar. Starte serve.py in WSL2 (Schritt 3).",
     "panel": "Stilmodell",
+    "panelNoFamily": "Für dieses Genre gibt es kein lokales Stilmodell (nur für Fantasy und Science Fiction).",
     "panelUnavailable": "Das lokale Stilmodell läuft nicht. Siehe Seite „Stilmodell“.",
     "score": "Stil bewerten",
     "saveFirst": "Erst Änderungen speichern.",

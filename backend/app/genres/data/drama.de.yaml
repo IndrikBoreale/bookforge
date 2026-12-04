@@ -1,0 +1,87 @@
+# Genre-Richtlinien Drama / Gegenwartsroman (Deutsch). Quellen und Begründungen: docs/GENRES.md
+label: Drama / Gegenwartsroman
+description: >-
+  Literarische und Book-Club-Romane über Menschen, Beziehungen und Gesellschaft. Der
+  Standardstil stellt Innenleben und Subtext vor den Plot, erzählt in Szenen und traut dem
+  Leser offene Fragen zu.
+style_family: null
+subgenres:
+  - id: family
+    label: Familiendrama
+    tone: >-
+      Familiendrama: Geschwister, Eltern und Kinder, alte Wunden und Loyalitäten. Mehrere
+      Generationen oder Perspektiven, leise Spannung am Küchentisch.
+  - id: social
+    label: Gesellschaftsroman
+    tone: >-
+      Gesellschaftsroman: die Gesellschaft im Querschnitt, Klasse, Milieu und Gegenwart.
+      Genaue Beobachtung, mehrere Perspektiven, das Private spiegelt das Politische.
+  - id: coming_of_age
+    label: Coming-of-Age
+    tone: >-
+      Coming-of-Age: Ein junger Mensch entdeckt sich und die Welt. Intensiv, oft Ich-Form, mit
+      der Schärfe erster Erfahrungen.
+  - id: psychological
+    label: Psychologischer Roman
+    tone: >-
+      Psychologischer Roman: das Innere einer Figur in der Krise. Enge Innensicht, langsames
+      Tempo, Wahrnehmung und Erinnerung als Handlung.
+  - id: fate
+    label: Schicksalsroman (Krankheit, Verlust)
+    tone: >-
+      Schicksalsroman: Krankheit, Verlust oder ein Schicksalsschlag und wie Menschen
+      weiterleben. Einfühlsam, aber unsentimental, mit Raum für Humor und stille Momente.
+  - id: literary
+    label: Literarischer Roman
+    tone: >-
+      Literarischer Roman: Sprache und Form im Vordergrund. Unverwechselbare Stimme,
+      Experimente mit Struktur und Perspektive, Mehrdeutigkeit als Qualität.
+guidelines:
+  - id: inner_life
+    text: "Innenleben und Subtext gehen vor Plot; was Figuren nicht sagen, zählt so viel wie das Gesagte."
+  - id: scenes_not_summary
+    text: "Erzähle Schlüsselmomente als Szenen mit Konfrontation, statt sie zusammenzufassen."
+  - id: no_moralising
+    text: "Keine Moralpredigt: Die Erzählstimme urteilt nicht; der Leser zieht die Schlüsse."
+  - id: open_endings
+    text: "Offene oder ambivalente Enden sind erlaubt; löse den emotionalen Bogen, nicht zwingend jede Frage."
+  - id: precise_observation
+    text: "Beobachte den Alltag genau: Gesten, Gegenstände und Gewohnheiten verraten Figuren."
+  - id: motifs
+    text: "Arbeite mit Motivketten und wiederkehrenden Bildern, die im Buch an Bedeutung gewinnen."
+  - id: complex_characters
+    text: "Figuren sind widersprüchlich und vielschichtig; niemand ist nur gut oder nur schlecht."
+  - id: voice
+    text: "Die Erzählstimme ist unverwechselbar und konsistent; der Stil dient der Perspektive."
+  - id: avoid_cliche
+    text: "Vermeide Floskeln und Gefühlsschablonen; finde das genaue Wort."
+  - id: quiet_tension
+    text: "Baue Spannung über Beziehungen, Geheimnisse und Entscheidungen auf, auch ohne äußere Action."
+  - id: backstory_woven
+    text: "Webe Vorgeschichte bruchstückhaft in die Gegenwart; keine Rückblende über {info_dump_words} Wörter ohne Auslöser in der Gegenwart."
+review_criteria:
+  - id: subtext
+    text: "Subtext: Sprechen Figuren alles direkt aus, oder liegt Spannung unter dem Dialog?"
+  - id: summary_vs_scene
+    text: "Szenen: Werden wichtige Momente zusammengefasst statt erzählt?"
+  - id: moralising
+    text: "Moralisieren: Urteilt die Erzählstimme oder erklärt sie, was der Leser fühlen soll?"
+  - id: cliches
+    text: "Sprache: Gibt es Floskeln, Gefühlsschablonen oder vage Wörter?"
+  - id: character_depth
+    text: "Figuren: Sind Motive widersprüchlich und menschlich oder holzschnittartig?"
+  - id: motif_consistency
+    text: "Motive: Werden wiederkehrende Bilder stimmig und mit Entwicklung eingesetzt?"
+bible_hints:
+  - "Innere Konflikte, Wunden und Geheimnisse pro Hauptfigur"
+  - "Beziehungen zwischen den Figuren und ihre Geschichte"
+  - "Motive und Symbole mit den Kapiteln, in denen sie auftauchen"
+  - "Zeitleiste von Vorgeschichte und Gegenwart"
+  - "Soziales Milieu: Arbeit, Geld, Orte, Sprache jeder Figur"
+language_notes:
+  - "Genaue, unspektakuläre Wörter bevorzugen; keine Schmuckadjektive und gestapelten Metaphern."
+  - "Die Sprache jeder Figur spiegelt Milieu, Alter und Bildung."
+anglicisms:
+  low: "Anglizismen vermeiden; präzises literarisches Register."
+  medium: "Anglizismen dort, wo sie ein Milieu oder eine Figur kennzeichnen."
+  high: "Anglizismen und Jugendsprache sind erlaubt, wo sie Gegenwart und Figurenstimmen einfangen."

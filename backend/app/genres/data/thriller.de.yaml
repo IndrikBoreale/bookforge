@@ -1,0 +1,105 @@
+# Genre-Richtlinien Thriller (Deutsch). Quellen und Begründungen: docs/GENRES.md
+label: Thriller
+description: >-
+  Geschichten über Gefahr, Verfolgung und einen Wettlauf gegen die Zeit. Der Standardstil
+  steigert den Druck stetig: konkrete Fristen, ein fähiger Gegenspieler und ein Haken am Ende
+  jedes Kapitels.
+style_family: null
+subgenres:
+  - id: psychological
+    label: Psychothriller
+    tone: >-
+      Psychothriller: unzuverlässige Wahrnehmung, Paranoia und Manipulation. Enge, oft
+      Ich-Perspektive; Wendungen sind ehrlich vorbereitet und färben das Vorherige um.
+    guidelines:
+      - id: honest_twist
+        text: "Jede Wendung ist durch Details vorbereitet, die der Leser gesehen hat; beim Wiederlesen wirken frühere Szenen anders, aber weiterhin wahr."
+      - id: unreliable_rules
+        text: "Ist die Erzählstimme unzuverlässig, lege fest, was sie verschweigt oder falsch wahrnimmt, und halte es konsistent."
+  - id: political
+    label: Polit- / Spionagethriller
+    tone: >-
+      Polit- und Spionagethriller: Institutionen, Täuschung und globale Einsätze. Mehrere
+      Perspektiven, kühle, präzise Prosa, Loyalität als zentrale Frage.
+    guidelines:
+      - id: tradecraft
+        text: "Geheimdienstarbeit und Institutionen funktionieren plausibel: Befehlsketten, Legenden, der Preis jeder Operation."
+  - id: action
+    label: Action-Thriller
+    tone: >-
+      Action-Thriller: kurze Kapitel, tickende Uhr und körperliche Set-Pieces. Schnelle,
+      konkrete Prosa mit klarer räumlicher Orientierung; Kompetenz unter Druck.
+    guidelines:
+      - id: set_piece_clarity
+        text: "In Actionszenen weiß der Leser immer, wo alle sind, was sie wollen und was im Weg steht."
+  - id: techno
+    label: Techno- / Wissenschaftsthriller
+    tone: >-
+      Techno- und Wissenschaftsthriller: glaubwürdige Technik oder Wissenschaft als Bedrohung,
+      eine Expertin als Heldin. Gut recherchiert, aber lesbar, mit der Faszination des Themas.
+    guidelines:
+      - id: tech_plausible
+        text: "Technik oder Wissenschaft ist plausibel und wird über Handlung und Konflikt vermittelt; Fachleute reden wie Fachleute, bleiben aber verständlich."
+  - id: legal_medical
+    label: Justiz- / Medizinthriller
+    tone: >-
+      Justiz- und Medizinthriller: eine Fachwelt, präzise aber lesbar dargestellt. Gerichtssaal,
+      Klinik und Abläufe erzeugen die Spannung.
+    guidelines:
+      - id: profession_precise
+        text: "Fachliche Abläufe (Prozess, Diagnose, Operation) stimmen; Fachbegriffe fallen selbstverständlich und werden aus dem Kontext klar."
+  - id: domestic
+    label: Domestic Thriller
+    tone: >-
+      Domestic Thriller: Die Bedrohung kommt aus nächster Nähe, aus Ehe, Familie oder
+      Nachbarschaft. Intim, verunsichernd, Alltagsdetails, die unheimlich kippen.
+guidelines:
+  - id: chapter_hooks
+    text: "Beende Kapitel mit einem Haken: einer offenen Frage, einer Enthüllung oder einer plötzlichen Gefahr."
+  - id: concrete_deadline
+    text: "Mach Zeitdruck konkret: eine Frist, ein Countdown oder ein Ereignis, das die Hauptfigur verhindern muss."
+  - id: competent_antagonist
+    text: "Der Gegenspieler ist fähig und aktiv, macht kluge Züge und bleibt lange einen Schritt voraus."
+  - id: escalation
+    text: "Eskaliere pro Akt: Der Einsatz wächst vom Persönlichen zum Existenziellen, und jeder Erfolg verschärft die Lage."
+  - id: knowledge_gap
+    text: "Steuere bewusst, was der Leser im Vergleich zur Hauptfigur weiß; dramatische Ironie und Überraschung sind beide Werkzeuge."
+  - id: protagonist_active
+    text: "Die Hauptfigur handelt statt nur zu reagieren; ihre Entscheidungen treiben den Plot, auch die falschen."
+  - id: short_scenes
+    text: "Halte Szenen schlank; spät hinein, früh hinaus. Vorgeschichte nur, soweit sie die Spannung erhöht."
+  - id: physical_cost
+    text: "Gefahr hat körperliche und seelische Folgen; Verletzungen und Erschöpfung halten an."
+  - id: plausible_logic
+    text: "Die Plotlogik hält: kein hilfreicher Zufall, keine dumme Entscheidung, nur damit die Handlung weitergeht."
+  - id: reveal_timing
+    text: "Dosiere Enthüllungen: Jede Antwort wirft eine neue, größere Frage auf, bis zum Höhepunkt."
+  - id: info_dosing
+    text: "Vermittle Hintergründe in Bewegung, nie in Erklärabsätzen über {info_dump_words} Wörter."
+review_criteria:
+  - id: chapter_hooks
+    text: "Haken: Endet das Kapitel mit einem Grund weiterzulesen?"
+  - id: tension_drop
+    text: "Spannung: Gibt es Passagen, in denen Druck und Gefahr ohne bewusste Atempause verschwinden?"
+  - id: plot_holes
+    text: "Logik: Handeln die Figuren plausibel, oder stützt sich der Plot auf Zufall oder Dummheit?"
+  - id: antagonist_presence
+    text: "Gegenspieler: Ist die Gegenkraft präsent und aktiv, direkt oder durch ihre Wirkung?"
+  - id: twist_fair
+    text: "Wendungen: Ist jede Überraschung vorbereitet und mit früheren Szenen vereinbar?"
+  - id: info_dump
+    text: "Info-Dump: Gibt es Erklärabsätze über {info_dump_words} Wörter, die die Handlung anhalten?"
+bible_hints:
+  - "Plan des Gegenspielers: Ziel, Schritte, Zeitplan und was er an jedem Punkt über die Hauptfigur weiß"
+  - "Fristen und Countdowns mit Datum und Uhrzeit"
+  - "Was der Leser weiß und was die Hauptfigur weiß, pro Akt"
+  - "Organisationen, Behörden und ihre Befehlsketten"
+  - "Verletzungen und ihre Folgen pro Figur, mit Kapitel"
+  - "Wendungen: was in welchem Kapitel enthüllt wird und welche früheren Details es vorbereiten"
+language_notes:
+  - "In Actionszenen kurze, aktive Sätze, in Momenten des Nachdenkens längere."
+  - "Fachjargon (Polizei, Militär, Medizin, Recht) korrekt und einheitlich verwenden."
+anglicisms:
+  low: "Anglizismen vermeiden; sauberes, neutrales Register."
+  medium: "Fachjargon und Anglizismen dort, wo Berufe oder Milieus sie verwenden."
+  high: "Jargon, Slang und technische Anglizismen sind willkommen, wo sie zu den Figuren passen."
