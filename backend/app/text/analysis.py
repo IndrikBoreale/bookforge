@@ -48,6 +48,15 @@ def split_paragraphs(text: str) -> list[str]:
     return [" ".join(p.split()) for p in paragraphs if p.strip()]
 
 
+def _last_token(text: str) -> str:
+    """The trailing run of word characters and dots (linear; a regex anchored at the end
+    would backtrack quadratically on long runs of dots)."""
+    i = len(text)
+    while i > 0 and (text[i - 1].isalnum() or text[i - 1] in "_."):
+        i -= 1
+    return text[i:]
+
+
 def split_sentences(paragraph: str) -> list[str]:
     sentences: list[str] = []
     start = 0
@@ -56,11 +65,11 @@ def split_sentences(paragraph: str) -> list[str]:
         candidate = paragraph[start:end]
         core = candidate.rstrip(CLOSE_QUOTES + ")]")
         if core.endswith("."):
-            token = re.findall(r"([\w.]+)$", core[:-1])
-            if token and token[0].lower() in ABBREVIATIONS:
+            token = _last_token(core[:-1])
+            if token.lower() in ABBREVIATIONS:
                 continue
             # Don't treat initials like "J. R." as a sentence end
-            if token and len(token[0]) == 1 and token[0].isupper():
+            if len(token) == 1 and token.isupper():
                 continue
         sentences.append(candidate.strip())
         start = match.end()
