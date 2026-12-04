@@ -14,12 +14,13 @@ MODEL = "claude-opus-5-5"
 class FakeStream:
     """Stands in for the SDK's message stream: yields text, then fails if asked to."""
 
-    def __init__(self, pieces, fail=False):
+    def __init__(self, pieces, fail=False, thinking=()):
         self.pieces = pieces
         self.fail = fail
         usage = {"input_tokens": 1000, "output_tokens": 1, "cache_read_input_tokens": 200}
+        text = SimpleNamespace(type="text", text="".join(pieces))
         self.current_message_snapshot = SimpleNamespace(
-            model=MODEL, usage=usage, content=[SimpleNamespace(text="".join(pieces))]
+            model=MODEL, usage=usage, content=[*thinking, text]
         )
 
     def __enter__(self):
@@ -78,6 +79,27 @@ def test_failed_call_records_partial_usage(fake_api):
         llm.anthropic_llm(**ARGS)
     [row] = rows()
     assert (row["input_tokens"], row["output_tokens"]) == (1000, 3)
+
+
+def test_failed_stream_counts_thinking(fake_api):
+    """Thinking is billed as output: visible thinking text is estimated like text (#161)."""
+    thought = SimpleNamespace(type="thinking", thinking="t" * 400, signature="sig")
+    fake_api["stream"] = FakeStream(["a" * 40], fail=True, thinking=[thought])
+    with pytest.raises(RuntimeError):
+        list(llm.anthropic_stream_llm(**ARGS))
+    [row] = rows()
+    assert row["output_tokens"] == 100 + 10
+
+
+def test_failed_call_counts_withheld_thinking(fake_api):
+    """Omitted (empty) and redacted thinking blocks get the flat allowance each."""
+    omitted = SimpleNamespace(type="thinking", thinking="", signature="")
+    redacted = SimpleNamespace(type="redacted_thinking", data="opaque")
+    fake_api["stream"] = FakeStream(["x" * 12], fail=True, thinking=[omitted, redacted])
+    with pytest.raises(RuntimeError):
+        llm.anthropic_llm(**ARGS)
+    [row] = rows()
+    assert row["output_tokens"] == 2 * llm.OMITTED_THINKING_TOKENS + 3
 
 
 def test_complete_stream_is_recorded_once(fake_api):
