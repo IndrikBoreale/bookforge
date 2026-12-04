@@ -1,4 +1,28 @@
 {
+  "clarify": {
+    "title": "Rückfragen von Claude",
+    "ask": "Rückfragen klären",
+    "askAgain": "Neue Rückfragen",
+    "asking": "Claude prüft den Plan …",
+    "intro": "Bevor Claude schreibt, kann es Notizen und Szenenplan gegen Script, Bible und bisherige Kapitel prüfen und dich zu offenen Punkten fragen. Deine Antworten fließen in den Entwurf ein.",
+    "thinking": "Claude liest den Plan und sucht nach offenen Punkten …",
+    "options": "Antwortmöglichkeiten",
+    "ownAnswer": "Oder eigene Antwort …",
+    "target": "Antwort speichern in",
+    "targets": {
+      "note": "Nur für dieses Kapitel",
+      "bible": "Auch in die Story Bible"
+    },
+    "entity": "Bible-Eintrag",
+    "entityPlaceholder": "Name des Eintrags",
+    "save": "Antworten",
+    "skip": "Überspringen",
+    "allAnswered": "Alle Rückfragen sind beantwortet. Claude berücksichtigt die Antworten beim Schreiben.",
+    "answered_one": "Eine beantwortete Rückfrage",
+    "answered_other": "{{count}} beantwortete Rückfragen",
+    "inBible": "Bible: {{name}}",
+    "remove": "Rückfrage entfernen"
+  },
   "errors": {
     "clarify": {
       "has_text": "Kapitel {{number}} hat schon Text. Rückfragen gehören zur Planung vor dem ersten Entwurf.",

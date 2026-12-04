@@ -1,0 +1,28 @@
+/* M26 clarifying questions in the chapter plan */
+.clarify-card h3.row { gap: 8px; align-items: center; }
+.clarify-card .clarify-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; counter-reset: q; }
+.clarify-card .clarify-question {
+  display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line);
+  border-left: 3px solid var(--ac); border-radius: var(--r-md); background: var(--surf);
+  animation: clarify-in 0.35s ease both;
+}
+.clarify-card .clarify-question:nth-child(2) { animation-delay: 0.08s; }
+.clarify-card .clarify-question:nth-child(3) { animation-delay: 0.16s; }
+.clarify-card .clarify-question:nth-child(4) { animation-delay: 0.24s; }
+@keyframes clarify-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .clarify-card .clarify-question { animation: none; } }
+.clarify-card .clarify-text { margin: 0; font-weight: 600; }
+.clarify-card button.chip { font-weight: 400; }
+.clarify-card button.chip:hover:not(:disabled) { background: var(--surf2); color: var(--tx); border-color: var(--mu); }
+.clarify-card button.chip.active, .clarify-card button.chip.active:hover { background: var(--ac-bg); color: var(--ac); border-color: var(--ac); }
+.clarify-card .clarify-target { gap: 12px; flex-wrap: wrap; align-items: center; }
+.clarify-card .clarify-target input { max-width: 240px; }
+.clarify-card .clarify-answered summary { cursor: pointer; color: var(--mu); }
+.clarify-card .clarify-answered ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.clarify-card .clarify-answered li {
+  display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--line);
+}
+.clarify-card .clarify-answered .clarify-text { font-weight: 500; }
+.clarify-card .clarify-answer { color: var(--ok); }
+.clarify-card .clarify-answered button { margin-left: auto; }
+.clarify-card .clarify-thinking .skeleton-lines { margin-top: 4px; }
