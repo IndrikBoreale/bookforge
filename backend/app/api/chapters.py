@@ -1,4 +1,6 @@
-from fastapi import APIRouter, BackgroundTasks, Response
+from typing import Annotated
+
+from fastapi import APIRouter, BackgroundTasks, Query, Response
 from fastapi.responses import StreamingResponse
 
 from app import hooks
@@ -11,6 +13,7 @@ from app.chapters.models import (
     ChapterDetail,
     ChapterUpdate,
     ContentUpdate,
+    ContextPart,
     DiffRequest,
     DiffResult,
     DraftRequest,
@@ -125,16 +128,18 @@ def stream_expand(slug: str, number: int) -> StreamingResponse:
 
 
 @router.get("/{number}/context")
-def draft_context(slug: str, number: int) -> insight.ContextReport:
+def draft_context(
+    slug: str, number: int, exclude: Annotated[list[ContextPart] | None, Query()] = None
+) -> insight.ContextReport:
     """M25: the parts of the draft prompt with size and estimated cost."""
-    return insight.report(slug, number)
+    return insight.report(slug, number, exclude or ())
 
 
 @router.post("/{number}/draft")
 def stream_draft(slug: str, number: int, data: DraftRequest) -> StreamingResponse:
     store.get_chapter(slug, number)  # 404 before streaming
     return StreamingResponse(
-        pipeline.stream_draft(slug, number, data.feedback),
+        pipeline.stream_draft(slug, number, data.feedback, data.exclude),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
