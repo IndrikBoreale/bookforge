@@ -119,6 +119,7 @@ After the first run, put your API key into `.env` (`ANTHROPIC_API_KEY=sk-ant-...
 | `BOOKFORGE_MODEL_ANALYSIS` | `claude-opus-5-5` | Model for checks and analysis. |
 | `BOOKFORGE_MODEL_REVIEW` | `claude-sonnet-5-5` | Cheaper model for review steps, e.g. the autopilot's chapter review. |
 | `BOOKFORGE_MODEL_FAST` | `claude-haiku-5-5` | Fast model for small picks, e.g. locating the passage of a review finding. |
+| `DEFAULT_BOOK_LANGUAGE` | `de` | Book language reported to the interface as the default. |
 | `BOOKFORGE_DATA` | `./data` | Where books, texts and databases are stored. |
 | `LANGUAGETOOL_URL` | `http://localhost:8010` | LanguageTool server. |
 | `STYLE_MODEL_URL_FANTASY` | `http://localhost:8020` | Optional local style model for fantasy projects, see [docs/style-model.md](docs/style-model.md). |
@@ -143,6 +144,8 @@ git pull
 ```
 
 Then start BookForge again. Your `data/` folder and `.env` are not touched by Git.
+
+`git pull` gets the newest state of `main`, which becomes the next release. What changed in each version: [Releases](https://github.com/IndrikBoreale/bookforge/releases) and [CHANGELOG.md](CHANGELOG.md). To stay on a release, check out its tag instead (`git checkout v<version>`, the version as listed under Releases).
 
 ## Your data
 
@@ -169,7 +172,7 @@ scripts/check.sh          # macOS/Linux; Windows: scripts\check.ps1
 scripts/check.sh --all    # every check, not only the changed parts
 ```
 
-All changes go through pull requests that only the repository owner merges. Working rules, conventions and where code lives: [CLAUDE.md](CLAUDE.md).
+All changes go through pull requests that only the repository owner merges. Working rules, conventions and where code lives: [CLAUDE.md](CLAUDE.md). Versions and releases: [docs/releasing.md](docs/releasing.md).
 
 ## Contributing
 
