@@ -1,14 +1,12 @@
 """Name-based migration tracking: schema_migrations, legacy NNNN_ and timestamped files."""
 
-import hashlib
-import json
 import sqlite3
 
 from app.config import get_settings
 from app.migrations import applied_names, load_migrations, migrate
 from app.projects import db as project_db
 from tests.helpers import backup
-from tests.helpers.backup import _export, _rewrite, _upload
+from tests.helpers.backup import _export, _replace_file, _upload
 from tests.helpers.migrations import make_old
 
 book = backup.book
@@ -171,28 +169,9 @@ def test_backup_import_of_old_project_db(client, book):
         conn.close()
         return path.read_bytes()
 
-    def change(name, content):
-        if name.endswith("project.db"):
-            return name, old_db(content)
-        return name, content
-
-    rewritten = _rewrite(data, change)
-    # Keep the manifest's size and checksum in step with the replaced database.
-    replaced = {}
-    _rewrite(rewritten, lambda n, c: replaced.update({n: c}) if n.endswith("project.db") else None)
-    ((db_name, db_bytes),) = replaced.items()
-
-    def fix_manifest(name, content):
-        if name != "manifest.json":
-            return name, content
-        manifest = json.loads(content)
-        for entry in manifest["files"]:
-            if db_name.endswith(entry["path"]):
-                entry["size"] = len(db_bytes)
-                entry["sha256"] = hashlib.sha256(db_bytes).hexdigest()
-        return name, json.dumps(manifest)
-
-    response = _upload(client, "/api/backup/import", _rewrite(rewritten, fix_manifest), slug="alt")
+    response = _upload(
+        client, "/api/backup/import", _replace_file(data, "project.db", old_db), slug="alt"
+    )
     assert response.status_code == 201, response.text
 
     path = get_settings().bookforge_data / "projects" / "alt" / "project.db"
