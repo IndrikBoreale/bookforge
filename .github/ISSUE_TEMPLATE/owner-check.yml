@@ -1,0 +1,55 @@
+name: Owner check (TD)
+description: Something only the owner can verify or decide (real Claude calls, real manuscript, other OS, UX judgement).
+title: "TD-000: <what to verify>"
+labels: [owner-check]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Number the title with the next free `TD-nnn` (highest existing + 1). Only the owner closes an owner check: after doing it, or on purpose without testing.
+  - type: input
+    id: source
+    attributes:
+      label: Created by
+      description: The PR that found this.
+      placeholder: "PR #123"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it is needed
+      description: What the PR could not verify itself, and what could go wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: Exact steps, with copy-paste commands, URLs and test data.
+      placeholder: |
+        1. Start the app with `start.cmd`.
+        2. Open project X, tab Y, click Z.
+    validations:
+      required: true
+  - type: textarea
+    id: outcomes
+    attributes:
+      label: Possible outcomes
+      description: Each plausible result, what it means, and what to do next (comment, open an issue, close).
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected outcome
+      description: The result that means everything works.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: The condition for closing this owner check.
+    validations:
+      required: true
