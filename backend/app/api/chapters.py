@@ -6,7 +6,7 @@ from fastapi.responses import StreamingResponse
 from app import hooks
 from app.activity import service as activity
 from app.backup.auto import auto_backup_safely
-from app.chapters import diff, issues, planning, store
+from app.chapters import briefing, diff, issues, planning, store
 from app.chapters.models import (
     Chapter,
     ChapterCreate,
@@ -95,6 +95,12 @@ def reopen_issue(slug: str, issue_id: int) -> LogicIssue:
 @router.get("/{number}")
 def get_chapter(slug: str, number: int) -> ChapterDetail:
     return store.get_detail(slug, number)
+
+
+@router.get("/{number}/briefing")
+def chapter_briefing(slug: str, number: int) -> briefing.Briefing:
+    """M29: what to know before writing the chapter (no Claude call)."""
+    return briefing.build(slug, number)
 
 
 @router.patch("/{number}")

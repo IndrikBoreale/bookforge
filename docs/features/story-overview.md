@@ -22,9 +22,16 @@ The structure of the book lives in text today: a scene plan is a numbered list, 
 - Drag and drop uses HTML5 drag events without a library. The edit form of a card also has earlier/later buttons, so reordering works from the keyboard.
 - The edit form keeps its own state while typing, because the canonical text collapses spaces and drops empty character names.
 - If Claude returns no usable scene, the call fails with `chapter.no_scenes` and the existing plan stays as it was.
+- The chapter briefing is a pure aggregation (no Claude, no cost), computed on every load:
+  - the summary and last 60 words of the previous chapter;
+  - plot threads not yet resolved and setups not yet paid off whose planned chapter is this one (`due`) or earlier (`overdue`); proposals are left out;
+  - the timeline states (M12) as the previous chapter left them, for the characters the chapter's title, notes or scene plan name by name or alias (all characters with a state if it names none, at most 8);
+  - the last five activity events of this chapter.
+- The briefing sits on top of the chapter view, open until the chapter has text and folded after; the author's choice is remembered for both phases. It reloads when the saved plan changes, so the named characters follow the scene board.
 
 ## Code map
 - Backend: `app/generation/scenes.py` (`Scene`, `render`, `generate`), called from `pipeline.generate_beats` (route `POST /chapters/{n}/beats` and the scene-plan job of M27). Prompt and labels in `prompts/{de,en}/generation.yaml` (`scenes`). Tests in `test_scenes.py`; the chapter fakes return scenes (`tests/helpers/chapters.py`).
+- Briefing: `app/chapters/briefing.py` (`build`), route `GET /chapters/{n}/briefing` in `api/chapters.py`, tests `test_briefing.py`; UI `ChapterBriefing.tsx` on top of `ChapterView`, activity texts shared with the feed through `activityText.ts`.
 - Frontend:
   - `components/sceneFormat.ts`: parses and renders the canonical form.
   - `SceneBoard.tsx`: cards, drag and drop, text view.

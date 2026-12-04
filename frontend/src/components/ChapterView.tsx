@@ -13,6 +13,7 @@ import ChapterEditor from './ChapterEditor'
 import ClarifyCard from './ClarifyCard'
 import ChapterHeader from './ChapterHeader'
 import ChapterIssues from './ChapterIssues'
+import ChapterBriefing from './ChapterBriefing'
 import ChapterMeta from './ChapterMeta'
 import ChapterProposals from './ChapterProposals'
 import ChapterRevise from './ChapterRevise'
@@ -160,6 +161,17 @@ export default function ChapterView({ project, number }: Props) {
   return (
     <div className="stack chapter-view">
       <ChapterHeader slug={slug} status={chapter.status} isTranslation={isTranslation} />
+
+      {!isTranslation && (
+        <ChapterBriefing
+          slug={slug}
+          number={number}
+          hasDraft={hasDraft}
+          planKey={`${chapter.title}
+${chapter.brief}
+${chapter.beats}`}
+        />
+      )}
 
       {chapter.issues.length + (chapter.fixed_issues ?? []).length > 0 && (
         <ChapterIssues

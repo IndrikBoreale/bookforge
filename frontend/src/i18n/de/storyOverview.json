@@ -22,6 +22,27 @@
       "add": "Szene hinzufügen",
       "newScene": "Neue Szene",
       "empty": "Noch keine Szenen geplant."
+    },
+    "briefing": {
+      "title": "Briefing zu diesem Kapitel",
+      "dueCount_one": "{{count}} fällig",
+      "dueCount_other": "{{count}} fällig",
+      "previous": "Wo Kapitel {{n}} endete",
+      "start": "Anfang des Buchs",
+      "firstChapter": "Das ist das erste Kapitel.",
+      "due": "Fällig in diesem Kapitel",
+      "nothingDue": "Für dieses Kapitel ist kein Handlungsstrang und keine Vorbereitung geplant.",
+      "badge": {
+        "due": "fällig",
+        "overdue": "überfällig"
+      },
+      "thread": "Handlungsstrang „{{title}}“ auflösen",
+      "setup": "Vorbereitung einlösen: {{description}}",
+      "toOutline": "Im Buchplan ansehen",
+      "characters": "Figuren zu Beginn",
+      "noStates": "Die Zeitlinie hat noch keine Zustände dieser Figuren.",
+      "knows": "weiß: {{what}}",
+      "activity": "Zuletzt an diesem Kapitel"
     }
   }
 }

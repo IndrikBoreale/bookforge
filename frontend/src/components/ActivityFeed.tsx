@@ -16,6 +16,7 @@ import { useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import EmptyState from './ui/EmptyState'
 import Skeleton from './ui/Skeleton'
+import { relative, textKey } from './activityText'
 import '../styles/activity.css'
 
 const ICONS: Record<ActivityKind, { icon: LucideIcon; tone?: 'ok' | 'warn' | 'bad' }> = {
@@ -28,31 +29,10 @@ const ICONS: Record<ActivityKind, { icon: LucideIcon; tone?: 'ok' | 'warn' | 'ba
   autopilot_failed: { icon: OctagonX, tone: 'bad' },
 }
 
-// Each unit with the number of seconds it spans; the largest that fits is used.
-const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
-  ['week', 604800],
-  ['day', 86400],
-  ['hour', 3600],
-  ['minute', 60],
-]
-
-/** "12 min. ago" style text; below a minute "now". */
-function relative(iso: string, lang: string): string {
-  const fmt = new Intl.RelativeTimeFormat(lang, { numeric: 'auto', style: 'short' })
-  const seconds = (new Date(iso).getTime() - Date.now()) / 1000
-  const found = UNITS.find(([, size]) => Math.abs(seconds) >= size)
-  return found ? fmt.format(Math.round(seconds / found[1]), found[0]) : fmt.format(0, 'second')
-}
-
 function target(event: ActivityEvent): string {
   const base = `/projects/${encodeURIComponent(event.project)}`
   if (event.kind === 'beta_report_done') return `${base}/beta-readers`
   return event.chapter ? `${base}/chapters/${event.chapter}` : base
-}
-
-function textKey(event: ActivityEvent): string {
-  const rewritten = event.kind === 'chapter_drafted' && event.params.version_kind !== 'generated'
-  return `activity.kind.${rewritten ? 'chapter_rewritten' : event.kind}`
 }
 
 /** Newest events of one project (`slug`) or, without it, of all projects. */
