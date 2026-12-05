@@ -176,3 +176,35 @@ def test_real_languagetool(client, chapter, monkeypatch):
     assert ("spelling", "Fehlr") in found
     assert not any(t in {"Lindqvist", "Maras", "Mara"} for k, t in found if k == "spelling")
     assert ("name", "Lindquist") in found
+
+
+BART_TEXT = (
+    "Barto stand am Fenster. Er hatte einen grauen Bart. Barto lachte.\n\n"
+    "Bartto nickte. Der Bart war lang."
+)
+
+
+def test_heuristic_skips_common_nouns_close_to_a_name(client, project):
+    slug = project["slug"]
+    client.post(f"/api/projects/{slug}/bible", json={"type": "character", "name": "Barto"})
+    client.post(f"/api/projects/{slug}/chapters", json={})
+    client.put(f"/api/projects/{slug}/chapters/1/content", json={"content": BART_TEXT})
+    report = client.post(f"/api/projects/{slug}/chapters/1/check").json()
+    assert report["languagetool"] == "unavailable"
+    names = [(i["text"], i["replacements"]) for i in report["issues"] if i["kind"] == "name"]
+    assert names == [("Bartto", ["Barto"])]
+
+
+def test_heuristic_rules_for_common_nouns():
+    def flagged(text, known=frozenset()):
+        return [i.text for i in rules.name_typos_heuristic(text, {"Barto"}, set(known))]
+
+    # A noun after an article or article plus adjective is no name
+    assert flagged("Barto kam. Er hatte einen grauen Bart. Barto ging.") == []
+    # A noun that also appears inside a compound is no name
+    assert flagged("Barto kam. Bart und Vollbart. Barto ging.") == []
+    # A dropped letter after a verb is still a typo, an added letter always
+    assert flagged("Barto kam. Dann sagte Bato nichts. Barto ging.") == ["Bato"]
+    assert flagged("Barto kam. Der Bartto ging. Barto blieb.") == ["Bartto"]
+    # Words in the project dictionary are never flagged
+    assert flagged("Barto kam. Dann sagte Bato nichts. Barto ging.", {"Bato"}) == []

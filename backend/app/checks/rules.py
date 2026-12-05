@@ -119,17 +119,57 @@ def closest_name(word: str, parts: set[str]) -> str | None:
     return best[1] if best else None
 
 
+# Articles and determiners: a capitalized word after one reads as a noun, not a name
+DETERMINER = re.compile(
+    r"d(?:er|ie|as|en|em|es)|[kmds]?ein(?:e[mnrs]?)?|ihr(?:e[mnrs]?)?|unser(?:e[mnrs]?)?"
+    r"|eu(?:er|re[mnrs]?)|(?:dies|jen|jed|welch)e[mnrs]?|im|am|vom|zum|zur|beim|ins|ans"
+    r"|the|a|an|his|her|its|their|my|your|our|this|that"
+)
+
+
+def _after_determiner(text: str, start: int) -> bool:
+    """True if a determiner is one of the two words right before ``start`` in its sentence."""
+    before = re.findall(r"[\wäöüß]+|[^\w\s]", text[max(0, start - 60) : start])
+    for word in reversed(before[-2:]):
+        if DETERMINER.fullmatch(word.casefold()):
+            return True
+        if not word[0].islower():
+            return False
+    return False
+
+
+def _common_word(token: str, name: str, words: set[str]) -> bool:
+    """True if the token also appears lowercase or inside a compound in the text."""
+    low, base = token.casefold(), name.casefold()
+    for word in words:
+        folded = word.casefold()
+        if word == low or (low in folded and folded != low and not folded.startswith(base)):
+            return True
+    return False
+
+
 def name_typos_heuristic(text: str, parts: set[str], known: set[str]) -> list[Issue]:
-    """Fallback without LanguageTool: capitalized, rare words close to a name."""
+    """Fallback without LanguageTool: capitalized, rare words close to a name.
+
+    German nouns are capitalized, so a token shorter than the name ("Bart"
+    for "Barto") is skipped when it reads like a noun: after an article, or
+    also used lowercase or inside a compound elsewhere in the text.
+    """
     counts = Counter(m.group(0) for m in re.finditer(r"\b[A-ZÄÖÜ][\wäöüß]+", text))
+    words = set(re.findall(r"[\wäöüß]+", text))
     issues = []
     for m in re.finditer(r"\b[A-ZÄÖÜ][\wäöüß]+", text):
         token = m.group(0)
         if counts[token] > 2 or is_known(token, known):
             continue
         name = closest_name(token, parts)
-        if name and counts.get(name, 0) >= counts[token]:
-            issues.append(name_issue(m.start(), token, name))
+        if not name or counts.get(name, 0) < counts[token]:
+            continue
+        if len(token) < len(name) and (
+            _after_determiner(text, m.start()) or _common_word(token, name, words)
+        ):
+            continue
+        issues.append(name_issue(m.start(), token, name))
     return issues
 
 
