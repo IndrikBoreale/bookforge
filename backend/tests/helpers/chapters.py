@@ -2,6 +2,7 @@
 
 import json
 
+from tests.helpers.llm import flat
 from tests.workflow import ready_to_write
 
 CHAPTER_ONE = (
@@ -60,7 +61,7 @@ class FakeClaude:
         ]
 
     def __call__(self, **kwargs):
-        self.calls.append(kwargs)
+        self.calls.append(flat(kwargs))
         prompt = kwargs["prompt"]
         schema = kwargs.get("schema")
         if schema and "contradictions" in schema["properties"]:
@@ -74,7 +75,7 @@ class FakeClaude:
         raise AssertionError(f"Unerwarteter Prompt: {prompt[-200:]}")
 
     def stream(self, **kwargs):
-        self.stream_calls.append(kwargs)
+        self.stream_calls.append(flat(kwargs))
         text = self.chapter_text
         for i in range(0, len(text), 20):
             yield text[i : i + 20]

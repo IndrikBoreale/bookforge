@@ -1,0 +1,47 @@
+// Series pages and the translation project of the seeded demo (TD-008).
+import { DEMO, expect, t, tPattern, test } from './fixtures.ts'
+
+test.beforeEach(async ({ api }) => {
+  await api.approveChapter(DEMO.project, 1)
+})
+
+test('translate the approved chapters through glossary and batch', async ({ page }) => {
+  await page.goto(`/projects/${DEMO.translation}/translation`)
+  const start = page.getByRole('button', { name: t('translation.start') })
+  await page.getByRole('button', { name: t('translation.generateGlossary') }).click()
+  // Open glossary entries block the start until they are confirmed.
+  await expect(start).toBeDisabled()
+  await page.getByRole('button', { name: tPattern('translation.confirmAll') }).click()
+  await expect(page.getByRole('button', { name: tPattern('translation.confirmAll') })).toBeHidden()
+  await start.click()
+  // The fake's batch ends at once; the status shows it after the next poll.
+  const refresh = page.getByRole('button', { name: t('translation.refresh') })
+  const ended = page.getByText(t('translation.ended'))
+  await expect(refresh.or(ended).first()).toBeVisible()
+  if (await refresh.isVisible()) await refresh.click()
+  await expect(ended).toBeVisible()
+
+  await page.getByRole('link', { name: t('translation.toChapters') }).click()
+  await page.getByRole('link', { name: /Das Feuer|Platzhalter/ }).first().click()
+  await expect(page.getByRole('textbox', { name: t('chapter.text') })).not.toBeEmpty()
+  await page.getByRole('button', { name: t('check.run') }).click()
+  await page.getByRole('button', { name: t('chapter.approve') }).click()
+  await expect(page.getByRole('button', { name: t('chapter.reopen') })).toBeVisible()
+})
+
+test('write the recap of a volume and reorder the series', async ({ page }) => {
+  await page.goto(`/series/${DEMO.series}`)
+  const volumes = page.getByRole('listitem').filter({
+    has: page.getByRole('button', { name: t('series.generateSummary') }),
+  })
+  await expect(volumes).toHaveCount(2)
+  await volumes.first().getByRole('button', { name: t('series.generateSummary') }).click()
+  await expect(volumes.first().getByText(t('series.noSummary'))).toBeHidden()
+
+  // The second volume moves to the front and stays there.
+  const secondTitle = await volumes.nth(1).getByRole('link').first().textContent()
+  await volumes.nth(1).getByRole('button', { name: '↑' }).click()
+  await expect(volumes.first().getByRole('link').first()).toHaveText(secondTitle ?? '')
+  await page.reload()
+  await expect(volumes.first().getByRole('link').first()).toHaveText(secondTitle ?? '')
+})

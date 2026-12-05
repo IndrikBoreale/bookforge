@@ -6,6 +6,7 @@ import pytest
 
 from app.llm import client as llm
 from tests.helpers.chapters import CHAPTER_ONE, draft
+from tests.helpers.llm import flat
 from tests.workflow import accept
 
 
@@ -18,7 +19,7 @@ class TimelineClaude:
         self.conflicts = []
 
     def __call__(self, **kwargs):
-        self.calls.append(kwargs)
+        self.calls.append(flat(kwargs))
         schema = kwargs.get("schema")
         prompt = kwargs["prompt"]
         if schema and "time_anchor" in schema["properties"]:
@@ -58,7 +59,7 @@ class TimelineClaude:
         raise AssertionError(f"Unexpected prompt: {prompt[-200:]}")
 
     def stream(self, **kwargs):
-        self.stream_calls.append(kwargs)
+        self.stream_calls.append(flat(kwargs))
         yield CHAPTER_ONE
 
 

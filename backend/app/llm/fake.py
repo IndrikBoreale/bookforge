@@ -7,13 +7,18 @@ and the Batch API finishes at once. Each call books plausible token counts, so t
 views fill as with real calls. The answers are deterministic and say nothing about quality.
 """
 
+import hashlib
 import json
 import logging
-from collections.abc import Iterator
+import re
+from collections.abc import Iterator, Sequence
 from itertools import count
 from typing import Any
 
+import numpy as np
+
 from app.llm import client
+from app.llm.blocks import System, system_text
 
 log = logging.getLogger(__name__)
 
@@ -49,6 +54,13 @@ def _label(key: str, index: int) -> str:
     return f"{label} {index + 1}" if key == "title" else label
 
 
+def _numbered(text: str, index: int, limit: int | None) -> str:
+    if index == 0:
+        return text
+    suffix = f" {index + 1}"
+    return (text[: limit - len(suffix)] if limit else text) + suffix
+
+
 def from_schema(schema: dict[str, Any], key: str = "", index: int = 0, depth: int = 0) -> Any:
     """Minimal valid value for a strict structured-output schema (see llm/schema.py):
     the first enum value, the first non-null type, 1 to 3 array items, all object keys,
@@ -68,7 +80,11 @@ def from_schema(schema: dict[str, Any], key: str = "", index: int = 0, depth: in
         items = max(1, 3 - depth // 2)  # 3 at the top, fewer further down
         items = min(max(items, schema.get("minItems", 0)), schema.get("maxItems", items))
         sub = schema.get("items", {})
-        return [from_schema(sub, key, i, depth + 1) for i in range(items)]
+        values = [from_schema(sub, key, i, depth + 1) for i in range(items)]
+        if sub.get("type") == "string" and "enum" not in sub:
+            # Distinct strings, so lists that drop duplicates (answer options) keep every item.
+            values = [_numbered(v, i, sub.get("maxLength")) for i, v in enumerate(values)]
+        return values
     if kind in ("integer", "number"):
         value = index + 1
         value = min(max(value, schema.get("minimum", value)), schema.get("maximum", value))
@@ -97,11 +113,11 @@ def _tokens(*texts: str | None) -> int:
     return max(1, sum(len(t or "") for t in texts) // 4)
 
 
-def _usage(system: str, prompt: str, prefix: str | None, answer: str) -> dict[str, int]:
+def _usage(system: System, prompt: str, prefix: str | None, answer: str) -> dict[str, int]:
     return {
         "input_tokens": _tokens(prompt),
         "output_tokens": _tokens(answer),
-        "cache_read_input_tokens": _tokens(system, prefix),
+        "cache_read_input_tokens": _tokens(system_text(system), prefix),
         "cache_creation_input_tokens": 0,
     }
 
@@ -112,7 +128,7 @@ def _answer(schema: dict | None) -> str:
 
 def fake_llm(
     *,
-    system: str,
+    system: System,
     prompt: str,
     model: str,
     max_tokens: int,
@@ -126,7 +142,13 @@ def fake_llm(
 
 
 def fake_stream_llm(
-    *, system: str, prompt: str, model: str, max_tokens: int, effort: str
+    *,
+    system: System,
+    prompt: str,
+    model: str,
+    max_tokens: int,
+    effort: str,
+    prefix: str | None = None,
 ) -> Iterator[str]:
     text = prose()
     sent = 0
@@ -137,7 +159,7 @@ def fake_stream_llm(
             yield piece
     finally:
         # Also books an aborted stream, with the text sent so far.
-        client.report_usage(model, _usage(system, prompt, None, text[:sent]))
+        client.report_usage(model, _usage(system, prompt, prefix, text[:sent]))
 
 
 _batches: dict[str, list[dict[str, Any]]] = {}
@@ -174,11 +196,24 @@ def fake_batch_poll(batch_id: str) -> dict[str, Any]:
     }
 
 
+def fake_embedder(texts: Sequence[str]) -> np.ndarray:
+    """Deterministic bag-of-words vectors instead of the local embedding model, which would
+    otherwise be downloaded into every fresh data folder."""
+    vectors = np.zeros((len(texts), 256), dtype=np.float32)
+    for row, text in enumerate(texts):
+        for word in re.findall(r"\w+", text.lower()):
+            vectors[row, int(hashlib.md5(word.encode()).hexdigest(), 16) % 256] += 1
+    return vectors
+
+
 def install() -> None:
-    """Replace every Claude entry point of llm/client.py with the fake."""
+    """Replace every Claude entry point of llm/client.py, and the embedding model, with fakes."""
+    from app.style import passages
+
     client.set_llm(fake_llm)
     client.set_stream_llm(fake_stream_llm)
     client.set_batch(fake_batch_submit, fake_batch_poll)
+    passages.set_embedder(fake_embedder)
     log.warning(
         "BOOKFORGE_FAKE_LLM is on: Claude is replaced by an offline fake. "
         "All generated text is placeholder text; no API calls are made."

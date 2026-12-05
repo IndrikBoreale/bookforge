@@ -10,6 +10,7 @@ from typing import Any, Literal
 from app.config import get_settings
 from app.costs import tracker
 from app.errors import AppError
+from app.llm.blocks import System, cached_blocks
 
 log = logging.getLogger(__name__)
 
@@ -30,12 +31,12 @@ def _client():
 
 def _request(
     *,
-    system: str,
+    system: System,
     prompt: str,
     model: str,
     max_tokens: int,
     effort: Effort,
-    schema: dict | None,
+    schema: dict | None = None,
     prefix: str | None = None,
 ) -> dict[str, Any]:
     output_config: dict[str, Any] = {"effort": effort}
@@ -44,9 +45,8 @@ def _request(
     return {
         "model": model,
         "max_tokens": max_tokens,
-        # System prompt as a block with a cache marker: style, Bible and script stay the same
-        # across several calls and are reused more cheaply this way.
-        "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+        # Cache markers: style, script and Bible are reused cheaply across calls.
+        "system": cached_blocks(system),
         "messages": [{"role": "user", "content": _content(prompt, prefix)}],
         "output_config": output_config,
         "betas": [FALLBACK_BETA],
@@ -152,26 +152,10 @@ def _text_of(message) -> str:
     return "".join(block.text for block in message.content if block.type == "text").strip()
 
 
-def anthropic_llm(
-    *,
-    system: str,
-    prompt: str,
-    model: str,
-    max_tokens: int,
-    effort: Effort,
-    schema: dict | None = None,
-    prefix: str | None = None,
-) -> str:
+def anthropic_llm(*, model: str, **request: Any) -> str:
+    """The other keyword arguments go to _request."""
     client = _client()
-    params = _request(
-        system=system,
-        prompt=prompt,
-        model=model,
-        max_tokens=max_tokens,
-        effort=effort,
-        schema=schema,
-        prefix=prefix,
-    )
+    params = _request(model=model, **request)
     with _translate_errors(model), client.beta.messages.stream(**params) as stream:
         try:
             message = stream.get_final_message()
@@ -182,13 +166,9 @@ def anthropic_llm(
     return _text_of(message)
 
 
-def anthropic_stream_llm(
-    *, system: str, prompt: str, model: str, max_tokens: int, effort: Effort
-) -> Iterator[str]:
+def anthropic_stream_llm(*, model: str, **request: Any) -> Iterator[str]:
     client = _client()
-    params = _request(
-        system=system, prompt=prompt, model=model, max_tokens=max_tokens, effort=effort, schema=None
-    )
+    params = _request(model=model, **request)
     recorded = False
     received: list[str] = []
     with _translate_errors(model), client.beta.messages.stream(**params) as stream:
@@ -238,7 +218,7 @@ def _check_key(real: bool) -> None:
 
 def complete(
     *,
-    system: str,
+    system: System,
     prompt: str,
     model: str | None = None,
     max_tokens: int = 16000,
@@ -260,7 +240,7 @@ def complete(
 
 def complete_json(
     *,
-    system: str,
+    system: System,
     prompt: str,
     schema: dict,
     model: str | None = None,
@@ -289,19 +269,22 @@ def complete_json(
 
 def stream(
     *,
-    system: str,
+    system: System,
     prompt: str,
     model: str | None = None,
     max_tokens: int = 64000,
     effort: Effort = "high",
+    prefix: str | None = None,
 ) -> Iterator[str]:
     _check_key(_stream_llm is anthropic_stream_llm)
+    extra = {"prefix": prefix} if prefix else {}
     inner = _stream_llm(
         system=system,
         prompt=prompt,
         model=model or get_settings().bookforge_model_writer,
         max_tokens=max_tokens,
         effort=effort,
+        **extra,
     )
     return _with_context(inner, tracker.current())
 
@@ -332,7 +315,7 @@ def _with_context(inner: Iterator[str], ctx: tracker.UsageContext) -> Iterator[s
 def batch_request(
     custom_id: str,
     *,
-    system: str,
+    system: System,
     prompt: str,
     schema: dict | None = None,
     model: str | None = None,

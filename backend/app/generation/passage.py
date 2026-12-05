@@ -57,13 +57,13 @@ def _validate(data: PassageRequest) -> str:
     return passage
 
 
-def passage_prompt(slug: str, number: int, data: PassageRequest) -> tuple[str, str]:
+def passage_prompt(slug: str, number: int, data: PassageRequest) -> tuple[list[str], str]:
     system, chapter_context, rest = passage_parts(slug, number, data)
     return system, f"{chapter_context}\n\n{rest}"
 
 
-def passage_parts(slug: str, number: int, data: PassageRequest) -> tuple[str, str, str]:
-    """System prompt, chapter context (stable within a chapter, cacheable) and the
+def passage_parts(slug: str, number: int, data: PassageRequest) -> tuple[list[str], str, str]:
+    """System blocks, chapter context (stable within a chapter, cacheable) and the
     passage-specific rest of the prompt."""
     project = projects.get_project(slug)
     t = T[project.language]
@@ -79,7 +79,7 @@ def passage_parts(slug: str, number: int, data: PassageRequest) -> tuple[str, st
         t["task"].format(number=number, words=len(words(passage))),
     ]
     return (
-        context.system_prompt(project),
+        context.system_blocks(project),
         context.chapter_context(project, number),
         "\n\n".join(p for p in parts if p),
     )

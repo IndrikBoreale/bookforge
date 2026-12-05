@@ -73,7 +73,7 @@ BookForge learns how you write and keeps getting closer to it.
 
 - **Dashboard and navigation** – A dashboard with key figures per project, project tabs grouped by Write, Review, Publish and Project, and a `Ctrl+K` command palette.
 - **Activity feed** – Shows what happened recently on the dashboard and beside the chapter list: drafts, approvals, checks, contradictions found, beta reader reports and autopilot runs. [Spec](docs/features/activity.md)
-- **Costs and budget** – Every Claude call is recorded with its cost. Expensive actions show an estimate first, and a project budget stops new calls when it is used up. [Spec](docs/features/costs.md)
+- **Costs and budget** – Every Claude call is recorded with its cost. Expensive actions show an estimate first, and a project budget stops new calls when it is used up. The book context (script, style) stays in Claude's prompt cache for an hour, so working through several drafts in one sitting is cheaper. [Spec](docs/features/costs.md)
 - **Backup and restore** – Exports a project as a single file and backs it up automatically after every chapter approval. Archives can be restored or moved to another computer. [Spec](docs/features/backup.md)
 - **Context sync** – Shares learned rules, your own texts and style templates between your computers through a private Git repository. Guide: [docs/sync.md](docs/sync.md)
 
@@ -181,6 +181,8 @@ scripts/check.sh --all    # every check, not only the changed parts
 ```
 
 Offline demo without an API key: `cd backend && uv run python scripts/seed_demo.py <empty folder>` creates a demo series, project, outline, chapters and translation in that folder. Start BookForge with `BOOKFORGE_DATA=<that folder>` and `BOOKFORGE_FAKE_LLM=true`; every Claude call then returns German placeholder text and costs nothing. Never set `BOOKFORGE_FAKE_LLM` for real writing.
+
+End-to-end tests: `cd frontend && npx playwright install chromium` once, then `npm run e2e` clicks through the Claude-backed flows (script analysis, outline, scene plans, drafting, checks, book review, translation, series, beta readers) in Chromium. It seeds a fresh temporary folder with the demo and uses the offline fake, so it never touches `data/` or calls Claude; it uses ports 8100 and 5180, so a running BookForge can stay open. `npm run e2e:ui` opens Playwright's test runner. CI runs the suite on every pull request; `scripts/check` does not, because it takes a few minutes.
 
 All changes go through pull requests that only the repository owner merges. Working rules, conventions and where code lives: [CLAUDE.md](CLAUDE.md). Versions and releases: [docs/releasing.md](docs/releasing.md).
 

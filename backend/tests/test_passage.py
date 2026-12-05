@@ -8,6 +8,7 @@ from app.chapters.diff import _chunks, diff_texts
 from app.chapters.models import ChapterCreate
 from app.learning import service
 from app.llm import client as llm
+from app.llm.blocks import system_text
 from tests.helpers.chapters import CHAPTER_ONE, FakeClaude, draft, sse
 from tests.workflow import accept
 
@@ -120,7 +121,7 @@ def test_passage_rewrite_streams_and_stores_nothing(client, chapter, claude):
     assert events[-1]["text"] == claude.passage_text
 
     call = claude.stream_calls[-1]
-    assert "Story Bible" in call["system"]  # same system prompt as the pipeline
+    assert "Story Bible" in system_text(call["system"])  # same system as the pipeline
     prompt = call["prompt"]
     assert "<passage>\nSie zündete die Lampe an.\n</passage>" in prompt
     assert "Kapiteltext vor der Passage" in prompt and "„Kommst du?“" in prompt

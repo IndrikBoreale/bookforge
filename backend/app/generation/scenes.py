@@ -74,7 +74,7 @@ def generate(project: Project, number: int) -> Chapter:
         ]
     )
     raw = llm.complete_json(
-        system=context.system_prompt(project),
+        system=context.system_blocks(project),
         prompt=prompt,
         schema=strict_schema(ScenePlan),
         **profiles.kwargs("scene_plan"),

@@ -5,7 +5,9 @@ model in the UI; overrides are stored in data/pricing.json, so new or repriced m
 without code changes.
 
 Cost rules of the API:
-- Cache writes (5-minute TTL, which BookForge uses) cost 1.25x the input price.
+- Cache writes cost 1.25x the input price with the 5-minute TTL (most calls) and 2x with
+  the 1-hour TTL (the stable book block, see llm/blocks.py). Price files from before the
+  1-hour price get it filled in as 2x input.
 - Cache reads have their own, model-specific price.
 - The Batch API halves every price, including cache reads and writes.
 """
@@ -13,7 +15,7 @@ Cost rules of the API:
 import json
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from app.config import get_settings
 
@@ -23,6 +25,15 @@ class TierPrice(BaseModel):
     output: float = Field(ge=0)
     cache_read: float = Field(ge=0)
     cache_write: float = Field(ge=0)
+    cache_write_1h: float = Field(ge=0)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _default_write_1h(cls, data: Any) -> Any:
+        """Older pricing.json files have no 1-hour price: the API charges 2x input."""
+        if isinstance(data, dict) and data.get("cache_write_1h") is None and "input" in data:
+            data = {**data, "cache_write_1h": round(float(data["input"]) * 2, 4)}
+        return data
 
 
 class LongContextPrice(TierPrice):
@@ -42,7 +53,13 @@ class Pricing(BaseModel):
 
 
 def _p(inp: float, out: float, read: float) -> ModelPrice:
-    return ModelPrice(input=inp, output=out, cache_read=read, cache_write=round(inp * 1.25, 4))
+    return ModelPrice(
+        input=inp,
+        output=out,
+        cache_read=read,
+        cache_write=round(inp * 1.25, 4),
+        cache_write_1h=round(inp * 2, 4),
+    )
 
 
 DEFAULT_MODELS: dict[str, ModelPrice] = {
@@ -62,7 +79,12 @@ DEFAULT_MODELS: dict[str, ModelPrice] = {
     "claude-haiku-5-5": _p(0.10, 0.50, 0.01).model_copy(
         update={
             "long_context": LongContextPrice(
-                threshold=100_000, input=0.50, output=2.50, cache_read=0.05, cache_write=0.625
+                threshold=100_000,
+                input=0.50,
+                output=2.50,
+                cache_read=0.05,
+                cache_write=0.625,
+                cache_write_1h=1.0,
             )
         }
     ),
@@ -140,19 +162,24 @@ def cost_usd(
     output_tokens: int = 0,
     cache_read_tokens: int = 0,
     cache_write_tokens: int = 0,
+    cache_write_1h_tokens: int = 0,
     batch: bool = False,
     pricing: Pricing | None = None,
 ) -> float:
+    """cache_write_tokens is the total of all cache writes; cache_write_1h_tokens is the
+    part of it written with the 1-hour TTL (priced at cache_write_1h)."""
     pricing = pricing or get_pricing()
     base, _known = price_for(model, pricing)
     long = base.long_context
     prompt = input_tokens + cache_read_tokens + cache_write_tokens
+    write_1h = min(cache_write_1h_tokens, cache_write_tokens)
     price: TierPrice = long if long and prompt > long.threshold else base
     total = (
         input_tokens * price.input
         + output_tokens * price.output
         + cache_read_tokens * price.cache_read
-        + cache_write_tokens * price.cache_write
+        + (cache_write_tokens - write_1h) * price.cache_write
+        + write_1h * price.cache_write_1h
     ) / 1_000_000
     if batch:
         total *= pricing.batch_discount

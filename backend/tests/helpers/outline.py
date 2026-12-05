@@ -7,6 +7,7 @@ import pytest
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
 from app.llm import client as llm
+from tests.helpers.llm import flat
 
 OUTLINE = {
     "chapters": [
@@ -47,7 +48,7 @@ class FakeClaude:
         self.track = {"thread_events": [], "new_threads": [], "new_setups": [], "payoffs": []}
 
     def __call__(self, **kwargs):
-        self.calls.append(kwargs)
+        self.calls.append(flat(kwargs))
         if "thread_events" in json.dumps(kwargs.get("schema") or {}):
             return json.dumps(self.track)
         if kwargs.get("schema"):
@@ -55,7 +56,7 @@ class FakeClaude:
         return "Zusammenfassung."
 
     def stream(self, **kwargs):
-        self.calls.append(kwargs)
+        self.calls.append(flat(kwargs))
         yield "Kapiteltext."
 
 
