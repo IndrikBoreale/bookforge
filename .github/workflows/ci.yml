@@ -96,6 +96,44 @@ jobs:
           # keep the --no-dev environment instead of letting `uv run` install the dev group
           UV_NO_SYNC: "1"
 
+  # Playwright end-to-end tests (frontend/e2e) against the offline fake of Claude: a seeded
+  # temporary data folder, never a real API call. Only here, not in scripts/check (too slow).
+  e2e:
+    needs: changes
+    if: github.event_name == 'push' || needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      # The seed script and the server need the runtime dependencies only.
+      - run: uv sync --locked --no-dev
+        working-directory: backend
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+        env:
+          UV_NO_SYNC: "1"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/
+          retention-days: 7
+
   finetune:
     # Data logic only, without GPU and without ML libraries
     needs: changes

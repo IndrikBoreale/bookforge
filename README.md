@@ -182,6 +182,8 @@ scripts/check.sh --all    # every check, not only the changed parts
 
 Offline demo without an API key: `cd backend && uv run python scripts/seed_demo.py <empty folder>` creates a demo series, project, outline, chapters and translation in that folder. Start BookForge with `BOOKFORGE_DATA=<that folder>` and `BOOKFORGE_FAKE_LLM=true`; every Claude call then returns German placeholder text and costs nothing. Never set `BOOKFORGE_FAKE_LLM` for real writing.
 
+End-to-end tests: `cd frontend && npx playwright install chromium` once, then `npm run e2e` clicks through the Claude-backed flows (script analysis, outline, scene plans, drafting, checks, book review, translation, series, beta readers) in Chromium. It seeds a fresh temporary folder with the demo and uses the offline fake, so it never touches `data/` or calls Claude; it uses ports 8100 and 5180, so a running BookForge can stay open. `npm run e2e:ui` opens Playwright's test runner. CI runs the suite on every pull request; `scripts/check` does not, because it takes a few minutes.
+
 All changes go through pull requests that only the repository owner merges. Working rules, conventions and where code lives: [CLAUDE.md](CLAUDE.md). Versions and releases: [docs/releasing.md](docs/releasing.md).
 
 ## Contributing
