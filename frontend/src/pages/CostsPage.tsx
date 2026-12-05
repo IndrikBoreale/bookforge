@@ -15,6 +15,7 @@ const PRICE_FIELDS: { key: PriceField; label: string }[] = [
   { key: 'output', label: 'costs.output' },
   { key: 'cache_read', label: 'costs.cacheRead' },
   { key: 'cache_write', label: 'costs.cacheWrite' },
+  { key: 'cache_write_1h', label: 'costs.cacheWrite1h' },
 ]
 
 export const page: Page = { path: '/costs', labelKey: 'costs.nav', icon: Coins, navOrder: 50 }
@@ -48,7 +49,7 @@ export default function CostsPage() {
     if (!pricing || !name || pricing.models[name]) return
     setPricing({
       ...pricing,
-      models: { ...pricing.models, [name]: { input: 0, output: 0, cache_read: 0, cache_write: 0, long_context: null } },
+      models: { ...pricing.models, [name]: { input: 0, output: 0, cache_read: 0, cache_write: 0, cache_write_1h: 0, long_context: null } },
     })
     setNewModel('')
   }

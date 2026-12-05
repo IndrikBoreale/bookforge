@@ -37,6 +37,7 @@ def test_parse_prices():
     }
     opus = prices["claude-opus-5-5"]
     assert (opus.input, opus.output, opus.cache_read, opus.cache_write) == (3, 15, 0.15, 3.75)
+    assert opus.cache_write_1h == 6
     assert prices["claude-sonnet-5"].input == 2
     assert prices["claude-haiku-5-5"].input == 0.10  # the "up to 100K" row wins
 
