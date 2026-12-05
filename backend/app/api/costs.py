@@ -49,7 +49,7 @@ def project_costs(slug: str) -> tracker.ProjectUsage:
 @router.put("/api/projects/{slug}/costs/budget")
 def set_budget(slug: str, data: BudgetUpdate) -> tracker.Budget:
     projects.get_project(slug)
-    return tracker.set_budget(slug, data.limit_usd or None)
+    return tracker.set_budget(slug, data.limit_usd)  # 0 blocks every call; null removes it
 
 
 @router.get("/api/projects/{slug}/costs/estimate")
