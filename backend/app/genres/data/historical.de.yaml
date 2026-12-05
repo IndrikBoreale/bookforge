@@ -4,7 +4,7 @@ description: >-
   Geschichten in einer recherchierten Vergangenheit. Der Standardstil lässt den Alltag der
   Epoche lebendig werden, lässt Figuren in ihrer Zeit denken und prüft Wörter, Dinge und Ideen
   auf Anachronismen.
-style_family: null
+style_family: literary
 subgenres:
   - id: antiquity
     label: Antike

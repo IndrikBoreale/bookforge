@@ -3,7 +3,7 @@ label: Thriller
 description: >-
   Stories of danger, pursuit and a race against time. The default style keeps the pressure
   rising: concrete deadlines, a competent antagonist and a hook at the end of every chapter.
-style_family: null
+style_family: suspense
 subgenres:
   - id: psychological
     label: Psychological Thriller

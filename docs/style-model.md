@@ -7,7 +7,18 @@ The style model is a small language model (7 to 8 billion parameters) that is fi
 
 This feature is optional and aimed at advanced users.
 
-**One model per family (since M9, families since M9.2):** a separate model is trained and started for the fantasy family and the science fiction family. Each genre names its family in its data (`style_family`); today only fantasy and science fiction have one, so projects of other genres (crime, romance, ...) have no local style model, and the autopilot skips its style steps for them. Own texts in the library without a genre count for every family; texts with a genre count only for that genre's family. Corrections only come from projects of the respective family. Every project automatically uses the model of its main genre's family, also with mixed genres.
+**One model per family of related genres (since M9, families since M9.2):** related genres share one model, so each family is trained and started separately. Each genre names its family in its data (`style_family`):
+
+| Family | Genres | Port | Folders |
+|---|---|---|---|
+| `fantasy` | fantasy | 8020 | `data/finetune/de-fantasy`, `data/models/style-de-fantasy` |
+| `scifi` | science fiction | 8021 | `…/de-scifi` |
+| `suspense` | crime, thriller, horror | 8022 | `…/de-suspense` |
+| `romance` | romance, feel-good | 8023 | `…/de-romance` |
+| `literary` | drama, historical | 8024 | `…/de-literary` |
+| `light` | adventure, humour, children's & YA | 8025 | `…/de-light` |
+
+You only need the families you write in. Own texts in the library without a genre count for every family; texts with a genre count only for that genre's family. Corrections only come from projects of the respective family. Every project automatically uses the model of its main genre's family, also with mixed genres.
 
 **Requirements:** Windows with an NVIDIA graphics card (at least 12 GB VRAM, e.g. RTX 3060), about 30 GB of free disk space, WSL2. macOS is not supported for training.
 
@@ -19,7 +30,7 @@ This feature is optional and aimed at advanced users.
    - 20,000 to 50,000 words: good for a first attempt
    - 50,000 words or more: good
 3. Click **Create neutral versions**. Claude rewrites your texts in neutral language via the Batch API (the cost is shown beforehand). The model later learns the way from neutral to your style. This usually takes less than an hour.
-4. Then click **Export training data**. The files are saved to `data/finetune/de-fantasy/` or `data/finetune/de-scifi/`.
+4. Then click **Export training data**. The files are saved to `data/finetune/<language>-<family>/`, e.g. `data/finetune/de-fantasy/` or `data/finetune/de-suspense/`.
 
 Your corrections to Claude's chapters (the "written" version compared to your approved version) are added as training pairs as well.
 
@@ -61,11 +72,13 @@ cd /mnt/f/GitHub/bookforge/finetune
 uv run python train.py --language de --genre fantasy --data ../data/finetune/de-fantasy --out ../data/models/style-de-fantasy
 ```
 
-For science fiction accordingly:
+For another family, replace `fantasy` with its id from the table above, e.g. for crime, thriller and horror:
 
 ```bash
-uv run python train.py --language de --genre scifi --data ../data/finetune/de-scifi --out ../data/models/style-de-scifi
+uv run python train.py --language de --genre suspense --data ../data/finetune/de-suspense --out ../data/models/style-de-suspense
 ```
+
+The **Style model** page shows these commands for the selected language and family.
 
 Depending on the amount of data, this takes between 20 minutes and a few hours. The first time, the base model (about 5 GB) is downloaded from HuggingFace. `uv run python train.py --help` shows more options, e.g. `--base-model` for a different base model, or `--epochs`.
 
@@ -75,15 +88,15 @@ Depending on the amount of data, this takes between 20 minutes and a few hours. 
 uv run python serve.py --model ../data/models/style-de-fantasy --port 8020
 ```
 
-The sci-fi model in a second Ubuntu window:
+Another family in a second Ubuntu window, on its port from the table above:
 
 ```bash
-uv run python serve.py --model ../data/models/style-de-scifi --port 8021
+uv run python serve.py --model ../data/models/style-de-suspense --port 8022
 ```
 
-Running both at the same time needs about twice the graphics memory. With 12 GB, it's best to start only the model for the genre you are currently writing.
+Every running model needs its own graphics memory. With 12 GB, it's best to start only the model for the family you are currently writing.
 
-As long as this window is open, the BookForge start page shows the local style model as running, and **Rate style** and **Revise** are available in every chapter. BookForge expects the fantasy model at `http://localhost:8020` and the sci-fi model at `http://localhost:8021` (configurable via `STYLE_MODEL_URL_FANTASY` and `STYLE_MODEL_URL_SCIFI` in `.env`; `STYLE_MODEL_URL` overrides both). If the model on a port belongs to a different genre or language, BookForge reports that instead of making wrong suggestions.
+As long as this window is open, the BookForge start page shows the local style model as running, and **Rate style** and **Revise** are available in every chapter. BookForge expects each family's model on its port from the table above (configurable via `STYLE_MODEL_URL_FANTASY`, `STYLE_MODEL_URL_SUSPENSE` and so on in `.env`; `STYLE_MODEL_URL` overrides all of them). If the model on a port belongs to a different genre or language, BookForge reports that instead of making wrong suggestions.
 
 ## 5. Automatic retraining (M22)
 
@@ -109,6 +122,6 @@ Automatic retraining only runs while BookForge runs. It does not start Windows o
 
 - **`nvidia-smi` not found:** update the NVIDIA driver on Windows, then run `wsl --shutdown` in PowerShell and reopen Ubuntu.
 - **Not enough graphics memory (CUDA out of memory):** use `--batch 1 --max-seq 1024` when training.
-- **BookForge doesn't see the style model:** check that `serve.py` is running and open `http://localhost:8020/health` (fantasy) or `http://localhost:8021/health` (sci-fi) in your browser.
+- **BookForge doesn't see the style model:** check that `serve.py` is running and open `http://localhost:<port>/health` (e.g. 8020 for fantasy, 8022 for suspense) in your browser.
 - **Old model without a genre (before M9):** it keeps working. Start it on the port of the genre it is meant for.
 - **Retrain:** see step 5, or repeat step 1 (export) and step 3 by hand.

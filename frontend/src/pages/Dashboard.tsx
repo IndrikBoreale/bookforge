@@ -165,12 +165,10 @@ export default function Dashboard() {
               </dd>
               <dt>{t('status.styleModel')}</dt>
               <dd className={health.style_model === 'ok' ? 'good' : 'muted'}>
-                {STYLE_FAMILIES.map((g) =>
-                  t('status.styleModelPerGenre', {
-                    genre: t(`genre.${g}`),
-                    state: health.style_models?.[g] === 'ok' ? t('status.ltOk') : t('status.styleModelOff'),
-                  }),
-                ).join(' · ')}
+                {/* Only running models; there is one per family of related genres */}
+                {STYLE_FAMILIES.filter((f) => health.style_models?.[f] === 'ok')
+                  .map((f) => t('status.styleModelPerGenre', { genre: t(`styleFamily.${f}`), state: t('status.ltOk') }))
+                  .join(' · ') || t('status.styleModelOff')}
               </dd>
               <dt>{t('status.dataDir')}</dt>
               <dd>

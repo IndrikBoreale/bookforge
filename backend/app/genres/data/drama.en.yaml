@@ -4,7 +4,7 @@ description: >-
   Literary and book-club fiction about people, relationships and society. The default style
   favours inner life and subtext over plot, dramatises in scenes and trusts the reader with
   open questions.
-style_family: null
+style_family: literary
 subgenres:
   - id: family
     label: Family Drama

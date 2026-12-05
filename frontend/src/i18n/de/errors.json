@@ -36,7 +36,7 @@
       "unavailable": "Das lokale Stilmodell ist nicht erreichbar.",
       "error": "Das Stilmodell hat einen Fehler gemeldet ({{status}}).",
       "genre_mismatch": "Am Stilmodell-Server läuft das falsche Modell (erwartet {{expected}}, gefunden {{found}}).",
-      "no_family": "Für das Genre {{genre}} gibt es kein lokales Stilmodell. Stilmodelle gibt es für Fantasy und Science Fiction."
+      "no_family": "Projekte ohne Genre haben kein lokales Stilmodell."
     },
     "sync": {
       "not_configured": "Der Kontext-Sync ist nicht eingerichtet (BOOKFORGE_SYNC_REPO in .env).",

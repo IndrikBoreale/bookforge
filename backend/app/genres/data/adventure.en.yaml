@@ -4,7 +4,7 @@ description: >-
   Stories of journeys, danger and daring. The default style structures the story as a
   journey in stages, makes nature and obstacles real opponents and shows the characters'
   competence in action.
-style_family: null
+style_family: light
 subgenres:
   - id: treasure
     label: Classic Adventure / Treasure Hunt

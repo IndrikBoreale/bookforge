@@ -4,7 +4,7 @@ description: >-
   Geschichten über ein Verbrechen und seine Aufklärung. Der Standardstil spielt fair mit dem
   Leser: Jeder Hinweis steht vor der Auflösung auf der Seite, und jede Szene verändert den
   Ermittlungsstand.
-style_family: null
+style_family: suspense
 subgenres:
   - id: whodunit
     label: Klassischer Whodunit

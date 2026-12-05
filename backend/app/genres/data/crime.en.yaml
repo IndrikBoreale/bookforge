@@ -3,7 +3,7 @@ label: Crime
 description: >-
   Stories about a crime and its investigation. The default style plays fair with the reader:
   every clue is on the page before the solution, and each scene changes the state of the case.
-style_family: null
+style_family: suspense
 subgenres:
   - id: whodunit
     label: Classic Whodunit

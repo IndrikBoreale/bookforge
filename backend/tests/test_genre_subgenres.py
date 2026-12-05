@@ -1,13 +1,16 @@
 """M9.2: subgenre rules, the romance spice level and the style model family per genre."""
 
+import yaml
+
 from app.autopilot import review as autopilot_review
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
+from app.config import Settings
 from app.finetune import dataset
 from app.generation.context import system_prompt
 from app.genres import service
-from app.projects.models import Project
-from app.projects.store import get_project
+from app.projects.models import GENRES, STYLE_FAMILIES, Project
+from app.projects.store import get_project, project_dir
 
 
 def _litrpg(language="en", **settings):
@@ -79,22 +82,55 @@ def test_spice_level_fills_romance_guidelines(client):
     assert bad.status_code == 422
 
 
+FAMILY_OF = {
+    "fantasy": "fantasy",
+    "scifi": "scifi",
+    "crime": "suspense",
+    "thriller": "suspense",
+    "horror": "suspense",
+    "romance": "romance",
+    "feelgood": "romance",
+    "drama": "literary",
+    "historical": "literary",
+    "adventure": "light",
+    "humor": "light",
+    "youth": "light",
+}
+
+
 def test_style_family_per_genre():
-    assert service.family_of("fantasy") == "fantasy"
-    assert service.family_of("scifi") == "scifi"
-    assert service.family_of("crime") is None
+    assert set(FAMILY_OF) == set(GENRES)
+    for genre, family in FAMILY_OF.items():
+        assert service.family_of(genre) == family
+        assert service.load(genre, "de").style_family == family
+    # Every family is used by at least one genre
+    assert set(FAMILY_OF.values()) == set(STYLE_FAMILIES)
     assert service.style_family(Project(slug="x", title="X")) is None
     mixed = Project(slug="y", title="Y", genre="crime", extra_genres=["fantasy"])
     # The main genre decides the family
-    assert service.style_family(mixed) is None
+    assert service.style_family(mixed) == "suspense"
 
 
-def test_genre_without_family_skips_the_style_model(client):
-    slug = client.post("/api/projects", json={"title": "Tatort", "genre": "crime"}).json()["slug"]
+def test_project_without_genre_skips_the_style_model(client):
+    slug = client.post("/api/projects", json={"title": "Alt", "genre": "crime"}).json()["slug"]
+    # Older projects have no genre and so no style model family
+    path = project_dir(slug) / "project.yaml"
+    data = yaml.safe_load(path.read_text("utf-8"))
+    data["genre"] = None
+    path.write_text(yaml.safe_dump(data, allow_unicode=True), "utf-8")
     response = client.post(f"/api/projects/{slug}/style-rewrite", json={"text": "x"})
     assert response.status_code == 400
-    assert response.json()["detail"]["code"] == "style_model.no_family"
+    assert response.json()["detail"]["code"] == "project.genre_missing"
     assert autopilot_review.style_scores(get_project(slug), "Ein Absatz.") is None
+
+
+def test_style_model_url_per_family(monkeypatch):
+    settings = Settings(style_model_url=None)
+    ports = {settings.style_model_url_for(f).rsplit(":", 1)[1] for f in STYLE_FAMILIES}
+    assert ports == {"8020", "8021", "8022", "8023", "8024", "8025"}
+    assert settings.style_model_url_for("suspense") == "http://localhost:8022"
+    shared = Settings(style_model_url="http://gpu:9000")
+    assert all(shared.style_model_url_for(f) == "http://gpu:9000" for f in STYLE_FAMILIES)
 
 
 def test_dataset_counts_only_projects_of_the_family(client):
@@ -108,7 +144,7 @@ def test_dataset_counts_only_projects_of_the_family(client):
         chapters.mark_approved(slug, 1, "")
     assert len(dataset.correction_pairs("de", "fantasy")) == 1
     assert dataset.correction_pairs("de", "scifi") == []
-    # Own texts of a genre without a family count for no style model
+    # Own texts of a genre of another family do not count for this one
     files = [("files", ("eigen.txt", ("Ein Satz über das Meer. " * 200).encode()))]
     item = client.post("/api/library", files=files, data={"kind": "own"}).json()[0]
     client.patch(f"/api/library/{item['id']}", json={"genre": "crime"})

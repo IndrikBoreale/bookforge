@@ -9,6 +9,7 @@ import pytest
 from app.autopilot import state as autopilot
 from app.finetune import client as style_client
 from app.finetune import dataset
+from app.projects.models import STYLE_FAMILIES
 from app.retrain import export, runner, versions
 
 BASE = "/api/style-model/de/fantasy"
@@ -96,7 +97,8 @@ def servers(monkeypatch):
 def test_start_exports_and_launches(client, wsl, servers):
     data = client.post(f"{BASE}/retrain").json()
     assert data["run"]["status"] == "running" and data["run"]["mode"] == "full"
-    assert servers == [("unload", "fantasy"), ("unload", "scifi")]
+    # All servers, in parallel
+    assert sorted(servers) == sorted(("unload", f) for f in STYLE_FAMILIES)
     run_dir = active_dir()
     manifest = json.loads((run_dir / "manifest.json").read_text())
     train = [json.loads(line) for line in (run_dir / "train.jsonl").read_text().splitlines()]
@@ -116,7 +118,7 @@ def test_passed_run_swaps_and_reloads(client, wsl, servers):
     version = finish(swap=True)
     assert client.get("/api/style-model/retrain").json()["run"] is None
     assert versions.list_versions("de", "fantasy").active == version
-    assert servers[-2:] == [("load", "fantasy"), ("load", "scifi")]
+    assert sorted(servers[-len(STYLE_FAMILIES) :]) == sorted(("load", f) for f in STYLE_FAMILIES)
     history = client.get(f"{BASE}/retrain/history").json()
     assert history[0]["status"] == "swapped" and history[0]["result"]["loss_new"] == 1.8
     assert not runner._lock_path().exists()

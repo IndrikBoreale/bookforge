@@ -336,4 +336,4 @@ def test_recipe_api_and_applying_a_recipe(client):
     assert created.status_code == 201, created.text
     assert created.json()["extra_genres"] == ["horror"]
     genres = client.get("/api/genres").json()
-    assert {g["id"]: g["style_family"] for g in genres}["crime"] is None
+    assert {g["id"]: g["style_family"] for g in genres}["crime"] == "suspense"

@@ -61,7 +61,7 @@ BookForge learns how you write and keeps getting closer to it.
 
 - **Library and style profile** – Upload your own texts and reference books (PDF, EPUB, TXT, MD). BookForge measures their style, builds a style guide and picks matching example passages for every chapter. Your own texts count three times as much as reference books.
 - **Learning from feedback** – Your corrections to drafts are condensed into style rules that apply to all projects. You confirm or delete each rule. [Spec](docs/features/learning.md)
-- **Local style model** – An optional model trained on your texts on your own GPU revises and rates passages in your style. It can retrain automatically when enough new approved text exists and only replaces the active version if it performs better; older versions can be restored. Guide: [docs/style-model.md](docs/style-model.md)
+- **Local style model** – An optional model trained on your texts on your own GPU revises and rates passages in your style. Related genres share one model (six families such as fantasy, suspense or romance & feel-good), so you only train the ones you write. It can retrain automatically when enough new approved text exists and only replaces the active version if it performs better; older versions can be restored. Guide: [docs/style-model.md](docs/style-model.md)
 
 ### Publish
 
@@ -131,7 +131,11 @@ After the first run, put your API key into `.env` (`ANTHROPIC_API_KEY=sk-ant-...
 | `LANGUAGETOOL_URL` | `http://localhost:8010` | LanguageTool server. |
 | `STYLE_MODEL_URL_FANTASY` | `http://localhost:8020` | Optional local style model for fantasy projects, see [docs/style-model.md](docs/style-model.md). |
 | `STYLE_MODEL_URL_SCIFI` | `http://localhost:8021` | Optional local style model for science fiction projects. |
-| `STYLE_MODEL_URL` | (empty) | If set, overrides both style model URLs. |
+| `STYLE_MODEL_URL_SUSPENSE` | `http://localhost:8022` | Optional local style model for crime, thriller and horror projects. |
+| `STYLE_MODEL_URL_ROMANCE` | `http://localhost:8023` | Optional local style model for romance and feel-good projects. |
+| `STYLE_MODEL_URL_LITERARY` | `http://localhost:8024` | Optional local style model for drama and historical projects. |
+| `STYLE_MODEL_URL_LIGHT` | `http://localhost:8025` | Optional local style model for adventure, humour and children's & YA projects. |
+| `STYLE_MODEL_URL` | (empty) | If set, overrides all style model URLs. |
 | `FINETUNE_WSL_DISTRO` | (empty = default) | WSL2 distribution used for style-model retraining. |
 | `FINETUNE_MIN_FREE_VRAM_GB` | `10.0` | Free GPU memory (GB) required before a retraining run starts. |
 | `BOOKFORGE_SYNC_REPO` | (empty = off) | Private Git repo for the context sync, see [docs/sync.md](docs/sync.md). |

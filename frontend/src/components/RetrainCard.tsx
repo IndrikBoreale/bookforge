@@ -55,7 +55,7 @@ export default function RetrainCard({ language, genre, onFinished }: Props) {
         <>
         <div className="row spread">
           <span>
-            {elsewhere && <strong>{`${active.language}/${t(`genre.${active.genre}`)}: `}</strong>}
+            {elsewhere && <strong>{`${active.language}/${t(`styleFamily.${active.genre}`)}: `}</strong>}
             {t(`retrain.run.status.${active.status}`)}
             {active.status === 'running' && active.phase && (
               <span className="muted">

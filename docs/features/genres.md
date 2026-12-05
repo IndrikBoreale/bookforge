@@ -3,11 +3,11 @@
 Specs for M9, M9.1 and M9.2. Status and decisions: [ROADMAP](../ROADMAP.md). Research behind the default guidelines: [GENRES.md](../GENRES.md).
 
 ## M9 Genre
-- When creating a project, the genre is required: fantasy or science fiction. Older projects without a genre keep working but get a notice and no genre guidelines.
+- When creating a project, the genre is required (fantasy or science fiction at M9; the twelve genres of M9.2 today). Older projects without a genre keep working but get a notice and no genre guidelines.
 - Genre knowledge from research (docs/GENRES.md) is stored as approved default guidelines in `backend/app/genres/data/*.yaml`: subgenre tone, author guidelines, review criteria, Story Bible notes, language notes.
 - Per project: subgenre, anglicism tolerance, info-dump threshold, deselect individual guidelines, add your own.
 - Used in: guidelines in the system prompt, review criteria when rewriting and in the whole-book check, Bible notes during entity extraction, genre in style guide generation and translation.
-- Style model: one adapter per language and genre, separate server port per genre (8020/8021). Learned rules optionally per genre.
+- Style model: one adapter per language and style family, separate server port per family (8020–8025, see M9.2). Learned rules optionally per genre.
 
 ## M9.1 Mixed genres
 - Some books cannot be assigned to one genre, e.g. LitRPG mixes sci-fi (internet, smartphones, spaceships) with fantasy (mana, magic, swords, elves, dwarves). Like style templates, which can combine several sources, a project can now combine genres.
@@ -18,7 +18,7 @@ Specs for M9, M9.1 and M9.2. Status and decisions: [ROADMAP](../ROADMAP.md). Res
 
 ## M9.2 Fiction genre catalogue
 - Twelve genres cover nearly all fiction (no non-fiction or biography): fantasy, science fiction, crime, thriller, horror, romance, feel-good / women's fiction, drama / contemporary fiction, historical fiction, adventure & action, humour & satire, children's & young adult. One `Genre` literal in `projects/models.py` is used by projects, series, library and learned rules. Research per genre: [GENRES.md](../GENRES.md).
-- Every genre YAML has a short `description` and a `style_family` (`fantasy`, `scifi` or `null`). The local style model exists per family (`StyleFamily`), not per genre; `genres.style_family(project)` decides it from the main genre. Genres without a family skip the style model like projects without a genre.
+- Every genre YAML has a short `description` and a `style_family`. The local style model exists per family of related genres (`StyleFamily`), not per genre: `fantasy`, `scifi`, `suspense` (crime, thriller, horror), `romance` (romance, feel-good), `literary` (drama, historical), `light` (adventure, humour, children's & YA). `genres.style_family(project)` decides it from the main genre; only projects without a genre have no style model. Each family has its own server URL (`STYLE_MODEL_URL_<FAMILY>`, ports 8020–8025).
 - Subgenres can bring their own `guidelines`, `review_criteria`, `bible_hints` and `language_notes` (e.g. LitRPG: system message format, stats in the Bible, quests driving chapter goals). They follow the genre's items when the subgenre is selected, as `<subgenre>.<id>`, so deselection works as before. The settings form shows them under their own sub-heading.
 - Romance spice level (`clean`, `sensual`, `explicit`) in `genre_settings.spice`, filled into guidelines with `{spice}` like `{info_dump_words}`. The form shows it only when an active guideline uses it (romance, romantasy).
 - Genre select with groups (speculative, suspense, romance & feel-good, literary & general); mixed-in genres as a checkbox grid.

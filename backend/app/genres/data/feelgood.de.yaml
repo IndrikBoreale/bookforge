@@ -4,7 +4,7 @@ description: >-
   Aufbauende Geschichten über die Entwicklung einer Heldin, Freundschaft und Gemeinschaft. Der
   Standardstil ist warm und humorvoll, stellt ihre Entwicklung in die Mitte und endet positiv
   ohne Kitsch.
-style_family: null
+style_family: romance
 subgenres:
   - id: cozy_place
     label: Wohlfühlroman (Café, Kleinstadt, Insel)

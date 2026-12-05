@@ -4,7 +4,7 @@ description: >-
   Literarische und Book-Club-Romane über Menschen, Beziehungen und Gesellschaft. Der
   Standardstil stellt Innenleben und Subtext vor den Plot, erzählt in Szenen und traut dem
   Leser offene Fragen zu.
-style_family: null
+style_family: literary
 subgenres:
   - id: family
     label: Familiendrama

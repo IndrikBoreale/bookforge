@@ -21,7 +21,8 @@ Genre = Literal[
 ]
 GENRES: tuple[Genre, ...] = get_args(Genre)
 # The local style model exists per family, not per genre (one adapter and port each).
-StyleFamily = Literal["fantasy", "scifi"]
+# Related genres share a family; the genre YAMLs map each genre to one (`style_family`).
+StyleFamily = Literal["fantasy", "scifi", "suspense", "romance", "literary", "light"]
 STYLE_FAMILIES: tuple[StyleFamily, ...] = get_args(StyleFamily)
 Spice = Literal["clean", "sensual", "explicit"]
 Anglicisms = Literal["low", "medium", "high"]

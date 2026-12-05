@@ -4,7 +4,7 @@ description: >-
   Bücher für junge Leser, bestimmt durch die Zielgruppe statt den Inhalt, daher gut zum
   Mischen mit anderen Genres. Der Standardstil passt Satzlänge, Wortschatz und Themen der
   Altersstufe an und lässt junge Hauptfiguren ihre Probleme selbst lösen.
-style_family: null
+style_family: light
 subgenres:
   - id: children
     label: Kinderbuch (6-9)
