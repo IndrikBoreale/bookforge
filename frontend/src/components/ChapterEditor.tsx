@@ -204,6 +204,7 @@ export default function ChapterEditor({
           <textarea
             ref={editorRef}
             className="editor overlaid"
+            aria-label={t('chapter.text')}
             rows={24}
             value={content}
             readOnly={locked || passageActive || autopilotRunning}

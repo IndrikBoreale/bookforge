@@ -12,8 +12,9 @@ const POLL_MS = 5000
 
 type Settings = { scope: BetaScope; model: BetaModel; sample: number }
 
-/** Start area of a beta reading run (M21): model, scope, cost estimate and progress. */
-export default function BetaRunPanel({ slug, onFinished }: { slug: string; onFinished: () => void }) {
+/** Start area of a beta reading run (M21): model, scope, cost estimate and progress.
+ * `readers` (the number of active personas) reloads the estimate, which needs at least one. */
+export default function BetaRunPanel({ slug, readers, onFinished }: { slug: string; readers: number; onFinished: () => void }) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const money = useMoney()
@@ -23,7 +24,7 @@ export default function BetaRunPanel({ slug, onFinished }: { slug: string; onFin
   const running = job?.status === 'in_progress'
   const estimate = useApiData(
     () => betaReadersApi.estimateRun(slug, settings),
-    [slug, settings.scope, settings.model, settings.sample, running],
+    [slug, settings.scope, settings.model, settings.sample, running, readers],
   )
   const { run, busy, error } = useAction()
   const confirmBudget = useBudgetConfirm()

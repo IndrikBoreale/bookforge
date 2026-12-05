@@ -1,0 +1,139 @@
+// Shared helpers for the end-to-end specs.
+// - `t(key, params)` looks up the German UI texts (src/i18n/de/*.json), so specs select buttons by
+//   i18n key and keep working when a text changes. Placeholder answers of the fake are never
+//   asserted on; only UI state is.
+// - `test` accepts every confirm() dialog (BookForge asks before costly or locking steps) and
+//   offers `api` for arranging data through the backend.
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { test as base, expect, type APIRequestContext } from '@playwright/test'
+
+type Messages = { [key: string]: string | Messages }
+const I18N_DIR = join(import.meta.dirname, '..', 'src', 'i18n', 'de')
+
+function merge(target: Messages, source: Messages): Messages {
+  for (const [key, value] of Object.entries(source)) {
+    // Same guard as src/i18n/index.ts: keys that could reach Object.prototype are never copied.
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue
+    const existing = target[key]
+    target[key] =
+      typeof existing === 'object' && typeof value === 'object' ? merge(existing, value) : value
+  }
+  return target
+}
+
+const messages: Messages = readdirSync(I18N_DIR)
+  .filter((name) => name.endsWith('.json'))
+  .reduce<Messages>(
+    (acc, name) => merge(acc, JSON.parse(readFileSync(join(I18N_DIR, name), 'utf8')) as Messages),
+    {},
+  )
+
+function lookup(key: string): string | undefined {
+  let node: string | Messages | undefined = messages
+  for (const part of key.split('.')) {
+    if (typeof node !== 'object') return undefined
+    node = node[part]
+  }
+  return typeof node === 'string' ? node : undefined
+}
+
+/** German UI text of `key`; `count` picks the `_one`/`_other` plural form like i18next. */
+export function t(key: string, params: Record<string, string | number> = {}): string {
+  const plural = params.count === undefined ? undefined : params.count === 1 ? 'one' : 'other'
+  const text = (plural && lookup(`${key}_${plural}`)) ?? lookup(key)
+  if (text === undefined) throw new Error(`Unknown i18n key: ${key}`)
+  return text.replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(params[name] ?? `{{${name}}}`))
+}
+
+/** The text of `key` with every {{param}} as a wildcard, for texts with numbers or dates.
+ * `plural` picks the `_one`/`_other` form. */
+export function tPattern(key: string, plural?: 'one' | 'other'): RegExp {
+  const text = (plural && lookup(`${key}_${plural}`)) ?? lookup(key)
+  if (text === undefined) throw new Error(`Unknown i18n key: ${key}`)
+  const escaped = text.replace(/[.*+?^$()|[\]\\]/g, '\\$&')
+  return new RegExp(escaped.replace(/\{\{\w+\}\}/g, '.*'))
+}
+
+let counter = 0
+
+/** Calls of the backend used to arrange data, so each spec starts from a known state. */
+export class Api {
+  private readonly request: APIRequestContext
+
+  constructor(request: APIRequestContext) {
+    this.request = request
+  }
+
+  async call<T = unknown>(method: string, path: string, data?: unknown): Promise<T> {
+    const response = await this.request.fetch(`/api${path}`, { method, data })
+    expect(response.ok(), `${method} ${path}: ${await response.text()}`).toBeTruthy()
+    return (response.status() === 204 ? undefined : await response.json()) as T
+  }
+
+  /** A new German fantasy project with an uploaded script; returns its slug. */
+  async newProject(title: string, script = SCRIPT): Promise<string> {
+    const slug = `e2e-${Date.now().toString(36)}-${++counter}`
+    await this.call('POST', '/projects', { title, genre: 'fantasy', slug })
+    const response = await this.request.post(`/api/projects/${slug}/script`, {
+      multipart: {
+        files: { name: 'plot.md', mimeType: 'text/markdown', buffer: Buffer.from(script) },
+      },
+    })
+    expect(response.ok(), await response.text()).toBeTruthy()
+    return slug
+  }
+
+  /** Checks and accepts a drafted chapter, unless it is accepted already. */
+  async approveChapter(slug: string, number: number): Promise<void> {
+    const path = `/projects/${slug}/chapters/${number}`
+    const chapter = await this.call<{ status: string }>('GET', path)
+    if (chapter.status === 'approved') return
+    await this.call('POST', `${path}/check`)
+    await this.call('POST', `${path}/approve`)
+  }
+
+  /** Analyses the script of `slug`, resolves its contradictions and adds two Bible entries,
+   * like the demo seed does: the project is then ready for an outline. */
+  async prepareScript(slug: string): Promise<void> {
+    const base = `/projects/${slug}`
+    for (const name of ['Mara Lindqvist', 'Jonas Brekke']) {
+      await this.call('POST', `${base}/bible`, { type: 'character', name, description: name })
+    }
+    const review = await this.call<{ analysis: { contradictions: { id: string }[] } }>(
+      'POST',
+      `${base}/script-review/analyze`,
+    )
+    for (const item of review.analysis.contradictions) {
+      await this.call('POST', `${base}/script-review/contradictions/${item.id}/resolve`, {
+        resolution: 'Es gilt die Fassung des Exposés.',
+      })
+    }
+  }
+}
+
+export const SCRIPT = `# Die Nebelküste
+
+Mara Lindqvist hütet den Leuchtturm von Skarvik. Jonas Brekke warnt sie vor dem Orden.
+`
+
+/** The seeded demo (backend/scripts/seed_demo.py). */
+export const DEMO = {
+  project: 'nebelkueste',
+  series: 'nebelkueste-saga',
+  volume: 'das-leuchtfeuer',
+  translation: 'nebelkueste-en',
+}
+
+export const test = base.extend<{ api: Api }>({
+  // `provide` is Playwright's `use`, renamed so the React hooks lint rule does not apply.
+  page: async ({ page }, provide) => {
+    page.on('dialog', (dialog) => void dialog.accept())
+    await provide(page)
+  },
+  api: async ({ request }, provide) => {
+    await provide(new Api(request))
+  },
+})
+
+export { expect }
