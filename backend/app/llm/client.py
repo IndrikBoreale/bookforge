@@ -10,7 +10,7 @@ from typing import Any, Literal
 from app.config import get_settings
 from app.costs import tracker
 from app.errors import AppError
-from app.llm.blocks import System, cached_blocks
+from app.llm.blocks import System, cached_blocks, split_changing
 
 log = logging.getLogger(__name__)
 
@@ -42,7 +42,7 @@ def _request(
     output_config: dict[str, Any] = {"effort": effort}
     if schema is not None:
         output_config["format"] = {"type": "json_schema", "schema": schema}
-    system, changing = _split_changing(system, prefix)
+    system, changing = split_changing(system, prefix)
     return {
         "model": model,
         "max_tokens": max_tokens,
@@ -55,22 +55,10 @@ def _request(
     }
 
 
-def _split_changing(system: System, prefix: str | None) -> tuple[System, str]:
-    """With a cached prefix, the system blocks after the first (learned rules, Bible) move
-    behind it. The cache is read in order system, then messages, so a Bible change after a
-    draft (entity extraction) would otherwise invalidate the cached chapter context too."""
-    if not prefix or isinstance(system, str):
-        return system, ""
-    blocks = [b for b in system if b]
-    if len(blocks) < 2:
-        return system, ""
-    return blocks[:1], "\n\n".join(blocks[1:])
-
-
 def _content(prompt: str, prefix: str | None, changing: str = "") -> str | list[dict[str, Any]]:
     """User message. A stable prefix (e.g. the chapter context) gets its own cache marker,
     so several calls that only differ in the rest of the prompt read it from the cache. The
-    changing system part (see _split_changing) follows it as a block with its own marker."""
+    changing system part (see blocks.split_changing) follows it as a block with its own marker."""
     if not prefix:
         return prompt
     marker = {"type": "ephemeral"}
