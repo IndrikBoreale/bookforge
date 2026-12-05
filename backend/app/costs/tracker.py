@@ -128,8 +128,22 @@ def _get(usage: Any, name: str) -> int:
     return int(value or 0)
 
 
+def _write_1h(usage: Any) -> int:
+    """Cache writes with the 1-hour TTL. The API breaks writes down by TTL in
+    usage.cache_creation; without it (fakes, older dicts) all writes count as 5-minute."""
+    breakdown = (
+        usage.get("cache_creation")
+        if isinstance(usage, dict)
+        else getattr(usage, "cache_creation", None)
+    )
+    if breakdown is not None:
+        return _get(breakdown, "ephemeral_1h_input_tokens")
+    return _get(usage, "cache_write_1h_tokens")
+
+
 def usage_dict(usage: Any) -> dict[str, int]:
-    """Normalize an SDK usage object (or dict) to the four billed token counts."""
+    """Normalize an SDK usage object (or dict) to the billed token counts. cache_write_tokens
+    is the total of all writes, cache_write_1h_tokens the 1-hour part of it."""
     return {
         "input_tokens": _get(usage, "input_tokens"),
         "output_tokens": _get(usage, "output_tokens"),
@@ -137,6 +151,7 @@ def usage_dict(usage: Any) -> dict[str, int]:
         or _get(usage, "cache_read_tokens"),
         "cache_write_tokens": _get(usage, "cache_creation_input_tokens")
         or _get(usage, "cache_write_tokens"),
+        "cache_write_1h_tokens": _write_1h(usage),
     }
 
 
@@ -148,7 +163,8 @@ def record(
     chapter: int | None = None,
     ctx: UsageContext | None = None,
 ) -> float:
-    """Store one call. Returns its cost in USD."""
+    """Store one call. Returns its cost in USD. The table keeps the total of cache writes;
+    the 1-hour part only changes the cost, which is computed here."""
     ctx = ctx or current()
     tokens = usage_dict(usage)
     cost = pricing.cost_usd(model, batch=batch, **tokens)

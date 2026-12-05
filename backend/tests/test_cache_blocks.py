@@ -9,6 +9,7 @@ from app.projects import store as projects
 from tests.helpers.chapters import draft
 
 MARKER = {"type": "ephemeral"}
+MARKER_1H = {"type": "ephemeral", "ttl": "1h"}
 
 
 def _request(system, prefix=None):
@@ -26,7 +27,7 @@ def _request(system, prefix=None):
 def test_request_sends_one_cached_block_per_entry_in_order():
     params = _request(["stable", "changing"], prefix="chapter")
     assert params["system"] == [
-        {"type": "text", "text": "stable", "cache_control": MARKER},
+        {"type": "text", "text": "stable", "cache_control": MARKER_1H},
         {"type": "text", "text": "changing", "cache_control": MARKER},
     ]
     content = params["messages"][0]["content"]

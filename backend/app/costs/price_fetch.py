@@ -65,10 +65,12 @@ def parse_prices(markdown: str) -> dict[str, ModelPrice]:
             if len(cells) < 6:
                 continue
             model = _model_id(cells[0])
-            inp, write, _write_1h, read, out = (_price(c) for c in cells[1:6])
+            inp, write, write_1h, read, out = (_price(c) for c in cells[1:6])
             if model is None or None in (inp, write, read, out) or model in prices:
                 continue
-            prices[model] = ModelPrice(input=inp, output=out, cache_read=read, cache_write=write)
+            prices[model] = ModelPrice(
+                input=inp, output=out, cache_read=read, cache_write=write, cache_write_1h=write_1h
+            )
     if not prices:
         raise bad_request("costs.pricing_parse_failed")
     return prices
