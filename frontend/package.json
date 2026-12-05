@@ -2,7 +2,7 @@
   "name": "bookforge-frontend",
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "type": "module",
   "scripts": {
     "predev": "npm run gen:api",
