@@ -6,6 +6,17 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.8.0 (2026-12-05)
+
+### Features
+
+- [3/4] Cache the book context for one hour and price 1-hour cache writes (PR #243)
+- [4/4] Run summaries, entity extraction and tracking on the review model (PR #238)
+
+### Fixes
+
+- [2/4] Split the book system prompt into stable and changing cache blocks (PR #240)
+
 ## 1.7.0 (2026-12-05)
 
 ### Features
