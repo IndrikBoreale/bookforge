@@ -4,7 +4,7 @@ description: >-
   Geschichten, die ängstigen und verstören. Der Standardstil baut Grauen über Erwartung und
   Sinneseindrücke auf, zeigt die Bedrohung spät und unvollständig und hält die Regeln des
   Grauens fest.
-style_family: null
+style_family: suspense
 subgenres:
   - id: supernatural
     label: Übernatürlicher Horror

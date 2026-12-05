@@ -3,7 +3,7 @@ label: Feel-good / Women's Fiction
 description: >-
   Uplifting stories about a heroine's growth, friendship and community. The default style is
   warm and humorous, puts her development at the centre and ends positively without kitsch.
-style_family: null
+style_family: romance
 subgenres:
   - id: cozy_place
     label: Feel-good Novel (café, small town, island)

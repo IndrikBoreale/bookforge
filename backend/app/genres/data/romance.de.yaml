@@ -4,7 +4,7 @@ description: >-
   Geschichten, in deren Mitte eine Liebesgeschichte mit gutem Ende steht. Der Standardstil
   folgt den Romance-Beats, baut Spannung zwischen Nähe und Distanz auf und gestaltet intime
   Szenen nach dem Spice-Level des Projekts.
-style_family: null
+style_family: romance
 subgenres:
   - id: contemporary
     label: Contemporary Romance

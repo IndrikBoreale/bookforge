@@ -4,7 +4,7 @@ description: >-
   Stories whose centre is a love story with a happy ending. The default style follows the
   romance beats, builds tension between closeness and distance, and handles intimate scenes
   at the project's spice level.
-style_family: null
+style_family: romance
 subgenres:
   - id: contemporary
     label: Contemporary Romance

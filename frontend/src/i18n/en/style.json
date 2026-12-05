@@ -44,7 +44,7 @@
     "running": "Style model running ({{lang}}, {{genre}}, base {{base}}, {{examples}} training examples).",
     "notRunning": "No style model reachable. Start serve.py in WSL2 (step 3).",
     "panel": "Style model",
-    "panelNoFamily": "There is no local style model for this genre (only for fantasy and science fiction).",
+    "panelNoFamily": "Projects without a genre have no local style model. Pick a genre in the settings.",
     "panelUnavailable": "The local style model is not running. See the Style model page.",
     "score": "Rate style",
     "saveFirst": "Save changes first.",
@@ -54,12 +54,11 @@
     "again": "New suggestion",
     "accept": "Accept",
     "suggestion": "Style model suggestion",
-    "genre": "Genre",
-    "genreIntro": "Each genre has its own model. Own texts without a genre (library) count for both, corrections only for projects of the selected genre.",
+    "genre": "Genre family",
+    "genreIntro": "Related genres share one model. Own texts without a genre (library) count for every model, corrections only for projects whose main genre belongs to the selected model.",
     "server": "BookForge expects this model at {{url}}.",
     "familyTipLabel": "Which genres use this model",
-    "familyUsedBy": "The {{family}} model is used by projects with the main genre: {{genres}}.",
-    "familyNone": "No local style model (style rewrite and score are skipped): {{genres}}."
+    "familyUsedBy": "The {{family}} model is used by projects with the main genre: {{genres}}."
   },
   "learning": {
     "heading": "Learning",
@@ -93,5 +92,13 @@
       "unknown_source": "A selected source no longer exists.",
       "no_sources": "Select and save at least one style source first."
     }
+  },
+  "styleFamily": {
+    "fantasy": "Fantasy",
+    "scifi": "Science fiction",
+    "suspense": "Suspense",
+    "romance": "Romance & feel-good",
+    "literary": "Literary",
+    "light": "Light fiction"
   }
 }

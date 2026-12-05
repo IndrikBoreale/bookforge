@@ -3,7 +3,7 @@ label: Humour & Satire
 description: >-
   Stories that make readers laugh or sharpen their view of the world. The default style draws
   comedy from character and situation, takes care with timing and gives satire a clear target.
-style_family: null
+style_family: light
 subgenres:
   - id: comedy
     label: Comedy

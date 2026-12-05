@@ -5,7 +5,8 @@ import { systemApi } from '../systemApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import RetrainHint from './RetrainHint'
-import { STYLE_FAMILIES, type BookLanguage, type Genre } from '../api'
+import { useStyleFamily } from './useStyleFamily'
+import type { BookLanguage, Genre } from '../api'
 
 type Props = {
   slug: string
@@ -25,9 +26,16 @@ export default function StylePanel({ slug, language, genre, number, content, loc
   const { t } = useTranslation()
   // A failed health check counts as "style model unavailable", not as an error.
   const health = useApiData(() => systemApi.health(), [])
-  // Only genres of a style model family have a local style model (M9.2).
-  const hasFamily = (STYLE_FAMILIES as readonly string[]).includes(genre ?? '')
-  const available = !hasFamily ? false : health.data ? health.data.style_model === 'ok' : health.error ? false : null
+  // The main genre decides the style model family; only projects without a genre have none.
+  const family = useStyleFamily(language, genre)
+  const hasFamily = family !== null
+  // null while the family or the health check is still loading
+  const available =
+    family === null ? false
+    : family === undefined ? null
+    : health.data ? health.data.style_models?.[family] === 'ok'
+    : health.error ? false
+    : null
   const [scores, setScores] = useState<ParagraphScore[] | null>(null)
   const [suggestions, setSuggestions] = useState<Record<number, string>>({})
   const { run, busy, busyKey, error } = useAction()
@@ -51,7 +59,7 @@ export default function StylePanel({ slug, language, genre, number, content, loc
     <div className="stack">
       {!hasFamily && <p className="hint">{t('styleModel.panelNoFamily')}</p>}
       {hasFamily && available === false && <p className="hint">{t('styleModel.panelUnavailable')}</p>}
-      <RetrainHint language={language} genre={genre} compact />
+      <RetrainHint language={language} family={family} compact />
       <div className="row">
         <button className="small secondary" disabled={!available || busy || dirty} onClick={() => void score()}>
           {busyKey === 'score' ? t('chapter.working') : t('styleModel.score')}

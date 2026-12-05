@@ -4,7 +4,7 @@ description: >-
   Geschichten über Reisen, Gefahr und Wagemut. Der Standardstil gliedert die Geschichte als
   Reise in Etappen, macht Natur und Hindernisse zu echten Gegnern und zeigt die Kompetenz der
   Figuren im Handeln.
-style_family: null
+style_family: light
 subgenres:
   - id: treasure
     label: Klassisches Abenteuer / Schatzsuche

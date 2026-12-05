@@ -24,7 +24,12 @@ DEFAULT_BASE = "unsloth/Qwen2.5-7B-Instruct-bnb-4bit"
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     p.add_argument("--language", choices=["de", "en"], required=True)
-    p.add_argument("--genre", choices=["fantasy", "scifi"], required=True)
+    # Style family (StyleFamily in backend/app/projects/models.py), not the project genre
+    p.add_argument(
+        "--genre",
+        choices=["fantasy", "scifi", "suspense", "romance", "literary", "light"],
+        required=True,
+    )
     p.add_argument("--data", type=Path, required=True, help="Folder with train.jsonl, val.jsonl")
     p.add_argument("--out", type=Path, required=True, help="Output folder for the LoRA adapter")
     p.add_argument("--base-model", default=DEFAULT_BASE)

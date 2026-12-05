@@ -26,9 +26,20 @@ export const GENRES: readonly Genre[] = Object.values(GENRE_GROUPS).flat()
 type UngroupedGenre = Exclude<Genre, (typeof GENRE_GROUPS)[keyof typeof GENRE_GROUPS][number]>
 /** Fails to compile when a backend genre is missing from GENRE_GROUPS. */
 export const ALL_GENRES_GROUPED: [UngroupedGenre] extends [never] ? true : UngroupedGenre = true
-/** The local style model exists per family, not per genre (M9.2). */
-export type StyleFamily = 'fantasy' | 'scifi'
-export const STYLE_FAMILIES = ['fantasy', 'scifi'] as const satisfies readonly StyleFamily[]
+/** The local style model exists per family of related genres, not per genre (M9.2). */
+export type StyleFamily = NonNullable<Model<'GenreEntry'>['style_family']>
+/** In port order (8020, 8021, ...), see `config.py`. */
+export const STYLE_FAMILIES = [
+  'fantasy',
+  'scifi',
+  'suspense',
+  'romance',
+  'literary',
+  'light',
+] as const satisfies readonly StyleFamily[]
+type MissingFamily = Exclude<StyleFamily, (typeof STYLE_FAMILIES)[number]>
+/** Fails to compile when a backend style family is missing from STYLE_FAMILIES. */
+export const ALL_FAMILIES_LISTED: [MissingFamily] extends [never] ? true : MissingFamily = true
 export type SharedField = Project['series_overrides'][number]
 
 /** Header that confirms a Claude call although the project budget is used up (M13). */

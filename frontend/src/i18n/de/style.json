@@ -44,7 +44,7 @@
     "running": "Stilmodell läuft ({{lang}}, {{genre}}, Basis {{base}}, {{examples}} Trainingsbeispiele).",
     "notRunning": "Kein Stilmodell erreichbar. Starte serve.py in WSL2 (Schritt 3).",
     "panel": "Stilmodell",
-    "panelNoFamily": "Für dieses Genre gibt es kein lokales Stilmodell (nur für Fantasy und Science Fiction).",
+    "panelNoFamily": "Projekte ohne Genre haben kein lokales Stilmodell. Wähle in den Einstellungen ein Genre.",
     "panelUnavailable": "Das lokale Stilmodell läuft nicht. Siehe Seite „Stilmodell“.",
     "score": "Stil bewerten",
     "saveFirst": "Erst Änderungen speichern.",
@@ -54,12 +54,11 @@
     "again": "Neuer Vorschlag",
     "accept": "Übernehmen",
     "suggestion": "Vorschlag des Stilmodells",
-    "genre": "Genre",
-    "genreIntro": "Für jedes Genre gibt es ein eigenes Modell. Eigene Texte ohne Genre (Bibliothek) zählen für beide, Korrekturen nur für Projekte des gewählten Genres.",
+    "genre": "Genrefamilie",
+    "genreIntro": "Verwandte Genres teilen sich ein Modell. Eigene Texte ohne Genre (Bibliothek) zählen für alle Modelle, Korrekturen nur für Projekte, deren Hauptgenre zum gewählten Modell gehört.",
     "server": "BookForge erwartet dieses Modell unter {{url}}.",
     "familyTipLabel": "Welche Genres dieses Modell nutzen",
-    "familyUsedBy": "Das Modell {{family}} nutzen Projekte mit dem Hauptgenre: {{genres}}.",
-    "familyNone": "Kein lokales Stilmodell (Stil-Überarbeitung und Bewertung entfallen): {{genres}}."
+    "familyUsedBy": "Das Modell {{family}} nutzen Projekte mit dem Hauptgenre: {{genres}}."
   },
   "learning": {
     "heading": "Lernen",
@@ -93,5 +92,13 @@
       "unknown_source": "Eine gewählte Quelle existiert nicht mehr.",
       "no_sources": "Wähle und speichere zuerst mindestens eine Stilquelle."
     }
+  },
+  "styleFamily": {
+    "fantasy": "Fantasy",
+    "scifi": "Science Fiction",
+    "suspense": "Spannung",
+    "romance": "Liebe & Feelgood",
+    "literary": "Literarisch",
+    "light": "Unterhaltung"
   }
 }

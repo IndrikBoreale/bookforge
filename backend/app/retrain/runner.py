@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -140,19 +141,29 @@ def _model(run: dict) -> StyleModelRun:
 # --- Servers ----------------------------------------------------------------------------
 
 
+def _on_all_servers(call):
+    """Runs `call(genre)` for every family in parallel: a stopped server costs about 2 s on
+    Windows, so six in a row would block the request."""
+    with ThreadPoolExecutor(max_workers=len(GENRES)) as pool:
+        return list(pool.map(call, GENRES))
+
+
+def _reload_one(genre: str) -> None:
+    try:
+        client.load(genre)
+    except AppError:
+        log.warning("Style model server for %s did not reload", genre)
+
+
 def _reload_servers() -> None:
-    for genre in GENRES:
-        try:
-            client.load(genre)
-        except AppError:
-            log.warning("Style model server for %s did not reload", genre)
+    _on_all_servers(_reload_one)
 
 
 def _unload_servers() -> None:
     """Frees the GPU; a server without admin endpoints (before M22) blocks the run."""
     results = []
     try:
-        results = [client.unload(genre, "training") for genre in GENRES]
+        results = _on_all_servers(lambda genre: client.unload(genre, "training"))
     finally:
         if "unsupported" in results or len(results) < len(GENRES):
             _reload_servers()

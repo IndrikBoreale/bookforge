@@ -24,17 +24,10 @@ export default function StyleModelPage() {
   const [genre, setGenre] = useState<StyleFamily>('fantasy')
   const { data, error: loadError, reload } = useApiData(() => styleModelApi.styleModelStatus(language, genre), [language, genre])
   const { run, busy, error: actionError } = useAction({ reload })
-  // Which genres use the selected family's model and which have no local style model
+  // Which genres use the selected family's model
   const genres = useApiData(() => projectsApi.listGenres(language), [language]).data ?? []
-  const names = (family: StyleFamily | null) =>
-    genres.filter((g) => g.style_family === family).map((g) => t(`genre.${g.id}`)).join(', ')
-  const familyTip = (
-    <>
-      {t('styleModel.familyUsedBy', { family: t(`genre.${genre}`), genres: names(genre) })}
-      <br />
-      {t('styleModel.familyNone', { genres: names(null) })}
-    </>
-  )
+  const names = genres.filter((g) => g.style_family === genre).map((g) => t(`genre.${g.id}`)).join(', ')
+  const familyTip = t('styleModel.familyUsedBy', { family: t(`styleFamily.${genre}`), genres: names })
 
   // A finished retraining may have activated a new version: reload status and version list.
   const [versionsKey, setVersionsKey] = useState(0)
@@ -51,7 +44,8 @@ export default function StyleModelPage() {
   const error = [actionError, pollError, loadError]
 
   const key = `${language}-${genre}`
-  const port = data?.server_url.match(/:(\d+)/)?.[1] ?? (genre === 'scifi' ? '8021' : '8020')
+  // Default ports follow the family order (fantasy 8020, scifi 8021, ...), see config.py
+  const port = data?.server_url.match(/:(\d+)/)?.[1] ?? String(8020 + STYLE_FAMILIES.indexOf(genre))
   const commands = [
     'cd /mnt/f/GitHub/bookforge/finetune',
     `uv run python train.py --language ${language} --genre ${genre} --data ../data/finetune/${key} --out ../data/models/style-${key}`,
@@ -76,7 +70,7 @@ export default function StyleModelPage() {
             <select value={genre} onChange={(e) => setGenre(e.target.value as StyleFamily)}>
               {STYLE_FAMILIES.map((g) => (
                 <option key={g} value={g}>
-                  {t(`genre.${g}`)}
+                  {t(`styleFamily.${g}`)}
                 </option>
               ))}
             </select>
@@ -86,7 +80,7 @@ export default function StyleModelPage() {
           {t('styleModel.genreIntro')}
           <InfoTip text={familyTip} label={t('styleModel.familyTipLabel')} />
         </p>
-        <RetrainHint key={`${language}-${genre}-${versionsKey}`} language={language} genre={genre} />
+        <RetrainHint key={`${language}-${genre}-${versionsKey}`} language={language} family={genre} />
         <ErrorMessage error={error} />
       </section>
 
@@ -165,7 +159,7 @@ export default function StyleModelPage() {
                   base: data.model.base_model,
                   examples: data.model.train_examples ?? '?',
                   lang: data.model.language,
-                  genre: data.model.genre ? t(`genre.${data.model.genre}`) : '?',
+                  genre: data.model.genre ? t(`styleFamily.${data.model.genre}`) : '?',
                 })}
               </p>
             ) : (

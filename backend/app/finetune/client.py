@@ -1,6 +1,7 @@
 """HTTP client for the local style models (finetune/serve.py in WSL2).
 
-Each genre has its own server with its own adapter (default: fantasy 8020, sci-fi 8021).
+Each style family has its own server with its own adapter (default ports 8020-8025, see
+config.py).
 Before every request, the client checks via /health that the matching model is really running.
 """
 

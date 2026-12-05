@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 from fastapi import APIRouter
 
 from app import __version__
@@ -12,7 +14,11 @@ router = APIRouter(prefix="/api", tags=["system"])
 @router.get("/health")
 def health() -> dict:
     settings = get_settings()
-    models = {g: "ok" if style_model.health(g) else "unavailable" for g in STYLE_FAMILIES}
+    # One server per style family, probed in parallel: on Windows a refused localhost
+    # connection takes about 2 s, so stopped servers would otherwise add up.
+    with ThreadPoolExecutor(max_workers=len(STYLE_FAMILIES)) as pool:
+        found = dict(zip(STYLE_FAMILIES, pool.map(style_model.health, STYLE_FAMILIES), strict=True))
+    models = {g: "ok" if info else "unavailable" for g, info in found.items()}
     return {
         "status": "ok",
         "version": __version__,

@@ -83,7 +83,7 @@ Training (about 10–11 GB) and a running style server (about 5–6 GB) do not f
   - Load loads the adapter that `current.json` points to.
   - `/health` also reports `loaded`, `version` and `training`.
 - **Before a run:**
-  - The backend unloads **both** servers (8020/8021).
+  - The backend unloads **all** style family servers (8020–8025); stopped ones are skipped.
   - It checks free VRAM via `wsl nvidia-smi` (default ≥ 10 GB, `FINETUNE_MIN_FREE_VRAM_GB`). If not enough is free, the run waits as `waiting_gpu` and is retried later, without an error.
   - A server without admin endpoints (older version) blocks automatic runs. The UI asks the author to close it.
 - **During training:**

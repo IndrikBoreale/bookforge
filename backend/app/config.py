@@ -28,10 +28,15 @@ class Settings(BaseSettings):
 
     bookforge_data: Path = Field(default=REPO_ROOT / "data")
     languagetool_url: str = "http://localhost:8010"
-    # One style model server per genre. STYLE_MODEL_URL remains as a shared fallback.
+    # One style model server per style family (StyleFamily in projects/models.py).
+    # STYLE_MODEL_URL, if set, overrides all of them.
     style_model_url: str | None = None
     style_model_url_fantasy: str = "http://localhost:8020"
     style_model_url_scifi: str = "http://localhost:8021"
+    style_model_url_suspense: str = "http://localhost:8022"
+    style_model_url_romance: str = "http://localhost:8023"
+    style_model_url_literary: str = "http://localhost:8024"
+    style_model_url_light: str = "http://localhost:8025"
     default_book_language: str = "de"
 
     # Style-model retraining in WSL2 (M22): distribution (empty = default) and free VRAM
@@ -53,10 +58,10 @@ class Settings(BaseSettings):
         return bool(self.bookforge_sync_repo.strip())
 
     def style_model_url_for(self, family: str) -> str:
-        """Server URL of the style model family ("fantasy" or "scifi")."""
+        """Server URL of a style model family (one of STYLE_FAMILIES)."""
         if self.style_model_url:
             return self.style_model_url
-        return self.style_model_url_scifi if family == "scifi" else self.style_model_url_fantasy
+        return getattr(self, f"style_model_url_{family}")
 
     @property
     def api_key_configured(self) -> bool:

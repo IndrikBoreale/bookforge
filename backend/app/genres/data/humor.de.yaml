@@ -3,7 +3,7 @@ label: Humor & Satire
 description: >-
   Geschichten, die zum Lachen bringen oder den Blick auf die Welt schärfen. Der Standardstil
   holt Komik aus Figur und Situation, achtet auf Timing und gibt der Satire ein klares Ziel.
-style_family: null
+style_family: light
 subgenres:
   - id: comedy
     label: Komödie

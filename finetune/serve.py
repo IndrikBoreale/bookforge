@@ -1,10 +1,11 @@
-"""Local server for a style model (one adapter per language and genre).
+"""Local server for a style model (one adapter per language and style family).
 
-BookForge reaches it via STYLE_MODEL_URL_FANTASY or STYLE_MODEL_URL_SCIFI.
+BookForge reaches it via STYLE_MODEL_URL_<FAMILY> (default ports: fantasy 8020, scifi 8021,
+suspense 8022, romance 8023, literary 8024, light 8025).
 
 Example:
     uv run python serve.py --model ../data/models/style-de-fantasy --port 8020
-    uv run python serve.py --model ../data/models/style-de-scifi --port 8021
+    uv run python serve.py --model ../data/models/style-de-suspense --port 8022
 
 If the folder has a `current.json` (M22), the adapter version it names is loaded;
 otherwise the adapter directly in the folder. BookForge frees the GPU for a training run

@@ -4,7 +4,7 @@ description: >-
   Stories set in a researched past. The default style brings everyday life of the era alive,
   lets characters think in their own time and checks words, objects and ideas for
   anachronisms.
-style_family: null
+style_family: literary
 subgenres:
   - id: antiquity
     label: Antiquity

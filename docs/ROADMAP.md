@@ -80,6 +80,7 @@ Collect here what needs to be clarified before a milestone. Store planning resul
 - M5 decided: e-book only, heading "Chapter N" with title, scene breaks * * *, extra pages: imprint, acknowledgments, about the author.
 - M9.1 decided: mixed genres as main genre plus mixed-in genres (not a list of equal genres), so the style model and fine-tuning data stay unambiguous.
 - M9 decided: only fantasy and sci-fi as a required choice, one adapter per genre, learned rules optionally per genre, research content adopted in full (approved in chat, adjustable per project in the app).
+- M9.2 style families decided: every genre gets a local style model; related genres share one in six families (fantasy, scifi, suspense, romance, literary, light; approved in chat).
 - M10 decided: separate private repository (not the code repository), no Git LFS. Reference books, projects and model weights are not synced. Authentication via the device's Git login, no token in BookForge.
 - M19 decided: autopilot per chapter only (approval stays mandatory), runs in a background thread with a JSON log per chapter, Sonnet as reviewer and Haiku for verifying rewritten passages by default, Opus writes; new version kind `autopilot` so learning (M7) ignores its notes; scene plan required.
 - M21 decided: parallel reading only (reader recaps as memory, no per-persona memory chain), only approved chapters, reader findings go to the M20 auto-fix as issues with `source` `beta_reader` only when the author adds them.

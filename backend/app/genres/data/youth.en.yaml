@@ -4,7 +4,7 @@ description: >-
   Books for young readers, defined by audience rather than content, so they mix well with
   other genres. The default style matches sentence length, vocabulary and themes to the age
   group and lets young protagonists solve their own problems.
-style_family: null
+style_family: light
 subgenres:
   - id: children
     label: Children's Book (6-9)

@@ -3,7 +3,7 @@ label: Horror
 description: >-
   Stories that frighten and unsettle. The default style builds dread through anticipation and
   the senses, shows the threat late and incompletely, and keeps the rules of the horror fixed.
-style_family: null
+style_family: suspense
 subgenres:
   - id: supernatural
     label: Supernatural Horror
