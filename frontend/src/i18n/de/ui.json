@@ -38,7 +38,9 @@
         "translation": "Übersetzung",
         "autofix": "Korrekturvorschläge",
         "retrain": "Stilmodell-Training",
-        "book_import": "Buchimport"
+        "book_import": "Buchimport",
+        "scene_plans": "Szenenpläne",
+        "book_review": "Gesamtprüfung"
       },
       "status": {
         "running": "Läuft",

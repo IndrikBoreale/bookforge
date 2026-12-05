@@ -20,7 +20,7 @@ export default function OutlineTab({
   setProject: (p: Project) => void
 }) {
   const slug = project.slug
-  // Saved limits change the outline's length report: reload the editor
+  // Saved limits change the outline's length report; the editor refreshes it and keeps its edits
   const [limitsVersion, setLimitsVersion] = useState(0)
   const { data, error, reload } = useApiData(
     () => Promise.all([outlineApi.listThreads(slug), outlineApi.listSetups(slug)]),
@@ -38,7 +38,7 @@ export default function OutlineTab({
           setLimitsVersion((v) => v + 1)
         }}
       />
-      <OutlineEditor key={limitsVersion} slug={slug} onGenerated={reload} />
+      <OutlineEditor slug={slug} onGenerated={reload} limitsVersion={limitsVersion} />
       <StoryMatrix slug={slug} reloadKey={data} />
       <DeriveCard slug={slug} reload={reload} />
       <ThreadsCard slug={slug} threads={threads} reload={reload} />

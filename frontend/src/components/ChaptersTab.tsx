@@ -111,11 +111,13 @@ export default function ChaptersTab({ project }: { project: Project }) {
               )
             })}
           </ul>
-          <p className="muted">
-            {planning.unplanned.length > 0
-              ? t('planning.unplanned', { count: planning.unplanned.length })
-              : t('planning.allPlanned')}
-          </p>
+          {planning.outline_entries > 0 && (
+            <p className="muted">
+              {planning.unplanned.length > 0
+                ? t('planning.unplanned', { count: planning.unplanned.length })
+                : t('planning.allPlanned')}
+            </p>
+          )}
           {job && beatsBusy ? (
             <JobProgress
               running

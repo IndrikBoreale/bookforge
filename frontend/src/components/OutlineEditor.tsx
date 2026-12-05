@@ -1,6 +1,6 @@
 import { ListTree } from 'lucide-react'
 import EmptyState from './ui/EmptyState'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { outlineApi, type Outline, type OutlineEntryInput } from '../outlineApi'
 import { useAction, useApiData } from '../useApi'
@@ -12,7 +12,16 @@ import '../styles/outline.css'
 
 const emptyEntry = (): OutlineEntryInput => ({ source: null, title: '', goal: '', events: '', pov: '', notes: '', target_words: null })
 
-export default function OutlineEditor({ slug, onGenerated }: { slug: string; onGenerated: () => Promise<void> }) {
+export default function OutlineEditor({
+  slug,
+  onGenerated,
+  limitsVersion,
+}: {
+  slug: string
+  onGenerated: () => Promise<void>
+  /** Bumped when the length limits were saved: refresh only the length report, keep unsaved edits. */
+  limitsVersion: number
+}) {
   const { t } = useTranslation()
   const [entries, setEntries] = useState<OutlineEntryInput[]>([])
   const [target, setTarget] = useState<number | null>(null)
@@ -43,6 +52,18 @@ export default function OutlineEditor({ slug, onGenerated }: { slug: string; onG
       }),
     [slug],
   )
+
+  useEffect(() => {
+    if (limitsVersion === 0) return
+    let current = true
+    outlineApi.getOutline(slug).then(
+      (o) => current && setLength(o.length),
+      () => {}, // the report stays as it was; saving the outline refreshes it
+    )
+    return () => {
+      current = false
+    }
+  }, [slug, limitsVersion])
 
   function change(index: number, patch: Partial<OutlineEntryInput>) {
     setEntries(entries.map((e, i) => (i === index ? { ...e, ...patch } : e)))

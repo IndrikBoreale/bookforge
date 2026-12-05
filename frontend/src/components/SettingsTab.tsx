@@ -65,7 +65,12 @@ export default function SettingsTab({
         </label>
         <label>
           {t('projects.bookLanguage')}
-          <select value={language} onChange={(e) => setLanguage(e.target.value as BookLanguage)}>
+          <select
+            value={language}
+            onChange={(e) => setLanguage(e.target.value as BookLanguage)}
+            disabled={!!project.series}
+            title={project.series ? t('errors.series.shared_setting') : undefined}
+          >
             <option value="de">{t('bookLanguage.de')}</option>
             <option value="en">{t('bookLanguage.en')}</option>
           </select>
