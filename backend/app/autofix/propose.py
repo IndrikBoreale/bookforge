@@ -175,7 +175,7 @@ def call_args(
 ) -> dict:
     """Arguments of the proposal call, for `llm.complete_json` and `llm.batch_request`."""
     return {
-        "system": context.system_prompt(project),
+        "system": context.system_blocks(project),
         "prompt": _prompt(slug, issue, passages, instruction, project.language, book=bool(prefix)),
         "schema": _schema([p.id for p in passages]),
         **profiles.kwargs("autofix_propose"),

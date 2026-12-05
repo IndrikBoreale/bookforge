@@ -69,7 +69,7 @@ def ask(slug: str, number: int) -> list[Question]:
     )
     with usage_context(action="clarify"):
         raw = llm.complete_json(
-            system=context.system_prompt(project),
+            system=context.system_blocks(project),
             prompt=prompt,
             schema=SCHEMA,
             **profiles.kwargs("clarify"),

@@ -18,6 +18,7 @@ from typing import Any
 import numpy as np
 
 from app.llm import client
+from app.llm.blocks import System, system_text
 
 log = logging.getLogger(__name__)
 
@@ -112,11 +113,11 @@ def _tokens(*texts: str | None) -> int:
     return max(1, sum(len(t or "") for t in texts) // 4)
 
 
-def _usage(system: str, prompt: str, prefix: str | None, answer: str) -> dict[str, int]:
+def _usage(system: System, prompt: str, prefix: str | None, answer: str) -> dict[str, int]:
     return {
         "input_tokens": _tokens(prompt),
         "output_tokens": _tokens(answer),
-        "cache_read_input_tokens": _tokens(system, prefix),
+        "cache_read_input_tokens": _tokens(system_text(system), prefix),
         "cache_creation_input_tokens": 0,
     }
 
@@ -127,7 +128,7 @@ def _answer(schema: dict | None) -> str:
 
 def fake_llm(
     *,
-    system: str,
+    system: System,
     prompt: str,
     model: str,
     max_tokens: int,
@@ -141,7 +142,13 @@ def fake_llm(
 
 
 def fake_stream_llm(
-    *, system: str, prompt: str, model: str, max_tokens: int, effort: str
+    *,
+    system: System,
+    prompt: str,
+    model: str,
+    max_tokens: int,
+    effort: str,
+    prefix: str | None = None,
 ) -> Iterator[str]:
     text = prose()
     sent = 0
@@ -152,7 +159,7 @@ def fake_stream_llm(
             yield piece
     finally:
         # Also books an aborted stream, with the text sent so far.
-        client.report_usage(model, _usage(system, prompt, None, text[:sent]))
+        client.report_usage(model, _usage(system, prompt, prefix, text[:sent]))
 
 
 _batches: dict[str, list[dict[str, Any]]] = {}

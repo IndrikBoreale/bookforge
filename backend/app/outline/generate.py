@@ -150,9 +150,10 @@ def generate_outline(
     count, length_text = length.prompt_texts(project, target_chapters, t)
     parts.append(t["outline_task"].format(count=count, length=length_text))
 
-    # Same system prompt as the chapter pipeline (style, genre, script, Bible): cached.
+    # Same system blocks as the chapter pipeline (style, script, Bible): cached. The own
+    # instruction joins the last block (llm/client.py _system), the stable block stays first.
     result = llm.complete_json(
-        system=context.system_prompt(project) + "\n\n" + t["outline_system"],
+        system=[*context.system_blocks(project), t["outline_system"]],
         prompt="\n\n".join(parts),
         schema=OUTLINE_SCHEMA,
         **profiles.kwargs("outline_generate"),
@@ -219,9 +220,9 @@ def derive_plan(slug: str, instructions: str = "") -> DeriveResult:
     if instructions.strip():
         parts.append(section(t["author_wishes"], instructions))
     parts.append(t["derive_task"])
-    # Same system prompt as the chapter pipeline (style, genre, script, Bible): cached.
+    # Same system blocks as the chapter pipeline, own instruction last (see above): cached.
     result = llm.complete_json(
-        system=context.system_prompt(project) + "\n\n" + t["derive_system"],
+        system=[*context.system_blocks(project), t["derive_system"]],
         prompt="\n\n".join(parts),
         schema=PLAN_SCHEMA,
         **profiles.kwargs("outline_derive"),

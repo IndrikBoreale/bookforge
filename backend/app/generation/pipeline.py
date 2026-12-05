@@ -23,6 +23,7 @@ from app.generation.prompts import T
 from app.genres import service as genres
 from app.llm import client as llm
 from app.llm import profiles
+from app.llm.blocks import system_text
 from app.llm.schema import strict_schema
 from app.projects import store as projects
 from app.projects.models import Project
@@ -63,9 +64,12 @@ def generate_beats(slug: str, number: int) -> Chapter:
         return scenes.generate(project, number)
 
 
-def _draft_prompt(
+def draft_parts(
     slug: str, number: int, feedback: str, exclude: Collection[str] = ()
-) -> tuple[str, str, str]:
+) -> tuple[list[str], str, str, str]:
+    """System blocks, chapter context, task and version kind of a draft or rewrite. The
+    chapter context goes out as a cached prefix, so a rewrite reads it from the cache and
+    only the task (previous draft and feedback) is new input."""
     project = projects.get_project(slug)
     t = T[project.language]
     base = context.chapter_context(project, number, exclude=exclude)
@@ -83,7 +87,15 @@ def _draft_prompt(
     else:
         task = t["task_draft"].format(number=number, words=context.target_words(project, number))
         kind = "generated"
-    return context.system_prompt(project), f"{base}\n\n{task}", kind
+    return context.system_blocks(project), base, task, kind
+
+
+def _draft_prompt(
+    slug: str, number: int, feedback: str, exclude: Collection[str] = ()
+) -> tuple[str, str, str]:
+    """System prompt, whole user prompt and kind as single texts (estimates, inspector)."""
+    system, base, task, kind = draft_parts(slug, number, feedback, exclude)
+    return system_text(system), f"{base}\n\n{task}", kind
 
 
 def _event(payload: dict) -> str:
@@ -186,11 +198,11 @@ def _stream_text(
     started = datetime.now(UTC).isoformat()
     try:
         yield _phase("context")
-        system, prompt, kind = _draft_prompt(slug, number, feedback, exclude)
+        system, base, task, kind = draft_parts(slug, number, feedback, exclude)
         parts: list[str] = []
         action = "rewrite" if kind == "regenerated" else "draft"
         with usage_context(action=action):
-            pieces = llm.stream(system=system, prompt=prompt, **profiles.kwargs("draft"))
+            pieces = llm.stream(system=system, prefix=base, prompt=task, **profiles.kwargs("draft"))
         yield _phase("writing")
         scenes = SceneCounter()
         for piece in pieces:

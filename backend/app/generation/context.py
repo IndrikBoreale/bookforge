@@ -64,17 +64,35 @@ def script_text(slug: str, lang: str) -> str:
     return "\n\n".join(parts) or T[lang]["no_script"]
 
 
+# Parts of the system prompt that change while a book is written: learned rules after an
+# approval, the Bible after every draft (proposed entries) and approval. They come last and
+# form their own cache block, so the stable block before them (script, style) stays cached.
+CHANGING = ("learned", "bible")
+SEPARATOR = "\n\n"
+
+
 def system_prompt(project: Project) -> str:
-    """Stays the same for all calls for a chapter so the prompt cache applies."""
+    """The whole system prompt as one text (cost estimates); equals the joined blocks."""
     return join(system_sections(project))
 
 
+def system_blocks(project: Project) -> list[str]:
+    """The system prompt as cache blocks [stable, changing], each with its own cache marker
+    (llm/client.py), so a Bible change only re-writes the second one. Joined with
+    SEPARATOR they equal `system_prompt`."""
+    sections = system_sections(project)
+    stable = join([s for s in sections if s[0] not in CHANGING])
+    changing = join([s for s in sections if s[0] in CHANGING])
+    return [text for text in (stable, changing) if text]
+
+
 def join(sections: list[tuple[str, str]]) -> str:
-    return "\n\n".join(text for _key, text in sections)
+    return SEPARATOR.join(text for _key, text in sections)
 
 
 def system_sections(project: Project) -> list[tuple[str, str]]:
-    """The system prompt as named parts (M25: shown in the context inspector)."""
+    """The system prompt as named parts (M25: shown in the context inspector): the stable
+    parts first, then the CHANGING ones."""
     lang = project.language
     t = T[lang]
     profile = project.style_profile
@@ -98,9 +116,6 @@ def system_sections(project: Project) -> list[tuple[str, str]]:
     if project.naming_rules:
         rules = "\n".join(f"- {r}" for r in project.naming_rules)
         parts.append(("naming", _section(t["naming"], rules)))
-    learned = learned_rules(project.language, project.genre, project.extra_genres)
-    if learned:
-        parts.append(("learned", _section(t["learned"], "\n".join(f"- {r}" for r in learned))))
     parts.append(("script", _section(t["script"], script_text(project.slug, lang))))
     decisions = script_review.decisions_text(project.slug)
     if decisions:
@@ -110,6 +125,10 @@ def system_sections(project: Project) -> list[tuple[str, str]]:
     recap = recap_section(project)
     if recap:
         parts.append(("series_recap", recap))
+    # The changing parts come last (see CHANGING)
+    learned = learned_rules(project.language, project.genre, project.extra_genres)
+    if learned:
+        parts.append(("learned", _section(t["learned"], "\n".join(f"- {r}" for r in learned))))
     parts.append(("bible", _section(t["bible"], bible_text(project.slug, lang))))
     return parts
 
