@@ -5,7 +5,8 @@ from typing import Any
 # A system prompt is one text or a list of cache blocks, stable ones first
 # (generation/context.py system_blocks).
 System = str | list[str]
-# The API allows four cache markers per request; the user prefix of client._content takes one.
+# The API allows four cache markers per request. With a user prefix, split_changing
+# moves the second block behind it, so prefix and changing block take the other two.
 MAX_SYSTEM_MARKERS = 2
 MARKER = {"type": "ephemeral"}
 # The stable book block (role, style, script) stays cached for an hour: authors read between
@@ -34,3 +35,15 @@ def cached_blocks(system: System) -> list[dict[str, Any]]:
         {"type": "text", "text": b, "cache_control": MARKER_1H if i == 0 and long_first else MARKER}
         for i, b in enumerate(blocks)
     ]
+
+
+def split_changing(system: System, prefix: str | None) -> tuple[System, str]:
+    """With a cached prefix, the system blocks after the first (learned rules, Bible) move
+    behind it. The cache is read in order system, then messages, so a Bible change after a
+    draft (entity extraction) would otherwise invalidate the cached chapter context too."""
+    if not prefix or isinstance(system, str):
+        return system, ""
+    blocks = [b for b in system if b]
+    if len(blocks) < 2:
+        return system, ""
+    return blocks[:1], "\n\n".join(blocks[1:])

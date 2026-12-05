@@ -19,10 +19,14 @@ def _request(system, prefix=None):
 
 
 def test_only_the_stable_book_block_is_cached_for_an_hour():
-    params = _request(["stable", "changing"], prefix="chapter")
+    params = _request(["stable", "changing"])
     assert [b["cache_control"] for b in params["system"]] == [MARKER_1H, MARKER]
-    # 1-hour entries must come before 5-minute ones: the user prefix stays at 5 minutes
-    assert params["messages"][0]["content"][0]["cache_control"] == MARKER
+    # 1-hour entries must come before 5-minute ones: the user prefix and the changing block
+    # behind it (issue #242) stay at 5 minutes
+    params = _request(["stable", "changing"], prefix="chapter")
+    assert [b["cache_control"] for b in params["system"]] == [MARKER_1H]
+    content = params["messages"][0]["content"]
+    assert [b.get("cache_control") for b in content] == [MARKER, MARKER, None]
     # One-off calls with a single text keep the cheaper 5-minute write
     assert _request("one")["system"][0]["cache_control"] == MARKER
     # Without a stable block the changing one is not promoted to an hour

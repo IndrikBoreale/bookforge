@@ -45,6 +45,9 @@ SENTENCES = [
     "Irgendwo jenseits des Nebels antwortete ein Horn, tief und fremd.",
 ]
 SCENE_BREAK = "* * *"
+# Fields that quote the text Claude was given. The fake fills them with a sentence of its own
+# prose that occurs in the prompt, so reviews quote real passages that auto-fix can locate.
+QUOTE_FIELDS = ("quote", "stop_quote")
 
 
 def _label(key: str, index: int) -> str:
@@ -61,26 +64,41 @@ def _numbered(text: str, index: int, limit: int | None) -> str:
     return (text[: limit - len(suffix)] if limit else text) + suffix
 
 
-def from_schema(schema: dict[str, Any], key: str = "", index: int = 0, depth: int = 0) -> Any:
+def quotable(*texts: str | None) -> list[str]:
+    """The sentences of the fake's prose that occur in the given prompt texts, in order."""
+    joined = "\n".join(t for t in texts if t)
+    return [s for s in SENTENCES if s in joined]
+
+
+def from_schema(
+    schema: dict[str, Any],
+    key: str = "",
+    index: int = 0,
+    depth: int = 0,
+    quotes: Sequence[str] = (),
+) -> Any:
     """Minimal valid value for a strict structured-output schema (see llm/schema.py):
     the first enum value, the first non-null type, 1 to 3 array items, all object keys,
-    lengths and numbers within their limits. Strings are never empty."""
+    lengths and numbers within their limits. Strings are never empty. A QUOTE_FIELDS
+    string takes one of `quotes` (sentences of the prompt, see `quotable`) if there are any."""
     if "enum" in schema:
         return schema["enum"][0]
     if "anyOf" in schema:
         options = [s for s in schema["anyOf"] if s.get("type") != "null"] or schema["anyOf"]
-        return from_schema(options[0], key, index, depth)
+        return from_schema(options[0], key, index, depth, quotes)
     kind = schema.get("type", "string")
     if isinstance(kind, list):
         kind = next((k for k in kind if k != "null"), "null")
     if kind == "object":
         props = schema.get("properties", {})
-        return {name: from_schema(sub, name, index, depth + 1) for name, sub in props.items()}
+        return {
+            name: from_schema(sub, name, index, depth + 1, quotes) for name, sub in props.items()
+        }
     if kind == "array":
         items = max(1, 3 - depth // 2)  # 3 at the top, fewer further down
         items = min(max(items, schema.get("minItems", 0)), schema.get("maxItems", items))
         sub = schema.get("items", {})
-        values = [from_schema(sub, key, i, depth + 1) for i in range(items)]
+        values = [from_schema(sub, key, i, depth + 1, quotes) for i in range(items)]
         if sub.get("type") == "string" and "enum" not in sub:
             # Distinct strings, so lists that drop duplicates (answer options) keep every item.
             values = [_numbered(v, i, sub.get("maxLength")) for i, v in enumerate(values)]
@@ -93,7 +111,7 @@ def from_schema(schema: dict[str, Any], key: str = "", index: int = 0, depth: in
         return False
     if kind == "null":
         return None
-    text = _label(key, index)
+    text = quotes[index % len(quotes)] if quotes and key in QUOTE_FIELDS else _label(key, index)
     return text[: schema["maxLength"]] if "maxLength" in schema else text
 
 
@@ -122,8 +140,11 @@ def _usage(system: System, prompt: str, prefix: str | None, answer: str) -> dict
     }
 
 
-def _answer(schema: dict | None) -> str:
-    return json.dumps(from_schema(schema), ensure_ascii=False) if schema else prose()
+def _answer(schema: dict | None, *texts: str | None) -> str:
+    """JSON for a schema (quotes taken from `texts`, the prompt), else placeholder prose."""
+    if not schema:
+        return prose()
+    return json.dumps(from_schema(schema, quotes=quotable(*texts)), ensure_ascii=False)
 
 
 def fake_llm(
@@ -136,7 +157,7 @@ def fake_llm(
     schema: dict | None = None,
     prefix: str | None = None,
 ) -> str:
-    text = _answer(schema)
+    text = _answer(schema, prefix, prompt)
     client.report_usage(model, _usage(system, prompt, prefix, text))
     return text
 
@@ -178,10 +199,10 @@ def fake_batch_poll(batch_id: str) -> dict[str, Any]:
     for request in _batches.get(batch_id, []):
         params = request["params"]
         schema = params.get("output_config", {}).get("format", {}).get("schema")
-        text = _answer(schema)
         system = "".join(block["text"] for block in params["system"])
         content = params["messages"][0]["content"]
         prompt = content if isinstance(content, str) else "".join(b["text"] for b in content)
+        text = _answer(schema, prompt)
         results[request["custom_id"]] = {
             "ok": True,
             "text": text,

@@ -232,3 +232,12 @@ def test_estimates(client, chapter, claude):
     client.put(f"/api/projects/{chapter}/costs/budget", json={"limit_usd": 0.01})
     tight = client.get(f"/api/projects/{chapter}/costs/estimate?action=review").json()
     assert tight["exceeds_budget"] is True
+
+
+def test_a_budget_of_zero_blocks_instead_of_removing_the_budget(client, project):
+    """Issue #259: 0 is a limit (every call needs confirming); only null removes the budget."""
+    project = project["slug"]
+    zero = client.put(f"/api/projects/{project}/costs/budget", json={"limit_usd": 0}).json()
+    assert zero["limit_usd"] == 0 and zero["state"] == "exceeded"
+    none = client.put(f"/api/projects/{project}/costs/budget", json={"limit_usd": None}).json()
+    assert none["limit_usd"] is None and none["state"] == "none"
