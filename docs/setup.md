@@ -291,6 +291,28 @@ bash scripts/check.sh
 
 The end-to-end tests are not part of these checks; they run in GitHub's CI on every pull request. To run them yourself, see the README's Development section (`npm run e2e` in the `frontend` folder).
 
+### Live Claude tests (optional)
+
+A small second suite in `frontend/e2e-live/` uses your real API key, so it shows whether Claude's actual answers are good enough: characters found in a script, a drafted chapter of the right length, a located fix, KDP texts and an English translation. It never runs in CI or in the checks above, and it is skipped unless you turn it on. Run it after `npx playwright install chromium` (once), with your API key in `.env`:
+
+Windows (PowerShell, in the `frontend` folder):
+
+```powershell
+$env:BOOKFORGE_LIVE_CLAUDE = '1'; npm run e2e:live
+```
+
+macOS (Terminal, in the `frontend` folder):
+
+```bash
+BOOKFORGE_LIVE_CLAUDE=1 npm run e2e:live
+```
+
+- **Cost:** about 1.5 to 2.5 USD for a full run. `BOOKFORGE_LIVE_BUDGET_USD` (default 3) is set as the budget of every test project and caps the run: once it is spent, BookForge refuses further Claude calls and the remaining tests are skipped. A single call may go slightly past the cap.
+- **Time:** 20 to 40 minutes; the translation waits for the Batch API (usually minutes, at most an hour).
+- **One spec only:** add its name, e.g. `npm run e2e:live -- 03-book`.
+- **Your books are safe:** the suite works in a fresh temporary folder and on ports 8200 and 5190, so it never touches `data` and a running BookForge can stay open.
+- The tests check structure (names, word counts, scene breaks, language), not wording. A failure on a quality assertion means Claude's answer missed it; run that spec again before reporting it.
+
 ## Back up your books
 
 Everything you create is stored in the **`data`** folder inside `bookforge`. Copy this folder to an external drive or cloud storage now and then. On macOS, Time Machine backs it up automatically if it is in your Documents folder.
