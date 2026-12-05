@@ -6,6 +6,20 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.7.0 (2026-12-05)
+
+### Features
+
+- [1/3] Show the chapter scene plan as a board of scene cards (PR #226)
+- [2/3] Add a chapter briefing with the previous ending, due threads and character states (PR #228)
+- [3/3] Add a story matrix of chapters against characters, threads and setups (PR #230)
+
+### Fixes
+
+- List autopilot runs interrupted by a restart in the job list (PR #223)
+- Count German genitive names in the story matrix and fix the untitled chapter tooltip (PR #234)
+- Skip German nouns close to a Bible name in the name check without LanguageTool (PR #235)
+
 ## 1.6.0 (2026-12-04)
 
 ### Features
