@@ -13,6 +13,8 @@ const I18N_DIR = join(import.meta.dirname, '..', 'src', 'i18n', 'de')
 
 function merge(target: Messages, source: Messages): Messages {
   for (const [key, value] of Object.entries(source)) {
+    // Same guard as src/i18n/index.ts: keys that could reach Object.prototype are never copied.
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue
     const existing = target[key]
     target[key] =
       typeof existing === 'object' && typeof value === 'object' ? merge(existing, value) : value
