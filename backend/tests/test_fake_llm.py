@@ -117,6 +117,25 @@ def fake_client(monkeypatch):
     return TestClient(create_app())
 
 
+def test_quotes_come_from_the_prompt():
+    """Issue #246: quotes name a sentence of the prompt, so auto-fix can locate them."""
+    schema = {
+        "type": "object",
+        "properties": {"quote": {"type": "string"}, "explanation": {"type": "string"}},
+    }
+    chapter = fake.prose()
+    answer = json.loads(
+        fake.fake_llm(
+            system="s", prompt=chapter, model="m", max_tokens=1, effort="low", schema=schema
+        )
+    )
+    assert answer["quote"] in chapter and answer["explanation"] == "Platzhalter"
+    blind = json.loads(
+        fake.fake_llm(system="s", prompt="x", model="m", max_tokens=1, effort="low", schema=schema)
+    )
+    assert blind["quote"] == "Platzhalter"
+
+
 def test_setting_installs_the_fake(fake_client):
     health = fake_client.get("/api/health").json()
     assert health["fake_llm"] is True
