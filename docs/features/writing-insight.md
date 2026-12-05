@@ -18,7 +18,7 @@ Drafting a chapter is a black box today: the author clicks "Write", waits, and s
 - `POST .../chapters/{n}/draft` takes `exclude` (same keys) in its body; the excluded parts are left out of the chapter context of that draft only.
 
 ## Code map
-- `backend/app/generation/context.py`: `system_sections` and `chapter_sections` return `(key, text)` pairs; `system_prompt` and `chapter_context` join them unchanged. System sections come stable first and the changing ones (`learned`, `bible`) last; `system_blocks` splits them there into two cache blocks.
+- `backend/app/generation/context.py`: `system_sections` and `chapter_sections` return `(key, text)` pairs; `system_prompt` and `chapter_context` join them unchanged. System sections come stable first and the changing ones (`learned`, `bible`) last; `system_blocks` splits them there into two cache blocks. When a call has a cached prefix (draft, rewrite), `llm/client.py` sends the changing block after that prefix, so the Bible change of the entity extraction after a draft does not invalidate the cached chapter context.
 - `backend/app/generation/insight.py`: `report(slug, number)`.
 - `backend/app/generation/pipeline.py`: `_phase`, `SceneCounter` and the `usage` event in `_stream_text`; `costs/tracker.py` `usage_since`.
 - Route in `backend/app/api/chapters.py`; tests `backend/tests/test_writing_insight.py`.

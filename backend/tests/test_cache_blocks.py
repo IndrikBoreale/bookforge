@@ -25,14 +25,59 @@ def _request(system, prefix=None):
 
 
 def test_request_sends_one_cached_block_per_entry_in_order():
-    params = _request(["stable", "changing"], prefix="chapter")
+    params = _request(["stable", "changing"])
     assert params["system"] == [
         {"type": "text", "text": "stable", "cache_control": MARKER_1H},
         {"type": "text", "text": "changing", "cache_control": MARKER},
     ]
-    content = params["messages"][0]["content"]
-    assert content[0] == {"type": "text", "text": "chapter", "cache_control": MARKER}
-    assert content[1] == {"type": "text", "text": "task"}
+    assert params["messages"][0]["content"] == "task"
+
+
+def test_with_a_prefix_the_changing_block_follows_the_chapter_context():
+    params = _request(["stable", "changing"], prefix="chapter")
+    assert params["system"] == [{"type": "text", "text": "stable", "cache_control": MARKER_1H}]
+    assert params["messages"][0]["content"] == [
+        {"type": "text", "text": "chapter", "cache_control": MARKER},
+        {"type": "text", "text": "changing", "cache_control": MARKER},
+        {"type": "text", "text": "task"},
+    ]
+    assert _request("one", prefix="chapter")["system"][0]["text"] == "one"
+
+
+def _cached_prefix(params: dict) -> list[dict]:
+    """The request up to the last cache marker before the changing part: system, then the
+    user blocks before the first block that is not the chapter context."""
+    return [*params["system"], params["messages"][0]["content"][0]]
+
+
+def test_bible_change_after_a_draft_keeps_the_cached_chapter_prefix(client, book, claude):
+    """Issue #242: entity extraction changes the Bible after every draft; the rewrite must
+    still send the same cached prefix (system plus chapter context) up to the Bible."""
+    raw = []
+
+    def stream(**kwargs):
+        raw.append(kwargs)
+        yield from claude.stream(**kwargs)
+
+    llm.set_stream_llm(stream)
+    client.post(f"/api/projects/{book}/chapters", json={"title": "Licht", "brief": "Abend"})
+    draft(client, book, 1)  # the fake's entity extraction proposes Jonas Brekke and Skarvik
+    draft(client, book, 1, feedback="Mehr Wind.")
+    params = [
+        llm._request(
+            system=c["system"],
+            prompt=c["prompt"],
+            prefix=c["prefix"],
+            model="m",
+            max_tokens=10,
+            effort="low",
+        )
+        for c in raw
+    ]
+    assert len(params) == 2
+    assert _cached_prefix(params[0]) == _cached_prefix(params[1])
+    changing = [p["messages"][0]["content"][1]["text"] for p in params]
+    assert "Skarvik" not in changing[0] and "Skarvik" in changing[1]
 
 
 def test_request_keeps_at_most_two_system_markers():

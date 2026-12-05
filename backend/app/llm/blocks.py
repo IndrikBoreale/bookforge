@@ -5,7 +5,8 @@ from typing import Any
 # A system prompt is one text or a list of cache blocks, stable ones first
 # (generation/context.py system_blocks).
 System = str | list[str]
-# The API allows four cache markers per request; the user prefix of client._content takes one.
+# The API allows four cache markers per request. With a user prefix, client._split_changing
+# moves the second block behind it, so prefix and changing block take the other two.
 MAX_SYSTEM_MARKERS = 2
 MARKER = {"type": "ephemeral"}
 # The stable book block (role, style, script) stays cached for an hour: authors read between
