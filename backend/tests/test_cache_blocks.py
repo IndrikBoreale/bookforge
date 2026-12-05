@@ -4,6 +4,7 @@ from app.generation import context
 from app.learning import service as learning
 from app.learning.models import RuleCreate
 from app.llm import client as llm
+from app.llm.blocks import system_text
 from app.projects import store as projects
 from tests.helpers.chapters import draft
 
@@ -37,7 +38,7 @@ def test_request_keeps_at_most_two_system_markers():
     params = _request(["stable", "bible", "own"])
     assert [b["text"] for b in params["system"]] == ["stable", "bible\n\nown"]
     assert _request("one")["system"] == [{"type": "text", "text": "one", "cache_control": MARKER}]
-    assert llm.system_text(["a", "b"]) == "a\n\nb" and llm.system_text("a") == "a"
+    assert system_text(["a", "b"]) == "a\n\nb" and system_text("a") == "a"
 
 
 def test_bible_and_learned_rules_change_only_the_second_block(client, book):

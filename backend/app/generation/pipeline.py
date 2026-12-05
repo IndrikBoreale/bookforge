@@ -23,6 +23,7 @@ from app.generation.prompts import T
 from app.genres import service as genres
 from app.llm import client as llm
 from app.llm import profiles
+from app.llm.blocks import system_text
 from app.llm.schema import strict_schema
 from app.projects import store as projects
 from app.projects.models import Project
@@ -94,7 +95,7 @@ def _draft_prompt(
 ) -> tuple[str, str, str]:
     """System prompt, whole user prompt and kind as single texts (estimates, inspector)."""
     system, base, task, kind = draft_parts(slug, number, feedback, exclude)
-    return llm.system_text(system), f"{base}\n\n{task}", kind
+    return system_text(system), f"{base}\n\n{task}", kind
 
 
 def _event(payload: dict) -> str:

@@ -3,6 +3,7 @@ import json
 import pytest
 
 from app.llm import client as llm
+from app.llm.blocks import system_text
 from tests.fixtures import NOTES, PLOT
 
 
@@ -145,7 +146,7 @@ def test_writing_is_blocked_until_contradictions_are_resolved(client, scripted):
 
     assert client.post(f"/api/projects/{scripted}/chapters/1/beats").status_code == 200
     # The resolution is passed to the writer and takes precedence over the script
-    system = llm.system_text(fake.calls[-1]["system"])
+    system = system_text(fake.calls[-1]["system"])
     assert "Klärungen des Autors" in system
     assert "**Maras Alter**: Mara ist 45." in system
 
