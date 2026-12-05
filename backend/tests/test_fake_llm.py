@@ -158,3 +158,20 @@ def test_seed_creates_the_demo(fake_client):
     assert series["volumes"] == [created["project"], created["volume"]]
     translation = fake_client.get(f"{base}/translations").json()
     assert translation["slug"] == created["translation"]
+
+
+def test_string_lists_are_distinct():
+    schema = {"type": "array", "minItems": 3, "items": {"type": "string", "maxLength": 11}}
+    values = fake.from_schema(schema, "options")
+    assert len(set(values)) == len(values) == 3
+    assert all(len(v) <= 11 for v in values)
+
+
+def test_fake_mode_embeds_offline(monkeypatch):
+    from app.style import passages
+
+    passages.set_embedder(passages.fastembed_embedder)
+    monkeypatch.setenv("BOOKFORGE_FAKE_LLM", "true")
+    get_settings.cache_clear()
+    create_app()
+    assert passages._embedder is fake.fake_embedder
