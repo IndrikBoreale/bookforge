@@ -6,6 +6,16 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.9.0 (2026-12-05)
+
+### Features
+
+- Give every genre a local style model through six style families (PR #262)
+
+### Fixes
+
+- Keep the chapter-context cache across Bible changes, test auto-fix offline end to end, and allow a budget of 0 (PR #260)
+
 ## 1.8.1 (2026-12-05)
 
 ### Fixes
