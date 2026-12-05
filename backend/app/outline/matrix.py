@@ -1,7 +1,8 @@
 """M29: the book in one picture: chapters against characters, plot threads and setups.
 
 Gathered without Claude. A character appears in a chapter when the chapter's current
-text names it (name or alias, counted) or the timeline records a state for it there.
+text names it (name or alias, counted; in German books also the genitive, "Bartos",
+"Max'") or the timeline records a state for it there.
 Threads show their recorded events and planned chapters, setups where they were planted
 and paid off; a setup still open after its planned payoff chapter is written is overdue.
 """
@@ -15,6 +16,7 @@ from app.chapters import store as chapters
 from app.chapters.models import ChapterStatus
 from app.outline import store
 from app.outline.models import SetupStatus, ThreadStatus
+from app.projects import store as projects
 from app.timeline import store as timeline
 
 MAX_CHARACTERS = 30
@@ -68,14 +70,21 @@ class StoryMatrix(BaseModel):
     setups: list[SetupMark]
 
 
-def _pattern(names: list[str]) -> re.Pattern[str] | None:
+def _genitive_suffix(name: str) -> str:
+    """German genitive: "Bartos", and "Max'" for names ending in an s sound."""
+    return "['’]?" if name[-1].lower() in "sxzß" else "s?"
+
+
+def _pattern(names: list[str], german: bool) -> re.Pattern[str] | None:
     names = sorted({n.strip() for n in names if n.strip()}, key=len, reverse=True)
     if not names:
         return None
-    return re.compile(r"(?<!\w)(?:" + "|".join(map(re.escape, names)) + r")(?!\w)")
+    forms = [re.escape(n) + (_genitive_suffix(n) if german else "") for n in names]
+    return re.compile(r"(?<!\w)(?:" + "|".join(forms) + r")(?!\w)")
 
 
 def build(slug: str) -> StoryMatrix:
+    german = projects.get_project(slug).language == "de"
     chapter_list = chapters.list_chapters(slug)
     texts = {c.number: chapters.current_content(slug, c.number) for c in chapter_list}
     written = [n for n, text in texts.items() if text.strip()]
@@ -89,7 +98,7 @@ def build(slug: str) -> StoryMatrix:
     for entity in bible.list_entities(slug, "character"):
         if entity.status != "confirmed":
             continue
-        pattern = _pattern([entity.name, *entity.aliases])
+        pattern = _pattern([entity.name, *entity.aliases], german)
         mentions = {}
         for number, text in texts.items():
             count = len(pattern.findall(text)) if pattern and text else 0
