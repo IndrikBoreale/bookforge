@@ -142,7 +142,8 @@ def test_draft_and_rewrite_are_tracked(client, chapter, claude):
         cache_write_tokens=4000,
     )
     assert actions["draft"]["cost_usd"] == pytest.approx(
-        one_stream + pricing.cost_usd("claude-opus-5-5", input_tokens=500, output_tokens=100)
+        # the entity extraction runs on the review model
+        one_stream + pricing.cost_usd("claude-sonnet-5-5", input_tokens=500, output_tokens=100)
     )
     assert usage["total"]["calls"] == 4 + actions["approval"]["calls"]
     assert [c["chapter"] for c in usage["chapters"]] == [1]

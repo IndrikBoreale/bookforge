@@ -7,8 +7,8 @@ import pytest
 
 from app.config import get_settings
 from app.generation import pipeline
-from app.llm import profiles
 from app.learning import service as learning
+from app.llm import profiles
 from app.llm.client import Effort
 from app.outline import prompts as outline_prompts
 from app.timeline import prompts as timeline_prompts
