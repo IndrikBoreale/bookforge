@@ -34,11 +34,12 @@ PROFILES: dict[str, Profile] = {
     "rewrite_passage": Profile("writer", "medium"),
     "scene_plan": Profile("writer", "medium"),
     "clarify": Profile("analysis", "medium"),
-    # After a draft or an approval
-    "entity_extraction": Profile("analysis", "low"),
-    "chapter_summary": Profile("analysis", "low"),
-    "outline_tracking": Profile("analysis", "low"),
-    "timeline_propose": Profile("analysis", "low"),
+    # After a draft or an approval. Routine extraction and summarising runs on the cheaper
+    # review model; learning stays on analysis because its rules go into every later prompt.
+    "entity_extraction": Profile("review", "low"),
+    "chapter_summary": Profile("review", "low"),
+    "outline_tracking": Profile("review", "low"),
+    "timeline_propose": Profile("review", "low"),
     "learning": Profile("analysis", "medium"),
     # Checks and reviews
     "timeline_check": Profile("analysis", "medium"),
