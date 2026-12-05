@@ -9,11 +9,13 @@ description: How a BookForge PR turns open work into GitHub issues instead of Ri
 | Bullet says | Becomes |
 |---|---|
 | Pure information: additive migration, no frontend change, no API change | stays in **Risks** |
-| Only the owner can confirm it: real Claude calls, real manuscript, macOS or another machine, a full `start.cmd` run, look and feel, a product decision | **owner check** `TD-<nnn>`, label `owner-check` |
+| A Claude-backed UI flow works (buttons, states, saved results) | a spec in the offline suite `frontend/e2e/` (fake Claude), in the same PR |
+| Real Claude output is good enough (names found, length, language, a fix that locates its passage) | a spec in the live suite `frontend/e2e-live/` (structural assertions); the PR names it under **Follow-ups** as "owner may run `npm run e2e:live -- <spec>`" |
+| Only the owner can confirm it: real manuscript, macOS or another machine, a full `start.cmd` run, look and feel, a product decision | **owner check** `TD-<nnn>`, label `owner-check` |
 | Known wrong behaviour | **issue**, label `bug` |
 | Known limitation or debt to fix later (never pruned, in-memory state, heuristic thresholds, missing test) | **issue**, label `tech-debt` |
 
-Something Claude can test itself before the PR (a script, a unit test, a local run) is tested, not filed.
+Something Claude can test itself before the PR (a script, a unit test, a local run, an offline e2e spec) is tested, not filed. Claude never runs the live suite itself: it costs real money and only the owner starts it. An owner check is still right when a live spec cannot judge the result (prose quality on a real manuscript).
 
 ## 2. Before creating
 - Search for duplicates: `gh issue list --state all --search "<2-3 keywords>"`. If one exists, comment on it with the new PR instead of creating another.
