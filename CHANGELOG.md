@@ -6,6 +6,12 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.8.1 (2026-12-05)
+
+### Fixes
+
+- Fix seven UI defects found while testing the owner checks (PR #257)
+
 ## 1.8.0 (2026-12-05)
 
 ### Features
