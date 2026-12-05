@@ -17,6 +17,7 @@ def health() -> dict:
         "status": "ok",
         "version": __version__,
         "api_key_configured": settings.api_key_configured,
+        "fake_llm": settings.bookforge_fake_llm,
         "data_dir": str(settings.bookforge_data),
         "default_book_language": settings.default_book_language,
         "languagetool": "ok" if languagetool.is_available() else "unavailable",

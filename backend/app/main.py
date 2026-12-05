@@ -53,6 +53,10 @@ def create_app() -> FastAPI:
     # M22: last request time for the idle check of automatic retraining
     app.add_middleware(retrain_scheduler.ActivityMiddleware)
     include_routers(app)
+    if settings.bookforge_fake_llm:
+        from app.llm import fake
+
+        fake.install()
     return app
 
 

@@ -1,0 +1,185 @@
+"""Offline fake of Claude for the running app (`BOOKFORGE_FAKE_LLM=true`).
+
+Every flow that calls Claude can then be clicked through without an API key, e.g. by the
+end-to-end tests: a call with a JSON schema gets minimal valid JSON built from that schema,
+a prose call and the writing stream get German placeholder prose with `* * *` scene breaks,
+and the Batch API finishes at once. Each call books plausible token counts, so the cost
+views fill as with real calls. The answers are deterministic and say nothing about quality.
+"""
+
+import json
+import logging
+from collections.abc import Iterator
+from itertools import count
+from typing import Any
+
+from app.llm import client
+
+log = logging.getLogger(__name__)
+
+# German placeholders by field name; any other string field gets "Platzhalter".
+NAMES = ["Mara Lindqvist", "Jonas Brekke", "Skarvik"]
+LABELS = {
+    "title": "Platzhaltertitel",
+    "name": None,  # from NAMES
+    "summary": "Kurze Zusammenfassung als Platzhalter.",
+    "description": "Beschreibung als Platzhalter.",
+    "text": "Platzhaltertext ohne echten Inhalt.",
+    "pov": "Mara",
+    "place": "Leuchtturm",
+    "time": "Abend",
+    "language": "de",
+}
+
+SENTENCES = [
+    "Der Wind trug den Geruch von Salz und Tang über die Klippen.",
+    "Mara Lindqvist stieg die Wendeltreppe hinauf und zählte die Stufen.",
+    "Unten im Hafen von Skarvik schaukelten die Boote im letzten Licht.",
+    "„Kommst du?“, rief Jonas Brekke, doch seine Stimme verlor sich im Sturm.",
+    "Sie legte die Hand auf das kalte Glas der Lampe und wartete.",
+    "Irgendwo jenseits des Nebels antwortete ein Horn, tief und fremd.",
+]
+SCENE_BREAK = "* * *"
+
+
+def _label(key: str, index: int) -> str:
+    if key in ("name", "names", "characters", "aliases"):
+        return NAMES[index % len(NAMES)]
+    label = LABELS.get(key) or "Platzhalter"
+    return f"{label} {index + 1}" if key == "title" else label
+
+
+def from_schema(schema: dict[str, Any], key: str = "", index: int = 0, depth: int = 0) -> Any:
+    """Minimal valid value for a strict structured-output schema (see llm/schema.py):
+    the first enum value, the first non-null type, 1 to 3 array items, all object keys,
+    lengths and numbers within their limits. Strings are never empty."""
+    if "enum" in schema:
+        return schema["enum"][0]
+    if "anyOf" in schema:
+        options = [s for s in schema["anyOf"] if s.get("type") != "null"] or schema["anyOf"]
+        return from_schema(options[0], key, index, depth)
+    kind = schema.get("type", "string")
+    if isinstance(kind, list):
+        kind = next((k for k in kind if k != "null"), "null")
+    if kind == "object":
+        props = schema.get("properties", {})
+        return {name: from_schema(sub, name, index, depth + 1) for name, sub in props.items()}
+    if kind == "array":
+        items = max(1, 3 - depth // 2)  # 3 at the top, fewer further down
+        items = min(max(items, schema.get("minItems", 0)), schema.get("maxItems", items))
+        sub = schema.get("items", {})
+        return [from_schema(sub, key, i, depth + 1) for i in range(items)]
+    if kind in ("integer", "number"):
+        value = index + 1
+        value = min(max(value, schema.get("minimum", value)), schema.get("maximum", value))
+        return value if kind == "integer" else float(value)
+    if kind == "boolean":
+        return False
+    if kind == "null":
+        return None
+    text = _label(key, index)
+    return text[: schema["maxLength"]] if "maxLength" in schema else text
+
+
+def prose(scenes: int = 3, paragraphs: int = 3) -> str:
+    """German placeholder text in `scenes` scenes separated by `* * *`."""
+    blocks = []
+    for scene in range(scenes):
+        paras = []
+        for p in range(paragraphs):
+            start = (scene * paragraphs + p) % len(SENTENCES)
+            paras.append(" ".join(SENTENCES[(start + i) % len(SENTENCES)] for i in range(3)))
+        blocks.append("\n\n".join(paras))
+    return f"\n\n{SCENE_BREAK}\n\n".join(blocks)
+
+
+def _tokens(*texts: str | None) -> int:
+    return max(1, sum(len(t or "") for t in texts) // 4)
+
+
+def _usage(system: str, prompt: str, prefix: str | None, answer: str) -> dict[str, int]:
+    return {
+        "input_tokens": _tokens(prompt),
+        "output_tokens": _tokens(answer),
+        "cache_read_input_tokens": _tokens(system, prefix),
+        "cache_creation_input_tokens": 0,
+    }
+
+
+def _answer(schema: dict | None) -> str:
+    return json.dumps(from_schema(schema), ensure_ascii=False) if schema else prose()
+
+
+def fake_llm(
+    *,
+    system: str,
+    prompt: str,
+    model: str,
+    max_tokens: int,
+    effort: str,
+    schema: dict | None = None,
+    prefix: str | None = None,
+) -> str:
+    text = _answer(schema)
+    client.report_usage(model, _usage(system, prompt, prefix, text))
+    return text
+
+
+def fake_stream_llm(
+    *, system: str, prompt: str, model: str, max_tokens: int, effort: str
+) -> Iterator[str]:
+    text = prose()
+    sent = 0
+    try:
+        for i in range(0, len(text), 40):
+            piece = text[i : i + 40]
+            sent += len(piece)
+            yield piece
+    finally:
+        # Also books an aborted stream, with the text sent so far.
+        client.report_usage(model, _usage(system, prompt, None, text[:sent]))
+
+
+_batches: dict[str, list[dict[str, Any]]] = {}
+_batch_ids = count(1)
+
+
+def fake_batch_submit(requests: list[dict[str, Any]]) -> str:
+    batch_id = f"fake-batch-{next(_batch_ids)}"
+    _batches[batch_id] = requests
+    return batch_id
+
+
+def fake_batch_poll(batch_id: str) -> dict[str, Any]:
+    """Every batch has ended on the first poll; usage travels along as with the real API."""
+    results = {}
+    for request in _batches.get(batch_id, []):
+        params = request["params"]
+        schema = params.get("output_config", {}).get("format", {}).get("schema")
+        text = _answer(schema)
+        system = "".join(block["text"] for block in params["system"])
+        content = params["messages"][0]["content"]
+        prompt = content if isinstance(content, str) else "".join(b["text"] for b in content)
+        results[request["custom_id"]] = {
+            "ok": True,
+            "text": text,
+            "model": params["model"],
+            "usage": _usage(system, prompt, None, text),
+        }
+    done = len(results)
+    return {
+        "status": "ended",
+        "counts": {"processing": 0, "succeeded": done, "errored": 0},
+        "results": results,
+    }
+
+
+def install() -> None:
+    """Replace every Claude entry point of llm/client.py with the fake."""
+    client.set_llm(fake_llm)
+    client.set_stream_llm(fake_stream_llm)
+    client.set_batch(fake_batch_submit, fake_batch_poll)
+    log.warning(
+        "BOOKFORGE_FAKE_LLM is on: Claude is replaced by an offline fake. "
+        "All generated text is placeholder text; no API calls are made."
+    )

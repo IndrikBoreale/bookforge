@@ -137,6 +137,7 @@ After the first run, put your API key into `.env` (`ANTHROPIC_API_KEY=sk-ant-...
 | `BOOKFORGE_SYNC_REPO` | (empty = off) | Private Git repo for the context sync, see [docs/sync.md](docs/sync.md). |
 | `BOOKFORGE_SYNC_BRANCH` | `main` | Branch for the context sync. |
 | `BOOKFORGE_DEVICE_NAME` | computer name | Device name shown in the sync. |
+| `BOOKFORGE_FAKE_LLM` | `false` | Development only: replaces Claude with an offline fake that returns placeholder text, so every flow runs without an API key and without costs. See [Development](#development). |
 
 Changes to `.env` take effect after a restart.
 
@@ -178,6 +179,8 @@ Learned rules, your own texts and style templates can be shared with your other 
 scripts/check.sh          # macOS/Linux; Windows: scripts\check.ps1
 scripts/check.sh --all    # every check, not only the changed parts
 ```
+
+Offline demo without an API key: `cd backend && uv run python scripts/seed_demo.py <empty folder>` creates a demo series, project, outline, chapters and translation in that folder. Start BookForge with `BOOKFORGE_DATA=<that folder>` and `BOOKFORGE_FAKE_LLM=true`; every Claude call then returns German placeholder text and costs nothing. Never set `BOOKFORGE_FAKE_LLM` for real writing.
 
 All changes go through pull requests that only the repository owner merges. Working rules, conventions and where code lives: [CLAUDE.md](CLAUDE.md). Versions and releases: [docs/releasing.md](docs/releasing.md).
 
