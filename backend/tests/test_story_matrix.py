@@ -68,3 +68,24 @@ def test_matrix_shows_who_appears_where_and_open_setups(client, book):
 def test_empty_book(client, project):
     data = client.get(f"/api/projects/{project['slug']}/story-matrix").json()
     assert data == {"chapters": [], "characters": [], "threads": [], "setups": []}
+
+
+def _mentions(client, slug, text):
+    bible.create_entity(slug, EntityCreate(type="character", name="Barto"))
+    bible.create_entity(slug, EntityCreate(type="character", name="Max"))
+    number = chapters.create_chapter(slug, ChapterCreate(title="")).number
+    chapters.add_version(slug, number, text, "generated")
+    data = client.get(f"/api/projects/{slug}/story-matrix").json()
+    return {r["name"]: r["mentions"] for r in data["characters"]}
+
+
+def test_german_genitive_counts_as_mention(client, project):
+    # "Bartos" and "Max'" are genitives; "Bart" and "Maxim" are other words
+    text = "Bartos Schwert lag neben Max' Hut. Bart und Maxim schliefen."
+    assert _mentions(client, project["slug"], text) == {"Barto": {"1": 1}, "Max": {"1": 1}}
+
+
+def test_genitive_only_in_german_books(client, project):
+    slug = project["slug"]
+    client.patch(f"/api/projects/{slug}", json={"language": "en"})
+    assert _mentions(client, slug, "Bartos sword and Max hat.") == {"Max": {"1": 1}}

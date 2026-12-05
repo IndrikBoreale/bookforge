@@ -50,6 +50,7 @@
       "emptyHint": "Sobald es Kapitel gibt, zeigt die Matrix, wer wo vorkommt und wie die Handlungsstränge laufen.",
       "chapter": "Kapitel",
       "chapterTitle": "Kapitel {{n}}: {{title}}",
+      "chapterNumber": "Kapitel {{n}}",
       "characters": "Figuren",
       "threads": "Handlungsstränge",
       "setups": "Vorbereitungen",

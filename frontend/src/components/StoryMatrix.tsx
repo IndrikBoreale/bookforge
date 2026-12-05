@@ -46,6 +46,8 @@ export default function StoryMatrix({ slug, reloadKey }: Props) {
   const chapters = data?.chapters ?? []
   const last = chapters.length ? chapters[chapters.length - 1].number : 0
   const max = Math.max(1, ...(data?.characters ?? []).flatMap((c) => Object.values(c.mentions)))
+  const chapterLabel = (c: { number: number; title: string }) =>
+    c.title ? t('storyOverview.matrix.chapterTitle', { n: c.number, title: c.title }) : t('storyOverview.matrix.chapterNumber', { n: c.number })
   const to = (n: number) => `/projects/${encodeURIComponent(slug)}/chapters/${n}`
   const mark = (kind: LaneCell['mark'], n: number) => (kind ? t(`storyOverview.matrix.mark.${kind}`, { n }) : '')
   const group = (title: string) => (
@@ -70,7 +72,7 @@ export default function StoryMatrix({ slug, reloadKey }: Props) {
                   <th scope="col" className="matrix-corner">{t('storyOverview.matrix.chapter')}</th>
                   {chapters.map((c) => (
                     <th key={c.number} scope="col" className={c.written ? '' : 'unwritten'}>
-                      <Link to={to(c.number)} title={c.title ? t('storyOverview.matrix.chapterTitle', { n: c.number, title: c.title }) : undefined}>
+                      <Link to={to(c.number)} title={chapterLabel(c)}>
                         {c.number}
                       </Link>
                     </th>
@@ -87,7 +89,7 @@ export default function StoryMatrix({ slug, reloadKey }: Props) {
                       const state = row.states.includes(c.number)
                       const label = [n ? t('storyOverview.matrix.mentions', { count: n }) : '', state ? t('storyOverview.matrix.state') : ''].filter(Boolean).join(' · ')
                       return (
-                        <td key={c.number} className="heat-cell" title={label ? `${row.name}, ${t('storyOverview.matrix.chapterTitle', { n: c.number, title: c.title })}: ${label}` : undefined}>
+                        <td key={c.number} className="heat-cell" title={label ? `${row.name}, ${chapterLabel(c)}: ${label}` : undefined}>
                           {n > 0 && <span className="heat" style={{ opacity: 0.18 + 0.82 * (n / max) }} />}
                           {state && <span className="state-dot" />}
                         </td>
