@@ -29,7 +29,7 @@ Root rules and where code lives: [../CLAUDE.md](../CLAUDE.md). New feature: the 
 
 ## Claude calls (`app/llm/client.py`)
 - `llm.complete(system=, prompt=, effort=)` for text, `llm.complete_json(system=, prompt=, schema=, effort=)` for structured output (JSON schema enforced by the API), `llm.stream(...)` for streamed text, `batch_*` for the Batch API (translation).
-- Defaults: analysis model `bookforge_model_analysis` for `complete`/`complete_json`, writer model `bookforge_model_writer` for `stream`. Effort is `low`/`medium`/`high`/`xhigh`/`max`.
+- Model and effort come from the call-profile table `app/llm/profiles.py`: add a profile and pass `**profiles.kwargs("<profile>")` instead of `model=`/`effort=` literals. Estimators read the model with `profiles.model(...)`, so a table change updates estimates too. Effort is `low`/`medium`/`high`/`xhigh`/`max`.
 - The system prompt is sent with a cache marker. Reuse `app.generation.context.system_prompt(project)` and `chapter_context(...)` when a call needs the book context, so the prompt cache applies.
 - API errors are translated to `llm.*` codes in the client; services do not catch them.
 - Every call is recorded for cost tracking (M13) and blocked with `costs.budget_exceeded` when the project budget is used up. Project, chapter and action come from the request URL, so new features need nothing extra; use `costs.tracker.usage_context(action=...)` only to refine the action. Batch results with custom IDs `ch-<n>` are booked to chapter n.

@@ -33,6 +33,7 @@ from app.chapters import store as chapters
 from app.craft.service import anchor
 from app.errors import not_found
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.llm.tasks import valid_items
 from app.projects import store as projects
@@ -164,8 +165,8 @@ def build(
         system=T[project.language]["system"],
         prompt=build_prompt(project.language, personas, by_chapter),
         schema=SCHEMA,
-        model=model,
         max_tokens=32000,
+        **profiles.kwargs("beta_report", model),
     )
     raw = raw if isinstance(raw, dict) else {}
     verdicts: dict[int, PersonaVerdict] = {}

@@ -19,6 +19,7 @@ from app.craft.prompts import T
 from app.errors import bad_request
 from app.genres import service as genres
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.llm.tasks import valid_items
 from app.projects import store as projects
@@ -301,7 +302,7 @@ def run_review(slug: str, number: int) -> CraftOverview:
         system=_system(project),
         prompt=_prompt(project, number, text, view),
         schema=REVIEW_SCHEMA,
-        effort="medium",
+        **profiles.kwargs("craft"),
     )
     scene_count = len(view.metrics.scenes)
     scenes = [

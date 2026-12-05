@@ -11,9 +11,9 @@ from typing import Literal
 from pydantic import BaseModel
 
 from app.chapters import store as chapters
-from app.config import get_settings
 from app.costs import pricing, tracker
 from app.errors import bad_request
+from app.llm import profiles
 from app.projects import store as projects
 
 Action = Literal["review", "translation", "rewrite", "draft", "autofix", "beta_readers", "clarify"]
@@ -49,7 +49,7 @@ def _review(slug: str) -> tuple[str, bool, int, int, int]:
     text = context.bible_text(slug, project.language)
     for chapter in chapters.list_chapters(slug):
         text += chapters.current_content(slug, chapter.number)
-    model = get_settings().bookforge_model_analysis
+    model = profiles.model("book_review")
     return model, False, 1, tokens(text) + PROMPT_OVERHEAD, REVIEW_OUTPUT
 
 
@@ -69,7 +69,7 @@ def _translation(slug: str) -> tuple[str, bool, int, int, int]:
     # Title and book details
     input_tokens += system + PROMPT_OVERHEAD
     output += 2000
-    return get_settings().bookforge_model_writer, True, len(numbers) + 1, input_tokens, output
+    return profiles.model("translation_chapter"), True, len(numbers) + 1, input_tokens, output
 
 
 def _chapter(
@@ -77,7 +77,7 @@ def _chapter(
 ) -> tuple[str, bool, int, int, int]:
     project = projects.get_project(slug)
     chapters.get_chapter(slug, number)
-    model = get_settings().bookforge_model_writer
+    model = profiles.model("translation_chapter" if project.translation_of else "draft")
     if project.translation_of:
         from app.translation import service
 
@@ -103,7 +103,7 @@ def _clarify(slug: str, number: int) -> tuple[str, bool, int, int, int]:
     prompt = context.system_prompt(project) + context.chapter_context(
         project, number, include_examples=False
     )
-    model = get_settings().bookforge_model_analysis
+    model = profiles.model("clarify")
     return model, False, 1, tokens(prompt) + PROMPT_OVERHEAD, CLARIFY_OUTPUT + THINKING_ALLOWANCE
 
 

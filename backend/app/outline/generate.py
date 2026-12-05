@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from app.chapters import store as chapters
 from app.errors import conflict
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.outline import length, store
 from app.outline.models import (
@@ -154,7 +155,7 @@ def generate_outline(
         system=context.system_prompt(project) + "\n\n" + t["outline_system"],
         prompt="\n\n".join(parts),
         schema=OUTLINE_SCHEMA,
-        effort="high",
+        **profiles.kwargs("outline_generate"),
     )
     raw_chapters = result.get("chapters") or []
     if not raw_chapters:
@@ -223,7 +224,7 @@ def derive_plan(slug: str, instructions: str = "") -> DeriveResult:
         system=context.system_prompt(project) + "\n\n" + t["derive_system"],
         prompt="\n\n".join(parts),
         schema=PLAN_SCHEMA,
-        effort="high",
+        **profiles.kwargs("outline_derive"),
     )
     total = len(outline.entries) or None
     return _replace_planned_proposals(slug, stale, result, total, last_written)

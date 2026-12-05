@@ -17,6 +17,7 @@ from app.costs.tracker import usage_context
 from app.errors import bad_request, conflict
 from app.generation import context
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.llm.tasks import valid_items
 from app.projects import store as projects
@@ -68,7 +69,10 @@ def ask(slug: str, number: int) -> list[Question]:
     )
     with usage_context(action="clarify"):
         raw = llm.complete_json(
-            system=context.system_prompt(project), prompt=prompt, schema=SCHEMA, effort="medium"
+            system=context.system_prompt(project),
+            prompt=prompt,
+            schema=SCHEMA,
+            **profiles.kwargs("clarify"),
         )
     items = valid_items(raw.get("questions", []), ProposedQuestion)[:MAX_QUESTIONS]
     return store.replace_open(slug, number, items)

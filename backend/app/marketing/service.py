@@ -12,6 +12,7 @@ from app.export.book import SCENE_BREAK, paragraphs
 from app.generation import context
 from app.genres import service as genres
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.marketing import rules
 from app.marketing.models import (
@@ -289,8 +290,7 @@ def generate(slug: str, fields: list[MarketingField], feedback: str = "") -> Mar
         system=P[project.language]["system"],
         prompt=_prompt(project, fields, current, feedback, candidates),
         schema=answer_schema(fields),
-        model=None,
-        effort="medium",
+        **profiles.kwargs("marketing"),
     )
 
     texts = current.model_copy(deep=True)

@@ -22,6 +22,7 @@ from app.craft.service import anchor
 from app.errors import AppError
 from app.genres import service as genres
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.llm.tasks import valid_items
 from app.outline import service as outline
@@ -156,7 +157,7 @@ def full_review(slug: str, number: int, text: str, model: str) -> list[Autopilot
         prompt=review_prompt(project, number, text),
         schema=REVIEW_SCHEMA,
         model=model,
-        effort="medium",
+        effort=profiles.effort("autopilot_review"),
     )
     findings = valid_items(result.get("findings", [])[:MAX_FINDINGS], AutopilotFinding)
     return anchored(text, findings)
@@ -191,7 +192,7 @@ def verify(
         prompt="\n\n".join(parts),
         schema=VERIFY_SCHEMA,
         model=model,
-        effort="low",
+        effort=profiles.effort("autopilot_verify"),
     )
     resolved = {
         int(r["id"])

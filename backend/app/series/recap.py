@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from app.chapters import store as chapters
 from app.errors import bad_request
 from app.llm import client as llm
+from app.llm import profiles
 from app.projects import store as projects
 from app.projects.models import Project
 from app.series.db import connect
@@ -93,7 +94,7 @@ def generate_summary(slug: str, project_slug: str) -> str:
         system=s["summary_system"],
         prompt=f"## {s['chapters']}\n\n{source}\n\n"
         + s["summary_task"].format(number=number, title=project.title),
-        effort="low",
+        **profiles.kwargs("series_recap"),
     )
     set_summary(slug, project_slug, summary, generated=True)
     return summary

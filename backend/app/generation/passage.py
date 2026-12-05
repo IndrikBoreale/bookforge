@@ -12,12 +12,12 @@ from collections.abc import Iterator
 
 from app.chapters import store as chapters
 from app.chapters.models import ChapterDetail, PassageAccept, PassageRequest
-from app.config import get_settings
 from app.errors import AppError, bad_request
 from app.generation import context
 from app.generation.pipeline import _event, _no_translation, claim_chapter, release_chapter
 from app.genres import service as genres
 from app.llm import client as llm
+from app.llm import profiles
 from app.projects import store as projects
 from app.prompts import load_prompts
 from app.text.analysis import words
@@ -99,7 +99,7 @@ def rewrite_passage(
     data: PassageRequest,
     *,
     model: str | None = None,
-    effort: llm.Effort = "medium",
+    effort: llm.Effort | None = None,
 ) -> str:
     """Non-streamed passage rewrite for automated flows (M19 autopilot). Stores nothing.
     The chapter context is sent as a cached prefix, so several passages of the same chapter
@@ -110,9 +110,9 @@ def rewrite_passage(
             system=system,
             prompt=rest,
             prefix=chapter_context,
-            model=model or get_settings().bookforge_model_writer,
             max_tokens=16000,
-            effort=effort,
+            model=model or profiles.model("rewrite_passage"),
+            effort=effort or profiles.effort("rewrite_passage"),
         )
     )
     if not text:
@@ -184,7 +184,11 @@ def stream_passage(slug: str, number: int, data: PassageRequest) -> Iterator[str
         total = data.variants
         # Started here, so each stream keeps this request's usage context (costs)
         streams = [
-            llm.stream(system=system, prompt=_variant_prompt(slug, prompt, n, total), effort="high")
+            llm.stream(
+                system=system,
+                prompt=_variant_prompt(slug, prompt, n, total),
+                **profiles.kwargs("passage_variant"),
+            )
             for n in range(total)
         ]
         parts: list[list[str]] = [[] for _ in range(total)]

@@ -16,11 +16,11 @@ from app.bible import store as bible
 from app.chapters import issues as chapter_issues
 from app.chapters import store as chapters
 from app.chapters.models import LogicIssue
-from app.config import get_settings
 from app.costs.tracker import usage_context
 from app.errors import AppError, conflict
 from app.generation import context
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.projects import store as projects
 from app.projects.models import Project
@@ -178,8 +178,7 @@ def call_args(
         "system": context.system_prompt(project),
         "prompt": _prompt(slug, issue, passages, instruction, project.language, book=bool(prefix)),
         "schema": _schema([p.id for p in passages]),
-        "model": get_settings().bookforge_model_writer,
-        "effort": "medium",
+        **profiles.kwargs("autofix_propose"),
         "prefix": prefix or None,
     }
 

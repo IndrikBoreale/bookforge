@@ -13,9 +13,9 @@ from pydantic import BaseModel
 
 from app.bible import store as bible
 from app.chapters.models import LogicIssue
-from app.config import get_settings
 from app.costs.tracker import usage_context
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.projects import store as projects
 from app.prompts import load_prompts
@@ -95,9 +95,8 @@ def _pick(slug: str, issue: LogicIssue, number: int, text: str, spans: list[Span
             system=t["locate_system"],
             prompt=prompt,
             schema=PICK_SCHEMA,
-            model=get_settings().bookforge_model_fast,
             max_tokens=1000,
-            effort="low",
+            **profiles.kwargs("autofix_locate"),
         )
     picked: list[Span] = []
     for raw in result.get("paragraphs", []):

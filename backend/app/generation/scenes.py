@@ -15,10 +15,10 @@ from pydantic import BaseModel, Field
 
 from app.chapters import store as chapters
 from app.chapters.models import Chapter, ChapterUpdate
-from app.config import get_settings
 from app.errors import AppError
 from app.generation import context
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.llm.tasks import valid_items
 from app.projects.models import Project
@@ -77,8 +77,7 @@ def generate(project: Project, number: int) -> Chapter:
         system=context.system_prompt(project),
         prompt=prompt,
         schema=strict_schema(ScenePlan),
-        model=get_settings().bookforge_model_writer,
-        effort="medium",
+        **profiles.kwargs("scene_plan"),
     )
     scenes = valid_items((raw or {}).get("scenes", []), Scene)
     if not scenes:

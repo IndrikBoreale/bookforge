@@ -13,9 +13,9 @@ from app.autofix.locate_fallback import EXCERPT_WORDS, MAX_RANKED, PICK_SCHEMA, 
 from app.autofix.models import Passage
 from app.chapters import store as chapters
 from app.chapters.models import LogicIssue
-from app.config import get_settings
 from app.costs.tracker import usage_context
 from app.llm import client as llm
+from app.llm import profiles
 from app.projects import store as projects
 from app.prompts import load_prompts
 
@@ -60,9 +60,8 @@ def _pick(slug: str, issue: LogicIssue, texts: dict[int, str], shortlist: list[C
             system=t["locate_system"],
             prompt=prompt,
             schema=PICK_SCHEMA,
-            model=get_settings().bookforge_model_fast,
             max_tokens=1000,
-            effort="low",
+            **profiles.kwargs("autofix_locate"),
         )
     picked: list[Candidate] = []
     for raw in result.get("paragraphs", []):

@@ -12,6 +12,7 @@ from app.generation import context
 from app.generation.prompts import T as BASE_T
 from app.hooks import on_chapter_approved
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.llm.tasks import run_safely, valid_items
 from app.projects import store as projects
@@ -121,7 +122,10 @@ def propose(slug: str, number: int) -> None:
         ]
     )
     result = llm.complete_json(
-        system=t["propose_system"], prompt=prompt, schema=PROPOSE_SCHEMA, effort="low"
+        system=t["propose_system"],
+        prompt=prompt,
+        schema=PROPOSE_SCHEMA,
+        **profiles.kwargs("timeline_propose"),
     )
     names = _name_index(slug)
     states: dict[int, StateFields] = {}
@@ -171,7 +175,10 @@ def check(slug: str, number: int) -> StateCheckReport:
         ]
     )
     result = llm.complete_json(
-        system=t["check_system"], prompt=prompt, schema=CHECK_SCHEMA, effort="medium"
+        system=t["check_system"],
+        prompt=prompt,
+        schema=CHECK_SCHEMA,
+        **profiles.kwargs("timeline_check"),
     )
     conflicts = valid_items(result.get("conflicts", []), StateConflict)
     return StateCheckReport(

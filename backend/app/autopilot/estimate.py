@@ -5,10 +5,10 @@ from app.autopilot import settings as autopilot_settings
 from app.autopilot.models import AutopilotEstimate, AutopilotSettings
 from app.autopilot.state import _require_startable
 from app.chapters import store as chapters
-from app.config import get_settings
 from app.costs import pricing, tracker
 from app.costs.estimate import THINKING_ALLOWANCE, TOKENS_PER_WORD, tokens
 from app.generation import context
+from app.llm import profiles
 from app.projects import store as projects
 
 REVIEW_OUTPUT = 3000
@@ -18,11 +18,11 @@ PASSAGE_WORDS = 350  # typical passage
 
 
 def _models(cfg: AutopilotSettings) -> tuple[str, str, str]:
-    settings = get_settings()
+    """Passage writer, reviewer and verifier; the settings may override the last two."""
     return (
-        settings.bookforge_model_writer,
-        cfg.review_model.strip() or settings.bookforge_model_review,
-        cfg.verify_model.strip() or settings.bookforge_model_review,
+        profiles.model("autopilot_passage"),
+        cfg.review_model.strip() or profiles.model("autopilot_review"),
+        cfg.verify_model.strip() or profiles.model("autopilot_verify"),
     )
 
 

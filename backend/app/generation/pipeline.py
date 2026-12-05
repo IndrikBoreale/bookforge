@@ -22,6 +22,7 @@ from app.generation import context, scenes
 from app.generation.prompts import T
 from app.genres import service as genres
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.projects import store as projects
 from app.projects.models import Project
@@ -189,7 +190,7 @@ def _stream_text(
         parts: list[str] = []
         action = "rewrite" if kind == "regenerated" else "draft"
         with usage_context(action=action):
-            pieces = llm.stream(system=system, prompt=prompt, effort="high")
+            pieces = llm.stream(system=system, prompt=prompt, **profiles.kwargs("draft"))
         yield _phase("writing")
         scenes = SceneCounter()
         for piece in pieces:
@@ -267,7 +268,10 @@ def extract_entities(slug: str, number: int) -> int:
         ]
     )
     result = llm.complete_json(
-        system=t["extract_system"], prompt=prompt, schema=ENTITY_SCHEMA, effort="low"
+        system=t["extract_system"],
+        prompt=prompt,
+        schema=ENTITY_SCHEMA,
+        **profiles.kwargs("entity_extraction"),
     )
     rejected = bible.rejected_names(slug)
     created = 0
@@ -305,7 +309,7 @@ def chapter_summary(slug: str, number: int, lang: str) -> str:
                 t["summary_task"].format(number=number),
             ]
         ),
-        effort="low",
+        **profiles.kwargs("chapter_summary"),
     )
 
 

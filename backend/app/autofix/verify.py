@@ -17,11 +17,11 @@ from app.autofix.models import FixVerification, IssueFix, NewProblem
 from app.chapters import issues as chapter_issues
 from app.chapters import store as chapters
 from app.chapters.models import LogicIssue
-from app.config import get_settings
 from app.costs.tracker import usage_context
 from app.craft.service import anchor
 from app.errors import AppError
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.llm.tasks import valid_items
 from app.projects import store as projects
@@ -106,9 +106,8 @@ def verify(slug: str, fix: IssueFix, issue: LogicIssue) -> IssueFix:
             system=t["verify_system"],
             prompt=_prompt(slug, fix, issue, t),
             schema=SCHEMA,
-            model=get_settings().bookforge_model_fast,
             max_tokens=1500,
-            effort="low",
+            **profiles.kwargs("autofix_verify"),
         )
     resolved = result.get("resolved")
     if not isinstance(resolved, bool):
