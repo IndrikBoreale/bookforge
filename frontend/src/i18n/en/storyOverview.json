@@ -50,6 +50,7 @@
       "emptyHint": "Once there are chapters, the matrix shows who appears where and how the plot threads run.",
       "chapter": "Chapter",
       "chapterTitle": "Chapter {{n}}: {{title}}",
+      "chapterNumber": "Chapter {{n}}",
       "characters": "Characters",
       "threads": "Plot threads",
       "setups": "Setups",
