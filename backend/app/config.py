@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     bookforge_sync_branch: str = "main"
     bookforge_device_name: str = Field(default_factory=platform.node)
 
+    # Offline fake of Claude for tests and demos (app/llm/fake.py): no API calls, placeholder
+    # text only. Counts as a configured API key so every Claude flow is reachable.
+    bookforge_fake_llm: bool = False
+
     @property
     def sync_configured(self) -> bool:
         return bool(self.bookforge_sync_repo.strip())
@@ -56,6 +60,8 @@ class Settings(BaseSettings):
 
     @property
     def api_key_configured(self) -> bool:
+        if self.bookforge_fake_llm:
+            return True
         return self.anthropic_api_key is not None and bool(
             self.anthropic_api_key.get_secret_value().strip()
         )

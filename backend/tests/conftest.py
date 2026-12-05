@@ -25,6 +25,7 @@ def fake_embedder(texts):
 def _isolate(tmp_path, monkeypatch):
     monkeypatch.setenv("BOOKFORGE_DATA", str(tmp_path / "data"))
     monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+    monkeypatch.setenv("BOOKFORGE_FAKE_LLM", "false")
     # Default: no LanguageTool reachable. Individual tests simulate or use a server.
     monkeypatch.setenv("LANGUAGETOOL_URL", "http://127.0.0.1:9")
     monkeypatch.setenv("STYLE_MODEL_URL", "http://127.0.0.1:9")
