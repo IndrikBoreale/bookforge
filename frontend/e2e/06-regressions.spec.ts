@@ -1,0 +1,77 @@
+// UI defects found while testing the owner checks by hand (#250 to #256). Each test pins one fix,
+// so the same check never has to be repeated manually.
+import { DEMO, expect, t, test } from './fixtures.ts'
+
+test('mix-in checkboxes of the new-project form sit next to their labels (#250)', async ({ page }) => {
+  await page.goto('/')
+  const form = page.locator('form').filter({ has: page.getByRole('button', { name: t('projects.create') }) })
+  await form.getByRole('combobox').nth(1).selectOption('fantasy')
+  const box = await form.getByRole('checkbox').first().boundingBox()
+  expect(box?.width).toBeLessThan(24)
+})
+
+test('Esc closes an info popover opened by hovering (#251)', async ({ page, api }) => {
+  const slug = await api.newProject('Infotip')
+  await page.goto(`/projects/${slug}/settings`)
+  const icon = page.getByRole('button', { name: t('ui.moreInfo') }).first()
+  await icon.hover()
+  const tip = page.getByRole('tooltip').filter({ visible: true })
+  await expect(tip).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(tip).toHaveCount(0)
+})
+
+test('marks of repeated findings stay after typing above them (#252)', async ({ page, api }) => {
+  const slug = await api.newProject('Marken')
+  await api.call('POST', `/projects/${slug}/chapters`, { title: 'Eins', brief: '' })
+  const text = ['Sie wartete... lange.', 'Er kam... spät.', 'Dann... nichts.'].join(' ')
+  await api.call('PUT', `/projects/${slug}/chapters/1/content`, { content: `${text}\n` })
+  await page.goto(`/projects/${slug}/chapters/1`)
+  await page.getByRole('button', { name: t('check.run') }).click()
+  const marks = page.locator('.editor-backdrop mark')
+  await expect(marks).not.toHaveCount(0)
+  const before = await marks.count()
+  const editor = page.getByRole('textbox', { name: t('chapter.text') })
+  await editor.click()
+  await editor.press('Control+Home')
+  await editor.pressSequentially('Neu. ')
+  await expect(marks).toHaveCount(before)
+})
+
+test('saving the length limits keeps unsaved outline edits (#253)', async ({ page, api }) => {
+  const slug = await api.newProject('Grenzen')
+  const entries = ['A', 'B', 'C'].map((title) => ({ title, goal: '', events: '', pov: '', notes: '', source: null }))
+  await api.call('PUT', `/projects/${slug}/outline`, { entries, target_chapters: null })
+  await page.goto(`/projects/${slug}/outline`)
+  const up = page.getByRole('button', { name: t('outline.up') })
+  await expect(up).toHaveCount(3)
+  await up.nth(1).click()
+  const limits = page.locator('section').filter({ has: page.getByRole('heading', { name: t('lengthLimits.heading') }) })
+  await limits.getByRole('button', { name: t('common.save') }).click()
+  await expect(limits.getByText(t('common.saved'))).toBeVisible()
+  const inputs = await page.locator('main input[type=text], main input:not([type])').all()
+  const values = (await Promise.all(inputs.map((i) => i.inputValue()))).filter((v) => /^[ABC]$/.test(v))
+  expect(values).toEqual(['B', 'A', 'C'])
+})
+
+test('a volume cannot pick its own language or genre (#254)', async ({ page }) => {
+  await page.goto(`/projects/${DEMO.volume}/settings`)
+  await expect(page.getByLabel(t('projects.bookLanguage'))).toBeDisabled()
+})
+
+test('a translation names its source by title and carries its language (#255)', async ({ page, api }) => {
+  const source = await api.call<{ title: string }>('GET', `/projects/${DEMO.project}`)
+  // Saving the translation makes it the most recent project, so the sidebar lists it.
+  const translation = await api.call<{ title: string }>('GET', `/projects/${DEMO.translation}`)
+  await api.call('PATCH', `/projects/${DEMO.translation}`, { title: translation.title })
+  await page.goto(`/projects/${DEMO.translation}/chapters`)
+  await expect(page.getByRole('link', { name: source.title, exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: `${translation.title} (EN)` })).toBeVisible()
+})
+
+test('an empty outline does not claim every entry has a chapter (#256)', async ({ page, api }) => {
+  const slug = await api.newProject('Leer')
+  await page.goto(`/projects/${slug}/chapters`)
+  await expect(page.getByRole('heading', { name: t('planning.heading') })).toBeVisible()
+  await expect(page.getByText(t('planning.allPlanned'))).toHaveCount(0)
+})

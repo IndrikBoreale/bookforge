@@ -52,7 +52,13 @@ export default function GenreFieldset({ project, settings }: { project: Project;
       {!project.genre && <p className="hint">{t('settings.genreMissing')}</p>}
       <div className="row">
         <TipField label={t('settings.genreHeading')} tip={info?.description ?? t('settings.genreTipNone')}>
-          <select value={genre} onChange={(e) => changeGenre(e.target.value as Genre)} required>
+          <select
+            value={genre}
+            onChange={(e) => changeGenre(e.target.value as Genre)}
+            required
+            disabled={!!project.series}
+            title={project.series ? t('errors.series.shared_setting') : undefined}
+          >
             <option value="" disabled>
               {t('genre.choose')}
             </option>
@@ -96,7 +102,8 @@ export default function GenreFieldset({ project, settings }: { project: Project;
         )}
       </div>
       {project.genre && genre !== project.genre && <p className="hint">{t('settings.genreChange')}</p>}
-      <GenreRecipes language={language} hasChoice={!!genre} onApply={applyRecipe} />
+      {/* A volume's genre is fixed by its series, and every recipe sets a genre */}
+      {!project.series && <GenreRecipes language={language} hasChoice={!!genre} onApply={applyRecipe} />}
       {genre && (
         <>
           <h4 className="tip-row">

@@ -34,7 +34,7 @@ export default function ProjectPage() {
       {project.translation_of && (
         <p className="hint">
           {t('translation.banner')}{' '}
-          <Link to={`/projects/${encodeURIComponent(project.translation_of)}`}>{project.translation_of}</Link>
+          <SourceLink slug={project.translation_of} />
         </p>
       )}
       <SeriesBanner project={project} onChanged={setProject} />
@@ -48,4 +48,10 @@ export default function ProjectPage() {
       </Routes>
     </main>
   )
+}
+
+/** Link to a translation's source project, named by its title once loaded (slug until then). */
+function SourceLink({ slug }: { slug: string }) {
+  const { data } = useApiData(() => projectsApi.getProject(slug), [slug])
+  return <Link to={`/projects/${encodeURIComponent(slug)}`}>{data?.title ?? slug}</Link>
 }

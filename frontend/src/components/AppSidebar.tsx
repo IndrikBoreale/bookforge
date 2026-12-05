@@ -6,6 +6,7 @@ import { costsApi } from '../costsApi'
 import { coverColor, initials } from '../cover'
 import { setUiLanguage, SUPPORTED_LANGUAGES } from '../i18n'
 import { NAV, openPalette } from '../nav'
+import { projectLabel } from '../projectLabel'
 import { projectsApi } from '../projectsApi'
 import { getTheme, setTheme, THEMES, type Theme } from '../theme'
 import { useApiData } from '../useApi'
@@ -89,11 +90,11 @@ export default function AppSidebar() {
         <nav className="side-nav side-recent">
           <p className="side-caption side-label">{t('shell.recent')}</p>
           {recent.map((p) => (
-            <NavLink key={p.slug} to={`/projects/${encodeURIComponent(p.slug)}`} title={p.title}>
+            <NavLink key={p.slug} to={`/projects/${encodeURIComponent(p.slug)}`} title={projectLabel(p)}>
               <span className="mini-cover" style={{ background: coverColor(p) }}>
                 {initials(p.title)}
               </span>
-              <span className="side-label ellipsis">{p.title}</span>
+              <span className="side-label ellipsis">{projectLabel(p)}</span>
             </NavLink>
           ))}
         </nav>

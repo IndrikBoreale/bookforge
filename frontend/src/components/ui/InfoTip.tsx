@@ -1,10 +1,10 @@
-import { cloneElement, useId, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { cloneElement, useEffect, useId, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Info } from 'lucide-react'
 
 /**
  * Info icon with a short explanation. The popover opens on hover and focus; a click (or tap)
- * pins it open, Esc and leaving the button close it. The text is always linked to the
+ * pins it open, Esc (also while only hovered) and leaving the button close it. The text is always linked to the
  * button via aria-describedby, so screen readers read it on focus. When it opens, the popover
  * is shifted sideways to stay inside the viewport and flips above the icon if there is no
  * room below.
@@ -23,6 +23,15 @@ export default function InfoTip({ text, label }: { text: ReactNode; label?: stri
   useLayoutEffect(() => {
     if (open && popRef.current) placeInViewport(popRef.current)
   }, [open, text])
+  // Esc also closes a popover opened by hover only, without moving the pointer (WCAG 1.4.13)
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
   return (
     <span className="infotip" onMouseEnter={() => setShown(true)} onMouseLeave={() => setShown(false)}>
       <button

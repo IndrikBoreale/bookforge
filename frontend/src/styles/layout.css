@@ -45,7 +45,7 @@ button.link:hover:not(:disabled) { background: none; }
 .stack label, .row label { display: flex; flex-direction: column; gap: 4px; font-family: var(--font-ui); font-size: 0.85rem; color: var(--mu); }
 .stack input, .stack select { color: var(--tx); }
 .inline-form { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
-.inline-form input { flex: 1 1 220px; }
+.inline-form input:not([type=checkbox]):not([type=radio]) { flex: 1 1 220px; }
 .project-list, .file-list, .entity-list { list-style: none; padding: 0; margin: 0; }
 .project-list li, .file-list li { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .project-list a { font-size: 1.1rem; }

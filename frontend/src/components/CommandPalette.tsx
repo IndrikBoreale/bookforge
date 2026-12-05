@@ -4,6 +4,7 @@ import { useMatch, useNavigate } from 'react-router-dom'
 import { BookOpen, FileText, type LucideIcon } from 'lucide-react'
 import { chaptersApi } from '../chaptersApi'
 import { NAV, onOpenPalette } from '../nav'
+import { projectLabel } from '../projectLabel'
 import { projectsApi } from '../projectsApi'
 import { TABS } from '../projectTabs'
 import { useApiData } from '../useApi'
@@ -94,7 +95,7 @@ export default function CommandPalette() {
     })),
     ...projects.map((p) => ({
       key: `project:${p.slug}`,
-      label: p.title,
+      label: projectLabel(p),
       kind: t('palette.project'),
       icon: BookOpen,
       to: `/projects/${encodeURIComponent(p.slug)}`,
