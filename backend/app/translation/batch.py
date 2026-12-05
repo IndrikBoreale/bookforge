@@ -11,6 +11,7 @@ from app.chapters.models import ChapterUpdate
 from app.db import row_to_dict
 from app.errors import AppError, bad_request, conflict
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.projects import store as projects
 from app.projects.db import connect
@@ -103,7 +104,11 @@ def start_batch(slug: str) -> TranslationJob:
     system = system_prompt(slug)
     requests = [
         llm.batch_request(
-            f"ch-{n}", system=system, prompt=_chapter_prompt(source.slug, n), schema=CHAPTER_SCHEMA
+            f"ch-{n}",
+            system=system,
+            prompt=_chapter_prompt(source.slug, n),
+            schema=CHAPTER_SCHEMA,
+            **profiles.kwargs("translation_chapter"),
         )
         for n in numbers
     ]
@@ -115,6 +120,7 @@ def start_batch(slug: str) -> TranslationJob:
             prompt=_book_prompt(source),
             schema=BOOK_SCHEMA,
             max_tokens=8000,
+            **profiles.kwargs("translation_book"),
         )
     )
     batch_id = llm.batch_submit(requests)

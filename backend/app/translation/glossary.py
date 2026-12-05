@@ -12,6 +12,7 @@ from app.errors import AppError
 from app.generation.prompts import ENTITY_LABELS
 from app.genres import service as genres
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.projects import store as projects
 from app.projects.db import connect
@@ -76,7 +77,7 @@ def generate_glossary(slug: str) -> list[GlossaryEntry]:
             system=GLOSSARY_SYSTEM,
             prompt=T["glossary_bible"] + "\n\n" + "\n".join(lines) + "\n\n" + GLOSSARY_TASK,
             schema=GLOSSARY_SCHEMA,
-            effort="low",
+            **profiles.kwargs("translation_glossary"),
         )
         if lines
         else {}

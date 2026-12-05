@@ -22,6 +22,7 @@ from app.errors import AppError, bad_request
 from app.generation import context
 from app.generation.prompts import T as BASE_T
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.outline import store as outline
 from app.projects import store as projects
@@ -197,7 +198,7 @@ def generate(slug: str) -> ScriptTimeline:
             prompt=_prompt(slug, lang, files, shown),
             schema=SCHEMA,
             max_tokens=16000,
-            effort="medium",
+            **profiles.kwargs("timeline_script"),
         )
         if not isinstance(raw, dict):
             raise AppError(502, "llm.invalid_json")

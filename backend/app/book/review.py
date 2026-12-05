@@ -17,6 +17,7 @@ from app.generation import context
 from app.generation.prompts import T
 from app.genres import service as genres
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.outline import service as outline
 from app.outline.models import PlanStatus
@@ -144,7 +145,10 @@ def continuity(slug: str, book: list[tuple[int, str, str]]) -> list[Finding]:
         if part
     )
     result = llm.complete_json(
-        system=t["review_system"], prompt=prompt, schema=REVIEW_SCHEMA, effort="high"
+        system=t["review_system"],
+        prompt=prompt,
+        schema=REVIEW_SCHEMA,
+        **profiles.kwargs("book_review"),
     )
     return [Finding.model_validate(f) for f in result.get("findings", [])]
 

@@ -16,6 +16,7 @@ from app.hooks import on_chapter_approved
 from app.learning import exemplars  # noqa: F401  (registers its approval hook)
 from app.learning.models import LearnedRule, LearningRun, RuleCreate, RuleUpdate
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.llm.tasks import run_safely
 from app.projects import store as projects
@@ -218,7 +219,10 @@ def learn_from_chapter(slug: str, number: int) -> LearningRun:
         )
     parts.append(TASK[lang])
     result = llm.complete_json(
-        system=SYSTEM[lang], prompt="\n\n".join(parts), schema=LEARN_SCHEMA, effort="medium"
+        system=SYSTEM[lang],
+        prompt="\n\n".join(parts),
+        schema=LEARN_SCHEMA,
+        **profiles.kwargs("learning"),
     )
 
     known = {r.id: r for r in existing}

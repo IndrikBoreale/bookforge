@@ -22,6 +22,7 @@ from app.errors import AppError
 from app.generation import passage, pipeline
 from app.genres import service as genres
 from app.llm import client as llm
+from app.llm import profiles
 from app.projects import store as projects
 
 log = logging.getLogger(__name__)
@@ -44,7 +45,7 @@ class _Steps:
         self.run = run
         self.project = projects.get_project(slug)
         self.texts = REWRITE[self.project.language]
-        self.writer, self.reviewer, self.verifier = _models(cfg)
+        _writer, self.reviewer, self.verifier = _models(cfg)
         self.stored = chapters.current_content(slug, number).strip()
 
     # -- bookkeeping --
@@ -82,9 +83,8 @@ class _Steps:
             text = llm.complete(
                 system=system,
                 prompt=prompt,
-                model=self.writer,
                 max_tokens=64000,
-                effort="high",
+                **profiles.kwargs("autopilot_draft"),
             ).strip()
         if not text:
             raise AppError(502, "llm.empty")
@@ -162,7 +162,7 @@ class _Steps:
                 )
                 with usage_context(action=f"{ACTION}_rewrite"):
                     replacement = passage.rewrite_passage(
-                        self.slug, self.number, data, model=self.writer, effort="medium"
+                        self.slug, self.number, data, **profiles.kwargs("autopilot_passage")
                     )
             text = text[: p.start] + replacement + text[p.end :]
             changes.append(

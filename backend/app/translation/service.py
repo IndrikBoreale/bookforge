@@ -5,9 +5,9 @@ the entry point and re-exports their names.
 """
 
 from app.chapters import store as chapters
-from app.config import get_settings
 from app.errors import bad_request, conflict
 from app.llm import client as llm
+from app.llm import profiles
 from app.projects import store as projects
 from app.projects.models import Project, ProjectCreate, ProjectUpdate
 from app.translation.batch import (
@@ -117,8 +117,7 @@ def retranslate(slug: str, number: int, feedback: str = "") -> None:
         system=system_prompt(slug),
         prompt=_chapter_prompt(source.slug, number, previous, feedback),
         schema=CHAPTER_SCHEMA,
-        model=get_settings().bookforge_model_writer,
-        effort="medium",
+        **profiles.kwargs("translation_chapter"),
         max_tokens=32000,
     )
     _save_translation(slug, number, data)

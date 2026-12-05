@@ -17,6 +17,7 @@ from app.busy import Busy
 from app.errors import AppError, bad_request, conflict, not_found
 from app.generation.prompts import T
 from app.llm import client as llm
+from app.llm import profiles
 from app.projects import store as projects
 from app.script_review import chunks
 from app.script_review.models import (
@@ -210,8 +211,8 @@ def _call(lang: str, prompt: str, file_names: set[str], prefix: str | None = Non
         prompt=prompt,
         schema=ANALYSIS_SCHEMA,
         max_tokens=32000,
-        effort="medium",
         prefix=prefix,
+        **profiles.kwargs("script_review"),
     )
     if not isinstance(raw, dict):
         raise AppError(502, "llm.invalid_json")

@@ -8,6 +8,7 @@ from app.chapters import store as chapters
 from app.errors import conflict
 from app.hooks import on_chapter_approved
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.llm.tasks import run_safely
 from app.outline import store
@@ -129,7 +130,10 @@ def track_chapter(slug: str, number: int) -> TrackResult:
     parts.append(f"## {heading}\n\n{chapters.current_content(slug, number)}")
     parts.append(t["track_task"].format(number=number))
     result = llm.complete_json(
-        system=t["track_system"], prompt="\n\n".join(parts), schema=TRACK_SCHEMA, effort="low"
+        system=t["track_system"],
+        prompt="\n\n".join(parts),
+        schema=TRACK_SCHEMA,
+        **profiles.kwargs("outline_tracking"),
     )
     return _apply_tracking(slug, number, result, threads, open_setups, len(outline.entries))
 

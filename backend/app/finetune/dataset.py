@@ -18,6 +18,7 @@ from app.finetune import neutral_cache
 from app.genres import service as genres
 from app.library import store as library
 from app.llm import client as llm
+from app.llm import profiles
 from app.projects import store as projects
 from app.projects.models import StyleFamily
 from app.prompts import load_prompts
@@ -174,7 +175,7 @@ def start_neutralize(language: str, genre: str) -> dict | None:
             system=NEUTRAL_SYSTEM[language],
             prompt=passage,
             max_tokens=2000,
-            effort="low",
+            **profiles.kwargs("finetune_dataset"),
         )
         for i, passage in enumerate(passages)
     ]

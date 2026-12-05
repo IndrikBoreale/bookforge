@@ -13,6 +13,7 @@ from pydantic import create_model
 
 from app.book_import.split import Split, split_book
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.llm.tasks import run_safely
 from app.prefill import store
@@ -90,7 +91,9 @@ def _ask(project: Project, source: PrefillSource, missing: list[PrefillField]) -
     ]
     material = "\n\n".join(f"## {label}\n\n{text}" for label, text in sections if text.strip())
     prompt = texts["task"].format(title=project.title, fields=", ".join(missing), material=material)
-    return llm.complete_json(system=texts["system"], prompt=prompt, schema=SCHEMA, effort="low")
+    return llm.complete_json(
+        system=texts["system"], prompt=prompt, schema=SCHEMA, **profiles.kwargs("prefill")
+    )
 
 
 def collect(

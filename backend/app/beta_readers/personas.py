@@ -21,6 +21,7 @@ from app.costs.tracker import usage_context
 from app.errors import AppError, conflict
 from app.genres import service as genres
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.llm.tasks import valid_items
 from app.marketing import service as marketing
@@ -101,8 +102,8 @@ def suggest(slug: str, request: SuggestRequest) -> list[Persona]:
             system=T[project.language]["system"],
             prompt=build_prompt(project, request.count, keep),
             schema=SCHEMA,
-            effort="low",
             max_tokens=8000,
+            **profiles.kwargs("beta_personas"),
         )
     personas = valid_items((raw or {}).get("personas", []), PersonaFields)[: request.count]
     if not personas:

@@ -8,6 +8,7 @@ from app.errors import bad_request
 from app.genres import service as genres
 from app.library import store as library
 from app.library.models import LibraryItem
+from app.llm import profiles
 from app.llm.client import complete
 from app.projects import store as projects
 from app.projects.models import Project, ProjectUpdate, StyleProfile, StyleTargets
@@ -165,7 +166,9 @@ def generate_guideline(slug: str) -> StyleOverview:
         lines += [f"Auszug aus „{title}“:", "<auszug>", text, "</auszug>", ""]
     lines.append(INSTRUCTIONS[lang])
 
-    guideline = complete(system=SYSTEM_PROMPT[lang], prompt="\n".join(lines), effort="medium")
+    guideline = complete(
+        system=SYSTEM_PROMPT[lang], prompt="\n".join(lines), **profiles.kwargs("style_guideline")
+    )
     updated = profile.model_copy(
         update={"guideline": guideline, "guideline_generated_at": datetime.now(UTC)}
     )

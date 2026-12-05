@@ -30,6 +30,7 @@ from app.craft.service import anchor
 from app.errors import AppError
 from app.genres import service as genres
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.llm.tasks import valid_items
 from app.marketing import service as marketing
@@ -151,9 +152,8 @@ def recap_request(project: Project, book: Book, number: int, model: str) -> dict
         f"ch-{number}",
         system=system,
         prompt=prompt,
-        model=model,
         max_tokens=RECAP_MAX_TOKENS,
-        effort="low",
+        **profiles.kwargs("beta_recap", model),
     )
 
 
@@ -184,8 +184,8 @@ def reaction_request(system: str, prompt: str, number: int, model: str) -> dict:
         system=system,
         prompt=prompt,
         schema=REACTION_SCHEMA,
-        model=model,
         max_tokens=REACTION_MAX_TOKENS,
+        **profiles.kwargs("beta_reaction", model),
     )
 
 
