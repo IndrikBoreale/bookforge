@@ -289,6 +289,8 @@ macOS (Terminal):
 bash scripts/check.sh
 ```
 
+The end-to-end tests are not part of these checks; they run in GitHub's CI on every pull request. To run them yourself, see the README's Development section (`npm run e2e` in the `frontend` folder).
+
 ## Back up your books
 
 Everything you create is stored in the **`data`** folder inside `bookforge`. Copy this folder to an external drive or cloud storage now and then. On macOS, Time Machine backs it up automatically if it is in your Documents folder.

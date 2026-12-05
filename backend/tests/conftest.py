@@ -1,24 +1,12 @@
-import hashlib
-import re
-
-import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
 from app.config import get_settings
 from app.llm import client as llm
+from app.llm.fake import fake_embedder
 from app.main import create_app
 from app.style import passages
 from tests.helpers.chapters import FakeClaude
-
-
-def fake_embedder(texts):
-    """Deterministic bag-of-words vectors instead of a real model."""
-    vectors = np.zeros((len(texts), 256), dtype=np.float32)
-    for row, text in enumerate(texts):
-        for word in re.findall(r"\w+", text.lower()):
-            vectors[row, int(hashlib.md5(word.encode()).hexdigest(), 16) % 256] += 1
-    return vectors
 
 
 @pytest.fixture(autouse=True)

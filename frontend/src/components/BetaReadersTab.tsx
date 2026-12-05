@@ -96,7 +96,7 @@ export default function BetaReadersTab({ project }: { project: Project }) {
       )}
       <ErrorMessage error={error} />
 
-      <BetaRunPanel slug={slug} onFinished={report.reload} />
+      <BetaRunPanel slug={slug} readers={personas.filter((p) => p.active).length} onFinished={report.reload} />
       <ErrorMessage error={report.error} />
       {report.data && <BetaReportView report={report.data} />}
     </section>
