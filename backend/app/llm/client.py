@@ -28,9 +28,32 @@ def _client():
     return anthropic.Anthropic(api_key=settings.anthropic_api_key.get_secret_value())
 
 
+# A system prompt is one text or a list of cache blocks, stable ones first
+# (generation/context.py system_blocks).
+System = str | list[str]
+# The API allows four cache markers per request; the user prefix takes one.
+MAX_SYSTEM_MARKERS = 2
+
+
+def system_text(system: System) -> str:
+    """The system prompt as one text (tests, fakes, estimates)."""
+    return system if isinstance(system, str) else "\n\n".join(system)
+
+
+def _system(system: System) -> list[dict[str, Any]]:
+    """One text block per entry, each with a cache marker: a change in a later block (the
+    Bible) leaves the earlier ones (script, style) readable from the cache. Entries past
+    MAX_SYSTEM_MARKERS join the last block."""
+    blocks = [system] if isinstance(system, str) else [b for b in system if b]
+    if len(blocks) > MAX_SYSTEM_MARKERS:
+        keep = MAX_SYSTEM_MARKERS - 1
+        blocks = [*blocks[:keep], "\n\n".join(blocks[keep:])]
+    return [{"type": "text", "text": b, "cache_control": {"type": "ephemeral"}} for b in blocks]
+
+
 def _request(
     *,
-    system: str,
+    system: System,
     prompt: str,
     model: str,
     max_tokens: int,
@@ -44,9 +67,9 @@ def _request(
     return {
         "model": model,
         "max_tokens": max_tokens,
-        # System prompt as a block with a cache marker: style, Bible and script stay the same
+        # System prompt as blocks with cache markers: style, script and Bible stay the same
         # across several calls and are reused more cheaply this way.
-        "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+        "system": _system(system),
         "messages": [{"role": "user", "content": _content(prompt, prefix)}],
         "output_config": output_config,
         "betas": [FALLBACK_BETA],
@@ -154,7 +177,7 @@ def _text_of(message) -> str:
 
 def anthropic_llm(
     *,
-    system: str,
+    system: System,
     prompt: str,
     model: str,
     max_tokens: int,
@@ -183,11 +206,23 @@ def anthropic_llm(
 
 
 def anthropic_stream_llm(
-    *, system: str, prompt: str, model: str, max_tokens: int, effort: Effort
+    *,
+    system: System,
+    prompt: str,
+    model: str,
+    max_tokens: int,
+    effort: Effort,
+    prefix: str | None = None,
 ) -> Iterator[str]:
     client = _client()
     params = _request(
-        system=system, prompt=prompt, model=model, max_tokens=max_tokens, effort=effort, schema=None
+        system=system,
+        prompt=prompt,
+        model=model,
+        max_tokens=max_tokens,
+        effort=effort,
+        schema=None,
+        prefix=prefix,
     )
     recorded = False
     received: list[str] = []
@@ -238,7 +273,7 @@ def _check_key(real: bool) -> None:
 
 def complete(
     *,
-    system: str,
+    system: System,
     prompt: str,
     model: str | None = None,
     max_tokens: int = 16000,
@@ -260,7 +295,7 @@ def complete(
 
 def complete_json(
     *,
-    system: str,
+    system: System,
     prompt: str,
     schema: dict,
     model: str | None = None,
@@ -289,19 +324,23 @@ def complete_json(
 
 def stream(
     *,
-    system: str,
+    system: System,
     prompt: str,
     model: str | None = None,
     max_tokens: int = 64000,
     effort: Effort = "high",
+    prefix: str | None = None,
 ) -> Iterator[str]:
+    """prefix: as for complete()."""
     _check_key(_stream_llm is anthropic_stream_llm)
+    extra = {"prefix": prefix} if prefix else {}
     inner = _stream_llm(
         system=system,
         prompt=prompt,
         model=model or get_settings().bookforge_model_writer,
         max_tokens=max_tokens,
         effort=effort,
+        **extra,
     )
     return _with_context(inner, tracker.current())
 
@@ -332,7 +371,7 @@ def _with_context(inner: Iterator[str], ctx: tracker.UsageContext) -> Iterator[s
 def batch_request(
     custom_id: str,
     *,
-    system: str,
+    system: System,
     prompt: str,
     schema: dict | None = None,
     model: str | None = None,

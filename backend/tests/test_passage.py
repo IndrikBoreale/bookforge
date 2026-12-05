@@ -120,7 +120,7 @@ def test_passage_rewrite_streams_and_stores_nothing(client, chapter, claude):
     assert events[-1]["text"] == claude.passage_text
 
     call = claude.stream_calls[-1]
-    assert "Story Bible" in call["system"]  # same system prompt as the pipeline
+    assert "Story Bible" in llm.system_text(call["system"])  # same system as the pipeline
     prompt = call["prompt"]
     assert "<passage>\nSie zündete die Lampe an.\n</passage>" in prompt
     assert "Kapiteltext vor der Passage" in prompt and "„Kommst du?“" in prompt

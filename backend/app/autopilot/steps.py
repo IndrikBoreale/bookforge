@@ -78,11 +78,13 @@ class _Steps:
 
     def draft(self) -> str:
         self.step("draft")
-        system, prompt, _kind = pipeline._draft_prompt(self.slug, self.number, "")
+        # No cached prefix: the entity extraction right after changes the Bible block, so
+        # the passage rewrites could not read it from the cache anyway.
+        system, base, task, _kind = pipeline.draft_parts(self.slug, self.number, "")
         with usage_context(action=f"{ACTION}_draft"):
             text = llm.complete(
                 system=system,
-                prompt=prompt,
+                prompt=f"{base}\n\n{task}",
                 max_tokens=64000,
                 **profiles.kwargs("autopilot_draft"),
             ).strip()

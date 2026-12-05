@@ -88,7 +88,7 @@ Builds on the M3.1 logic issues (`chapter_issues`). Today "Fix error" rewrites t
   - summaries of the chapters involved,
   - the character state of the chapter.
   - Output is only the replacement texts.
-- Prompt cache: system prompt (`context.system_prompt`) plus a book-wide prefix (Story Bible and chapter summaries) via `llm.complete(prefix=...)`. The prefix is the same for every finding of a run.
+- Prompt cache: system blocks (`context.system_blocks`) plus a book-wide prefix (Story Bible and chapter summaries) via `llm.complete(prefix=...)`. The prefix is the same for every finding of a run.
 - Models: Haiku 5.5 for locating and verifying, the writer model only for replacement texts, effort `medium`.
 - Batch API (half price) for "Propose all" from 5 findings on.
 - M13:
