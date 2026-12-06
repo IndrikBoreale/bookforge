@@ -1,5 +1,4 @@
 import io
-import json
 import zipfile
 
 import pytest
@@ -7,8 +6,8 @@ from docx import Document
 
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
-from app.llm import client as llm
 from tests.helpers.book import CH1, CH2, make_book
+from tests.helpers.llm import FakeLLM
 
 
 @pytest.fixture
@@ -145,32 +144,24 @@ def test_markdown_and_epub_export(client, book):
     assert "Ada Autorin" in opf and "de-DE" in opf
 
 
+FINDING = {
+    "category": "contradiction",
+    "severity": "high",
+    "chapters": [1, 2],
+    "quote": "Der Wind war kalt und nass.",
+    "explanation": "Wetter widerspricht sich.",
+    "suggestion": "Angleichen.",
+}
+
+
 def test_review_with_continuity(client, book):
-    calls = []
-
-    def fake(**kwargs):
-        calls.append(kwargs)
-        return json.dumps(
-            {
-                "findings": [
-                    {
-                        "category": "contradiction",
-                        "severity": "high",
-                        "chapters": [1, 2],
-                        "quote": "Der Wind war kalt und nass.",
-                        "explanation": "Wetter widerspricht sich.",
-                        "suggestion": "Angleichen.",
-                    }
-                ]
-            }
-        )
-
-    llm.set_llm(fake)
+    fake = FakeLLM({"findings": {"findings": [FINDING]}}, strict=True).install()
     report = client.post(f"/api/projects/{book}/book/review", json={"continuity": True}).json()
     assert report["continuity"][0]["category"] == "contradiction"
-    prompt = calls[0]["prompt"]
+    (call,) = fake.calls
+    prompt = call["prompt"]
     assert "# Kapitel 1: Das Licht" in prompt and "Jonas wartete am Hafen" in prompt
-    assert calls[0]["effort"] == "high" and calls[0]["schema"]
+    assert call["effort"] == "high" and call["schema"]
     assert report["chapters"] == [1, 2]
     assert [c["number"] for c in report["checks"]] == [1, 2]
     assert report["languagetool"] == "unavailable"
@@ -183,6 +174,14 @@ def test_review_with_continuity(client, book):
     assert latest["created_at"] == report["created_at"]
     pre = client.get(f"/api/projects/{book}/book/preflight").json()
     assert any(i["code"] == "export.review_findings" for i in pre["items"])
+
+
+def test_review_drops_a_bad_finding_and_keeps_the_others(client, book):
+    bad = {**FINDING, "category": "weather", "quote": "Falsche Kategorie."}
+    FakeLLM({"findings": {"findings": [bad, FINDING]}}, strict=True).install()
+    report = client.post(f"/api/projects/{book}/book/review", json={"continuity": True}).json()
+    assert report["continuity_error"] is None
+    assert [f["quote"] for f in report["continuity"]] == [FINDING["quote"]]
 
 
 def test_review_without_claude_still_runs(client, book):

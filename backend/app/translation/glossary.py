@@ -76,6 +76,7 @@ def generate_glossary(slug: str) -> list[GlossaryEntry]:
         for e in entities
         if e.id not in shared
     ]
+    # Stays on complete_json: the defaults of a missing field depend on the entity.
     result = (
         llm.complete_json(
             system=GLOSSARY_SYSTEM,

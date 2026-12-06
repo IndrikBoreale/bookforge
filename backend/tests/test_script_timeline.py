@@ -1,23 +1,12 @@
-import json
-
 import pytest
 
-from app.llm import client as llm
 from tests.fixtures import NOTES, PLOT
+from tests.helpers.llm import FakeLLM
 
 
-class TimelineFromScript:
+def chronology(result: dict) -> FakeLLM:
     """Fake Claude for the script timeline: returns a fixed chronology."""
-
-    def __init__(self, result):
-        self.result = result
-        self.calls = []
-
-    def __call__(self, **kwargs):
-        self.calls.append(kwargs)
-        if "sufficient" in (kwargs.get("schema") or {}).get("properties", {}):
-            return json.dumps(self.result)
-        raise AssertionError("unexpected call")
+    return FakeLLM({"sufficient": result}, strict=True).install()
 
 
 def event(text, anchor="", chapter=0, keep=-1):
@@ -54,7 +43,7 @@ def test_empty_before_generation(client, project):
 def test_generate_from_script_and_propose_chapter_anchors(client, scripted):
     slug = scripted
     client.post(f"/api/projects/{slug}/chapters", json={"title": "Das Licht"})
-    fake = TimelineFromScript(
+    fake = chronology(
         {
             "sufficient": True,
             "note": "",
@@ -66,7 +55,6 @@ def test_generate_from_script_and_propose_chapter_anchors(client, scripted):
             ],
         }
     )
-    llm.set_llm(fake)
     timeline = client.post(url(slug, "/generate")).json()
     assert [e["event"] for e in timeline["events"]] == [
         "Mara kommt nach Skarvik.",
@@ -86,11 +74,7 @@ def test_generate_from_script_and_propose_chapter_anchors(client, scripted):
 
 
 def test_insufficient_script_reports_what_is_missing(client, scripted):
-    llm.set_llm(
-        TimelineFromScript(
-            {"sufficient": False, "note": "Das Script nennt keine Zeitangaben.", "events": []}
-        )
-    )
+    chronology({"sufficient": False, "note": "Das Script nennt keine Zeitangaben.", "events": []})
     timeline = client.post(url(scripted, "/generate")).json()
     assert timeline["sufficient"] is False
     assert timeline["note"] == "Das Script nennt keine Zeitangaben."
@@ -99,11 +83,7 @@ def test_insufficient_script_reports_what_is_missing(client, scripted):
 
 def test_regeneration_keeps_confirmed_events_in_place(client, scripted):
     slug = scripted
-    llm.set_llm(
-        TimelineFromScript(
-            {"sufficient": True, "note": "", "events": [event("A"), event("B"), event("C")]}
-        )
-    )
+    chronology({"sufficient": True, "note": "", "events": [event("A"), event("B"), event("C")]})
     timeline = client.post(url(slug, "/generate")).json()
     events = timeline["events"]
     # The author confirms and edits B, adds an own event and drops C.
@@ -116,14 +96,13 @@ def test_regeneration_keeps_confirmed_events_in_place(client, scripted):
     own_id = saved["events"][1]["id"]
     assert own_id
 
-    fake = TimelineFromScript(
+    fake = chronology(
         {
             "sufficient": True,
             "note": "",
             "events": [event("Neu davor"), event("ignored", keep=0), event("Neu danach")],
         }
     )
-    llm.set_llm(fake)
     timeline = client.post(url(slug, "/generate")).json()
     assert [(e["event"], e["status"]) for e in timeline["events"]] == [
         ("Neu davor", "proposed"),
@@ -141,11 +120,7 @@ def test_confirmed_chapter_anchor_is_not_overwritten(client, scripted):
     slug = scripted
     client.post(f"/api/projects/{slug}/chapters", json={"title": "Das Licht"})
     client.put(f"/api/projects/{slug}/timeline/1", json={"time_anchor": "Tag 1"})
-    llm.set_llm(
-        TimelineFromScript(
-            {"sufficient": True, "note": "", "events": [event("X", "Tag 5", chapter=1)]}
-        )
-    )
+    chronology({"sufficient": True, "note": "", "events": [event("X", "Tag 5", chapter=1)]})
     timeline = client.post(url(slug, "/generate")).json()
     assert timeline["applied_chapters"] == []
     chapter = client.get(f"/api/projects/{slug}/timeline/1").json()["timeline"]
@@ -154,7 +129,7 @@ def test_confirmed_chapter_anchor_is_not_overwritten(client, scripted):
 
 def test_script_change_marks_timeline_stale(client, scripted):
     slug = scripted
-    llm.set_llm(TimelineFromScript({"sufficient": True, "note": "", "events": [event("A")]}))
+    chronology({"sufficient": True, "note": "", "events": [event("A")]})
     client.post(url(slug, "/generate"))
     assert client.get(url(slug)).json()["stale"] is False
     client.post(
@@ -162,3 +137,10 @@ def test_script_change_marks_timeline_stale(client, scripted):
         files=[("files", ("plot.md", b"# Plot\nAlles anders."))],
     )
     assert client.get(url(slug)).json()["stale"] is True
+
+
+def test_missing_keep_and_chapter_mean_a_new_event_without_chapter(client, scripted):
+    chronology({"note": "", "events": [{"time_anchor": "Tag 1", "event": "Neu"}]})
+    timeline = client.post(url(scripted, "/generate")).json()
+    assert [(e["event"], e["chapter"]) for e in timeline["events"]] == [("Neu", None)]
+    assert timeline["sufficient"] is False

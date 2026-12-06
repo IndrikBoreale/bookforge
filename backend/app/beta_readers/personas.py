@@ -1,6 +1,6 @@
 """Suggest reader personas from the book's genre and its KDP listing (M21).
 
-One cheap `complete_json` call (analysis model, effort low). The personas speak the
+One cheap `complete_model` call (analysis model, effort low). The personas speak the
 project language; English projects get readers from the US market.
 """
 
@@ -17,13 +17,10 @@ from app.beta_readers.models import (
     PersonaFields,
     SuggestRequest,
 )
-from app.costs.tracker import usage_context
 from app.errors import AppError, conflict
 from app.genres import service as genres
-from app.llm import client as llm
-from app.llm import profiles
 from app.llm.schema import strict_schema
-from app.llm.tasks import valid_items
+from app.llm.typed import complete_model
 from app.marketing import service as marketing
 from app.projects import store as projects
 from app.projects.models import Project
@@ -51,6 +48,13 @@ class _Personas(BaseModel):
 
 
 SCHEMA = strict_schema(_Personas)
+
+
+class _Suggested(BaseModel):
+    """The answer validated into the author's model (length limits the API does not
+    enforce): a persona that does not fit is dropped."""
+
+    personas: list[PersonaFields]
 
 
 def _plain(html: str) -> str:
@@ -97,15 +101,16 @@ def suggest(slug: str, request: SuggestRequest) -> list[Persona]:
     keep = [] if request.replace else store.list_personas(slug)
     if len(keep) + request.count > MAX_PERSONAS:
         raise conflict("beta.too_many_personas", max=MAX_PERSONAS)
-    with usage_context(action="beta_personas"):
-        raw = llm.complete_json(
-            system=T[project.language]["system"],
-            prompt=build_prompt(project, request.count, keep),
-            schema=SCHEMA,
-            max_tokens=8000,
-            **profiles.kwargs("beta_personas"),
-        )
-    personas = valid_items((raw or {}).get("personas", []), PersonaFields)[: request.count]
+    answer = complete_model(
+        _Suggested,
+        profile="beta_personas",
+        system=T[project.language]["system"],
+        prompt=build_prompt(project, request.count, keep),
+        schema=SCHEMA,
+        action="beta_personas",
+        max_tokens=8000,
+    )
+    personas = answer.personas[: request.count]
     if not personas:
         raise AppError(502, "beta.no_suggestions")
     return store.store_suggestions(slug, personas, request.replace)

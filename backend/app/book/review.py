@@ -16,9 +16,8 @@ from app.errors import bad_request
 from app.generation import context
 from app.generation.prompts import T
 from app.genres import service as genres
-from app.llm import client as llm
-from app.llm import profiles
 from app.llm.schema import strict_schema
+from app.llm.typed import complete_model
 from app.outline import service as outline
 from app.outline.models import PlanStatus
 from app.projects import store as projects
@@ -109,6 +108,12 @@ class _Review(BaseModel):
 
 
 REVIEW_SCHEMA = strict_schema(_Review)
+
+
+class _Findings(BaseModel):
+    findings: list[Finding]
+
+
 R = load_prompts("book_review")
 
 
@@ -122,6 +127,8 @@ def _book_chapters(slug: str) -> list[tuple[int, str, str]]:
 
 
 def continuity(slug: str, book: list[tuple[int, str, str]]) -> list[Finding]:
+    """Claude's continuity findings for the whole book. A finding that does not fit
+    `Finding` is dropped; the other findings still count (it used to fail the check)."""
     project = projects.get_project(slug)
     lang = project.language
     t = T[lang]
@@ -146,13 +153,14 @@ def continuity(slug: str, book: list[tuple[int, str, str]]) -> list[Finding]:
         ]
         if part
     )
-    result = llm.complete_json(
+    result = complete_model(
+        _Findings,
+        profile="book_review",
         system=R[lang]["system"],
         prompt=prompt,
         schema=REVIEW_SCHEMA,
-        **profiles.kwargs("book_review"),
     )
-    return [Finding.model_validate(f) for f in result.get("findings", [])]
+    return result.findings
 
 
 def drift(slug: str, book: list[tuple[int, str, str]]) -> tuple[list[DriftRow], dict[str, float]]:

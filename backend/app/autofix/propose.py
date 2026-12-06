@@ -225,5 +225,6 @@ def store_result(
 def propose(slug: str, issue_id: int, instruction: str = "", prefix: str = "") -> IssueFix:
     project, issue, passages, bases = prepare(slug, issue_id)
     with usage_context(action="autofix_propose", chapter=passages[0].chapter):
+        # Stays on complete_json: dynamic schema, and the arguments are shared with the Batch API.
         result = llm.complete_json(**call_args(slug, project, issue, passages, instruction, prefix))
     return store_result(slug, issue_id, instruction, passages, bases, result)

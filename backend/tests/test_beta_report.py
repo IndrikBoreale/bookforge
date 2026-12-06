@@ -8,6 +8,7 @@ from app.beta_readers import store
 from app.beta_readers.models import PersonaCreate
 from app.llm import client as llm
 from app.projects.db import connect
+from tests.helpers.llm import FakeLLM
 from tests.helpers.threads import hold, run_inline
 
 
@@ -57,3 +58,19 @@ def test_report_failure_ends_the_job(client, due, monkeypatch):
     assert job["status"] == "failed" and job["errors"] == {"report": "beta.report_failed"}
     assert poll(client, due)["status"] == "failed"
     assert len(calls) == 1  # no paid retry on later polls
+
+
+def test_empty_or_unfit_answer_gives_an_empty_report(client, due, monkeypatch):
+    FakeLLM({"top_findings": {"ending": "kaputt", "twists": [{"chapter": "x"}]}}).install()
+    run_inline(monkeypatch)
+    assert poll(client, due)["status"] == "ended"
+    report = client.get(f"/api/projects/{due}/beta-readers/report").json()
+    assert report["personas"] == [] and report["twists"] == [] and report["top_findings"] == []
+    assert report["ending"] == {"payoff": "", "open_questions": []}
+
+
+def test_answer_that_is_not_an_object_fails_the_job(client, due, monkeypatch):
+    FakeLLM({"top_findings": "[]"}).install()
+    run_inline(monkeypatch)
+    job = poll(client, due)
+    assert job["status"] == "failed" and job["errors"] == {"report": "llm.invalid_json"}

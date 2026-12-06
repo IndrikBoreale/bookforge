@@ -16,13 +16,12 @@ from pydantic import BaseModel
 
 from app.busy import Busy
 from app.chapters import store as chapters
-from app.errors import AppError, bad_request
+from app.errors import bad_request
 from app.generation import context
 from app.generation.prompts import T as BASE_T
 from app.jsonfile import JsonDoc
-from app.llm import client as llm
-from app.llm import profiles
 from app.llm.schema import strict_schema
+from app.llm.typed import complete_model
 from app.outline import store as outline
 from app.projects import store as projects
 from app.script_review import service as script_review
@@ -42,14 +41,14 @@ _busy = Busy()
 
 
 class _Event(BaseModel):
-    keep: int
+    keep: int = -1
     time_anchor: str
     event: str
-    chapter: int
+    chapter: int = 0
 
 
 class _Timeline(BaseModel):
-    sufficient: bool
+    sufficient: bool = False
     note: str
     events: list[_Event]
 
@@ -126,7 +125,9 @@ def _prompt(
     return "\n\n".join(parts)
 
 
-def _merge(raw: dict, shown: list[ScriptEvent], confirmed: list[ScriptEvent]) -> list[ScriptEvent]:
+def _merge(
+    raw: _Timeline, shown: list[ScriptEvent], confirmed: list[ScriptEvent]
+) -> list[ScriptEvent]:
     """Claude's chronology with confirmed events placed where Claude put them.
 
     `shown` are the confirmed events in the prompt (Claude refers to them by index),
@@ -135,26 +136,22 @@ def _merge(raw: dict, shown: list[ScriptEvent], confirmed: list[ScriptEvent]) ->
     current = {e.id: e for e in confirmed}
     result: list[ScriptEvent] = []
     used: set[str] = set()
-    for item in raw.get("events", []):
-        if not isinstance(item, dict):
-            continue
-        keep = item.get("keep")
-        if isinstance(keep, int) and 0 <= keep < len(shown):
-            event_id = shown[keep].id
+    for item in raw.events:
+        if 0 <= item.keep < len(shown):
+            event_id = shown[item.keep].id
             if event_id in current and event_id not in used:
                 used.add(event_id)
                 result.append(current[event_id])
             continue
-        text = " ".join(str(item.get("event", "")).split())
+        text = " ".join(item.event.split())
         if not text:
             continue
-        chapter = item.get("chapter")
         result.append(
             ScriptEvent(
                 id=_new_id(),
-                time_anchor=" ".join(str(item.get("time_anchor", "")).split())[:300],
+                time_anchor=" ".join(item.time_anchor.split())[:300],
                 event=text[:2000],
-                chapter=chapter if isinstance(chapter, int) and chapter >= 1 else None,
+                chapter=item.chapter if item.chapter >= 1 else None,
                 status="proposed",
             )
         )
@@ -187,22 +184,20 @@ def generate(slug: str) -> ScriptTimeline:
     with _busy.guard(slug, "timeline.script_busy"):
         shown = [e for e in _load(slug).events if e.status == "confirmed"]
         lang = project.language
-        raw = llm.complete_json(
+        raw = complete_model(
+            _Timeline,
+            profile="timeline_script",
             system=T[lang]["script_system"],
             prompt=_prompt(slug, lang, files, shown),
-            schema=SCHEMA,
             max_tokens=16000,
-            **profiles.kwargs("timeline_script"),
         )
-        if not isinstance(raw, dict):
-            raise AppError(502, "llm.invalid_json")
         # Edits made while Claude was working win over the snapshot taken before.
         confirmed = [e for e in _load(slug).events if e.status == "confirmed"]
         events = _merge(raw, shown, confirmed)
         stored = StoredScriptTimeline(
             events=events,
-            sufficient=bool(raw.get("sufficient")),
-            note=str(raw.get("note", "")).strip(),
+            sufficient=raw.sufficient,
+            note=raw.note.strip(),
             fingerprint=script_review.fingerprint(files),
             generated_at=datetime.now(UTC),
             applied_chapters=_apply_to_chapters(slug, events),

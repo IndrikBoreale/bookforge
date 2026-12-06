@@ -1,10 +1,9 @@
 """M26: decision cards, i.e. resolution options of whole-book findings and the chosen fix."""
 
-import json
-
 from app.chapters import issues
 from app.llm import client as llm
 from tests.helpers.chapters import draft, sse
+from tests.helpers.llm import FakeLLM
 from tests.workflow import accept
 
 FINDING = {
@@ -26,13 +25,7 @@ FINDING = {
 
 
 def _review(client, book, claude, findings):
-    def reviewer(**kwargs):
-        schema = kwargs.get("schema")
-        if schema and "findings" in schema["properties"]:
-            return json.dumps({"findings": findings})
-        return claude(**kwargs)
-
-    llm.set_llm(reviewer)
+    FakeLLM({"findings": {"findings": findings}}, fallback=claude).install()
     assert client.post(f"/api/projects/{book}/book/review", json={}).status_code == 200
     llm.set_llm(claude)
     return client.get(f"/api/projects/{book}/chapters/issues", params={"status": "open"}).json()

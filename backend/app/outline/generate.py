@@ -5,9 +5,8 @@ from pydantic import BaseModel
 
 from app.chapters import store as chapters
 from app.errors import conflict
-from app.llm import client as llm
-from app.llm import profiles
 from app.llm.schema import strict_schema
+from app.llm.typed import complete_model
 from app.outline import length, store
 from app.outline.models import (
     DeriveResult,
@@ -38,21 +37,21 @@ class _Chapter(BaseModel):
     goal: str
     events: str
     pov: str
-    target_words: int
+    target_words: int = 0
 
 
 class _Thread(BaseModel):
     title: str
     description: str
-    opened_chapter: int
-    resolved_chapter: int
+    opened_chapter: int = 0
+    resolved_chapter: int = 0
 
 
 class _Setup(BaseModel):
     description: str
     payoff: str
-    planted_chapter: int
-    payoff_chapter: int
+    planted_chapter: int = 0
+    payoff_chapter: int = 0
 
 
 class _Outline(BaseModel):
@@ -70,13 +69,6 @@ OUTLINE_SCHEMA = strict_schema(_Outline)
 
 # Threads and setups only (derived from the script without touching the outline).
 PLAN_SCHEMA = strict_schema(_Plan)
-
-
-def _int(value: object) -> int | None:
-    try:
-        return int(value) or None  # type: ignore[call-overload]
-    except (TypeError, ValueError):
-        return None
 
 
 def _ordered(start: int | None, end: int | None) -> tuple[int | None, int | None]:
@@ -152,25 +144,19 @@ def generate_outline(
 
     # Same system blocks as the chapter pipeline (style, script, Bible): cached. The own
     # instruction joins the last block (llm/client.py _system), the stable block stays first.
-    result = llm.complete_json(
+    result = complete_model(
+        _Outline,
+        profile="outline_generate",
         system=[*context.system_blocks(project), t["outline_system"]],
         prompt="\n\n".join(parts),
-        schema=OUTLINE_SCHEMA,
-        **profiles.kwargs("outline_generate"),
     )
-    raw_chapters = result.get("chapters") or []
-    if not raw_chapters:
+    if not result.chapters:
         raise conflict("outline.empty")
     entries = [
-        OutlineEntryInput(
-            title=str(c.get("title", ""))[:200],
-            goal=str(c.get("goal", "")),
-            events=str(c.get("events", "")),
-            pov=str(c.get("pov", ""))[:200],
-        )
-        for c in raw_chapters
+        OutlineEntryInput(title=c.title[:200], goal=c.goal, events=c.events, pov=c.pov[:200])
+        for c in result.chapters
     ]
-    targets = length.fit_targets([_int(c.get("target_words")) for c in raw_chapters], project)
+    targets = length.fit_targets([c.target_words or None for c in result.chapters], project)
     for entry, target in zip(entries, targets, strict=True):
         entry.target_words = target
     # Written chapters keep their real titles.
@@ -221,11 +207,11 @@ def derive_plan(slug: str, instructions: str = "") -> DeriveResult:
         parts.append(section(t["author_wishes"], instructions))
     parts.append(t["derive_task"])
     # Same system blocks as the chapter pipeline, own instruction last (see above): cached.
-    result = llm.complete_json(
+    result = complete_model(
+        _Plan,
+        profile="outline_derive",
         system=[*context.system_blocks(project), t["derive_system"]],
         prompt="\n\n".join(parts),
-        schema=PLAN_SCHEMA,
-        **profiles.kwargs("outline_derive"),
     )
     total = len(outline.entries) or None
     return _replace_planned_proposals(slug, stale, result, total, last_written)
@@ -246,7 +232,7 @@ def _planned_proposals(slug: str, last_written: int) -> tuple[list[PlotThread], 
 def _replace_planned_proposals(
     slug: str,
     stale: tuple[list[PlotThread], list[Setup]],
-    result: dict,
+    result: _Plan | _Outline,
     total: int | None,
     last_written: int,
 ) -> DeriveResult:
@@ -258,20 +244,20 @@ def _replace_planned_proposals(
 
     summary = DeriveResult()
     known = {th.title.casefold() for th in store.list_threads(slug)}
-    for raw in result.get("threads") or []:
-        title = str(raw.get("title", "")).strip()[:200]
+    for raw in result.threads:
+        title = raw.title.strip()[:200]
         if not title or title.casefold() in known:
             continue
         known.add(title.casefold())
         opened, resolved = _ordered(
-            chapter_or_none(raw.get("opened_chapter"), total),
-            chapter_or_none(raw.get("resolved_chapter"), total),
+            chapter_or_none(raw.opened_chapter, total),
+            chapter_or_none(raw.resolved_chapter, total),
         )
         store.create_thread(
             slug,
             ThreadInput(
                 title=title,
-                description=str(raw.get("description", "")),
+                description=raw.description,
                 planned_open_chapter=opened,
                 planned_resolve_chapter=resolved,
                 proposed=True,
@@ -279,11 +265,11 @@ def _replace_planned_proposals(
         )
         summary.new_threads += 1
     known_setups = {s.description.casefold() for s in store.list_setups(slug)}
-    for raw in result.get("setups") or []:
-        description = str(raw.get("description", "")).strip()
+    for raw in result.setups:
+        description = raw.description.strip()
         planted, payoff = _ordered(
-            chapter_or_none(raw.get("planted_chapter"), total),
-            chapter_or_none(raw.get("payoff_chapter"), total),
+            chapter_or_none(raw.planted_chapter, total),
+            chapter_or_none(raw.payoff_chapter, total),
         )
         if not description or description.casefold() in known_setups:
             continue
@@ -294,7 +280,7 @@ def _replace_planned_proposals(
             slug,
             SetupInput(
                 description=description,
-                payoff=str(raw.get("payoff", "")),
+                payoff=raw.payoff,
                 planted_chapter=planted,
                 payoff_chapter=payoff,
                 proposed=True,

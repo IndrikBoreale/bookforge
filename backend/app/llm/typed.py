@@ -82,6 +82,7 @@ def parse[M: BaseModel](raw: Any, model: type[M]) -> M:
 
 def complete_model[M: BaseModel](
     model: type[M],
+    /,
     *,
     profile: str,
     system: Any,
@@ -95,7 +96,8 @@ def complete_model[M: BaseModel](
     `schema` defaults to `strict_schema(model)`; pass it when the answer model is stricter
     than what the API should enforce (e.g. length limits). The call is booked to `action`,
     else to the request's action, else (no action set, e.g. a background task) to `profile`.
-    Other keyword arguments (`prefix`, `max_tokens`, ...) go to `llm.complete_json`."""
+    `model=` is a model the user picked instead of the profile's. Other keyword arguments
+    (`prefix`, `max_tokens`, ...) go to `llm.complete_json`."""
     current = tracker.current().action
     booked = action or (current if current != "other" else profile)
     with tracker.usage_context(action=booked):

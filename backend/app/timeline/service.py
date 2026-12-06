@@ -7,14 +7,14 @@ from pydantic import BaseModel, create_model
 
 from app.bible import store as bible
 from app.chapters import store as chapters
+from app.costs import tracker
 from app.errors import bad_request
 from app.generation import context
 from app.generation.prompts import T as BASE_T
 from app.hooks import on_chapter_approved
-from app.llm import client as llm
-from app.llm import profiles
 from app.llm.schema import strict_schema
-from app.llm.tasks import run_safely, valid_items
+from app.llm.tasks import run_safely
+from app.llm.typed import complete_model
 from app.projects import store as projects
 from app.projects.models import Project
 from app.timeline import store
@@ -121,25 +121,27 @@ def propose(slug: str, number: int) -> None:
             t["propose_task"].format(number=number),
         ]
     )
-    result = llm.complete_json(
+    result = complete_model(
+        _Proposal,
+        profile="timeline_propose",
         system=t["propose_system"],
         prompt=prompt,
-        schema=PROPOSE_SCHEMA,
-        **profiles.kwargs("timeline_propose"),
+        # Booked to the approval or the request, as before (not to the profile).
+        action=tracker.current().action,
     )
     names = _name_index(slug)
     states: dict[int, StateFields] = {}
-    for raw in result.get("states", []):
-        entity_id = names.get(str(raw.get("name", "")).strip().casefold())
+    for raw in result.states:
+        entity_id = names.get(raw.name.strip().casefold())
         if entity_id is None or entity_id in states:
             continue
-        states[entity_id] = StateFields(**{f: str(raw.get(f) or "") for f in STATE_FIELDS})
+        states[entity_id] = StateFields(**{f: getattr(raw, f) for f in STATE_FIELDS})
     entry = None
-    if result.get("time_anchor") or result.get("events"):
+    if result.time_anchor or result.events:
         entry = TimelineUpdate(
-            time_anchor=str(result.get("time_anchor") or "")[:300],
-            duration=str(result.get("duration") or "")[:300],
-            events=[str(e) for e in result.get("events") or []],
+            time_anchor=result.time_anchor[:300],
+            duration=result.duration[:300],
+            events=result.events,
         )
     store.replace_proposals(slug, number, entry, states)
 
@@ -174,13 +176,9 @@ def check(slug: str, number: int) -> StateCheckReport:
             t["check_task"].format(number=number),
         ]
     )
-    result = llm.complete_json(
-        system=t["check_system"],
-        prompt=prompt,
-        schema=CHECK_SCHEMA,
-        **profiles.kwargs("timeline_check"),
+    result = complete_model(
+        _Check, profile="timeline_check", system=t["check_system"], prompt=prompt
     )
-    conflicts = valid_items(result.get("conflicts", []), StateConflict)
     return StateCheckReport(
-        chapter=number, as_of=number - 1, created_at=datetime.now(UTC), conflicts=conflicts
+        chapter=number, as_of=number - 1, created_at=datetime.now(UTC), conflicts=result.conflicts
     )
