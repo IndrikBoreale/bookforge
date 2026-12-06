@@ -10,8 +10,6 @@ loop in `loop.py`, its single steps in `steps.py`; this module stays the entry p
 re-exports their names.
 """
 
-import threading
-from collections.abc import Callable
 from datetime import UTC, datetime
 
 from app.autopilot import settings as autopilot_settings
@@ -42,6 +40,7 @@ from app.autopilot.state import (
 )
 from app.costs import tracker
 from app.generation import pipeline
+from app.jobs import threads
 
 __all__ = [
     "ACTION",
@@ -62,17 +61,8 @@ __all__ = [
     "cancel",
     "estimate",
     "load_run",
-    "spawn",
     "start",
 ]
-
-
-def _thread(target: Callable[[], None]) -> None:
-    threading.Thread(target=target, daemon=True, name="autopilot").start()
-
-
-# Replaceable in tests to run synchronously
-spawn: Callable[[Callable[[], None]], None] = _thread
 
 
 # --- Start, cancel ------------------------------------------------------------------------
@@ -100,7 +90,7 @@ def start(slug: str, number: int) -> AutopilotRun:
         state.end(slug, number)
         pipeline.release_chapter(slug, number)
         raise
-    spawn(lambda: _execute(slug, number, cfg, run))
+    threads.spawn(lambda: _execute(slug, number, cfg, run), name="autopilot")
     return run
 
 

@@ -18,6 +18,7 @@ from app.craft import metrics as craft_metrics
 from app.craft.prompts import T
 from app.errors import bad_request
 from app.genres import service as genres
+from app.hooks import on_chapter_deleted
 from app.llm.schema import strict_schema
 from app.llm.typed import complete_model
 from app.projects import store as projects
@@ -237,6 +238,11 @@ def _anchored(text: str, findings: list[Finding]) -> list[Finding]:
 
 def _review_path(slug: str, number: int):
     return projects.project_dir(slug) / CRAFT_DIR / f"chapter-{number}.json"
+
+
+@on_chapter_deleted
+def delete_review(slug: str, number: int) -> None:
+    _review_path(slug, number).unlink(missing_ok=True)
 
 
 def load_review(slug: str, number: int) -> CraftReview | None:

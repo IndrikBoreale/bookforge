@@ -4,13 +4,14 @@ import json
 
 import pytest
 
-from app.beta_readers import jobs, store
+from app.beta_readers import store
 from app.beta_readers.models import PersonaCreate
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
 from app.costs import tracker
 from app.llm import client as llm
 from tests.helpers.llm import FakeBatch
+from tests.helpers.threads import run_inline
 
 USAGE = {"input_tokens": 1000, "output_tokens": 500}
 
@@ -113,7 +114,7 @@ REPORT = {
 
 @pytest.fixture(autouse=True)
 def inline_report(monkeypatch):
-    monkeypatch.setattr(jobs, "spawn", lambda target: target())
+    run_inline(monkeypatch)
 
 
 @pytest.fixture

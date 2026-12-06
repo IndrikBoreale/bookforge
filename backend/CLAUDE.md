@@ -32,7 +32,10 @@
 
 ## Background work
 - After chapter approval: decorate a `*_safely(slug, number)` function with `@on_chapter_approved` from `app/hooks.py` (its module must be imported by its router). Hooks skip translation projects, run through `run_safely(...)` from `app/llm/tasks.py`, must not depend on each other's order and never affect the approval.
-- "Already running" guards: `Busy` from `app/busy.py`. Batch API jobs claim their row with `app/batch_jobs.py` `claimed(...)` before applying results.
+- Per-chapter data (rows, `chapter-N.json` files) is removed on delete: decorate a cleanup `(slug, number)` with `@on_chapter_deleted` from `app/hooks.py`.
+- Threads start only through `app/jobs/threads.py` `threads.spawn(work, name=...)`; tests use `tests/helpers/threads.py` (`run_inline`, `hold`).
+- Job list: a long-running kind registers itself with `register_kind(kind, collect, link, cancel)` from `app/jobs/registry.py` in its own module, plus its name in `JobKind` and a `ui.job.kind` label. Batch API jobs use `BatchJob` from `app/batch_jobs.py` (`latest`, `insert`, `update`, `close`, `poll` with the row claim). Cost estimates: `register_estimator(action, fn)` in `app/costs/estimate.py`. Every cost action needs a `costs.actions` label. `tests/test_jobs_registry.py` checks all of these.
+- "Already running" guards: `Busy` from `app/busy.py`.
 
 ## Tests
 - `tests/conftest.py` isolates every test (temporary `BOOKFORGE_DATA`, no API key, unreachable LanguageTool and style model, fake embedder, `llm.reset_llm()`). Fixtures: `client`, `project`, `claude` (chapter fake), `book` (analysed script plus one Bible entry). Samples in `tests/fixtures.py`, chapter workflow steps in `tests/workflow.py`.

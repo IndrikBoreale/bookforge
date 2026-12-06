@@ -56,6 +56,15 @@
       "glossary": "Glossar",
       "style": "Stilleitfaden",
       "style_model": "Stilmodell-Daten",
+      "autofix_locate": "Auto-Fix: Stellen suchen",
+      "autofix_propose": "Auto-Fix: Vorschläge",
+      "autofix_verify": "Auto-Fix: Prüfung",
+      "autopilot_draft": "Autopilot: Entwurf",
+      "autopilot_review": "Autopilot: Prüfung",
+      "autopilot_rewrite": "Autopilot: Überarbeitungen",
+      "autopilot_verify": "Autopilot: Kontrolle",
+      "craft": "Lektorat",
+      "marketing": "KDP-Verkaufstexte",
       "other": "Sonstiges"
     }
   },

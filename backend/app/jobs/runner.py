@@ -20,6 +20,7 @@ from app import jsonfile
 from app.busy import Busy
 from app.costs.tracker import UsageContext, usage_context
 from app.errors import AppError
+from app.jobs import threads
 from app.projects import store as projects
 
 log = logging.getLogger(__name__)
@@ -92,14 +93,6 @@ def _load(kind: ServerKind, slug: str) -> ServerJob | None:
     return job
 
 
-def _thread(target: Callable[[], None]) -> None:
-    threading.Thread(target=target, daemon=True, name="server-job").start()
-
-
-# Replaceable in tests to run jobs synchronously
-spawn: Callable[[Callable[[], None]], None] = _thread
-
-
 def start(
     kind: ServerKind, slug: str, total: int, action: str, work: Callable[[JobHandle], None]
 ) -> ServerJob:
@@ -134,7 +127,7 @@ def start(
             _cancel.discard(key)
             _running.release(key)
 
-    spawn(run)
+    threads.spawn(run, name=f"job-{kind}")
     return job
 
 

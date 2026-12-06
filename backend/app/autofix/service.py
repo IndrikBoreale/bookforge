@@ -2,7 +2,10 @@
 (`propose.py`), accept or reject (`apply.py`); proposals with a local diff per edit.
 The Book tab's queue and "Propose all" live in `queue.py`."""
 
-from app.autofix import store
+from app.autofix import (
+    estimate,  # noqa: F401  registers the "autofix" cost estimate
+    store,
+)
 from app.autofix.apply import accept, reject, verify_again
 from app.autofix.models import EditPreview, IssueFix
 from app.autofix.propose import propose

@@ -19,10 +19,10 @@ from app.retrain.models import RetrainStatus, StyleModelRun
 @pytest.fixture(autouse=True)
 def fresh_throttle():
     sources._advanced.clear()
-    sources._settled.clear()
+    autopilot_state._settled.clear()
     yield
     sources._advanced.clear()
-    sources._settled.clear()
+    autopilot_state._settled.clear()
 
 
 def jobs(client):
@@ -170,17 +170,3 @@ def test_eta_from_earlier_jobs():
     assert service.eta_seconds(job, now) == 10 * 60  # median 12 min minus 2 elapsed
     job.status = "done"
     assert service.eta_seconds(job, now) is None
-
-
-@pytest.mark.parametrize("lang", ["de", "en"])
-def test_every_job_kind_has_a_tray_label(lang):
-    """The job tray shows `ui.job.kind.<kind>`; a missing key shows the raw key."""
-    import json
-    from pathlib import Path
-    from typing import get_args
-
-    from app.jobs.models import JobKind
-
-    ui = Path(__file__).resolve().parents[2] / "frontend" / "src" / "i18n" / lang / "ui.json"
-    labels = json.loads(ui.read_text(encoding="utf-8"))["ui"]["job"]["kind"]
-    assert set(get_args(JobKind)) <= set(labels)

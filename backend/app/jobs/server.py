@@ -4,6 +4,7 @@ from app.chapters import store as chapters
 from app.costs.tracker import usage_context
 from app.errors import bad_request
 from app.jobs import runner
+from app.jobs.registry import Entry, register_kind
 from app.jobs.runner import JobHandle, ServerJob
 
 
@@ -43,3 +44,40 @@ def start_book_review(slug: str, with_continuity: bool) -> ServerJob:
         )
 
     return runner.start("book_review", slug, total, "review", work)
+
+
+def _listed(kind: runner.ServerKind):
+    def collect(project) -> list[Entry]:
+        job = runner.get(kind, project.slug)
+        if job is None:
+            return []
+        plans = kind == "scene_plans"
+        running = job.status == "running"
+        return [
+            Entry(
+                run=job.started_at.isoformat(),
+                status=job.status,
+                started_at=job.started_at,
+                finished_at=job.finished_at,
+                phase=None if plans else job.phase,
+                done=job.done,
+                total=job.total,
+                chapter=int(job.phase) if plans and running and job.phase else None,
+            )
+        ]
+
+    return collect
+
+
+register_kind(
+    "scene_plans",
+    _listed("scene_plans"),
+    link=lambda slug, e: f"/projects/{slug}/chapters",
+    cancel=lambda slug, e: f"/api/projects/{slug}/chapters/planning/beats/cancel",
+)
+register_kind(
+    "book_review",
+    _listed("book_review"),
+    link=lambda slug, e: f"/projects/{slug}/book",
+    cancel=lambda slug, e: f"/api/projects/{slug}/book/review/job/cancel",
+)

@@ -56,6 +56,15 @@
       "glossary": "Glossary",
       "style": "Style guide",
       "style_model": "Style model data",
+      "autofix_locate": "Auto-fix: locating",
+      "autofix_propose": "Auto-fix: proposals",
+      "autofix_verify": "Auto-fix: checking",
+      "autopilot_draft": "Autopilot: draft",
+      "autopilot_review": "Autopilot: review",
+      "autopilot_rewrite": "Autopilot: rewrites",
+      "autopilot_verify": "Autopilot: checking",
+      "craft": "Editorial review",
+      "marketing": "KDP listing texts",
       "other": "Other"
     }
   },

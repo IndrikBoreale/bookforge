@@ -8,6 +8,7 @@ series Bible work exactly as for volumes written in BookForge. The suggestions s
 """
 
 import logging
+from datetime import UTC, datetime
 from pathlib import Path
 
 from app import jsonfile
@@ -19,6 +20,7 @@ from app.chapters.models import ChapterCreate
 from app.clock import now_iso
 from app.costs.tracker import usage_context
 from app.errors import bad_request
+from app.jobs.registry import Entry, register_kind
 from app.llm.tasks import error_code, run_safely
 from app.prefill import service as prefill
 from app.prefill.models import PrefillSource
@@ -165,3 +167,19 @@ def process(slug: str) -> None:
             _save_state(slug, state)
         finally:
             _running.release(slug)
+
+
+_first_seen: dict[str, datetime] = {}
+
+
+def _listed(project: Project) -> list[Entry]:
+    """The running import only: finished runs store no timestamps."""
+    if not is_running(project.slug):
+        _first_seen.pop(project.slug, None)
+        return []
+    state = status(project.slug)
+    started = _first_seen.setdefault(project.slug, datetime.now(UTC))
+    return [Entry(started.isoformat(), "running", started, done=state.done, total=state.total)]
+
+
+register_kind("book_import", _listed, link=lambda slug, e: f"/projects/{slug}/chapters")

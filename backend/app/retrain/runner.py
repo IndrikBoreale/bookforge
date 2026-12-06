@@ -22,6 +22,8 @@ from app.config import REPO_ROOT, get_settings
 from app.db import connect, row_to_dict
 from app.errors import AppError, conflict
 from app.finetune import client
+from app.jobs.registry import Entry, register_kind
+from app.jobs.sources import when
 from app.projects.models import STYLE_FAMILIES
 from app.retrain import export, versions
 from app.retrain.models import RetrainStatus, StyleModelRun
@@ -363,3 +365,34 @@ def history(language: str, genre: str, limit: int = 20) -> list[StyleModelRun]:
             (language, genre, limit),
         ).fetchall()
     return [_model(row_to_dict(r, json_fields=("result",))) for r in rows]
+
+
+_JOB_STATUS = {"swapped": "done", "kept": "done", "cancelled": "cancelled"}
+
+
+def _listed(_project) -> list[Entry]:
+    run = status().run
+    if run is None:
+        return []
+    running = run.status in ACTIVE
+    return [
+        Entry(
+            run=run.id,
+            status="running" if running else _JOB_STATUS.get(run.status, "failed"),
+            started_at=when(run.started_at),
+            finished_at=when(run.finished_at),
+            phase=(run.phase or run.status) if running else run.status,
+            done=run.progress,
+            total=100,
+            cancellable=run.status != "cancelling",
+        )
+    ]
+
+
+register_kind(
+    "retrain",
+    _listed,
+    link=lambda slug, e: "/style-model",
+    cancel=lambda slug, e: "/api/style-model/retrain/cancel",
+    scope="global",
+)
