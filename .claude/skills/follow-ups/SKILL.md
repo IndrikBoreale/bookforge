@@ -17,19 +17,16 @@ description: How a BookForge PR turns open work into GitHub issues instead of Ri
 
 Something Claude can test itself before the PR (a script, a unit test, a local run, an offline e2e spec) is tested, not filed. Claude never runs the live suite itself: it costs real money and only the owner starts it. An owner check is still right when a live spec cannot judge the result (prose quality on a real manuscript).
 
-## 2. Before creating
-- Search for duplicates: `gh issue list --state all --search "<2-3 keywords>"`. If one exists, comment on it with the new PR instead of creating another.
-- Next TD number: `gh issue list --label owner-check --state all --limit 500 --json title --jq '[.[].title | capture("^TD-(?<n>[0-9]+)").n | tonumber] | max // 0'`, plus 1, three digits (`TD-007`).
+## 2. Create (right after the PR is opened, so its number is known)
+Write the body (fields below, without the "Created by" line) to a file in the scratchpad, then one call per follow-up:
 
-## 3. Create (right after the PR is opened, so its number is known)
-Write the body to a file in the scratchpad, then:
+    python scripts/followup.py --pr 88 --kind owner-check --title "Import a real book with live Claude calls" --body-file <file> --search "import real book"
+    python scripts/followup.py --pr 95 --kind tech-debt --title "Activity log is never pruned" --body-file <file> --search "activity prune"
 
-    gh issue create --title "TD-007: Import a real book with live Claude calls" --label owner-check --body-file <file>
-    gh issue create --title "Activity log is never pruned" --label tech-debt --body-file <file>
+The script searches for duplicates (exit 3 lists them: comment on the existing issue instead, or re-run with `--force`), gives an owner check the next `TD-nnn`, adds "**Created by:** PR #N", creates the issue, re-checks the TD number against parallel sessions and adds the line (`TD-007 (#120): <title>` or `#121: <title>`) to the PR's `## Follow-ups` section, replacing "None".
 
-Owner check body (same fields as `.github/ISSUE_TEMPLATE/owner-check.yml`):
+Owner check body (fields of `.github/ISSUE_TEMPLATE/owner-check.yml`):
 
-    **Created by:** PR #88
     ### Why it is needed
     ### Steps
     ### Possible outcomes
@@ -38,24 +35,21 @@ Owner check body (same fields as `.github/ISSUE_TEMPLATE/owner-check.yml`):
 
 Issue body (`.github/ISSUE_TEMPLATE/issue.yml`):
 
-    **Created by:** PR #95
     ### Problem
     ### Impact
     ### What to do
     ### Done when
 
-Then re-run the number query: if another session took the same `TD-nnn`, rename yours (`gh issue edit <n> --title ...`). Finally list them in the PR: `gh pr edit <pr> --body-file <file>` with `## Follow-ups` lines like `TD-007 (#120): <title>` and `#121: <title>`, or `None`.
-
-## 4. Writing them well
+## 3. Writing them well
 - **Steps:** exact and copy-paste ready: which start script, which project or test file, which tab and button, which command. The owner must not need to read the PR.
 - **Possible outcomes:** each plausible result with its meaning and the next action, e.g. "Chapters split at every lone number: heading heuristic too loose, comment here, Claude opens a bug".
 - **Expected outcome / Done when:** observable and checkable, never "works fine".
 - **Issue "Done when":** a test or a behaviour that proves the fix.
 
-## 5. Closing
+## 4. Closing
 - Owner check: only the owner closes it, after the check or on purpose without testing. Claude may run what it can and post the evidence as a comment, then ask; it never closes a TD. A PR that makes a TD possible or easier says `Refs #N`, never `Fixes #N` (that would auto-close it).
 - Issue: the fixing PR says `Fixes #N`; it closes when the owner merges. If a later check shows it is not fixed, reopen it.
 - A failed owner check becomes a `bug` issue that references the TD; the TD stays open until the owner closes it.
 
-## 6. Multi-PR series
+## 5. Multi-PR series
 Each slice files its own follow-ups for what it alone leaves open. Something that a later slice of the same table will do is not a follow-up; name it in Dependencies instead.

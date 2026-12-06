@@ -28,6 +28,7 @@ description: How BookForge work that needs several pull requests is planned, sli
     | 2 | <sub-feature B> | service, route, UI (~300 LoC) | 1 | claude/<area>-2-<name> |
 
 - The table has no PR or status column, so a slice never needs an extra "record PR #N" commit. Status comes from GitHub: `gh pr list --state all --search "head:claude/<area>-"`.
+- The last slice's PR deletes the Slices section from the spec: it is planning history, and GitHub keeps the PRs.
 - `docs/ROADMAP.md` changes only when the milestone starts (`planned`), after the first merged slice (`in progress`, rides along with slice 1) and in the last slice's PR (`done`), not per slice. Never write "in review": the owner's merge is the acceptance.
 
 ## 4. Branches and merge order
@@ -53,9 +54,6 @@ The planning session drives the series, so the owner only merges. For each slice
 - Parallel slices (section 4 exception) skip step 3 between them; the orchestrator waits only for the slice it needs before rebasing the next.
 
 ## 6. Migrations (`backend/app/migrations/<db>_db/`)
-- Naming rules: step 3 of the `new-feature` skill. New files are `YYYYMMDDHHMM_<name>.py` and are tracked by name in `schema_migrations`, so any number of open slices may add migrations to the same database.
+- Naming rules: `backend/CLAUDE.md` (Storage). New files are `YYYYMMDDHHMM_<name>.py` and are tracked by name in `schema_migrations`, so any number of open slices may add migrations to the same database.
 - A step runs once per database even if a file with a newer timestamp was merged first, so slices may merge in any order as far as migrations are concerned.
 - Do not run an unmerged migration against your real `data/` projects: it stays recorded as applied, and if the file changes before merging, the database never sees the final version. Use test data.
-
-## 7. Generated API types
-- `frontend/src/api.gen.ts` is not committed: `npm run dev`/`build` (and so CI and `scripts/check`) regenerate it from the backend, so slices never conflict on it. After backend changes during dev, run `npm run gen:api` in `frontend/`.
