@@ -28,15 +28,11 @@ export default function CostsTab({ slug }: { slug: string }) {
   const { t } = useTranslation()
   const money = useMoney()
   const actionLabel = useActionLabel()
-  const [limit, setLimit] = useState('')
-  const { data: usage, setData: setUsage, error: loadError } = useApiData(
-    () =>
-      costsApi.projectCosts(slug).then((u) => {
-        setLimit(u.budget.limit_usd != null ? String(u.budget.limit_usd) : '')
-        return u
-      }),
-    [slug],
-  )
+  const { data: usage, setData: setUsage, error: loadError } = useApiData(() => costsApi.projectCosts(slug), [slug])
+  // Unsaved input; null shows the saved limit.
+  const [edited, setLimit] = useState<string | null>(null)
+  const savedLimit = usage?.budget.limit_usd
+  const limit = edited ?? (savedLimit != null ? String(savedLimit) : '')
   const { run, error } = useAction()
   const [saved, setSaved] = useState(false)
 
@@ -47,6 +43,7 @@ export default function CostsTab({ slug }: { slug: string }) {
     const budget = await run(() => costsApi.setBudget(slug, value))
     if (!budget) return
     setUsage((u) => (u ? { ...u, budget } : u))
+    setLimit(null)
     setSaved(true)
   }
 

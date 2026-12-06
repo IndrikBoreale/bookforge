@@ -1,6 +1,6 @@
 import { ListTree } from 'lucide-react'
 import EmptyState from './ui/EmptyState'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { outlineApi, type Outline, type OutlineEntryInput } from '../outlineApi'
 import { useAction, useApiData } from '../useApi'
@@ -9,6 +9,22 @@ import { chapterValue } from './outlineChapters'
 import OutlineLengthSummary from './OutlineLengthSummary'
 import ScriptGateHint from './ScriptGateHint'
 import '../styles/outline.css'
+
+type Draft = { entries: OutlineEntryInput[]; target: number | null }
+
+const toDraft = (o: Outline | null): Draft => ({
+  // `source` keeps the loaded chapter number so saving moves threads and setups along.
+  entries: (o?.entries ?? []).map(({ number, title, goal, events, pov, notes, target_words }) => ({
+    source: number,
+    title,
+    goal,
+    events,
+    pov,
+    notes,
+    target_words,
+  })),
+  target: o?.target_chapters ?? null,
+})
 
 const emptyEntry = (): OutlineEntryInput => ({ source: null, title: '', goal: '', events: '', pov: '', notes: '', target_words: null })
 
@@ -19,55 +35,32 @@ export default function OutlineEditor({
 }: {
   slug: string
   onGenerated: () => Promise<void>
-  /** Bumped when the length limits were saved: refresh only the length report, keep unsaved edits. */
+  /** Bumped when the length limits were saved: reload the length report, keep unsaved edits. */
   limitsVersion: number
 }) {
   const { t } = useTranslation()
-  const [entries, setEntries] = useState<OutlineEntryInput[]>([])
-  const [target, setTarget] = useState<number | null>(null)
-  const [length, setLength] = useState<Outline['length'] | null>(null)
   const [instructions, setInstructions] = useState('')
-  const [dirty, setDirty] = useState(false)
   const { run, busy, busyKey, error } = useAction<'save' | 'generate'>()
   const [saved, setSaved] = useState(false)
+  // Saved limits reload the outline for its length report; unsaved edits live in `edited` and stay.
+  const outline = useApiData(() => outlineApi.getOutline(slug), [slug, limitsVersion])
+  const [edited, setEdited] = useState<Draft | null>(null)
+  const { entries, target } = edited ?? toDraft(outline.data)
+  const length = outline.data?.length ?? null
+  const dirty = edited !== null
 
-  const { error: loadError, reload: load } = useApiData(
-    () =>
-      outlineApi.getOutline(slug).then((o) => {
-        setEntries(
-          // `source` keeps the loaded chapter number so saving moves threads and setups along.
-          o.entries.map(({ number, title, goal, events, pov, notes, target_words }) => ({
-            source: number,
-            title,
-            goal,
-            events,
-            pov,
-            notes,
-            target_words,
-          })),
-        )
-        setLength(o.length)
-        setTarget(o.target_chapters)
-        setDirty(false)
-      }),
-    [slug],
-  )
+  function edit(patch: Partial<Draft>) {
+    setEdited({ entries, target, ...patch })
+  }
 
-  useEffect(() => {
-    if (limitsVersion === 0) return
-    let current = true
-    outlineApi.getOutline(slug).then(
-      (o) => current && setLength(o.length),
-      () => {}, // the report stays as it was; saving the outline refreshes it
-    )
-    return () => {
-      current = false
-    }
-  }, [slug, limitsVersion])
+  // A saved or generated outline replaces the loaded one and any load still in flight.
+  function show(o: Outline) {
+    outline.setData(o)
+    setEdited(null)
+  }
 
   function change(index: number, patch: Partial<OutlineEntryInput>) {
-    setEntries(entries.map((e, i) => (i === index ? { ...e, ...patch } : e)))
-    setDirty(true)
+    edit({ entries: entries.map((e, i) => (i === index ? { ...e, ...patch } : e)) })
     setSaved(false)
   }
 
@@ -75,26 +68,22 @@ export default function OutlineEditor({
     const next = [...entries]
     const [item] = next.splice(index, 1)
     next.splice(index + delta, 0, item)
-    setEntries(next)
-    setDirty(true)
+    edit({ entries: next })
   }
 
   function remove(index: number) {
-    setEntries(entries.filter((_, i) => i !== index))
-    setDirty(true)
+    edit({ entries: entries.filter((_, i) => i !== index) })
   }
 
   function insert(index: number) {
     const next = [...entries]
     next.splice(index, 0, emptyEntry())
-    setEntries(next)
-    setDirty(true)
+    edit({ entries: next })
   }
 
   async function save() {
     await run(async () => {
-      await outlineApi.saveOutline(slug, entries, target)
-      await load()
+      show(await outlineApi.saveOutline(slug, entries, target))
       setSaved(true)
     }, 'save')
   }
@@ -102,8 +91,7 @@ export default function OutlineEditor({
   async function generate() {
     if (entries.length > 0 && !confirm(t('outline.confirmGenerate'))) return
     await run(async () => {
-      await outlineApi.generateOutline(slug, target, instructions)
-      await load()
+      show(await outlineApi.generateOutline(slug, target, instructions))
       await onGenerated()
     }, 'generate')
   }
@@ -123,10 +111,7 @@ export default function OutlineEditor({
               max={200}
               placeholder={t('outline.targetAuto')}
               value={target ?? ''}
-              onChange={(e) => {
-                setTarget(chapterValue(e.target.value))
-                setDirty(true)
-              }}
+              onChange={(e) => edit({ target: chapterValue(e.target.value) })}
             />
           </label>
           <label className="grow">
@@ -141,7 +126,7 @@ export default function OutlineEditor({
             {busyKey === 'generate' ? t('outline.generating') : t('outline.generate')}
           </button>
         </div>
-        <ErrorMessage error={[error, loadError]} />
+        <ErrorMessage error={[error, outline.error]} />
         {length && entries.length > 0 && <OutlineLengthSummary length={length} dirty={dirty} />}
         {entries.length === 0 && <EmptyState icon={ListTree} title={t('outline.empty')} />}
         <ol className="outline-list">

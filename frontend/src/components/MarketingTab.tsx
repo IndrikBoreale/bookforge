@@ -62,22 +62,13 @@ export default function MarketingTab({ project, onSaved }: Props) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const slug = project.slug
-  const [draft, setDraft] = useState<MarketingTexts | null>(null)
-  const {
-    data: overview,
-    setData: setOverview,
-    error: loadError,
-  } = useApiData(
-    () =>
-      marketingApi.getMarketing(slug).then((o) => {
-        setDraft(o.texts)
-        return o
-      }),
-    [slug],
-  )
+  const { data: overview, setData: setOverview, error: loadError } = useApiData(() => marketingApi.getMarketing(slug), [slug])
+  // Unsaved edits; null shows the saved texts.
+  const [edited, setDraft] = useState<MarketingTexts | null>(null)
+  const draft = edited ?? overview?.texts ?? null
+  const dirty = edited !== null
   const [feedback, setFeedback] = useState<Partial<Record<MarketingField, string>>>({})
   const { run, busy, busyKey, error } = useAction<MarketingField | 'all' | 'save' | 'bio'>()
-  const [dirty, setDirty] = useState(false)
   const [saved, setSaved] = useState(false)
 
   if (!overview || !draft) return loadError ? <ErrorMessage error={loadError} /> : <Skeleton />
@@ -85,8 +76,7 @@ export default function MarketingTab({ project, onSaved }: Props) {
   const limits = overview.limits
 
   function edit(update: Partial<MarketingTexts>) {
-    setDraft((d) => (d ? { ...d, ...update } : d))
-    setDirty(true)
+    if (draft) setDraft({ ...draft, ...update })
     setSaved(false)
   }
 
@@ -107,8 +97,7 @@ export default function MarketingTab({ project, onSaved }: Props) {
     )
     if (!o) return
     setOverview(o)
-    setDraft(o.texts)
-    setDirty(false)
+    setDraft(null)
     setSaved(true)
   }
 
@@ -119,13 +108,12 @@ export default function MarketingTab({ project, onSaved }: Props) {
     setOverview(o)
     // Keep unsaved edits of the other fields
     setDraft((d) => {
-      if (!d || key === 'all') return o.texts
+      if (!d || key === 'all') return null
       const next = { ...d, generated_at: o.texts.generated_at }
       if (key === 'excerpt') next.excerpt_chapter = o.texts.excerpt_chapter
       return { ...next, [key]: o.texts[key] }
     })
-    if (key === 'all') setDirty(false)
-    else setFeedback((f) => ({ ...f, [key]: '' }))
+    if (key !== 'all') setFeedback((f) => ({ ...f, [key]: '' }))
   }
 
   async function applyBioAsAbout() {

@@ -38,7 +38,7 @@ export default function OutlineTab({
           setLimitsVersion((v) => v + 1)
         }}
       />
-      <OutlineEditor slug={slug} onGenerated={reload} limitsVersion={limitsVersion} />
+      <OutlineEditor key={slug} slug={slug} onGenerated={reload} limitsVersion={limitsVersion} />
       <StoryMatrix slug={slug} reloadKey={data} />
       <DeriveCard slug={slug} reload={reload} />
       <ThreadsCard slug={slug} threads={threads} reload={reload} />

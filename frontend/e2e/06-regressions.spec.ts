@@ -1,6 +1,12 @@
 // UI defects found while testing the owner checks by hand (#250 to #256). Each test pins one fix,
 // so the same check never has to be repeated manually.
+import type { Page } from '@playwright/test'
 import { DEMO, expect, t, test } from './fixtures.ts'
+
+async function outlineTitles(page: Page) {
+  const inputs = await page.locator('main input[type=text], main input:not([type])').all()
+  return (await Promise.all(inputs.map((i) => i.inputValue()))).filter((v) => /^[ABC]$/.test(v))
+}
 
 test('mix-in checkboxes of the new-project form sit next to their labels (#250)', async ({ page }) => {
   await page.goto('/')
@@ -49,9 +55,30 @@ test('saving the length limits keeps unsaved outline edits (#253)', async ({ pag
   const limits = page.locator('section').filter({ has: page.getByRole('heading', { name: t('lengthLimits.heading') }) })
   await limits.getByRole('button', { name: t('common.save') }).click()
   await expect(limits.getByText(t('common.saved'))).toBeVisible()
-  const inputs = await page.locator('main input[type=text], main input:not([type])').all()
-  const values = (await Promise.all(inputs.map((i) => i.inputValue()))).filter((v) => /^[ABC]$/.test(v))
-  expect(values).toEqual(['B', 'A', 'C'])
+  expect(await outlineTitles(page)).toEqual(['B', 'A', 'C'])
+})
+
+test('a late outline load keeps a reorder made meanwhile (#267)', async ({ page, api }) => {
+  const slug = await api.newProject('Spaet')
+  const entries = ['A', 'B', 'C'].map((title) => ({ title, goal: '', events: '', pov: '', notes: '', source: null }))
+  await api.call('PUT', `/projects/${slug}/outline`, { entries, target_chapters: null })
+  // StrictMode loads twice in dev: the first answer is held back until after the reorder,
+  // so it arrives late and must not reset the edit.
+  let release = () => Promise.resolve()
+  let loads = 0
+  await page.route(`**/api/projects/${slug}/outline`, async (route) => {
+    if (route.request().method() !== 'GET' || loads++ > 0) return route.continue()
+    const response = await route.fetch()
+    release = () => route.fulfill({ response })
+  })
+  await page.goto(`/projects/${slug}/outline`)
+  const up = page.getByRole('button', { name: t('outline.up') })
+  await expect(up).toHaveCount(3)
+  await up.nth(1).click()
+  expect(loads).toBeGreaterThan(1)
+  await release()
+  await page.waitForTimeout(300) // let the page handle the late answer
+  expect(await outlineTitles(page)).toEqual(['B', 'A', 'C'])
 })
 
 test('a volume cannot pick its own language or genre (#254)', async ({ page }) => {

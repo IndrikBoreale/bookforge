@@ -17,15 +17,21 @@ const fromLines = (text: string) =>
     .map((w) => w.trim())
     .filter(Boolean)
 
+type Fields = { sources: StyleSource[]; preferred: string; forbidden: string; guideline: string }
+const toFields = ({ profile }: StyleOverview): Fields => ({
+  sources: profile.sources,
+  preferred: toLines(profile.preferred_words),
+  forbidden: toLines(profile.forbidden_words),
+  guideline: profile.guideline,
+})
+
 export default function StyleTab({ slug }: { slug: string }) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const libraryData = useApiData(() => libraryApi.listLibrary(), [])
   const library = libraryData.data ?? []
-  const [sources, setSources] = useState<StyleSource[]>([])
-  const [preferred, setPreferred] = useState('')
-  const [forbidden, setForbidden] = useState('')
-  const [guideline, setGuideline] = useState('')
+  // Unsaved edits; null shows the saved profile.
+  const [edited, setEdited] = useState<Fields | null>(null)
   const [saved, setSaved] = useState(false)
   const { run: runSave, error: saveError } = useAction()
   const { run: runGenerate, busy: generating, error: guidelineError } = useAction()
@@ -33,44 +39,32 @@ export default function StyleTab({ slug }: { slug: string }) {
   const [templateSaved, setTemplateSaved] = useState('')
   const { run: runTemplate, error: templateError } = useAction()
 
-  function applyFields(overview: StyleOverview) {
-    setSources(overview.profile.sources)
-    setPreferred(toLines(overview.profile.preferred_words))
-    setForbidden(toLines(overview.profile.forbidden_words))
-    setGuideline(overview.profile.guideline)
-  }
-  const styleData = useApiData(
-    () =>
-      styleApi.getStyle(slug).then((overview) => {
-        applyFields(overview)
-        return overview
-      }),
-    [slug],
-  )
+  const styleData = useApiData(() => styleApi.getStyle(slug), [slug])
   const data = styleData.data
   const error = [saveError, libraryData.error, styleData.error]
 
   function apply(overview: StyleOverview) {
     styleData.setData(overview)
-    applyFields(overview)
+    setEdited(null)
   }
 
   if (!data) return <ErrorMessage error={error} />
 
+  const { sources, preferred, forbidden, guideline } = edited ?? toFields(data)
+  const edit = (patch: Partial<Fields>) => setEdited({ sources, preferred, forbidden, guideline, ...patch })
+
   const selected = new Map(sources.map((s) => [s.item_id, s]))
 
   function toggleSource(item: LibraryItem) {
-    setSources((current) =>
-      selected.has(item.id)
-        ? current.filter((s) => s.item_id !== item.id)
-        : [...current, { item_id: item.id, weight: null }],
-    )
+    edit({
+      sources: selected.has(item.id)
+        ? sources.filter((s) => s.item_id !== item.id)
+        : [...sources, { item_id: item.id, weight: null }],
+    })
   }
 
   function setWeight(itemId: number, value: string) {
-    setSources((current) =>
-      current.map((s) => (s.item_id === itemId ? { ...s, weight: value === '' ? null : Number(value) } : s)),
-    )
+    edit({ sources: sources.map((s) => (s.item_id === itemId ? { ...s, weight: value === '' ? null : Number(value) } : s)) })
   }
 
   async function run(action: () => Promise<StyleOverview>, markSaved = false) {
@@ -185,7 +179,7 @@ export default function StyleTab({ slug }: { slug: string }) {
               rows={5}
               placeholder={t('style.wordsPlaceholder')}
               value={preferred}
-              onChange={(e) => setPreferred(e.target.value)}
+              onChange={(e) => edit({ preferred: e.target.value })}
             />
           </label>
           <label>
@@ -194,7 +188,7 @@ export default function StyleTab({ slug }: { slug: string }) {
               rows={5}
               placeholder={t('style.wordsPlaceholder')}
               value={forbidden}
-              onChange={(e) => setForbidden(e.target.value)}
+              onChange={(e) => edit({ forbidden: e.target.value })}
             />
           </label>
         </div>
@@ -212,7 +206,7 @@ export default function StyleTab({ slug }: { slug: string }) {
         <textarea
           rows={14}
           value={guideline}
-          onChange={(e) => setGuideline(e.target.value)}
+          onChange={(e) => edit({ guideline: e.target.value })}
           aria-label={t('style.guideline')}
         />
         <div className="row">
