@@ -1,8 +1,7 @@
-import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { outlineApi, SETUP_STATUSES, type PlotThread, type Setup, type SetupStatus } from '../outlineApi'
-import { useAction } from '../useApi'
-import { ErrorMessage } from './ErrorMessage'
+import { outlineApi, SETUP_STATUSES, type PlotThread, type Setup, type SetupInput, type SetupStatus } from '../outlineApi'
+import { useCrudList } from '../useCrudList'
+import EditableList from './EditableList'
 import { chapterText, chapterValue } from './outlineChapters'
 import { ChapterField } from './outlineFields'
 
@@ -69,6 +68,14 @@ const setupPayload = (d: SetupDraft) => ({
   thread_id: d.threadId ? Number(d.threadId) : null,
 })
 
+const setupDraft = (setup: Setup): SetupDraft => ({
+  description: setup.description,
+  payoff: setup.payoff,
+  planted: chapterText(setup.planted_chapter),
+  payoffChapter: chapterText(setup.payoff_chapter),
+  threadId: setup.thread_id ? String(setup.thread_id) : '',
+})
+
 export default function SetupsCard({
   slug,
   setups,
@@ -81,33 +88,15 @@ export default function SetupsCard({
   reload: () => Promise<void>
 }) {
   const { t } = useTranslation()
-  const [draft, setDraft] = useState<SetupDraft>(emptySetup)
-  const [editing, setEditing] = useState<{ id: number; draft: SetupDraft } | null>(null)
-  const { run, error } = useAction({ reload })
-
-  async function add(e: FormEvent) {
-    e.preventDefault()
-    if (await run(() => outlineApi.createSetup(slug, setupPayload(draft)))) setDraft(emptySetup())
-  }
-
-  async function saveEdit(e: FormEvent) {
-    e.preventDefault()
-    if (!editing) return
-    if (await run(() => outlineApi.updateSetup(slug, editing.id, setupPayload(editing.draft)))) setEditing(null)
-  }
-
-  function startEdit(setup: Setup) {
-    setEditing({
-      id: setup.id,
-      draft: {
-        description: setup.description,
-        payoff: setup.payoff,
-        planted: chapterText(setup.planted_chapter),
-        payoffChapter: chapterText(setup.payoff_chapter),
-        threadId: setup.thread_id ? String(setup.thread_id) : '',
-      },
-    })
-  }
+  const list = useCrudList<Setup, SetupDraft, Partial<SetupInput>>({
+    create: (data) => outlineApi.createSetup(slug, data),
+    update: (id, data) => outlineApi.updateSetup(slug, id, data),
+    remove: (id) => outlineApi.deleteSetup(slug, id),
+    emptyDraft: emptySetup,
+    toDraft: setupDraft,
+    toPayload: setupPayload,
+    reload,
+  })
 
   const threadTitle = (id: number | null) => threads.find((th) => th.id === id)?.title
 
@@ -115,94 +104,45 @@ export default function SetupsCard({
     <section className="card">
       <h3>{t('outline.setups')}</h3>
       <p className="muted">{t('outline.setupsIntro')}</p>
-      <ErrorMessage error={error} />
-      {setups.length === 0 ? (
-        <p className="muted">{t('outline.noSetups')}</p>
-      ) : (
-        <ul className="entity-list">
-          {setups.map((setup) => (
-            <li key={setup.id} className={setup.proposed ? 'proposed' : ''}>
-              {editing?.id === setup.id ? (
-                <form className="stack" onSubmit={(e) => void saveEdit(e)}>
-                  <SetupForm
-                    draft={editing.draft}
-                    threads={threads}
-                    onChange={(patch) => setEditing({ ...editing, draft: { ...editing.draft, ...patch } })}
-                  />
-                  <div className="row">
-                    <button type="submit" className="small">
-                      {t('common.save')}
-                    </button>
-                    <button type="button" className="small secondary" onClick={() => setEditing(null)}>
-                      {t('common.cancel')}
-                    </button>
-                  </div>
-                </form>
-              ) : (
-                <>
-                  <div className="entity-head">
-                    <strong>{setup.description}</strong>
-                    <select
-                      aria-label={t('outline.status')}
-                      value={setup.status}
-                      onChange={(e) =>
-                        void run(() => outlineApi.updateSetup(slug, setup.id, { status: e.target.value as SetupStatus }))
-                      }
-                    >
-                      {SETUP_STATUSES.map((s) => (
-                        <option key={s} value={s}>
-                          {t(`setupStatus.${s}`)}
-                        </option>
-                      ))}
-                    </select>
-                    {setup.proposed && <span className="badge proposed">{t('bible.proposed')}</span>}
-                  </div>
-                  {setup.payoff && (
-                    <p>
-                      {t('outline.payoff')}: {setup.payoff}
-                    </p>
-                  )}
-                  <p className="muted">
-                    {t('outline.plantedPlan', { chapter: setup.planted_chapter ?? t('outline.flexible') })}
-                    {' · '}
-                    {t('outline.payoffPlan', { chapter: setup.payoff_chapter ?? t('outline.flexible') })}
-                    {setup.resolved_chapter && ` · ${t('outline.resolvedIn', { number: setup.resolved_chapter })}`}
-                    {threadTitle(setup.thread_id) && ` · ${threadTitle(setup.thread_id)}`}
-                  </p>
-                  <div className="row">
-                    {setup.proposed && (
-                      <button
-                        className="small"
-                        onClick={() => void run(() => outlineApi.updateSetup(slug, setup.id, { proposed: false }))}
-                      >
-                        {t('bible.confirm')}
-                      </button>
-                    )}
-                    <button className="small secondary" onClick={() => startEdit(setup)}>
-                      {t('common.edit')}
-                    </button>
-                    <button
-                      className="small danger"
-                      onClick={() => {
-                        if (confirm(t('outline.confirmDelete', { name: setup.description })))
-                          void run(() => outlineApi.deleteSetup(slug, setup.id))
-                      }}
-                    >
-                      {t('common.delete')}
-                    </button>
-                  </div>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      <form className="stack" onSubmit={(e) => void add(e)}>
-        <SetupForm draft={draft} threads={threads} onChange={(patch) => setDraft({ ...draft, ...patch })} />
-        <div className="row">
-          <button type="submit">{t('outline.addSetup')}</button>
-        </div>
-      </form>
+      <EditableList
+        items={setups}
+        list={list}
+        name={(setup) => setup.description}
+        head={(setup) => (
+          <select
+            aria-label={t('outline.status')}
+            value={setup.status}
+            onChange={(e) => list.patch(setup, { status: e.target.value as SetupStatus })}
+          >
+            {SETUP_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {t(`setupStatus.${s}`)}
+              </option>
+            ))}
+          </select>
+        )}
+        body={(setup) => (
+          <>
+            {setup.payoff && (
+              <p>
+                {t('outline.payoff')}: {setup.payoff}
+              </p>
+            )}
+            <p className="muted">
+              {t('outline.plantedPlan', { chapter: setup.planted_chapter ?? t('outline.flexible') })}
+              {' · '}
+              {t('outline.payoffPlan', { chapter: setup.payoff_chapter ?? t('outline.flexible') })}
+              {setup.resolved_chapter && ` · ${t('outline.resolvedIn', { number: setup.resolved_chapter })}`}
+              {threadTitle(setup.thread_id) && ` · ${threadTitle(setup.thread_id)}`}
+            </p>
+          </>
+        )}
+        form={(draft, onChange) => <SetupForm draft={draft} threads={threads} onChange={onChange} />}
+        confirm={(setup) => list.patch(setup, { proposed: false })}
+        empty={t('outline.noSetups')}
+        addLabel={t('outline.addSetup')}
+        deleteKey="outline.confirmDelete"
+      />
     </section>
   )
 }

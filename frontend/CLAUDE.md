@@ -23,6 +23,7 @@
 - Chapter view: panels below the editor are entries `{ id, titleKey, when, render }` in `components/ChapterPanels.tsx` and read the chapter via `useChapter()` (`chapterContext.ts`). Before an action that reads the saved chapter call its one `ensureSaved()`; never save dirty text by hand.
 - Own `busy` state only in streamed flows (`ChapterView` draft, `PassageRewrite`) and the scene-plan loop in `ChaptersTab`.
 - Errors: `<ErrorMessage error={[action.error, data.error]} />` (first set one wins), or `useErrorText()` inside other UI.
+- Lists edited inline (add form below, edit, delete, proposed badge with Confirm): `useCrudList` (`src/useCrudList.ts`) plus `<EditableList>`.
 - Formatting: `useFormat()` (`number`, `percent`, `date`, `money`); never build `Intl` formatters in a component. Costly actions: `useCostEstimate`/`useBudgetConfirm` from `components/useCosts.tsx` (built into `useJob`).
 - Props: tabs get `project` (plus `onSaved`) or `slug`; chapter panels get `slug` and `number` (or `useChapter()`).
 

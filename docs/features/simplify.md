@@ -14,15 +14,16 @@ Goal: the same features with less code to copy per feature, fewer central lists 
   - The chapter view has 8 "save if dirty" variants with different guards and wires every panel by hand.
 
 ## Slices
-Slices 2, 3 and 4 touch separate files and may run in parallel from `main`, as approved by the owner. Slice 5 starts after 2–4 are merged. The last slice deletes this section.
+Slices 2, 3, 4 and 4b touch separate files and may run in parallel from `main`, as approved by the owner. Slice 5 starts after 2–4b are merged. The last slice deletes this section.
 
 | # | Slice | Contains | Depends on | Branch |
 |---|---|---|---|---|
 | 1 | Rules and tooling | CLAUDE.md files slimmed, `docs/features/index.md`, finished Slices sections removed, skills fixed, `check.py` docs fast path, `scripts/followup.py` (0 LoC) | – | claude/simplify-1-rules-tooling |
 | 2 | Backend helpers | `app/table.py` (`Table`, `JsonDoc`), `complete_model`/`batch_result`, shared `FakeLLM`/`FakeBatch`; outline, bible, clarify, craft, script review converted (~700 LoC) | – | claude/simplify-2-backend-helpers |
 | 3 | Job registry | `register_kind` drives `JobKind`, sources, links, cancel and labels; one `spawn`; `BatchJob` helper; estimator registry; consistency test; `on_chapter_deleted` hook cleaning clarify, craft and autopilot data (~700 LoC) | – | claude/simplify-3-job-registry |
-| 4 | Frontend helpers | `useJob`, `useCrudList` + `EditableList`, `ChapterContext` with one `ensureSaved` and a panel list (~800 LoC) | – | claude/simplify-4-frontend-helpers |
-| 5 | Mechanical migration | remaining stores on `Table`, `post()`/`del()` everywhere, generic i18n keys to `common.*`, review prompts out of `generation.yaml`, `new-feature` skill on the new helpers; no behaviour change | 2, 3, 4 | claude/simplify-5-migrate |
+| 4 | Frontend helpers | `useJob`, `ChapterContext` with one `ensureSaved` and a panel list (~800 LoC) | – | claude/simplify-4-frontend-helpers |
+| 4b | Editable lists | `useCrudList` + `EditableList`, outline threads and setups cards converted (~530 LoC; split from 4 over the 900 band) | – | claude/simplify-4b-editable-lists |
+| 5 | Mechanical migration | remaining stores on `Table`, `post()`/`del()` everywhere, generic i18n keys to `common.*`, review prompts out of `generation.yaml`, `new-feature` skill on the new helpers; no behaviour change | 2, 3, 4, 4b | claude/simplify-5-migrate |
 
 ### Slice details
 - **2:**
@@ -41,6 +42,6 @@ Slices 2, 3 and 4 touch separate files and may run in parallel from `main`, as a
   - The `on_chapter_deleted` hook in `hooks.py` comes with a test that deletes a chapter, recreates it and finds no old data.
 - **4:**
   - `useJob({ load, isRunning, ms, onFinished, costAction })` replaces the job cycle in BetaRunPanel, TranslationTab, FixQueue, BookReviewSection, ChaptersTab, RetrainCard, AutopilotPanel, SeriesImportForm, StyleModelPage and LibraryPage. JobTray uses its normal polling.
-  - `useCrudList` + `<EditableList>` replace the duplicated list logic in the outline cards, then BibleTab and SeriesBible.
   - A `ChapterContext` gives one `ensureSaved()` and a panel list `{ id, titleKey, when, render }`, so a new chapter panel no longer edits `ChapterView.tsx`.
   - Covered by `npm run e2e`.
+- **4b:** `useCrudList` + `<EditableList>` replace the duplicated list logic of the outline threads and setups cards. BibleTab and SeriesBible edit in one form at the top instead of inline, so they stay as they are (tech-debt issue).
