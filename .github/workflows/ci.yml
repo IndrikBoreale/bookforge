@@ -35,11 +35,15 @@ jobs:
             backend:
               - *shared
               - backend/**
-              # tests/test_docs.py checks the README's .env table and the docs' links
+              # tests/test_docs.py checks the README's .env table and the docs' links, and that
+              # the user guide names every project tab and sidebar page (labels from the i18n)
               - README.md
               - CONTRIBUTING.md
               - SECURITY.md
               - docs/**
+              - frontend/src/components/*Tab.tsx
+              - frontend/src/pages/*.tsx
+              - frontend/src/i18n/**
             frontend:
               - *shared
               - frontend/**

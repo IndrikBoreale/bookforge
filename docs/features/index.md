@@ -1,6 +1,6 @@
 # Where code lives
 
-Read this when you need to find a feature's code. Add a row only when a new feature breaks the convention.
+Read this when you need to find a feature's code. Add a row only when a new feature breaks the convention. How authors use each feature: [user guide](../guide/index.md).
 
 A feature `<f>` follows this convention; look there first:
 `backend/app/<f>/` (`models.py`, `store.py`, `service.py`), router `backend/app/api/<f>.py`, tests `backend/tests/test_<f>.py`, prompts `backend/app/prompts/<lang>/<f>.yaml`, frontend calls `frontend/src/<f>Api.ts`, UI `frontend/src/components/<F>Tab.tsx` (or `*Panel`, `*Card`, `pages/<F>Page.tsx`), texts `frontend/src/i18n/{de,en}/<f>.json`, spec `<f>.md`.

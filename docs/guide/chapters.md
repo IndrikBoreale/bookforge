@@ -1,0 +1,54 @@
+# Writing chapters
+
+Chapters are written one after another. Each chapter moves through the same steps: plan (notes and scene plan), approve the plan, draft, revise, automatic check, your own review and approval. On approval Claude writes a summary that later chapters remember, and BookForge learns from your corrections.
+
+## What it does
+
+- **Planning ahead**: creates a planned chapter for every outline entry and lets Claude write all scene plans in the background.
+- **Workflow status**: every chapter shows its step: **planned** (*geplant*), **plan approved** (*Plan freigegeben*), **review needed** (*Prüfung nötig*), **automatic check done** (*automatisch geprüft*) and **human check done · accepted** (*menschlich geprüft · akzeptiert*).
+- **Briefing**: a card on top of the chapter with how the previous chapter ended, which plot threads and setups are due or overdue, where the characters stand, and the latest activity on the chapter.
+- **Scene board**: the scene plan as cards with title, point of view, place, time, characters and what happens; reorder, add, edit and remove scenes, or switch to plain text.
+- **Clarifying questions**: before the first draft Claude checks the plan against script, Story Bible and earlier chapters and asks multiple-choice questions about open points.
+- **What Claude sees**: shows every part of the context Claude receives with its token share and the estimated cost, and lets you leave out parts for this draft. While drafting, a step bar shows progress and highlights the scene being written.
+- **Draft, revise, rewrite**: the draft streams live into the editor. Revise it with feedback, rewrite it from scratch, or edit it by hand.
+- **Passage rewrite**: rewrites only a selected passage, optionally in up to three variants side by side.
+- **Versions and diff**: every version is kept; compare any two inline or side by side and load an old one back into the editor.
+- **Focus mode**: a full-screen writing column without panels; the current line stays in the middle and a faint bar shows progress to the word target.
+
+## Where to find it
+
+- Project page → tab **Chapters** (*Kapitel*) in the group **Write** (*Schreiben*): the card **Plan chapters ahead** (*Kapitel vorausplanen*), the chapter list with status and progress, the activity feed, and **Plan chapter … by hand** (*Kapitel … von Hand planen*).
+- Click a chapter to open the **chapter view**. From top to bottom: header, **Briefing for this chapter** (*Briefing zu diesem Kapitel*), logic errors from the whole-book review, title, notes and **Scene plan** (*Szenenplan*) with the plan approval, **Questions from Claude** (*Rückfragen von Claude*), the **Chapter text** (*Kapiteltext*) editor with **Focus** (*Fokus*), **What Claude sees** (*Was Claude sieht*) and **Rewrite passage** (*Passage neu schreiben*), the panels (Autopilot, Check, Editorial review, Beta readers, Style model), **Revise** (*Überarbeiten*), **Story bible proposals**, **Versions** (*Versionen*) and the approval.
+- **Continue writing** (*Weiterschreiben*) in the project header opens the next open chapter. `Ctrl+K` jumps to any chapter.
+
+## How to use it
+
+1. **Plan ahead.** In **Chapters**, the card **Plan chapters ahead** lists what is still missing (analysed script, outline, Story Bible, timeline). Click **Create chapters from the outline** (*Kapitel aus dem Buchplan anlegen*), then **Create scene plans for … chapters**. The job runs in the background; **Stop** (*Anhalten*) pauses it.
+2. **Check the plan.** Open chapter 1. Read the briefing, then the **Notes for this chapter** and the **Scene plan**. In the **Cards** (*Karten*) view, drag scenes into a new order, click a card to edit it, or use **Add scene** (*Szene hinzufügen*). Without a scene plan, click **Create scene plan with Claude** (*Szenenplan mit Claude erstellen*).
+3. **Clarify.** Click **Clarify open points** (*Rückfragen klären*). Answer each question with an option or your own answer; choose **This chapter only** (*Nur für dieses Kapitel*) or **Also in the Story Bible** (*Auch in die Story Bible*). **Skip** (*Überspringen*) is fine.
+4. **Approve the plan.** Click **Approve plan** (*Plan freigeben*). Notes and scene plan are now fixed; **Edit plan again** (*Plan wieder bearbeiten*) works as long as there is no text.
+5. **Look at the context (optional).** Open **What Claude sees** to see the parts, tokens and estimated cost; untick parts you do not need for this draft, such as style examples.
+6. **Draft.** Click **Write chapter with Claude** (*Kapitel mit Claude schreiben*). The text streams into the editor; **Cancel** (*Abbrechen*) stops it.
+7. **Revise.** Edit by hand and **Save changes** (*Änderungen speichern*). Or write feedback under **Revise** ("more tension in scene 2, less dialogue") and click **Rewrite with this feedback** (*Mit dieser Rückmeldung neu schreiben*), or **Rewrite from scratch** (*Komplett neu schreiben*).
+8. **Rewrite a passage.** Select text in the editor, optionally write an instruction and choose the **Number of variants** (*Anzahl der Varianten*), then **Rewrite selected passage** (*Markierte Passage neu schreiben*). **Accept** (*Übernehmen*), **Use this one** (*Diese übernehmen*) for a variant, or **Discard** (*Verwerfen*).
+9. **Compare versions.** Under **Versions**, open **Compare versions** (*Versionen vergleichen*), choose **From** and **To**, and switch between **Inline** (*Im Text*) and **Side by side** (*Nebeneinander*). **Load into editor** (*In den Editor übernehmen*) restores an old version.
+10. **Check.** Run **Check text** (*Text prüfen*) in the **Check** section; see [Checks and review](checks-and-review.md). Confirm or reject the **Story bible proposals**.
+11. **Approve.** Click **Complete human check and accept** (*Menschliche Prüfung abschließen und akzeptieren*). The chapter is locked; Claude writes its summary, proposes timeline and thread updates, and the learning step compares your final text with Claude's last version. **Reopen** (*Wieder öffnen*) unlocks the last chapter again.
+
+## Example
+
+Chapter 9 should be the first kiss, but your scene plan only says "they talk at the lake". Claude's clarifying question asks: "Does Elin already know that Kai is leaving town?" with three options. You choose "No, she learns it in chapter 11" and save it to the Story Bible. The draft comes out at 2,100 of about 3,000 words, so you write feedback "slow down scene 3, more inner monologue from Elin" and rewrite. One paragraph of dialogue still feels stiff: you select it, choose 3 variants, and pick the second one.
+
+## Tips and limits
+
+- A chapter can only be drafted when its plan is approved, all earlier chapters are accepted and the script review has no open contradictions.
+- The automatic check must run before you can accept a chapter.
+- The book context (script, style) stays in Claude's prompt cache for an hour, so several drafts in one sitting are cheaper.
+- Passage rewrites are limited in length; for larger changes, revise the whole chapter.
+- Variants cost about as many times more as there are variants.
+- In focus mode, press Escape or click **Leave focus** (*Fokus verlassen*) to return.
+- **Reopen** and **Delete chapter** (*Kapitel löschen*) only work for the last chapter, because later chapters build on earlier ones. To change an earlier accepted chapter, use **Fix error** from the whole-book review; see [Checks and review](checks-and-review.md).
+
+Technical spec: [Chapters](../features/chapters.md)
+Technical spec: [Clarifying questions and decision cards](../features/clarify.md)
+Technical spec: [Writing insight](../features/writing-insight.md)

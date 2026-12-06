@@ -1,0 +1,37 @@
+# Story Bible
+
+The Story Bible is the project's knowledge base: characters, places, organizations, items and terms with description and attributes. Claude receives it with every chapter, so names, ages and details stay consistent across the whole book.
+
+## What it does
+
+- Stores entries of five types: **Character** (*Figur*), **Place** (*Ort*), **Organization** (*Organisation*), **Item** (*Gegenstand*) and **Term** (*Begriff*), each with name, aliases, description, attributes and the chapter where it first appears.
+- Keeps every name and alias unique within the project, so the check can flag misspelled names.
+- Collects proposals: names Claude invents while drafting, and names found in the script, appear as proposals until you confirm them. Rejected proposals are not suggested again.
+- Feeds the spell check: every confirmed name is in the project dictionary.
+
+## Where to find it
+
+- Project page → tab **Story Bible** in the group **Write** (*Schreiben*).
+- Chapter view → section **Story bible proposals** (*Vorschläge für die Story Bible*) below the editor, after a draft.
+- **Script** tab → **Names** (*Namen*) in the script review, to add names from the script.
+- In a series, the **Series Bible** (*Reihen-Bible*) on the series page; see [Series and book import](series.md).
+
+## How to use it
+
+1. Open **Story Bible**. Click **Create from script** (*Aus dem Script erstellen*) to let Claude add every missing character, place, organization, item and term from the script as a proposal.
+2. Review the proposals. Edit name, **Aliases** (*Aliase*, comma separated), **Description** (*Beschreibung*) and **Attributes** (*Merkmale*, one per line, e.g. "Age: 34"), then confirm them one by one or with **Confirm all … proposals** (*Alle … Vorschläge bestätigen*).
+3. Add entries yourself with **Add entry** (*Eintrag hinzufügen*). Use **Filter by type** (*Typ filtern*) in large books.
+4. After each draft, check **Story bible proposals** in the chapter view: confirm or **Reject** (*Verwerfen*) each new name. When you approve the chapter, all remaining proposals are confirmed.
+5. If a name was missed, click **Search again** (*Erneut suchen*) in the proposals section.
+
+## Example
+
+Your protagonist "Jonas Brandt" is also called "the captain" and "JB". Enter both as aliases. When Claude writes "Jonass" in chapter 7, the chapter check flags it with "Did you mean 'Jonas'?". When a new tavern "Zum Grauen Hund" appears in chapter 3, it shows up as a proposal; you add the attribute "Owner: Hella" and confirm it, so every later chapter knows who runs the tavern.
+
+## Tips and limits
+
+- Write descriptions as facts Claude must respect ("blind in the left eye since childhood"), not as prose.
+- Changing an entry affects only chapters written afterwards; use the whole-book review to find older contradictions.
+- A name that is already used as a name or alias of another entry is refused; rename one of them first.
+- Answers to clarifying questions can be saved straight into the Story Bible; see [Writing chapters](chapters.md).
+- Before export, open proposals are listed as a note in the preflight.

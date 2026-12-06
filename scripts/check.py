@@ -26,7 +26,12 @@ FINETUNE = ["uv", "run", "--no-project", "--python", "3.12"]
 FINETUNE += ["--with", "pytest", "--with", "ruff", "--with", "pyyaml"]
 
 # backend/tests/test_docs.py checks these files; a docs-only change runs just that test.
-DOCS = re.compile(r"^(README\.md|CONTRIBUTING\.md|SECURITY\.md|docs/.*)$")
+# It also reads the project tabs, sidebar pages and UI texts the user guide must name.
+DOCS = re.compile(
+    r"^(README\.md|CONTRIBUTING\.md|SECURITY\.md|docs/.*"
+    r"|frontend/src/components/[^/]+Tab\.tsx|frontend/src/pages/[^/]+\.tsx"
+    r"|frontend/src/i18n/.*)$"
+)
 
 # Changed file -> document that may need an update (CLAUDE.md, "Code"). Hints only, never fail.
 DOC_HINTS = [
@@ -39,6 +44,9 @@ DOC_HINTS = [
         "CONTRIBUTING.md",
         "contribution or issue process changed",
     ),
+    (r"^frontend/src/(components|pages)/.*\.tsx$", "docs/guide/", "UI changed: where and how"),
+    (r"^frontend/src/i18n/(de|en)/.*\.json$", "docs/guide/", "UI texts changed: names"),
+    (r"^backend/app/api/[^_/][^/]*\.py$", "docs/guide/", "feature behaviour may have changed"),
 ]
 
 COLOR = sys.stdout.isatty() and "NO_COLOR" not in os.environ
@@ -132,7 +140,8 @@ def docs_hints(changed: list[str]) -> None:
     hints = [
         f"{doc} ({why})"
         for pattern, doc, why in DOC_HINTS
-        if doc not in changed and any(re.match(pattern, p) for p in changed)
+        if not any(p == doc or (doc.endswith("/") and p.startswith(doc)) for p in changed)
+        and any(re.match(pattern, p) for p in changed)
     ]
     added = lines("diff", "--name-only", "--diff-filter=A", "origin/main...HEAD")
     added += lines("ls-files", "--others", "--exclude-standard")

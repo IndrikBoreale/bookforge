@@ -1,0 +1,43 @@
+# Outline, plot threads and story matrix
+
+The outline (book plan) is the chapter-by-chapter plan of the whole book. Plot threads and setups track what the story promises the reader, and the story matrix shows on one screen who appears where and whether every promise is kept.
+
+## What it does
+
+- **Outline**: per chapter a title, point of view, goal, key events, notes and a word target. Claude derives it from the script and only fills gaps from the Story Bible, genre and target length.
+- **Length and requirements**: minimum and maximum words for the book and per chapter, and the number of chapters, for example from a publisher. The outline and the drafts follow them.
+- **Plot threads** (*Handlungsfäden*): storylines with the chapters where they open and resolve and their status (opened, developed, resolved). After each approved chapter Claude records developments and suggests new threads.
+- **Setups and foreshadowing** (*Vorausdeutungen*): hints planted in the text with the chapter where they are planted and paid off. Open setups are flagged in the whole-book review and before export.
+- **Story matrix** (*Story-Matrix*): one table with every chapter as a column: how often each character is named, how each plot thread runs, which setups are planted and paid off. Overdue payoffs are red.
+- **Expand chapter**: lengthens a chapter below its word target by deepening its scenes without changing the plot.
+
+## Where to find it
+
+- Project page → tab **Outline** (*Buchplan*) in the group **Write** (*Schreiben*): from top to bottom the card **Length and requirements** (*Umfang und Vorgaben*), the outline editor, the **Story matrix**, the card **Plot threads and setups from the script** (*Handlungsfäden und Vorausdeutungen aus dem Script*), **Plot threads** and **Setups and foreshadowing**.
+- Chapter view → the button **Expand chapter** (*Kapitel erweitern*) below the editor, shown when a chapter is shorter than its target.
+- Chapter view → the **Briefing for this chapter** lists the threads and setups that are due; see [Writing chapters](chapters.md).
+
+## How to use it
+
+1. Analyse the script first ([Script and script review](script.md)); the outline needs it.
+2. Optionally fill in **Length and requirements**: at least / at most words in the book, words per chapter, number of chapters. Empty fields mean Claude decides.
+3. Choose **Number of chapters** (*Anzahl Kapitel*, or *automatisch*) and a **Word target** (*Wortziel*), write **Wishes for the outline** (*Wünsche zum Buchplan*) such as "a twist in the middle, an open ending", and click **Propose outline with Claude** (*Buchplan von Claude vorschlagen lassen*).
+4. Edit the chapters: change title, **Point of view** (*Perspektive*), **Goal of the chapter** (*Ziel des Kapitels*), **Key events** (*Schlüsselereignisse*) and **Notes** (*Notizen*); reorder with **Move up** / **Move down**, add with **Insert below** (*Darunter einfügen*) or **Add chapter** (*Kapitel hinzufügen*). Save.
+5. In **Plot threads and setups from the script**, click **Derive from the script** (*Aus dem Script ableiten*). Claude proposes threads and setups and assigns them to outline chapters where possible.
+6. Review **Plot threads** and **Setups and foreshadowing**: confirm or delete proposals, adjust the chapters for opening, resolving, planting and payoff, or leave them empty (flexible). Add your own with **Add thread** (*Faden hinzufügen*) and **Add setup** (*Vorausdeutung hinzufügen*).
+7. While you write, check the **Story matrix**: click a chapter number to jump into it; red marks show setups whose payoff is overdue.
+8. If a chapter ends up too short, open it and click **Expand chapter**; the automatic check and your own review are needed again afterwards.
+
+## Example
+
+A publisher asks for 80,000 to 90,000 words in 24 to 30 chapters of at most 4,000 words. You enter these limits, let Claude propose 27 chapters, and the length summary shows "Planned: 86,400 words in 27 chapters". In chapter 4 your heroine finds a broken compass; you add it as a setup "the compass points to the hidden city" with payoff in chapter 22. When you reach chapter 22, its briefing reminds you; if you forget, the story matrix shows the setup red from chapter 23 on and the export preflight lists it.
+
+## Tips and limits
+
+- **Propose outline** replaces the current outline and its unconfirmed planned threads and setups; confirmed ones are kept. **Derive from the script** never changes the outline itself.
+- The resolution of a thread cannot come before it opens, and a payoff cannot come before its setup is planted.
+- Each outline entry becomes a chapter with **Create chapters from the outline** in the **Chapters** tab; see [Writing chapters](chapters.md).
+- Translation projects have no outline of their own.
+
+Technical spec: [Outline](../features/outline.md)
+Technical spec: [Story overview](../features/story-overview.md)
