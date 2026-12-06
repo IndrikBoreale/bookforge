@@ -137,7 +137,8 @@ def docs_hints(changed: list[str]) -> None:
     added = lines("diff", "--name-only", "--diff-filter=A", "origin/main...HEAD")
     added += lines("ls-files", "--others", "--exclude-standard")
     if "README.md" not in changed:
-        hints += [f"README.md (new guide {p}: link it)" for p in added if re.match(r"^docs/", p)]
+        guides = [p for p in added if re.match(r"^docs/[^/]+\.md$", p)]
+        hints += [f"README.md (new guide {p}: link it)" for p in guides]
     if hints:
         print(paint("Docs to check:", "33"), "; ".join(dict.fromkeys(hints)))
 
