@@ -1,0 +1,41 @@
+# Backup and sync
+
+Your books live in the `data/` folder on your computer. BookForge backs up each project automatically after every chapter approval, exports a project as a single file, and imports it on another computer. The optional context sync shares your learned rules, own texts and style templates between your computers through a private Git repository.
+
+## What it does
+
+- **Automatic backup**: after every chapter approval the project is saved as an archive (`.bookforge.zip`) in a backup folder. The newest backups per project are kept.
+- **Manual backup and export**: back up now, or export the project as a single file.
+- **Restore**: replaces the project with a backup (the current state is backed up first), or restores it as a copy.
+- **Import**: brings a project archive from another computer or from the backup folder into BookForge, as a new project or replacing an existing one. Series volumes bring their series along.
+- **Context sync**: learned rules, your own texts (including approved chapters) and style templates are kept in sync across your computers through your private GitHub repository. Reference books and projects stay on each device.
+
+## Where to find it
+
+- Project page → button **Settings** (*Einstellungen*) in the project header → card **Backup** (*Sicherung*): **Export project**, **Back up now**, the list of **Backups** (*Sicherungen*) and **Automatic backups** (*Automatische Sicherung*).
+- Sidebar → **Projects** (*Projekte*) → card **Import project** (*Projekt importieren*).
+- Sidebar → **Projects** → card **Context sync** (*Kontext-Sync*).
+
+## How to use it
+
+1. Open a project, click **Settings** in the project header and scroll to **Backup**. Under **Automatic backups**, keep **Back up after every chapter approval** on, and set a **Backup folder** (full path), ideally a cloud-synced folder (OneDrive, Dropbox, iCloud Drive). Choose how many backups to keep. These settings apply to all projects.
+2. Click **Back up now** (*Jetzt sichern*) before a big change, or **Export project** (*Projekt exportieren*) to get a single file.
+3. To go back, pick a backup in the list and click **Restore** (*Wiederherstellen*) or **Restore as copy** (*Als Kopie wiederherstellen*).
+4. On another computer, open **Projects**, click **Choose project archive** (*Projektarchiv auswählen*) in **Import project**, check the shown content and click **Import** (*Importieren*). If the project exists, choose **Import as …** or **Replace existing project** (*Bestehendes Projekt ersetzen*).
+5. For the context sync, create a private GitHub repository and set `BOOKFORGE_SYNC_REPO` in `.env` as described in the [sync guide](../sync.md). After a restart, the **Context sync** card shows the status; use **Pull now** (*Jetzt holen*) and **Upload** (*Hochladen*).
+
+## Example
+
+You write on a desktop PC at home and a laptop on the train. With the context sync, your 25 learned style rules and your own texts are the same on both. To continue the book itself on the laptop, you click **Export project** on the PC, copy the file, and import it on the laptop with **Replace existing project**. When you return, you do the same in the other direction.
+
+## Tips and limits
+
+- Projects are not part of the context sync; move them with export and import.
+- A backup folder on the same disk does not protect against a broken disk; use a cloud-synced or external folder, and back up the whole `data/` folder regularly.
+- A translation needs its original project on the same device; import both.
+- Style sources missing on the new device are removed from the style profile and listed after the import.
+- An archive from a newer BookForge version cannot be imported; update BookForge first.
+
+Technical spec: [Backup](../features/backup.md)
+Technical spec: [Context sync](../features/sync.md)
+Setup guide: [Context sync and moving projects](../sync.md)

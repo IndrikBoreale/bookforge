@@ -1,0 +1,45 @@
+# Costs, jobs and activity
+
+Every Claude call costs money on your own Anthropic account. BookForge records each call with its tokens and cost, warns before expensive actions and stops at a project budget. Long-running work runs in the background and is listed in one place, and an activity feed shows what happened recently.
+
+## What it does
+
+- **Costs**: every Claude call is recorded with tokens and cost, by action, model, project and chapter. Costs are calculated from a price table you can update; the Anthropic invoice is authoritative.
+- **Estimates**: expensive actions (whole-book review, translation, beta readers, auto-fix batches, autopilot, clarifying questions) show an estimated cost first.
+- **Project budget**: an optional limit in USD. From 80 % you see a warning; once it is used up, every further Claude call needs a confirmation.
+- **Prompt cache**: the book context (script, style) stays in Claude's cache for an hour, so several drafts in one sitting are cheaper.
+- **Background jobs**: a tray in the sidebar lists running jobs across all books (autopilot, beta readers, translation, fix proposals, style model training, book import, scene plans, whole-book review) with progress, time left and a cancel button where possible.
+- **Activity feed**: drafts, revisions, approvals, checks, contradictions found, beta reader reports and autopilot runs, newest first.
+- **Command palette**: jump to any page, project, tab or chapter by typing.
+
+## Where to find it
+
+- Sidebar → **Costs** (*Kosten*): **Claude costs across all projects** with the **Price table** (*Preistabelle*).
+- Project page → button **Costs** (*Kosten*) in the project header, or the **Project budget** (*Projektbudget*) meter in the sidebar: the project's costs by action, model and chapter, and the **Budget**.
+- Sidebar: the project budget meter, and the **Background jobs** (*Hintergrund-Abläufe*) tray at the bottom; the tray only appears while there are jobs to show.
+- Sidebar → **Projects** (*Projekte*): the activity feed of all projects; project tab **Chapters** (*Kapitel*): the activity of this book beside the chapter list.
+- `Ctrl+K` (*Strg K*) anywhere, or the search entry in the sidebar: the **Command palette** (*Befehlspalette*).
+
+## How to use it
+
+1. In the project, click **Costs** in the project header and enter a **Limit in USD** (*Grenze in USD*) under **Budget**, for example 30 for a novel. Save.
+2. Before an expensive action, read the estimate ("Estimated cost: about …"). If it would exceed the budget, BookForge asks for confirmation.
+3. Check the **Costs** page from time to time: **By action** (*Nach Aktion*) shows where the money goes, **By chapter** (*Nach Kapitel*) which chapters needed many rewrites.
+4. When Anthropic changes prices or you use a new model, click **Fetch current prices** (*Aktuelle Preise abrufen*) or edit the price table by hand.
+5. Click the jobs tray to see what runs; click a job to open its page, or **Cancel** (*Abbrechen*) to stop it.
+6. Press `Ctrl+K`, type "ch 12" or a tab name, and press Enter to jump there.
+
+## Example
+
+You set a 40 USD budget for your novel. After chapter 20, the sidebar meter shows 33 USD and a warning appears. **By action** shows that "Rewrite" (*Überarbeitung*) is the biggest item: you have rewritten some chapters five times. For the remaining chapters you rewrite single passages instead of whole chapters, and use the free local checks before Claude's review.
+
+## Tips and limits
+
+- BookForge itself costs nothing; Anthropic bills your API key directly.
+- The Batch API (translation, "Propose all" fixes, neutral versions for the style model) costs about half.
+- Jobs that were interrupted by a restart do not continue on their own, so no costs arise unasked; start them again when you want.
+- Credits used up or an invalid key show an error message; see [troubleshooting](../troubleshooting.md).
+
+Technical spec: [Costs](../features/costs.md)
+Technical spec: [Background jobs](../features/jobs.md)
+Technical spec: [Activity feed](../features/activity.md)

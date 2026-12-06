@@ -1,0 +1,52 @@
+# BookForge user guide
+
+This guide explains every feature of BookForge for authors: what it does, where you find it in the app, how to use it step by step, and an example from a real book project. Installation is covered in the [setup guide](../setup.md); error messages in [troubleshooting](../troubleshooting.md).
+
+Button and tab names are given in English with the German label in brackets, for example **Book** (*Buch*). Switch the interface language and the light or dark theme in the sidebar.
+
+## How the app is organised
+
+- **Sidebar** (left): the pages **Projects** (*Projekte*), **Library** (*Bibliothek*), **Learning** (*Lernen*), **Style model** (*Stilmodell*) and **Costs** (*Kosten*), a search entry for the command palette (`Ctrl+K`), recent projects, the project budget and, while jobs run, the background jobs tray.
+- **Project page**: opens when you click a project. Its tab bar is grouped into **Write** (*Schreiben*), **Review** (*Prüfen*) and **Publish** (*Veröffentlichen*). The project header above it holds **Continue writing** (*Weiterschreiben*), which jumps to the next open chapter, and the buttons **Settings** (*Einstellungen*) and **Costs** (*Kosten*).
+- **Chapter view**: opens when you click a chapter in the **Chapters** tab. Almost all writing and checking of a single chapter happens here.
+
+## Your first book in twelve steps
+
+1. On **Projects**, fill in **New project** (*Neues Projekt*): working title, book language and genre, then **Create project** (*Projekt anlegen*). See [Projects, genres and settings](projects.md).
+2. Upload your own texts on **Library** and pick them as style sources in the project's **Style** (*Stil*) tab. See [Your style](style.md).
+3. In the **Script** tab, upload your script (even an incomplete one) and click **Analyse script** (*Script analysieren*). Resolve every contradiction Claude lists. See [Script and script review](script.md).
+4. Add the extracted names to the **Story Bible**. See [Story Bible](story-bible.md).
+5. In **Outline** (*Buchplan*), let Claude propose the chapter plan and adjust it; derive plot threads and setups from the script. See [Outline, plot threads and story matrix](outline.md).
+6. Optionally create the timeline from the script in **Timeline** (*Zeitlinie*). See [Timeline and character state](timeline.md).
+7. In **Chapters** (*Kapitel*), click **Create chapters from the outline** (*Kapitel aus dem Buchplan anlegen*) and let Claude write the scene plans. See [Writing chapters](chapters.md).
+8. Open chapter 1, check notes and scene plan, answer Claude's clarifying questions and click **Approve plan** (*Plan freigeben*).
+9. Click **Write chapter with Claude** (*Kapitel mit Claude schreiben*), revise it with feedback or by hand, run **Check text** (*Text prüfen*) and accept it with **Complete human check and accept** (*Menschliche Prüfung abschließen und akzeptieren*). Repeat for every chapter.
+10. In **Book** (*Buch*), run the whole-book review and fix its findings. See [Checks and review](checks-and-review.md).
+11. Optionally let simulated readers read the book. See [Beta readers](beta-readers.md).
+12. Export the Word file for Kindle Create and draft the KDP texts. See [Publishing](publish.md).
+
+## All pages of this guide
+
+| Page | Covers |
+|---|---|
+| [Projects, genres and settings](projects.md) | Dashboard, new project, genres and genre recipes, project settings, book info suggestions |
+| [Script and script review](script.md) | Script upload, analysis, contradictions |
+| [Story Bible](story-bible.md) | Characters, places and terms, name suggestions |
+| [Outline, plot threads and story matrix](outline.md) | Chapter plan, length requirements, threads, setups, story matrix |
+| [Timeline and character state](timeline.md) | In-story time, character state, timeline from the script |
+| [Writing chapters](chapters.md) | Planning ahead, scene board, briefing, clarifying questions, drafting, revising, versions, focus mode, approval |
+| [Checks and review](checks-and-review.md) | Chapter checks, marks in the text, style deviation, editorial review, whole-book review, decision cards, auto-fix |
+| [Autopilot](autopilot.md) | Automatic revision loop for one chapter |
+| [Beta readers](beta-readers.md) | Simulated readers and their report |
+| [Your style](style.md) | Library, style profile, learning from feedback, local style model |
+| [Series and book import](series.md) | Series, series Bible, importing finished books |
+| [Publishing](publish.md) | Export for Kindle Create, EPUB, KDP listing texts |
+| [Translation](translation.md) | English edition of a German book |
+| [Costs, jobs and activity](costs-and-jobs.md) | Costs, budget, background jobs, activity feed, command palette |
+| [Backup and sync](backup-and-sync.md) | Project backups, moving projects, context sync between computers |
+
+## Ground rules
+
+- Claude proposes, you decide. Nothing is approved, overwritten or published without your click.
+- Chapters are written in order: a chapter is drafted only after its plan is approved and all earlier chapters are accepted.
+- Every action that calls Claude costs money on your Anthropic account. Expensive actions show an estimate first; see [Costs, jobs and activity](costs-and-jobs.md).

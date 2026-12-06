@@ -1,0 +1,52 @@
+# Checks and review
+
+BookForge checks your text on several levels, from spelling to continuity across the whole book. Free local checks run without Claude; Claude-based reviews show their cost. Findings are marked in the text, and many of them can be fixed with a located edit proposal you accept or reject as a diff.
+
+## What it does
+
+- **Chapter check**: spelling and grammar via LanguageTool, sentences above the maximum length, forbidden words, misspelled Story Bible names, and typography (straight quotes, wrong quotation marks for the language, three dots instead of an ellipsis, double spaces). Runs locally, no Claude cost.
+- **Findings in the text**: check findings and logic errors from the whole-book review are marked in the editor, with a strip beside it showing where they are.
+- **Style deviation per paragraph**: every paragraph is measured locally against your style profile; paragraphs that stray are shaded, and the paragraph at the cursor shows a small radar chart with the strongest reasons.
+- **Editorial review** (*Lektorat*): metrics per chapter (dialogue share, sentence and paragraph length, vocabulary variety, adverbs, filter words, repetitions, point of view) compared with your style profile and the book average, plus an optional editor's comment from Claude on tension, show vs. tell, POV slips, pacing and scene goals.
+- **Whole-book review** (*Gesamtprüfung*): Claude reads the full manuscript for contradictions, timeline errors, knowledge errors and open threads; plus the chapter checks, style per chapter and recurring phrases across the book.
+- **Decision cards**: whole-book findings come with two or three ways to resolve them; pick one or write your own, and Claude fixes the chapter that way.
+- **Auto-fix**: turns findings into located edit proposals, also across several chapters. You see each change as a diff and accept or reject it; after accepting, a check verifies that the problem is gone.
+
+## Where to find it
+
+- Chapter view → panel **Check** (*Prüfung*) with **Check text** (*Text prüfen*) and **Check against state** (*Gegen den Stand prüfen*).
+- Chapter view → the editor **Chapter text** (*Kapiteltext*): marks, the findings strip and the style deviation chart beside the paragraph at the cursor.
+- Chapter view → panel **Editorial review** (*Lektorat*).
+- Chapter view → **Logic errors from the whole-book check** (*Logikfehler aus der Gesamtprüfung*) on top of the chapter, with the decision cards and **Fix error** (*Fehler beheben*).
+- Project page → tab **Book** (*Buch*) in the group **Review** (*Prüfen*): **Full book review** (*Gesamtprüfung*), **Open plot threads and setups** and the fix queue **Fixes** (*Korrekturen*).
+- **Chapters** (*Kapitel*) tab: a badge per chapter with the number of open logic errors.
+
+## How to use it
+
+1. **Chapter check.** In the chapter view, open **Check** and click **Check text**. For each finding: click a suggested replacement to apply it, **Show in text** (*Im Text zeigen*), **Add to dictionary** (*Ins Wörterbuch*) for correct words, or **Ignore** (*Ignorieren*).
+2. **Marks in the editor.** Put the cursor into a marked passage to see the explanation and fix, ignore or dismiss it there.
+3. **Style deviation.** Put the cursor into a paragraph; the chart shows how far it is from your profile and why. A deviation can be intended (a fast action scene).
+4. **Editorial review.** Open **Editorial review**, click **Measure chapter** (*Kapitel messen*) (free), and if you want Claude's view, **Editorial comment from Claude** (*Lektoratskommentar von Claude*). Click a passage to select it in the text. **Use as feedback** (*Als Feedback übernehmen*) or **Use all findings as feedback** copies findings into the **Revise** field.
+5. **Whole-book review.** In **Book**, click **Start full review** (*Gesamtprüfung starten*). Keep **Logic review with Claude** (*Logik-Prüfung mit Claude*) on for continuity (about 0.30 to 1.50 USD depending on book length) or switch it off for a free run of the local checks only.
+6. **Decide findings.** Open the chapter with the badge. Each logic error shows **How should this be resolved?** (*Wie soll das aufgelöst werden?*): pick an option or write **Or your own decision …**, then **Fix with this decision** (*Mit dieser Entscheidung beheben*). If it is deliberate, click **Intended** (*Ist so gewollt*).
+7. **Auto-fix.** Instead of revising the whole chapter, click **Propose fix** (*Korrektur vorschlagen*), optionally with an instruction. Review the diff, edit the text if needed, then **Accept fix** (*Korrektur übernehmen*) or **Reject** (*Verwerfen*). The result shows **Checked: resolved** or that it needs another try.
+8. **Many findings at once.** In **Book** → **Fixes**, click **Propose all (n)** (*Alle vorschlagen*). From a certain number of findings they run as a batch at half price, usually within an hour. Then click **Review** (*Prüfen*) to open each proposal in its chapter.
+
+## Example
+
+The whole-book review reports: "Chapter 14: Mara recognises the stranger's voice, but she never heard it before (chapter 6 says she was unconscious)". The decision card offers: "Mara was only half unconscious in chapter 6", "Mara recognises the ring, not the voice", or your own. You choose the second option and click **Fix with this decision**. Claude proposes a two-sentence change in chapter 14; you accept the diff, and the verification confirms the contradiction is resolved. The chapter goes back to review and needs your approval again.
+
+## Tips and limits
+
+- LanguageTool runs in Docker. If it is not reachable, spelling and grammar are skipped with a note; start Docker Desktop and restart BookForge.
+- Save changes in the editor before accepting a fix: fixes apply to the saved text. If the text changed after a proposal, propose again.
+- Fixing an error reopens an accepted chapter; it has to pass the automatic check and your review again.
+- Located fixes are not available in translation projects.
+- Findings from simulated beta readers can be added as issues for the auto-fix; see [Beta readers](beta-readers.md).
+- For a fully automatic loop of checks and rewrites on one chapter, see [Autopilot](autopilot.md).
+
+Technical spec: [Per-chapter checks](../features/checks.md)
+Technical spec: [Editor insight](../features/editor-insight.md)
+Technical spec: [Editorial craft review](../features/craft.md)
+Technical spec: [Whole-book check and export](../features/export.md)
+Technical spec: [Auto-fix](../features/autofix.md)

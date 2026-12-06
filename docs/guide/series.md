@@ -1,0 +1,42 @@
+# Series and book import
+
+A series groups books as volumes. All volumes share the genre, style settings, naming rules and a series Bible, and when you write a later volume Claude gets a recap of the earlier ones. Books written outside BookForge can be imported as volumes, so the next one can build on them.
+
+## What it does
+
+- **Series**: a title, a description and an ordered list of volumes. Each volume is a normal book project.
+- **Shared settings**: genre, mixed-in genres, style profile, style targets, genre settings and naming rules come from the series. A volume that changes them keeps its own values, which you can reset or apply to the whole series.
+- **Series Bible**: characters, places and terms shared by all volumes. An entry is visible from its first volume on, and can be described differently for a later volume (for example a changed state).
+- **Series progress**: the series page shows how much of the series is done. A volume marked as finished counts fully; other volumes count by their share of approved chapters.
+- **Recap**: a summary per volume that later volumes use as context and in their whole-book review.
+- **Book import**: imports a finished book (EPUB, PDF, Markdown or text) as the next volume, split into chapters at its headings and marked as finished. Claude then writes a summary and Bible suggestions for every chapter.
+
+## Where to find it
+
+- Sidebar → **Projects** (*Projekte*): the series card lists your series and creates a new one.
+- The series page opens from the series card or with **Open series** (*Reihe öffnen*) on a volume. It holds **Volumes** (*Bände*), the import form, the **Series Bible** (*Reihen-Bible*) and **Series settings** (*Einstellungen der Reihe*).
+- In a volume: the project header shows **Volume … of a series**; the **Story Bible** tab shows the entries from the series; its **Settings** (*Einstellungen*) show which settings are the volume's own.
+
+## How to use it
+
+1. On **Projects**, enter a **Series title** (*Titel der Reihe*) in the series card. Under **Start from** (*Beginnen mit*), choose **Empty series** (*Leere Reihe*) or an existing book as volume 1, then **Create series** (*Reihe anlegen*).
+2. On the series page, add volumes with **Start next volume** (*Nächsten Band beginnen*) or **Add as volume** (*Als Band hinzufügen*) for an existing book of the same language and genre.
+3. To import a finished book, choose the file under **Finished book**, enter the **Title of the volume** (*Titel des Bands*) and click **Import finished book** (*Fertiges Buch importieren*). Move the volume up with ↑ if it comes earlier in the series. The import runs in the background.
+4. After the import, check the suggested Bible entries in the volume's **Story Bible** and the suggested book info in its **Book** (*Buch*) tab.
+5. In a volume's **Story Bible**, click **Move confirmed entries of this volume to the series** to share them with all later volumes.
+6. When a volume is finished, click **Generate recap** (*Rückblick erstellen*) on the series page, and **Edit recap** (*Rückblick bearbeiten*) if needed. Regenerate it when chapters were approved after the recap.
+7. When a volume written in BookForge is done, tick **Book is finished** (*Buch ist fertig*) in its **Book** tab, so it counts fully in the series progress.
+8. If a volume changed shared settings, use **Use series settings** (*Einstellungen der Reihe nutzen*) to undo it or **Apply to whole series** (*Für ganze Reihe übernehmen*) to share it.
+
+## Example
+
+You published volume 1 of a trilogy before you used BookForge. Create a series "The Salt Crown", import the volume 1 EPUB, and let Claude summarise its 32 chapters. You confirm the 40 suggested Bible entries and move them to the series Bible. Then you start volume 2: its first chapter already knows that Captain Ivo lost his ship in volume 1, and its whole-book review reports a contradiction with an earlier volume when Ivo suddenly sails it again. In volume 2, you describe Ivo for this volume as "now a harbour master", which applies from volume 2 on.
+
+## Tips and limits
+
+- Genre and book language of a volume are set by the series.
+- A translation cannot be a volume of a series; translations of later volumes reuse the same glossary, so names stay the same across the English editions.
+- Removing a volume makes it a standalone book that keeps the Bible entries it could see; deleting a series keeps all volumes.
+- A book import costs one summary and Bible suggestion per chapter; an interrupted import does not continue on its own, so use **Resume** (*Fortsetzen*).
+
+Technical spec: [Series](../features/series.md)
