@@ -5,7 +5,7 @@ import BetaChapterPanel from './BetaChapterPanel'
 import ChapterCheckSection from './ChapterCheckSection'
 import CraftPanel from './CraftPanel'
 import StylePanel from './StylePanel'
-import { useChapter, type ChapterCtx } from './chapterContext'
+import { ChapterContext, type ChapterCtx } from './chapterContext'
 import Collapsible from './ui/Collapsible'
 
 /**
@@ -108,17 +108,20 @@ const PANELS: ChapterPanel[] = [
 ]
 
 /** The chapter panels that apply to the current chapter; none while a text streams into the editor. */
-export default function ChapterPanels() {
+export default function ChapterPanels({ ctx }: { ctx: ChapterCtx }) {
   const { t } = useTranslation()
-  const ctx = useChapter()
   if (ctx.streaming) return null
-  return PANELS.filter((panel) => panel.when(ctx)).map((panel) =>
-    panel.titleKey ? (
-      <Collapsible key={panel.id} id={panel.id} title={t(panel.titleKey)}>
-        {panel.render(ctx)}
-      </Collapsible>
-    ) : (
-      <Fragment key={panel.id}>{panel.render(ctx)}</Fragment>
-    ),
+  return (
+    <ChapterContext value={ctx}>
+      {PANELS.filter((panel) => panel.when(ctx)).map((panel) =>
+        panel.titleKey ? (
+          <Collapsible key={panel.id} id={panel.id} title={t(panel.titleKey)}>
+            {panel.render(ctx)}
+          </Collapsible>
+        ) : (
+          <Fragment key={panel.id}>{panel.render(ctx)}</Fragment>
+        ),
+      )}
+    </ChapterContext>
   )
 }
