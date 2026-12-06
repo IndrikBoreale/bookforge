@@ -32,7 +32,7 @@ from app.genres import service as genres
 from app.llm import client as llm
 from app.llm import profiles
 from app.llm.schema import strict_schema
-from app.llm.tasks import valid_items
+from app.llm.typed import batch_result
 from app.marketing import service as marketing
 from app.projects.models import Project
 from app.prompts import load_prompts
@@ -65,6 +65,12 @@ class _Reaction(BaseModel):
 
 class _Reactions(BaseModel):
     readers: list[_Reaction]
+
+
+class _Readers(BaseModel):
+    """The answer as read: invalid reactions are dropped."""
+
+    readers: list[Reaction]
 
 
 REACTION_SCHEMA = strict_schema(_Reactions)
@@ -190,25 +196,14 @@ def reaction_request(system: str, prompt: str, number: int, model: str) -> dict:
 
 
 def parse_recap(outcome: dict) -> str:
-    if not outcome.get("ok"):
-        raise AppError(502, outcome.get("error") or "batch.missing")
-    recap = str(outcome.get("text", "")).strip()
-    if not recap:
-        raise AppError(502, "llm.empty")
-    return recap
+    return batch_result(outcome)
 
 
 def parse_reactions(outcome: dict, text: str, persona_ids: list[int]) -> list[Reaction]:
     """Valid reactions of the run's personas (one each), with anchored finding quotes."""
-    if not outcome.get("ok"):
-        raise AppError(502, outcome.get("error") or "batch.missing")
-    try:
-        raw = json.loads(outcome["text"])
-    except (ValueError, KeyError):
-        raise AppError(502, "llm.invalid_json") from None
     wanted = set(persona_ids)
     result: dict[int, Reaction] = {}
-    for reaction in valid_items(raw.get("readers", []), Reaction):
+    for reaction in batch_result(outcome, _Readers).readers:
         if reaction.persona_id in wanted and reaction.persona_id not in result:
             for finding in reaction.findings:
                 if found := anchor(text, finding.quote):

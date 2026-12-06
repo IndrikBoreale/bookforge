@@ -1,13 +1,11 @@
 """M26: clarifying questions before a chapter draft."""
 
-import json
-
 import pytest
 
 from app.generation import context
-from app.llm import client as llm
 from app.projects import store as projects
 from tests.helpers.chapters import FakeClaude, sse
+from tests.helpers.llm import FakeLLM
 from tests.workflow import ready_to_write
 
 QUESTIONS = [
@@ -28,25 +26,11 @@ QUESTIONS = [
 ]
 
 
-class ClarifyClaude(FakeClaude):
-    def __init__(self):
-        super().__init__()
-        self.questions = QUESTIONS
-
-    def __call__(self, **kwargs):
-        schema = kwargs.get("schema")
-        if schema and "questions" in schema["properties"]:
-            self.calls.append(kwargs)
-            return json.dumps({"questions": self.questions})
-        return super().__call__(**kwargs)
-
-
 @pytest.fixture
 def claude():
-    fake = ClarifyClaude()
-    llm.set_llm(fake)
-    llm.set_stream_llm(fake.stream)
-    return fake
+    fake = FakeLLM({"questions": lambda call: {"questions": fake.questions}}, fallback=FakeClaude())
+    fake.questions = QUESTIONS
+    return fake.install()
 
 
 @pytest.fixture

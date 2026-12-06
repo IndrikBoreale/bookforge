@@ -1,22 +1,23 @@
 """Story Bible per project in data/projects/<slug>/project.db (SQLite)."""
 
-import json
 import sqlite3
-from datetime import UTC, datetime
 
 from app.bible.models import Entity, EntityCreate, EntityType, EntityUpdate
-from app.db import row_to_dict
-from app.errors import conflict, not_found
+from app.clock import now_iso
+from app.errors import conflict
 from app.projects.db import connect
+from app.table import Table
 
-
-def _row_to_entity(row: sqlite3.Row) -> Entity:
-    return Entity.model_validate(row_to_dict(row, json_fields=("aliases", "attributes")))
+entities = Table(
+    "entities",
+    Entity,
+    json_fields=("aliases", "attributes"),
+    not_found_code="bible.entity_not_found",
+)
 
 
 def _all(conn: sqlite3.Connection) -> list[Entity]:
-    rows = conn.execute("SELECT * FROM entities ORDER BY type, name COLLATE NOCASE").fetchall()
-    return [_row_to_entity(r) for r in rows]
+    return entities.list(conn, order="type, name COLLATE NOCASE")
 
 
 def _check_names(conn: sqlite3.Connection, names: list[str], exclude_id: int | None) -> None:
@@ -52,36 +53,14 @@ def list_entities(slug: str, type: EntityType | None = None) -> list[Entity]:
 
 
 def get_entity(slug: str, entity_id: int) -> Entity:
-    with connect(slug) as conn:
-        row = conn.execute("SELECT * FROM entities WHERE id = ?", (entity_id,)).fetchone()
-    if row is None:
-        raise not_found("bible.entity_not_found", id=entity_id)
-    return _row_to_entity(row)
+    return entities.get(slug, entity_id)
 
 
 def create_entity(slug: str, data: EntityCreate) -> Entity:
-    now = datetime.now(UTC).isoformat()
     _check_series_names(slug, [data.name, *data.aliases])
     with connect(slug) as conn:
         _check_names(conn, [data.name, *data.aliases], exclude_id=None)
-        cur = conn.execute(
-            "INSERT INTO entities (type, name, aliases, description, attributes,"
-            " first_chapter, status, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                data.type,
-                data.name,
-                json.dumps(data.aliases, ensure_ascii=False),
-                data.description,
-                json.dumps(data.attributes, ensure_ascii=False),
-                data.first_chapter,
-                data.status,
-                now,
-                now,
-            ),
-        )
-        entity_id = cur.lastrowid
-    return get_entity(slug, entity_id)
+        return entities.insert(conn, data.model_dump())
 
 
 def update_entity(slug: str, entity_id: int, data: EntityUpdate) -> Entity:
@@ -95,22 +74,7 @@ def update_entity(slug: str, entity_id: int, data: EntityUpdate) -> Entity:
     )
     with connect(slug) as conn:
         _check_names(conn, [merged.name, *merged.aliases], exclude_id=entity_id)
-        conn.execute(
-            "UPDATE entities SET type=?, name=?, aliases=?, description=?, attributes=?,"
-            " first_chapter=?, status=?, updated_at=? WHERE id=?",
-            (
-                merged.type,
-                merged.name,
-                json.dumps(merged.aliases, ensure_ascii=False),
-                merged.description,
-                json.dumps(merged.attributes, ensure_ascii=False),
-                merged.first_chapter,
-                merged.status,
-                datetime.now(UTC).isoformat(),
-                entity_id,
-            ),
-        )
-    return get_entity(slug, entity_id)
+        return entities.update(conn, entity_id, merged.model_dump())
 
 
 def delete_entity(slug: str, entity_id: int, remember_rejection: bool = False) -> None:
@@ -123,7 +87,7 @@ def delete_entity(slug: str, entity_id: int, remember_rejection: bool = False) -
             conn.execute(
                 "INSERT OR REPLACE INTO rejected_names (name_key, name, created_at)"
                 " VALUES (?, ?, ?)",
-                (entity.name.casefold(), entity.name, datetime.now(UTC).isoformat()),
+                (entity.name.casefold(), entity.name, now_iso()),
             )
 
 

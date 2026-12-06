@@ -8,16 +8,14 @@ re-analysis and are passed to the writer, where they take precedence over the sc
 import hashlib
 import uuid
 from datetime import UTC, datetime
-from pathlib import Path
 
-from app import jsonfile
 from app.bible import store as bible
 from app.bible.models import EntityCreate
 from app.busy import Busy
 from app.errors import AppError, bad_request, conflict, not_found
 from app.generation.prompts import T
-from app.llm import client as llm
-from app.llm import profiles
+from app.jsonfile import JsonDoc
+from app.llm.typed import complete_model
 from app.projects import store as projects
 from app.script_review import chunks
 from app.script_review.models import (
@@ -31,23 +29,17 @@ from app.script_review.models import (
     ScriptReview,
     StoredReview,
 )
-from app.script_review.schema import ANALYSIS_SCHEMA
+from app.script_review.schema import _Analysis, _Attribute
 
 REVIEW_FILE = "script_review.json"
 
 _busy = Busy()
 
 
-def _path(slug: str) -> Path:
-    return projects.project_dir(slug) / REVIEW_FILE
-
-
-def _load(slug: str) -> StoredReview:
-    return jsonfile.read_model(_path(slug), StoredReview, StoredReview(), lenient=False)
-
-
-def _save(slug: str, stored: StoredReview) -> None:
-    jsonfile.write_model(_path(slug), stored)
+_doc = JsonDoc(
+    lambda slug: projects.project_dir(slug) / REVIEW_FILE, StoredReview, StoredReview, lenient=False
+)
+_load, _save = _doc.load, _doc.save
 
 
 def script_files(slug: str) -> list[tuple[str, str]]:
@@ -139,83 +131,73 @@ def _prompt(slug: str, lang: str, files: list[tuple[str, str]], decisions: list[
     return "\n\n".join(parts)
 
 
-def _clean(items: list) -> list[str]:
-    return [s.strip() for s in items if isinstance(s, str) and s.strip()]
+def _clean(items: list[str]) -> list[str]:
+    return [s.strip() for s in items if s.strip()]
 
 
-def _attributes(items: list) -> dict[str, str]:
+def _attributes(items: list[_Attribute]) -> dict[str, str]:
     result: dict[str, str] = {}
-    for item in items if isinstance(items, list) else []:
-        if not isinstance(item, dict):
-            continue
-        key = " ".join(str(item.get("key", "")).split())[:60]
-        value = " ".join(str(item.get("value", "")).split())
+    for item in items:
+        key = " ".join(item.key.split())[:60]
+        value = " ".join(item.value.split())
         if key and value and key.casefold() not in {k.casefold() for k in result}:
             result[key] = value
     return result
 
 
-def _parse(raw: dict, file_names: set[str]) -> tuple[ScriptExtraction, list[Contradiction]]:
+def _parse(raw: _Analysis, file_names: set[str]) -> tuple[ScriptExtraction, list[Contradiction]]:
     entities = []
     seen: set[str] = set()
-    for item in raw.get("entities", []):
-        try:
-            entity = ExtractedEntity(
-                type=item["type"],
-                name=" ".join(str(item["name"]).split()),
-                aliases=_clean(item.get("aliases", [])),
-                description=str(item.get("description", "")).strip(),
-                attributes=_attributes(item.get("attributes", [])),
-            )
-        except (KeyError, ValueError):
-            continue
+    for item in raw.entities:
+        entity = ExtractedEntity(
+            type=item.type,
+            name=" ".join(item.name.split()),
+            aliases=_clean(item.aliases),
+            description=item.description.strip(),
+            attributes=_attributes(item.attributes),
+        )
         if entity.name and entity.name.casefold() not in seen:
             seen.add(entity.name.casefold())
             entities.append(entity)
     extraction = ScriptExtraction(
-        summary=str(raw.get("summary", "")).strip(),
+        summary=raw.summary.strip(),
         entities=entities,
-        plot_points=_clean(raw.get("plot_points", [])),
-        timeline=_clean(raw.get("timeline", [])),
-        world_rules=_clean(raw.get("world_rules", [])),
-        open_questions=_clean(raw.get("open_questions", [])),
+        plot_points=_clean(raw.plot_points),
+        timeline=_clean(raw.timeline),
+        world_rules=_clean(raw.world_rules),
+        open_questions=_clean(raw.open_questions),
     )
     contradictions = []
-    for item in raw.get("contradictions", []):
-        topic = str(item.get("topic", "")).strip()
+    for item in raw.contradictions:
+        topic = item.topic.strip()
         if not topic:
             continue
         passages = [
-            ScriptPassage(
-                file=p.get("file", "") if p.get("file", "") in file_names else "",
-                quote=str(p.get("quote", "")).strip(),
-            )
-            for p in item.get("passages", [])
-            if str(p.get("quote", "")).strip()
+            ScriptPassage(file=p.file if p.file in file_names else "", quote=p.quote.strip())
+            for p in item.passages
+            if p.quote.strip()
         ]
         contradictions.append(
             Contradiction(
                 id=uuid.uuid4().hex[:12],
                 topic=topic,
-                explanation=str(item.get("explanation", "")).strip(),
+                explanation=item.explanation.strip(),
                 passages=passages,
-                options=_clean(item.get("options", [])),
+                options=_clean(item.options),
             )
         )
     return extraction, contradictions
 
 
 def _call(lang: str, prompt: str, file_names: set[str], prefix: str | None = None):
-    raw = llm.complete_json(
+    raw = complete_model(
+        _Analysis,
+        profile="script_review",
         system=T[lang]["script_review_system"],
         prompt=prompt,
-        schema=ANALYSIS_SCHEMA,
         max_tokens=32000,
         prefix=prefix,
-        **profiles.kwargs("script_review"),
     )
-    if not isinstance(raw, dict):
-        raise AppError(502, "llm.invalid_json")
     return _parse(raw, file_names)
 
 

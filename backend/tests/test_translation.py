@@ -7,55 +7,26 @@ from docx import Document
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
 from app.llm import client as llm
+from tests.helpers.llm import FakeBatch
 
 CH1 = "Mara ging durch den Schwarzwald zur Leuchtturmwache.\n\n* * *\n\n„Komm“, sagte Jonas."
 CH2 = "Am Morgen lag Nebel über dem Schwarzwald."
 
 
-class FakeBatch:
-    def __init__(self):
-        self.requests = []
-        self.polls = 0
-        self.fail = set()
+BOOK_INFO = {
+    "title": "The Misty Coast",
+    "subtitle": "A Novel",
+    "acknowledgements": "Thanks to all.",
+    "about_author": "",
+}
 
-    def submit(self, requests):
-        self.requests = requests
-        return "batch_123"
 
-    def poll(self, batch_id):
-        assert batch_id == "batch_123"
-        self.polls += 1
-        if self.polls == 1:
-            return {"status": "in_progress", "counts": {"processing": len(self.requests)}}
-        results = {}
-        for r in self.requests:
-            cid = r["custom_id"]
-            if cid in self.fail:
-                results[cid] = {"ok": False, "error": "llm.refused"}
-            elif cid == "book":
-                results[cid] = {
-                    "ok": True,
-                    "text": json.dumps(
-                        {
-                            "title": "The Misty Coast",
-                            "subtitle": "A Novel",
-                            "acknowledgements": "Thanks to all.",
-                            "about_author": "",
-                        }
-                    ),
-                }
-            else:
-                n = cid.split("-")[1]
-                results[cid] = {
-                    "ok": True,
-                    "text": json.dumps(
-                        {
-                            "title": "The Light" if n == "1" else "",
-                            "text": f"Chapter {n} in English. Mara walked to the Black Forest.",
-                        }
-                    ),
-                }
-        return {"status": "ended", "counts": {"succeeded": len(results)}, "results": results}
+def translated(custom_id: str, params: dict) -> dict:
+    if custom_id == "book":
+        return BOOK_INFO
+    n = custom_id.split("-")[1]
+    text = f"Chapter {n} in English. Mara walked to the Black Forest."
+    return {"title": "The Light" if n == "1" else "", "text": text}
 
 
 GLOSSARY = {
@@ -90,7 +61,7 @@ GLOSSARY = {
 
 @pytest.fixture
 def fakes():
-    batch = FakeBatch()
+    batch = FakeBatch(translated, pending=1)
     calls = []
 
     def fake_llm(**kwargs):
@@ -311,7 +282,7 @@ def test_concurrent_polls_apply_results_once(client, source, fakes):
     client.post(f"/api/projects/{slug}/translation/glossary")
     client.post(f"/api/projects/{slug}/translation/glossary/confirm")
     client.post(f"/api/projects/{slug}/translation/start")
-    batch.polls = 1  # The next poll reports the batch as ended
+    batch.polls, batch.pending = 1, 0  # The next poll reports the batch as ended
     ended = batch.poll
 
     def overlapping_poll(batch_id):

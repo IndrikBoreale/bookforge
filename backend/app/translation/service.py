@@ -6,8 +6,7 @@ the entry point and re-exports their names.
 
 from app.chapters import store as chapters
 from app.errors import bad_request, conflict
-from app.llm import client as llm
-from app.llm import profiles
+from app.llm.typed import complete_model
 from app.projects import store as projects
 from app.projects.models import Project, ProjectCreate, ProjectUpdate
 from app.translation.batch import (
@@ -15,6 +14,7 @@ from app.translation.batch import (
     CHAPTER_SCHEMA,
     _approved_source_chapters,
     _book_prompt,
+    _Chapter,
     _chapter_prompt,
     _row_to_job,
     _save_book_info,
@@ -113,11 +113,11 @@ def retranslate(slug: str, number: int, feedback: str = "") -> None:
     if number not in _approved_source_chapters(source.slug):
         raise bad_request("translation.source_not_approved", number=number)
     previous = chapters.current_content(slug, number) if feedback.strip() else ""
-    data = llm.complete_json(
+    data = complete_model(
+        _Chapter,
+        profile="translation_chapter",
         system=system_prompt(slug),
         prompt=_chapter_prompt(source.slug, number, previous, feedback),
-        schema=CHAPTER_SCHEMA,
-        **profiles.kwargs("translation_chapter"),
         max_tokens=32000,
     )
     _save_translation(slug, number, data)

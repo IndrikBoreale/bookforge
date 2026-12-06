@@ -19,6 +19,7 @@ from app.db import row_to_dict
 from app.errors import AppError, bad_request, conflict
 from app.llm import client as llm
 from app.llm.tasks import error_code
+from app.llm.typed import batch_result
 from app.projects import store as projects
 from app.projects.db import connect
 
@@ -194,14 +195,10 @@ def _take_over(slug, issue_id, item, outcome, job, latest) -> tuple[str, str]:
     newer = issue_id in latest and latest[issue_id][1] > job.created_at.isoformat()
     if issue is None or issue.status != "open" or newer:
         return "skipped", ""
-    if not outcome or not outcome.get("ok"):
-        return "failed", (outcome or {}).get("error", "batch.missing")
     passages = [Passage.model_validate(p) for p in item["passages"]]
     bases = {int(k): v for k, v in item["bases"].items()}
     try:
-        store_result(slug, issue_id, "", passages, bases, json.loads(outcome["text"]))
+        store_result(slug, issue_id, "", passages, bases, batch_result(outcome, dict))
     except AppError as exc:
         return "failed", error_code(exc)
-    except ValueError:
-        return "failed", "llm.invalid_json"
     return "done", ""

@@ -18,10 +18,8 @@ from app.craft import metrics as craft_metrics
 from app.craft.prompts import T
 from app.errors import bad_request
 from app.genres import service as genres
-from app.llm import client as llm
-from app.llm import profiles
 from app.llm.schema import strict_schema
-from app.llm.tasks import valid_items
+from app.llm.typed import complete_model
 from app.projects import store as projects
 from app.projects.models import Project
 
@@ -118,6 +116,14 @@ class _Review(BaseModel):
     summary: str
     scenes: list[SceneReview]
     findings: list[_Finding]
+
+
+class _Answer(BaseModel):
+    """The answer as read: invalid scenes and findings are dropped."""
+
+    summary: str
+    scenes: list[SceneReview]
+    findings: list[Finding]
 
 
 REVIEW_SCHEMA = strict_schema(_Review)
@@ -298,23 +304,24 @@ def run_review(slug: str, number: int) -> CraftOverview:
     project = projects.get_project(slug)
     text = _chapter_text(slug, number)
     view = chapter_metrics(slug, number)
-    result = llm.complete_json(
+    result = complete_model(
+        _Answer,
+        profile="craft",
         system=_system(project),
         prompt=_prompt(project, number, text, view),
         schema=REVIEW_SCHEMA,
-        **profiles.kwargs("craft"),
     )
     scene_count = len(view.metrics.scenes)
     scenes = [
         scene.model_copy(update={"tension": max(1, min(10, scene.tension))})
-        for scene in valid_items(result.get("scenes", []), SceneReview)
+        for scene in result.scenes
         if 1 <= scene.index <= scene_count
     ]
-    findings = valid_items(result.get("findings", [])[:MAX_FINDINGS], Finding)
+    findings = result.findings[:MAX_FINDINGS]
     review = CraftReview(
         chapter=number,
         content_hash=view.content_hash,
-        summary=str(result.get("summary", "")).strip(),
+        summary=result.summary.strip(),
         scenes=sorted({s.index: s for s in scenes}.values(), key=lambda s: s.index),
         findings=_anchored(text, findings),
         created_at=datetime.now(UTC),
