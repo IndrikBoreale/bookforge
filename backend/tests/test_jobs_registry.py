@@ -16,11 +16,15 @@ APP = ROOT / "backend" / "app"
 LANGS = ("de", "en")
 
 
-def _labels(lang: str, file: str, *keys: str) -> dict:
-    data = json.loads((ROOT / "frontend/src/i18n" / lang / file).read_text(encoding="utf-8"))
-    for key in keys:
-        data = data[key]
-    return data
+def _labels(lang: str, *keys: str) -> set[str]:
+    """Keys under `keys` across all i18n files of the language (features may add their own)."""
+    found: set[str] = set()
+    for path in (ROOT / "frontend/src/i18n" / lang).glob("*.json"):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        for key in keys:
+            data = data.get(key, {}) if isinstance(data, dict) else {}
+        found |= set(data)
+    return found
 
 
 def _cost_actions() -> set[str]:
@@ -58,13 +62,12 @@ def test_unknown_kinds_are_refused():
 @pytest.mark.parametrize("lang", LANGS)
 def test_every_job_kind_has_a_tray_label(lang):
     """The job tray shows `ui.job.kind.<kind>`; a missing key shows the raw key."""
-    missing = set(get_args(JobKind)) - set(_labels(lang, "ui.json", "ui", "job", "kind"))
+    missing = set(get_args(JobKind)) - _labels(lang, "ui", "job", "kind")
     assert not missing, f"ui.job.kind labels missing in {lang}: {sorted(missing)}"
 
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_every_cost_action_has_a_label(lang):
     """The costs page shows `costs.actions.<action>`; a missing key shows the raw action."""
-    labels = _labels(lang, "costs.json", "costs", "actions")
-    missing = _cost_actions() - set(labels)
+    missing = _cost_actions() - _labels(lang, "costs", "actions")
     assert not missing, f"costs.actions labels missing in {lang}: {sorted(missing)}"
