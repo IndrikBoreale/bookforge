@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Activity } from 'lucide-react'
 import { jobsApi, type Job } from '../jobsApi'
 import JobProgress from './ui/JobProgress'
+import { useApiData, usePolling } from '../useApi'
 import '../styles/jobs.css'
 
 const FAST_MS = 5000 // while something runs
@@ -27,34 +28,12 @@ function usePhaseLabel() {
 export default function JobTray() {
   const { t } = useTranslation()
   const phaseLabel = usePhaseLabel()
-  const [jobs, setJobs] = useState<Job[]>([])
   const [open, setOpen] = useState(false)
-  const timer = useRef<number | undefined>(undefined)
-
-  const reload = useRef<() => void>(() => undefined)
-
-  useEffect(() => {
-    let stopped = false
-    async function tick() {
-      window.clearTimeout(timer.current)
-      let next = SLOW_MS
-      try {
-        const list = (await jobsApi.list()).jobs
-        if (stopped) return
-        setJobs(list)
-        if (list.some((j) => j.status === 'running')) next = FAST_MS
-      } catch {
-        // The tray is only a hint; try again later
-      }
-      if (!stopped) timer.current = window.setTimeout(() => void tick(), next)
-    }
-    reload.current = () => void tick()
-    void tick()
-    return () => {
-      stopped = true
-      window.clearTimeout(timer.current)
-    }
-  }, [])
+  const { data, reload } = useApiData(() => jobsApi.list(), [])
+  // The tray is only a hint: a failed poll keeps the last list and tries again later.
+  const jobs = data?.jobs ?? []
+  const anyRunning = jobs.some((j) => j.status === 'running')
+  usePolling(true, reload, anyRunning ? FAST_MS : SLOW_MS)
 
   if (!jobs.length) return null
   const running = jobs.filter((j) => j.status === 'running').length
@@ -64,7 +43,7 @@ export default function JobTray() {
     try {
       await jobsApi.cancel(job)
     } finally {
-      reload.current()
+      void reload()
     }
   }
 

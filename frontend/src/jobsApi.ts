@@ -13,3 +13,5 @@ export const jobsApi = {
   /** Stop a job through its feature's own cancel route (`job.cancel_path`). */
   cancel: (job: Job) => post<unknown>(job.cancel_path!),
 }
+
+export const isServerJobRunning = (job?: ServerJob | null) => job?.status === 'running'

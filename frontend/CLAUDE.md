@@ -18,12 +18,14 @@
 - Streamed endpoints use `fetchOrThrow` plus `readSse<Event>(response, onEvent)` (see `streamChapterOnce` in `chaptersApi.ts`); never copy the reader loop.
 
 ## Component pattern
-- Template `src/components/SeriesCard.tsx`. Load with `useApiData(() => xApi.list(slug), [slug])` (`data`, `loading`, `error`, `reload`, `setData`); act with `const { run, busy, error } = useAction({ reload })` (a truthy result means success); poll a running job with `usePolling(running, reload, POLL_MS, onFinished)`. All from `src/useApi.ts`. Never hand-write `setInterval`, a reload wrapper around `run` or a `useEffect` fetch.
+- Template `src/components/SeriesCard.tsx`. Load with `useApiData(() => xApi.list(slug), [slug])` (`data`, `loading`, `error`, `reload`, `setData`); act with `const { run, busy, error } = useAction({ reload })` (a truthy result means success). All from `src/useApi.ts`. Never hand-write `setInterval`, a reload wrapper around `run` or a `useEffect` fetch.
+- Background jobs: `useJob({ load, deps, isRunning, ms, onFinished, cost? })` (`src/useJob.ts`) loads, polls while running, shows the cost `hint` and `start`s after the budget check; the feature's `isRunning(job)` lives in its `<feature>Api.ts`. Plain `usePolling` only for polls without a job.
+- Chapter view: panels below the editor are entries `{ id, titleKey, when, render }` in `components/ChapterPanels.tsx` and read the chapter via `useChapter()` (`chapterContext.ts`). Before an action that reads the saved chapter call its one `ensureSaved()`; never save dirty text by hand.
 - Own `busy` state only in streamed flows (`ChapterView` draft, `PassageRewrite`) and the scene-plan loop in `ChaptersTab`.
 - Errors: `<ErrorMessage error={[action.error, data.error]} />` (first set one wins), or `useErrorText()` inside other UI.
 - Lists edited inline (add form below, edit, delete, proposed badge with Confirm): `useCrudList` (`src/useCrudList.ts`) plus `<EditableList>`.
-- Formatting: `useFormat()` (`number`, `percent`, `date`, `money`); never build `Intl` formatters in a component. Costly actions: `useCostEstimate`/`useBudgetConfirm` from `components/useCosts.tsx`.
-- Props: tabs get `project` (plus `onSaved`) or `slug`; chapter panels get `slug` and `number`.
+- Formatting: `useFormat()` (`number`, `percent`, `date`, `money`); never build `Intl` formatters in a component. Costly actions: `useCostEstimate`/`useBudgetConfirm` from `components/useCosts.tsx` (built into `useJob`).
+- Props: tabs get `project` (plus `onSaved`) or `slug`; chapter panels get `slug` and `number` (or `useChapter()`).
 
 ## i18n
 - Every visible text via `useTranslation()` and a key in both `src/i18n/de/<feature>.json` and `src/i18n/en/<feature>.json`. Files are merged recursively, so a new file needs no registration; lint fails if de and en differ or a key is defined twice.
