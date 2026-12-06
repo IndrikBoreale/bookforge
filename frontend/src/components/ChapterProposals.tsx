@@ -19,7 +19,7 @@ export default function ChapterProposals({ chapter, locked, busy, onExtract, onC
         <h3>{t('chapter.proposals')}</h3>
         {!locked && (
           <button className="small secondary" disabled={!!busy} onClick={onExtract}>
-            {busy === 'extract' ? t('chapter.working') : t('chapter.extractAgain')}
+            {busy === 'extract' ? t('common.working') : t('chapter.extractAgain')}
           </button>
         )}
       </div>
@@ -38,7 +38,7 @@ export default function ChapterProposals({ chapter, locked, busy, onExtract, onC
                 </div>
                 {e.description && <p>{e.description}</p>}
                 <div className="row">
-                  <button className="small" onClick={() => onConfirm(e.id)}>{t('bible.confirm')}</button>
+                  <button className="small" onClick={() => onConfirm(e.id)}>{t('common.confirm')}</button>
                   <button className="small danger" onClick={() => onReject(e.id)}>{t('chapter.reject')}</button>
                 </div>
               </li>

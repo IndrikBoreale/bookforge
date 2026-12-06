@@ -1,4 +1,4 @@
-import { request, json, p, type Body, type Model } from './api'
+import { request, json, p, type Body, type Model, del } from './api'
 import type { CostEstimate } from './costsApi'
 
 // Simulated beta readers (M21): reader personas, reading run and report. Types come from the generated OpenAPI schema.
@@ -42,7 +42,7 @@ export const betaReadersApi = {
   updatePersona: (slug: string, id: number, data: PersonaUpdate) =>
     request<Persona>(`${base(slug)}/personas/${id}`, json('PUT', data)),
   deletePersona: (slug: string, id: number) =>
-    request<void>(`${base(slug)}/personas/${id}`, { method: 'DELETE' }),
+    del(`${base(slug)}/personas/${id}`),
   suggestPersonas: (slug: string, count: number, replace: boolean) =>
     request<Persona[]>(`${base(slug)}/personas/suggest`, json('POST', { count, replace })),
   estimateRun: (slug: string, run: Required<RunRequest>) =>

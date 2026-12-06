@@ -1,4 +1,4 @@
-import { request, json, p, type Model } from './api'
+import { request, json, p, type Model, post } from './api'
 
 // Autopilot with a quality gate per chapter (M19).
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -18,9 +18,9 @@ export const autopilotApi = {
   estimateAutopilot: (slug: string, n: number) =>
     request<AutopilotEstimate>(`${p(slug)}/chapters/${n}/autopilot/estimate`),
   startAutopilot: (slug: string, n: number) =>
-    request<AutopilotRun>(`${p(slug)}/chapters/${n}/autopilot`, { method: 'POST' }),
+    post<AutopilotRun>(`${p(slug)}/chapters/${n}/autopilot`),
   cancelAutopilot: (slug: string, n: number) =>
-    request<AutopilotState>(`${p(slug)}/chapters/${n}/autopilot/cancel`, { method: 'POST' }),
+    post<AutopilotState>(`${p(slug)}/chapters/${n}/autopilot/cancel`),
 }
 
 export const isAutopilotRunning = (run?: AutopilotRun | null) => run?.status === 'running'

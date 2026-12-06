@@ -1,4 +1,4 @@
-import { request, json, upload, type Genre, type Model } from './api'
+import { request, json, upload, type Genre, type Model, post, del } from './api'
 
 // Reference library (M2).
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -16,9 +16,9 @@ export const libraryApi = {
   updateLibraryItem: (id: number, data: Partial<Omit<LibraryItem, 'genre'>> & { genre?: Genre | 'both' }) =>
     request<LibraryItem>(`/api/library/${id}`, json('PATCH', data)),
   reindexLibraryItem: (id: number) =>
-    request<LibraryItem>(`/api/library/${id}/reindex`, { method: 'POST' }),
+    post<LibraryItem>(`/api/library/${id}/reindex`),
   deleteLibraryItem: (id: number) =>
-    request<void>(`/api/library/${id}`, { method: 'DELETE' }),
+    del(`/api/library/${id}`),
 }
 
 /** Books are still being indexed. */

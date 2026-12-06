@@ -1,4 +1,4 @@
-import { fetchOrThrow, readSse, request, json, p, BUDGET_EXCEEDED, confirmBudget, withBudgetHeader, type Body, type Model } from './api'
+import { fetchOrThrow, readSse, request, json, p, BUDGET_EXCEEDED, confirmBudget, withBudgetHeader, type Body, type Model, post, del } from './api'
 import type { ServerJob } from './jobsApi'
 
 // Chapters, planning workflow, logic fixes, diff, passage rewrite (M3, M3.1, M16).
@@ -54,36 +54,36 @@ export const chaptersApi = {
   updateChapter: (slug: string, n: number, data: Partial<Pick<Chapter, 'title' | 'brief' | 'beats'>>) =>
     request<ChapterDetail>(`${p(slug)}/chapters/${n}`, json('PATCH', data)),
   deleteChapter: (slug: string, n: number) =>
-    request<void>(`${p(slug)}/chapters/${n}`, { method: 'DELETE' }),
+    del(`${p(slug)}/chapters/${n}`),
   generateBeats: (slug: string, n: number) =>
-    request<ChapterDetail>(`${p(slug)}/chapters/${n}/beats`, { method: 'POST' }),
+    post<ChapterDetail>(`${p(slug)}/chapters/${n}/beats`),
   saveChapterContent: (slug: string, n: number, content: string) =>
     request<ChapterDetail>(`${p(slug)}/chapters/${n}/content`, json('PUT', { content })),
   getVersion: (slug: string, n: number, v: number) =>
     request<VersionInfo & { content: string }>(`${p(slug)}/chapters/${n}/versions/${v}`),
   extractEntities: (slug: string, n: number) =>
-    request<ChapterDetail>(`${p(slug)}/chapters/${n}/extract-entities`, { method: 'POST' }),
+    post<ChapterDetail>(`${p(slug)}/chapters/${n}/extract-entities`),
   approveChapter: (slug: string, n: number) =>
-    request<ChapterDetail>(`${p(slug)}/chapters/${n}/approve`, { method: 'POST' }),
+    post<ChapterDetail>(`${p(slug)}/chapters/${n}/approve`),
   reopenChapter: (slug: string, n: number) =>
-    request<ChapterDetail>(`${p(slug)}/chapters/${n}/reopen`, { method: 'POST' }),
+    post<ChapterDetail>(`${p(slug)}/chapters/${n}/reopen`),
   planningStatus: (slug: string) => request<PlanningStatus>(`${p(slug)}/chapters/planning`),
   /** M27: scene plans for every planned chapter without one, as a background job */
-  startScenePlans: (slug: string) => request<ServerJob>(`${p(slug)}/chapters/planning/beats`, { method: 'POST' }),
+  startScenePlans: (slug: string) => post<ServerJob>(`${p(slug)}/chapters/planning/beats`),
   scenePlansJob: (slug: string) => request<ServerJob | null>(`${p(slug)}/chapters/planning/beats`),
   cancelScenePlans: (slug: string) =>
-    request<ServerJob>(`${p(slug)}/chapters/planning/beats/cancel`, { method: 'POST' }),
-  planChapters: (slug: string) => request<Chapter[]>(`${p(slug)}/chapters/planning`, { method: 'POST' }),
+    post<ServerJob>(`${p(slug)}/chapters/planning/beats/cancel`),
+  planChapters: (slug: string) => post<Chapter[]>(`${p(slug)}/chapters/planning`),
   /** M29: what to know before writing the chapter (no Claude call) */
   briefing: (slug: string, n: number) => request<Briefing>(`${p(slug)}/chapters/${n}/briefing`),
   approvePlan: (slug: string, n: number) =>
-    request<ChapterDetail>(`${p(slug)}/chapters/${n}/plan/approve`, { method: 'POST' }),
+    post<ChapterDetail>(`${p(slug)}/chapters/${n}/plan/approve`),
   reopenPlan: (slug: string, n: number) =>
-    request<ChapterDetail>(`${p(slug)}/chapters/${n}/plan/reopen`, { method: 'POST' }),
+    post<ChapterDetail>(`${p(slug)}/chapters/${n}/plan/reopen`),
   listIssues: (slug: string, status?: LogicIssue['status']) =>
     request<LogicIssue[]>(`${p(slug)}/chapters/issues${status ? `?status=${status}` : ''}`),
   dismissIssue: (slug: string, id: number) =>
-    request<LogicIssue>(`${p(slug)}/chapters/issues/${id}/dismiss`, { method: 'POST' }),
+    post<LogicIssue>(`${p(slug)}/chapters/issues/${id}/dismiss`),
   /** What Claude receives for a draft, as named parts with tokens and cost (M25). */
   draftContext: (slug: string, n: number, exclude: ContextPart[] = []) =>
     request<ContextReport>(

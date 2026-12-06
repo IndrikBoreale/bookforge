@@ -1,4 +1,4 @@
-import { request, json, p, download, upload, type Model } from './api'
+import { request, json, p, download, upload, type Model, post } from './api'
 
 // Backup and restore (M14).
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -18,7 +18,7 @@ export const backupApi = {
   importArchive: (file: File, slug: string, replace: boolean) =>
     upload<RestoreResult>('/api/backup/import', { file, slug, replace: String(replace) }),
   listBackups: (slug: string) => request<BackupInfo[]>(`${p(slug)}/backups`),
-  createBackup: (slug: string) => request<BackupInfo>(`${p(slug)}/backups`, { method: 'POST' }),
+  createBackup: (slug: string) => post<BackupInfo>(`${p(slug)}/backups`),
   restoreBackup: (slug: string, name: string, mode: 'replace' | 'copy') =>
     request<RestoreResult>(`${p(slug)}/backups/${encodeURIComponent(name)}/restore`, json('POST', { mode })),
   exportProject: (slug: string) => download(`${p(slug)}/backup/export`, `${slug}.bookforge.zip`),

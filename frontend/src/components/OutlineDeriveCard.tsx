@@ -8,7 +8,7 @@ import ScriptGateHint from './ScriptGateHint'
 export default function DeriveCard({ slug, reload }: { slug: string; reload: () => Promise<void> }) {
   const { t } = useTranslation()
   const [instructions, setInstructions] = useState('')
-  const { run, busy, error } = useAction()
+  const { run, busy, error } = useAction({ reload })
   const [result, setResult] = useState<DeriveResult | null>(null)
 
   async function derive() {
@@ -16,7 +16,6 @@ export default function DeriveCard({ slug, reload }: { slug: string; reload: () 
     setResult(null)
     await run(async () => {
       setResult(await outlineApi.derivePlan(slug, instructions))
-      await reload()
     })
   }
 

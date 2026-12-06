@@ -1,4 +1,4 @@
-import { json, request, type BookLanguage, type StyleFamily as Genre, type Model } from './api'
+import { json, request, type BookLanguage, type StyleFamily as Genre, type Model, post } from './api'
 
 // Automatic style-model retraining (M22): adapter versions and training runs.
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -15,15 +15,13 @@ export const retrainApi = {
   versions: (language: BookLanguage, genre: Genre) =>
     request<StyleModelVersions>(`${base(language, genre)}/versions`),
   activate: (language: BookLanguage, genre: Genre, version: string) =>
-    request<StyleModelVersions>(`${base(language, genre)}/versions/${encodeURIComponent(version)}/activate`, {
-      method: 'POST',
-    }),
+    post<StyleModelVersions>(`${base(language, genre)}/versions/${encodeURIComponent(version)}/activate`),
   rollback: (language: BookLanguage, genre: Genre) =>
-    request<StyleModelVersions>(`${base(language, genre)}/rollback`, { method: 'POST' }),
+    post<StyleModelVersions>(`${base(language, genre)}/rollback`),
   status: () => request<RetrainStatus>('/api/style-model/retrain'),
   start: (language: BookLanguage, genre: Genre) =>
-    request<RetrainStatus>(`${base(language, genre)}/retrain`, { method: 'POST' }),
-  cancel: () => request<RetrainStatus>('/api/style-model/retrain/cancel', { method: 'POST' }),
+    post<RetrainStatus>(`${base(language, genre)}/retrain`),
+  cancel: () => post<RetrainStatus>('/api/style-model/retrain/cancel'),
   history: (language: BookLanguage, genre: Genre) =>
     request<StyleModelRun[]>(`${base(language, genre)}/retrain/history`),
   settings: () => request<RetrainSettings>('/api/style-model/retrain-settings'),

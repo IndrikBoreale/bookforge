@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { betaReadersApi, type BetaChapter, type ChapterFinding } from '../betaReadersApi'
-import { useAction } from '../useApi'
+import { betaReadersApi, type ChapterFinding } from '../betaReadersApi'
+import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import Collapsible from './ui/Collapsible'
 import '../styles/betaReaders.css'
@@ -21,14 +21,13 @@ const addable = (f: ChapterFinding) =>
 /** Findings of the simulated beta readers for this chapter (M21), with "Add as issue" for the auto-fix. */
 export default function BetaChapterPanel({ slug, number, onShow, onAdded }: Props) {
   const { t } = useTranslation()
-  const [data, setData] = useState<BetaChapter | null>(null)
+  // A failed load hides the panel, like an empty one
+  const { data, reload } = useApiData(
+    () => betaReadersApi.chapter(slug, number).catch(() => null),
+    [slug, number],
+  )
   const [notice, setNotice] = useState<string | null>(null)
   const { run, busy, error } = useAction()
-
-  const load = useCallback(() => {
-    betaReadersApi.chapter(slug, number).then(setData).catch(() => setData(null))
-  }, [slug, number])
-  useEffect(load, [load])
 
   if (!data || data.reactions.length === 0) return null
 
@@ -40,7 +39,7 @@ export default function BetaChapterPanel({ slug, number, onShow, onAdded }: Prop
         (result.skipped_dismissed ? ` ${t('betaReaders.chapter.skippedDismissed', { count: result.skipped_dismissed })}` : '') +
         (result.skipped_missing ? ` ${t('betaReaders.chapter.skippedMissing', { count: result.skipped_missing })}` : ''),
     )
-    load()
+    void reload()
     onAdded()
   }
   const open = data.findings.filter(addable)

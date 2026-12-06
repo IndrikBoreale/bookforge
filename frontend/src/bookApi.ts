@@ -1,4 +1,4 @@
-import { download, request, json, p, type Model } from './api'
+import { download, request, json, p, type Model, post } from './api'
 import type { ServerJob } from './jobsApi'
 
 // Book review and export (M5).
@@ -20,7 +20,7 @@ export const bookApi = {
   startReviewJob: (slug: string, continuity: boolean) =>
     request<ServerJob>(`${p(slug)}/book/review/job`, json('POST', { continuity })),
   reviewJob: (slug: string) => request<ServerJob | null>(`${p(slug)}/book/review/job`),
-  cancelReviewJob: (slug: string) => request<ServerJob>(`${p(slug)}/book/review/job/cancel`, { method: 'POST' }),
+  cancelReviewJob: (slug: string) => post<ServerJob>(`${p(slug)}/book/review/job/cancel`),
   getPreflight: (slug: string) => request<Preflight>(`${p(slug)}/book/preflight`),
   exportBook: (slug: string, fmt: ExportFormat) => download(`${p(slug)}/book/export/${fmt}`, `book.${fmt}`),
 }

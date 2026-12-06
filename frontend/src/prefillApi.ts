@@ -1,4 +1,4 @@
-import { json, p, request, type Model, type Project } from './api'
+import { json, p, request, type Model, type Project, del } from './api'
 
 // Suggested book info after an import or script upload.
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -9,5 +9,5 @@ export const prefillApi = {
   get: (slug: string) => request<PrefillSuggestions | null>(`${p(slug)}/prefill`),
   accept: (slug: string, fields: PrefillField[]) =>
     request<Project>(`${p(slug)}/prefill/accept`, json('POST', { fields })),
-  dismiss: (slug: string) => request<void>(`${p(slug)}/prefill`, { method: 'DELETE' }),
+  dismiss: (slug: string) => del(`${p(slug)}/prefill`),
 }

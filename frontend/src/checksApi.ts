@@ -1,4 +1,4 @@
-import { request, json, p, type Model } from './api'
+import { request, json, p, type Model, post } from './api'
 
 // Per-chapter checks (M4).
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -9,7 +9,7 @@ export type CheckReport = Model<'CheckReport'>
 
 export const checksApi = {
   checkChapter: (slug: string, n: number) =>
-    request<CheckReport>(`${p(slug)}/chapters/${n}/check`, { method: 'POST' }),
+    post<CheckReport>(`${p(slug)}/chapters/${n}/check`),
   addDictionaryWord: (slug: string, word: string) =>
     request<string[]>(`${p(slug)}/dictionary`, json('POST', { word })),
   ignoreIssue: (slug: string, rule_id: string, text: string) =>

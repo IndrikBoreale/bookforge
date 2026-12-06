@@ -1,4 +1,4 @@
-import { request, json, p, type Model, type Project } from './api'
+import { request, json, p, type Model, type Project, post } from './api'
 import { type ChapterDetail } from './chaptersApi'
 
 // Translation (M6).
@@ -10,17 +10,17 @@ export type TranslationOverview = Model<'TranslationOverview'>
 
 export const translationApi = {
   createTranslation: (slug: string) =>
-    request<Project>(`${p(slug)}/translations`, { method: 'POST' }),
+    post<Project>(`${p(slug)}/translations`),
   getTranslationOf: (slug: string) => request<Project | null>(`${p(slug)}/translations`),
   translationOverview: (slug: string) => request<TranslationOverview>(`${p(slug)}/translation`),
   generateGlossary: (slug: string) =>
-    request<GlossaryEntry[]>(`${p(slug)}/translation/glossary`, { method: 'POST' }),
+    post<GlossaryEntry[]>(`${p(slug)}/translation/glossary`),
   updateGlossary: (slug: string, id: number, data: Partial<GlossaryEntry>) =>
     request<GlossaryEntry>(`${p(slug)}/translation/glossary/${id}`, json('PATCH', data)),
   confirmGlossary: (slug: string) =>
-    request<GlossaryEntry[]>(`${p(slug)}/translation/glossary/confirm`, { method: 'POST' }),
+    post<GlossaryEntry[]>(`${p(slug)}/translation/glossary/confirm`),
   startTranslation: (slug: string) =>
-    request<TranslationJob>(`${p(slug)}/translation/start`, { method: 'POST' }),
+    post<TranslationJob>(`${p(slug)}/translation/start`),
   pollTranslation: (slug: string) => request<TranslationJob | null>(`${p(slug)}/translation/job`),
   sourceText: (slug: string, n: number) =>
     request<{ number: number; title: string; content: string }>(`${p(slug)}/translation/chapters/${n}/source`),

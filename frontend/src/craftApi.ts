@@ -1,4 +1,4 @@
-import { request, p, type Model } from './api'
+import { request, p, type Model, post } from './api'
 
 // Editorial craft review (M17).
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -14,5 +14,5 @@ export type CraftReview = Model<'CraftReview'>
 export const craftApi = {
   getCraft: (slug: string, n: number) => request<CraftOverview>(`${p(slug)}/chapters/${n}/craft`),
   runCraftReview: (slug: string, n: number) =>
-    request<CraftOverview>(`${p(slug)}/chapters/${n}/craft/review`, { method: 'POST' }),
+    post<CraftOverview>(`${p(slug)}/chapters/${n}/craft/review`),
 }

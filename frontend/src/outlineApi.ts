@@ -1,4 +1,4 @@
-import { request, json, p, type Model } from './api'
+import { request, json, p, type Model, post, del } from './api'
 
 // Book outline, plot threads, setups (M11).
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -32,14 +32,14 @@ export const outlineApi = {
     request<DeriveResult>(`${p(slug)}/outline/derive`, json('POST', { instructions })),
   getPlanStatus: (slug: string) => request<PlanStatus>(`${p(slug)}/outline/status`),
   trackChapter: (slug: string, n: number) =>
-    request<unknown>(`${p(slug)}/outline/track/${n}`, { method: 'POST' }),
+    post<unknown>(`${p(slug)}/outline/track/${n}`),
   listThreads: (slug: string) => request<PlotThread[]>(`${p(slug)}/threads`),
   createThread: (slug: string, data: Partial<PlotThread>) =>
     request<PlotThread>(`${p(slug)}/threads`, json('POST', data)),
   updateThread: (slug: string, id: number, data: Partial<PlotThread>) =>
     request<PlotThread>(`${p(slug)}/threads/${id}`, json('PATCH', data)),
   deleteThread: (slug: string, id: number) =>
-    request<void>(`${p(slug)}/threads/${id}`, { method: 'DELETE' }),
+    del(`${p(slug)}/threads/${id}`),
   listSetups: (slug: string) => request<Setup[]>(`${p(slug)}/setups`),
   /** M29: chapters against characters, threads and setups (no Claude call) */
   storyMatrix: (slug: string) => request<StoryMatrix>(`${p(slug)}/story-matrix`),
@@ -48,5 +48,5 @@ export const outlineApi = {
   updateSetup: (slug: string, id: number, data: Partial<SetupInput>) =>
     request<Setup>(`${p(slug)}/setups/${id}`, json('PATCH', data)),
   deleteSetup: (slug: string, id: number) =>
-    request<void>(`${p(slug)}/setups/${id}`, { method: 'DELETE' }),
+    del(`${p(slug)}/setups/${id}`),
 }

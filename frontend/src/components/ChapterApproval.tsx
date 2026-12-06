@@ -38,7 +38,7 @@ export default function ChapterApproval({ locked, isTranslation, summary, hasDra
           {hasDraft && !canApprove && <p className="hint">{t('chapter.autoCheckFirst')}</p>}
           <div className="row">
             <button disabled={!!busy || !hasDraft || !canApprove || autopilotRunning} onClick={onApprove}>
-              {busy === 'approve' ? t('chapter.working') : t('chapter.approve')}
+              {busy === 'approve' ? t('common.working') : t('chapter.approve')}
             </button>
             <button className="danger" disabled={!!busy} onClick={onDelete}>
               {t('chapter.delete')}

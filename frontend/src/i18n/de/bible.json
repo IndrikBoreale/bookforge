@@ -12,8 +12,6 @@
     "attributes": "Merkmale",
     "attributesPlaceholder": "Eine Zeile pro Merkmal, z.B. Alter: 34",
     "firstChapter": "Erstes Kapitel",
-    "proposed": "Vorschlag",
-    "confirm": "Bestätigen",
     "empty": "Noch keine Einträge.",
     "confirmDelete": "„{{name}}“ aus der Story Bible löschen?",
     "fromScript": "Aus dem Script erstellen",

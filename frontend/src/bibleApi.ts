@@ -1,4 +1,4 @@
-import { request, json, p, type Model } from './api'
+import { request, json, p, type Model, post, del } from './api'
 import { type AdoptResult } from './timelineApi'
 
 // Story Bible.
@@ -22,7 +22,7 @@ export const bibleApi = {
   updateEntity: (slug: string, id: number, data: Partial<EntityInput>) =>
     request<Entity>(`${p(slug)}/bible/${id}`, json('PATCH', data)),
   deleteEntity: (slug: string, id: number) =>
-    request<void>(`${p(slug)}/bible/${id}`, { method: 'DELETE' }),
+    del(`${p(slug)}/bible/${id}`),
   bibleFromScript: (slug: string) =>
-    request<AdoptResult>(`${p(slug)}/bible/from-script`, { method: 'POST' }),
+    post<AdoptResult>(`${p(slug)}/bible/from-script`),
 }

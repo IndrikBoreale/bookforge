@@ -1,4 +1,4 @@
-import { request, json, p, type Model } from './api'
+import { request, json, p, type Model, post } from './api'
 import type { LogicIssue } from './chaptersApi'
 import type { StateConflict } from './timelineApi'
 
@@ -19,13 +19,13 @@ export const autofixApi = {
   accept: (slug: string, fixId: number, replacements: Record<string, string> = {}) =>
     request<IssueFix>(`${p(slug)}/autofix/fixes/${fixId}/accept`, json('POST', { replacements })),
   reject: (slug: string, fixId: number) =>
-    request<IssueFix>(`${p(slug)}/autofix/fixes/${fixId}/reject`, { method: 'POST' }),
+    post<IssueFix>(`${p(slug)}/autofix/fixes/${fixId}/reject`),
   // Runs the verification of an accepted fix again (it failed or was skipped on accept)
   verify: (slug: string, fixId: number) =>
-    request<IssueFix>(`${p(slug)}/autofix/fixes/${fixId}/verify`, { method: 'POST' }),
+    post<IssueFix>(`${p(slug)}/autofix/fixes/${fixId}/verify`),
   // Book tab queue and "Propose all" (immediate, or as a batch that `job` polls)
   queue: (slug: string) => request<FixQueue>(`${p(slug)}/autofix/queue`),
-  proposeAll: (slug: string) => request<ProposeAllResult>(`${p(slug)}/autofix/propose-all`, { method: 'POST' }),
+  proposeAll: (slug: string) => post<ProposeAllResult>(`${p(slug)}/autofix/propose-all`),
   job: (slug: string) => request<FixJob | null>(`${p(slug)}/autofix/job`),
   // A conflict of the state check (M12) as an open issue of the chapter (reused if it is one)
   fromConflict: (slug: string, n: number, conflict: StateConflict) =>

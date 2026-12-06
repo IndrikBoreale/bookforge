@@ -1,4 +1,4 @@
-import { request, json, p, type Body, type Model } from './api'
+import { request, json, p, type Body, type Model, post, del } from './api'
 
 // In-story timeline, per-chapter entity state (M12) and the story timeline built from the script.
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -32,9 +32,9 @@ export const timelineApi = {
   saveScriptTimeline: (slug: string, events: ScriptEventInput[]) =>
     request<ScriptTimeline>(`${p(slug)}/script-timeline`, json('PUT', { events })),
   generateScriptTimeline: (slug: string) =>
-    request<ScriptTimeline>(`${p(slug)}/script-timeline/generate`, { method: 'POST' }),
+    post<ScriptTimeline>(`${p(slug)}/script-timeline/generate`),
   confirmScriptTimeline: (slug: string) =>
-    request<ScriptTimeline>(`${p(slug)}/script-timeline/confirm`, { method: 'POST' }),
+    post<ScriptTimeline>(`${p(slug)}/script-timeline/confirm`),
   getTimeline: (slug: string) => request<TimelineOverview>(`${p(slug)}/timeline`),
   stateAsOf: (slug: string, chapter: number) =>
     request<StateAsOf>(`${p(slug)}/timeline/state?chapter=${chapter}`),
@@ -44,15 +44,15 @@ export const timelineApi = {
     data: { time_anchor?: string; duration?: string; events?: string[]; status?: StateStatus },
   ) => request<TimelineEntry>(`${p(slug)}/timeline/${n}`, json('PUT', data)),
   proposeTimeline: (slug: string, n: number) =>
-    request<ChapterTimeline>(`${p(slug)}/timeline/${n}/propose`, { method: 'POST' }),
+    post<ChapterTimeline>(`${p(slug)}/timeline/${n}/propose`),
   confirmTimeline: (slug: string, n: number) =>
-    request<ChapterTimeline>(`${p(slug)}/timeline/${n}/confirm`, { method: 'POST' }),
+    post<ChapterTimeline>(`${p(slug)}/timeline/${n}/confirm`),
   checkState: (slug: string, n: number) =>
-    request<StateCheckReport>(`${p(slug)}/timeline/${n}/check`, { method: 'POST' }),
+    post<StateCheckReport>(`${p(slug)}/timeline/${n}/check`),
   createState: (slug: string, n: number, data: Partial<StateFields> & { entity_id: number }) =>
     request<EntityState>(`${p(slug)}/timeline/${n}/states`, json('POST', data)),
   updateState: (slug: string, id: number, data: Partial<StateFields> & { status?: StateStatus }) =>
     request<EntityState>(`${p(slug)}/timeline/states/${id}`, json('PATCH', data)),
   deleteState: (slug: string, id: number) =>
-    request<void>(`${p(slug)}/timeline/states/${id}`, { method: 'DELETE' }),
+    del(`${p(slug)}/timeline/states/${id}`),
 }

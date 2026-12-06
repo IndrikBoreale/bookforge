@@ -1,4 +1,4 @@
-import { request, json, p, type BookLanguage, type StyleFamily as Genre } from './api'
+import { request, json, p, type BookLanguage, type StyleFamily as Genre, post } from './api'
 
 // Style model (M8).
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -27,13 +27,13 @@ export const styleModelApi = {
   styleModelStatus: (language: BookLanguage, genre: Genre) =>
     request<StyleModelStatus>(`/api/style-model/${language}/${genre}`),
   startNeutralize: (language: BookLanguage, genre: Genre) =>
-    request<unknown>(`/api/style-model/${language}/${genre}/neutralize`, { method: 'POST' }),
+    post<unknown>(`/api/style-model/${language}/${genre}/neutralize`),
   pollNeutralize: (language: BookLanguage, genre: Genre) =>
     request<unknown>(`/api/style-model/${language}/${genre}/job`),
   exportStyleData: (language: BookLanguage, genre: Genre) =>
-    request<unknown>(`/api/style-model/${language}/${genre}/export`, { method: 'POST' }),
+    post<unknown>(`/api/style-model/${language}/${genre}/export`),
   styleScore: (slug: string, n: number) =>
-    request<ParagraphScore[]>(`${p(slug)}/chapters/${n}/style-score`, { method: 'POST' }),
+    post<ParagraphScore[]>(`${p(slug)}/chapters/${n}/style-score`),
   styleRewrite: (slug: string, text: string) =>
     request<{ original: string; text: string }>(`${p(slug)}/style-rewrite`, json('POST', { text })),
 }

@@ -1,13 +1,4 @@
-import {
-  json,
-  request,
-  type BookLanguage,
-  type Body,
-  type Genre,
-  type Model,
-  type Project,
-  type SharedField,
-} from './api'
+import { json, request, type BookLanguage, type Body, type Genre, type Model, type Project, type SharedField, post, del } from './api'
 
 // Types come from the generated OpenAPI schema (see api.ts).
 export type Series = Model<'Series'>
@@ -33,14 +24,14 @@ export const seriesApi = {
   get: (slug: string) => request<SeriesDetail>(s(slug)),
   update: (slug: string, data: Partial<{ title: string; description: string; volumes: string[] }>) =>
     request<SeriesDetail>(s(slug), json('PATCH', data)),
-  remove: (slug: string) => request<void>(s(slug), { method: 'DELETE' }),
+  remove: (slug: string) => del(s(slug)),
 
   addVolume: (slug: string, project: string) =>
     request<SeriesDetail>(`${s(slug)}/volumes`, json('POST', { project })),
   nextVolume: (slug: string, title: string) =>
     request<Project>(`${s(slug)}/volumes/next`, json('POST', { title })),
   removeVolume: (slug: string, project: string) =>
-    request<void>(v(slug, project), { method: 'DELETE' }),
+    del(v(slug, project)),
   adopt: (slug: string, project: string, fields?: SharedField[]) =>
     request<SeriesDetail>(`${v(slug, project)}/adopt`, json('POST', { fields: fields ?? null })),
   reset: (slug: string, project: string, fields?: SharedField[]) =>
@@ -48,13 +39,11 @@ export const seriesApi = {
   setSummary: (slug: string, project: string, summary: string) =>
     request<SeriesDetail>(`${v(slug, project)}/summary`, json('PUT', { summary })),
   generateSummary: (slug: string, project: string) =>
-    request<SeriesDetail>(`${v(slug, project)}/summary`, { method: 'POST' }),
+    post<SeriesDetail>(`${v(slug, project)}/summary`),
   volumeBible: (slug: string, project: string) =>
     request<VolumeEntity[]>(`${v(slug, project)}/bible`),
   promoteAll: (slug: string, project: string) =>
-    request<PromoteResult>(`${v(slug, project)}/promote`, {
-      method: 'POST',
-    }),
+    post<PromoteResult>(`${v(slug, project)}/promote`),
 
   bible: (slug: string) => request<SeriesEntity[]>(`${s(slug)}/bible`),
   createEntity: (slug: string, data: SeriesEntityInput) =>
@@ -62,7 +51,7 @@ export const seriesApi = {
   updateEntity: (slug: string, id: number, data: Partial<SeriesEntityInput>) =>
     request<SeriesEntity>(`${s(slug)}/bible/${id}`, json('PATCH', data)),
   deleteEntity: (slug: string, id: number) =>
-    request<void>(`${s(slug)}/bible/${id}`, { method: 'DELETE' }),
+    del(`${s(slug)}/bible/${id}`),
   setOverride: (slug: string, id: number, project: string, description: string) =>
     request<SeriesEntity>(
       `${s(slug)}/bible/${id}/overrides/${encodeURIComponent(project)}`,

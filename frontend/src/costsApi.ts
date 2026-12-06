@@ -1,4 +1,4 @@
-import { request, json, p, type Model } from './api'
+import { request, json, p, type Model, post } from './api'
 
 // Costs and budget (M13).
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -20,7 +20,7 @@ export const costsApi = {
   getPricing: () => request<Pricing>('/api/costs/pricing'),
   savePricing: (data: Pricing) => request<Pricing>('/api/costs/pricing', json('PUT', data)),
   resetPricing: () => request<Pricing>('/api/costs/pricing', { method: 'DELETE' }),
-  refreshPricing: () => request<PriceUpdate>('/api/costs/pricing/refresh', { method: 'POST' }),
+  refreshPricing: () => post<PriceUpdate>('/api/costs/pricing/refresh'),
   projectCosts: (slug: string) => request<ProjectUsage>(`${p(slug)}/costs`),
   setBudget: (slug: string, limit_usd: number | null) =>
     request<Budget>(`${p(slug)}/costs/budget`, json('PUT', { limit_usd })),

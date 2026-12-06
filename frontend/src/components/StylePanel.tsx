@@ -62,7 +62,7 @@ export default function StylePanel({ slug, language, genre, number, content, loc
       <RetrainHint language={language} family={family} compact />
       <div className="row">
         <button className="small secondary" disabled={!available || busy || dirty} onClick={() => void score()}>
-          {busyKey === 'score' ? t('chapter.working') : t('styleModel.score')}
+          {busyKey === 'score' ? t('common.working') : t('styleModel.score')}
         </button>
         {dirty && <span className="muted small-text">{t('styleModel.saveFirst')}</span>}
       </div>
@@ -101,7 +101,7 @@ export default function StylePanel({ slug, language, genre, number, content, loc
                       </>
                     ) : (
                       <button className="small secondary" disabled={!available || busy} onClick={() => void rewrite(p)}>
-                        {busyKey === `rw-${p.index}` ? t('chapter.working') : t('styleModel.rewrite')}
+                        {busyKey === `rw-${p.index}` ? t('common.working') : t('styleModel.rewrite')}
                       </button>
                     )}
                   </div>

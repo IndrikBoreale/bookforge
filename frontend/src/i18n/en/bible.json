@@ -12,8 +12,6 @@
     "attributes": "Attributes",
     "attributesPlaceholder": "One attribute per line, e.g. Age: 34",
     "firstChapter": "First chapter",
-    "proposed": "Proposal",
-    "confirm": "Confirm",
     "empty": "No entries yet.",
     "confirmDelete": "Delete “{{name}}” from the Story Bible?",
     "fromScript": "Create from script",

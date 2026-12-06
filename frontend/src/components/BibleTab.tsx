@@ -246,7 +246,7 @@ export default function BibleTab({ slug }: { slug: string }) {
                   <span className="muted">({entity.aliases.join(', ')})</span>
                 )}
                 {entity.status === 'proposed' && (
-                  <span className="badge proposed">{t('bible.proposed')}</span>
+                  <span className="badge proposed">{t('common.proposed')}</span>
                 )}
               </div>
               {entity.description && <p>{entity.description}</p>}
@@ -263,7 +263,7 @@ export default function BibleTab({ slug }: { slug: string }) {
               <div className="row">
                 {entity.status === 'proposed' && (
                   <button className="small" onClick={() => void confirmEntity(entity)}>
-                    {t('bible.confirm')}
+                    {t('common.confirm')}
                   </button>
                 )}
                 <button className="small secondary" onClick={() => startEdit(entity)}>
