@@ -65,6 +65,25 @@ test('generate and reorder an outline, derive threads, plan the chapters', async
   await page.getByRole('button', { name: t('outline.derive') }).click()
   await expect(page.getByText(tPattern('outline.derived'))).toBeVisible()
 
+  // The thread list (useCrudList + EditableList): confirm a proposal, edit it, add and delete one.
+  const threads = page.locator('section').filter({ has: page.getByRole('heading', { name: t('outline.threads') }) })
+  const proposed = threads.getByRole('button', { name: t('bible.confirm') })
+  const before = await proposed.count()
+  await proposed.first().click()
+  await expect(proposed).toHaveCount(before - 1)
+  await threads.getByRole('button', { name: t('common.edit') }).first().click()
+  const editForm = threads.locator('li form')
+  await editForm.getByLabel(t('outline.title')).fill('Der Leuchtturm schweigt')
+  await editForm.getByRole('button', { name: t('common.save') }).click()
+  await expect(threads.getByText('Der Leuchtturm schweigt', { exact: true })).toBeVisible()
+  const addForm = threads.locator('form').last()
+  await addForm.getByLabel(t('outline.title')).fill('Neuer Faden')
+  await addForm.getByRole('button', { name: t('outline.addThread') }).click()
+  const added = threads.getByRole('listitem').filter({ hasText: 'Neuer Faden' })
+  await expect(added).toHaveCount(1)
+  await added.getByRole('button', { name: t('common.delete') }).click()
+  await expect(added).toHaveCount(0)
+
   // Chapters from the outline, then the scene plans for all of them (TD-006, TD-034).
   await page.getByRole('link', { name: t('tabs.chapters') }).click()
   await page.getByRole('button', { name: t('planning.create') }).click()
