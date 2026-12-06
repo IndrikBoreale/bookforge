@@ -14,7 +14,7 @@ Paths follow the convention in `docs/features/index.md`; details of each step ar
 5. **Errors:** dotted codes from `app/errors.py`, texts under `errors.<feature>` in the feature's own i18n file.
 6. **Router:** `backend/app/api/<feature>.py` with `router = APIRouter(prefix=...)`; registers itself.
 7. **Frontend API:** `frontend/src/<feature>Api.ts` (template `src/timelineApi.ts`); run `npm run gen:api` after backend changes.
-8. **UI:** a component using `useApiData`/`useAction`/`usePolling` (template `src/components/SeriesCard.tsx`). A tab exports `tab: ProjectTab` (with `group` and `icon`), a page exports `page: Page`; both register themselves.
+8. **UI:** a component using `useApiData`/`useAction` (template `src/components/SeriesCard.tsx`); a background job with `useJob` and its `isRunning` in `<feature>Api.ts`; an inline-editable list with `useCrudList` + `<EditableList>`; a chapter panel is one entry in `components/ChapterPanels.tsx`. A tab exports `tab: ProjectTab` (with `group` and `icon`), a page exports `page: Page`; both register themselves.
 9. **i18n:** keys in both `src/i18n/de/<feature>.json` and `en/<feature>.json`.
 10. **Tests:** `backend/tests/test_<feature>.py` with the `client`/`project` fixtures and `FakeLLM`/`FakeBatch` from `tests/helpers/llm.py`; a Claude-backed UI flow also gets an offline spec in `frontend/e2e/`.
 11. **Index:** only if the feature breaks the naming convention, add a row to `docs/features/index.md`. Then `scripts/check`.
