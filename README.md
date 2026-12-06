@@ -23,8 +23,8 @@ Everything that Claude needs to know before the first chapter is written.
 - **Book outline and length** – Claude proposes a chapter outline from the script, and you edit, add and reorder chapters. Word and chapter limits plus a word target per chapter keep the book at the length you plan. [Spec](docs/features/outline.md)
 - **Plot threads and setups** – Tracks open plot threads and foreshadowing with their planned payoff chapter, so nothing is forgotten by the end of the book. [Spec](docs/features/outline.md)
 - **Timeline and character state** – Every chapter gets an in-story time and records where characters are, what they know, carry and suffered. Claude proposes the changes after each approval; you confirm them. [Spec](docs/features/timeline.md)
-- **Series** – Groups books as volumes with shared genre, style and a series Bible. Later volumes get a recap of earlier ones and the same translation glossary. [Spec](docs/features/series.md)
-- **Import finished books** – Imports an existing book (e.g. an already published volume) into a series, split into chapters, so the next volume can build on it. [Spec](docs/features/series.md)
+- **Series** – Groups books as volumes with shared genre, style and a series Bible. Later volumes get a recap of earlier ones and the same translation glossary. The series page shows how much of the series is done; a book marked as finished counts fully. [Spec](docs/features/series.md)
+- **Import finished books** – Imports an existing book (e.g. an already published volume) into a series, split into chapters and marked as finished, so the next volume can build on it. [Spec](docs/features/series.md)
 - **Book info suggestions** – After an import or script upload, BookForge suggests author, imprint, acknowledgements and similar book info. You accept or dismiss each suggestion. [Spec](docs/features/prefill.md)
 
 ### Write chapter by chapter

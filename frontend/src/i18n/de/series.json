@@ -62,7 +62,9 @@
     "overriddenEarlier": "in früherem Band geändert",
     "baseDescription": "Beschreibung der Reihe",
     "overrideForVolume": "Für diesen Band beschreiben",
-    "removeOverride": "Änderung entfernen"
+    "removeOverride": "Änderung entfernen",
+    "finished": "Fertig",
+    "progress": "{{percent}} der Reihe fertig ({{finished}} von {{total}} Bänden abgeschlossen)"
   },
   "errors": {
     "series": {

@@ -43,7 +43,7 @@ def import_volume(series_slug: str, filename: str, content: bytes, title: str) -
         raise bad_request("book_import.empty")
     created = series_store.append_new_volume(series, title.strip() or Path(name).stem)
     projects.replace_project(
-        projects.get_project(created.slug).model_copy(update={"imported": True})
+        projects.get_project(created.slug).model_copy(update={"imported": True, "finished": True})
     )
     for part in parts:
         chapter = chapters.create_chapter(created.slug, ChapterCreate(title=part.title[:200]))

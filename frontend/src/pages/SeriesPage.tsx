@@ -5,6 +5,7 @@ import { projectsApi } from '../projectsApi'
 import { ErrorMessage } from '../components/ErrorMessage'
 import SeriesImportForm, { ImportProgress } from '../components/SeriesImportForm'
 import { useAction, useApiData } from '../useApi'
+import { useFormat } from '../useFormat'
 import Skeleton from '../components/ui/Skeleton'
 import { seriesApi, type SeriesDetail, type VolumeInfo } from '../seriesApi'
 import SeriesBible from '../components/SeriesBible'
@@ -42,9 +43,13 @@ function VolumeRow({
       <div className="library-head">
         <span className="badge">{t('series.volumeNumber', { number: volume.number })}</span>
         <Link to={`/projects/${encodeURIComponent(volume.slug)}`}>{volume.title}</Link>
-        <span className="muted">
-          {t('series.chapterCount', { approved: volume.approved, total: volume.chapters })}
-        </span>
+        {volume.finished ? (
+          <span className="badge">{t('series.finished')}</span>
+        ) : (
+          <span className="muted">
+            {t('series.chapterCount', { approved: volume.approved, total: volume.chapters })}
+          </span>
+        )}
         {volume.overrides.length > 0 && (
           <span className="badge">
             {t('series.overrides', {
@@ -127,6 +132,7 @@ export const page: Page = { path: '/series/:slug' }
 export default function SeriesPage() {
   const { slug = '' } = useParams()
   const { t } = useTranslation()
+  const fmt = useFormat()
   const navigate = useNavigate()
   const [addSlug, setAddSlug] = useState('')
   const [nextTitle, setNextTitle] = useState('')
@@ -172,6 +178,20 @@ export default function SeriesPage() {
       <section className="card">
         <h2>{t('series.volumesHeading')}</h2>
         <p className="muted">{t('series.volumesIntro')}</p>
+        {series.volume_info.length > 0 && (
+          <p className="row">
+            <span className="meter" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(series.progress * 100)}>
+              <span style={{ width: `${series.progress * 100}%` }} />
+            </span>
+            <span className="muted">
+              {t('series.progress', {
+                percent: fmt.percent(series.progress),
+                finished: series.volume_info.filter((v) => v.finished).length,
+                total: series.volume_info.length,
+              })}
+            </span>
+          </p>
+        )}
         {series.volume_info.length === 0 ? (
           <p className="muted">{t('series.noVolumes')}</p>
         ) : (

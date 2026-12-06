@@ -313,9 +313,17 @@ def detail(series: Series) -> SeriesDetail:
                 approved=approved,
                 overrides=project.series_overrides,
                 imported=project.imported,
+                finished=project.finished,
                 summary=summary.summary,
                 summary_generated=summary.generated,
                 summary_outdated=bool(summary.summary) and summary.approved_chapters != approved,
             )
         )
-    return SeriesDetail(**series.model_dump(), volume_info=infos)
+    return SeriesDetail(**series.model_dump(), volume_info=infos, progress=_progress(infos))
+
+
+def _progress(infos: list[VolumeInfo]) -> float:
+    if not infos:
+        return 0.0
+    done = [1.0 if v.finished else v.approved / v.chapters if v.chapters else 0.0 for v in infos]
+    return sum(done) / len(infos)

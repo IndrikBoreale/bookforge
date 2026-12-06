@@ -118,10 +118,14 @@ def test_import_creates_processed_volume(client, series):
     assert response.status_code == 201, response.text
     slug = response.json()["slug"]
     assert response.json()["imported"] is True
+    # An imported book is finished, so the hero does not ask to work on its chapters.
+    assert response.json()["finished"] is True
 
     detail = client.get(f"/api/series/{series}").json()
     assert detail["volumes"] == [slug]
     assert detail["volume_info"][0]["imported"] is True
+    assert detail["volume_info"][0]["finished"] is True
+    assert detail["progress"] == 1.0
     assert detail["volume_info"][0]["approved"] == 2
     assert detail["volume_info"][0]["summary"] == "Zusammenfassung."
 

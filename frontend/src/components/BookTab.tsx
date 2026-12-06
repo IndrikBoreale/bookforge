@@ -7,6 +7,7 @@ import { bookApi, type ExportFormat } from '../bookApi'
 import { projectsApi, type BookInfo } from '../projectsApi'
 import { translationApi } from '../translationApi'
 import { useAction, useApiData } from '../useApi'
+import BookFinishedCard from './BookFinishedCard'
 import BookReviewSection from './BookReviewSection'
 import { ErrorMessage } from './ErrorMessage'
 import FixQueue from './FixQueue'
@@ -87,6 +88,7 @@ export default function BookTab({ project, onSaved }: Props) {
 
   return (
     <div className="stack">
+      <BookFinishedCard project={project} onSaved={onSaved} />
       {!project.translation_of && <PrefillCard project={project} onAccepted={acceptSuggestions} />}
       <section className="card">
         <h3>{t('book.info')}</h3>

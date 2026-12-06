@@ -44,7 +44,9 @@
       "continuity": "Logic with Claude",
       "checks": "Checks per chapter",
       "summary": "Summary"
-    }
+    },
+    "finished": "Book is finished",
+    "finishedHint": "A finished book no longer asks you to continue writing and counts fully in its series. Chapters, Bible and summaries stay as they are."
   },
   "findingCategory": {
     "contradiction": "Contradiction",

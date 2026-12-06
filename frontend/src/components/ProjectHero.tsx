@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink } from 'react-router-dom'
-import { PenLine } from 'lucide-react'
+import { BookCheck, PenLine } from 'lucide-react'
 import type { Project } from '../api'
 import { chaptersApi } from '../chaptersApi'
 import { coverColor, initials } from '../cover'
@@ -45,10 +45,17 @@ export default function ProjectHero({ project, tabs }: { project: Project; tabs:
           </div>
         </div>
         <div className="hero-actions">
-          <Link to={next ? `${base}/chapters/${next.number}` : `${base}/chapters`} className="button">
-            <PenLine size={16} />
-            {t('shell.continue')}
-          </Link>
+          {project.finished ? (
+            <Link to={`${base}/book`} className="button secondary" title={t('shell.finishedHint')}>
+              <BookCheck size={16} />
+              {t('shell.finished')}
+            </Link>
+          ) : (
+            <Link to={next ? `${base}/chapters/${next.number}` : `${base}/chapters`} className="button">
+              <PenLine size={16} />
+              {t('shell.continue')}
+            </Link>
+          )}
           {meta.map(({ path, labelKey, icon: Icon }) => (
             <NavLink key={path} to={`${base}/${path}`} className="icon-btn" title={t(labelKey)} aria-label={t(labelKey)}>
               <Icon size={16} />

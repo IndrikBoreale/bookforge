@@ -2,6 +2,7 @@
 
 import json
 
+from app.chapters import store as chapters
 from app.llm import client as llm
 from tests.helpers import series as series_helpers
 from tests.helpers.series import write_book
@@ -130,3 +131,23 @@ def test_genre_mix_is_shared_and_overridable(client):
         f"/api/series/{series['slug']}", json={"extra_genres": ["fantasy", "scifi"]}
     ).json()
     assert updated["extra_genres"] == ["scifi"]
+
+
+def test_finished_volumes_count_fully_in_series_progress(client, series, project):
+    s, first = series["slug"], project["slug"]
+    write_book(first, ["Eins.", "Zwei."], approve=False)
+    chapters.mark_approved(first, 1, "Zusammenfassung")
+    second = client.post(f"/api/series/{s}/volumes/next", json={"title": "Band 2"}).json()
+    assert second["finished"] is False
+
+    response = client.patch(f"/api/projects/{second['slug']}", json={"finished": True})
+    assert response.status_code == 200, response.text
+    assert response.json()["finished"] is True
+    assert response.json()["series_overrides"] == []
+
+    detail = client.get(f"/api/series/{s}").json()
+    assert [v["finished"] for v in detail["volume_info"]] == [False, True]
+    assert detail["progress"] == 0.75
+
+    client.patch(f"/api/projects/{second['slug']}", json={"finished": False})
+    assert client.get(f"/api/series/{s}").json()["progress"] == 0.25
