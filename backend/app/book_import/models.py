@@ -11,10 +11,3 @@ class ImportStatus(BaseModel):
     interrupted: bool = Field(
         default=False, description="The last run stopped with the backend (restart, crash)."
     )
-
-
-class ImportState(BaseModel):
-    """The processing state kept in the project (import_state.json) across restarts."""
-
-    running_since: str | None = None
-    error: str | None = None

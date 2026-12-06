@@ -4,16 +4,16 @@ import pytest
 
 from app.bible import store as bible_store
 from app.book_import import service
-from app.book_import.models import ImportState
 from app.book_import.split import CHUNK_WORDS, split_chapters
-from app.busy import Busy
 from app.chapters import store as chapters
 from app.errors import AppError
 from app.generation import context
+from app.jobs import runner
 from app.llm import client as llm
 from app.projects import store as projects
 from app.series import bible as series_bible
 from app.series import recap
+from tests.helpers.threads import hold, run_inline
 
 STORY = " ".join(["Die Wellen schlugen an die Klippen."] * 20)
 
@@ -72,6 +72,14 @@ def test_split_without_headings_makes_chunks():
 
 
 # --- Import ------------------------------------------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def synchronous(monkeypatch):
+    run_inline(monkeypatch)
+    runner._jobs.clear()
+    yield
+    runner._jobs.clear()
 
 
 @pytest.fixture
@@ -157,23 +165,32 @@ def test_failed_processing_can_be_resumed(client, series):
     assert status == {"total": 2, "done": 2, "running": False, "error": None, "interrupted": False}
 
 
+def restart(slug: str) -> None:
+    """The backend stops: live jobs and their guards are gone, only jobs/*.json stays."""
+    runner._jobs.clear()
+    runner._running.release((service.KIND, slug))
+
+
 def test_state_survives_a_restart(client, series, monkeypatch):
     calls: list = []
     llm.set_llm(fake_llm(calls, fail_at=3))
     text = book(f"Kapitel 1\n\n{STORY}", f"Kapitel 2\n\n{STORY}")
     slug = upload(client, series, text).json()["slug"]
-    monkeypatch.setattr(service, "_running", Busy())  # restart: the memory is gone
+    restart(slug)
     status = client.get(f"/api/projects/{slug}/import").json()
     assert status["error"] == "llm.unavailable" and not status["interrupted"]
 
     # A run that was still going when the backend stopped is reported, not resumed
-    service._save_state(slug, ImportState(running_since="2026-01-01T00:00:00+00:00"))
-    monkeypatch.setattr(service, "_running", Busy())
+    pending = hold(monkeypatch)
+    client.post(f"/api/projects/{slug}/import/resume")
+    assert len(pending) == 1
+    restart(slug)
     calls.clear()
     status = client.get(f"/api/projects/{slug}/import").json()
     assert status["interrupted"] and not status["running"] and status["done"] == 1
     assert calls == []
 
+    run_inline(monkeypatch)
     llm.set_llm(fake_llm())
     client.post(f"/api/projects/{slug}/import/resume")
     status = client.get(f"/api/projects/{slug}/import").json()
@@ -188,7 +205,35 @@ def test_import_rejects_empty_and_unknown_files(client, series):
     assert client.get(f"/api/series/{series}").json()["volumes"] == []
 
 
-def test_running_import_is_not_started_twice():
-    assert service.claim("doppelt")
-    assert not service.claim("doppelt")
-    service._running.release("doppelt")
+def test_resume_while_running_starts_nothing(client, series, monkeypatch):
+    llm.set_llm(fake_llm())
+    pending = hold(monkeypatch)
+    slug = upload(client, series, book(f"Kapitel 1\n\n{STORY}")).json()["slug"]
+    response = client.post(f"/api/projects/{slug}/import/resume")
+    assert response.status_code == 200, response.text
+    assert response.json()["running"] and len(pending) == 1
+    pending[0]()
+    assert client.get(f"/api/projects/{slug}/import").json()["done"] == 1
+
+
+def test_job_list_shows_the_import_running_then_done(client, series, monkeypatch):
+    llm.set_llm(fake_llm())
+    pending = hold(monkeypatch)
+    slug = upload(client, series, book(f"Kapitel 1\n\n{STORY}", f"Kapitel 2\n\n{STORY}")).json()[
+        "slug"
+    ]
+
+    def listed() -> dict:
+        jobs = client.get("/api/jobs").json()["jobs"]
+        (job,) = [j for j in jobs if j["kind"] == "book_import" and j["project"] == slug]
+        return job
+
+    job = listed()
+    assert job["status"] == "running" and (job["done"], job["total"]) == (0, 2)
+    assert job["started_at"] and job["finished_at"] is None
+    assert job["link"] == f"/projects/{slug}/chapters"
+
+    pending[0]()
+    job = listed()
+    assert job["status"] == "done" and (job["done"], job["total"]) == (2, 2)
+    assert job["started_at"] and job["finished_at"]
