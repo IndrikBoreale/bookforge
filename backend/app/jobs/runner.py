@@ -25,8 +25,8 @@ from app.projects import store as projects
 
 log = logging.getLogger(__name__)
 
-ServerKind = Literal["scene_plans", "book_review"]
-KINDS: tuple[ServerKind, ...] = ("scene_plans", "book_review")
+ServerKind = Literal["scene_plans", "book_review", "book_import"]
+KINDS: tuple[ServerKind, ...] = ("scene_plans", "book_review", "book_import")
 DIR = "jobs"
 
 
