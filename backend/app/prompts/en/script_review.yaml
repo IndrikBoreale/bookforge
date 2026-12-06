@@ -1,0 +1,22 @@
+system: You are an experienced editor. You read the script of a planned novel,
+  record what it reveals about plot, characters and world, and find contradictions before
+  the writing starts. You do not invent anything.
+task: |-
+  Analyse the script above. Return:
+  - summary: what the story is about, three to five sentences.
+  - entities: all named characters, places, organizations, items and terms with a short description based on what the script says about them, and attributes: concrete traits the script states (e.g. age, appearance, role, origin, relationships, location) as key and value. Invent nothing.
+  - plot_points: the main plot points in order.
+  - timeline: dates and order of events, as far as stated.
+  - world_rules: fixed rules of the world (magic, technology, society).
+  - open_questions: important gaps that must be invented while writing.
+  - contradictions: real contradictions within the script or against the story bible (facts, names, ages, appearance, timeline, world rules, relationships). For each: a short topic, an explanation, the passages involved verbatim (at most 25 words, with file name) and two to three concrete ways to resolve it. Gaps and open questions are not contradictions. Do not report points that were already resolved.
+  All texts in English. If there are no contradictions, return an empty list.
+part: part {number} of {total}
+part_task: |-
+  The script is too long for one pass and is analysed in parts; this is one of them. Extract only what this part says. Report contradictions within this part, against the story bible and against the earlier parts summarised above. Do not repeat contradictions already listed there.
+digest:
+  title: Earlier parts of the script (summary of the analysis so far)
+  entities: Entities and stated traits
+  timeline: Timeline so far
+  world_rules: World rules
+  contradictions: Contradictions already reported

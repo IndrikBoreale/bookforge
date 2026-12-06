@@ -23,6 +23,7 @@ from app.outline import service as outline
 from app.outline.models import PlanStatus
 from app.projects import store as projects
 from app.projects.db import connect
+from app.prompts import load_prompts
 from app.style.metrics import compute_metrics
 from app.text.analysis import words
 from app.text.stopwords import BY_LANGUAGE
@@ -108,6 +109,7 @@ class _Review(BaseModel):
 
 
 REVIEW_SCHEMA = strict_schema(_Review)
+R = load_prompts("book_review")
 
 
 def _book_chapters(slug: str) -> list[tuple[int, str, str]]:
@@ -138,14 +140,14 @@ def continuity(slug: str, book: list[tuple[int, str, str]]) -> list[Finding]:
             f"## {'Manuskript' if lang == 'de' else 'Manuscript'}\n\n{manuscript}",
             genres.review_section(project),
             outline.review_section(slug, lang),
-            t["review_task"],
+            R[lang]["task"],
             ignore.review_section(slug, lang),
             recap.review_task(project),
         ]
         if part
     )
     result = llm.complete_json(
-        system=t["review_system"],
+        system=R[lang]["system"],
         prompt=prompt,
         schema=REVIEW_SCHEMA,
         **profiles.kwargs("book_review"),

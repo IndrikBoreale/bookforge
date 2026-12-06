@@ -17,6 +17,7 @@ from app.generation.prompts import T
 from app.jsonfile import JsonDoc
 from app.llm.typed import complete_model
 from app.projects import store as projects
+from app.prompts import load_prompts
 from app.script_review import chunks
 from app.script_review.models import (
     AdoptResult,
@@ -30,6 +31,8 @@ from app.script_review.models import (
     StoredReview,
 )
 from app.script_review.schema import _Analysis, _Attribute
+
+R = load_prompts("script_review")
 
 REVIEW_FILE = "script_review.json"
 
@@ -127,7 +130,7 @@ def _context(slug: str, lang: str, decisions: list[Decision]) -> list[str]:
 def _prompt(slug: str, lang: str, files: list[tuple[str, str]], decisions: list[Decision]) -> str:
     t = T[lang]
     parts = [f"## {t['script']}\n\n{_script(files)}", *_context(slug, lang, decisions)]
-    parts.append(t["script_review_task"])
+    parts.append(R[lang]["task"])
     return "\n\n".join(parts)
 
 
@@ -193,7 +196,7 @@ def _call(lang: str, prompt: str, file_names: set[str], prefix: str | None = Non
     raw = complete_model(
         _Analysis,
         profile="script_review",
-        system=T[lang]["script_review_system"],
+        system=R[lang]["system"],
         prompt=prompt,
         max_tokens=32000,
         prefix=prefix,
@@ -215,13 +218,13 @@ def _run(
     prefix = "\n\n".join(_context(slug, lang, decisions))
     results: list[tuple[ScriptExtraction, list[Contradiction]]] = []
     for number, part in enumerate(parts, 1):
-        heading = t["script_review_part"].format(number=number, total=len(parts))
+        heading = R[lang]["part"].format(number=number, total=len(parts))
         sections = [f"## {t['script']} ({heading})\n\n{_script(part)}"]
         if results:
-            labels = t["script_review_digest"]
+            labels = R[lang]["digest"]
             summary = chunks.digest(results, labels, t["aliases"])
             sections.append(f"## {labels['title']}\n\n{summary}")
-        sections += [t["script_review_task"], t["script_review_part_task"]]
+        sections += [R[lang]["task"], R[lang]["part_task"]]
         results.append(_call(lang, "\n\n".join(sections), file_names, prefix=prefix))
     return chunks.merge(results)
 
