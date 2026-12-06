@@ -44,9 +44,7 @@ export default function AutopilotPanel({ slug, number, hasDraft, ensureSaved, on
       const e = estimate.data
       if (!e) return true
       const question = t('autopilot.confirmStart', { typical: money(e.typical_usd), max: money(e.max_usd) })
-      return confirm(e.exceeds_budget ? `${question}
-
-${t('autopilot.exceedsBudget')}` : question)
+      return confirm(e.exceeds_budget ? `${question}\n\n${t('autopilot.exceedsBudget')}` : question)
     },
   })
   const run = state.job?.run ?? null
