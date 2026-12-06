@@ -6,7 +6,6 @@ call per chapter). All proposal calls share one book-wide prefix (Story Bible an
 summaries) that the prompt cache reuses. Rejected findings are not proposed again.
 """
 
-
 from app import batch_jobs
 from app.autofix import store
 from app.autofix.models import FixJob, FixQueue, Passage, ProposeAllResult, QueueItem

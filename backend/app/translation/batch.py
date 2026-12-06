@@ -1,6 +1,5 @@
 """Batch translation of all approved chapters and the book details."""
 
-
 from pydantic import BaseModel
 
 from app import batch_jobs
