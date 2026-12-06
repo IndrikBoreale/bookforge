@@ -18,6 +18,7 @@ from app.library.models import (
     LibraryKind,
 )
 from app.style.metrics import TextMetrics, compute_metrics
+from app.table import Table
 from app.text.analysis import detect_language
 
 MAX_UPLOAD_BYTES = 200 * 1024 * 1024
@@ -43,15 +44,18 @@ def _safe_filename(name: str) -> str:
     return f"{stem}{suffix}"
 
 
-def _row_to_item(row) -> LibraryItem:
-    keys = set(row.keys())
-    return LibraryItem.model_validate({k: row[k] for k in LibraryItem.model_fields if k in keys})
+# Global database: the key passed as the first argument is ignored
+GLOBAL = "global"
+_items = Table(
+    "library_items",
+    LibraryItem,
+    not_found_code="library.not_found",
+    connect=lambda _key: connect(),
+)
 
 
 def list_items() -> list[LibraryItem]:
-    with connect() as conn:
-        rows = conn.execute("SELECT * FROM library_items ORDER BY created_at DESC").fetchall()
-    return [_row_to_item(r) for r in rows]
+    return _items.list(GLOBAL, order="created_at DESC")
 
 
 def _get_row(item_id: int):
@@ -81,7 +85,7 @@ def fingerprint(item_id: int) -> str | None:
 
 
 def get_item(item_id: int) -> LibraryItem:
-    return _row_to_item(_get_row(item_id))
+    return _items.get(GLOBAL, item_id)
 
 
 def get_metrics(item_id: int) -> TextMetrics | None:
@@ -157,29 +161,11 @@ def update_item(item_id: int, data: LibraryItemUpdate) -> LibraryItem:
     if "kind" in changes and "weight" not in changes:
         changes["weight"] = DEFAULT_WEIGHT[changes["kind"]]
     recompute = "language" in changes and changes["language"] != current.language
-    merged = current.model_copy(update=changes)
-    with connect() as conn:
-        conn.execute(
-            "UPDATE library_items SET title=?, author=?, kind=?, language=?, genre=?, weight=?"
-            " WHERE id=?",
-            (
-                merged.title,
-                merged.author,
-                merged.kind,
-                merged.language,
-                merged.genre,
-                merged.weight,
-                item_id,
-            ),
-        )
+    updated = _items.update(GLOBAL, item_id, changes)
     if recompute:
-        metrics = compute_metrics(read_text(item_id), merged.language)
-        with connect() as conn:
-            conn.execute(
-                "UPDATE library_items SET metrics=? WHERE id=?",
-                (metrics.model_dump_json(), item_id),
-            )
-    return get_item(item_id)
+        metrics = compute_metrics(read_text(item_id), updated.language)
+        updated = _items.update(GLOBAL, item_id, {"metrics": metrics.model_dump_json()})
+    return updated
 
 
 def set_index_status(item_id: int, status: str) -> None:
@@ -188,7 +174,5 @@ def set_index_status(item_id: int, status: str) -> None:
 
 
 def delete_item(item_id: int) -> None:
-    get_item(item_id)
-    with connect() as conn:
-        conn.execute("DELETE FROM library_items WHERE id = ?", (item_id,))
+    _items.delete(GLOBAL, item_id)
     shutil.rmtree(item_dir(item_id), ignore_errors=True)

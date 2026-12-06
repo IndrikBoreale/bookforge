@@ -10,7 +10,6 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from app import jsonfile
 from app.bible import store as bible
 from app.chapters import store as chapters
 from app.checks.runner import content_hash
@@ -19,6 +18,7 @@ from app.craft.prompts import T
 from app.errors import bad_request
 from app.genres import service as genres
 from app.hooks import on_chapter_deleted
+from app.jsonfile import JsonDoc
 from app.llm.schema import strict_schema
 from app.llm.typed import complete_model
 from app.projects import store as projects
@@ -245,12 +245,12 @@ def delete_review(slug: str, number: int) -> None:
     _review_path(slug, number).unlink(missing_ok=True)
 
 
-def load_review(slug: str, number: int) -> CraftReview | None:
-    return jsonfile.read_model(_review_path(slug, number), CraftReview)
+_reviews = JsonDoc(_review_path, CraftReview)
+load_review = _reviews.load
 
 
 def _save_review(slug: str, review: CraftReview) -> None:
-    jsonfile.write_model(_review_path(slug, review.chapter), review)
+    _reviews.save(slug, review.chapter, review)
 
 
 def _fmt(value: float | None, percent: bool = False) -> str:

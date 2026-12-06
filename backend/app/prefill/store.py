@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from app import jsonfile
+from app.jsonfile import JsonDoc
 from app.prefill.models import PrefillSuggestions
 from app.projects import store as projects
 
@@ -13,12 +13,8 @@ def _path(slug: str) -> Path:
     return projects.project_dir(slug) / FILE
 
 
-def get(slug: str) -> PrefillSuggestions | None:
-    return jsonfile.read_model(_path(slug), PrefillSuggestions, lenient=False)
-
-
-def save(slug: str, suggestions: PrefillSuggestions) -> None:
-    jsonfile.write_model(_path(slug), suggestions)
+_doc = JsonDoc(_path, PrefillSuggestions, lenient=False)
+get, save = _doc.load, _doc.save
 
 
 def clear(slug: str) -> None:

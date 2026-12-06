@@ -10,8 +10,7 @@ from pydantic import BaseModel
 from app.chapters import store as chapters
 from app.chapters.history import author_segments
 from app.checks.rules import sentence_spans
-from app.db import connect, row_to_dict
-from app.errors import not_found
+from app.db import connect
 from app.hooks import on_chapter_approved
 from app.learning import exemplars  # noqa: F401  (registers its approval hook)
 from app.learning.models import LearnedRule, LearningRun, RuleCreate, RuleUpdate
@@ -21,6 +20,7 @@ from app.llm.schema import strict_schema
 from app.llm.tasks import run_safely
 from app.projects import store as projects
 from app.prompts import load_prompts
+from app.table import Table
 
 MAX_PAIRS = 40
 MIN_CHANGED_SENTENCES = 2
@@ -30,8 +30,15 @@ MAX_PROMPT_RULES = 30
 # --- Rules ----------------------------------------------------------------------
 
 
-def _row(row) -> LearnedRule:
-    return LearnedRule.model_validate(row_to_dict(row, json_fields=("examples", "sources")))
+_rules = Table(
+    "learned_rules",
+    LearnedRule,
+    json_fields=("examples", "sources"),
+    not_found_code="learning.rule_not_found",
+    connect=lambda _key: connect(),
+)
+_row = _rules.row
+GLOBAL = "global"  # the key of the global database (ignored by `connect`)
 
 
 def list_rules(
@@ -55,31 +62,20 @@ def list_rules(
 
 
 def get_rule(rule_id: int) -> LearnedRule:
-    with connect() as conn:
-        row = conn.execute("SELECT * FROM learned_rules WHERE id = ?", (rule_id,)).fetchone()
-    if row is None:
-        raise not_found("learning.rule_not_found", id=rule_id)
-    return _row(row)
+    return _rules.get(GLOBAL, rule_id)
 
 
 def create_rule(data: RuleCreate, source: str = "manual") -> LearnedRule:
-    now = datetime.now(UTC).isoformat()
-    with connect() as conn:
-        cur = conn.execute(
-            "INSERT INTO learned_rules (language, genre, text, status, sources, created_at,"
-            " updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (
-                data.language,
-                data.genre,
-                data.text.strip(),
-                data.status,
-                json.dumps([source]),
-                now,
-                now,
-            ),
-        )
-        rule_id = cur.lastrowid
-    return get_rule(rule_id)
+    return _rules.insert(
+        GLOBAL,
+        {
+            "language": data.language,
+            "genre": data.genre,
+            "text": data.text.strip(),
+            "status": data.status,
+            "sources": [source],
+        },
+    )
 
 
 def update_rule(rule_id: int, data: RuleUpdate) -> LearnedRule:
@@ -88,24 +84,15 @@ def update_rule(rule_id: int, data: RuleUpdate) -> LearnedRule:
     if "genre" in changes:
         changes["genre"] = None if changes["genre"] == "general" else changes["genre"]
     merged = rule.model_copy(update=changes)
-    with connect() as conn:
-        conn.execute(
-            "UPDATE learned_rules SET text = ?, status = ?, genre = ?, updated_at = ? WHERE id = ?",
-            (
-                merged.text.strip(),
-                merged.status,
-                merged.genre,
-                datetime.now(UTC).isoformat(),
-                rule_id,
-            ),
-        )
-    return get_rule(rule_id)
+    return _rules.update(
+        GLOBAL,
+        rule_id,
+        {"text": merged.text.strip(), "status": merged.status, "genre": merged.genre},
+    )
 
 
 def delete_rule(rule_id: int) -> None:
-    get_rule(rule_id)
-    with connect() as conn:
-        conn.execute("DELETE FROM learned_rules WHERE id = ?", (rule_id,))
+    _rules.delete(GLOBAL, rule_id)
 
 
 def active_rules(

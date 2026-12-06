@@ -11,7 +11,6 @@ import logging
 from datetime import UTC, datetime
 from pathlib import Path
 
-from app import jsonfile
 from app.book_import.models import ImportState, ImportStatus
 from app.book_import.split import split_book
 from app.busy import Busy
@@ -21,6 +20,7 @@ from app.clock import now_iso
 from app.costs.tracker import usage_context
 from app.errors import bad_request
 from app.jobs.registry import Entry, register_kind
+from app.jsonfile import JsonDoc
 from app.llm.tasks import error_code, run_safely
 from app.prefill import service as prefill
 from app.prefill.models import PrefillSource
@@ -63,16 +63,8 @@ def _source_path(slug: str) -> Path:
     return projects.project_dir(slug) / SOURCE_FILE
 
 
-def _state_path(slug: str) -> Path:
-    return projects.project_dir(slug) / STATE_FILE
-
-
-def _load_state(slug: str) -> ImportState:
-    return jsonfile.read_model(_state_path(slug), ImportState, ImportState())
-
-
-def _save_state(slug: str, state: ImportState) -> None:
-    jsonfile.write_model(_state_path(slug), state)
+_state = JsonDoc(lambda slug: projects.project_dir(slug) / STATE_FILE, ImportState, ImportState)
+_load_state, _save_state = _state.load, _state.save
 
 
 def _prefill(slug: str) -> None:

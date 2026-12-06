@@ -17,10 +17,7 @@ from app.chapters import store as chapters
 from app.chapters.models import Chapter, ChapterUpdate
 from app.errors import AppError
 from app.generation import context
-from app.llm import client as llm
-from app.llm import profiles
-from app.llm.schema import strict_schema
-from app.llm.tasks import valid_items
+from app.llm.typed import complete_model
 from app.projects.models import Project
 from app.prompts import load_prompts
 
@@ -73,13 +70,9 @@ def generate(project: Project, number: int) -> Chapter:
             S[project.language]["task"].format(number=number),
         ]
     )
-    raw = llm.complete_json(
-        system=context.system_blocks(project),
-        prompt=prompt,
-        schema=strict_schema(ScenePlan),
-        **profiles.kwargs("scene_plan"),
-    )
-    scenes = valid_items((raw or {}).get("scenes", []), Scene)
+    scenes = complete_model(
+        ScenePlan, profile="scene_plan", system=context.system_blocks(project), prompt=prompt
+    ).scenes
     if not scenes:
         raise AppError(502, "chapter.no_scenes", number=number)
     beats = render(scenes, project.language)
