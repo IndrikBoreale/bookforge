@@ -1,19 +1,24 @@
 import { BookMarked, BookOpen } from 'lucide-react'
 import EmptyState from './ui/EmptyState'
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { bibleApi, ENTITY_TYPES, type Entity, type EntityInput, type EntityType } from '../bibleApi'
-import { useAction, useApiData } from '../useApi'
+import { useApiData } from '../useApi'
+import { useCrudList } from '../useCrudList'
+import { aliasesToText, textToAliases, type EntityDraft } from '../entityDraft'
 import { ErrorMessage } from './ErrorMessage'
+import EntityFormFields, { EntityHead } from './EntityFormFields'
 import type { ProjectTab } from '../projectTab'
 import { SeriesBiblePanel } from './SeriesPanels'
 
-const emptyDraft = (type: EntityType = 'character'): EntityInput => ({
-  type,
+type BibleDraft = EntityDraft & Pick<EntityInput, 'first_chapter' | 'status'> & { attrText: string }
+
+const emptyDraft = (): BibleDraft => ({
+  type: 'character',
   name: '',
-  aliases: [],
+  aliasText: '',
   description: '',
-  attributes: {},
+  attrText: '',
   first_chapter: null,
   status: 'confirmed',
 })
@@ -36,73 +41,43 @@ function textToAttributes(text: string) {
   return result
 }
 
+const toDraft = (entity: Entity): BibleDraft => ({
+  type: entity.type,
+  name: entity.name,
+  aliasText: aliasesToText(entity.aliases),
+  description: entity.description,
+  attrText: attributesToText(entity.attributes),
+  first_chapter: entity.first_chapter,
+  status: entity.status,
+})
+
+const toPayload = ({ aliasText, attrText, ...rest }: BibleDraft): EntityInput => ({
+  ...rest,
+  aliases: textToAliases(aliasText),
+  attributes: textToAttributes(attrText),
+})
+
 export default function BibleTab({ slug }: { slug: string }) {
   const { t } = useTranslation()
   const { data, error: loadError, reload } = useApiData(() => bibleApi.listEntities(slug), [slug])
   const entities = data ?? []
   const [filter, setFilter] = useState<EntityType | 'all'>('all')
-  const [editingId, setEditingId] = useState<number | 'new' | null>(null)
-  const [draft, setDraft] = useState<EntityInput>(emptyDraft())
-  const [aliasText, setAliasText] = useState('')
-  const [attrText, setAttrText] = useState('')
-  const { run, busyKey, error, clearError } = useAction<'fromScript'>()
-  const busy = busyKey === 'fromScript'
+  const list = useCrudList<Entity, BibleDraft, EntityInput>({
+    create: (payload) => bibleApi.createEntity(slug, payload),
+    update: (id, changes) => bibleApi.updateEntity(slug, id, changes),
+    remove: (id) => bibleApi.deleteEntity(slug, id),
+    emptyDraft,
+    toDraft,
+    toPayload,
+    reload,
+  })
+  const { editing } = list
+  const busy = list.busyKey === 'fromScript'
   const [notice, setNotice] = useState('')
-
-  function startNew() {
-    const d = emptyDraft(filter === 'all' ? 'character' : filter)
-    setDraft(d)
-    setAliasText('')
-    setAttrText('')
-    setEditingId('new')
-    clearError()
-  }
-
-  function startEdit(entity: Entity) {
-    setDraft({ ...entity })
-    setAliasText(entity.aliases.join(', '))
-    setAttrText(attributesToText(entity.attributes))
-    setEditingId(entity.id)
-    clearError()
-  }
-
-  async function save(e: FormEvent) {
-    e.preventDefault()
-    const payload: EntityInput = {
-      ...draft,
-      aliases: aliasText
-        .split(',')
-        .map((a) => a.trim())
-        .filter(Boolean),
-      attributes: textToAttributes(attrText),
-    }
-    await run(async () => {
-      if (editingId === 'new') await bibleApi.createEntity(slug, payload)
-      else if (editingId !== null) await bibleApi.updateEntity(slug, editingId, payload)
-      setEditingId(null)
-      await reload()
-    })
-  }
-
-  async function confirmEntity(entity: Entity) {
-    await run(async () => {
-      await bibleApi.updateEntity(slug, entity.id, { status: 'confirmed' })
-      await reload()
-    })
-  }
-
-  async function remove(entity: Entity) {
-    if (!confirm(t('bible.confirmDelete', { name: entity.name }))) return
-    await run(async () => {
-      await bibleApi.deleteEntity(slug, entity.id)
-      if (editingId === entity.id) setEditingId(null)
-      await reload()
-    })
-  }
 
   async function fromScript() {
     setNotice('')
-    await run(async () => {
+    await list.run(async () => {
       const result = await bibleApi.bibleFromScript(slug)
       setNotice(
         result.created.length === 0
@@ -112,16 +87,16 @@ export default function BibleTab({ slug }: { slug: string }) {
               skipped: result.skipped.length,
             }),
       )
-      await reload()
     }, 'fromScript')
   }
 
   async function confirmAll(items: Entity[]) {
-    await run(async () => {
+    const done = await list.run(async () => {
       for (const entity of items) await bibleApi.updateEntity(slug, entity.id, { status: 'confirmed' })
+      return true
     })
-    // Reload even after an error: some entries may already be confirmed.
-    await reload()
+    // Reload after an error too: some entries may already be confirmed.
+    if (!done) await reload()
   }
 
   const visible = entities.filter((e) => filter === 'all' || e.type === filter)
@@ -143,7 +118,7 @@ export default function BibleTab({ slug }: { slug: string }) {
             </option>
           ))}
         </select>
-        <button onClick={startNew}>{t('bible.add')}</button>
+        <button onClick={() => list.startNew(filter === 'all' ? {} : { type: filter })}>{t('bible.add')}</button>
         <button className="secondary" disabled={busy} onClick={() => void fromScript()}>
           {busy ? t('bible.fromScriptBusy') : t('bible.fromScript')}
         </button>
@@ -155,82 +130,36 @@ export default function BibleTab({ slug }: { slug: string }) {
       </div>
       <p className="muted small-text">{t('bible.fromScriptHint')}</p>
       {notice && <p className="hint">{notice}</p>}
-      <ErrorMessage error={[error, loadError]} />
+      <ErrorMessage error={[list.error, loadError]} />
 
-      {editingId !== null && (
-        <form className="stack entity-form" onSubmit={save}>
-          <div className="row">
-            <label>
-              {t('bible.type')}
-              <select
-                value={draft.type}
-                onChange={(e) => setDraft({ ...draft, type: e.target.value as EntityType })}
-              >
-                {ENTITY_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {t(`entityType.${type}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="grow">
-              {t('bible.name')}
-              <input
-                value={draft.name}
-                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                required
-              />
-            </label>
+      {editing && (
+        <EntityFormFields
+          draft={editing.draft}
+          onChange={list.changeEditing}
+          onSave={(e) => void list.saveEdit(e)}
+          onCancel={list.cancelEdit}
+          extra={
             <label>
               {t('bible.firstChapter')}
               <input
                 type="number"
                 min={1}
-                value={draft.first_chapter ?? ''}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    first_chapter: e.target.value ? Number(e.target.value) : null,
-                  })
-                }
+                value={editing.draft.first_chapter ?? ''}
+                onChange={(e) => list.changeEditing({ first_chapter: e.target.value ? Number(e.target.value) : null })}
               />
             </label>
-          </div>
-          <label>
-            {t('bible.aliases')}
-            <input
-              placeholder={t('bible.aliasesPlaceholder')}
-              value={aliasText}
-              onChange={(e) => setAliasText(e.target.value)}
-            />
-          </label>
-          <label>
-            {t('bible.description')}
-            <textarea
-              rows={3}
-              value={draft.description}
-              onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-            />
-          </label>
+          }
+        >
           <label>
             {t('bible.attributes')}
             <textarea
               rows={3}
               placeholder={t('bible.attributesPlaceholder')}
-              value={attrText}
-              onChange={(e) => setAttrText(e.target.value)}
+              value={editing.draft.attrText}
+              onChange={(e) => list.changeEditing({ attrText: e.target.value })}
             />
           </label>
-          <div className="row">
-            <button type="submit">{t('common.save')}</button>
-            <button type="button" className="secondary" onClick={() => {
-                setEditingId(null)
-                clearError()
-              }}>
-              {t('common.cancel')}
-            </button>
-          </div>
-        </form>
+        </EntityFormFields>
       )}
 
       {visible.length === 0 ? (
@@ -239,16 +168,9 @@ export default function BibleTab({ slug }: { slug: string }) {
         <ul className="entity-list">
           {visible.map((entity) => (
             <li key={entity.id} className={entity.status}>
-              <div className="entity-head">
-                <span className="badge">{t(`entityType.${entity.type}`)}</span>
-                <strong>{entity.name}</strong>
-                {entity.aliases.length > 0 && (
-                  <span className="muted">({entity.aliases.join(', ')})</span>
-                )}
-                {entity.status === 'proposed' && (
-                  <span className="badge proposed">{t('common.proposed')}</span>
-                )}
-              </div>
+              <EntityHead entity={entity}>
+                {entity.status === 'proposed' && <span className="badge proposed">{t('common.proposed')}</span>}
+              </EntityHead>
               {entity.description && <p>{entity.description}</p>}
               {Object.keys(entity.attributes).length > 0 && (
                 <p className="small-text">
@@ -262,14 +184,19 @@ export default function BibleTab({ slug }: { slug: string }) {
               )}
               <div className="row">
                 {entity.status === 'proposed' && (
-                  <button className="small" onClick={() => void confirmEntity(entity)}>
+                  <button className="small" onClick={() => list.patch(entity, { status: 'confirmed' })}>
                     {t('common.confirm')}
                   </button>
                 )}
-                <button className="small secondary" onClick={() => startEdit(entity)}>
+                <button className="small secondary" onClick={() => list.startEdit(entity)}>
                   {t('common.edit')}
                 </button>
-                <button className="small danger" onClick={() => void remove(entity)}>
+                <button
+                  className="small danger"
+                  onClick={() => {
+                    if (confirm(t('bible.confirmDelete', { name: entity.name }))) void list.remove(entity)
+                  }}
+                >
                   {t('common.delete')}
                 </button>
               </div>
