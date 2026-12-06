@@ -62,7 +62,9 @@
     "overriddenEarlier": "changed in an earlier volume",
     "baseDescription": "Series description",
     "overrideForVolume": "Describe for this volume",
-    "removeOverride": "Remove change"
+    "removeOverride": "Remove change",
+    "finished": "Finished",
+    "progress": "{{percent}} of the series done ({{finished}} of {{total}} volumes finished)"
   },
   "errors": {
     "series": {

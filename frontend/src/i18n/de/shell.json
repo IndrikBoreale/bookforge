@@ -4,7 +4,9 @@
     "budget": "Projektbudget",
     "spentTotal": "Ausgaben gesamt",
     "continue": "Weiterschreiben",
-    "volume": "Band {{number}} einer Reihe"
+    "volume": "Band {{number}} einer Reihe",
+    "finished": "Fertig",
+    "finishedHint": "Dieses Buch ist als fertig markiert."
   },
   "tabGroups": {
     "write": "Schreiben",

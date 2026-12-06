@@ -180,6 +180,7 @@ class ProjectUpdate(BaseModel):
     style_profile: StyleProfile | None = None
     dictionary: list[str] | None = None
     book: BookInfo | None = None
+    finished: bool | None = None
 
 
 class Project(ProjectBase):
@@ -191,6 +192,8 @@ class Project(ProjectBase):
     series_overrides: list[SharedField] = Field(default_factory=list)
     # The text was imported from a finished book (series import), not written in BookForge.
     imported: bool = False
+    # Marked finished by the author: no "continue writing", counts fully in series progress.
+    finished: bool = False
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 

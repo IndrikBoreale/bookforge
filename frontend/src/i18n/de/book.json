@@ -44,7 +44,9 @@
       "continuity": "Logik mit Claude",
       "checks": "Prüfungen pro Kapitel",
       "summary": "Auswertung"
-    }
+    },
+    "finished": "Buch ist fertig",
+    "finishedHint": "Ein fertiges Buch fordert nicht mehr zum Weiterschreiben auf und zählt in seiner Reihe voll. Kapitel, Bible und Zusammenfassungen bleiben unverändert."
   },
   "findingCategory": {
     "contradiction": "Widerspruch",

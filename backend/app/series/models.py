@@ -67,6 +67,7 @@ class VolumeInfo(BaseModel):
     approved: int
     overrides: list[SharedField]
     imported: bool = False
+    finished: bool = False
     summary: str
     summary_generated: bool
     summary_outdated: bool
@@ -74,6 +75,9 @@ class VolumeInfo(BaseModel):
 
 class SeriesDetail(Series):
     volume_info: list[VolumeInfo]
+    # Share of the series that is done (0..1): finished volumes count fully, others by
+    # their approved chapters.
+    progress: float = 0.0
 
 
 class VolumeAdd(BaseModel):
