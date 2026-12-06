@@ -25,6 +25,7 @@ from app.llm import client as llm
 from app.llm import profiles
 from app.llm.blocks import system_text
 from app.llm.schema import strict_schema
+from app.llm.typed import complete_model
 from app.projects import store as projects
 from app.projects.models import Project
 from app.script_review import service as script_review
@@ -279,32 +280,22 @@ def extract_entities(slug: str, number: int) -> int:
             t["extract_task"].format(number=number),
         ]
     )
-    result = llm.complete_json(
-        system=t["extract_system"],
-        prompt=prompt,
-        schema=ENTITY_SCHEMA,
-        **profiles.kwargs("entity_extraction"),
+    result = complete_model(
+        _Entities, profile="entity_extraction", system=t["extract_system"], prompt=prompt
     )
     rejected = bible.rejected_names(slug)
     created = 0
-    for raw in result.get("entities", []):
-        if str(raw.get("name", "")).casefold() in rejected:
+    for entity in result.entities:
+        if entity.name.casefold() in rejected:
             continue
         try:
             bible.create_entity(
                 slug,
-                EntityCreate(
-                    type=raw["type"],
-                    name=raw["name"],
-                    aliases=raw.get("aliases", []),
-                    description=raw.get("description", ""),
-                    first_chapter=number,
-                    status="proposed",
-                ),
+                EntityCreate(**entity.model_dump(), first_chapter=number, status="proposed"),
             )
             created += 1
-        except (AppError, ValueError, KeyError):
-            # Name conflict or invalid entry: the existing entry wins.
+        except (AppError, ValueError):
+            # Name conflict or invalid entry (e.g. an empty name): the existing entry wins.
             continue
     return created
 

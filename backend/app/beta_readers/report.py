@@ -1,4 +1,4 @@
-"""Phase C of the beta reading run: the overall report (one `complete_json` call).
+"""Phase C of the beta reading run: the overall report (one `complete_model` call).
 
 It reads all reactions in reading order, so the twist check compares a persona's guess in
 an early chapter with a later reveal. The engagement curve and stop points are computed
@@ -6,8 +6,9 @@ here from the stored reactions, not by Claude. Stored as `beta_readers/report.js
 """
 
 from datetime import UTC, datetime
+from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.beta_readers import reading_store as saved
 from app.beta_readers import store
@@ -32,10 +33,8 @@ from app.chapters import store as chapters
 from app.craft.service import anchor
 from app.errors import not_found
 from app.jsonfile import JsonDoc
-from app.llm import client as llm
-from app.llm import profiles
 from app.llm.schema import strict_schema
-from app.llm.tasks import valid_items
+from app.llm.typed import complete_model
 from app.projects import store as projects
 from app.prompts import load_prompts
 
@@ -77,6 +76,26 @@ class _Report(BaseModel):
 
 
 SCHEMA = strict_schema(_Report)
+
+
+class _Answer(BaseModel):
+    """The answer validated into the stored models: items that do not fit are dropped and an
+    ending that does not fit is empty, so `{}` gives an empty report. An answer that is not
+    a JSON object fails the job (`llm.invalid_json`)."""
+
+    personas: list[PersonaVerdict]
+    twists: list[TwistCheck]
+    characters: list[CharacterVerdict]
+    ending: Ending = Field(default_factory=Ending)
+    top_findings: list[TopFinding]
+
+    @field_validator("ending", mode="wrap")
+    @classmethod
+    def _ending(cls, value: Any, handler: Any) -> Ending:
+        try:
+            return handler(value or {})
+        except ValidationError:
+            return Ending()
 
 
 def _reaction_text(t: dict, name: str, r: Reaction) -> str:
@@ -136,11 +155,13 @@ def curves(personas: list[Persona], by_chapter: dict[int, list[Reaction]]) -> li
     return result
 
 
-def _top_findings(slug: str, raw: list, numbers: list[int], ids: set[int]) -> list[TopFinding]:
+def _top_findings(
+    slug: str, raw: list[TopFinding], numbers: list[int], ids: set[int]
+) -> list[TopFinding]:
     rank = {s: i for i, s in enumerate(SEVERITIES)}
     texts: dict[int, str] = {}
     findings = []
-    for finding in valid_items(raw, TopFinding):
+    for finding in raw:
         if finding.chapter not in numbers:
             continue
         finding.personas = [pid for pid in dict.fromkeys(finding.personas) if pid in ids]
@@ -161,27 +182,23 @@ def build(
     personas = [by_id[i] for i in persona_ids if i in by_id]
     ids = {p.id for p in personas}
     by_chapter = saved.reactions(slug, numbers, [p.id for p in personas])
-    raw = llm.complete_json(
+    raw = complete_model(
+        _Answer,
+        profile="beta_report",
         system=T[project.language]["system"],
         prompt=build_prompt(project.language, personas, by_chapter),
         schema=SCHEMA,
+        model=model,
         max_tokens=32000,
-        **profiles.kwargs("beta_report", model),
     )
-    raw = raw if isinstance(raw, dict) else {}
     verdicts: dict[int, PersonaVerdict] = {}
-    for verdict in valid_items(raw.get("personas", []), PersonaVerdict):
+    for verdict in raw.personas:
         if verdict.persona_id in ids and verdict.persona_id not in verdicts:
             verdict.name = by_id[verdict.persona_id].name
             verdicts[verdict.persona_id] = verdict
-    twists = valid_items(raw.get("twists", []), TwistCheck)
-    for twist in twists:
+    for twist in raw.twists:
         if not twist.predicted_in:
             twist.predicted_in = None
-    try:
-        ending = Ending.model_validate(raw.get("ending") or {})
-    except ValueError:
-        ending = Ending()
     result = BetaReport(
         job_id=job_id,
         model=model,
@@ -189,10 +206,10 @@ def build(
         chapters=sorted(by_chapter),
         curves=curves(personas, by_chapter),
         personas=[verdicts[p.id] for p in personas if p.id in verdicts],
-        twists=twists,
-        characters=valid_items(raw.get("characters", []), CharacterVerdict),
-        ending=ending,
-        top_findings=_top_findings(slug, raw.get("top_findings", []), numbers, ids),
+        twists=raw.twists,
+        characters=raw.characters,
+        ending=raw.ending,
+        top_findings=_top_findings(slug, raw.top_findings, numbers, ids),
     )
     _write(slug, result)
     return result

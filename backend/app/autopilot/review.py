@@ -21,10 +21,8 @@ from app.checks.models import Issue
 from app.craft.service import anchor
 from app.errors import AppError
 from app.genres import service as genres
-from app.llm import client as llm
-from app.llm import profiles
 from app.llm.schema import strict_schema
-from app.llm.tasks import valid_items
+from app.llm.typed import complete_model
 from app.outline import service as outline
 from app.projects import store as projects
 from app.projects.models import Project
@@ -61,6 +59,16 @@ class _Verify(BaseModel):
 
 REVIEW_SCHEMA = strict_schema(_Review)
 VERIFY_SCHEMA = strict_schema(_Verify)
+
+
+# The answers validated into `AutopilotFinding` (the schemas above are what the API enforces).
+class _Findings(BaseModel):
+    findings: list[AutopilotFinding]
+
+
+class _Verified(BaseModel):
+    results: list[_Result]
+    new_findings: list[AutopilotFinding]
 
 
 def paragraphs(text: str) -> list[tuple[int, int]]:
@@ -151,16 +159,18 @@ def anchored(text: str, findings: list[AutopilotFinding]) -> list[AutopilotFindi
 
 
 def full_review(slug: str, number: int, text: str, model: str) -> list[AutopilotFinding]:
+    """Claude's findings for the chapter, anchored in `text`. Findings that do not fit are
+    dropped first, then the list is cut to MAX_FINDINGS (it used to be cut first)."""
     project = projects.get_project(slug)
-    result = llm.complete_json(
+    result = complete_model(
+        _Findings,
+        profile="autopilot_review",
         system=_system(project),
         prompt=review_prompt(project, number, text),
         schema=REVIEW_SCHEMA,
         model=model,
-        effort=profiles.effort("autopilot_review"),
     )
-    findings = valid_items(result.get("findings", [])[:MAX_FINDINGS], AutopilotFinding)
-    return anchored(text, findings)
+    return anchored(text, result.findings[:MAX_FINDINGS])
 
 
 def verify(
@@ -172,7 +182,8 @@ def verify(
     """Checks rewritten passages (start, end in the new text, their findings).
 
     Returns the ids of the resolved findings (index in the flat list over all passages)
-    and new findings anchored in the whole text."""
+    and new findings anchored in the whole text. New findings that do not fit are dropped
+    before the list is cut to MAX_FINDINGS (it used to be cut first)."""
     project = projects.get_project(slug)
     t = VERIFY[project.language]
     parts = []
@@ -187,17 +198,13 @@ def verify(
             f"### {t['problems']}\n\n" + "\n".join(lines)
         )
     parts.append(t["task"])
-    result = llm.complete_json(
+    result = complete_model(
+        _Verified,
+        profile="autopilot_verify",
         system=t["system"],
         prompt="\n\n".join(parts),
         schema=VERIFY_SCHEMA,
         model=model,
-        effort=profiles.effort("autopilot_verify"),
     )
-    resolved = {
-        int(r["id"])
-        for r in result.get("results", [])
-        if isinstance(r, dict) and r.get("resolved") is True and isinstance(r.get("id"), int)
-    }
-    new = valid_items(result.get("new_findings", [])[:MAX_FINDINGS], AutopilotFinding)
-    return {i for i in resolved if 0 <= i < len(flat)}, anchored(text, new)
+    resolved = {r.id for r in result.results if r.resolved and 0 <= r.id < len(flat)}
+    return resolved, anchored(text, result.new_findings[:MAX_FINDINGS])

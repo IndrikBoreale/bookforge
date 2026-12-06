@@ -10,14 +10,14 @@ from pydantic import BaseModel
 from app.chapters import store as chapters
 from app.chapters.history import author_segments
 from app.checks.rules import sentence_spans
+from app.costs import tracker
 from app.db import connect
 from app.hooks import on_chapter_approved
 from app.learning import exemplars  # noqa: F401  (registers its approval hook)
 from app.learning.models import LearnedRule, LearningRun, RuleCreate, RuleUpdate
-from app.llm import client as llm
-from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.llm.tasks import run_safely
+from app.llm.typed import complete_model
 from app.projects import store as projects
 from app.prompts import load_prompts
 from app.table import Table
@@ -144,9 +144,9 @@ def _learning_material(slug: str, number: int) -> tuple[list[tuple[str, str]], l
 
 class _Rule(BaseModel):
     text: str
-    existing_rule_id: int | None
-    before: str
-    after: str
+    existing_rule_id: int | None = None
+    before: str = ""
+    after: str = ""
 
 
 class _Rules(BaseModel):
@@ -205,26 +205,25 @@ def learn_from_chapter(slug: str, number: int) -> LearningRun:
             )
         )
     parts.append(TASK[lang])
-    result = llm.complete_json(
+    result = complete_model(
+        _Rules,
+        profile="learning",
         system=SYSTEM[lang],
         prompt="\n\n".join(parts),
-        schema=LEARN_SCHEMA,
-        **profiles.kwargs("learning"),
+        # Booked to the approval or the request, as before (not to the profile).
+        action=tracker.current().action,
     )
 
     known = {r.id: r for r in existing}
     source = f"{slug}#{number}"
     new_rules = updated = 0
     now = datetime.now(UTC).isoformat()
-    for raw in result.get("rules", [])[:5]:
-        text = str(raw.get("text", "")).strip()
+    for item in result.rules[:5]:
+        text = item.text.strip()
         if len(text) < 3:
             continue
-        example = {
-            "before": str(raw.get("before", ""))[:300],
-            "after": str(raw.get("after", ""))[:300],
-        }
-        rule = known.get(raw.get("existing_rule_id"))
+        example = {"before": item.before[:300], "after": item.after[:300]}
+        rule = known.get(item.existing_rule_id)
         with connect() as conn:
             if rule:
                 examples = ([e.model_dump() for e in rule.examples] + [example])[-3:]

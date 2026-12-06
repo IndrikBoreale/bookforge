@@ -91,6 +91,7 @@ def _ask(project: Project, source: PrefillSource, missing: list[PrefillField]) -
     ]
     material = "\n\n".join(f"## {label}\n\n{text}" for label, text in sections if text.strip())
     prompt = texts["task"].format(title=project.title, fields=", ".join(missing), material=material)
+    # Stays on complete_json: every field is cleaned alone (`_clean`), a bad one is just dropped.
     return llm.complete_json(
         system=texts["system"], prompt=prompt, schema=SCHEMA, **profiles.kwargs("prefill")
     )

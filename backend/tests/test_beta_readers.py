@@ -1,6 +1,4 @@
-import json
-
-from app.llm import client as llm
+from tests.helpers.llm import FakeLLM
 
 
 def persona(name: str, patience: str = "medium", **extra) -> dict:
@@ -17,14 +15,8 @@ def persona(name: str, patience: str = "medium", **extra) -> dict:
     }
 
 
-class FakeLLM:
-    def __init__(self, personas: list[dict]):
-        self.personas = personas
-        self.calls: list[dict] = []
-
-    def __call__(self, **kwargs) -> str:
-        self.calls.append(kwargs)
-        return json.dumps({"personas": self.personas})
+def suggests(*personas: dict) -> FakeLLM:
+    return FakeLLM({"personas": {"personas": list(personas)}}).install()
 
 
 def url(project: dict, rest: str = "") -> str:
@@ -80,8 +72,7 @@ def test_suggest_uses_genre_and_listing(client, project):
             "categories": [{"path": "Fantasy › Epische Fantasy", "reason": ""}],
         },
     )
-    fake = FakeLLM([persona("Mia", "low"), persona("Tom"), persona("Ida", "high"), persona("X")])
-    llm.set_llm(fake)
+    fake = suggests(persona("Mia", "low"), persona("Tom"), persona("Ida", "high"), persona("X"))
     response = client.post(url(project, "/suggest"), json={})
     assert response.status_code == 200
     names = [p["name"] for p in response.json()]
@@ -105,20 +96,18 @@ def test_suggest_english_project(client):
     )
     project = created.json()
     assert project["language"] == "en"
-    fake = FakeLLM([persona("Kayla")])
-    llm.set_llm(fake)
+    fake = suggests(persona("Kayla"))
     client.post(url(project, "/suggest"), json={"count": 1})
     assert "US market" in fake.calls[0]["system"]
 
 
 def test_suggest_replaces_or_adds(client, project):
     client.post(url(project), json={"name": "Old"})
-    llm.set_llm(FakeLLM([persona("Mia"), persona("Tom")]))
+    suggests(persona("Mia"), persona("Tom"))
     replaced = client.post(url(project, "/suggest"), json={"count": 2}).json()
     assert [p["name"] for p in replaced] == ["Mia", "Tom"]
 
-    fake = FakeLLM([persona("Ida")])
-    llm.set_llm(fake)
+    fake = suggests(persona("Ida"))
     added = client.post(url(project, "/suggest"), json={"count": 1, "replace": False}).json()
     assert [p["name"] for p in added] == ["Mia", "Tom", "Ida"]
     assert "Mia" in fake.calls[0]["prompt"]  # existing personas are named so new ones differ
@@ -127,8 +116,7 @@ def test_suggest_replaces_or_adds(client, project):
 def test_suggest_add_over_limit_skips_claude(client, project):
     for i in range(4):
         client.post(url(project), json={"name": f"P{i}"})
-    fake = FakeLLM([persona("A"), persona("B")])
-    llm.set_llm(fake)
+    fake = suggests(persona("A"), persona("B"))
     response = client.post(url(project, "/suggest"), json={"count": 2, "replace": False})
     assert response.status_code == 409
     assert fake.calls == []
@@ -137,7 +125,7 @@ def test_suggest_add_over_limit_skips_claude(client, project):
 
 def test_suggest_drops_invalid_and_fails_when_empty(client, project):
     client.post(url(project), json={"name": "Keep"})
-    llm.set_llm(FakeLLM([persona("", "low"), persona("Tom", "lazy")]))
+    suggests(persona("", "low"), persona("Tom", "lazy"))
     response = client.post(url(project, "/suggest"), json={})
     assert response.status_code == 502
     assert response.json()["detail"]["code"] == "beta.no_suggestions"

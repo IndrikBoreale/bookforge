@@ -5,12 +5,12 @@ from typing import Literal
 from pydantic import BaseModel
 
 from app.chapters import store as chapters
+from app.costs import tracker
 from app.errors import conflict
 from app.hooks import on_chapter_approved
-from app.llm import client as llm
-from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.llm.tasks import run_safely
+from app.llm.typed import complete_model
 from app.outline import store
 from app.outline.models import (
     THREAD_ORDER,
@@ -52,7 +52,7 @@ class _NewThread(BaseModel):
 class _NewSetup(BaseModel):
     description: str
     payoff: str
-    payoff_chapter: int
+    payoff_chapter: int = 0
 
 
 class _Payoff(BaseModel):
@@ -129,11 +129,13 @@ def track_chapter(slug: str, number: int) -> TrackResult:
     heading = f"{number}. {chapter.title}" if chapter.title else str(number)
     parts.append(f"## {heading}\n\n{chapters.current_content(slug, number)}")
     parts.append(t["track_task"].format(number=number))
-    result = llm.complete_json(
+    result = complete_model(
+        _Tracking,
+        profile="outline_tracking",
         system=t["track_system"],
         prompt="\n\n".join(parts),
-        schema=TRACK_SCHEMA,
-        **profiles.kwargs("outline_tracking"),
+        # Booked to the approval or the request, as before (not to the profile).
+        action=tracker.current().action,
     )
     return _apply_tracking(slug, number, result, threads, open_setups, len(outline.entries))
 
@@ -141,7 +143,7 @@ def track_chapter(slug: str, number: int) -> TrackResult:
 def _apply_tracking(
     slug: str,
     number: int,
-    result: dict,
+    result: _Tracking,
     threads: list[PlotThread],
     open_setups: list[Setup],
     outline_total: int,
@@ -149,21 +151,20 @@ def _apply_tracking(
     summary = TrackResult(chapter=number)
     by_id = {th.id: th for th in threads}
     changed: dict[int, PlotThread] = {}
-    for raw in result.get("thread_events") or []:
-        thread = changed.get(raw.get("thread_id")) or by_id.get(raw.get("thread_id"))
-        kind = raw.get("kind")
-        if thread is None or kind not in ("developed", "resolved"):
+    for raw in result.thread_events:
+        thread = changed.get(raw.thread_id) or by_id.get(raw.thread_id)
+        if thread is None:
             continue
-        event = ThreadEvent(chapter=number, kind=kind, note=str(raw.get("note", "")), auto=True)
-        status = max(thread.status, kind, key=THREAD_ORDER.__getitem__)
+        event = ThreadEvent(chapter=number, kind=raw.kind, note=raw.note, auto=True)
+        status = max(thread.status, raw.kind, key=THREAD_ORDER.__getitem__)
         changed[thread.id] = store.update_thread(
             slug, thread.id, ThreadUpdate(events=[*thread.events, event], status=status)
         )
     summary.updated_threads = len(changed)
 
     known = {th.title.casefold() for th in threads}
-    for raw in result.get("new_threads") or []:
-        title = str(raw.get("title", "")).strip()[:200]
+    for raw in result.new_threads:
+        title = raw.title.strip()[:200]
         if not title or title.casefold() in known:
             continue
         known.add(title.casefold())
@@ -171,27 +172,23 @@ def _apply_tracking(
             slug,
             ThreadInput(
                 title=title,
-                description=str(raw.get("description", "")),
-                events=[
-                    ThreadEvent(
-                        chapter=number, kind="opened", note=str(raw.get("note", "")), auto=True
-                    )
-                ],
+                description=raw.description,
+                events=[ThreadEvent(chapter=number, kind="opened", note=raw.note, auto=True)],
                 proposed=True,
             ),
         )
         summary.new_threads += 1
 
-    for raw in result.get("new_setups") or []:
-        description = str(raw.get("description", "")).strip()
+    for raw in result.new_setups:
+        description = raw.description.strip()
         if not description:
             continue
-        payoff_chapter = chapter_or_none(raw.get("payoff_chapter"), outline_total or None)
+        payoff_chapter = chapter_or_none(raw.payoff_chapter, outline_total or None)
         store.create_setup(
             slug,
             SetupInput(
                 description=description,
-                payoff=str(raw.get("payoff", "")),
+                payoff=raw.payoff,
                 planted_chapter=number,
                 payoff_chapter=payoff_chapter
                 if payoff_chapter and payoff_chapter > number
@@ -202,8 +199,8 @@ def _apply_tracking(
         summary.new_setups += 1
 
     setups = {s.id: s for s in open_setups}
-    for raw in result.get("payoffs") or []:
-        setup = setups.pop(raw.get("setup_id"), None)
+    for raw in result.payoffs:
+        setup = setups.pop(raw.setup_id, None)
         if setup is None:
             continue
         store.update_setup(slug, setup.id, SetupUpdate(status="paid_off", resolved_chapter=number))

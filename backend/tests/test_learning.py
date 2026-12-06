@@ -1,11 +1,10 @@
-import json
-
 import pytest
 
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
 from app.learning import service
 from app.llm import client as llm
+from tests.helpers.llm import FakeLLM
 from tests.workflow import accept
 
 AI_TEXT = (
@@ -16,31 +15,23 @@ AI_TEXT = (
 FINAL_TEXT = "„Komm“, sagte sie. Der Wind war kalt. „Gleich“, sagte er. Sie gingen zum Hafen."
 
 
-class FakeLearner:
-    def __init__(self):
-        self.calls = []
-        self.rules = [
-            {
-                "text": "Dialogbegleitsätze knapp halten, meist nur ‚sagte sie‘.",
-                "existing_rule_id": None,
-                "before": "sagte sie mit leiser Stimme",
-                "after": "sagte sie",
-            },
-        ]
+RULE = {
+    "text": "Dialogbegleitsätze knapp halten, meist nur ‚sagte sie‘.",
+    "existing_rule_id": None,
+    "before": "sagte sie mit leiser Stimme",
+    "after": "sagte sie",
+}
 
-    def __call__(self, **kwargs):
-        self.calls.append(kwargs)
-        if kwargs.get("schema") and "rules" in kwargs["schema"]["properties"]:
-            return json.dumps({"rules": self.rules})
-        if kwargs.get("schema"):
-            return json.dumps({"entities": []})
-        return "Zusammenfassung."
+
+def _other(**kwargs) -> str:
+    """The other approval hooks find nothing; the chapter summary is plain text."""
+    return "{}" if kwargs.get("schema") else "Zusammenfassung."
 
 
 @pytest.fixture
 def learner():
-    fake = FakeLearner()
-    llm.set_llm(fake)
+    fake = FakeLLM({"rules": lambda call: {"rules": fake.rules}}, fallback=_other).install()
+    fake.rules = [RULE]
     return fake
 
 
@@ -75,9 +66,7 @@ def test_approval_learns_rule_and_builds_exemplars(client, project, learner):
     assert rule["examples"][0]["after"] == "sagte sie"
     assert rule["sources"] == [f"{slug}#1"]
 
-    prompt = next(
-        c for c in learner.calls if c.get("schema") and "rules" in c["schema"]["properties"]
-    )
+    (prompt,) = learner.calls_for("rules")
     assert "Weniger Adjektive bei Dialogen" in prompt["prompt"]
     assert "VORHER: „Komm“, sagte sie mit leiser" in prompt["prompt"]
 
@@ -106,6 +95,15 @@ def test_same_pattern_increments_evidence(client, project, learner):
     assert rule["text"].startswith("Dialogbegleitsätze")
     prompt = learner.calls[-1]["prompt"]
     assert f"{rule_id}. Dialogbegleitsätze" in prompt
+
+
+def test_rule_without_reference_or_example_is_new(client, project, learner):
+    learner.rules = [{"text": "Kurze Sätze im Dialog."}]
+    make_chapter(project["slug"], AI_TEXT, FINAL_TEXT)
+    accept(client, project["slug"], 1)
+    (rule,) = client.get("/api/learning/rules").json()
+    assert rule["text"] == "Kurze Sätze im Dialog."
+    assert rule["examples"] == [{"before": "", "after": ""}]
 
 
 def test_small_changes_are_skipped(client, project, learner):

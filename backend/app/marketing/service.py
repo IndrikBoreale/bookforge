@@ -286,6 +286,8 @@ def generate(slug: str, fields: list[MarketingField], feedback: str = "") -> Mar
         fields.remove("excerpt")
 
     current = get_texts(slug)
+    # Stays on complete_json: the schema is a dynamic field subset and a missing field keeps
+    # the current text, so there is no fixed answer model.
     result = llm.complete_json(
         system=P[project.language]["system"],
         prompt=_prompt(project, fields, current, feedback, candidates),
