@@ -6,6 +6,14 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.9.2 (2026-12-06)
+
+### Fixes
+
+- Keep unsaved edits when a late load arrives (outline, marketing, style, costs) (PR #276)
+- Run the book import as a server job so finished imports are listed (PR #278)
+- Move the remaining Claude calls to complete_model (PR #280)
+
 ## 1.9.1 (2026-12-06)
 
 ### Fixes
