@@ -84,7 +84,7 @@ export default function ChapterMeta(props: Props) {
         <>
           <div className="row">
             <button className="secondary" disabled={!!busy} onClick={props.onGenerateBeats}>
-              {busy === 'beats' ? t('chapter.working') : beats ? t('chapter.regenerateBeats') : t('chapter.generateBeats')}
+              {busy === 'beats' ? t('common.working') : beats ? t('chapter.regenerateBeats') : t('chapter.generateBeats')}
             </button>
             <button className="secondary" disabled={!!busy || !dirtyMeta} onClick={props.onSave}>
               {t('common.save')}
@@ -93,7 +93,7 @@ export default function ChapterMeta(props: Props) {
           <p className="muted">{t('chapter.approvePlanIntro')}</p>
           <div className="row">
             <button disabled={!!busy || !(brief.trim() || beats.trim())} onClick={props.onApprovePlan}>
-              {busy === 'plan' ? t('chapter.working') : t('chapter.approvePlan')}
+              {busy === 'plan' ? t('common.working') : t('chapter.approvePlan')}
             </button>
           </div>
         </>

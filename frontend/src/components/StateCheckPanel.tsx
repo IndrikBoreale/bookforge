@@ -45,7 +45,7 @@ export default function StateCheckPanel({ slug, number, fix }: Props) {
       <div className="row spread">
         <span className="muted">{t('timeline.checkIntro')}</span>
         <button className="small secondary" disabled={busy} onClick={() => void run()}>
-          {busy ? t('chapter.working') : t('timeline.check')}
+          {busy ? t('common.working') : t('timeline.check')}
         </button>
       </div>
       <ErrorMessage error={error} />

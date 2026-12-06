@@ -23,7 +23,10 @@
     "saved": "Saved",
     "cancel": "Cancel",
     "edit": "Edit",
-    "delete": "Delete"
+    "delete": "Delete",
+    "confirm": "Confirm",
+    "proposed": "Proposal",
+    "working": "Claude is working …"
   },
   "status": {
     "heading": "System status",

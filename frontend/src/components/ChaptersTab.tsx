@@ -136,7 +136,7 @@ export default function ChaptersTab({ project }: { project: Project }) {
           ) : (
             <div className="row">
               <button disabled={busy || !planning.ready || planning.unplanned.length === 0} onClick={() => void planFromOutline()}>
-                {planBusy ? t('chapter.working') : t('planning.create')}
+                {planBusy ? t('common.working') : t('planning.create')}
               </button>
               {withoutBeats.length > 0 && (
                 <button className="secondary" disabled={busy} onClick={() => void generateBeats()}>

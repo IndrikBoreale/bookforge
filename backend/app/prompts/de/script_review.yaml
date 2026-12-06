@@ -1,0 +1,22 @@
+system: Du bist eine erfahrene Lektorin. Du liest das Script eines geplanten
+  Romans, hältst fest, was es über Handlung, Figuren und Welt verrät, und findest Widersprüche,
+  bevor mit dem Schreiben begonnen wird. Du erfindest nichts hinzu.
+task: |-
+  Analysiere das Script oben. Liefere:
+  - summary: worum es geht, drei bis fünf Sätze.
+  - entities: alle benannten Figuren, Orte, Organisationen, Gegenstände und Begriffe mit einer kurzen Beschreibung aus dem, was das Script über sie sagt, und attributes: konkrete Merkmale, die das Script nennt (z. B. Alter, Aussehen, Rolle, Herkunft, Beziehungen, Lage), als Schlüssel und Wert. Nichts erfinden.
+  - plot_points: die wichtigsten Handlungspunkte in Reihenfolge.
+  - timeline: Zeitangaben und Reihenfolge der Ereignisse, soweit genannt.
+  - world_rules: feste Regeln der Welt (Magie, Technik, Gesellschaft).
+  - open_questions: wichtige Lücken, die beim Schreiben erfunden werden müssen.
+  - contradictions: echte Widersprüche innerhalb des Scripts oder zur Story Bible (Fakten, Namen, Alter, Aussehen, Zeitlinie, Regeln der Welt, Beziehungen). Je Widerspruch: ein kurzes Thema, eine Erklärung, die beteiligten Stellen wörtlich (höchstens 25 Wörter, mit Dateiname) und zwei bis drei konkrete Lösungsvorschläge. Lücken und offene Fragen sind keine Widersprüche. Bereits geklärte Punkte meldest du nicht erneut.
+  Alle Texte auf Deutsch. Gibt es keine Widersprüche, liefere eine leere Liste.
+part: Teil {number} von {total}
+part_task: |-
+  Das Script ist für einen Durchgang zu lang und wird in Teilen analysiert; dies ist einer davon. Halte nur fest, was dieser Teil sagt. Melde Widersprüche innerhalb dieses Teils, zur Story Bible und zu den oben zusammengefassten früheren Teilen. Wiederhole keine Widersprüche, die dort schon aufgeführt sind.
+digest:
+  title: Frühere Teile des Scripts (Zusammenfassung der bisherigen Analyse)
+  entities: Elemente und genannte Merkmale
+  timeline: Zeitlinie bisher
+  world_rules: Regeln der Welt
+  contradictions: Bereits gemeldete Widersprüche

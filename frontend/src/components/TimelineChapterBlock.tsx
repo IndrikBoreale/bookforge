@@ -117,7 +117,7 @@ export default function ChapterBlock({
           {t('chapters.label', { number: chapter.number })}
           {chapter.title && `: ${chapter.title}`}{' '}
           <span className="badge">{t(`chapterStatus.${chapter.chapter_status}`)}</span>
-          {hasProposals && <span className="badge proposed">{t('bible.proposed')}</span>}
+          {hasProposals && <span className="badge proposed">{t('common.proposed')}</span>}
         </h3>
         <div className="row">
           {!PLAN_STATUSES.includes(chapter.chapter_status) && (
@@ -126,7 +126,7 @@ export default function ChapterBlock({
               disabled={busy}
               onClick={() => void run('propose', () => timelineApi.proposeTimeline(slug, chapter.number))}
             >
-              {busyKey === 'propose' ? t('chapter.working') : t('timeline.propose')}
+              {busyKey === 'propose' ? t('common.working') : t('timeline.propose')}
             </button>
           )}
           {hasProposals && (
@@ -207,7 +207,7 @@ export default function ChapterBlock({
           <li key={s.id} className={s.status}>
             <div className="entity-head">
               <strong>{names.get(s.entity_id) ?? s.entity_id}</strong>
-              {s.status === 'proposed' && <span className="badge proposed">{t('bible.proposed')}</span>}
+              {s.status === 'proposed' && <span className="badge proposed">{t('common.proposed')}</span>}
             </div>
             {editingState === s.id ? (
               <StateForm
@@ -229,7 +229,7 @@ export default function ChapterBlock({
                       className="small"
                       onClick={() => void run('state', () => timelineApi.updateState(slug, s.id, { status: 'confirmed' }))}
                     >
-                      {t('bible.confirm')}
+                      {t('common.confirm')}
                     </button>
                   )}
                   <button className="small secondary" onClick={() => setEditingState(s.id)}>

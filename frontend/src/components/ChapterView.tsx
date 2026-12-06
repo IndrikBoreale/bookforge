@@ -34,7 +34,10 @@ export default function ChapterView({ project, number }: Props) {
   const expandStarted = useRef(false)
   const slug = project.slug
   const isTranslation = !!project.translation_of
-  const [source, setSource] = useState<{ title: string; content: string } | null>(null)
+  const { data: source } = useApiData(
+    () => (isTranslation ? translationApi.sourceText(slug, number).catch(() => null) : Promise.resolve(null)),
+    [isTranslation, slug, number],
+  )
   const [chapter, setChapter] = useState<ChapterDetail | null>(null)
   const [title, setTitle] = useState('')
   const [brief, setBrief] = useState('')
@@ -107,11 +110,6 @@ export default function ChapterView({ project, number }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     return () => abortRef.current?.abort()
   }, [slug, number, apply])
-
-  useEffect(() => {
-    if (!isTranslation) return
-    translationApi.sourceText(slug, number).then(setSource).catch(() => setSource(null))
-  }, [isTranslation, slug, number])
 
   useEffect(() => {
     if (!chapter || !fixParam || fixStarted.current) return

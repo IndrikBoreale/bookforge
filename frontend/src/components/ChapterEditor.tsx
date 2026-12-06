@@ -235,7 +235,7 @@ export default function ChapterEditor({
             <button className="danger" onClick={onStop}>{t('chapter.stop')}</button>
           ) : !hasDraft && isTranslation ? (
             <button disabled={!!busy} onClick={onRetranslate}>
-              {busy === 'retranslate' ? t('chapter.working') : t('translation.translateNow')}
+              {busy === 'retranslate' ? t('common.working') : t('translation.translateNow')}
             </button>
           ) : !hasDraft && chapter.status === 'planned' ? (
             <span className="hint">{t('chapter.planFirst')}</span>

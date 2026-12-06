@@ -53,7 +53,7 @@ export default function TranslationTab({ project }: { project: Project }) {
         <p className="muted">{t('translation.glossaryIntro')}</p>
         <div className="row">
           <button className="secondary" disabled={busy} onClick={() => void run(() => translationApi.generateGlossary(slug), 'glossary')}>
-            {busyKey === 'glossary' ? t('chapter.working') : glossary.length ? t('translation.regenerateGlossary') : t('translation.generateGlossary')}
+            {busyKey === 'glossary' ? t('common.working') : glossary.length ? t('translation.regenerateGlossary') : t('translation.generateGlossary')}
           </button>
           {open > 0 && (
             <button disabled={busy} onClick={() => void run(() => translationApi.confirmGlossary(slug), 'confirm')}>
@@ -98,7 +98,7 @@ export default function TranslationTab({ project }: { project: Project }) {
                       <span className="badge chapter-approved">{t('translation.confirmed')}</span>
                     ) : (
                       <button className="small" onClick={() => patchEntry(g, { status: 'confirmed' })}>
-                        {t('bible.confirm')}
+                        {t('common.confirm')}
                       </button>
                     )}
                   </td>

@@ -20,7 +20,6 @@
     "beatsPlaceholder": "Lass Claude einen Szenenplan vorschlagen oder schreib ihn selbst. Claude hält sich beim Schreiben daran.",
     "generateBeats": "Szenenplan mit Claude erstellen",
     "regenerateBeats": "Szenenplan neu erstellen",
-    "working": "Claude arbeitet …",
     "text": "Kapiteltext",
     "wordsOfTarget": "{{n}} von etwa {{target}} Wörtern",
     "waiting": "Claude beginnt zu schreiben …",

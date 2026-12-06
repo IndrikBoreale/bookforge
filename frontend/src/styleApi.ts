@@ -1,4 +1,4 @@
-import { request, json, p, type Model } from './api'
+import { request, json, p, type Model, post } from './api'
 
 // Style profile (M2).
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -16,9 +16,9 @@ export const styleApi = {
   saveStyle: (slug: string, profile: StyleProfile) =>
     request<StyleOverview>(`${p(slug)}/style`, json('PUT', profile)),
   applyStyleSuggestion: (slug: string) =>
-    request<StyleOverview>(`${p(slug)}/style/apply-suggestion`, { method: 'POST' }),
+    post<StyleOverview>(`${p(slug)}/style/apply-suggestion`),
   generateGuideline: (slug: string) =>
-    request<StyleOverview>(`${p(slug)}/style/guideline`, { method: 'POST' }),
+    post<StyleOverview>(`${p(slug)}/style/guideline`),
   /** M28: local style deviation per paragraph of the (unsaved) editor text */
   paragraphScores: (slug: string, text: string, signal?: AbortSignal) =>
     request<DriftReport>(`${p(slug)}/style/paragraph-scores`, { ...json('POST', { text }), signal }),

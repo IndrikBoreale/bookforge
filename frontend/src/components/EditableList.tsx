@@ -66,13 +66,13 @@ export default function EditableList<Item extends { id: number; proposed?: boole
                   <div className="entity-head">
                     <strong>{name(item)}</strong>
                     {head?.(item)}
-                    {item.proposed && <span className="badge proposed">{t('bible.proposed')}</span>}
+                    {item.proposed && <span className="badge proposed">{t('common.proposed')}</span>}
                   </div>
                   {body(item)}
                   <div className="row">
                     {item.proposed && (
                       <button className="small" onClick={() => confirmItem(item)}>
-                        {t('bible.confirm')}
+                        {t('common.confirm')}
                       </button>
                     )}
                     <button className="small secondary" onClick={() => list.startEdit(item)}>

@@ -21,28 +21,6 @@ prompts:
   no_script: (Kein Script vorhanden.)
   script_decisions: Klärungen des Autors zu Widersprüchen im Script (verbindlich, haben Vorrang
     vor dem Script)
-  script_review_system: Du bist eine erfahrene Lektorin. Du liest das Script eines geplanten
-    Romans, hältst fest, was es über Handlung, Figuren und Welt verrät, und findest Widersprüche,
-    bevor mit dem Schreiben begonnen wird. Du erfindest nichts hinzu.
-  script_review_task: |-
-    Analysiere das Script oben. Liefere:
-    - summary: worum es geht, drei bis fünf Sätze.
-    - entities: alle benannten Figuren, Orte, Organisationen, Gegenstände und Begriffe mit einer kurzen Beschreibung aus dem, was das Script über sie sagt, und attributes: konkrete Merkmale, die das Script nennt (z. B. Alter, Aussehen, Rolle, Herkunft, Beziehungen, Lage), als Schlüssel und Wert. Nichts erfinden.
-    - plot_points: die wichtigsten Handlungspunkte in Reihenfolge.
-    - timeline: Zeitangaben und Reihenfolge der Ereignisse, soweit genannt.
-    - world_rules: feste Regeln der Welt (Magie, Technik, Gesellschaft).
-    - open_questions: wichtige Lücken, die beim Schreiben erfunden werden müssen.
-    - contradictions: echte Widersprüche innerhalb des Scripts oder zur Story Bible (Fakten, Namen, Alter, Aussehen, Zeitlinie, Regeln der Welt, Beziehungen). Je Widerspruch: ein kurzes Thema, eine Erklärung, die beteiligten Stellen wörtlich (höchstens 25 Wörter, mit Dateiname) und zwei bis drei konkrete Lösungsvorschläge. Lücken und offene Fragen sind keine Widersprüche. Bereits geklärte Punkte meldest du nicht erneut.
-    Alle Texte auf Deutsch. Gibt es keine Widersprüche, liefere eine leere Liste.
-  script_review_part: Teil {number} von {total}
-  script_review_part_task: |-
-    Das Script ist für einen Durchgang zu lang und wird in Teilen analysiert; dies ist einer davon. Halte nur fest, was dieser Teil sagt. Melde Widersprüche innerhalb dieses Teils, zur Story Bible und zu den oben zusammengefassten früheren Teilen. Wiederhole keine Widersprüche, die dort schon aufgeführt sind.
-  script_review_digest:
-    title: Frühere Teile des Scripts (Zusammenfassung der bisherigen Analyse)
-    entities: Elemente und genannte Merkmale
-    timeline: Zeitlinie bisher
-    world_rules: Regeln der Welt
-    contradictions: Bereits gemeldete Widersprüche
   bible: Story Bible (verbindliche Namen und Fakten)
   no_bible: (Noch leer.)
   proposed: Vorschlag
@@ -76,18 +54,6 @@ prompts:
   extract_task: 'Liste alle benannten Elemente aus Kapitel {number}, die in der Story Bible
     oben fehlen (auch nicht als Alias). Ignoriere unbenannte Nebenfiguren. Beschreibung: ein
     bis zwei Sätze mit allem, was der Text über das Element verrät, auf Deutsch.'
-  review_system: Du bist eine erfahrene Lektorin und prüfst ein fertiges Romanmanuskript auf
-    Logik und Kontinuität. Du meldest nur echte Probleme, keine Geschmacksfragen.
-  review_task: 'Prüfe das gesamte Manuskript oben auf: Widersprüche zwischen Kapiteln (Fakten,
-    Aussehen, Orte, Gegenstände), Fehler in der Zeitlinie, Figuren, die etwas wissen oder
-    tun, das sie zu diesem Zeitpunkt nicht wissen oder können, offene Handlungsfäden ohne
-    Auflösung, und Namen, die von der Story Bible abweichen. Zitiere für jeden Fund eine kurze
-    Stelle wörtlich aus dem Text (höchstens 25 Wörter, exakt wie im Manuskript), nenne die
-    betroffenen Kapitelnummern und gib einen konkreten Vorschlag. Unter options nennst du zwei
-    bis drei kurze, klar verschiedene Wege, den Fund aufzulösen (z. B. welche Version gilt). Unter quotes zitierst du
-    zusätzlich für jedes betroffene Kapitel die Stelle, die geändert werden müsste, wörtlich
-    (höchstens 25 Wörter, exakt wie im Manuskript, mit Kapitelnummer). Erklärungen und Vorschläge
-    auf Deutsch. Gibt es nichts zu beanstanden, liefere eine leere Liste.'
   summary_system: Du fasst Romankapitel für die Fortsetzung zusammen. Die Zusammenfassung
     dient als Gedächtnis für spätere Kapitel.
   summary_task: 'Fasse Kapitel {number} in 120 bis 220 Wörtern zusammen. Danach eine Liste

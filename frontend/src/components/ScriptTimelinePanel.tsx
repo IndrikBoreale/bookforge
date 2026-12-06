@@ -188,7 +188,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
                       <span className="badge">{t('chapters.label', { number: ev.chapter })}</span>
                     )}
                     {ev.status === 'proposed' && (
-                      <span className="badge proposed">{t('bible.proposed')}</span>
+                      <span className="badge proposed">{t('common.proposed')}</span>
                     )}
                   </div>
                   <p>{ev.event}</p>
@@ -203,7 +203,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
                           )
                         }
                       >
-                        {t('bible.confirm')}
+                        {t('common.confirm')}
                       </button>
                     )}
                     <button className="small secondary" onClick={() => setEditing(ev.id)}>

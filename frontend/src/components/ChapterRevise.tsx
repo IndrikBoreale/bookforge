@@ -23,7 +23,7 @@ export default function ChapterRevise({ isTranslation, feedback, setFeedback, co
         {costHint}
         <div className="row">
           <button className="secondary" disabled={!!busy} onClick={onRetranslate}>
-            {busy === 'retranslate' ? t('chapter.working') : feedback.trim() ? t('translation.retranslateWithFeedback') : t('translation.retranslateFresh')}
+            {busy === 'retranslate' ? t('common.working') : feedback.trim() ? t('translation.retranslateWithFeedback') : t('translation.retranslateFresh')}
           </button>
         </div>
       </section>
