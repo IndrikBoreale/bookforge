@@ -5,16 +5,28 @@ import pytest
 from app.book_import.split import split_book
 from app.chapters import store as chapters
 from app.errors import AppError
+from app.jobs import runner
 from app.llm import client as llm
 from app.marketing import service as marketing
 from app.prefill import service as prefill
 from app.prefill import store as prefill_store
 from app.prefill.models import PrefillSource
 from app.projects import store as projects
+from tests.helpers.threads import run_inline
 
 STORY = " ".join(["Die Wellen schlugen an die Klippen."] * 20)
 THANKS = "Ich danke meiner Familie."
 ABOUT = "Lena Berg lebt an der Küste."
+
+
+@pytest.fixture(autouse=True)
+def synchronous(monkeypatch):
+    """The book import processes its chapters in a server job: run it inline."""
+    run_inline(monkeypatch)
+    runner._jobs.clear()
+    yield
+    runner._jobs.clear()
+
 
 ANSWER = {
     "author": "Lena Berg",
