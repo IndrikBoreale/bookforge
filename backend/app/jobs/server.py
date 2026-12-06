@@ -1,4 +1,5 @@
-"""M27: the two server jobs: scene plans for every planned chapter, the whole-book review."""
+"""M27: server jobs for scene plans of every planned chapter and the whole-book review, and
+the job list collector all server job kinds share (the book import uses it too)."""
 
 from app.chapters import store as chapters
 from app.costs.tracker import usage_context
@@ -46,7 +47,9 @@ def start_book_review(slug: str, with_continuity: bool) -> ServerJob:
     return runner.start("book_review", slug, total, "review", work)
 
 
-def _listed(kind: runner.ServerKind):
+def listed(kind: runner.ServerKind):
+    """The job list collector of a server job kind: its last run per project."""
+
     def collect(project) -> list[Entry]:
         job = runner.get(kind, project.slug)
         if job is None:
@@ -71,13 +74,13 @@ def _listed(kind: runner.ServerKind):
 
 register_kind(
     "scene_plans",
-    _listed("scene_plans"),
+    listed("scene_plans"),
     link=lambda slug, e: f"/projects/{slug}/chapters",
     cancel=lambda slug, e: f"/api/projects/{slug}/chapters/planning/beats/cancel",
 )
 register_kind(
     "book_review",
-    _listed("book_review"),
+    listed("book_review"),
     link=lambda slug, e: f"/projects/{slug}/book",
     cancel=lambda slug, e: f"/api/projects/{slug}/book/review/job/cancel",
 )
