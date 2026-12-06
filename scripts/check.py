@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,7 +25,7 @@ SHARED = re.compile(
 FINETUNE = ["uv", "run", "--no-project", "--python", "3.12"]
 FINETUNE += ["--with", "pytest", "--with", "ruff", "--with", "pyyaml"]
 
-# backend/tests/test_docs.py checks these files, so they run the backend tests.
+# backend/tests/test_docs.py checks these files; a docs-only change runs just that test.
 DOCS = re.compile(r"^(README\.md|CONTRIBUTING\.md|SECURITY\.md|docs/.*)$")
 
 # Changed file -> document that may need an update (CLAUDE.md, "Code"). Hints only, never fail.
@@ -136,14 +137,22 @@ def docs_hints(changed: list[str]) -> None:
     added = lines("diff", "--name-only", "--diff-filter=A", "origin/main...HEAD")
     added += lines("ls-files", "--others", "--exclude-standard")
     if "README.md" not in changed:
-        hints += [f"README.md (new guide {p}: link it)" for p in added if re.match(r"^docs/", p)]
+        guides = [p for p in added if re.match(r"^docs/[^/]+\.md$", p)]
+        hints += [f"README.md (new guide {p}: link it)" for p in guides]
     if hints:
         print(paint("Docs to check:", "33"), "; ".join(dict.fromkeys(hints)))
 
 
+def fetched_recently(minutes: int = 10) -> bool:
+    """True if origin/main was fetched in the last minutes (e.g. by the SessionStart hook)."""
+    head = git("rev-parse", "--git-path", "FETCH_HEAD").stdout.strip()
+    path = ROOT / head if head else None
+    return bool(path and path.exists() and time.time() - path.stat().st_mtime < minutes * 60)
+
+
 def changed_areas() -> dict[str, bool] | None:
     """Areas the branch touches; None if nothing changed against origin/main."""
-    if git("fetch", "-q", "origin", "main").returncode != 0:
+    if not fetched_recently() and git("fetch", "-q", "origin", "main").returncode != 0:
         print("warning: git fetch failed, comparing with the last known origin/main")
     changed = lines("diff", "--name-only", "origin/main...HEAD")
     changed += lines("diff", "--name-only", "HEAD")
@@ -155,7 +164,8 @@ def changed_areas() -> dict[str, bool] | None:
     shared = any(SHARED.match(p) for p in changed)
     backend = shared or any(p.startswith("backend/") for p in changed)
     return {
-        "backend": backend or any(DOCS.match(p) for p in changed),
+        "backend": backend,
+        "docs": not backend and any(DOCS.match(p) for p in changed),
         # the build generates api.gen.ts from the backend
         "frontend": backend or any(p.startswith("frontend/") for p in changed),
         "finetune": shared or any(p.startswith("finetune/") for p in changed),
@@ -175,7 +185,7 @@ def main(argv: list[str]) -> int:
             print(f"Unknown argument: {arg}", file=sys.stderr)
             return 2
 
-    areas = dict.fromkeys(("backend", "frontend", "finetune"), True)
+    areas = dict.fromkeys(("backend", "frontend", "finetune"), True) | {"docs": False}
     if not run_all:
         found = changed_areas()
         if found is None:
@@ -183,7 +193,7 @@ def main(argv: list[str]) -> int:
             return 0
         areas = found
     if not any(areas.values()):
-        print("No backend, frontend or finetune changes: nothing to check.")
+        print("No backend, frontend, finetune or docs changes: nothing to check.")
         return 0
 
     r = Runner()
@@ -192,6 +202,9 @@ def main(argv: list[str]) -> int:
         r.step("ruff format", "backend", "uv", "run", "ruff", "format", "--check", ".")
         r.step("ruff check", "backend", "uv", "run", "ruff", "check", ".")
         r.step("pytest", "backend", "uv", "run", "pytest", "-q", "-n", "auto")
+    if areas["docs"]:
+        r.start("docs")
+        r.step("test_docs", "backend", "uv", "run", "pytest", "-q", "tests/test_docs.py")
     if areas["frontend"]:
         r.start("frontend")
         if not (ROOT / "frontend" / "node_modules").is_dir():
