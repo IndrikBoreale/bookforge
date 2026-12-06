@@ -67,7 +67,7 @@ test('generate and reorder an outline, derive threads, plan the chapters', async
 
   // The thread list (useCrudList + EditableList): confirm a proposal, edit it, add and delete one.
   const threads = page.locator('section').filter({ has: page.getByRole('heading', { name: t('outline.threads') }) })
-  const proposed = threads.getByRole('button', { name: t('bible.confirm') })
+  const proposed = threads.getByRole('button', { name: t('common.confirm') })
   const before = await proposed.count()
   await proposed.first().click()
   await expect(proposed).toHaveCount(before - 1)
