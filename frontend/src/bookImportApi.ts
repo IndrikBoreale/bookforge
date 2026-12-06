@@ -10,3 +10,5 @@ export const bookImportApi = {
   status: (slug: string) => request<ImportStatus>(`${p(slug)}/import`),
   resume: (slug: string) => post<ImportStatus>(`${p(slug)}/import/resume`),
 }
+
+export const isImportRunning = (status: ImportStatus) => status.running

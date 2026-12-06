@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api'
 import { bookApi } from '../bookApi'
-import { useApiData, usePolling, type useAction } from '../useApi'
+import { useApiData, type useAction } from '../useApi'
+import { useJob } from '../useJob'
+import { isServerJobRunning } from '../jobsApi'
 import JobProgress from './ui/JobProgress'
-import { useCostEstimate } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
 import { useFormat } from '../useFormat'
@@ -29,28 +30,31 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
   const reviewData = useApiData(() => bookApi.getBookReview(slug), [slug])
   const report = reviewData.data
   const [withClaude, setWithClaude] = useState(true)
-  const reviewCost = useCostEstimate(slug, 'review', undefined, withClaude)
   // M27: the review runs as a background job with a step per chapter; poll it while it runs
-  const reviewJob = useApiData(() => bookApi.reviewJob(slug), [slug])
-  const job = reviewJob.data
-  const running = job?.status === 'running'
-  const pollError = usePolling(running, reviewJob.reload, POLL_MS, () => {
-    void reviewData.reload()
-    void onReviewed()
+  const reviewJob = useJob({
+    load: () => bookApi.reviewJob(slug),
+    deps: [slug],
+    isRunning: isServerJobRunning,
+    ms: POLL_MS,
+    onFinished: () => {
+      void reviewData.reload()
+      void onReviewed()
+    },
+    cost: { slug, action: 'review', enabled: withClaude },
+    action: reviewAction,
   })
+  const { job, running } = reviewJob
   const busy = reviewAction.busy || exportBusy || running
   const jobError = job?.error ? new ApiError(job.error.code as string, (job.error.params ?? {}) as Record<string, unknown>) : null
-  const reviewError = [reviewAction.error, reviewData.error, pollError, jobError]
+  const reviewError = [reviewAction.error, reviewData.error, reviewJob.pollError, jobError]
 
   async function review() {
-    if (withClaude && !reviewCost.confirmBudget()) return
-    const started = await reviewAction.run(() => bookApi.startReviewJob(slug, withClaude))
-    if (started) reviewJob.setData(started)
+    await reviewJob.start(() => bookApi.startReviewJob(slug, withClaude), reviewJob.setJob)
   }
 
   async function stop() {
     const stopped = await reviewAction.run(() => bookApi.cancelReviewJob(slug))
-    if (stopped) reviewJob.setData(stopped)
+    if (stopped) reviewJob.setJob(stopped)
   }
 
   const steps = (['continuity', 'checks', 'summary'] as const)
@@ -75,7 +79,7 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
         </div>
       </div>
       <p className="muted">{t('book.reviewIntro')}</p>
-      {!running && reviewCost.hint}
+      {reviewJob.hint}
       {job && running && (
         <JobProgress
           running

@@ -58,3 +58,5 @@ export const betaReadersApi = {
   addIssues: (slug: string, number: number, fingerprints?: string[]) =>
     request<AddIssuesResult>(`${base(slug)}/chapters/${number}/issues`, json('POST', { fingerprints: fingerprints ?? null })),
 }
+
+export const isBetaRunning = (job?: BetaJob | null) => job?.status === 'in_progress'

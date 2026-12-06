@@ -31,3 +31,5 @@ export const autofixApi = {
   fromConflict: (slug: string, n: number, conflict: StateConflict) =>
     request<LogicIssue>(`${p(slug)}/autofix/state-conflicts/${n}`, json('POST', conflict)),
 }
+
+export const isFixJobRunning = (job?: FixJob | null) => job?.status === 'in_progress'

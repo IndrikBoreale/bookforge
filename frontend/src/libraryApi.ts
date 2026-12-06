@@ -20,3 +20,6 @@ export const libraryApi = {
   deleteLibraryItem: (id: number) =>
     request<void>(`/api/library/${id}`, { method: 'DELETE' }),
 }
+
+/** Books are still being indexed. */
+export const isIndexing = (items: LibraryItem[]) => items.some((i) => i.index_status === 'pending')

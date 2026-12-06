@@ -22,3 +22,5 @@ export const autopilotApi = {
   cancelAutopilot: (slug: string, n: number) =>
     request<AutopilotState>(`${p(slug)}/chapters/${n}/autopilot/cancel`, { method: 'POST' }),
 }
+
+export const isAutopilotRunning = (run?: AutopilotRun | null) => run?.status === 'running'

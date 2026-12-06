@@ -2,8 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../api'
-import { bookImportApi } from '../bookImportApi'
-import { useAction, useApiData, usePolling } from '../useApi'
+import { bookImportApi, isImportRunning } from '../bookImportApi'
+import { useAction } from '../useApi'
+import { useJob } from '../useJob'
 import { ErrorMessage } from './ErrorMessage'
 
 const POLL_MS = 3000
@@ -12,10 +13,13 @@ const ACCEPT = '.epub,.pdf,.md,.txt'
 /** Progress of an imported volume (summaries and Bible suggestions), with "resume". */
 export function ImportProgress({ slug, onDone }: { slug: string; onDone?: () => void }) {
   const { t } = useTranslation()
-  const { data, reload, setData } = useApiData(() => bookImportApi.status(slug), [slug])
-  const { run, busy, error } = useAction()
-  const running = data?.running ?? false
-  usePolling(running, reload, POLL_MS, onDone)
+  const { job: data, setJob, running, start, busy, error } = useJob({
+    load: () => bookImportApi.status(slug),
+    deps: [slug],
+    isRunning: isImportRunning,
+    ms: POLL_MS,
+    onFinished: onDone,
+  })
 
   if (!data || data.total === 0 || (data.done === data.total && !running)) return null
   return (
@@ -28,10 +32,7 @@ export function ImportProgress({ slug, onDone }: { slug: string; onDone?: () => 
           <button
             className="small"
             disabled={busy}
-            onClick={async () => {
-              const status = await run(() => bookImportApi.resume(slug))
-              if (status) setData(status)
-            }}
+            onClick={() => void start(() => bookImportApi.resume(slug), setJob)}
           >
             {t('bookImport.resume')}
           </button>

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { betaReadersApi, MODELS, SCOPES, type BetaJob, type BetaModel, type BetaScope } from '../betaReadersApi'
-import { useAction, useApiData, usePolling } from '../useApi'
+import { betaReadersApi, isBetaRunning, MODELS, SCOPES, type BetaJob, type BetaModel, type BetaScope } from '../betaReadersApi'
+import { useApiData } from '../useApi'
+import { useJob } from '../useJob'
 import { ErrorMessage } from './ErrorMessage'
 import JobProgress from './ui/JobProgress'
 import { useErrorText } from './useErrorText'
@@ -20,21 +21,19 @@ export default function BetaRunPanel({ slug, readers, onFinished }: { slug: stri
   const money = useMoney()
   const errorText = useErrorText()
   const [settings, setSettings] = useState<Settings>({ scope: 'all', model: 'sonnet', sample: 3 })
-  const { data: job, setData: setJob, error: jobError, reload } = useApiData(() => betaReadersApi.runStatus(slug), [slug])
-  const running = job?.status === 'in_progress'
+  const confirmBudget = useBudgetConfirm()
+  const { job, setJob, running, start, busy, error } = useJob({
+    load: () => betaReadersApi.runStatus(slug),
+    deps: [slug],
+    isRunning: isBetaRunning,
+    ms: POLL_MS,
+    onFinished,
+    confirm: (): boolean => !estimate.data || confirmBudget(estimate.data),
+  })
   const estimate = useApiData(
     () => betaReadersApi.estimateRun(slug, settings),
     [slug, settings.scope, settings.model, settings.sample, running, readers],
   )
-  const { run, busy, error } = useAction()
-  const confirmBudget = useBudgetConfirm()
-  usePolling(running, reload, POLL_MS, onFinished)
-
-  async function start() {
-    if (estimate.data && !confirmBudget(estimate.data)) return
-    const started = await run(() => betaReadersApi.startRun(slug, settings))
-    if (started) setJob(started)
-  }
 
   const set = (patch: Partial<Settings>) => setSettings({ ...settings, ...patch })
   const e = estimate.data
@@ -98,11 +97,11 @@ export default function BetaRunPanel({ slug, readers, onFinished }: { slug: stri
       )}
       {!running && !e && estimate.error != null && <p className="hint">{errorText(estimate.error)}</p>}
       <div className="row">
-        <button type="button" disabled={busy || running || !e} onClick={() => void start()}>
+        <button type="button" disabled={busy || running || !e} onClick={() => void start(() => betaReadersApi.startRun(slug, settings), setJob)}>
           {running ? t('betaReaders.run.running') : t('betaReaders.run.start')}
         </button>
       </div>
-      <ErrorMessage error={[error, jobError]} />
+      <ErrorMessage error={error} />
       {job && <BetaJobStatus job={job} />}
     </div>
   )

@@ -4,9 +4,10 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import GenreOptions from '../components/GenreOptions'
 import { type BookLanguage, type Genre } from '../api'
-import { libraryApi, type LibraryItem, type LibraryItemDetail, type LibraryKind } from '../libraryApi'
+import { isIndexing, libraryApi, type LibraryItem, type LibraryItemDetail, type LibraryKind } from '../libraryApi'
 import { ErrorMessage } from '../components/ErrorMessage'
-import { useAction, useApiData, usePolling } from '../useApi'
+import { useAction } from '../useApi'
+import { useJob } from '../useJob'
 import MetricsView from '../components/MetricsView'
 import { useFormat } from '../useFormat'
 import type { Page } from '../page'
@@ -16,16 +17,15 @@ export const page: Page = { path: '/library', labelKey: 'nav.library', icon: Lib
 export default function LibraryPage() {
   const { t } = useTranslation()
   const fmt = useFormat()
-  const { data: library, error: loadError, reload } = useApiData(() => libraryApi.listLibrary(), [])
+  // Reload regularly while books are being indexed.
+  const libraryJob = useJob({ load: () => libraryApi.listLibrary(), deps: [], isRunning: isIndexing, ms: 3000 })
+  const { job: library, reload } = libraryJob
   const items = library ?? []
   const [kind, setKind] = useState<LibraryKind>('reference')
   const [open, setOpen] = useState<LibraryItemDetail | null>(null)
   const { run, busyKey, error: actionError } = useAction<'upload'>()
   const busy = busyKey === 'upload'
-  const error = [actionError, loadError]
-
-  // Reload regularly while books are being indexed.
-  usePolling(!!library?.some((i) => i.index_status === 'pending'), reload, 3000)
+  const error = [actionError, ...libraryJob.error]
 
   async function upload(list: FileList | null) {
     if (!list?.length) return

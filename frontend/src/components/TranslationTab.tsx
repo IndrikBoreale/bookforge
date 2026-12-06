@@ -2,8 +2,9 @@ import { Languages } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ApiError, type Project } from '../api'
-import { translationApi, type GlossaryEntry } from '../translationApi'
-import { useAction, useApiData, usePolling } from '../useApi'
+import { isTranslationRunning, translationApi, type GlossaryEntry } from '../translationApi'
+import { useAction } from '../useApi'
+import { useJob } from '../useJob'
 import { useCostEstimate } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
@@ -19,19 +20,22 @@ export default function TranslationTab({ project }: { project: Project }) {
   const errorText = useErrorText()
   const slug = project.slug
   const base = `/projects/${encodeURIComponent(slug)}`
-  const { data, setData, error: loadError, reload } = useApiData(() => translationApi.translationOverview(slug), [slug])
-  const { run, busy, busyKey, error: actionError } = useAction({ reload })
-  const batchCost = useCostEstimate(slug, 'translation', undefined, (data?.source_chapters.length ?? 0) > 0)
-
-  const job = data?.job ?? null
-  const running = job?.status === 'in_progress'
-
   // Poll the status regularly while the batch is running
-  const pollError = usePolling(running, async () => {
-    const j = await translationApi.pollTranslation(slug)
-    setData((d) => (d ? { ...d, job: j } : d))
-  }, POLL_MS)
-  const error = [actionError, pollError, loadError]
+  const overview = useJob({
+    load: () => translationApi.translationOverview(slug),
+    deps: [slug],
+    isRunning: (o) => isTranslationRunning(o.job),
+    ms: POLL_MS,
+    tick: async () => {
+      const j = await translationApi.pollTranslation(slug)
+      overview.setJob((d) => (d ? { ...d, job: j } : d))
+    },
+  })
+  const { job: data, running } = overview
+  const { run, busy, busyKey, error: actionError } = useAction({ reload: overview.reload })
+  const batchCost = useCostEstimate(slug, 'translation', undefined, (data?.source_chapters.length ?? 0) > 0)
+  const job = data?.job ?? null
+  const error = [actionError, ...overview.error]
 
   function patchEntry(entry: GlossaryEntry, changes: Partial<GlossaryEntry>) {
     void run(() => translationApi.updateGlossary(slug, entry.source_id, changes), `entry-${entry.source_id}`)

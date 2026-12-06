@@ -37,3 +37,5 @@ export const styleModelApi = {
   styleRewrite: (slug: string, text: string) =>
     request<{ original: string; text: string }>(`${p(slug)}/style-rewrite`, json('POST', { text })),
 }
+
+export const isNeutralizeRunning = (status: StyleModelStatus) => status.job?.status === 'in_progress'
