@@ -9,7 +9,6 @@ from datetime import UTC, datetime
 
 from pydantic import BaseModel
 
-from app import jsonfile
 from app.beta_readers import reading_store as saved
 from app.beta_readers import store
 from app.beta_readers.models import (
@@ -32,6 +31,7 @@ from app.beta_readers.models import (
 from app.chapters import store as chapters
 from app.craft.service import anchor
 from app.errors import not_found
+from app.jsonfile import JsonDoc
 from app.llm import client as llm
 from app.llm import profiles
 from app.llm.schema import strict_schema
@@ -198,16 +198,14 @@ def build(
     return result
 
 
-def _path(slug: str):
-    return projects.project_dir(slug).joinpath(*REPORT_FILE)
-
-
-def _write(slug: str, result: BetaReport) -> None:
-    jsonfile.write_model(_path(slug), result)
+_doc = JsonDoc(
+    lambda slug: projects.project_dir(slug).joinpath(*REPORT_FILE), BetaReport, lenient=False
+)
+_write = _doc.save
 
 
 def load(slug: str) -> BetaReport:
-    report = jsonfile.read_model(_path(slug), BetaReport, lenient=False)
+    report = _doc.load(slug)
     if report is None:
         raise not_found("beta.no_report")
     return report

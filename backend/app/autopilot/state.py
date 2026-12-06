@@ -6,7 +6,6 @@ import threading
 import time
 from datetime import UTC, datetime
 
-from app import jsonfile
 from app.activity import service as activity
 from app.autopilot import settings as autopilot_settings
 from app.autopilot.models import AutopilotRun, Round
@@ -16,6 +15,7 @@ from app.errors import AppError, bad_request, conflict
 from app.hooks import on_chapter_deleted
 from app.jobs.registry import Entry, register_kind
 from app.jobs.sources import RECENT, when
+from app.jsonfile import JsonDoc
 from app.projects import store as projects
 from app.script_review import service as script_review
 
@@ -34,8 +34,11 @@ def _path(slug: str, number: int):
     return projects.project_dir(slug) / autopilot_settings.DIR / f"chapter-{number}.json"
 
 
+_log = JsonDoc(_path, AutopilotRun)
+
+
 def _save(slug: str, run: AutopilotRun) -> None:
-    jsonfile.write_model(_path(slug, run.chapter), run)
+    _log.save(slug, run.chapter, run)
 
 
 @on_chapter_deleted
@@ -79,7 +82,7 @@ def record_end(slug: str, run: AutopilotRun) -> None:
 
 def load_run(slug: str, number: int) -> AutopilotRun | None:
     chapters.get_chapter(slug, number)
-    run = jsonfile.read_model(_path(slug, number), AutopilotRun)
+    run = _log.load(slug, number)
     if run is None:
         return None
     if run.status == "running" and (slug, number) not in RUNNING:

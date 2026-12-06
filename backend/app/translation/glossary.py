@@ -7,7 +7,6 @@ from pydantic import BaseModel
 
 from app.bible import store as bible
 from app.bible.models import EntityCreate, EntityUpdate
-from app.db import row_to_dict
 from app.errors import AppError
 from app.generation.prompts import ENTITY_LABELS
 from app.genres import service as genres
@@ -18,21 +17,26 @@ from app.projects import store as projects
 from app.projects.db import connect
 from app.prompts import load_prompts
 from app.series import glossary as series_glossary
+from app.table import Table
 from app.translation.models import GlossaryEntry, GlossaryUpdate
 from app.translation.projects import require_translation
 
 log = logging.getLogger(__name__)
 
 
-def _row_to_entry(row) -> GlossaryEntry:
-    data = row_to_dict(row, json_fields=("aliases", "source_aliases"), bool_fields=("keep",))
-    return GlossaryEntry.model_validate(data)
+_glossary = Table(
+    "glossary",
+    GlossaryEntry,
+    json_fields=("aliases", "source_aliases"),
+    bool_fields=("keep",),
+    not_found_code="translation.glossary_not_found",
+    key="source_id",
+)
+_row_to_entry = _glossary.row
 
 
 def list_glossary(slug: str) -> list[GlossaryEntry]:
-    with connect(slug) as conn:
-        rows = conn.execute("SELECT * FROM glossary ORDER BY type, source_name").fetchall()
-    return [_row_to_entry(r) for r in rows]
+    return _glossary.list(slug, order="type, source_name")
 
 
 class _Entry(BaseModel):
@@ -141,30 +145,25 @@ def generate_glossary(slug: str) -> list[GlossaryEntry]:
 
 def update_entry(slug: str, source_id: int, data: GlossaryUpdate) -> GlossaryEntry:
     _target, _source = require_translation(slug)
-    entries = {e.source_id: e for e in list_glossary(slug)}
-    if source_id not in entries:
-        raise AppError(404, "translation.glossary_not_found", id=source_id)
-    entry = entries[source_id]
+    entry = _glossary.get(slug, source_id)
     changes = data.model_dump(exclude_unset=True, exclude_none=True)
     if changes.get("keep"):
         changes["name"] = entry.source_name
     merged = entry.model_copy(update=changes)
-    with connect(slug) as conn:
-        conn.execute(
-            "UPDATE glossary SET name=?, aliases=?, description=?, keep=?, status=?"
-            " WHERE source_id=?",
-            (
-                " ".join(merged.name.split()),
-                json.dumps(merged.aliases, ensure_ascii=False),
-                merged.description,
-                int(merged.keep),
-                merged.status,
-                source_id,
-            ),
-        )
+    _glossary.update(
+        slug,
+        source_id,
+        {
+            "name": " ".join(merged.name.split()),
+            "aliases": merged.aliases,
+            "description": merged.description,
+            "keep": merged.keep,
+            "status": merged.status,
+        },
+    )
     if merged.status == "confirmed":
         _sync_entity(slug, source_id)
-    updated = {e.source_id: e for e in list_glossary(slug)}[source_id]
+    updated = _glossary.get(slug, source_id)
     series_glossary.share(_target.translation_of or "", updated)
     return updated
 

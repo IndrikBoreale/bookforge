@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-from app import jsonfile
 from app.config import get_settings
+from app.jsonfile import JsonDoc
 from app.retrain.models import RetrainSettings
 
 SETTINGS_FILE = "style_retrain.json"
@@ -13,10 +13,10 @@ def settings_file() -> Path:
     return get_settings().bookforge_data / SETTINGS_FILE
 
 
-def load_settings() -> RetrainSettings:
-    return jsonfile.read_model(settings_file(), RetrainSettings, RetrainSettings())
+_doc = JsonDoc(settings_file, RetrainSettings, RetrainSettings)
+load_settings = _doc.load
 
 
 def save_settings(data: RetrainSettings) -> RetrainSettings:
-    jsonfile.write_model(settings_file(), data)
+    _doc.save(data)
     return data

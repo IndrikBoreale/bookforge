@@ -14,9 +14,8 @@ from pydantic import BaseModel
 from app.bible import store as bible
 from app.chapters.models import LogicIssue
 from app.costs.tracker import usage_context
-from app.llm import client as llm
-from app.llm import profiles
 from app.llm.schema import strict_schema
+from app.llm.typed import complete_model
 from app.projects import store as projects
 from app.prompts import load_prompts
 from app.style import passages as embeddings
@@ -38,7 +37,7 @@ class _Pick(BaseModel):
     paragraphs: list[int]  # 1-based numbers of the listed paragraphs
 
 
-PICK_SCHEMA = strict_schema(_Pick)
+PICK_SCHEMA = strict_schema(_Pick)  # schema snapshot test
 
 
 def _query(issue: LogicIssue, number: int) -> str:
@@ -91,16 +90,16 @@ def _pick(slug: str, issue: LogicIssue, number: int, text: str, spans: list[Span
         f"## {t['locate_paragraphs'].format(number=number)}\n\n{listing}\n\n{t['locate_task']}"
     )
     with usage_context(action="autofix_locate", chapter=number):
-        result = llm.complete_json(
+        result = complete_model(
+            _Pick,
+            profile="autofix_locate",
             system=t["locate_system"],
             prompt=prompt,
-            schema=PICK_SCHEMA,
             max_tokens=1000,
-            **profiles.kwargs("autofix_locate"),
         )
     picked: list[Span] = []
-    for raw in result.get("paragraphs", []):
-        if isinstance(raw, int) and 1 <= raw <= len(spans) and spans[raw - 1] not in picked:
+    for raw in result.paragraphs:
+        if 1 <= raw <= len(spans) and spans[raw - 1] not in picked:
             picked.append(spans[raw - 1])
     return sorted(picked[:MAX_PICKS])
 

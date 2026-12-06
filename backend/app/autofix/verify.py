@@ -20,10 +20,8 @@ from app.chapters.models import LogicIssue
 from app.costs.tracker import usage_context
 from app.craft.service import anchor
 from app.errors import AppError
-from app.llm import client as llm
-from app.llm import profiles
 from app.llm.schema import strict_schema
-from app.llm.tasks import valid_items
+from app.llm.typed import complete_model
 from app.projects import store as projects
 from app.prompts import load_prompts
 
@@ -40,7 +38,7 @@ class _Verification(BaseModel):
     new_problems: list[NewProblem]
 
 
-SCHEMA = strict_schema(_Verification)
+SCHEMA = strict_schema(_Verification)  # schema snapshot test
 
 
 def _surrounding(text: str, after: str) -> str:
@@ -102,20 +100,18 @@ def verify(slug: str, fix: IssueFix, issue: LogicIssue) -> IssueFix:
     """Checks the accepted fix and stores the result. Raises budget and Claude errors."""
     t = T[projects.get_project(slug).language]
     with usage_context(action="autofix_verify", chapter=min(fix.bases)):
-        result = llm.complete_json(
+        result = complete_model(
+            _Verification,
+            profile="autofix_verify",
             system=t["verify_system"],
             prompt=_prompt(slug, fix, issue, t),
-            schema=SCHEMA,
             max_tokens=1500,
-            **profiles.kwargs("autofix_verify"),
         )
-    resolved = result.get("resolved")
-    if not isinstance(resolved, bool):
-        raise AppError(502, "llm.invalid_json")
-    problems = valid_items(result.get("new_problems", [])[:MAX_NEW], NewProblem)
+    resolved = result.resolved
+    problems = result.new_problems[:MAX_NEW]
     verification = FixVerification(
         resolved=resolved,
-        note=str(result.get("note", "")).strip(),
+        note=result.note.strip(),
         new_problems=problems,
         new_issues=_new_issues(slug, fix, problems),
     )

@@ -9,8 +9,9 @@ from collections import Counter
 
 from app.chapters.models import IssueStatus, LogicIssue
 from app.clock import now_iso
-from app.errors import conflict, not_found
+from app.errors import conflict
 from app.projects.db import connect
+from app.table import Table
 
 FIX_TEXT = {
     "de": {
@@ -42,12 +43,13 @@ FIX_TEXT = {
 }
 
 
-def _issue(row) -> LogicIssue:
-    data = dict(row)
-    data["chapters"] = json.loads(data["chapters"])
-    data["quotes"] = json.loads(data.get("quotes") or "[]")
-    data["options"] = json.loads(data.get("options") or "[]")
-    return LogicIssue(**data)
+_issues = Table(
+    "chapter_issues",
+    LogicIssue,
+    json_fields=("chapters", "quotes", "options"),
+    not_found_code="issue.not_found",
+)
+_issue = _issues.row
 
 
 def fingerprint(category: str, chapters: list[int], quote: str) -> str:
@@ -61,17 +63,10 @@ def fingerprint(category: str, chapters: list[int], quote: str) -> str:
 def list_issues(
     slug: str, status: IssueStatus | None = None, chapter: int | None = None
 ) -> list[LogicIssue]:
-    with connect(slug) as conn:
-        if status:
-            rows = conn.execute(
-                "SELECT * FROM chapter_issues WHERE status = ? ORDER BY id", (status,)
-            ).fetchall()
-        else:
-            rows = conn.execute("SELECT * FROM chapter_issues ORDER BY id").fetchall()
-    issues = [_issue(r) for r in rows]
+    found = _issues.list(slug, "status = ?", (status,)) if status else _issues.list(slug)
     if chapter is not None:
-        issues = [i for i in issues if chapter in i.chapters]
-    return issues
+        found = [i for i in found if chapter in i.chapters]
+    return found
 
 
 def awaiting_approval(
@@ -96,11 +91,7 @@ def open_counts(conn) -> Counter[int]:
 
 
 def get_issue(slug: str, issue_id: int) -> LogicIssue:
-    with connect(slug) as conn:
-        row = conn.execute("SELECT * FROM chapter_issues WHERE id = ?", (issue_id,)).fetchone()
-    if row is None:
-        raise not_found("issue.not_found", id=issue_id)
-    return _issue(row)
+    return _issues.get(slug, issue_id)
 
 
 def require_open(slug: str, issue_id: int, number: int) -> LogicIssue:
@@ -261,13 +252,9 @@ def delete_open(slug: str, ids: list[int]) -> None:
 def set_status(
     slug: str, issue_id: int, status: IssueStatus, fixed_chapter: int | None = None
 ) -> LogicIssue:
-    get_issue(slug, issue_id)
-    with connect(slug) as conn:
-        conn.execute(
-            "UPDATE chapter_issues SET status = ?, fixed_chapter = ?, resolved_at = ? WHERE id = ?",
-            (status, fixed_chapter, None if status == "open" else now_iso(), issue_id),
-        )
-    return get_issue(slug, issue_id)
+    resolved = None if status == "open" else now_iso()
+    changes = {"status": status, "fixed_chapter": fixed_chapter, "resolved_at": resolved}
+    return _issues.update(slug, issue_id, changes)
 
 
 def fix_feedback(issue: LogicIssue, lang: str, choice: str = "") -> str:

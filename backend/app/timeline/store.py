@@ -12,8 +12,9 @@ from app.bible import store as bible
 from app.chapters import store as chapters
 from app.clock import now_iso
 from app.db import row_to_dict
-from app.errors import conflict, not_found
+from app.errors import conflict
 from app.projects.db import connect
+from app.table import Table
 from app.timeline.models import (
     STATE_FIELDS,
     ChapterTimeline,
@@ -34,8 +35,8 @@ def _entry(row: sqlite3.Row) -> TimelineEntry:
     return TimelineEntry.model_validate(row_to_dict(row, json_fields=("events",)))
 
 
-def _state(row: sqlite3.Row) -> EntityState:
-    return EntityState.model_validate(dict(row))
+_states = Table("entity_states", EntityState, not_found_code="timeline.state_not_found")
+_state = _states.row
 
 
 # --- Timeline -----------------------------------------------------------------------
@@ -103,11 +104,7 @@ def list_states(slug: str, chapter: int | None = None) -> list[EntityState]:
 
 
 def get_state(slug: str, state_id: int) -> EntityState:
-    with connect(slug) as conn:
-        row = conn.execute("SELECT * FROM entity_states WHERE id = ?", (state_id,)).fetchone()
-    if row is None:
-        raise not_found("timeline.state_not_found", id=state_id)
-    return _state(row)
+    return _states.get(slug, state_id)
 
 
 def create_state(slug: str, number: int, data: StateCreate) -> EntityState:
@@ -134,24 +131,12 @@ def create_state(slug: str, number: int, data: StateCreate) -> EntityState:
 def update_state(slug: str, state_id: int, data: StateUpdate) -> EntityState:
     current = get_state(slug, state_id)
     merged = {**current.model_dump(), **data.model_dump(exclude_unset=True, exclude_none=True)}
-    with connect(slug) as conn:
-        conn.execute(
-            "UPDATE entity_states SET location=?, condition=?, knowledge=?, possessions=?,"
-            " relationships=?, special=?, status=?, updated_at=? WHERE id=?",
-            (
-                *(str(merged[f]).strip() for f in STATE_FIELDS),
-                merged["status"],
-                now_iso(),
-                state_id,
-            ),
-        )
-    return get_state(slug, state_id)
+    changes = {f: str(merged[f]).strip() for f in STATE_FIELDS}
+    return _states.update(slug, state_id, {**changes, "status": merged["status"]})
 
 
 def delete_state(slug: str, state_id: int) -> None:
-    get_state(slug, state_id)
-    with connect(slug) as conn:
-        conn.execute("DELETE FROM entity_states WHERE id = ?", (state_id,))
+    _states.delete(slug, state_id)
 
 
 def replace_proposals(

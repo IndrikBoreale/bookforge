@@ -11,16 +11,15 @@ have no confirmed anchor yet, so the per-chapter timeline does not start empty.
 
 import uuid
 from datetime import UTC, datetime
-from pathlib import Path
 
 from pydantic import BaseModel
 
-from app import jsonfile
 from app.busy import Busy
 from app.chapters import store as chapters
 from app.errors import AppError, bad_request
 from app.generation import context
 from app.generation.prompts import T as BASE_T
+from app.jsonfile import JsonDoc
 from app.llm import client as llm
 from app.llm import profiles
 from app.llm.schema import strict_schema
@@ -58,18 +57,13 @@ class _Timeline(BaseModel):
 SCHEMA = strict_schema(_Timeline)
 
 
-def _path(slug: str) -> Path:
-    return projects.project_dir(slug) / TIMELINE_FILE
-
-
-def _load(slug: str) -> StoredScriptTimeline:
-    return jsonfile.read_model(
-        _path(slug), StoredScriptTimeline, StoredScriptTimeline(), lenient=False
-    )
-
-
-def _save(slug: str, stored: StoredScriptTimeline) -> None:
-    jsonfile.write_model(_path(slug), stored)
+_doc = JsonDoc(
+    lambda slug: projects.project_dir(slug) / TIMELINE_FILE,
+    StoredScriptTimeline,
+    StoredScriptTimeline,
+    lenient=False,
+)
+_load, _save = _doc.load, _doc.save
 
 
 def _new_id() -> str:

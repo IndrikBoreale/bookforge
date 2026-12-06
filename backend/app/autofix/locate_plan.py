@@ -9,13 +9,18 @@ call picks where the text should change or a passage be inserted.
 import re
 
 from app.autofix.locate import paragraphs
-from app.autofix.locate_fallback import EXCERPT_WORDS, MAX_RANKED, PICK_SCHEMA, _rank
+from app.autofix.locate_fallback import (
+    EXCERPT_WORDS,
+    MAX_RANKED,
+    PICK_SCHEMA,  # noqa: F401  (schema snapshot test)
+    _Pick,
+    _rank,
+)
 from app.autofix.models import Passage
 from app.chapters import store as chapters
 from app.chapters.models import LogicIssue
 from app.costs.tracker import usage_context
-from app.llm import client as llm
-from app.llm import profiles
+from app.llm.typed import complete_model
 from app.projects import store as projects
 from app.prompts import load_prompts
 
@@ -56,16 +61,16 @@ def _pick(slug: str, issue: LogicIssue, texts: dict[int, str], shortlist: list[C
         f"## {t['locate_plan_paragraphs']}\n\n{listing}\n\n{t['locate_plan_task']}"
     )
     with usage_context(action="autofix_locate", chapter=shortlist[0][0]):
-        result = llm.complete_json(
+        result = complete_model(
+            _Pick,
+            profile="autofix_locate",
             system=t["locate_system"],
             prompt=prompt,
-            schema=PICK_SCHEMA,
             max_tokens=1000,
-            **profiles.kwargs("autofix_locate"),
         )
     picked: list[Candidate] = []
-    for raw in result.get("paragraphs", []):
-        if isinstance(raw, int) and 1 <= raw <= len(shortlist) and shortlist[raw - 1] not in picked:
+    for raw in result.paragraphs:
+        if 1 <= raw <= len(shortlist) and shortlist[raw - 1] not in picked:
             picked.append(shortlist[raw - 1])
     return sorted(picked[:MAX_PICKS])
 
