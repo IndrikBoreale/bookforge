@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { STYLE_FAMILIES, type BookLanguage, type StyleFamily } from '../api'
 import { isNeutralizeRunning, styleModelApi } from '../styleModelApi'
@@ -42,10 +42,10 @@ export default function StyleModelPage() {
 
   // A finished retraining may have activated a new version: reload status and version list.
   const [versionsKey, setVersionsKey] = useState(0)
-  const onRetrained = useCallback(() => {
+  const onRetrained = () => {
     setVersionsKey((k) => k + 1)
     void reload()
-  }, [reload])
+  }
 
   const error = [actionError, ...status.error]
 
