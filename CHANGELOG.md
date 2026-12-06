@@ -6,6 +6,13 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.9.1 (2026-12-06)
+
+### Fixes
+
+- [4/5] Share job polling and chapter saving across frontend components (PR #266)
+- [3/5] Register background jobs in one place and clean up data when a chapter is deleted (PR #271)
+
 ## 1.9.0 (2026-12-05)
 
 ### Features
