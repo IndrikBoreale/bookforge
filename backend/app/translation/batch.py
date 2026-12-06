@@ -13,6 +13,8 @@ from app.errors import AppError, bad_request, conflict
 from app.llm import client as llm
 from app.llm import profiles
 from app.llm.schema import strict_schema
+from app.llm.tasks import error_code
+from app.llm.typed import batch_result
 from app.projects import store as projects
 from app.projects.db import connect
 from app.projects.models import Project, ProjectUpdate
@@ -159,22 +161,17 @@ def _take_over(slug: str, job: TranslationJob) -> None:
         for key in list(states):
             outcome = results.get(f"ch-{key}", {"ok": False, "error": "batch.missing"})
             try:
-                if not outcome["ok"]:
-                    raise AppError(502, outcome["error"])
-                data = json.loads(outcome["text"])
-                _save_translation(slug, int(key), data)
+                _save_translation(slug, int(key), batch_result(outcome, _Chapter))
                 states[key] = "done"
-            except (AppError, ValueError, KeyError) as exc:
+            except AppError as exc:
                 states[key] = "failed"
-                errors[key] = (
-                    exc.detail["code"] if isinstance(exc, AppError) else "llm.invalid_json"
-                )
+                errors[key] = error_code(exc)
         book = results.get("book")
         if book and book.get("ok"):
             try:
-                _save_book_info(slug, json.loads(book["text"]))
-            except (ValueError, KeyError):
-                errors["book"] = "llm.invalid_json"
+                _save_book_info(slug, batch_result(book, _Book))
+            except AppError as exc:
+                errors["book"] = error_code(exc)
         elif book:
             errors["book"] = book.get("error", "unknown")
     with connect(slug) as conn:
@@ -192,26 +189,25 @@ def _take_over(slug: str, job: TranslationJob) -> None:
         )
 
 
-def _save_translation(slug: str, number: int, data: dict) -> None:
-    text = str(data["text"]).strip()
+def _save_translation(slug: str, number: int, data: _Chapter) -> None:
+    text = data.text.strip()
     if not text:
         raise AppError(502, "llm.empty")
     chapter = chapters.get_chapter(slug, number)
     if chapter.status == "approved":
         return  # Don't overwrite approved translations
     chapters.add_version(slug, number, text, "translated")
-    title = str(data.get("title", "")).strip()
+    title = data.title.strip()
     if title:
         chapters.update_chapter(slug, number, ChapterUpdate(title=title))
 
 
-def _save_book_info(slug: str, data: dict) -> None:
+def _save_book_info(slug: str, data: _Book) -> None:
     target = projects.get_project(slug)
     book = target.book.model_copy(
         update={
-            k: str(data.get(k, "")).strip()
-            for k in ("subtitle", "acknowledgements", "about_author")
+            k: getattr(data, k).strip() for k in ("subtitle", "acknowledgements", "about_author")
         }
     )
-    title = str(data.get("title", "")).strip()
+    title = data.title.strip()
     projects.update_project(slug, ProjectUpdate(book=book, title=title or None))

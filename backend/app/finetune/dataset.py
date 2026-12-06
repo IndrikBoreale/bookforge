@@ -13,12 +13,13 @@ from app.chapters import store as chapters
 from app.chapters.history import author_segments
 from app.config import get_settings
 from app.db import connect, row_to_dict
-from app.errors import bad_request, conflict
+from app.errors import AppError, bad_request, conflict
 from app.finetune import neutral_cache
 from app.genres import service as genres
 from app.library import store as library
 from app.llm import client as llm
 from app.llm import profiles
+from app.llm.typed import batch_result
 from app.projects import store as projects
 from app.projects.models import StyleFamily
 from app.prompts import load_prompts
@@ -205,9 +206,9 @@ def poll_neutralize(language: str, genre: str) -> dict | None:
     results: dict[str, str] = {}
     failed = 0
     for key, outcome in info.get("results", {}).items():
-        if outcome.get("ok") and outcome.get("text", "").strip():
-            results[key.removeprefix("p-")] = outcome["text"].strip()
-        else:
+        try:
+            results[key.removeprefix("p-")] = batch_result(outcome)
+        except AppError:
             failed += 1
     with connect() as conn:
         conn.execute(

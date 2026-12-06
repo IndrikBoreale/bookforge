@@ -10,6 +10,7 @@ from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
 from app.costs import tracker
 from app.llm import client as llm
+from tests.helpers.llm import FakeBatch
 
 USAGE = {"input_tokens": 1000, "output_tokens": 500}
 
@@ -20,66 +21,35 @@ TEXTS = {
 }
 
 
-class FakeBatch:
-    """Batch API stand-in: answers recaps with text, reactions with JSON for all personas."""
-
-    def __init__(self, persona_ids: list[int]):
-        self.persona_ids = persona_ids
-        self.batches: list[list[dict]] = []
-        self.pending_polls = 0
-        self.fail: set[str] = set()
-
-    def submit(self, requests):
-        self.batches.append(requests)
-        return f"batch-{len(self.batches)}"
-
-    def poll(self, batch_id):
-        if self.pending_polls:
-            self.pending_polls -= 1
-            return {"status": "in_progress", "counts": {"processing": 1}}
-        requests = self.batches[int(batch_id.split("-")[1]) - 1]
-        results = {}
-        for r in requests:
-            cid = r["custom_id"]
-            n = int(cid.split("-")[1])
-            if cid in self.fail:
-                results[cid] = {"ok": False, "error": "llm.refused"}
-                continue
-            if "format" in r["params"]["output_config"]:
-                text = self.reactions(n)
-            else:  # the recap changes with the chapter text
-                text = f"Recap {n}. Length {len(user_text(r['params']))}"
-            results[cid] = {"ok": True, "text": text, "model": "m", "usage": USAGE}
-        return {"status": "ended", "counts": {"succeeded": len(results)}, "results": results}
-
-    def reactions(self, n: int) -> str:
-        readers = []
-        for i, pid in enumerate(self.persona_ids):
-            stops = i == 0 and n == 2
-            readers.append(
-                {
-                    "persona_id": pid,
-                    "engagement": 2 if stops else 11,  # 11 is clamped to 10
-                    "would_continue": "no" if stops else "yes",
-                    "continue_reason": "Too slow" if stops else "Gripping",
-                    "stop_quote": "Im Hafen wartete Jonas." if stops else "",
-                    "impression": "Fine.",
-                    "findings": [
-                        {
-                            "quote": TEXTS[n].split(".")[0],
-                            "category": "boring",
-                            "severity": "medium",
-                            "explanation": "Drags.",
-                        }
-                    ]
-                    * 8,
-                    "characters": [{"name": "Mara", "reaction": "likes", "reason": "Brave"}],
-                    "guesses": ["Jonas hides something"],
-                    "questions": ["Who sent the letter?"],
-                }
-            )
-        readers.append({**readers[0], "persona_id": 999})  # unknown persona: dropped
-        return json.dumps({"readers": readers})
+def reactions(persona_ids: list[int], n: int) -> str:
+    """Reactions of all personas (plus an unknown one) to chapter n."""
+    readers = []
+    for i, pid in enumerate(persona_ids):
+        stops = i == 0 and n == 2
+        readers.append(
+            {
+                "persona_id": pid,
+                "engagement": 2 if stops else 11,  # 11 is clamped to 10
+                "would_continue": "no" if stops else "yes",
+                "continue_reason": "Too slow" if stops else "Gripping",
+                "stop_quote": "Im Hafen wartete Jonas." if stops else "",
+                "impression": "Fine.",
+                "findings": [
+                    {
+                        "quote": TEXTS[n].split(".")[0],
+                        "category": "boring",
+                        "severity": "medium",
+                        "explanation": "Drags.",
+                    }
+                ]
+                * 8,
+                "characters": [{"name": "Mara", "reaction": "likes", "reason": "Brave"}],
+                "guesses": ["Jonas hides something"],
+                "questions": ["Who sent the letter?"],
+            }
+        )
+    readers.append({**readers[0], "persona_id": 999})  # unknown persona: dropped
+    return json.dumps({"readers": readers})
 
 
 REPORT = {
@@ -161,7 +131,14 @@ def book(project):
 @pytest.fixture
 def fakes(book):
     ids = [p.id for p in store.list_personas(book)]
-    batch = FakeBatch(ids)
+
+    def answer(custom_id: str, params: dict) -> str:
+        n = int(custom_id.split("-")[1])
+        if "format" in params["output_config"]:
+            return reactions(ids, n)
+        return f"Recap {n}. Length {len(user_text(params))}"  # changes with the chapter text
+
+    batch = FakeBatch(answer, usage=USAGE)
     calls = []
 
     def fake_llm(**kwargs):
@@ -210,7 +187,7 @@ def system_text(params: dict) -> str:
 
 def test_full_flow(client, book, fakes):
     batch, calls = fakes
-    batch.pending_polls = 1
+    batch.pending = 1
     job = run(client, book)
     assert job["phase"] == "recaps" and job["chapters"] == [1, 2, 3]
     # The memory needs recaps of chapters 1 and 2 only

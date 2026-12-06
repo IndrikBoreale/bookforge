@@ -2,14 +2,12 @@
 
 The tables are created by the migrations in app/projects/db.py."""
 
-import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 
 from app.clock import now_iso
-from app.db import row_to_dict
-from app.errors import bad_request, not_found
+from app.errors import bad_request
 from app.outline.length import plan_report
 from app.outline.models import (
     THREAD_ORDER,
@@ -20,13 +18,13 @@ from app.outline.models import (
     Setup,
     SetupInput,
     SetupUpdate,
-    ThreadEvent,
     ThreadInput,
     ThreadUpdate,
 )
 from app.outline.remap import build_mapping, remap_chapters
 from app.projects import db as project_db
 from app.projects import store as projects
+from app.table import Table
 
 
 @contextmanager
@@ -112,29 +110,39 @@ def get_entry(slug: str, number: int) -> OutlineEntry | None:
 
 # --- Plot threads ----------------------------------------------------------------
 
+threads = Table(
+    "plot_threads",
+    PlotThread,
+    json_fields=("events",),
+    bool_fields=("proposed",),
+    not_found_code="outline.thread_not_found",
+    connect=connect,
+)
+setups = Table(
+    "setups",
+    Setup,
+    bool_fields=("proposed",),
+    not_found_code="outline.setup_not_found",
+    connect=connect,
+)
 
-def _thread(row: sqlite3.Row) -> PlotThread:
-    data = row_to_dict(row, json_fields=("events",), bool_fields=("proposed",))
-    return PlotThread.model_validate(data)
 
-
-def _events_json(events: list[ThreadEvent]) -> str:
-    ordered = sorted(events, key=lambda e: (e.chapter, THREAD_ORDER[e.kind]))
-    return json.dumps([e.model_dump() for e in ordered], ensure_ascii=False)
+def _thread_values(data: ThreadInput) -> dict:
+    ordered = sorted(data.events, key=lambda e: (e.chapter, THREAD_ORDER[e.kind]))
+    return {
+        **data.model_dump(),
+        "title": data.title.strip(),
+        "description": data.description.strip(),
+        "events": [e.model_dump() for e in ordered],
+    }
 
 
 def list_threads(slug: str) -> list[PlotThread]:
-    with connect(slug) as conn:
-        rows = conn.execute("SELECT * FROM plot_threads ORDER BY id").fetchall()
-    return [_thread(r) for r in rows]
+    return threads.list(slug)
 
 
 def get_thread(slug: str, thread_id: int) -> PlotThread:
-    with connect(slug) as conn:
-        row = conn.execute("SELECT * FROM plot_threads WHERE id = ?", (thread_id,)).fetchone()
-    if row is None:
-        raise not_found("outline.thread_not_found", id=thread_id)
-    return _thread(row)
+    return threads.get(slug, thread_id)
 
 
 def _check_thread_plan(data: ThreadInput) -> None:
@@ -145,26 +153,7 @@ def _check_thread_plan(data: ThreadInput) -> None:
 
 def create_thread(slug: str, data: ThreadInput) -> PlotThread:
     _check_thread_plan(data)
-    now = now_iso()
-    with connect(slug) as conn:
-        cur = conn.execute(
-            "INSERT INTO plot_threads (title, description, status, events,"
-            " planned_open_chapter, planned_resolve_chapter, proposed, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                data.title.strip(),
-                data.description.strip(),
-                data.status,
-                _events_json(data.events),
-                data.planned_open_chapter,
-                data.planned_resolve_chapter,
-                int(data.proposed),
-                now,
-                now,
-            ),
-        )
-        thread_id = cur.lastrowid
-    return get_thread(slug, thread_id)
+    return threads.insert(slug, _thread_values(data))
 
 
 def update_thread(slug: str, thread_id: int, data: ThreadUpdate) -> PlotThread:
@@ -175,75 +164,32 @@ def update_thread(slug: str, thread_id: int, data: ThreadUpdate) -> PlotThread:
     changes = {k: v for k, v in changes.items() if v is not None or k in nullable}
     merged = ThreadInput.model_validate({**current.model_dump(), **changes})
     _check_thread_plan(merged)
-    with connect(slug) as conn:
-        conn.execute(
-            "UPDATE plot_threads SET title=?, description=?, status=?, events=?,"
-            " planned_open_chapter=?, planned_resolve_chapter=?, proposed=?,"
-            " updated_at=? WHERE id=?",
-            (
-                merged.title.strip(),
-                merged.description.strip(),
-                merged.status,
-                _events_json(merged.events),
-                merged.planned_open_chapter,
-                merged.planned_resolve_chapter,
-                int(merged.proposed),
-                now_iso(),
-                thread_id,
-            ),
-        )
-    return get_thread(slug, thread_id)
+    return threads.update(slug, thread_id, _thread_values(merged))
 
 
 def delete_thread(slug: str, thread_id: int) -> None:
-    get_thread(slug, thread_id)
     with connect(slug) as conn:
-        conn.execute("DELETE FROM plot_threads WHERE id = ?", (thread_id,))
+        threads.delete(conn, thread_id)
         conn.execute("UPDATE setups SET thread_id = NULL WHERE thread_id = ?", (thread_id,))
 
 
 # --- Setups ----------------------------------------------------------------------
 
-_SETUP_FIELDS = (
-    "description",
-    "payoff",
-    "planted_chapter",
-    "payoff_chapter",
-    "status",
-    "resolved_chapter",
-    "thread_id",
-    "proposed",
-)
 
-
-def _setup(row: sqlite3.Row) -> Setup:
-    data = dict(row)
-    data["proposed"] = bool(data["proposed"])
-    return Setup.model_validate(data)
-
-
-def _setup_values(data: SetupInput) -> tuple:
-    values = data.model_dump()
-    values["description"] = values["description"].strip()
-    values["payoff"] = values["payoff"].strip()
-    values["proposed"] = int(values["proposed"])
-    return tuple(values[f] for f in _SETUP_FIELDS)
+def _setup_values(data: SetupInput) -> dict:
+    return {
+        **data.model_dump(),
+        "description": data.description.strip(),
+        "payoff": data.payoff.strip(),
+    }
 
 
 def list_setups(slug: str) -> list[Setup]:
-    with connect(slug) as conn:
-        rows = conn.execute(
-            "SELECT * FROM setups ORDER BY coalesce(planted_chapter, 0), id"
-        ).fetchall()
-    return [_setup(r) for r in rows]
+    return setups.list(slug, order="coalesce(planted_chapter, 0), id")
 
 
 def get_setup(slug: str, setup_id: int) -> Setup:
-    with connect(slug) as conn:
-        row = conn.execute("SELECT * FROM setups WHERE id = ?", (setup_id,)).fetchone()
-    if row is None:
-        raise not_found("outline.setup_not_found", id=setup_id)
-    return _setup(row)
+    return setups.get(slug, setup_id)
 
 
 def _check_setup(slug: str, data: SetupInput) -> None:
@@ -256,15 +202,7 @@ def _check_setup(slug: str, data: SetupInput) -> None:
 
 def create_setup(slug: str, data: SetupInput) -> Setup:
     _check_setup(slug, data)
-    now = now_iso()
-    with connect(slug) as conn:
-        cur = conn.execute(
-            f"INSERT INTO setups ({', '.join(_SETUP_FIELDS)}, created_at, updated_at)"
-            f" VALUES ({', '.join('?' * (len(_SETUP_FIELDS) + 2))})",
-            (*_setup_values(data), now, now),
-        )
-        setup_id = cur.lastrowid
-    return get_setup(slug, setup_id)
+    return setups.insert(slug, _setup_values(data))
 
 
 def update_setup(slug: str, setup_id: int, data: SetupUpdate) -> Setup:
@@ -274,16 +212,8 @@ def update_setup(slug: str, setup_id: int, data: SetupUpdate) -> Setup:
         {**current.model_dump(), **data.model_dump(exclude_unset=True)}
     )
     _check_setup(slug, merged)
-    sets = ", ".join(f"{f} = ?" for f in _SETUP_FIELDS)
-    with connect(slug) as conn:
-        conn.execute(
-            f"UPDATE setups SET {sets}, updated_at = ? WHERE id = ?",
-            (*_setup_values(merged), now_iso(), setup_id),
-        )
-    return get_setup(slug, setup_id)
+    return setups.update(slug, setup_id, _setup_values(merged))
 
 
 def delete_setup(slug: str, setup_id: int) -> None:
-    get_setup(slug, setup_id)
-    with connect(slug) as conn:
-        conn.execute("DELETE FROM setups WHERE id = ?", (setup_id,))
+    setups.delete(slug, setup_id)

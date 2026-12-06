@@ -1,10 +1,9 @@
-import json
-
 import pytest
 
 from app.craft import metrics
 from app.craft.service import anchor
 from app.llm import client as llm
+from tests.helpers.llm import FakeLLM
 from tests.workflow import accept
 
 TEXT_DE = (
@@ -178,13 +177,7 @@ def test_book_average_uses_other_chapters(client, book):
 
 
 def test_review_with_claude(client, book):
-    calls = []
-
-    def fake(**kwargs):
-        calls.append(kwargs)
-        return json.dumps(REVIEW)
-
-    llm.set_llm(fake)
+    calls = FakeLLM({"findings": REVIEW}).install().calls
     response = client.post(f"/api/projects/{book}/chapters/1/craft/review")
     assert response.status_code == 200, response.text
     data = response.json()

@@ -13,13 +13,10 @@ from app.bible.models import EntityCreate, EntityType, EntityUpdate
 from app.chapters import store as chapters
 from app.clarify import store
 from app.clarify.models import MAX_QUESTIONS, AnswerRequest, ProposedQuestion, Question
-from app.costs.tracker import usage_context
 from app.errors import bad_request, conflict
 from app.generation import context
-from app.llm import client as llm
-from app.llm import profiles
 from app.llm.schema import strict_schema
-from app.llm.tasks import valid_items
+from app.llm.typed import complete_model
 from app.projects import store as projects
 from app.projects.models import Project
 from app.prompts import load_prompts
@@ -36,6 +33,12 @@ class _Raw(BaseModel):
 
 class _Answer(BaseModel):
     questions: list[_Raw]
+
+
+class _Questions(BaseModel):
+    """The answer as stored: invalid questions are dropped."""
+
+    questions: list[ProposedQuestion]
 
 
 SCHEMA = strict_schema(_Answer)
@@ -67,15 +70,15 @@ def ask(slug: str, number: int) -> list[Question]:
             t["task"].format(number=number, max=MAX_QUESTIONS),
         ]
     )
-    with usage_context(action="clarify"):
-        raw = llm.complete_json(
-            system=context.system_blocks(project),
-            prompt=prompt,
-            schema=SCHEMA,
-            **profiles.kwargs("clarify"),
-        )
-    items = valid_items(raw.get("questions", []), ProposedQuestion)[:MAX_QUESTIONS]
-    return store.replace_open(slug, number, items)
+    answer = complete_model(
+        _Questions,
+        profile="clarify",
+        action="clarify",
+        system=context.system_blocks(project),
+        prompt=prompt,
+        schema=SCHEMA,
+    )
+    return store.replace_open(slug, number, answer.questions[:MAX_QUESTIONS])
 
 
 def answer(slug: str, number: int, question_id: int, data: AnswerRequest) -> Question:

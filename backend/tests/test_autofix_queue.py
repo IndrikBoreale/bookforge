@@ -6,23 +6,9 @@ from app.autofix.propose import T
 from app.llm import client as llm
 from tests.helpers.autofix import CALL, LAMP, NOWHERE, chapter, edit, finding, review
 from tests.helpers.chapters import draft
+from tests.helpers.llm import FakeBatch
 
 PROPOSAL = {"edits": [edit("p1", "Sie schaltete das Licht ein.")], "needs_author": False}
-
-
-class FakeBatch:
-    def __init__(self):
-        self.requests, self.status, self.results = [], "in_progress", {}
-
-    def submit(self, requests):
-        self.requests = requests
-        return "batch-1"
-
-    def poll(self, batch_id):
-        info = {"status": self.status, "counts": {"processing": 1}}
-        if self.status == "ended":
-            info["results"] = self.results
-        return info
 
 
 def test_propose_all_immediately_with_a_shared_prefix(client, book, claude):
@@ -75,8 +61,7 @@ def test_propose_all_as_batch(client, book, claude):
     findings.append(finding([1], NOWHERE, explanation="Zeitlinie."))
     fixer, issues = review(client, book, claude, findings)
     ids = [i["id"] for i in issues]
-    batch = FakeBatch()
-    llm.set_batch(batch.submit, batch.poll)
+    batch = FakeBatch(status="in_progress").install()
     base = f"/api/projects/{book}/autofix"
 
     estimate = client.get(

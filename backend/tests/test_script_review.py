@@ -1,10 +1,9 @@
-import json
-
 import pytest
 
 from app.llm import client as llm
 from app.llm.blocks import system_text
 from tests.fixtures import NOTES, PLOT
+from tests.helpers.llm import FakeLLM
 
 
 def analysis(contradictions=None):
@@ -50,18 +49,8 @@ SCENE = {
 }
 
 
-class FakeAnalyst:
-    def __init__(self, result):
-        self.result = result
-        self.calls = []
-
-    def __call__(self, **kwargs):
-        self.calls.append(kwargs)
-        if "contradictions" in (kwargs.get("schema") or {}).get("properties", {}):
-            return json.dumps(self.result)
-        if "scenes" in (kwargs.get("schema") or {}).get("properties", {}):
-            return json.dumps({"scenes": [SCENE]})
-        raise AssertionError("unexpected call")
+def FakeAnalyst(result) -> FakeLLM:
+    return FakeLLM({"contradictions": result, "scenes": {"scenes": [SCENE]}}, strict=True)
 
 
 @pytest.fixture
@@ -178,7 +167,7 @@ def test_decisions_survive_reanalysis_and_can_be_withdrawn(client, scripted):
     cid = review["analysis"]["contradictions"][0]["id"]
     client.post(url(scripted, f"/contradictions/{cid}/resolve"), json={"resolution": "45."})
 
-    fake.result = analysis(contradictions=[])
+    fake.answers["contradictions"] = analysis(contradictions=[])
     again = client.post(url(scripted, "/analyze")).json()
     assert again["status"] == "ready"
     assert [d["resolution"] for d in again["decisions"]] == ["45."]

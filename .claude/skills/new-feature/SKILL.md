@@ -9,12 +9,12 @@ Paths follow the convention in `docs/features/index.md`; details of each step ar
 
 1. **Spec:** `docs/features/<area>.md`. A milestone also gets a `docs/ROADMAP.md` row when it starts; the PR that completes it sets `done`. README Features entry in the PR that makes it usable.
 2. **Models:** `backend/app/<feature>/models.py`.
-3. **Storage:** a new migration file `YYYYMMDDHHMM_<name>.py` in the right `app/migrations/<db>_db/` folder (backend rules, Storage).
-4. **Service and prompts:** `<feature>/service.py`; prompt YAML in `app/prompts/de/` and `en/`; Claude calls with a call profile in `app/llm/profiles.py`.
+3. **Storage:** a new migration file `YYYYMMDDHHMM_<name>.py` in the right `app/migrations/<db>_db/` folder (backend rules, Storage); read and write the table through a `Table` from `app/table.py`, a per-project JSON file through `JsonDoc`.
+4. **Service and prompts:** `<feature>/service.py`; prompt YAML in `app/prompts/de/` and `en/`; Claude calls with a call profile in `app/llm/profiles.py`, structured answers through `complete_model` and Batch API results through `batch_result` (`app/llm/typed.py`).
 5. **Errors:** dotted codes from `app/errors.py`, texts under `errors.<feature>` in the feature's own i18n file.
 6. **Router:** `backend/app/api/<feature>.py` with `router = APIRouter(prefix=...)`; registers itself.
 7. **Frontend API:** `frontend/src/<feature>Api.ts` (template `src/timelineApi.ts`); run `npm run gen:api` after backend changes.
 8. **UI:** a component using `useApiData`/`useAction`/`usePolling` (template `src/components/SeriesCard.tsx`). A tab exports `tab: ProjectTab` (with `group` and `icon`), a page exports `page: Page`; both register themselves.
 9. **i18n:** keys in both `src/i18n/de/<feature>.json` and `en/<feature>.json`.
-10. **Tests:** `backend/tests/test_<feature>.py` with the `client`/`project` fixtures and a fake via `llm.set_llm()`; a Claude-backed UI flow also gets an offline spec in `frontend/e2e/`.
+10. **Tests:** `backend/tests/test_<feature>.py` with the `client`/`project` fixtures and `FakeLLM`/`FakeBatch` from `tests/helpers/llm.py`; a Claude-backed UI flow also gets an offline spec in `frontend/e2e/`.
 11. **Index:** only if the feature breaks the naming convention, add a row to `docs/features/index.md`. Then `scripts/check`.
