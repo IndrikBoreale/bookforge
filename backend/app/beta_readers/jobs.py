@@ -8,10 +8,6 @@ from advancing the same job. Phase C (the report) runs in a background thread th
 claim, so the polls return at once while it is built.
 """
 
-import json
-import threading
-from collections.abc import Callable
-
 from app import batch_jobs
 from app.activity import service as activity
 from app.beta_readers import reading, report, store
@@ -20,11 +16,12 @@ from app.beta_readers.models import BetaJob, ModelChoice, Persona, RunRequest
 from app.clock import now_iso
 from app.config import get_settings
 from app.costs.tracker import usage_context
-from app.db import row_to_dict
 from app.errors import AppError, bad_request, conflict
+from app.jobs import threads
+from app.jobs.registry import Entry, register_kind
+from app.jobs.sources import batch_entry, polled
 from app.llm import client as llm
 from app.projects import store as projects
-from app.projects.db import connect
 
 ACTION = "beta_readers"
 TABLE = "beta_jobs"
@@ -59,25 +56,13 @@ def needed_recaps(book: reading.Book, selected: list[int]) -> list[int]:
     return [n for n in book.numbers if n < last]
 
 
-def _row(slug: str, job_id: int | None = None) -> dict | None:
-    with connect(slug) as conn:
-        if job_id is None:
-            row = conn.execute("SELECT * FROM beta_jobs ORDER BY id DESC LIMIT 1").fetchone()
-        else:
-            row = conn.execute("SELECT * FROM beta_jobs WHERE id = ?", (job_id,)).fetchone()
-    return row_to_dict(row, json_fields=_JSON) if row else None
+JOBS = batch_jobs.BatchJob(TABLE, BetaJob, _JSON)
+_row = JOBS.row
+_update = JOBS.update
 
 
 def latest_job(slug: str) -> BetaJob | None:
-    row = _row(slug)
-    return BetaJob.model_validate(row) if row else None
-
-
-def _update(slug: str, job_id: int, **fields) -> None:
-    values = {k: json.dumps(v, ensure_ascii=False) if k in _JSON else v for k, v in fields.items()}
-    assignments = ", ".join(f"{k} = ?" for k in values)
-    with connect(slug) as conn:
-        conn.execute(f"UPDATE beta_jobs SET {assignments} WHERE id = ?", (*values.values(), job_id))
+    return JOBS.latest(slug)
 
 
 def _submit_recaps(project, book: reading.Book, numbers: list[int], model: str):
@@ -152,22 +137,7 @@ def start(slug: str, request: RunRequest) -> BetaJob:
         else:
             batch_id, states, reaction_hashes = _submit_reactions(slug, draft)
             phase, hashes = ("reactions" if batch_id else "report"), {"reactions": reaction_hashes}
-    with connect(slug) as conn:
-        conn.execute(
-            "INSERT INTO beta_jobs (status, phase, batch_id, scope, model, chapters, personas,"
-            " states, hashes, created_at) VALUES ('in_progress', ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                phase,
-                batch_id,
-                request.scope,
-                model,
-                json.dumps(selected),
-                json.dumps(draft["personas"]),
-                json.dumps(states),
-                json.dumps(hashes),
-                now_iso(),
-            ),
-        )
+    JOBS.insert(slug, phase=phase, batch_id=batch_id, states=states, hashes=hashes, **draft)
     return latest_job(slug)
 
 
@@ -183,21 +153,13 @@ def poll(slug: str) -> BetaJob | None:
         with usage_context(action=ACTION):
             report_due = _advance(slug, job.id)
         if report_due:  # the report thread takes over the claim and releases it
-            spawn(lambda: _build_report(slug, job.id))
+            threads.spawn(lambda: _build_report(slug, job.id), name="beta-report")
     except BaseException:
         batch_jobs.release(slug, TABLE, job.id)
         raise
     if not report_due:
         batch_jobs.release(slug, TABLE, job.id)
     return latest_job(slug)
-
-
-def _thread(target: Callable[[], None]) -> None:
-    threading.Thread(target=target, daemon=True, name="beta-report").start()
-
-
-# Replaceable in tests to run the report synchronously
-spawn: Callable[[Callable[[], None]], None] = _thread
 
 
 def _build_report(slug: str, job_id: int) -> None:
@@ -289,3 +251,13 @@ def _finish(slug: str, job: dict) -> None:
     report.build(slug, job["id"], job["model"], sorted(read), job["personas"])
     _update(slug, job["id"], status="ended", phase="done", finished_at=now_iso())
     activity.record(slug, "beta_report_done", count=len(read))
+
+
+def _listed(project) -> list[Entry]:
+    job = polled("beta_readers", project.slug, ACTION, poll, latest_job)
+    counts = (job.counts or {}) if job else {}
+    done = counts.get("succeeded", 0) + counts.get("errored", 0)
+    return batch_entry(job, done, sum(counts.values()), phase=job.phase if job else None)
+
+
+register_kind("beta_readers", _listed, link=lambda slug, e: f"/projects/{slug}/beta-readers")

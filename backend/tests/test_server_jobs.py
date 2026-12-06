@@ -4,12 +4,13 @@ import pytest
 
 from app.jobs import runner
 from tests.helpers.chapters import draft
+from tests.helpers.threads import hold, run_inline
 from tests.workflow import accept
 
 
 @pytest.fixture(autouse=True)
 def synchronous(monkeypatch):
-    monkeypatch.setattr(runner, "spawn", lambda target: target())
+    run_inline(monkeypatch)
     runner._jobs.clear()
     yield
     runner._jobs.clear()
@@ -57,12 +58,7 @@ def test_book_review_job_reports_steps(client, book, claude, monkeypatch):
 def test_cancel_stops_after_the_current_step(client, book, claude, monkeypatch):
     for title in ("Eins", "Zwei"):
         client.post(f"/api/projects/{book}/chapters", json={"title": title})
-    started = []
-
-    def spawn(target):
-        started.append(target)
-
-    monkeypatch.setattr(runner, "spawn", spawn)
+    started = hold(monkeypatch)
     client.post(f"/api/projects/{book}/chapters/planning/beats")
     assert client.post(f"/api/projects/{book}/chapters/planning/beats").json()["detail"][
         "code"
@@ -94,8 +90,7 @@ def test_failure_is_kept_on_the_job(client, book, claude, monkeypatch):
 def test_restart_during_a_job_reports_it_interrupted(client, book, claude, monkeypatch):
     for title in ("Eins", "Zwei"):
         client.post(f"/api/projects/{book}/chapters", json={"title": title})
-    started = []
-    monkeypatch.setattr(runner, "spawn", started.append)
+    hold(monkeypatch)
     client.post(f"/api/projects/{book}/chapters/planning/beats")
     # The thread reached the second chapter ...
     runner.JobHandle(runner._jobs[("scene_plans", book)]).step(phase="2", done=1)
@@ -113,7 +108,7 @@ def test_restart_during_a_job_reports_it_interrupted(client, book, claude, monke
     )
 
     # Starting again works and replaces the interrupted job
-    monkeypatch.setattr(runner, "spawn", lambda target: target())
+    run_inline(monkeypatch)
     assert client.post(f"/api/projects/{book}/chapters/planning/beats").status_code == 200
     assert client.get(f"/api/projects/{book}/chapters/planning/beats").json()["status"] == "done"
 

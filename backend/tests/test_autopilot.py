@@ -11,6 +11,7 @@ from app.checks.models import Issue
 from app.costs import tracker
 from app.learning import service as learning
 from app.llm import client as llm
+from tests.helpers.threads import run_inline
 
 DRAFT = (
     "Mara Lindqvist stieg zum Leuchtturm hinauf. Die Stufen waren nass.\n\n"
@@ -78,7 +79,7 @@ class FakeAutopilotClaude:
 
 @pytest.fixture(autouse=True)
 def synchronous(monkeypatch):
-    monkeypatch.setattr(service, "spawn", lambda target: target())
+    run_inline(monkeypatch)
     # Fail fast instead of waiting for refused connections (slow on Windows)
     from app.checks import languagetool
     from app.finetune import client as style_model

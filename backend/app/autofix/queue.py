@@ -6,8 +6,6 @@ call per chapter). All proposal calls share one book-wide prefix (Story Bible an
 summaries) that the prompt cache reuses. Rejected findings are not proposed again.
 """
 
-import json
-from datetime import UTC, datetime
 
 from app import batch_jobs
 from app.autofix import store
@@ -15,13 +13,13 @@ from app.autofix.models import FixJob, FixQueue, Passage, ProposeAllResult, Queu
 from app.autofix.propose import book_prefix, call_args, prepare, propose, store_result
 from app.chapters import issues as chapter_issues
 from app.costs.tracker import usage_context
-from app.db import row_to_dict
 from app.errors import AppError, bad_request, conflict
+from app.jobs.registry import Entry, register_kind
+from app.jobs.sources import batch_entry, polled
 from app.llm import client as llm
 from app.llm.tasks import error_code
 from app.llm.typed import batch_result
 from app.projects import store as projects
-from app.projects.db import connect
 
 TABLE = "autofix_jobs"
 BATCH_FROM = 5
@@ -30,15 +28,12 @@ BUDGET_EXCEEDED = "costs.budget_exceeded"
 _PROPOSABLE = (None, "stale")
 
 
-def _job(row) -> FixJob:
-    data = row_to_dict(row, json_fields=("states", "errors", "counts"))
-    del data["items"]  # Located passages, only needed internally
-    return FixJob.model_validate(data)
+# `items`: the located passages per finding, only needed internally
+JOBS = batch_jobs.BatchJob(TABLE, FixJob, ("items", "states", "errors", "counts"))
 
 
 def latest_job(slug: str) -> FixJob | None:
-    row = batch_jobs.latest_row(slug, TABLE)
-    return _job(row) if row else None
+    return JOBS.latest(slug)
 
 
 def _running(job: FixJob | None) -> set[int]:
@@ -129,39 +124,22 @@ def _batch(slug: str, ids: list[int], prefix: str) -> ProposeAllResult:
         return ProposeAllResult(mode="batch", proposed=[], failed=failed, job=None)
     batch_id = llm.batch_submit(requests)
     states = {i: "pending" for i in items} | {i: "failed" for i in failed}
-    with connect(slug) as conn:
-        conn.execute(
-            "INSERT INTO autofix_jobs (batch_id, status, items, states, errors, created_at)"
-            " VALUES (?, 'in_progress', ?, ?, ?, ?)",
-            (
-                batch_id,
-                json.dumps(items, ensure_ascii=False),
-                json.dumps(states),
-                json.dumps(failed),
-                datetime.now(UTC).isoformat(),
-            ),
-        )
+    JOBS.insert(slug, batch_id=batch_id, items=items, states=states, errors=failed)
     return ProposeAllResult(mode="batch", proposed=[], failed=failed, job=latest_job(slug))
 
 
 def poll(slug: str) -> FixJob | None:
     """Query the running batch; when it has ended, store its proposals."""
-    row = batch_jobs.latest_row(slug, TABLE)
-    if row is None or row["status"] == "ended":
-        return _job(row) if row else None
-    with batch_jobs.claimed(slug, TABLE, row["id"]) as mine:
-        if mine:
-            _apply(slug, row)
-    return latest_job(slug)
+    return JOBS.poll(slug, _apply)
 
 
-def _apply(slug: str, row) -> None:
-    job = _job(row)
+def _apply(slug: str, row: dict) -> None:
+    job = FixJob.model_validate(row)
     with usage_context(action="autofix_propose"):
         info = llm.batch_poll(job.batch_id)
     states, errors = dict(job.states), dict(job.errors)
     if info["status"] == "ended":
-        items = json.loads(row["items"])
+        items = row["items"]
         latest = store.latest_by_issue(slug)
         results = info.get("results", {})
         for key, item in items.items():
@@ -171,19 +149,8 @@ def _apply(slug: str, row) -> None:
             )
             if error:
                 errors[issue_id] = error
-    with connect(slug) as conn:
-        conn.execute(
-            "UPDATE autofix_jobs SET status = ?, states = ?, errors = ?, counts = ?,"
-            " finished_at = ? WHERE id = ?",
-            (
-                info["status"],
-                json.dumps(states),
-                json.dumps(errors),
-                json.dumps(info.get("counts", {})),
-                datetime.now(UTC).isoformat() if info["status"] == "ended" else None,
-                job.id,
-            ),
-        )
+    counts = info.get("counts", {})
+    JOBS.close(slug, job.id, info["status"], states=states, errors=errors, counts=counts)
 
 
 def _take_over(slug, issue_id, item, outcome, job, latest) -> tuple[str, str]:
@@ -202,3 +169,13 @@ def _take_over(slug, issue_id, item, outcome, job, latest) -> tuple[str, str]:
     except AppError as exc:
         return "failed", error_code(exc)
     return "done", ""
+
+
+def _listed(project) -> list[Entry]:
+    job = polled("autofix", project.slug, "autofix_propose", poll, latest_job)
+    states = job.states if job else {}
+    done = sum(1 for s in states.values() if s != "pending")
+    return batch_entry(job, done, len(states))
+
+
+register_kind("autofix", _listed, link=lambda slug, e: f"/projects/{slug}/book")

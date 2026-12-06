@@ -2,14 +2,21 @@
 
 A poll may arrive while another one is still taking over results (two tabs, a slow
 network). `claimed` lets exactly one of them work on the job; the others return the job
-as it is. A claim older than `CLAIM_TIMEOUT` (crashed process) can be taken over."""
+as it is. A claim older than `CLAIM_TIMEOUT` (crashed process) can be taken over.
 
+`BatchJob` bundles the cycle every such feature repeats: read the latest row, insert and
+update rows with JSON columns, and `poll` (claim, advance, read again)."""
+
+import json
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 
+from pydantic import BaseModel
+
 from app.clock import now_iso
+from app.db import row_to_dict
 from app.projects.db import connect
 
 CLAIM_TIMEOUT = timedelta(minutes=15)
@@ -54,3 +61,70 @@ def claimed(slug: str, table: str, job_id: int) -> Iterator[bool]:
         yield True
     finally:
         release(slug, table, job_id)
+
+
+class BatchJob[M: BaseModel]:
+    """One feature's job table: `latest` as model, `row` as dict, `insert`, `update`, `poll`."""
+
+    def __init__(
+        self,
+        table: str,
+        model: type[M],
+        json_fields: tuple[str, ...],
+        load: Callable[[dict], dict] = lambda data: data,
+    ) -> None:
+        self.table = _table(table)
+        self.model = model
+        self.json_fields = json_fields
+        self.load = load
+
+    def row(self, slug: str, job_id: int | None = None) -> dict | None:
+        """The job's row with JSON columns decoded; the latest one without `job_id`."""
+        if job_id is None:
+            row = latest_row(slug, self.table)
+        else:
+            with connect(slug) as conn:
+                sql = f"SELECT * FROM {self.table} WHERE id = ?"
+                row = conn.execute(sql, (job_id,)).fetchone()
+        return row_to_dict(row, json_fields=self.json_fields) if row else None
+
+    def latest(self, slug: str) -> M | None:
+        row = self.row(slug)
+        return self.model.model_validate(self.load(row)) if row else None
+
+    def _values(self, fields: dict) -> dict:
+        return {
+            k: json.dumps(v, ensure_ascii=False) if k in self.json_fields else v
+            for k, v in fields.items()
+        }
+
+    def insert(self, slug: str, **fields) -> None:
+        """A new running job; `created_at` is now."""
+        values = self._values({"status": "in_progress", "created_at": now_iso()} | fields)
+        names = ", ".join(values)
+        marks = ", ".join("?" for _ in values)
+        with connect(slug) as conn:
+            sql = f"INSERT INTO {self.table} ({names}) VALUES ({marks})"
+            conn.execute(sql, tuple(values.values()))
+
+    def update(self, slug: str, job_id: int, **fields) -> None:
+        values = self._values(fields)
+        assignments = ", ".join(f"{k} = ?" for k in values)
+        with connect(slug) as conn:
+            sql = f"UPDATE {self.table} SET {assignments} WHERE id = ?"
+            conn.execute(sql, (*values.values(), job_id))
+
+    def close(self, slug: str, job_id: int, status: str, **fields) -> None:
+        """Store a polled batch status; an ended batch gets its `finished_at`."""
+        finished = now_iso() if status == "ended" else None
+        self.update(slug, job_id, status=status, finished_at=finished, **fields)
+
+    def poll(self, slug: str, advance: Callable[[str, dict], None]) -> M | None:
+        """Advance the latest running job once if no other poll holds it; then its state."""
+        row = self.row(slug)
+        if row is None or row["status"] != "in_progress":
+            return self.model.model_validate(self.load(row)) if row else None
+        with claimed(slug, self.table, row["id"]) as mine:
+            if mine:
+                advance(slug, row)
+        return self.latest(slug)

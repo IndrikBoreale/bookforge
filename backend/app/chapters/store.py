@@ -5,6 +5,7 @@ approved. Chapters may be planned ahead (any number), but a chapter is only writ
 its plan is approved and all previous chapters are accepted. Approved chapters are locked.
 Translation projects have no plan step: their chapters come from the original."""
 
+from app import hooks
 from app.bible import store as bible
 from app.chapters import issues as chapter_issues
 from app.chapters.models import (
@@ -332,3 +333,4 @@ def delete_chapter(slug: str, number: int) -> None:
     for entity in bible.list_entities(slug):
         if entity.status == "proposed" and entity.first_chapter == number:
             bible.delete_entity(slug, entity.id)
+    hooks.chapter_deleted(slug, number)

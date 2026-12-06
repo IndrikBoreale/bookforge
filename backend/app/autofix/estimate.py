@@ -14,7 +14,13 @@ from app.autofix.repetitions import SOURCE as REPETITION
 from app.autofix.sources import PLAN_SOURCES
 from app.chapters import issues as chapter_issues
 from app.costs import pricing
-from app.costs.estimate import PROMPT_OVERHEAD, THINKING_ALLOWANCE, TOKENS_PER_WORD, tokens
+from app.costs.estimate import (
+    PROMPT_OVERHEAD,
+    THINKING_ALLOWANCE,
+    TOKENS_PER_WORD,
+    register_estimator,
+    tokens,
+)
 from app.generation import context
 from app.llm import profiles
 from app.projects import store as projects
@@ -48,3 +54,6 @@ def estimate(slug: str) -> tuple[str, bool, int, int, int, float]:
         profiles.model("autofix_locate"), input_tokens=locate_in, output_tokens=locate_out
     )
     return model, batch, len(ids) + locates, inp + locate_in, out + locate_out, cost
+
+
+register_estimator("autofix", lambda slug, chapter, exclude: estimate(slug))

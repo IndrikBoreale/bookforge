@@ -9,7 +9,7 @@ from app.beta_readers import jobs, reading
 from app.beta_readers import reading_store as saved
 from app.beta_readers.models import RunRequest
 from app.costs import pricing
-from app.costs.estimate import PROMPT_OVERHEAD, THINKING_ALLOWANCE, tokens
+from app.costs.estimate import PROMPT_OVERHEAD, THINKING_ALLOWANCE, register_estimator, tokens
 from app.errors import bad_request
 from app.projects import store as projects
 
@@ -54,3 +54,6 @@ def estimate(slug: str, request: RunRequest) -> tuple[str, bool, int, int, int, 
     cost += pricing.cost_usd(model, input_tokens=report_in, output_tokens=report_out)
     calls = len(missing) + len(planned) + 1
     return model, True, calls, inp + report_in, out + report_out, cost
+
+
+register_estimator("beta_readers", lambda slug, chapter, exclude: estimate(slug, RunRequest()))

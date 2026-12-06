@@ -3,6 +3,7 @@ autopilot/chapter-<n>.json, and the checks before a run may start."""
 
 import logging
 import threading
+import time
 from datetime import UTC, datetime
 
 from app import jsonfile
@@ -11,7 +12,10 @@ from app.autopilot import settings as autopilot_settings
 from app.autopilot.models import AutopilotRun, Round
 from app.busy import Busy
 from app.chapters import store as chapters
-from app.errors import bad_request, conflict
+from app.errors import AppError, bad_request, conflict
+from app.hooks import on_chapter_deleted
+from app.jobs.registry import Entry, register_kind
+from app.jobs.sources import RECENT, when
 from app.projects import store as projects
 from app.script_review import service as script_review
 
@@ -32,6 +36,13 @@ def _path(slug: str, number: int):
 
 def _save(slug: str, run: AutopilotRun) -> None:
     jsonfile.write_model(_path(slug, run.chapter), run)
+
+
+@on_chapter_deleted
+def delete_log(slug: str, number: int) -> None:
+    """A running run keeps its log."""
+    if (slug, number) not in RUNNING:
+        _path(slug, number).unlink(missing_ok=True)
 
 
 def request_cancel(slug: str, number: int) -> None:
@@ -123,3 +134,58 @@ def close_round(run: AutopilotRun, round_: Round, spent: float) -> None:
     round_.cost_usd = round(spent, 6)
     before = run.rounds[-2].cost_usd if len(run.rounds) > 1 else run.draft_cost_usd
     round_.cost_delta_usd = round(max(0.0, round_.cost_usd - before), 6)
+
+
+# --- Job list ---------------------------------------------------------------------------
+
+# Old logs already read once in this process, by modification time: such a log changes only
+# by being written again (a run interrupted by a restart is recorded on its first read)
+_settled: dict[str, float] = {}
+_STATUS = {"finished": "done"}  # running, cancelled and interrupted keep their name
+
+
+def _listed(project) -> list[Entry]:
+    folder = _path(project.slug, 1).parent
+    if not folder.is_dir():
+        return []
+    cutoff = time.time() - RECENT.total_seconds()
+    entries = []
+    for path in folder.glob("chapter-*.json"):
+        number = int(path.stem.split("-")[1])
+        mtime = path.stat().st_mtime
+        old = mtime < cutoff and (project.slug, number) not in RUNNING
+        if old and _settled.get(str(path)) == mtime:
+            continue
+        if old:
+            _settled[str(path)] = mtime
+        try:
+            run = load_run(project.slug, number)
+        except AppError:  # the chapter was deleted, its log is left over
+            continue
+        if run is None:
+            continue
+        status = _STATUS.get(run.status, run.status)
+        if status not in ("running", "done", "cancelled", "interrupted"):
+            status = "failed"
+        running = status == "running"
+        entries.append(
+            Entry(
+                run=f"{number}:{run.started_at.isoformat()}",
+                status=status,
+                started_at=when(run.started_at),
+                finished_at=when(run.finished_at),
+                phase=run.step if running else run.stop_reason,
+                done=max(0, len(run.rounds) - 1) if running else len(run.rounds),
+                total=run.max_iterations + 1,
+                chapter=number,
+            )
+        )
+    return entries
+
+
+register_kind(
+    "autopilot",
+    _listed,
+    link=lambda slug, e: f"/projects/{slug}/chapters/{e.chapter}",
+    cancel=lambda slug, e: f"/api/projects/{slug}/chapters/{e.chapter}/autopilot/cancel",
+)

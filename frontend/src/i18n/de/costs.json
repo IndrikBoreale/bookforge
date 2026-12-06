@@ -56,6 +56,18 @@
       "glossary": "Glossar",
       "style": "Stilleitfaden",
       "style_model": "Stilmodell-Daten",
+      "autofix_locate": "Auto-Fix: Stellen suchen",
+      "autofix_propose": "Auto-Fix: Vorschläge",
+      "autofix_verify": "Auto-Fix: Prüfung",
+      "autopilot_draft": "Autopilot: Entwurf",
+      "autopilot_review": "Autopilot: Prüfung",
+      "autopilot_rewrite": "Autopilot: Überarbeitungen",
+      "autopilot_verify": "Autopilot: Kontrolle",
+      "beta_readers": "Testleser",
+      "beta_personas": "Testleser-Personas",
+      "craft": "Lektorat",
+      "import": "Buchimport",
+      "marketing": "KDP-Verkaufstexte",
       "other": "Sonstiges"
     }
   },

@@ -4,10 +4,11 @@ import json
 
 import pytest
 
-from app.beta_readers import jobs, store
+from app.beta_readers import store
 from app.beta_readers.models import PersonaCreate
 from app.llm import client as llm
 from app.projects.db import connect
+from tests.helpers.threads import hold, run_inline
 
 
 @pytest.fixture
@@ -30,9 +31,9 @@ def poll(client, slug):
 
 
 def test_poll_returns_while_the_report_is_built(client, due, monkeypatch):
-    calls, pending = [], []
+    calls = []
     llm.set_llm(lambda **kw: calls.append(kw) or "{}")
-    monkeypatch.setattr(jobs, "spawn", pending.append)
+    pending = hold(monkeypatch)
     for _ in range(3):
         job = poll(client, due)
     assert job["status"] == "in_progress" and job["phase"] == "report"
@@ -51,7 +52,7 @@ def test_report_failure_ends_the_job(client, due, monkeypatch):
         raise RuntimeError("boom")
 
     llm.set_llm(broken)
-    monkeypatch.setattr(jobs, "spawn", lambda target: target())
+    run_inline(monkeypatch)
     job = poll(client, due)
     assert job["status"] == "failed" and job["errors"] == {"report": "beta.report_failed"}
     assert poll(client, due)["status"] == "failed"

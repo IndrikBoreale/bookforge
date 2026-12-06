@@ -66,6 +66,8 @@ ACTIONS = {
     "translation/start": "translation",
     "translation/job": "translation",
     "autofix/job": "autofix_propose",
+    "craft/review": "craft",
+    "marketing/generate": "marketing",
     "review": "review",
     "guideline": "style",
     "neutralize": "style_model",
@@ -91,10 +93,13 @@ def context_for_path(path: str) -> UsageContext:
     action = "other"
     if segments:
         last = segments[-1]
+        pair = "/".join(segments[-2:])
         if path.startswith("/api/style-model/"):
             last = "neutralize"
+        elif pair in ACTIONS:
+            last = ACTIONS[pair]
         elif last in GENERIC and len(segments) > 1:
-            last = ACTIONS.get(f"{segments[-2]}/{last}", segments[-2])
+            last = segments[-2]
         action = ACTIONS.get(last, last.replace("-", "_"))
     return UsageContext(project=project, chapter=chapter, action=action)
 

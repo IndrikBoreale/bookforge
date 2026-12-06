@@ -5,8 +5,8 @@ allowance for thinking tokens, which are billed as output. The estimate delibera
 prompt-cache savings, so it tends to be on the safe (higher) side.
 """
 
-from collections.abc import Collection
-from typing import Literal
+from collections.abc import Callable, Collection
+from typing import Literal, get_args
 
 from pydantic import BaseModel
 
@@ -107,33 +107,46 @@ def _clarify(slug: str, number: int) -> tuple[str, bool, int, int, int]:
     return model, False, 1, tokens(prompt) + PROMPT_OVERHEAD, CLARIFY_OUTPUT + THINKING_ALLOWANCE
 
 
+type Figures = tuple[str, bool, int, int, int] | tuple[str, bool, int, int, int, float]
+"""model, batch, calls, input tokens, output tokens and optionally an own cost in USD."""
+type Estimator = Callable[[str, int | None, Collection[str]], Figures]
+
+_estimators: dict[str, tuple[Estimator, bool]] = {}
+
+
+def register_estimator(action: Action, fn: Estimator, chapter: bool = False) -> None:
+    """`fn(slug, chapter, exclude)` estimates `action`; `chapter=True`: it needs a chapter.
+    A new action also needs its name in `Action` (the OpenAPI type)."""
+    if action not in get_args(Action):
+        raise ValueError(f"Estimate action {action!r} is missing in Action")
+    _estimators[action] = (fn, chapter)
+
+
+def estimators() -> list[str]:
+    return list(_estimators)
+
+
+register_estimator("review", lambda slug, chapter, exclude: _review(slug))
+register_estimator("translation", lambda slug, chapter, exclude: _translation(slug))
+register_estimator(
+    "draft", lambda slug, n, exclude: _chapter(slug, n, False, exclude), chapter=True
+)
+register_estimator(
+    "rewrite", lambda slug, n, exclude: _chapter(slug, n, True, exclude), chapter=True
+)
+register_estimator("clarify", lambda slug, n, exclude: _clarify(slug, n), chapter=True)
+
+
 def estimate(
     slug: str, action: Action, chapter: int | None = None, exclude: Collection[str] = ()
 ) -> Estimate:
-    cost = None
-    if action == "autofix":
-        from app.autofix import estimate as autofix
-
-        model, batch, calls, inp, out, cost = autofix.estimate(slug)
-    elif action == "beta_readers":
-        from app.beta_readers import estimate as beta
-        from app.beta_readers.models import RunRequest
-
-        model, batch, calls, inp, out, cost = beta.estimate(slug, RunRequest())
-    elif action == "review":
-        model, batch, calls, inp, out = _review(slug)
-    elif action == "translation":
-        model, batch, calls, inp, out = _translation(slug)
+    fn, needs_chapter = _estimators[action]
+    if needs_chapter and chapter is None:
+        raise bad_request("costs.chapter_required")
+    model, batch, calls, inp, out, *own = fn(slug, chapter, exclude)
+    if own:
+        cost = own[0]
     else:
-        if chapter is None:
-            raise bad_request("costs.chapter_required")
-        if action == "clarify":
-            model, batch, calls, inp, out = _clarify(slug, chapter)
-        else:
-            model, batch, calls, inp, out = _chapter(
-                slug, chapter, rewrite=action == "rewrite", exclude=exclude
-            )
-    if cost is None:
         cost = pricing.cost_usd(model, input_tokens=inp, output_tokens=out, batch=batch)
     return make(slug, action, model, batch, calls, inp, out, cost)
 

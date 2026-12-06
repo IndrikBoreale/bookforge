@@ -2,6 +2,7 @@
 
 from app.clarify.models import AnswerRequest, ProposedQuestion, Question
 from app.clock import now_iso
+from app.hooks import on_chapter_deleted
 from app.projects.db import connect
 from app.table import Table
 
@@ -48,3 +49,9 @@ def save_answer(
 
 def delete_question(slug: str, chapter: int, question_id: int) -> None:
     questions.delete(slug, question_id, chapter=chapter)
+
+
+@on_chapter_deleted
+def delete_for_chapter(slug: str, number: int) -> None:
+    with connect(slug) as conn:
+        conn.execute("DELETE FROM chapter_questions WHERE chapter = ?", (number,))

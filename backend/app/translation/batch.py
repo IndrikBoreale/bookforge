@@ -1,22 +1,20 @@
 """Batch translation of all approved chapters and the book details."""
 
-import json
-from datetime import UTC, datetime
 
 from pydantic import BaseModel
 
 from app import batch_jobs
 from app.chapters import store as chapters
 from app.chapters.models import ChapterUpdate
-from app.db import row_to_dict
 from app.errors import AppError, bad_request, conflict
+from app.jobs.registry import Entry, register_kind
+from app.jobs.sources import batch_entry, polled
 from app.llm import client as llm
 from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.llm.tasks import error_code
 from app.llm.typed import batch_result
 from app.projects import store as projects
-from app.projects.db import connect
 from app.projects.models import Project, ProjectUpdate
 from app.translation.glossary import T, list_glossary, system_prompt
 from app.translation.models import TranslationJob
@@ -81,15 +79,16 @@ def _approved_source_chapters(source_slug: str) -> list[int]:
     return [c.number for c in chapters.list_chapters(source_slug) if c.status == "approved"]
 
 
-def _row_to_job(row) -> TranslationJob:
-    data = row_to_dict(row, json_fields=("chapters", "results", "counts"))
-    data["errors"] = data["results"]
-    return TranslationJob.model_validate(data)
+JOBS = batch_jobs.BatchJob(
+    TABLE,
+    TranslationJob,
+    ("chapters", "results", "counts"),
+    load=lambda data: data | {"errors": data["results"]},
+)
 
 
 def latest_job(slug: str) -> TranslationJob | None:
-    row = batch_jobs.latest_row(slug, TABLE)
-    return _row_to_job(row) if row else None
+    return JOBS.latest(slug)
 
 
 def start_batch(slug: str) -> TranslationJob:
@@ -129,29 +128,18 @@ def start_batch(slug: str) -> TranslationJob:
 
     for n in numbers:
         chapters.ensure_chapter(slug, n, chapters.get_chapter(source.slug, n).title)
-    states = {str(n): "pending" for n in numbers}
-    with connect(slug) as conn:
-        conn.execute(
-            "INSERT INTO translation_jobs (batch_id, status, chapters, created_at)"
-            " VALUES (?, 'in_progress', ?, ?)",
-            (batch_id, json.dumps(states), datetime.now(UTC).isoformat()),
-        )
+    JOBS.insert(slug, batch_id=batch_id, chapters={str(n): "pending" for n in numbers})
     return latest_job(slug)
 
 
 def poll(slug: str) -> TranslationJob | None:
     """Query the batch status and take over finished results."""
     require_translation(slug)
-    job = latest_job(slug)
-    if job is None or job.status == "ended":
-        return job
-    with batch_jobs.claimed(slug, TABLE, job.id) as mine:
-        if mine:
-            _take_over(slug, job)
-    return latest_job(slug)
+    return JOBS.poll(slug, _take_over)
 
 
-def _take_over(slug: str, job: TranslationJob) -> None:
+def _take_over(slug: str, row: dict) -> None:
+    job = TranslationJob.model_validate(JOBS.load(row))
     info = llm.batch_poll(job.batch_id)
     counts = info.get("counts", {})
     states = dict(job.chapters)
@@ -174,19 +162,7 @@ def _take_over(slug: str, job: TranslationJob) -> None:
                 errors["book"] = error_code(exc)
         elif book:
             errors["book"] = book.get("error", "unknown")
-    with connect(slug) as conn:
-        conn.execute(
-            "UPDATE translation_jobs SET status=?, chapters=?, results=?, counts=?, finished_at=?"
-            " WHERE id=?",
-            (
-                info["status"],
-                json.dumps(states),
-                json.dumps(errors),
-                json.dumps(counts),
-                datetime.now(UTC).isoformat() if info["status"] == "ended" else None,
-                job.id,
-            ),
-        )
+    JOBS.close(slug, job.id, info["status"], chapters=states, results=errors, counts=counts)
 
 
 def _save_translation(slug: str, number: int, data: _Chapter) -> None:
@@ -211,3 +187,15 @@ def _save_book_info(slug: str, data: _Book) -> None:
     )
     title = data.title.strip()
     projects.update_project(slug, ProjectUpdate(book=book, title=title or None))
+
+
+def _listed(project: Project) -> list[Entry]:
+    if not project.translation_of:
+        return []
+    job = polled("translation", project.slug, "translation", poll, latest_job)
+    states = job.chapters if job else {}
+    done = sum(1 for s in states.values() if s != "pending")
+    return batch_entry(job, done, len(states))
+
+
+register_kind("translation", _listed, link=lambda slug, e: f"/projects/{slug}/translation")
