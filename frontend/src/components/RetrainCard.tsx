@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next'
 import { ApiError, type BookLanguage, type StyleFamily as Genre } from '../api'
-import { retrainApi, type StyleModelRun } from '../retrainApi'
+import { isRetrainRunning, retrainApi, type StyleModelRun } from '../retrainApi'
 import { ErrorMessage } from './ErrorMessage'
 import RetrainSettingsForm from './RetrainSettingsForm'
-import { useAction, useApiData, usePolling } from '../useApi'
+import { useAction, useApiData } from '../useApi'
+import { useJob } from '../useJob'
 import { useErrorText } from './useErrorText'
 import { useFormat } from '../useFormat'
 import JobProgress from './ui/JobProgress'
@@ -26,21 +27,25 @@ export default function RetrainCard({ language, genre, onFinished }: Props) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const errorText = useErrorText()
-  const status = useApiData(() => retrainApi.status(), [])
   const history = useApiData(() => retrainApi.history(language, genre), [language, genre])
+  const status = useJob({
+    load: () => retrainApi.status(),
+    deps: [],
+    isRunning: isRetrainRunning,
+    ms: POLL_MS,
+    onFinished: () => {
+      void history.reload()
+      onFinished?.()
+    },
+  })
   const { run: act, busy, error: actionError } = useAction({
     reload: () => Promise.all([status.reload(), history.reload()]),
   })
-  const error = [actionError, status.error, history.error]
+  const error = [actionError, ...status.error, history.error]
+  const active = status.job?.run ?? null
 
-  const active = status.data?.run ?? null
-  usePolling(!!active, status.reload, POLL_MS, () => {
-    void history.reload()
-    onFinished?.()
-  })
-
-  if (!status.data) return <ErrorMessage error={error} />
-  const unavailable = status.data.unavailable
+  if (!status.job) return <ErrorMessage error={error} />
+  const unavailable = status.job.unavailable
   const elsewhere = active && (active.language !== language || active.genre !== genre)
 
   return (

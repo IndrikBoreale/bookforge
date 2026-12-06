@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { ApiError, type Project } from '../api'
 import { chaptersApi, type ChapterStatus } from '../chaptersApi'
-import { useAction, useApiData, usePolling } from '../useApi'
+import { useAction, useApiData } from '../useApi'
+import { useJob } from '../useJob'
+import { isServerJobRunning } from '../jobsApi'
 import JobProgress from './ui/JobProgress'
 import ActivityFeed from './ActivityFeed'
 import { ErrorMessage } from './ErrorMessage'
@@ -43,16 +45,19 @@ export default function ChaptersTab({ project }: { project: Project }) {
   const [brief, setBrief] = useState('')
   const { run, busy: creating, error: createError } = useAction()
   // Planning errors (plan from outline and scene plans) share one slot
-  const { run: runPlan, busy: planBusy, error } = useAction()
+  const plan = useAction()
+  const { run: runPlan, busy: planBusy, error } = plan
   const [notice, setNotice] = useState<string | null>(null)
   // M27: scene plans run as a background job on the server; poll it while it runs
-  const plansJob = useApiData(
-    () => (isTranslation ? Promise.resolve(null) : chaptersApi.scenePlansJob(slug)),
-    [slug, isTranslation],
-  )
-  const job = plansJob.data
-  const beatsBusy = job?.status === 'running'
-  const pollError = usePolling(beatsBusy, plansJob.reload, POLL_MS, () => void reload())
+  const plansJob = useJob({
+    load: () => (isTranslation ? Promise.resolve(null) : chaptersApi.scenePlansJob(slug)),
+    deps: [slug, isTranslation],
+    isRunning: isServerJobRunning,
+    ms: POLL_MS,
+    onFinished: () => void reload(),
+    action: plan,
+  })
+  const { job, running: beatsBusy, pollError } = plansJob
 
   const totalWords = chapters.reduce((sum, c) => sum + c.word_count, 0)
   const withoutBeats = chapters.filter((c) => c.status === 'planned' && !c.beats.trim())
@@ -77,13 +82,12 @@ export default function ChaptersTab({ project }: { project: Project }) {
   /** Scene plans one chapter after another on the server; the author sees progress and can stop. */
   async function generateBeats() {
     setNotice(null)
-    const started = await runPlan(() => chaptersApi.startScenePlans(slug))
-    if (started) plansJob.setData(started)
+    await plansJob.start(() => chaptersApi.startScenePlans(slug), plansJob.setJob)
   }
 
   async function stopBeats() {
     const stopped = await runPlan(() => chaptersApi.cancelScenePlans(slug))
-    if (stopped) plansJob.setData(stopped)
+    if (stopped) plansJob.setJob(stopped)
   }
 
   return (

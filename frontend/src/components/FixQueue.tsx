@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { autofixApi, type FixJob, type ProposeAllResult } from '../autofixApi'
-import { useAction, useApiData, usePolling } from '../useApi'
-import { useCostEstimate } from './useCosts'
+import { autofixApi, isFixJobRunning, type FixJob, type ProposeAllResult } from '../autofixApi'
+import { useJob } from '../useJob'
 import { ErrorMessage } from './ErrorMessage'
 import IssueBadges from './IssueBadges'
 import { useFormat } from '../useFormat'
@@ -21,27 +20,26 @@ type Props = {
 export default function FixQueue({ slug, refreshKey }: Props) {
   const { t } = useTranslation()
   const fmt = useFormat()
-  const { data: queue, reload, error: loadError } = useApiData(() => autofixApi.queue(slug), [slug, refreshKey])
-  const { run: act, busy, error } = useAction()
   const [result, setResult] = useState<ProposeAllResult | null>(null)
-  const running = queue?.job?.status === 'in_progress'
-  const count = queue?.candidates.length ?? 0
-  const cost = useCostEstimate(slug, 'autofix', undefined, count > 0 && !running)
-
-  // Poll the batch while it runs; the queue reloads once it has ended
-  const pollError = usePolling(running, async () => {
-    const job = await autofixApi.job(slug)
-    if (job?.status === 'ended') await reload()
-  }, POLL_MS)
+  const { job: queue, reload, running, start, busy, hint, error } = useJob({
+    load: () => autofixApi.queue(slug),
+    deps: [slug, refreshKey],
+    isRunning: (q) => isFixJobRunning(q.job),
+    ms: POLL_MS,
+    // Poll the batch while it runs; the queue reloads once it has ended
+    tick: async () => {
+      const job = await autofixApi.job(slug)
+      if (job?.status === 'ended') await reload()
+    },
+    cost: { slug, action: 'autofix', enabled: (q) => q.candidates.length > 0 },
+  })
 
   async function proposeAll() {
-    if (!cost.confirmBudget()) return
-    const outcome = await act(() => autofixApi.proposeAll(slug))
-    setResult(outcome ?? null)
-    await reload()
+    setResult((await start(() => autofixApi.proposeAll(slug))) ?? null)
   }
 
-  if (!queue) return <ErrorMessage error={loadError} />
+  const count = queue?.candidates.length ?? 0
+  if (!queue) return <ErrorMessage error={error} />
 
   const base = `/projects/${encodeURIComponent(slug)}`
 
@@ -60,8 +58,8 @@ export default function FixQueue({ slug, refreshKey }: Props) {
         )}
       </div>
       <p className="muted">{t('autofix.queue.intro', { n: queue.batch_from })}</p>
-      {!running && cost.hint}
-      <ErrorMessage error={[error, pollError, loadError]} />
+      {hint}
+      <ErrorMessage error={error} />
       {result && result.mode === 'immediate' && (
         <p className="muted">
           {t('autofix.queue.proposed', { n: result.proposed.length })}

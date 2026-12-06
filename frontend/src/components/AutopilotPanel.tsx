@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api'
-import { autopilotApi } from '../autopilotApi'
-import { useAction, useApiData, usePolling } from '../useApi'
+import { autopilotApi, isAutopilotRunning } from '../autopilotApi'
+import { useApiData } from '../useApi'
+import { useJob } from '../useJob'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
 import { useMoney } from './useCosts'
@@ -32,33 +33,40 @@ export default function AutopilotPanel({ slug, number, hasDraft, ensureSaved, on
   const { t } = useTranslation()
   const money = useMoney()
   const errorText = useErrorText()
-  const state = useApiData(() => autopilotApi.getAutopilot(slug, number), [slug, number])
   const estimate = useApiData(() => autopilotApi.estimateAutopilot(slug, number), [slug, number, hasDraft])
-  const action = useAction()
-  const run = state.data?.run ?? null
-  const running = run?.status === 'running'
+  const state = useJob({
+    load: () => autopilotApi.getAutopilot(slug, number),
+    deps: [slug, number],
+    isRunning: (s) => isAutopilotRunning(s.run),
+    ms: POLL_MS,
+    onFinished,
+    confirm: () => {
+      const e = estimate.data
+      if (!e) return true
+      const question = t('autopilot.confirmStart', { typical: money(e.typical_usd), max: money(e.max_usd) })
+      return confirm(e.exceeds_budget ? `${question}\n\n${t('autopilot.exceedsBudget')}` : question)
+    },
+  })
+  const run = state.job?.run ?? null
+  const running = state.running
   // M27: round picked in the timeline; its diff and gate values are highlighted
   const [selected, setSelected] = useState<number | null>(null)
   const selectedRound = run?.rounds.find((r) => r.index === selected) ?? null
-  usePolling(running, state.reload, POLL_MS, onFinished)
   useEffect(() => onRunningChange(running), [running, onRunningChange])
 
   async function start() {
-    const e = estimate.data
-    if (e) {
-      const question = t('autopilot.confirmStart', { typical: money(e.typical_usd), max: money(e.max_usd) })
-      if (!confirm(e.exceeds_budget ? `${question}\n\n${t('autopilot.exceedsBudget')}` : question)) return
-    }
-    const started = await action.run(async () => {
-      await ensureSaved()
-      return autopilotApi.startAutopilot(slug, number)
-    })
-    if (started) state.setData({ run: started })
+    await state.start(
+      async () => {
+        await ensureSaved()
+        return autopilotApi.startAutopilot(slug, number)
+      },
+      (started) => state.setJob({ run: started }),
+    )
   }
 
   async function cancel() {
-    const result = await action.run(() => autopilotApi.cancelAutopilot(slug, number))
-    if (result) state.setData(result)
+    const result = await state.run(() => autopilotApi.cancelAutopilot(slug, number))
+    if (result) state.setJob(result)
   }
 
   const e = estimate.data
@@ -76,16 +84,16 @@ export default function AutopilotPanel({ slug, number, hasDraft, ensureSaved, on
       )}
       <div className="row">
         {running ? (
-          <button className="danger" disabled={action.busy} onClick={() => void cancel()}>
+          <button className="danger" disabled={state.busy} onClick={() => void cancel()}>
             {t('autopilot.cancel')}
           </button>
         ) : (
-          <button disabled={action.busy || state.loading} onClick={() => void start()}>
+          <button disabled={state.busy || state.loading} onClick={() => void start()}>
             {hasDraft ? t('autopilot.startRevise') : t('autopilot.startDraft')}
           </button>
         )}
       </div>
-      <ErrorMessage error={[action.error, state.error]} />
+      <ErrorMessage error={state.error} />
 
       {run && (
         <div className="stack">

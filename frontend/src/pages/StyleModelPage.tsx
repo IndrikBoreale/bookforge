@@ -1,14 +1,15 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { STYLE_FAMILIES, type BookLanguage, type StyleFamily } from '../api'
-import { styleModelApi } from '../styleModelApi'
+import { isNeutralizeRunning, styleModelApi } from '../styleModelApi'
 import { projectsApi } from '../projectsApi'
 import InfoTip from '../components/ui/InfoTip'
 import { ErrorMessage } from '../components/ErrorMessage'
 import RetrainCard from '../components/RetrainCard'
 import RetrainHint from '../components/RetrainHint'
 import StyleVersionsCard from '../components/StyleVersionsCard'
-import { useAction, useApiData, usePolling } from '../useApi'
+import { useAction, useApiData } from '../useApi'
+import { useJob } from '../useJob'
 import { useFormat } from '../useFormat'
 import type { Page } from '../page'
 import { Sparkles } from 'lucide-react'
@@ -22,7 +23,17 @@ export default function StyleModelPage() {
   const fmt = useFormat()
   const [language, setLanguage] = useState<BookLanguage>('de')
   const [genre, setGenre] = useState<StyleFamily>('fantasy')
-  const { data, error: loadError, reload } = useApiData(() => styleModelApi.styleModelStatus(language, genre), [language, genre])
+  const status = useJob({
+    load: () => styleModelApi.styleModelStatus(language, genre),
+    deps: [language, genre],
+    isRunning: isNeutralizeRunning,
+    ms: POLL_MS,
+    tick: async () => {
+      await styleModelApi.pollNeutralize(language, genre)
+      await status.reload()
+    },
+  })
+  const { job: data, reload, running } = status
   const { run, busy, error: actionError } = useAction({ reload })
   // Which genres use the selected family's model
   const genres = useApiData(() => projectsApi.listGenres(language), [language]).data ?? []
@@ -31,17 +42,12 @@ export default function StyleModelPage() {
 
   // A finished retraining may have activated a new version: reload status and version list.
   const [versionsKey, setVersionsKey] = useState(0)
-  const onRetrained = useCallback(() => {
+  const onRetrained = () => {
     setVersionsKey((k) => k + 1)
     void reload()
-  }, [reload])
+  }
 
-  const running = data?.job?.status === 'in_progress'
-  const pollError = usePolling(running, async () => {
-    await styleModelApi.pollNeutralize(language, genre)
-    await reload()
-  }, POLL_MS)
-  const error = [actionError, pollError, loadError]
+  const error = [actionError, ...status.error]
 
   const key = `${language}-${genre}`
   // Default ports follow the family order (fantasy 8020, scifi 8021, ...), see config.py

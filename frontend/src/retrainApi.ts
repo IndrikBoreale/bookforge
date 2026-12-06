@@ -32,3 +32,5 @@ export const retrainApi = {
   recommendation: (language: BookLanguage, genre: Genre) =>
     request<RetrainRecommendation>(`${base(language, genre)}/retrain/recommendation`),
 }
+
+export const isRetrainRunning = (status: RetrainStatus) => !!status.run

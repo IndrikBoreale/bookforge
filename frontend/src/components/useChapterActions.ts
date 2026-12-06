@@ -16,12 +16,12 @@ type Options = {
   title: string
   brief: string
   beats: string
-  content: string
   feedback: string
   setFeedback: Dispatch<SetStateAction<string>>
-  locked: boolean
-  dirtyMeta: boolean
-  dirtyContent: boolean
+  /** Plan fields or editor text are unsaved (approve asks first). */
+  dirty: boolean
+  /** The one "save if dirty" (`chapterContext.ts`). */
+  ensureSaved: () => Promise<string>
   apply: (detail: ChapterDetail) => void
   check: Pick<ReturnType<typeof useChapterCheck>, 'report' | 'setReport' | 'stale'>
   rewriteCost: { confirmBudget: () => boolean }
@@ -40,12 +40,10 @@ export function useChapterActions({
   title,
   brief,
   beats,
-  content,
   feedback,
   setFeedback,
-  locked,
-  dirtyMeta,
-  dirtyContent,
+  dirty,
+  ensureSaved,
   apply,
   check,
   rewriteCost,
@@ -126,8 +124,7 @@ export function useChapterActions({
     if (chapter?.version_count && !rewriteCost.confirmBudget()) return
     await runStream(
       async (onEvent, signal) => {
-        if (dirtyMeta) apply(await saveMeta())
-        if (dirtyContent && chapter!.content) apply(await chaptersApi.saveChapterContent(slug, number, content))
+        await ensureSaved()
         await chaptersApi.streamDraft(slug, number, withFeedback ? feedback : '', onEvent, signal, exclude)
       },
       () => setFeedback(''),
@@ -138,7 +135,7 @@ export function useChapterActions({
     if (!confirm(t('chapter.confirmFix', { number }))) return
     await runStream(async (onEvent, signal) => {
       // Unsaved edits of an open chapter are kept as their own version first
-      if (!locked && dirtyContent && chapter!.content) apply(await chaptersApi.saveChapterContent(slug, number, content))
+      await ensureSaved()
       await chaptersApi.streamFix(slug, number, issue.id, onEvent, signal, choice)
     })
   }
@@ -146,7 +143,7 @@ export function useChapterActions({
   async function expand() {
     if (!confirm(t('lengthLimits.confirmExpand', { number }))) return
     await runStream(async (onEvent, signal) => {
-      if (!locked && dirtyContent && chapter!.content) apply(await chaptersApi.saveChapterContent(slug, number, content))
+      await ensureSaved()
       await chaptersApi.streamExpand(slug, number, onEvent, signal)
     })
   }
@@ -161,7 +158,7 @@ export function useChapterActions({
   async function approvePlan() {
     if (!confirm(t('chapter.confirmApprovePlan', { number }))) return
     await run('plan', async () => {
-      if (dirtyMeta) await saveMeta()
+      await ensureSaved()
       return chaptersApi.approvePlan(slug, number)
     })
   }
@@ -169,8 +166,7 @@ export function useChapterActions({
   async function retranslateChapter() {
     if (!rewriteCost.confirmBudget()) return
     await run('retranslate', async () => {
-      if (dirtyMeta) await saveMeta()
-      if (dirtyContent && chapter!.content) await chaptersApi.saveChapterContent(slug, number, content)
+      await ensureSaved()
       const result = await translationApi.retranslate(slug, number, feedback)
       setFeedback('')
       setReport(null)
@@ -183,7 +179,7 @@ export function useChapterActions({
   }
 
   async function approve() {
-    if (dirtyMeta || dirtyContent) {
+    if (dirty) {
       if (!confirm(t('chapter.saveBeforeApprove'))) return
     } else if (
       !confirm(
@@ -194,8 +190,7 @@ export function useChapterActions({
     )
       return
     await run('approve', async () => {
-      if (dirtyMeta) await saveMeta()
-      if (dirtyContent) await chaptersApi.saveChapterContent(slug, number, content)
+      await ensureSaved()
       return chaptersApi.approveChapter(slug, number)
     })
   }

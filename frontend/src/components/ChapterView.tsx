@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import type { Project } from '../api'
 import { bibleApi } from '../bibleApi'
@@ -8,7 +7,6 @@ import { outlineApi } from '../outlineApi'
 import { translationApi } from '../translationApi'
 import { useApiData } from '../useApi'
 import ChapterApproval from './ChapterApproval'
-import ChapterCheckSection from './ChapterCheckSection'
 import ChapterEditor from './ChapterEditor'
 import ClarifyCard from './ClarifyCard'
 import ChapterHeader from './ChapterHeader'
@@ -18,21 +16,17 @@ import ChapterMeta from './ChapterMeta'
 import ChapterProposals from './ChapterProposals'
 import ChapterRevise from './ChapterRevise'
 import ChapterVersions from './ChapterVersions'
-import CraftPanel from './CraftPanel'
-import AutopilotPanel from './AutopilotPanel'
-import BetaChapterPanel from './BetaChapterPanel'
-import StylePanel from './StylePanel'
-import Collapsible from './ui/Collapsible'
 import { useCostEstimate } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
 import { selectInEditor } from './editorSelection'
 import { useChapterActions } from './useChapterActions'
 import { useChapterCheck } from './useChapterCheck'
+import { dirtyState, ensureSaved as saveIfDirty, type ChapterCtx } from './chapterContext'
+import ChapterPanels from './ChapterPanels'
 
 type Props = { project: Project; number: number }
 
 export default function ChapterView({ project, number }: Props) {
-  const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const fixParam = Number(searchParams.get('fix')) || null
   const fixStarted = useRef(false)
@@ -66,24 +60,21 @@ export default function ChapterView({ project, number }: Props) {
     setContent(detail.content)
   }, [])
 
+  const { locked, dirtyMeta, dirtyContent } = dirtyState({ slug, number, chapter, title, brief, beats, content, apply })
+  const ensureSaved = saveIfDirty({ slug, number, chapter, title, brief, beats, content, apply })
+
   const check = useChapterCheck({
     slug,
     number,
-    chapter,
     content,
     setContent,
-    locked: chapter?.status === 'approved',
-    apply,
+    ensureSaved,
     setBusy,
     // Only the status changes; title, notes and editor text stay as they are
     onChecked: () => void chaptersApi.getChapter(slug, number).then(setChapter).catch(setError),
   })
   const { setReport } = check
 
-  // Needed by the actions hook, which runs before the chapter is loaded
-  const locked = chapter?.status === 'approved'
-  const dirtyMeta = !!chapter && (title !== chapter.title || brief !== chapter.brief || beats !== chapter.beats)
-  const dirtyContent = !!chapter && content.trim() !== chapter.content.trim()
   const { progress, run, saveMeta, write, stop, fixIssue, expand, dismissIssue, approvePlan, retranslateChapter, approve, removeChapter } =
     useChapterActions({
       slug,
@@ -92,12 +83,10 @@ export default function ChapterView({ project, number }: Props) {
       title,
       brief,
       beats,
-      content,
       feedback,
       setFeedback,
-      locked,
-      dirtyMeta,
-      dirtyContent,
+      dirty: dirtyMeta || dirtyContent,
+      ensureSaved,
       apply,
       check,
       rewriteCost,
@@ -158,6 +147,28 @@ export default function ChapterView({ project, number }: Props) {
   // Expanding aims at the plan target, at least the chapter minimum (as in the backend)
   const expandTarget = Math.max(target, project.length?.chapter_words_min ?? 0)
 
+  const ctx: ChapterCtx = {
+    project,
+    slug,
+    number,
+    chapter,
+    content,
+    setContent,
+    locked,
+    isTranslation,
+    hasDraft,
+    streaming: streamText !== null,
+    busy,
+    dirtyContent,
+    check,
+    autopilotRunning,
+    setAutopilotRunning,
+    ensureSaved,
+    reloadChapter,
+    showInEditor,
+    setFeedback,
+  }
+
   return (
     <div className="stack chapter-view">
       <ChapterHeader slug={slug} status={chapter.status} isTranslation={isTranslation} />
@@ -207,7 +218,7 @@ ${chapter.beats}`}
         onSave={() => void run('meta', saveMeta)}
         onGenerateBeats={() =>
           void run('beats', async () => {
-            if (dirtyMeta) await saveMeta()
+            await ensureSaved()
             return chaptersApi.generateBeats(slug, number)
           })
         }
@@ -250,87 +261,7 @@ ${chapter.beats}`}
         onDismissIssue={(issue) => void dismissIssue(issue)}
       />
 
-      {!locked && !isTranslation && chapter.status !== 'planned' && streamText === null && (
-        <Collapsible id="autopilot" title={t('autopilot.heading')}>
-          <AutopilotPanel
-            slug={slug}
-            number={number}
-            hasDraft={hasDraft}
-            ensureSaved={async () => {
-              if (dirtyMeta) apply(await saveMeta())
-              if (dirtyContent && chapter.content) apply(await chaptersApi.saveChapterContent(slug, number, content))
-            }}
-            onRunningChange={setAutopilotRunning}
-            onFinished={reloadChapter}
-            onShow={showInEditor}
-          />
-        </Collapsible>
-      )}
-
-      {hasDraft && streamText === null && (
-        <ChapterCheckSection
-          slug={slug}
-          number={number}
-          content={content}
-          locked={locked}
-          isTranslation={isTranslation}
-          busy={busy}
-          check={check}
-          onShow={showInEditor}
-          dirty={dirtyContent}
-          onFixed={reloadChapter}
-        />
-      )}
-
-      {hasDraft && streamText === null && !isTranslation && (
-        <Collapsible id="craft" title={t('craft.heading')}>
-          <CraftPanel
-            slug={slug}
-            number={number}
-            content={content}
-            language={project.language}
-            locked={locked}
-            ensureSaved={async () => {
-              if (chapter && content.trim() !== chapter.content.trim() && !locked) {
-                const saved = await chaptersApi.saveChapterContent(slug, number, content)
-                apply(saved)
-                return saved.content
-              }
-              return content
-            }}
-            onShow={showInEditor}
-            onUseFeedback={(text) => setFeedback((f) => (f.trim() ? `${f.trimEnd()}
-${text}` : text))}
-          />
-        </Collapsible>
-      )}
-
-      {hasDraft && streamText === null && !isTranslation && (
-        <BetaChapterPanel
-          // Reloads after a new version, so outdated reactions and fixed issues show
-          key={chapter.version_count}
-          slug={slug}
-          number={number}
-          onShow={showInEditor}
-          onAdded={reloadChapter}
-        />
-      )}
-
-      {hasDraft && streamText === null && (
-        <Collapsible id="style" title={t('styleModel.panel')}>
-          <StylePanel
-            slug={slug}
-            language={project.language}
-            genre={project.genre}
-            number={number}
-            content={content}
-            locked={locked}
-            dirty={dirtyContent}
-            onShow={showInEditor}
-            onReplace={(original, replacement) => setContent((c) => c.replace(original, replacement))}
-          />
-        </Collapsible>
-      )}
+      <ChapterPanels ctx={ctx} />
 
       {!locked && hasDraft && (
         <ChapterRevise

@@ -1,22 +1,20 @@
 import { useState } from 'react'
-import { chaptersApi, type ChapterDetail } from '../chaptersApi'
 import { checksApi, type CheckReport, type Issue } from '../checksApi'
 
 type Options = {
   slug: string
   number: number
-  chapter: ChapterDetail | null
   content: string
   setContent: (content: string) => void
-  locked: boolean
-  apply: (detail: ChapterDetail) => void
+  /** Saves unsaved edits first (`chapterContext.ts`); returns the saved text. */
+  ensureSaved: () => Promise<string>
   setBusy: (label: string | null) => void
   /** Called after a successful check: the chapter status changes to auto_checked (M3.1) */
   onChecked?: () => void
 }
 
 /** State and actions of the chapter check (M4): run, apply fixes, ignore, add to dictionary. */
-export function useChapterCheck({ slug, number, chapter, content, setContent, locked, apply, setBusy, onChecked }: Options) {
+export function useChapterCheck({ slug, number, content, setContent, ensureSaved, setBusy, onChecked }: Options) {
   const [report, setReport] = useState<CheckReport | null>(null)
   const [checkedContent, setCheckedContent] = useState<string | null>(null)
   const [checkError, setCheckError] = useState<unknown>(null)
@@ -25,12 +23,7 @@ export function useChapterCheck({ slug, number, chapter, content, setContent, lo
     setCheckError(null)
     setBusy('check')
     try {
-      let current = content
-      if (chapter && current.trim() !== chapter.content.trim() && !locked) {
-        const saved = await chaptersApi.saveChapterContent(slug, number, current)
-        apply(saved)
-        current = saved.content
-      }
+      const current = await ensureSaved()
       setReport(await checksApi.checkChapter(slug, number))
       setCheckedContent(current)
       onChecked?.()

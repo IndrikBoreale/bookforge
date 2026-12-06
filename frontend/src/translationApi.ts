@@ -27,3 +27,5 @@ export const translationApi = {
   retranslate: (slug: string, n: number, feedback: string) =>
     request<ChapterDetail>(`${p(slug)}/translation/chapters/${n}/retranslate`, json('POST', { feedback })),
 }
+
+export const isTranslationRunning = (job?: TranslationJob | null) => job?.status === 'in_progress'
