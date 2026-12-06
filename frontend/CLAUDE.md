@@ -21,6 +21,7 @@
 - Template `src/components/SeriesCard.tsx`. Load with `useApiData(() => xApi.list(slug), [slug])` (`data`, `loading`, `error`, `reload`, `setData`); act with `const { run, busy, error } = useAction({ reload })` (a truthy result means success); poll a running job with `usePolling(running, reload, POLL_MS, onFinished)`. All from `src/useApi.ts`. Never hand-write `setInterval`, a reload wrapper around `run` or a `useEffect` fetch.
 - Own `busy` state only in streamed flows (`ChapterView` draft, `PassageRewrite`) and the scene-plan loop in `ChaptersTab`.
 - Errors: `<ErrorMessage error={[action.error, data.error]} />` (first set one wins), or `useErrorText()` inside other UI.
+- Lists edited inline (add form below, edit, delete, proposed badge with Confirm): `useCrudList` (`src/useCrudList.ts`) plus `<EditableList>`.
 - Formatting: `useFormat()` (`number`, `percent`, `date`, `money`); never build `Intl` formatters in a component. Costly actions: `useCostEstimate`/`useBudgetConfirm` from `components/useCosts.tsx`.
 - Props: tabs get `project` (plus `onSaved`) or `slug`; chapter panels get `slug` and `number`.
 
