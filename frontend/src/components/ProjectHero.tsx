@@ -7,8 +7,12 @@ import { chaptersApi } from '../chaptersApi'
 import { coverColor, initials } from '../cover'
 import { TAB_GROUPS, type ProjectTab } from '../projectTab'
 import { useApiData } from '../useApi'
+import ProjectCrumbs from './ProjectCrumbs'
 
-/** Project header: cover, title, labels, "continue writing", the grouped tab bar and the open tab's description. */
+/**
+ * Project header: breadcrumbs, cover, title, labels, "continue writing", the grouped tab bar (settings
+ * and costs as labelled buttons beside "continue writing") and the open tab's description.
+ */
 export default function ProjectHero({ project, tabs }: { project: Project; tabs: ProjectTab[] }) {
   const { t } = useTranslation()
   const base = `/projects/${encodeURIComponent(project.slug)}`
@@ -19,6 +23,7 @@ export default function ProjectHero({ project, tabs }: { project: Project; tabs:
   const openPath = useLocation().pathname.slice(base.length + 1).replace(/\/$/, '')
   const desc = tabs.find((tab) => tab.path === openPath)?.descKey
   const visible = tabs.filter((tab) => tab.visible?.(project) ?? true)
+  // Settings and costs: labelled buttons in the header, so they never scroll out of the tab bar
   const meta = visible.filter((tab) => tab.group === 'meta')
   const groups = TAB_GROUPS.filter((g) => g !== 'meta')
     .map((group) => ({ group, items: visible.filter((tab) => tab.group === group) }))
@@ -26,6 +31,7 @@ export default function ProjectHero({ project, tabs }: { project: Project; tabs:
 
   return (
     <header className="hero">
+      <ProjectCrumbs project={project} tabs={tabs} chapters={chapters} />
       <div className="hero-main">
         <div className="cover" style={{ background: coverColor(project) }} aria-hidden>
           {initials(project.title)}
@@ -60,8 +66,9 @@ export default function ProjectHero({ project, tabs }: { project: Project; tabs:
             </Link>
           )}
           {meta.map(({ path, labelKey, icon: Icon }) => (
-            <NavLink key={path} to={`${base}/${path}`} className="icon-btn" title={t(labelKey)} aria-label={t(labelKey)}>
-              <Icon size={16} />
+            <NavLink key={path} to={`${base}/${path}`} className="button ghost">
+              <Icon size={16} aria-hidden />
+              {t(labelKey)}
             </NavLink>
           ))}
         </div>

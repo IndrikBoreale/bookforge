@@ -10,12 +10,12 @@ Every Claude call costs money on your own Anthropic account. BookForge records e
 - **Prompt cache**: the book context (script, style) stays in Claude's cache for an hour, so several drafts in one sitting are cheaper.
 - **Background jobs**: a tray in the sidebar lists running jobs across all books (autopilot, beta readers, translation, fix proposals, style model training, book import, scene plans, whole-book review) with progress, time left and a cancel button where possible.
 - **Activity feed**: drafts, revisions, approvals, checks, contradictions found, beta reader reports and autopilot runs, newest first.
-- **Command palette**: jump to any page, project, tab or chapter by typing; pages and tabs show a one-line description under their name.
+- **Command palette**: jump to any page, project, tab or chapter by typing; pages and tabs show a one-line description under their name. Inside a project it also lists **actions** (*Aktion*) such as **New chapter** (*Neues Kapitel*) and **Export book** (*Buch exportieren*), and inside a chapter **Check chapter** (*Kapitel prüfen*) and **Start autopilot** (*Autopilot starten*); an action opens the place where you start it.
 
 ## Where to find it
 
 - Sidebar → **Costs** (*Kosten*): **Claude costs across all projects** with the **Price table** (*Preistabelle*).
-- Project page → button **Costs** (*Kosten*) in the project header, or the **Project budget** (*Projektbudget*) meter in the sidebar: the project's costs by action, model and chapter, and the **Budget**.
+- Project page → button **Costs** (*Kosten*) in the project header, next to **Settings** (*Einstellungen*), or the **Project budget** (*Projektbudget*) meter in the sidebar: the project's costs by action, model and chapter, and the **Budget**.
 - Sidebar: the project budget meter, and the **Background jobs** (*Hintergrund-Abläufe*) tray at the bottom; the tray only appears while there are jobs to show.
 - Sidebar → **Projects** (*Projekte*): the activity feed of all projects; project tab **Chapters** (*Kapitel*): the activity of this book beside the chapter list.
 - `Ctrl+K` (*Strg K*) anywhere, or the search entry in the sidebar: the **Command palette** (*Befehlspalette*).
@@ -28,6 +28,7 @@ Every Claude call costs money on your own Anthropic account. BookForge records e
 4. When Anthropic changes prices or you use a new model, click **Fetch current prices** (*Aktuelle Preise abrufen*) or edit the price table by hand.
 5. Click the jobs tray to see what runs; click a job to open its page, or **Cancel** (*Abbrechen*) to stop it.
 6. Press `Ctrl+K`, type "ch 12" or a tab name, and press Enter to jump there.
+7. In a chapter, press `Ctrl+K` and type "check" (*prüfen*): **Check chapter** opens the chapter's **Check** (*Prüfung*) panel on the right. Actions come first in the list while nothing is typed.
 
 ## Example
 
@@ -38,6 +39,7 @@ You set a 40 USD budget for your novel. After chapter 20, the sidebar meter show
 - BookForge itself costs nothing; Anthropic bills your API key directly.
 - The Batch API (translation, "Propose all" fixes, neutral versions for the style model) costs about half.
 - Jobs that were interrupted by a restart do not continue on their own, so no costs arise unasked; start them again when you want.
+- Palette actions open a tab, a section or a chapter panel; they never start a paid Claude call by themselves.
 - Credits used up or an invalid key show an error message; see [troubleshooting](../troubleshooting.md).
 
 Technical spec: [Costs](../features/costs.md)

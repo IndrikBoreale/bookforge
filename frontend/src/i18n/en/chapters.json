@@ -12,7 +12,8 @@
     "create": "Create chapter",
     "issuesBadge_one": "{{count}} logic error",
     "issuesBadge_other": "{{count}} logic errors",
-    "fixIssue": "Fix error"
+    "fixIssue": "Fix error",
+    "newAction": "New chapter"
   },
   "chapter": {
     "back": "All chapters",
@@ -136,7 +137,8 @@
     "ellipsis": "Three dots instead of an ellipsis …",
     "double_space": "Double space.",
     "glossary": "According to the glossary, “{{source}}” is “{{target}}” in English.",
-    "tip": "Checks spelling, grammar, sentence length, forbidden words, names and typography. Runs locally without Claude and costs nothing; findings are marked in the text."
+    "tip": "Checks spelling, grammar, sentence length, forbidden words, names and typography. Runs locally without Claude and costs nothing; findings are marked in the text.",
+    "action": "Check chapter"
   },
   "issueKind": {
     "spelling": "Spelling",

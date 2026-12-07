@@ -12,7 +12,7 @@ When the chapters are approved, BookForge exports the book as a Word file ready 
 
 ## Where to find it
 
-- Project page → tab **Book** (*Buch*): **Book details** (*Buchangaben*) on top, **Export for Kindle Create** (*Export für Kindle Create*) below the review. The tab is in the group **Review** (*Prüfen*).
+- Project page → tab **Book** (*Buch*): **Book details** (*Buchangaben*) on top, **Export for Kindle Create** (*Export für Kindle Create*) below the review. The tab is in the group **Review** (*Prüfen*). From anywhere in the project, `Ctrl+K` → **Export book** (*Buch exportieren*) jumps straight to the export card.
 - Project page → tab **KDP texts** (*KDP-Texte*) in the group **Publish** (*Veröffentlichen*).
 
 ## How to use it

@@ -1,4 +1,4 @@
-import { NotebookPen } from 'lucide-react'
+import { NotebookPen, Plus } from 'lucide-react'
 import { Fragment, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
@@ -16,6 +16,7 @@ import type { ProjectTab } from '../projectTab'
 import { useFormat } from '../useFormat'
 import '../styles/activity.css'
 import InfoTip from './ui/InfoTip'
+import { useAnchor } from '../useAnchor'
 
 const REQUIREMENTS = ['script', 'outline', 'bible', 'timeline'] as const
 const POLL_MS = 3000
@@ -26,6 +27,7 @@ export default function ChaptersTab({ project }: { project: Project }) {
   const slug = project.slug
   const isTranslation = !!project.translation_of
   const { t } = useTranslation()
+  const newChapterAnchor = useAnchor('new-chapter')
   const fmt = useFormat()
   const navigate = useNavigate()
   const {
@@ -231,7 +233,7 @@ export default function ChaptersTab({ project }: { project: Project }) {
       )}
 
       {!isTranslation && (
-        <form className="stack new-chapter" onSubmit={create}>
+        <form className="stack new-chapter" onSubmit={create} {...newChapterAnchor}>
           <h3>{t('chapters.new', { number: chapters.length + 1 })}</h3>
           <label>
             {t('chapters.title')}
@@ -258,6 +260,9 @@ export const tab: ProjectTab = {
   order: 10,
   group: 'write',
   icon: NotebookPen,
+  commands: [
+    { id: 'new', labelKey: 'chapters.newAction', icon: Plus, target: 'chapters#new-chapter', when: (p) => !p.translation_of },
+  ],
   render: ({ project }) => (
     <div className="with-aside">
       <ChaptersTab project={project} />

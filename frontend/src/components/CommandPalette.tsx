@@ -4,6 +4,7 @@ import { useMatch, useNavigate } from 'react-router-dom'
 import { BookOpen, FileText, type LucideIcon } from 'lucide-react'
 import { chaptersApi } from '../chaptersApi'
 import { NAV, onOpenPalette } from '../nav'
+import { PANELS } from './ChapterPanels'
 import { projectLabel } from '../projectLabel'
 import { projectsApi } from '../projectsApi'
 import { TABS } from '../projectTabs'
@@ -36,11 +37,15 @@ function fuzzyScore(query: string, text: string): number | null {
   return score
 }
 
-/** Ctrl+K / Cmd+K palette: jump to pages, projects, tabs and chapters of the open project. */
+/**
+ * Ctrl+K / Cmd+K palette: actions of the open project and chapter (`commands` of tabs and chapter
+ * panels), then jump to pages, projects, tabs and chapters of the open project.
+ */
 export default function CommandPalette() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const slug = useMatch('/projects/:slug/*')?.params.slug
+  const chapterNumber = Number(useMatch('/projects/:slug/chapters/:number')?.params.number) || null
   const dialogRef = useRef<HTMLDialogElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
   const [open, setOpen] = useState(false)
@@ -78,7 +83,40 @@ export default function CommandPalette() {
 
   const project = projects.find((p) => p.slug === slug)
   const base = slug ? `/projects/${encodeURIComponent(slug)}` : ''
+  const chapter = chapters.find((c) => c.number === chapterNumber)
+  const action = t('palette.action')
   const all: Item[] = [
+    ...(project && chapter
+      ? PANELS.flatMap((panel) =>
+          (panel.commands ?? [])
+            .filter((cmd) => cmd.when?.(project, chapter) ?? true)
+            .map((cmd) => ({
+              key: `action:panel:${panel.id}:${cmd.id}`,
+              label: t(cmd.labelKey),
+              desc: cmd.descKey && t(cmd.descKey),
+              kind: action,
+              icon: cmd.icon ?? panel.icon,
+              to: `${base}/chapters/${chapter.number}?panel=${panel.id}`,
+            })),
+        )
+      : []),
+    ...(project
+      ? TABS.filter((tab) => tab.visible?.(project) ?? true).flatMap((tab) =>
+          (tab.commands ?? [])
+            .filter((cmd) => cmd.when?.(project) ?? true)
+            .map((cmd) => {
+              const desc = cmd.descKey ?? tab.descKey
+              return {
+                key: `action:tab:${tab.path}:${cmd.id}`,
+                label: t(cmd.labelKey),
+                desc: desc && t(desc),
+                kind: action,
+                icon: cmd.icon ?? tab.icon,
+                to: `${base}/${cmd.target ?? tab.path}`,
+              }
+            }),
+        )
+      : []),
     ...(project
       ? TABS.filter((tab) => tab.visible?.(project) ?? true).map((tab) => ({
           key: `tab:${tab.path}`,

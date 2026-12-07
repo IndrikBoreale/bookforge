@@ -25,7 +25,7 @@ Chapters are written one after another. Each chapter moves through the same step
   - In the middle the **Chapter text** (*Kapiteltext*) editor with **Focus** (*Fokus*), **What Claude sees** (*Was Claude sieht*) and **Rewrite passage** (*Passage neu schreiben*), and below it the summary, **Reopen** and **Delete chapter**.
   - On the right the tool rail **Chapter tools** (*Werkzeuge des Kapitels*): **Check** (*Prüfung*, with the number of open logic errors from the whole-book review), **Revise** (*Überarbeiten*), **Autopilot** (settings behind the gear button), **Editorial review** (*Lektorat*), **Beta readers** (*Testleser*), **Local style model** (*Stilmodell*), **Story bible proposals** (*Vorschläge für die Story Bible*) and **Versions** (*Versionen*). Only the tools that apply to the chapter's step are shown.
 - The open tool is part of the address (`?panel=check`), so a link or bookmark opens the chapter with that tool.
-- **Continue writing** (*Weiterschreiben*) in the project header opens the next open chapter. `Ctrl+K` jumps to any chapter.
+- **Continue writing** (*Weiterschreiben*) in the project header opens the next open chapter. `Ctrl+K` jumps to any chapter; inside a chapter it also offers **Check chapter** (*Kapitel prüfen*) and **Start autopilot** (*Autopilot starten*), which open that panel in the tool rail. The breadcrumbs above the project title lead back to the chapter list.
 
 ## How to use it
 

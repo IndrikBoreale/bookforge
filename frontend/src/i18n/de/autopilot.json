@@ -112,7 +112,8 @@
       "noChanges": "Runde {{n}} hat den Text nicht umgeschrieben.",
       "diffOf": "Änderungen von Runde {{n}} (Version {{from}} → {{to}})"
     },
-    "tip": "Schreibt, prüft und überarbeitet das Kapitel in Runden, bis deine Qualitätsschwellen erreicht sind. Jede Runde ist ein Claude-Aufruf und wird als Version gespeichert; freigeben musst du selbst."
+    "tip": "Schreibt, prüft und überarbeitet das Kapitel in Runden, bis deine Qualitätsschwellen erreicht sind. Jede Runde ist ein Claude-Aufruf und wird als Version gespeichert; freigeben musst du selbst.",
+    "action": "Autopilot starten"
   },
   "errors": {
     "autopilot": {

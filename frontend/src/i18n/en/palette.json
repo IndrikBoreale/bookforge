@@ -3,10 +3,11 @@
     "open": "Command palette",
     "search": "Search…",
     "shortcut": "Ctrl K",
-    "placeholder": "Jump to a page, project, tab or chapter…",
+    "placeholder": "Find an action, page, project, tab or chapter…",
     "noResults": "Nothing found",
     "chapter": "Chapter",
     "project": "Project",
-    "page": "Page"
+    "page": "Page",
+    "action": "Action"
   }
 }

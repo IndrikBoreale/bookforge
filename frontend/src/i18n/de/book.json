@@ -48,7 +48,8 @@
     "finished": "Buch ist fertig",
     "finishedHint": "Ein fertiges Buch fordert nicht mehr zum Weiterschreiben auf und zählt in seiner Reihe voll. Kapitel, Bible und Zusammenfassungen bleiben unverändert.",
     "reviewTip": "Claude liest das ganze Manuskript auf Widersprüche, Zeitfehler und offene Handlungsfäden (etwa 0,30 bis 1,50 USD); dazu kommen kostenlose lokale Prüfungen. Der Text wird nicht geändert.",
-    "driftTip": "Vergleicht jedes Kapitel lokal mit deinem Stilprofil und der Längenvorgabe. Kostet nichts; zu kurze Kapitel kannst du von hier aus erweitern lassen."
+    "driftTip": "Vergleicht jedes Kapitel lokal mit deinem Stilprofil und der Längenvorgabe. Kostet nichts; zu kurze Kapitel kannst du von hier aus erweitern lassen.",
+    "exportAction": "Buch exportieren"
   },
   "findingCategory": {
     "contradiction": "Widerspruch",

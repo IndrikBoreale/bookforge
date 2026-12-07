@@ -6,7 +6,8 @@
     "continue": "Continue writing",
     "volume": "Volume {{number}} of a series",
     "finished": "Finished",
-    "finishedHint": "This book is marked as finished."
+    "finishedHint": "This book is marked as finished.",
+    "breadcrumbs": "Breadcrumbs"
   },
   "tabGroups": {
     "write": "Write",
