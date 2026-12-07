@@ -70,8 +70,17 @@ series is half-merged, finish the series before merging the release PR.
   repository.
 - Settings › Actions › General › Workflow permissions: "Allow GitHub Actions to create and
   approve pull requests" is on, otherwise the workflow cannot open the release PR.
-- Branch `stable` has no branch protection or ruleset that blocks GitHub Actions, otherwise
-  the workflow cannot move it. The first workflow run after this setup creates it at the
-  latest `v*` tag (or run the workflow by hand: Actions › Release › Run workflow).
+- Deploy key for `stable`. GitHub does not let the workflow's own token move a branch to a
+  commit with changed `.github/workflows/` files, so the workflow pushes `stable` with a
+  deploy key. Without it, the last step "Move stable to the latest release" fails (the
+  release PR is still updated).
+  1. Create a key pair without passphrase, in a folder outside the repository:
+     `ssh-keygen -t ed25519 -N "" -C "bookforge stable" -f stable_deploy_key`
+  2. Settings › Deploy keys › Add deploy key: title `stable`, paste `stable_deploy_key.pub`,
+     tick **Allow write access**.
+  3. Settings › Secrets and variables › Actions › New repository secret: name
+     `STABLE_DEPLOY_KEY`, paste the whole content of `stable_deploy_key` (private key).
+  4. Delete both files. Actions › Release › Run workflow; the last step should be green.
+- Branch `stable` has no branch protection or ruleset that blocks the deploy key.
 - The release PR is opened with the workflow's token, so CI does not run on it. It only
   changes version numbers, lock files and `CHANGELOG.md`; the merge into `main` runs CI.

@@ -3,10 +3,10 @@ name: Release
 # After every merge into main:
 # 1. If main now holds a merged release PR (version files at an untagged version with a
 #    changelog section), tag it and publish a GitHub Release.
-# 2. Move branch stable (what users install) to the latest release tag.
-# 3. Rebuild the release PR (branch release/next) from main: next version from the
+# 2. Rebuild the release PR (branch release/next) from main: next version from the
 #    release:* labels of the PRs merged since the last tag, plus a changelog section.
 #    With nothing to release, an open release PR is closed.
+# 3. Move branch stable (what users install) to the latest release tag.
 # Only the owner merges the release PR. Rules: docs/releasing.md.
 on:
   push:
@@ -42,15 +42,6 @@ jobs:
           fi
           git fetch --tags --force
 
-      # Users install and update from branch stable, so a merge into main reaches them only
-      # with the next release. No --force: if stable ever diverges, this fails loudly.
-      - name: Move stable to the latest release
-        run: |
-          latest=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
-          if [ -n "$latest" ]; then
-            git push origin "$(git rev-list -n 1 "$latest"):refs/heads/stable"
-          fi
-
       - uses: astral-sh/setup-uv@v7
       - uses: actions/setup-node@v6
         with:
@@ -82,3 +73,27 @@ jobs:
             gh pr create --base main --head release/next --title "Release v$version" \
               --body-file "$body" --label release:none
           fi
+
+      # Users install and update from branch stable, so a merge into main reaches them only
+      # with the next release. GITHUB_TOKEN may not move a branch to a commit with changed
+      # workflow files, so this pushes with a deploy key (docs/releasing.md, One-time setup).
+      # Last step, so a missing key never blocks the release PR. No --force: if stable ever
+      # diverges from the tags, this fails loudly instead of overwriting it.
+      - name: Move stable to the latest release
+        env:
+          STABLE_DEPLOY_KEY: ${{ secrets.STABLE_DEPLOY_KEY }}
+        run: |
+          latest=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
+          [ -n "$latest" ] || exit 0
+          if [ -z "$STABLE_DEPLOY_KEY" ]; then
+            echo "::error::Secret STABLE_DEPLOY_KEY is missing, see docs/releasing.md (One-time setup)."
+            exit 1
+          fi
+          ssh_dir="$RUNNER_TEMP/ssh"
+          mkdir -m 700 "$ssh_dir"
+          printf '%s\n' "$STABLE_DEPLOY_KEY" > "$ssh_dir/key"
+          chmod 600 "$ssh_dir/key"
+          # github.com host key, from https://api.github.com/meta (ssh_keys).
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$ssh_dir/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes"
+          git push "git@github.com:$GITHUB_REPOSITORY.git" "$(git rev-list -n 1 "$latest"):refs/heads/stable"
