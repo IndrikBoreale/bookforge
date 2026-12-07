@@ -54,7 +54,8 @@
     "derive": "Derive from the script",
     "deriving": "Reading the script …",
     "derived": "Proposed {{threads}} plot threads and {{setups}} setups.",
-    "confirmDerive": "Derive plot threads and setups from the script? Unconfirmed planned proposals are replaced; confirmed ones are kept."
+    "confirmDerive": "Derive plot threads and setups from the script? Unconfirmed planned proposals are replaced; confirmed ones are kept.",
+    "deriveTip": "Claude derives plot threads and setups from the script and assigns them to chapters. Costs one Claude call; the outline itself stays unchanged."
   },
   "threadStatus": {
     "opened": "opened",

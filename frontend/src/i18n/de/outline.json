@@ -54,7 +54,8 @@
     "derive": "Aus dem Script ableiten",
     "deriving": "Lese das Script …",
     "derived": "{{threads}} Handlungsfäden und {{setups}} Vorausdeutungen vorgeschlagen.",
-    "confirmDerive": "Handlungsfäden und Vorausdeutungen aus dem Script ableiten? Nicht bestätigte geplante Vorschläge werden dabei ersetzt; bestätigte bleiben erhalten."
+    "confirmDerive": "Handlungsfäden und Vorausdeutungen aus dem Script ableiten? Nicht bestätigte geplante Vorschläge werden dabei ersetzt; bestätigte bleiben erhalten.",
+    "deriveTip": "Claude leitet Handlungsfäden und Vorausdeutungen aus dem Script ab und ordnet sie Kapiteln zu. Kostet einen Claude-Aufruf; der Buchplan selbst bleibt unverändert."
   },
   "threadStatus": {
     "opened": "eröffnet",

@@ -58,7 +58,8 @@
     "genreIntro": "Verwandte Genres teilen sich ein Modell. Eigene Texte ohne Genre (Bibliothek) zählen für alle Modelle, Korrekturen nur für Projekte, deren Hauptgenre zum gewählten Modell gehört.",
     "server": "BookForge erwartet dieses Modell unter {{url}}.",
     "familyTipLabel": "Welche Genres dieses Modell nutzen",
-    "familyUsedBy": "Das Modell {{family}} nutzen Projekte mit dem Hauptgenre: {{genres}}."
+    "familyUsedBy": "Das Modell {{family}} nutzen Projekte mit dem Hauptgenre: {{genres}}.",
+    "panelTip": "Dein lokales Stilmodell bewertet, wie sehr jeder Absatz nach dir klingt, und schlägt Umformulierungen vor. Läuft auf deiner Grafikkarte ohne Claude-Kosten; ersetzt wird nur, was du übernimmst."
   },
   "learning": {
     "heading": "Lernen",
@@ -85,7 +86,8 @@
     "runDone": "{{changes}} geänderte Stellen, {{created}} neue und {{updated}} bestätigte Regeln",
     "runSkipped": "Kaum Änderungen, nichts gelernt",
     "genre": "Gilt für",
-    "genreIntro": "Neue Regeln gehören zum Genre des Projekts, aus dem sie gelernt wurden. „Alle Genres“ macht eine Regel genreübergreifend."
+    "genreIntro": "Neue Regeln gehören zum Genre des Projekts, aus dem sie gelernt wurden. „Alle Genres“ macht eine Regel genreübergreifend.",
+    "tip": "Bei jeder Freigabe vergleicht BookForge Claudes letzte Fassung mit deiner und leitet daraus Regelvorschläge ab (ein Claude-Aufruf). Aktive Regeln fließen in jedes neue Kapitel dieser Sprache ein."
   },
   "errors": {
     "style": {

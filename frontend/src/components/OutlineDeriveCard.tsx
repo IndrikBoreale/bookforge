@@ -4,6 +4,7 @@ import { outlineApi, type DeriveResult } from '../outlineApi'
 import { useAction } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import ScriptGateHint from './ScriptGateHint'
+import InfoTip from './ui/InfoTip'
 
 export default function DeriveCard({ slug, reload }: { slug: string; reload: () => Promise<void> }) {
   const { t } = useTranslation()
@@ -21,7 +22,9 @@ export default function DeriveCard({ slug, reload }: { slug: string; reload: () 
 
   return (
     <section className="card">
-      <h3>{t('outline.deriveHeading')}</h3>
+      <h3>
+        {t('outline.deriveHeading')} <InfoTip text={t('outline.deriveTip')} />
+      </h3>
       <p className="muted">{t('outline.deriveIntro')}</p>
       <ScriptGateHint slug={slug} />
       <div className="row">

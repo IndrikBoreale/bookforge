@@ -18,6 +18,7 @@ import { useBudgetConfirm } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
 import PassageRewrite from './PassageRewrite'
 import { selectInEditor } from './editorSelection'
+import InfoTip from './ui/InfoTip'
 
 type Props = {
   slug: string
@@ -256,6 +257,7 @@ export default function ChapterEditor({
             <>
               <button className="secondary" disabled={!!busy} onClick={onExpand}>{t('lengthLimits.expand')}</button>
               <span className="hint">{t('lengthLimits.expandHint', { target: expandTarget })}</span>
+              <InfoTip text={t('lengthLimits.expandTip')} />
             </>
           )}
         </div>

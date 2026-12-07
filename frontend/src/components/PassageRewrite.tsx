@@ -7,6 +7,7 @@ import { ErrorMessage } from './ErrorMessage'
 import PassageVariants from './PassageVariants'
 import '../styles/diff.css'
 import '../styles/clarify.css'
+import InfoTip from './ui/InfoTip'
 
 function countWords(text: string) {
   return (text.match(/[\p{L}]+(?:[-'’][\p{L}]+)*/gu) ?? []).length
@@ -113,7 +114,9 @@ export default function PassageRewrite({ slug, number, content, selection, disab
   const several = (request?.variants ?? 1) > 1
   return (
     <div className="stack passage-rewrite">
-      <h4>{t('passage.heading')}</h4>
+      <h4>
+        {t('passage.heading')} <InfoTip text={t('passage.tip')} />
+      </h4>
       {!active && (
         <>
           <p className="muted">

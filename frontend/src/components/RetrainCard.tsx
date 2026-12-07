@@ -8,6 +8,7 @@ import { useJob } from '../useJob'
 import { useErrorText } from './useErrorText'
 import { useFormat } from '../useFormat'
 import JobProgress from './ui/JobProgress'
+import InfoTip from './ui/InfoTip'
 
 const POLL_MS = 10_000
 
@@ -50,7 +51,9 @@ export default function RetrainCard({ language, genre, onFinished }: Props) {
 
   return (
     <section className="card stack">
-      <h3>{t('retrain.run.heading')}</h3>
+      <h3>
+        {t('retrain.run.heading')} <InfoTip text={t('retrain.run.tip')} />
+      </h3>
       <p className="muted">{t('retrain.run.intro')}</p>
       <RetrainSettingsForm key={`${language}-${genre}-${history.data?.length ?? 0}`} language={language} genre={genre} />
       <ErrorMessage error={error} />

@@ -7,6 +7,7 @@ import { ErrorMessage } from './ErrorMessage'
 import IssueBadges from './IssueBadges'
 import { useFormat } from '../useFormat'
 import JobProgress from './ui/JobProgress'
+import InfoTip from './ui/InfoTip'
 
 const POLL_MS = 30_000
 
@@ -46,7 +47,9 @@ export default function FixQueue({ slug, refreshKey }: Props) {
   return (
     <section className="card stack">
       <div className="row spread">
-        <h3>{t('autofix.queue.title')}</h3>
+        <h3>
+          {t('autofix.queue.title')} <InfoTip text={t('autofix.queue.tip')} />
+        </h3>
         {count > 0 && (
           <button
             className="secondary"

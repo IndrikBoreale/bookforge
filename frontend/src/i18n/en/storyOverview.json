@@ -67,7 +67,8 @@
         "paid": "Paid off in chapter {{n}}",
         "payoff": "Payoff planned in chapter {{n}}"
       },
-      "legend": "Colour: how often a character is named in the chapter text; green dot: state in the timeline. ○ opened · ● developed · ✓ resolved · ◌ resolution planned · ▲ planted · ◆ paid off · ◇ payoff planned. Dashed: still open. Red: payoff overdue."
+      "legend": "Colour: how often a character is named in the chapter text; green dot: state in the timeline. ○ opened · ● developed · ✓ resolved · ◌ resolution planned · ▲ planted · ◆ paid off · ◇ payoff planned. Dashed: still open. Red: payoff overdue.",
+      "tip": "Shows which characters appear in which chapter and how the plot threads run. Built locally from the outline and scenes; costs nothing."
     }
   }
 }

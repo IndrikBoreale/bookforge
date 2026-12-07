@@ -19,7 +19,8 @@
     },
     "expand": "Kapitel erweitern",
     "expandHint": "Claude vertieft die Szenen, bis das Kapitel etwa {{target}} Wörter hat.",
-    "confirmExpand": "Claude verlängert Kapitel {{number}}, indem es die Szenen vertieft. Danach sind die automatische und deine eigene Prüfung erneut nötig. Fortfahren?"
+    "confirmExpand": "Claude verlängert Kapitel {{number}}, indem es die Szenen vertieft. Danach sind die automatische und deine eigene Prüfung erneut nötig. Fortfahren?",
+    "expandTip": "Claude vertieft die vorhandenen Szenen, bis das Kapitel die Ziellänge erreicht. Kostet einen Claude-Aufruf; die bisherige Fassung bleibt als Version erhalten."
   },
   "driftFlag": {
     "below_min": "unter Mindestlänge",

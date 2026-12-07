@@ -73,7 +73,8 @@ test('draft a chapter live, revise it and review its craft', async ({ page }) =>
     timeout: 30_000,
   })
   await page.getByRole('button', { name: t('chapter.versions') }).click()
-  await expect(page.getByText(tPattern('chapter.version')).nth(1)).toBeVisible()
+  // Visible only: hidden info tip texts also mention versions
+  await expect(page.getByText(tPattern('chapter.version')).filter({ visible: true }).nth(1)).toBeVisible()
 
   // The chapter is far below its word target: "Expand" lengthens it (TD-019).
   const words = page.getByText(tPattern('chapter.wordsOfTarget'))

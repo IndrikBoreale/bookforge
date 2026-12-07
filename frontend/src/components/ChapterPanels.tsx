@@ -10,12 +10,15 @@ import Collapsible from './ui/Collapsible'
 
 /**
  * A panel below the chapter editor. With `titleKey` it is a collapsible section (`id` keeps
- * its open state). A new chapter panel only adds an entry to `PANELS`; panels read anything
+ * its open state) and `tipKey` an info icon next to its heading; a panel without `titleKey`
+ * shows its own heading and tip. A new chapter panel only adds an entry to `PANELS`; panels read anything
  * else from `useChapter()`.
  */
 type ChapterPanel = {
   id: string
   titleKey?: string
+  /** i18n key of a short explanation (info icon in the panel header) */
+  tipKey?: string
   when: (ctx: ChapterCtx) => boolean
   render: (ctx: ChapterCtx) => ReactNode
 }
@@ -24,6 +27,7 @@ type ChapterPanel = {
 const PANELS: ChapterPanel[] = [
   {
     id: 'autopilot',
+    tipKey: 'autopilot.tip',
     titleKey: 'autopilot.heading',
     when: (c) => !c.locked && !c.isTranslation && c.chapter.status !== 'planned',
     render: (c) => (
@@ -40,6 +44,7 @@ const PANELS: ChapterPanel[] = [
   },
   {
     id: 'check',
+    tipKey: 'check.tip',
     when: (c) => c.hasDraft,
     render: (c) => (
       <ChapterCheckSection
@@ -58,6 +63,7 @@ const PANELS: ChapterPanel[] = [
   },
   {
     id: 'craft',
+    tipKey: 'craft.tip',
     titleKey: 'craft.heading',
     when: (c) => c.hasDraft && !c.isTranslation,
     render: (c) => (
@@ -75,6 +81,7 @@ const PANELS: ChapterPanel[] = [
   },
   {
     id: 'beta',
+    tipKey: 'betaReaders.chapterTip',
     when: (c) => c.hasDraft && !c.isTranslation,
     render: (c) => (
       <BetaChapterPanel
@@ -89,6 +96,7 @@ const PANELS: ChapterPanel[] = [
   },
   {
     id: 'style',
+    tipKey: 'styleModel.panelTip',
     titleKey: 'styleModel.panel',
     when: (c) => c.hasDraft,
     render: (c) => (
@@ -115,7 +123,12 @@ export default function ChapterPanels({ ctx }: { ctx: ChapterCtx }) {
     <ChapterContext value={ctx}>
       {PANELS.filter((panel) => panel.when(ctx)).map((panel) =>
         panel.titleKey ? (
-          <Collapsible key={panel.id} id={panel.id} title={t(panel.titleKey)}>
+          <Collapsible
+            key={panel.id}
+            id={panel.id}
+            title={t(panel.titleKey)}
+            tip={panel.tipKey && t(panel.tipKey)}
+          >
             {panel.render(ctx)}
           </Collapsible>
         ) : (

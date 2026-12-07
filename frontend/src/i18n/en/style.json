@@ -58,7 +58,8 @@
     "genreIntro": "Related genres share one model. Own texts without a genre (library) count for every model, corrections only for projects whose main genre belongs to the selected model.",
     "server": "BookForge expects this model at {{url}}.",
     "familyTipLabel": "Which genres use this model",
-    "familyUsedBy": "The {{family}} model is used by projects with the main genre: {{genres}}."
+    "familyUsedBy": "The {{family}} model is used by projects with the main genre: {{genres}}.",
+    "panelTip": "Your local style model rates how much each paragraph sounds like you and suggests rewordings. Runs on your graphics card without Claude costs; only what you accept is replaced."
   },
   "learning": {
     "heading": "Learning",
@@ -85,7 +86,8 @@
     "runDone": "{{changes}} changed passages, {{created}} new and {{updated}} confirmed rules",
     "runSkipped": "Hardly any changes, nothing learned",
     "genre": "Applies to",
-    "genreIntro": "New rules belong to the genre of the project they were learned from. \"All genres\" makes a rule apply across genres."
+    "genreIntro": "New rules belong to the genre of the project they were learned from. \"All genres\" makes a rule apply across genres.",
+    "tip": "On every approval BookForge compares Claude's last version with yours and derives rule proposals (one Claude call). Active rules go into every new chapter in that language."
   },
   "errors": {
     "style": {

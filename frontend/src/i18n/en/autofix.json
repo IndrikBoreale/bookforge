@@ -36,7 +36,8 @@
       "failed": "Not proposed: {{n}}. Use “Fix error” in the chapter for these.",
       "batchRunning": "Batch running since {{date}}. The page checks every 30 seconds.",
       "batchEnded": "Last batch finished on {{date}}: {{done}} proposed, {{failed}} failed, {{skipped}} skipped.",
-      "review": "Review"
+      "review": "Review",
+      "tip": "Collects open findings from the book review, plot threads and repetitions. Claude proposes targeted changes per finding (one Claude call each); nothing changes until you accept it."
     },
     "source": {
       "thread": "plot thread",

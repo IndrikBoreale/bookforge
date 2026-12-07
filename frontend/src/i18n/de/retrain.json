@@ -50,7 +50,8 @@
       "loss": "Loss alt → neu",
       "auc": "AUC alt → neu",
       "decision": "Entscheidung",
-      "log": "Log-Auszug"
+      "log": "Log-Auszug",
+      "tip": "Trainiert lokal eine neue Version deines Stilmodells und vergleicht sie mit der aktiven. Kostet keine Claude-Aufrufe; aktiviert wird sie nur, wenn sie messbar besser ist."
     },
     "hint": {
       "title": "Nachtraining empfohlen.",

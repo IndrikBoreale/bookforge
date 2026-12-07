@@ -8,6 +8,7 @@ import { UsageTable } from './UsageTable'
 import { useActionLabel, useMoney } from './useCosts'
 import type { ProjectTab } from '../projectTab'
 import Skeleton from './ui/Skeleton'
+import InfoTip from './ui/InfoTip'
 
 /** Warning line for the project page when the budget is nearly or fully used up. */
 export function BudgetBanner({ slug }: { slug: string }) {
@@ -80,7 +81,9 @@ export default function CostsTab({ slug }: { slug: string }) {
       </section>
 
       <section className="card stack">
-        <h3>{t('costs.budget')}</h3>
+        <h3>
+          {t('costs.budget')} <InfoTip text={t('costs.budgetTip')} />
+        </h3>
         <p className="muted">{t('costs.budgetIntro')}</p>
         <p>
           {budget.limit_usd == null
@@ -129,6 +132,7 @@ function BudgetState({ budget }: { budget: Budget }) {
 export const tab: ProjectTab = {
   path: 'costs',
   labelKey: 'costs.tab',
+  descKey: 'costs.tabDesc',
   order: 100,
   group: 'meta',
   icon: Coins,

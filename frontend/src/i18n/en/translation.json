@@ -36,7 +36,11 @@
     "retranslateWithFeedback": "Retranslate with this feedback",
     "retranslateFresh": "Retranslate from scratch",
     "approveIntro": "After approval the chapter is locked and included in the export. You can reopen it any time.",
-    "chaptersUnit": "chapters"
+    "chaptersUnit": "chapters",
+    "retranslateTip": "Claude translates this chapter again, optionally with your feedback. Costs one Claude call; the previous translation stays available as a version.",
+    "glossaryTip": "Claude proposes English forms for names, places and terms (one Claude call). Confirmed entries become the English story bible.",
+    "translateTip": "Translates all approved chapters through Claude's Batch API at half the price, usually in under an hour. The German original stays unchanged.",
+    "reviewTip": "Here you read, correct and approve each translation. The check runs locally and reports German names left in the text."
   },
   "translationState": {
     "pending": "in progress",

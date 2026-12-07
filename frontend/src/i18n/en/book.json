@@ -46,7 +46,9 @@
       "summary": "Summary"
     },
     "finished": "Book is finished",
-    "finishedHint": "A finished book no longer asks you to continue writing and counts fully in its series. Chapters, Bible and summaries stay as they are."
+    "finishedHint": "A finished book no longer asks you to continue writing and counts fully in its series. Chapters, Bible and summaries stay as they are.",
+    "reviewTip": "Claude reads the whole manuscript for contradictions, timeline errors and open plot threads (about 0.30 to 1.50 USD), plus free local checks. The text is not changed.",
+    "driftTip": "Compares each chapter locally with your style profile and length requirements. Costs nothing; chapters that are too short can be lengthened from here."
   },
   "findingCategory": {
     "contradiction": "Contradiction",

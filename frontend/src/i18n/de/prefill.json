@@ -11,6 +11,7 @@
     "dismiss": "Verwerfen",
     "current": "Bisher: {{value}}",
     "ready": "Claude liest die Angaben zum Buch aus dem Skript; die Vorschläge erscheinen gleich im Tab Buch.",
-    "openBook": "Zu den Buchangaben"
+    "openBook": "Zu den Buchangaben",
+    "tip": "Vorschläge für Buchangaben wie Impressum, Danksagung und Autorentext, gelesen aus Script oder importiertem Buch. Übernommen wird nur, was du annimmst."
   }
 }

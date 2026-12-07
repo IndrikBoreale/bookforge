@@ -4,6 +4,7 @@ import { prefillApi, type PrefillField } from '../prefillApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import '../styles/prefill.css'
+import InfoTip from './ui/InfoTip'
 
 const LABELS: Record<PrefillField, string> = {
   author: 'book.author',
@@ -47,7 +48,9 @@ export default function PrefillCard({ project, onAccepted }: { project: Project;
   return (
     <section className="card stack prefill">
       <div className="row spread">
-        <h3>{t('prefill.title')}</h3>
+        <h3>
+          {t('prefill.title')} <InfoTip text={t('prefill.tip')} />
+        </h3>
         <div className="row">
           <button className="small" disabled={busy} onClick={() => void accept(fields.map(([f]) => f))}>
             {t('prefill.acceptAll')}

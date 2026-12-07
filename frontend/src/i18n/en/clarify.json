@@ -25,7 +25,8 @@
     "decide": "How should this be resolved?",
     "ownDecision": "Or your own decision …",
     "fixWithDecision": "Fix with this decision",
-    "fixWithSuggestion": "Fix with Claude's suggestion"
+    "fixWithSuggestion": "Fix with Claude's suggestion",
+    "tip": "Claude checks the plan against the script, story bible and earlier chapters and asks about open points. Costs one Claude call; your answers go into the draft."
   },
   "errors": {
     "clarify": {

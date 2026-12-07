@@ -10,6 +10,7 @@ import type { ProjectTab } from '../projectTab'
 import Skeleton from './ui/Skeleton'
 import { useFormat } from '../useFormat'
 import '../styles/marketing.css'
+import InfoTip from './ui/InfoTip'
 
 type Props = { project: Project; onSaved: (p: Project) => void }
 
@@ -190,7 +191,9 @@ export default function MarketingTab({ project, onSaved }: Props) {
     <div className="stack">
       <section className="card stack">
         <div className="row spread">
-          <h3>{t('marketing.heading')}</h3>
+          <h3>
+            {t('marketing.heading')} <InfoTip text={t('marketing.tip')} />
+          </h3>
           <button
             type="button"
             disabled={busy || (!overview.has_summaries && !overview.has_text)}
@@ -324,6 +327,7 @@ export default function MarketingTab({ project, onSaved }: Props) {
 export const tab: ProjectTab = {
   path: 'marketing',
   labelKey: 'tabs.marketing',
+  descKey: 'tabDesc.marketing',
   order: 80,
   group: 'publish',
   icon: Megaphone,

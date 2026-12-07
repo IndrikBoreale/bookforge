@@ -8,6 +8,7 @@ import JobProgress from './ui/JobProgress'
 import { useErrorText } from './useErrorText'
 import { useBudgetConfirm, useMoney } from './useCosts'
 import { useFormat } from '../useFormat'
+import InfoTip from './ui/InfoTip'
 
 const POLL_MS = 5000
 
@@ -40,7 +41,9 @@ export default function BetaRunPanel({ slug, readers, onFinished }: { slug: stri
 
   return (
     <div className="stack beta-run">
-      <h3>{t('betaReaders.run.heading')}</h3>
+      <h3>
+        {t('betaReaders.run.heading')} <InfoTip text={t('betaReaders.run.tip')} />
+      </h3>
       <div className="row beta-run-settings">
         <label>
           {t('betaReaders.run.model')}

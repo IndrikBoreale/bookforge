@@ -50,6 +50,7 @@ export default function OutlineTab({
 export const tab: ProjectTab = {
   path: 'outline',
   labelKey: 'tabs.outline',
+  descKey: 'tabDesc.outline',
   order: 30,
   group: 'write',
   icon: ListTree,

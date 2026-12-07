@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import type { ContextPart, ContextReport, ContextSection } from '../chaptersApi'
 import { useFormat } from '../useFormat'
 import '../styles/writingInsight.css'
+import InfoTip from './ui/InfoTip'
 
 const PARTS = ['system', 'chapter', 'task'] as const
 
@@ -26,7 +27,9 @@ export default function ContextInspector({ report, exclude, onExcludeChange }: P
   return (
     <details className="context-inspector">
       <summary>
-        <span>{t('writingInsight.title')}</span>
+        <span>
+          {t('writingInsight.title')} <InfoTip text={t('writingInsight.tip')} />
+        </span>
         <span className="muted">
           {t('writingInsight.summary', {
             tokens: fmt.number(report.tokens),

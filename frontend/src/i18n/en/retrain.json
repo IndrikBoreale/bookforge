@@ -50,7 +50,8 @@
       "loss": "Loss old → new",
       "auc": "AUC old → new",
       "decision": "Decision",
-      "log": "Log excerpt"
+      "log": "Log excerpt",
+      "tip": "Trains a new version of your style model locally and compares it with the active one. Costs no Claude calls; it is only activated if it is measurably better."
     },
     "hint": {
       "title": "Retraining recommended.",

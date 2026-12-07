@@ -106,6 +106,7 @@ export default function BetaReadersTab({ project }: { project: Project }) {
 export const tab: ProjectTab = {
   path: 'beta-readers',
   labelKey: 'tabs.betaReaders',
+  descKey: 'tabDesc.betaReaders',
   order: 75,
   group: 'review',
   icon: Glasses,

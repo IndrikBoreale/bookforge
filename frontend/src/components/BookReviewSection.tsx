@@ -10,6 +10,7 @@ import JobProgress from './ui/JobProgress'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
 import { useFormat } from '../useFormat'
+import InfoTip from './ui/InfoTip'
 
 const POLL_MS = 2000
 
@@ -67,7 +68,9 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
   return (
     <section className="card stack">
       <div className="row spread">
-        <h3>{t('book.review')}</h3>
+        <h3>
+          {t('book.review')} <InfoTip text={t('book.reviewTip')} />
+        </h3>
         <div className="row">
           <label className="check inline">
             <input type="checkbox" checked={withClaude} onChange={(e) => setWithClaude(e.target.checked)} />
@@ -190,7 +193,9 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
             </tbody>
           </table>
 
-          <h4>{t('book.drift')}</h4>
+          <h4>
+            {t('book.drift')} <InfoTip text={t('book.driftTip')} />
+          </h4>
           <table className="table">
             <thead>
               <tr>

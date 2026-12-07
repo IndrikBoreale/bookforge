@@ -59,7 +59,7 @@ export default function StoryMatrix({ slug, reloadKey }: Props) {
   )
 
   return (
-    <Collapsible id="story-matrix" title={t('storyOverview.matrix.title')} defaultOpen>
+    <Collapsible id="story-matrix" title={t('storyOverview.matrix.title')} tip={t('storyOverview.matrix.tip')} defaultOpen>
       {loading && !data && <Skeleton height={160} />}
       <ErrorMessage error={error} />
       {data && chapters.length === 0 && <EmptyState icon={Grid3x3} title={t('storyOverview.matrix.empty')} text={t('storyOverview.matrix.emptyHint')} />}

@@ -10,6 +10,7 @@ import { useAction, useApiData } from '../useApi'
 import { useFormat } from '../useFormat'
 import type { Page } from '../page'
 import { GraduationCap } from 'lucide-react'
+import InfoTip from '../components/ui/InfoTip'
 
 const GROUPS: RuleStatus[] = ['proposed', 'active', 'rejected']
 
@@ -18,7 +19,7 @@ function sourceLink(source: string) {
   return chapter ? `/projects/${encodeURIComponent(project)}/chapters/${chapter}` : null
 }
 
-export const page: Page = { path: '/learning', labelKey: 'nav.learning', icon: GraduationCap, navOrder: 30 }
+export const page: Page = { path: '/learning', labelKey: 'nav.learning', descKey: 'navDesc.learning', icon: GraduationCap, navOrder: 30 }
 
 export default function LearningPage() {
   const { t } = useTranslation()
@@ -181,7 +182,9 @@ export default function LearningPage() {
 
       {runs.length > 0 && (
         <section className="card stack">
-          <h3>{t('learning.runs')}</h3>
+          <h3>
+            {t('learning.runs')} <InfoTip text={t('learning.tip')} />
+          </h3>
           <table className="table">
             <tbody>
               {runs.map((run) => (

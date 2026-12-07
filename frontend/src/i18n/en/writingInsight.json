@@ -45,6 +45,7 @@
     "scenes": "Scenes of the scene plan",
     "live": "{{words}} words · ≈ {{tokens}} tokens · {{elapsed}}",
     "estimateTotal": "estimated about {{cost}} for the whole draft",
-    "usageDone": "Draft done: {{input}} input / {{output}} output tokens, {{cost}}."
+    "usageDone": "Draft done: {{input}} input / {{output}} output tokens, {{cost}}.",
+    "tip": "Shows every part of the context Claude receives for the draft, with tokens and estimated cost. Calculated locally; unticked parts make the draft cheaper."
   }
 }

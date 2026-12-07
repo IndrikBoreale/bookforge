@@ -211,6 +211,7 @@ export default function BibleTab({ slug }: { slug: string }) {
 export const tab: ProjectTab = {
   path: 'bible',
   labelKey: 'tabs.bible',
+  descKey: 'tabDesc.bible',
   order: 40,
   group: 'write',
   icon: BookOpen,

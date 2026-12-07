@@ -12,6 +12,8 @@ import { useApiData } from '../useApi'
 interface Item {
   key: string
   label: string
+  /** One-line description under the label (tabs and pages) */
+  desc?: string
   kind: string
   icon: LucideIcon
   to: string
@@ -81,6 +83,7 @@ export default function CommandPalette() {
       ? TABS.filter((tab) => tab.visible?.(project) ?? true).map((tab) => ({
           key: `tab:${tab.path}`,
           label: t(tab.labelKey),
+          desc: tab.descKey && t(tab.descKey),
           kind: project.title,
           icon: tab.icon,
           to: `${base}/${tab.path}`,
@@ -100,7 +103,14 @@ export default function CommandPalette() {
       icon: BookOpen,
       to: `/projects/${encodeURIComponent(p.slug)}`,
     })),
-    ...NAV.map((n) => ({ key: `page:${n.to}`, label: t(n.labelKey), kind: t('palette.page'), icon: n.icon, to: n.to })),
+    ...NAV.map((n) => ({
+      key: `page:${n.to}`,
+      label: t(n.labelKey),
+      desc: n.descKey && t(n.descKey),
+      kind: t('palette.page'),
+      icon: n.icon,
+      to: n.to,
+    })),
   ]
   const items = query.trim()
     ? all
@@ -170,7 +180,10 @@ export default function CommandPalette() {
                 onClick={() => go(item)}
               >
                 <item.icon size={16} />
-                <span className="ellipsis">{item.label}</span>
+                <span className="palette-text">
+                  <span className="ellipsis">{item.label}</span>
+                  {item.desc && <span className="palette-desc ellipsis">{item.desc}</span>}
+                </span>
                 <span className="kind">{item.kind}</span>
               </li>
             ))}

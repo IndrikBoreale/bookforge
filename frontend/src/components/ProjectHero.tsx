@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { BookCheck, PenLine } from 'lucide-react'
 import type { Project } from '../api'
 import { chaptersApi } from '../chaptersApi'
@@ -8,13 +8,16 @@ import { coverColor, initials } from '../cover'
 import { TAB_GROUPS, type ProjectTab } from '../projectTab'
 import { useApiData } from '../useApi'
 
-/** Project header: cover, title, labels, "continue writing" and the grouped tab bar. */
+/** Project header: cover, title, labels, "continue writing", the grouped tab bar and the open tab's description. */
 export default function ProjectHero({ project, tabs }: { project: Project; tabs: ProjectTab[] }) {
   const { t } = useTranslation()
   const base = `/projects/${encodeURIComponent(project.slug)}`
   // Errors are ignored: "continue writing" then opens the chapters tab.
   const chapters = useApiData(() => chaptersApi.listChapters(project.slug), [project.slug]).data
   const next = chapters?.find((c) => c.status !== 'approved')
+  // Described only on a tab's own page, not on pages below it (a chapter)
+  const openPath = useLocation().pathname.slice(base.length + 1).replace(/\/$/, '')
+  const desc = tabs.find((tab) => tab.path === openPath)?.descKey
   const visible = tabs.filter((tab) => tab.visible?.(project) ?? true)
   const meta = visible.filter((tab) => tab.group === 'meta')
   const groups = TAB_GROUPS.filter((g) => g !== 'meta')
@@ -77,6 +80,7 @@ export default function ProjectHero({ project, tabs }: { project: Project; tabs:
           </Fragment>
         ))}
       </nav>
+      {desc && <p className="tab-desc">{t(desc)}</p>}
     </header>
   )
 }

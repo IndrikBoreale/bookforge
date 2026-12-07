@@ -53,7 +53,8 @@
       "keyword_banned": "Schlüsselwort {{index}}: „{{term}}“ ist in Schlüsselwörtern nicht erlaubt oder nutzlos.",
       "keyword_in_title": "Schlüsselwort {{index}}: „{{words}}“ steht bereits im Titel.",
       "keyword_duplicate": "Schlüsselwort {{index}} wiederholt ein früheres."
-    }
+    },
+    "tip": "Claude entwirft Klappentext, Schlüsselwörter und Kategorien für KDP aus Story Bible, Zusammenfassungen und Genre. Jede Erzeugung ist ein Claude-Aufruf; das Buch selbst wird nicht geändert."
   },
   "errors": {
     "marketing": {
