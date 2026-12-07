@@ -7,13 +7,11 @@ at a time across all languages and genres (`data/models/.training.lock`).
 
 import json
 import logging
-import platform
 import shlex
 import shutil
 import subprocess
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -21,76 +19,20 @@ from app.autopilot import state as autopilot
 from app.config import REPO_ROOT, get_settings
 from app.db import connect, row_to_dict
 from app.errors import AppError, conflict
-from app.finetune import client
 from app.jobs.registry import Entry, register_kind
 from app.jobs.sources import when
-from app.projects.models import STYLE_FAMILIES
-from app.retrain import export, versions
+from app.retrain import export, servers, versions, wsl
 from app.retrain.models import RetrainStatus, StyleModelRun
+from app.retrain.servers import GENRES  # noqa: F401 (re-exported)
+from app.retrain.wsl import Wsl, reset_wsl, set_wsl  # noqa: F401 (re-exported)
 
 log = logging.getLogger(__name__)
 
-GENRES = STYLE_FAMILIES  # one style model per family
 HEARTBEAT_TIMEOUT = timedelta(minutes=10)
 GPU_RECHECK_SECONDS = 60
 ACTIVE = ("waiting_gpu", "running", "cancelling")
 _lock = threading.Lock()
 _last_gpu_check: dict[str, float] = {}
-
-
-class Wsl:
-    """Access to WSL2 from Windows; tests replace it with `set_wsl(fake)`."""
-
-    def _base(self) -> list[str]:
-        distro = get_settings().finetune_wsl_distro.strip()
-        return ["wsl.exe", *(["-d", distro] if distro else [])]
-
-    def unavailable(self) -> str | None:
-        # i18n-codes: retrain.unsupported_os retrain.no_wsl
-        if platform.system() != "Windows":
-            return "retrain.unsupported_os"
-        return None if shutil.which("wsl.exe") else "retrain.no_wsl"
-
-    def wslpath(self, path: Path) -> str:
-        args = [*self._base(), "--", "wslpath", "-a", str(path)]
-        return subprocess.run(
-            args, capture_output=True, text=True, timeout=60, check=True
-        ).stdout.strip()
-
-    def free_vram_gb(self) -> float | None:
-        query = ["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"]
-        try:
-            out = subprocess.run(
-                [*self._base(), "--", *query], capture_output=True, text=True, timeout=60
-            ).stdout
-            return max(float(line) for line in out.split()) / 1024
-        except (OSError, ValueError, subprocess.SubprocessError):
-            return None
-
-    def launch(self, cwd: str, command: str) -> int:
-        flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(
-            subprocess, "CREATE_NEW_PROCESS_GROUP", 0
-        )
-        process = subprocess.Popen(
-            [*self._base(), "--cd", cwd, "--", "bash", "-lc", command],
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            creationflags=flags,
-        )
-        return process.pid
-
-
-_wsl = Wsl()
-
-
-def set_wsl(wsl) -> None:
-    global _wsl
-    _wsl = wsl
-
-
-def reset_wsl() -> None:
-    set_wsl(Wsl())
 
 
 # --- Lock and rows ----------------------------------------------------------------------
@@ -140,39 +82,6 @@ def _model(run: dict) -> StyleModelRun:
     return StyleModelRun(**{k: v for k, v in run.items() if k != "run_dir"})
 
 
-# --- Servers ----------------------------------------------------------------------------
-
-
-def _on_all_servers(call):
-    """Runs `call(genre)` for every family in parallel: a stopped server costs about 2 s on
-    Windows, so six in a row would block the request."""
-    with ThreadPoolExecutor(max_workers=len(GENRES)) as pool:
-        return list(pool.map(call, GENRES))
-
-
-def _reload_one(genre: str) -> None:
-    try:
-        client.load(genre)
-    except AppError:
-        log.warning("Style model server for %s did not reload", genre)
-
-
-def _reload_servers() -> None:
-    _on_all_servers(_reload_one)
-
-
-def _unload_servers() -> None:
-    """Frees the GPU; a server without admin endpoints (before M22) blocks the run."""
-    results = []
-    try:
-        results = _on_all_servers(lambda genre: client.unload(genre, "training"))
-    finally:
-        if "unsupported" in results or len(results) < len(GENRES):
-            _reload_servers()
-    if "unsupported" in results:
-        raise conflict("retrain.server_outdated")
-
-
 # --- Start, progress, finish ----------------------------------------------------------
 
 
@@ -186,7 +95,7 @@ def _new_id() -> str:
 
 def start(language: str, genre: str) -> RetrainStatus:
     with _lock:
-        reason = _wsl.unavailable()
+        reason = wsl.current().unavailable()
         if reason:
             raise conflict(reason)
         _refresh()
@@ -198,7 +107,7 @@ def start(language: str, genre: str) -> RetrainStatus:
         manifest = export.export_run(language, genre, run_id)
         run_dir = export.runs_dir(language, genre) / run_id
         try:
-            _unload_servers()
+            servers.unload_servers()
         except AppError:
             shutil.rmtree(run_dir, ignore_errors=True)
             raise
@@ -224,18 +133,18 @@ def start(language: str, genre: str) -> RetrainStatus:
 def _command(run: dict) -> tuple[str, str]:
     manifest = json.loads((Path(run["run_dir"]) / "manifest.json").read_text("utf-8"))
     lang, genre = run["language"], run["genre"]
-    run_dir = _wsl.wslpath(Path(run["run_dir"]))
+    run_dir = wsl.current().wslpath(Path(run["run_dir"]))
     parts = [
         "uv run python retrain.py",
         f"--run-dir {shlex.quote(run_dir)}",
-        f"--model-dir {shlex.quote(_wsl.wslpath(versions.model_dir(lang, genre)))}",
+        f"--model-dir {shlex.quote(wsl.current().wslpath(versions.model_dir(lang, genre)))}",
     ]
     for flag, key in (("--resume-adapter", "resume_from"), ("--compare-with", "compare_with")):
         if manifest.get(key):
-            path = _wsl.wslpath(versions.version_dir(lang, genre, manifest[key]))
+            path = wsl.current().wslpath(versions.version_dir(lang, genre, manifest[key]))
             parts.append(f"{flag} {shlex.quote(path)}")
     parts.append(f"> {shlex.quote(run_dir + '/train.log')} 2>&1")
-    return _wsl.wslpath(REPO_ROOT / "finetune"), " ".join(parts)
+    return wsl.current().wslpath(REPO_ROOT / "finetune"), " ".join(parts)
 
 
 def _try_launch(run: dict, force: bool = False) -> None:
@@ -244,7 +153,7 @@ def _try_launch(run: dict, force: bool = False) -> None:
     if not force and now - _last_gpu_check.get(run["id"], 0) < GPU_RECHECK_SECONDS:
         return
     _last_gpu_check[run["id"]] = now
-    free = _wsl.free_vram_gb()
+    free = wsl.current().free_vram_gb()
     if free is None:
         _finish(run, "failed", error="nvidia-smi in WSL did not report free GPU memory")
         return
@@ -252,7 +161,7 @@ def _try_launch(run: dict, force: bool = False) -> None:
         return
     try:
         cwd, command = _command(run)
-        pid = _wsl.launch(cwd, command)
+        pid = wsl.current().launch(cwd, command)
     except (OSError, subprocess.SubprocessError) as exc:
         _finish(run, "failed", error=f"WSL launch failed: {exc}")
         return
@@ -296,7 +205,7 @@ def _finish(run: dict, status: str, result: dict | None = None, error: str | Non
     )
     _lock_path().unlink(missing_ok=True)
     _last_gpu_check.pop(run["id"], None)
-    _reload_servers()
+    servers.reload_servers()
 
 
 def _stale(heartbeat: str | None) -> bool:
@@ -331,12 +240,12 @@ def _refresh() -> None:
 
 def _status() -> RetrainStatus:
     run = _active_run()
-    return RetrainStatus(unavailable=_wsl.unavailable(), run=_model(run) if run else None)
+    return RetrainStatus(unavailable=wsl.current().unavailable(), run=_model(run) if run else None)
 
 
 def status() -> RetrainStatus:
     with _lock:
-        if _wsl.unavailable() is None:
+        if wsl.current().unavailable() is None:
             _refresh()
         return _status()
 

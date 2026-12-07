@@ -1,20 +1,14 @@
 """Import: read, check and restore an archive (see `app.backup.archive` for series rules)."""
 
-import hashlib
-import json
 import shutil
-import sqlite3
 import uuid
-import zipfile
 from datetime import UTC, datetime
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import TYPE_CHECKING, BinaryIO
 
 from app import jsonfile
 from app.backup.layout import (
     DB_FILE,
-    MANIFEST,
-    MAX_UNPACKED_BYTES,
     PREFIX,
     SERIES_DB,
     SERIES_FILE,
@@ -23,143 +17,28 @@ from app.backup.layout import (
     _staging_root,
 )
 from app.backup.models import (
-    ARCHIVE_FORMAT,
-    FORMAT_VERSION,
-    ArchiveInfo,
     Manifest,
-    ManifestFile,
     ManifestSeries,
     ManifestSource,
     Notice,
     RestoreResult,
 )
+from app.backup.read import (  # noqa: F401 (re-exported)
+    _check_db,
+    _extract,
+    _manifest,
+    _open,
+    _safe_member,
+    free_slug,
+    inspect,
+    read_manifest,
+)
 from app.errors import bad_request, conflict
-from app.migrations import Step, migrate
 from app.projects import store as projects
 from app.projects.models import SHARED_FIELDS, Project, StyleSource
 
 if TYPE_CHECKING:
     from app.series.models import Series
-
-
-def _open(source: BinaryIO | Path) -> zipfile.ZipFile:
-    try:
-        return zipfile.ZipFile(source)
-    except (zipfile.BadZipFile, OSError):
-        raise bad_request("backup.invalid_archive") from None
-
-
-def _manifest(zf: zipfile.ZipFile) -> Manifest:
-    try:
-        data = json.loads(zf.read(MANIFEST))
-    except (KeyError, ValueError, zipfile.BadZipFile):
-        raise bad_request("backup.invalid_archive") from None
-    if not isinstance(data, dict) or data.get("format") != ARCHIVE_FORMAT:
-        raise bad_request("backup.invalid_archive")
-    version = data.get("format_version")
-    if not isinstance(version, int) or version < 1:
-        raise bad_request("backup.invalid_archive")
-    if version > FORMAT_VERSION:
-        raise bad_request(
-            "backup.too_new",
-            version=version,
-            supported=FORMAT_VERSION,
-            app_version=str(data.get("app_version", "")),
-        )
-    try:
-        return Manifest.model_validate(data)
-    except ValueError:
-        raise bad_request("backup.invalid_archive") from None
-
-
-def read_manifest(source: BinaryIO | Path) -> Manifest:
-    with _open(source) as zf:
-        return _manifest(zf)
-
-
-def free_slug(base: str) -> str:
-    root = projects.projects_root()
-    if not (root / base).exists():
-        return base
-    stem = base[:58]
-    n = 2
-    while (root / f"{stem}-{n}").exists():
-        n += 1
-    return f"{stem}-{n}"
-
-
-def inspect(source: BinaryIO | Path) -> ArchiveInfo:
-    manifest = read_manifest(source)
-    slug = manifest.project.slug
-    exists = (projects.projects_root() / slug / projects.PROJECT_FILE).is_file()
-    return ArchiveInfo(manifest=manifest, exists=exists, suggested_slug=free_slug(slug))
-
-
-def _safe_member(name: str) -> tuple[str, str]:
-    """(prefix, relative path) of an archive member, or an error for anything odd."""
-    path = PurePosixPath(name)
-    prefix = next((p for p in (PREFIX, SERIES_PREFIX) if name.startswith(p)), None)
-    if (
-        prefix is None
-        or "\\" in name
-        or path.is_absolute()
-        or any(part in ("", ".", "..") for part in path.parts)
-        or ":" in name
-    ):
-        raise bad_request("backup.corrupt", path=name)
-    return prefix, name[len(prefix) :]
-
-
-def _extract(zf: zipfile.ZipFile, groups: dict[str, tuple[list[ManifestFile], Path]]) -> None:
-    """Extract every member and verify it against the file list of its group (by prefix)."""
-    expected = {
-        (prefix, f.path): (f, target) for prefix, (files, target) in groups.items() for f in files
-    }
-    seen: set[tuple[str, str]] = set()
-    total = 0
-    for info in zf.infolist():
-        if info.filename == MANIFEST or info.is_dir():
-            continue
-        key = _safe_member(info.filename)
-        found = expected.get(key)
-        if found is None or info.file_size != found[0].size:
-            raise bad_request("backup.corrupt", path=info.filename)
-        entry, target = found
-        total += info.file_size
-        if total > MAX_UNPACKED_BYTES:
-            raise bad_request("backup.too_large")
-        destination = target / key[1]
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        digest = hashlib.sha256()
-        with zf.open(info) as src, destination.open("wb") as dst:
-            for block in iter(lambda: src.read(1024 * 1024), b""):
-                digest.update(block)
-                dst.write(block)
-        if digest.hexdigest() != entry.sha256:
-            raise bad_request("backup.corrupt", path=info.filename)
-        seen.add(key)
-    missing = sorted(set(expected) - seen)
-    if missing:
-        raise bad_request("backup.corrupt", path="".join(missing[0]))
-    if (PREFIX, projects.PROJECT_FILE) not in seen:
-        raise bad_request("backup.corrupt", path=PREFIX + projects.PROJECT_FILE)
-    if SERIES_PREFIX in groups and (SERIES_PREFIX, SERIES_FILE) not in seen:
-        raise bad_request("backup.corrupt", path=SERIES_PREFIX + SERIES_FILE)
-
-
-def _check_db(path: Path, migrations: list[Step]) -> None:
-    """Integrity check and schema upgrade of an older backup's database."""
-    if not path.is_file():
-        return
-    conn = sqlite3.connect(path)
-    try:
-        if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
-            raise bad_request("backup.corrupt", path=path.name)
-        migrate(conn, migrations)
-    except sqlite3.DatabaseError:
-        raise bad_request("backup.corrupt", path=path.name) from None
-    finally:
-        conn.close()
 
 
 def _remap_sources(archived: list[ManifestSource]) -> tuple[list[StyleSource], list[str]]:
