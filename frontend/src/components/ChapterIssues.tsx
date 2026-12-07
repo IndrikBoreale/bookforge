@@ -25,8 +25,8 @@ type Props = {
 export default function ChapterIssues({ slug, issues, fixedIssues, fixParam, busy, hasDraft, dirty, onFix, onDismiss, onFixed }: Props) {
   const { t } = useTranslation()
   return (
-    <section className="card stack issues-card">
-      <h3>{t('chapter.issues')}</h3>
+    <section className="stack issues-card">
+      <h4>{t('chapter.issues')}</h4>
       <p className="muted">{t('chapter.issuesIntro')}</p>
       <p className="muted">{t('autofix.intro')}</p>
       {dirty && <p className="hint">{t('autofix.unsaved')}</p>}

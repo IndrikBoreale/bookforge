@@ -12,7 +12,7 @@ Simulated beta readers are reader personas from your target audience. They read 
 ## Where to find it
 
 - Project page → tab **Beta readers** (*Testleser*) in the group **Review** (*Prüfen*): **Reader personas** (*Leser-Personas*), **Reading run** (*Leserunde*) and **Report** (*Bericht*).
-- Chapter view → panel **Beta readers** (*Testleser*) with **Reader findings** (*Befunde der Leser*) for this chapter.
+- Chapter view → tool **Beta readers** (*Testleser*) in the rail right of the editor, with **Reader findings** (*Befunde der Leser*) for this chapter.
 
 ## How to use it
 

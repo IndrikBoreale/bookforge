@@ -1,9 +1,9 @@
-import { createContext, useContext, type Dispatch, type SetStateAction } from 'react'
+import { createContext, useContext, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import type { Project } from '../api'
-import { chaptersApi, type ChapterDetail } from '../chaptersApi'
+import { chaptersApi, type ChapterDetail, type LogicIssue } from '../chaptersApi'
 import type { useChapterCheck } from './useChapterCheck'
 
-/** What the chapter view shares with its panels (`ChapterPanels.tsx`). */
+/** What the chapter view shares with its rail panels (`ChapterPanels.tsx`). */
 export type ChapterCtx = {
   project: Project
   slug: string
@@ -25,7 +25,20 @@ export type ChapterCtx = {
   ensureSaved: () => Promise<string>
   reloadChapter: () => void
   showInEditor: (offset: number, length: number) => void
+  feedback: string
   setFeedback: Dispatch<SetStateAction<string>>
+  /** Cost hint of a rewrite or retranslation (Revise panel). */
+  rewriteHint: ReactNode
+  /** Rewrites the chapter, with or without the feedback (Revise panel). */
+  onRewrite: (withFeedback: boolean) => void
+  onRetranslate: () => void
+  /** Runs an action with the view's busy label; a returned chapter is applied. */
+  run: (label: string, action: () => Promise<ChapterDetail | void>) => Promise<void>
+  setError: (error: unknown) => void
+  /** Issue id from `?fix=`, highlighted in the issue list. */
+  fixParam: number | null
+  onFixIssue: (issue: LogicIssue, choice?: string) => void
+  onDismissIssue: (issue: LogicIssue) => void
 }
 
 export const ChapterContext = createContext<ChapterCtx | null>(null)

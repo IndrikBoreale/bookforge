@@ -42,7 +42,8 @@ test('accept a proposed fix and verify it again after a skipped check (TD-020)',
   // A used-up budget skips the check on accept; the card then offers to run it again.
   await api.call('PUT', budget, { limit_usd: 0 })
   try {
-    await page.goto(`/projects/${DEMO.project}/chapters/1`)
+    // Whole-book issues are listed in the chapter's check panel (M30)
+    await page.goto(`/projects/${DEMO.project}/chapters/1?panel=check`)
     await page.getByRole('button', { name: t('autofix.accept') }).first().click()
     await expect(page.getByRole('heading', { name: t('autofix.fixedIssues') })).toBeVisible()
     await expect(page.getByText(t('autofix.verify.skipped.budget'))).toBeVisible()

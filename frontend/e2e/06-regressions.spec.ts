@@ -32,7 +32,7 @@ test('marks of repeated findings stay after typing above them (#252)', async ({ 
   await api.call('POST', `/projects/${slug}/chapters`, { title: 'Eins', brief: '' })
   const text = ['Sie wartete... lange.', 'Er kam... spät.', 'Dann... nichts.'].join(' ')
   await api.call('PUT', `/projects/${slug}/chapters/1/content`, { content: `${text}\n` })
-  await page.goto(`/projects/${slug}/chapters/1`)
+  await page.goto(`/projects/${slug}/chapters/1?panel=check`)
   await page.getByRole('button', { name: t('check.run') }).click()
   const marks = page.locator('.editor-backdrop mark')
   await expect(marks).not.toHaveCount(0)

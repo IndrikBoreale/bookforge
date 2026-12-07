@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { type Issue } from '../checksApi'
 import CheckPanel from './CheckPanel'
-import Collapsible from './ui/Collapsible'
 import StateCheckPanel from './StateCheckPanel'
 import { ErrorMessage } from './ErrorMessage'
 import type { useChapterCheck } from './useChapterCheck'
@@ -26,18 +25,13 @@ export default function ChapterCheckSection({ slug, number, content, locked, isT
   const { t } = useTranslation()
   const { report, checkError, stale, runCheck, applyReplacement, ignoreIssue, addWord } = check
   return (
-    <Collapsible
-      id="check"
-      title={t('check.heading')}
-      tip={t('check.tip')}
-      defaultOpen
-      actions={
+    <div className="stack">
+      {!report && <p className="muted">{t('check.intro')}</p>}
+      <div className="row">
         <button className="small secondary" disabled={!!busy} onClick={() => void runCheck()}>
           {busy === 'check' ? t('check.running') : report ? t('check.again') : t('check.run')}
         </button>
-      }
-    >
-      {!report && <p className="muted">{t('check.intro')}</p>}
+      </div>
       {report && (
         <CheckPanel
           report={report}
@@ -52,6 +46,6 @@ export default function ChapterCheckSection({ slug, number, content, locked, isT
       )}
       <ErrorMessage error={checkError} />
       {!isTranslation && number > 1 && <StateCheckPanel slug={slug} number={number} fix={{ disabled: !!busy || dirty, onApplied: onFixed }} />}
-    </Collapsible>
+    </div>
   )
 }

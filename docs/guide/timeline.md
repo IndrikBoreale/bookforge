@@ -13,7 +13,7 @@ The timeline records when each chapter takes place in the story world and how ch
 ## Where to find it
 
 - Project page → tab **Timeline** (*Zeitlinie*) in the group **Write** (*Schreiben*). Switch the **View** (*Ansicht*) between **By chapter** (*Nach Kapitel*) and **By character or element** (*Nach Figur oder Element*). The panel **Timeline from the script** (*Zeitlinie aus dem Script*) is on the same tab.
-- Chapter view → section **Check** (*Prüfung*) contains **Check against state** (*Gegen den Stand prüfen*).
+- Chapter view → tool **Check** (*Prüfung*) in the rail right of the editor contains **Check against state** (*Gegen den Stand prüfen*).
 - Chapter view → the **Briefing for this chapter** shows where the chapter's characters stand at its start.
 
 ## How to use it
@@ -23,7 +23,7 @@ The timeline records when each chapter takes place in the story world and how ch
 3. Correct what is wrong and click **Confirm all** (*Alle bestätigen*). Only fill in what changes in this chapter; empty fields keep the earlier state.
 4. Add a missing change with **Add change** (*Änderung hinzufügen*), choosing the character or element.
 5. Use **Show state** (*Stand anzeigen*) to see the full state at the end of a chapter.
-6. Before you approve a new chapter, run **Check against state** in the chapter's **Check** section. Fix real conflicts, for example with **Propose fix** (*Korrektur vorschlagen*); see [Checks and review](checks-and-review.md).
+6. Before you approve a new chapter, run **Check against state** in the chapter's **Check** tool. Fix real conflicts, for example with **Propose fix** (*Korrektur vorschlagen*); see [Checks and review](checks-and-review.md).
 
 ## Example
 

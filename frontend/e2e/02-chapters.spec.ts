@@ -6,6 +6,10 @@ import { DEMO, expect, t, tPattern, test } from './fixtures.ts'
 
 const chapter = (page: Page, number: number) =>
   page.goto(`/projects/${DEMO.project}/chapters/${number}`)
+// The step bar above the chapter carries the current step's main action (M30)
+const steps = (page: Page) => page.getByRole('navigation', { name: t('workspace.steps.label') })
+// Tools open as tabs of the rail next to the editor, one at a time (M30)
+const tool = (page: Page, key: string) => page.getByRole('tab', { name: t(key) }).click()
 
 // Chapters are written in order (chapter 2 needs chapter 1 accepted), so the tests build on
 // each other.
@@ -13,10 +17,12 @@ test.describe.configure({ mode: 'serial' })
 
 test('check a drafted chapter and approve it', async ({ page }) => {
   await chapter(page, 1)
-  const approve = page.getByRole('button', { name: t('chapter.approve') })
-  await expect(approve).toBeDisabled()
-  await page.getByRole('button', { name: t('check.run') }).click()
+  const approve = steps(page).getByRole('button', { name: t('chapter.approve') })
+  await expect(approve).toBeHidden()
+  // The step action opens the check panel and runs the check; approval is the next step
+  await steps(page).getByRole('button', { name: t('workspace.steps.runCheck') }).click()
   await expect(page.getByRole('button', { name: t('check.again') })).toBeVisible()
+  await expect(page).toHaveURL(/panel=check/)
   await approve.click()
   await expect(page.getByRole('button', { name: t('chapter.reopen') })).toBeVisible()
   await expect(page.getByRole('heading', { name: t('chapter.summary') })).toBeVisible()
@@ -38,7 +44,7 @@ test('generate, rearrange and approve a scene plan, then answer clarifying quest
   await page.getByRole('button', { name: t('storyOverview.board.done') }).click()
   await expect(cards.first().getByRole('strong')).toHaveText('Die Laterne')
   await page.getByRole('button', { name: t('common.save'), exact: true }).click()
-  await page.getByRole('button', { name: t('chapter.approvePlan') }).click()
+  await steps(page).getByRole('button', { name: t('chapter.approvePlan') }).click()
   await expect(page.getByText(t('chapter.planLocked'))).toBeVisible()
   await page.reload()
   await expect(cards.first().getByRole('strong')).toHaveText('Die Laterne')
@@ -59,20 +65,23 @@ test('generate, rearrange and approve a scene plan, then answer clarifying quest
 test('draft a chapter live, revise it and review its craft', async ({ page }) => {
   await chapter(page, 2)
   const text = page.getByRole('textbox', { name: t('chapter.text') })
-  await page.getByRole('button', { name: t('chapter.write') }).click()
+  await steps(page).getByRole('button', { name: t('chapter.write') }).click()
   // The streamed draft fills the editor (TD-023), then the chapter can be checked.
-  await expect(page.getByRole('button', { name: t('check.run') })).toBeVisible({ timeout: 30_000 })
+  await expect(steps(page).getByRole('button', { name: t('workspace.steps.runCheck') })).toBeVisible({
+    timeout: 30_000,
+  })
   await expect(text).not.toBeEmpty()
   await expect(page.getByText(t('chapter.noText'))).toBeHidden()
 
   // Revision with feedback creates a second version (TD-003).
+  await tool(page, 'chapter.revise')
   await page.getByPlaceholder(t('chapter.feedbackPlaceholder')).fill('Mehr Spannung in Szene 2.')
   await page.getByRole('button', { name: t('chapter.rewrite') }).click()
   await expect(page.getByRole('button', { name: t('chapter.rewrite') })).toBeDisabled()
   await expect(page.getByRole('button', { name: t('chapter.rewriteFresh') })).toBeEnabled({
     timeout: 30_000,
   })
-  await page.getByRole('button', { name: t('chapter.versions') }).click()
+  await tool(page, 'chapter.versions')
   // Visible only: hidden info tip texts also mention versions
   await expect(page.getByText(tPattern('chapter.version')).filter({ visible: true }).nth(1)).toBeVisible()
 
@@ -83,7 +92,7 @@ test('draft a chapter live, revise it and review its craft', async ({ page }) =>
   await expect(words).not.toHaveText(shortVersion ?? '', { timeout: 30_000 })
 
   // Craft review (TD-003).
-  await page.getByRole('button', { name: t('craft.heading') }).click()
+  await tool(page, 'craft.heading')
   await page.getByRole('button', { name: t('craft.review') }).click()
   await expect(page.getByRole('button', { name: t('craft.reviewAgain') })).toBeVisible()
 
@@ -101,7 +110,7 @@ test('let the autopilot write the next chapter', async ({ page, api }) => {
   // Chapter 3 (plan approved above) can be written once chapter 2 is accepted.
   await api.approveChapter(DEMO.project, 2)
   await chapter(page, 3)
-  await page.getByRole('button', { name: t('autopilot.heading') }).click()
+  await tool(page, 'autopilot.heading')
   await page.getByRole('button', { name: t('autopilot.startDraft') }).click()
   await expect(page.getByText(t('autopilot.approveHint'))).toBeVisible({ timeout: 45_000 })
   await expect(page.getByRole('textbox', { name: t('chapter.text') })).not.toBeEmpty()

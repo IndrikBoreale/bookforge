@@ -14,10 +14,10 @@ BookForge checks your text on several levels, from spelling to continuity across
 
 ## Where to find it
 
-- Chapter view → panel **Check** (*Prüfung*) with **Check text** (*Text prüfen*) and **Check against state** (*Gegen den Stand prüfen*).
+- Chapter view → tool **Check** (*Prüfung*) in the rail right of the editor, with **Check text** (*Text prüfen*) and **Check against state** (*Gegen den Stand prüfen*).
 - Chapter view → the editor **Chapter text** (*Kapiteltext*): marks, the findings strip and the style deviation chart beside the paragraph at the cursor.
-- Chapter view → panel **Editorial review** (*Lektorat*).
-- Chapter view → **Logic errors from the whole-book check** (*Logikfehler aus der Gesamtprüfung*) on top of the chapter, with the decision cards and **Fix error** (*Fehler beheben*).
+- Chapter view → tool **Editorial review** (*Lektorat*) in the rail.
+- Chapter view → **Logic errors from the whole-book check** (*Logikfehler aus der Gesamtprüfung*) at the top of the **Check** tool (its tab shows how many are open), with the decision cards and **Fix error** (*Fehler beheben*).
 - Project page → tab **Book** (*Buch*) in the group **Review** (*Prüfen*): **Full book review** (*Gesamtprüfung*), **Open plot threads and setups** and the fix queue **Fixes** (*Korrekturen*).
 - **Chapters** (*Kapitel*) tab: a badge per chapter with the number of open logic errors.
 

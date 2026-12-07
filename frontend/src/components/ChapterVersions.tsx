@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { chaptersApi, type ChapterDetail } from '../chaptersApi'
 import DiffView from './DiffView'
-import Collapsible from './ui/Collapsible'
 import { useFormat } from '../useFormat'
 
 type Props = {
@@ -24,7 +23,7 @@ export default function ChapterVersions({ slug, number, chapter, content, dirtyC
   const [viewVersion, setViewVersion] = useState<{ version: number; content: string } | null>(null)
 
   return (
-    <Collapsible id="versions" title={t('chapter.versions')}>
+    <div className="stack">
       <ul className="version-list">
         {chapter.versions.map((v) => (
           <li key={v.version}>
@@ -59,6 +58,6 @@ export default function ChapterVersions({ slug, number, chapter, content, dirtyC
           <pre className="preview">{viewVersion.content}</pre>
         </div>
       )}
-    </Collapsible>
+    </div>
   )
 }

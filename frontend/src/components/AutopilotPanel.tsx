@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Settings } from 'lucide-react'
 import { ApiError } from '../api'
 import { autopilotApi, isAutopilotRunning } from '../autopilotApi'
 import { useApiData } from '../useApi'
@@ -13,6 +14,7 @@ import ResultDiff from './AutopilotResultDiff'
 import AutopilotTimeline from './AutopilotTimeline'
 import AutopilotGateChart from './AutopilotGateChart'
 import AutopilotRoundDiff from './AutopilotRoundDiff'
+import Popover from './ui/Popover'
 import '../styles/autopilot.css'
 
 type Props = {
@@ -72,7 +74,12 @@ export default function AutopilotPanel({ slug, number, hasDraft, ensureSaved, on
   const e = estimate.data
   return (
     <div className="stack">
-      <p className="muted">{t('autopilot.intro')}</p>
+      <div className="row spread autopilot-intro">
+        <p className="muted">{t('autopilot.intro')}</p>
+        <Popover label={t('autopilot.settings.heading')} icon={<Settings size={15} aria-hidden />}>
+          <SettingsForm slug={slug} disabled={running} onSaved={() => void estimate.reload()} />
+        </Popover>
+      </div>
       {!running && e && (
         <p className="muted cost-estimate">
           {t('autopilot.estimate', { typical: money(e.typical_usd), max: money(e.max_usd) })}
@@ -125,11 +132,6 @@ export default function AutopilotPanel({ slug, number, hasDraft, ensureSaved, on
           {!running && <ResultDiff slug={slug} number={number} run={run} />}
         </div>
       )}
-
-      <details>
-        <summary>{t('autopilot.settings.heading')}</summary>
-        <SettingsForm slug={slug} disabled={running} onSaved={() => void estimate.reload()} />
-      </details>
     </div>
   )
 }

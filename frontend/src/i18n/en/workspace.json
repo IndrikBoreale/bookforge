@@ -1,0 +1,24 @@
+{
+  "workspace": {
+    "steps": {
+      "label": "Chapter progress",
+      "plan": "Plan",
+      "draft": "Draft",
+      "check": "Check",
+      "approval": "Approval",
+      "done": "Accepted",
+      "runCheck": "Run automatic check"
+    },
+    "rail": {
+      "label": "Chapter tools",
+      "close": "Close panel",
+      "badge_one": "{{count}} open",
+      "badge_other": "{{count}} open"
+    },
+    "plan": {
+      "title": "Chapter {{number}} · Plan",
+      "titleTranslation": "Chapter {{number}} · Title and original",
+      "approved": "approved"
+    }
+  }
+}

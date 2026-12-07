@@ -24,7 +24,7 @@ GUIDE_SECTIONS = [
     "Tips and limits",
 ]
 # Specs in docs/features/ that describe no user-facing feature.
-INTERNAL_SPECS = {"index.md", "redesign.md", "simplify.md", "ui-workspace.md"}
+INTERNAL_SPECS = {"index.md", "redesign.md", "simplify.md"}
 
 
 def config_table() -> set[str]:

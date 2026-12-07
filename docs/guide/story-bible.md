@@ -12,7 +12,7 @@ The Story Bible is the project's knowledge base: characters, places, organizatio
 ## Where to find it
 
 - Project page → tab **Story Bible** in the group **Write** (*Schreiben*).
-- Chapter view → section **Story bible proposals** (*Vorschläge für die Story Bible*) below the editor, after a draft.
+- Chapter view → tool **Story bible proposals** (*Vorschläge für die Story Bible*) in the rail right of the editor, after a draft; the tab shows how many names are waiting.
 - **Script** tab → **Names** (*Namen*) in the script review, to add names from the script.
 - In a series, the **Series Bible** (*Reihen-Bible*) on the series page; see [Series and book import](series.md).
 

@@ -55,7 +55,7 @@
     "reopenPlan": "Plan wieder bearbeiten",
     "planLocked": "Der Plan ist freigegeben und fix.",
     "planFirst": "Gib zuerst den Plan frei, dann kann Claude das Kapitel schreiben.",
-    "autoCheckFirst": "Lass zuerst die automatische Prüfung laufen (Abschnitt „Prüfung“). Danach folgt deine eigene Prüfung.",
+    "autoCheckFirst": "Lass zuerst die automatische Prüfung laufen (Schrittleiste oder Werkzeug „Prüfung“). Danach folgt deine eigene Prüfung.",
     "issues": "Logikfehler aus der Gesamtprüfung",
     "issuesIntro": "Die Prüfung des ganzen Buches hat hier Widersprüche oder Fehler gefunden. „Fehler beheben“ lässt Claude das Kapitel gezielt überarbeiten. Ein akzeptiertes Kapitel wird dafür wieder geöffnet und muss beide Prüfungen erneut durchlaufen.",
     "issueChapters": "Betrifft Kapitel {{numbers}}",
@@ -63,7 +63,9 @@
     "fixIssue": "Fehler beheben",
     "confirmFix": "Claude überarbeitet Kapitel {{number}}, um diesen Fehler zu beheben. Danach sind die automatische und deine eigene Prüfung erneut nötig. Fortfahren?",
     "dismissIssue": "Ist so gewollt",
-    "reviseTip": "Claude überarbeitet das ganze Kapitel nach deinem Feedback. Kostet einen Claude-Aufruf; die bisherige Fassung bleibt als Version erhalten."
+    "reviseTip": "Claude überarbeitet das ganze Kapitel nach deinem Feedback. Kostet einen Claude-Aufruf; die bisherige Fassung bleibt als Version erhalten.",
+    "proposalsTip": "Namen, die Claude in diesem Kapitel eingeführt hat, als Vorschläge für die Story Bible. Bestätigen oder Ablehnen kostet nichts.",
+    "versionsTip": "Jeder Entwurf, jede Überarbeitung und jedes Speichern bleibt als Version erhalten. Vergleiche zwei Versionen oder lade eine ältere in den Editor."
   },
   "chapterStatus": {
     "planned": "geplant",
@@ -166,13 +168,6 @@
     "unit": "Kapitel",
     "current": "Gerade: Kapitel {{number}}",
     "tip": "Legt für jeden Eintrag im Buchplan ein geplantes Kapitel an und lässt Claude im Hintergrund die Szenenpläne schreiben. Kostet einen Claude-Aufruf je Kapitel; der Text wird erst nach deiner Planfreigabe geschrieben."
-  },
-  "workflow": {
-    "planned": "Geplant",
-    "plan_approved": "Plan freigegeben",
-    "review_pending": "Prüfung nötig",
-    "auto_checked": "Automatisch geprüft",
-    "approved": "Menschlich geprüft"
   },
   "errors": {
     "chapter": {

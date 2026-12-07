@@ -55,7 +55,7 @@
     "reopenPlan": "Edit plan again",
     "planLocked": "The plan is approved and fixed.",
     "planFirst": "Approve the plan first, then Claude can write the chapter.",
-    "autoCheckFirst": "Run the automatic check first (section “Check”). Your own review follows after that.",
+    "autoCheckFirst": "Run the automatic check first (step bar or tool “Check”). Your own review follows after that.",
     "issues": "Logic errors from the whole-book check",
     "issuesIntro": "The check of the whole book found contradictions or errors here. “Fix error” lets Claude revise the chapter specifically. An accepted chapter is reopened for this and has to pass both checks again.",
     "issueChapters": "Concerns chapters {{numbers}}",
@@ -63,7 +63,9 @@
     "fixIssue": "Fix error",
     "confirmFix": "Claude revises chapter {{number}} to fix this error. The automatic check and your own review are needed again afterwards. Continue?",
     "dismissIssue": "Intended",
-    "reviseTip": "Claude revises the whole chapter following your feedback. Costs one Claude call; the previous text stays available as a version."
+    "reviseTip": "Claude revises the whole chapter following your feedback. Costs one Claude call; the previous text stays available as a version.",
+    "proposalsTip": "Names Claude introduced in this chapter, proposed for the story bible. Confirming or rejecting costs nothing.",
+    "versionsTip": "Every draft, rewrite and save is kept as a version. Compare two versions or load an older one into the editor."
   },
   "chapterStatus": {
     "planned": "planned",
@@ -166,13 +168,6 @@
     "unit": "chapters",
     "current": "Now: chapter {{number}}",
     "tip": "Creates a planned chapter for every outline entry and lets Claude write the scene plans in the background. Costs one Claude call per chapter; no text is written before you approve a plan."
-  },
-  "workflow": {
-    "planned": "Planned",
-    "plan_approved": "Plan approved",
-    "review_pending": "Review needed",
-    "auto_checked": "Automatic check done",
-    "approved": "Human check done"
   },
   "errors": {
     "chapter": {

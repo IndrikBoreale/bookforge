@@ -7,13 +7,6 @@ import type { ServerJob } from './jobsApi'
 export type Chapter = Model<'Chapter'>
 /** Workflow order: planned -> plan_approved -> review_pending -> auto_checked -> approved */
 export type ChapterStatus = Chapter['status']
-export const CHAPTER_WORKFLOW = [
-  'planned',
-  'plan_approved',
-  'review_pending',
-  'auto_checked',
-  'approved',
-] as const satisfies readonly ChapterStatus[]
 /** Statuses without chapter text */
 export const PLAN_STATUSES: readonly ChapterStatus[] = ['planned', 'plan_approved']
 export type LogicIssue = Model<'LogicIssue'>
