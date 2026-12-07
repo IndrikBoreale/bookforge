@@ -1,6 +1,6 @@
 [project]
 name = "bookforge-backend"
-version = "1.10.0"
+version = "1.11.0"
 description = "BookForge backend: writing books chapter by chapter with Claude"
 license = "PolyForm-Noncommercial-1.0.0"
 requires-python = ">=3.12"
