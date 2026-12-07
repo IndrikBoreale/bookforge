@@ -1,3 +1,32 @@
+---
+readme:
+- section: plan
+  order: 50
+  name: Book outline and length
+  text: Claude proposes a chapter outline from the script, and you edit, add and reorder chapters.
+    Word and chapter limits plus a word target per chapter keep the book at the length you plan.
+  links: '[Spec](docs/features/outline.md)'
+- section: plan
+  order: 60
+  name: Plot threads and setups
+  text: Tracks open plot threads and foreshadowing with their planned payoff chapter, so nothing is
+    forgotten by the end of the book.
+  links: '[Spec](docs/features/outline.md)'
+- section: write
+  order: 70
+  name: Expand short chapters
+  text: 'A chapter below its word target can be lengthened with one click: Claude deepens its scenes
+    without changing the plot.'
+  links: '[Spec](docs/features/outline.md)'
+- section: check
+  order: 70
+  name: Story matrix
+  text: 'In the book plan, one table shows the whole book: how often each character is named in each
+    chapter, how every plot thread runs from opening to resolution, and which setups are paid off;
+    setups whose payoff is overdue are marked red, and every chapter number jumps into the chapter.'
+  links: '[Spec](docs/features/story-overview.md)'
+---
+
 # Outline, plot threads and story matrix
 
 The outline (book plan) is the chapter-by-chapter plan of the whole book. Plot threads and setups track what the story promises the reader, and the story matrix shows on one screen who appears where and whether every promise is kept.

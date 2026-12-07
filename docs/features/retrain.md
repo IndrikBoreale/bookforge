@@ -1,6 +1,6 @@
 # Automatic style-model retraining
 
-Spec for M22. Status and decisions: [ROADMAP](../ROADMAP.md). Builds on the style model (M8/M9): [finetune](finetune.md), guide [style-model](../style-model.md).
+Spec for M22. Status and decisions: [roadmap](../roadmap/index.md). Builds on the style model (M8/M9): [finetune](finetune.md), guide [style-model](../style-model.md).
 
 ## M22 Automatic style-model retraining
 

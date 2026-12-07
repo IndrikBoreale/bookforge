@@ -1,6 +1,6 @@
 # Timeline and character state
 
-Spec for M12. Status and decisions: [ROADMAP](../ROADMAP.md).
+Spec for M12. Status and decisions: [roadmap](../roadmap/index.md).
 
 ## M12 Timeline and character state
 - Every chapter gets an in-story time anchor (free text, so fantasy and sci-fi calendars work), a duration and key events.

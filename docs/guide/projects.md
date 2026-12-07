@@ -1,3 +1,35 @@
+---
+readme:
+- section: plan
+  order: 10
+  name: Genre catalogue
+  text: Every project picks one of twelve fiction genres (fantasy, science fiction, crime, thriller,
+    horror, romance, feel-good, drama, historical, adventure, humour, children's & YA) with a subgenre,
+    optionally mixing in more genres such as fantasy with sci-fi for LitRPG. Each genre and subgenre
+    brings a researched default style for tone, worldbuilding and language that you can switch off
+    or extend per project; info icons explain every choice.
+  links: '[Spec](docs/features/genres.md)'
+- section: plan
+  order: 20
+  name: Genre recipes
+  text: 'A style without a genre of its own, such as erotica, mystery, romantasy or space western,
+    is one click away: "Your genre is missing?" lists combinations of genre, subgenres, mix-ins and
+    spice level and applies them to the project.'
+  links: '[Spec](docs/features/genres.md#m92-fiction-genre-catalogue)'
+- section: plan
+  order: 100
+  name: Book info suggestions
+  text: After an import or script upload, BookForge suggests author, imprint, acknowledgements and
+    similar book info. You accept what fits and dismiss the rest.
+  links: '[Spec](docs/features/prefill.md)'
+- section: around
+  order: 10
+  name: Dashboard and navigation
+  text: A dashboard with key figures per project, project tabs grouped by Write, Review and Publish
+    with labelled Settings and Costs buttons, breadcrumbs back up from any chapter, and a `Ctrl+K`
+    command palette that finds pages, chapters and actions such as "Check chapter" or "Export book".
+---
+
 # Projects, genres and settings
 
 Every book is a project. The dashboard lists your projects and creates new ones; the project's settings decide the genre, sentence lengths, naming rules and dictionary that every Claude request follows.

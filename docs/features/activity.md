@@ -1,6 +1,6 @@
 # Activity feed
 
-Spec for the activity feed (M24). Status and decisions: [ROADMAP](../ROADMAP.md).
+Spec for the activity feed (M24). Status and decisions: [roadmap](../roadmap/index.md).
 
 ## M24 Activity feed
 A short list of what recently happened in a book, e.g. "Chapter 10 drafted · 12 min. ago", "Beta reader report ready", "Contradiction in ch. 9". It is shown on the dashboard (all projects) and next to the chapter list of a project. It completes the M23 platform look, whose approved mockup had the feed but needed a backend event log first.

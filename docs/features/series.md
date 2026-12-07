@@ -1,6 +1,6 @@
 # Series support
 
-Spec for M18. Status and decisions: [ROADMAP](../ROADMAP.md).
+Spec for M18. Status and decisions: [roadmap](../roadmap/index.md).
 
 ## M18 Series support
 - A series (`data/series/<slug>/series.yaml` + `series.db`) groups existing projects as volumes 1..n. The series is the only source of truth for membership and order; standalone projects are unchanged.

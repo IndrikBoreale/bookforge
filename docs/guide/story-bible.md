@@ -1,3 +1,12 @@
+---
+readme:
+- section: plan
+  order: 40
+  name: Story Bible
+  text: One knowledge base for characters, places and terms. New names from approved chapters are
+    suggested for it, so later chapters stay consistent.
+---
+
 # Story Bible
 
 The Story Bible is the project's knowledge base: characters, places, organizations, items and terms with description and attributes. Claude receives it with every chapter, so names, ages and details stay consistent across the whole book.

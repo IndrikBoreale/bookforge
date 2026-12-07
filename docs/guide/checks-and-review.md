@@ -1,3 +1,51 @@
+---
+readme:
+- section: check
+  order: 10
+  name: Chapter checks
+  text: Spelling and grammar via LanguageTool, overly long sentences, forbidden words and misspelled
+    names, highlighted directly in the text.
+- section: check
+  order: 20
+  name: Findings in the text
+  text: Check findings and logic errors from the whole-book review are marked right in the chapter
+    editor, with a strip showing where they are; put the cursor into a mark to see the explanation
+    and fix, ignore or dismiss it there.
+  links: '[Spec](docs/features/editor-insight.md) [Spec](docs/features/checks.md)'
+- section: check
+  order: 30
+  name: Style deviation per paragraph
+  text: 'While you write, every paragraph is measured locally (no Claude, no cost) against your style
+    profile: paragraphs that stray are shaded in the editor''s strip, and the paragraph at the cursor
+    shows a small radar chart with the two strongest reasons, such as much longer sentences or a word
+    repeated too often.'
+  links: '[Spec](docs/features/editor-insight.md)'
+- section: check
+  order: 80
+  name: Editorial craft review
+  text: Measures dialogue share, pacing, point of view and repetitions per chapter, compares them
+    with your style and the rest of the book, and adds an editor's comment from Claude.
+  links: '[Spec](docs/features/craft.md)'
+- section: check
+  order: 90
+  name: Whole-book review
+  text: Checks continuity across all chapters (contradictions, open threads, characters knowing too
+    much), style drift, repetitions and chapter lengths.
+  links: '[Spec](docs/features/export.md)'
+- section: check
+  order: 110
+  name: Decision cards
+  text: Findings of the whole-book review come with two or three ways to resolve them. Pick one, or
+    write your own, and Claude fixes the chapter exactly that way.
+  links: '[Spec](docs/features/clarify.md)'
+- section: check
+  order: 120
+  name: Auto-fix
+  text: Turns findings from the reviews into located edit proposals, also across several chapters.
+    You accept or reject each one as a diff with one click.
+  links: '[Spec](docs/features/autofix.md)'
+---
+
 # Checks and review
 
 BookForge checks your text on several levels, from spelling to continuity across the whole book. Free local checks run without Claude; Claude-based reviews show their cost. Findings are marked in the text, and many of them can be fixed with a located edit proposal you accept or reject as a diff.

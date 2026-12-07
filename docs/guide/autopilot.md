@@ -1,3 +1,14 @@
+---
+readme:
+- section: write
+  order: 80
+  name: Autopilot
+  text: Runs the revision loop for one chapter (draft, checks, review, targeted rewrites) until the
+    quality gates pass or a round or cost limit stops it. It never approves; you review the result
+    and the diff.
+  links: '[Spec](docs/features/autopilot.md)'
+---
+
 # Autopilot
 
 The autopilot runs your revision loop for one chapter on its own: it writes the draft if there is none, runs the checks, lets Claude review the chapter, rewrites only the passages that fail, and checks again, until your quality thresholds are met or a round or cost limit stops it. It never approves the chapter; you review the result.

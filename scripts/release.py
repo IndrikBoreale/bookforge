@@ -31,10 +31,10 @@ RELEASE_BRANCH = "release/next"
 FIRST_RELEASE = (1, 0, 0)
 MARKER = "<!-- releases -->"
 
-# (path, pattern); the first match's group 2 is the version.
+# (path, pattern); the first match's group 2 is the version. backend/app/__init__.py reads
+# it from backend/pyproject.toml.
 VERSION_FILES = [
     ("backend/pyproject.toml", r'^(version = ")([^"]+)(")'),
-    ("backend/app/__init__.py", r'^(__version__ = ")([^"]+)(")'),
     ("finetune/pyproject.toml", r'^(version = ")([^"]+)(")'),
     ("frontend/package.json", r'^(  "version": ")([^"]+)(")'),
 ]
