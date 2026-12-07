@@ -1,12 +1,12 @@
 /* UI primitives (components/ui), compact tables, dashboard overview and command palette. */
-.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--sp-3); margin-top: var(--sp-4); }
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--sp-4); margin-top: var(--sp-5); }
 .kpi {
   position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0;
-  padding: var(--sp-3) var(--sp-4); background: var(--surf); border: 1px solid var(--line);
+  padding: var(--sp-4); background: var(--surf); border: 1px solid var(--hairline);
   border-radius: var(--r-lg); box-shadow: var(--shadow-1); font-family: var(--font-ui);
 }
 .kpi-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mu); }
-.kpi-value { font-size: 1.6rem; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.kpi-value { font-size: 1.7rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .kpi-trend { font-size: 0.8rem; color: var(--mu); }
 .kpi-trend.ok { color: var(--ok); }
 .kpi-trend.bad { color: var(--bad); }
@@ -25,8 +25,11 @@
 /* Compact rows: 32 px, numbers right-aligned with tabular figures. */
 .table.compact th, .table.compact td { height: 32px; padding: 0 8px; vertical-align: middle; white-space: nowrap; }
 .table.compact td.title { width: 100%; white-space: normal; }
+/* Linked titles (chapters, volumes) read as titles, not as links */
+.table.compact td.title > a { font-family: var(--font-title); font-size: 1.02rem; text-decoration: none; }
+.table.compact td.title > a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .table .num { text-align: right; font-variant-numeric: tabular-nums; }
-.table.compact tbody tr:hover { background: var(--surf2); }
+.table.compact tbody tr:hover { background: color-mix(in srgb, var(--surf2) 60%, transparent); }
 .table.compact tr.detail td { height: auto; padding: 0 8px 8px; white-space: normal; }
 .table.compact tr.detail:hover { background: none; }
 .table.compact tfoot td { color: var(--mu); border-bottom: none; }
@@ -37,17 +40,19 @@
 /* Dashboard overview */
 .overview .hero { margin: 0; }
 .hero-text h1 a { text-decoration: none; }
+.overview h2 { margin-bottom: var(--sp-4); }
 .hero-stats { display: flex; flex-wrap: wrap; gap: 4px var(--sp-4); white-space: nowrap; margin-top: 8px; color: var(--mu); font-size: 0.85rem; font-family: var(--font-ui); }
 .hero-stats .meter { width: 160px; align-self: center; }
-.project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--sp-3); }
+.project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--sp-4); }
 .project-tile {
   display: flex; gap: var(--sp-3); padding: var(--sp-3); min-width: 0; text-decoration: none;
-  border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surf); font-family: var(--font-ui);
+  border: 1px solid var(--hairline); border-radius: var(--r-md); background: var(--surf); font-family: var(--font-ui);
+  transition: border-color var(--ease), box-shadow var(--ease);
 }
-.project-tile:hover { border-color: var(--ac); color: inherit; box-shadow: var(--shadow-2); }
+.project-tile:hover { border-color: color-mix(in srgb, var(--ac) 55%, var(--line)); color: inherit; box-shadow: var(--shadow-2); }
 .project-tile .cover { width: 44px; height: 60px; font-size: 0.95rem; }
 .project-tile > span { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 0.8rem; color: var(--mu); }
-.project-tile strong { color: var(--tx); font-size: 0.92rem; overflow-wrap: anywhere; }
+.project-tile strong { color: var(--tx); font-family: var(--font-title); font-size: 1.08rem; font-weight: 400; overflow-wrap: anywhere; }
 
 /* Command palette (Ctrl+K) */
 .side-search { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; background: var(--surf); color: var(--mu); border-color: var(--line); font-weight: 400; }
@@ -72,7 +77,7 @@ kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font-fa
 .collapsible-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .collapsible-toggle { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; padding: 0; background: none; border: none; color: var(--tx); text-align: left; }
 .collapsible-toggle:hover:not(:disabled) { background: none; color: var(--ac); }
-.collapsible-toggle h3 { margin: 0; font-size: 1.05rem; }
+.collapsible-toggle h3 { margin: 0; font-size: 1rem; }
 .collapsible-toggle svg { flex: none; color: var(--mu); transition: transform 0.15s; }
 .collapsible.open .collapsible-toggle svg { transform: rotate(90deg); }
 .collapsible-body { margin-top: var(--sp-3); }

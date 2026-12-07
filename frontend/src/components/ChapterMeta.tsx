@@ -39,7 +39,7 @@ export default function ChapterMeta(props: Props) {
       <section className="card stack">
         <label>
           {t('chapters.label', { number })} · {t('chapters.title')}
-          <input value={title} disabled={locked} onChange={(e) => setTitle(e.target.value)} />
+          <input className="chapter-title" value={title} disabled={locked} onChange={(e) => setTitle(e.target.value)} />
         </label>
         {!locked && dirtyMeta && (
           <div className="row">
@@ -65,7 +65,7 @@ export default function ChapterMeta(props: Props) {
     <section className="card stack">
       <label>
         {t('chapters.label', { number })} · {t('chapters.title')}
-        <input value={title} disabled={!planEditable} onChange={(e) => setTitle(e.target.value)} />
+        <input className="chapter-title" value={title} disabled={!planEditable} onChange={(e) => setTitle(e.target.value)} />
       </label>
       <label>
         {t('chapters.brief')}
