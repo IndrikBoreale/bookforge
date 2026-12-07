@@ -102,7 +102,7 @@ The first time you upload a text to the library, BookForge downloads an embeddin
 ## Quick start
 
 ```bash
-git clone https://github.com/IndrikBoreale/bookforge.git
+git clone -b stable https://github.com/IndrikBoreale/bookforge.git
 cd bookforge
 ./start.sh             # macOS / Linux
 ```
@@ -158,7 +158,7 @@ git pull
 
 Then start BookForge again. Your `data/` folder and `.env` are not touched by Git.
 
-`git pull` gets the newest state of `main`, which becomes the next release. What changed in each version: [Releases](https://github.com/IndrikBoreale/bookforge/releases) and [CHANGELOG.md](CHANGELOG.md). To stay on a release, check out its tag instead (`git checkout v<version>`, the version as listed under Releases).
+`git pull` gets the latest release: branch `stable` only moves when a new version is released, while `main` holds unreleased work. If `git branch --show-current` prints `main` (older clones), switch once with `git switch stable`. Without Git, download **Source code (zip)** from the [latest release](https://github.com/IndrikBoreale/bookforge/releases/latest). What changed in each version: [Releases](https://github.com/IndrikBoreale/bookforge/releases) and [CHANGELOG.md](CHANGELOG.md). To stay on an older release, check out its tag instead (`git checkout v<version>`).
 
 ## Your data
 
