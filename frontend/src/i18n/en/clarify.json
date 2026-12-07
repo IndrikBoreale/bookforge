@@ -36,5 +36,10 @@
       "answer_applied": "This answer is already in the Story Bible. Change it there.",
       "translation": "Translation projects have no clarifying questions."
     }
+  },
+  "costs": {
+    "actions": {
+      "clarify": "Clarifying questions"
+    }
   }
 }

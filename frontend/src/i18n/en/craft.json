@@ -95,5 +95,10 @@
     "useAllFeedback": "Use all findings as feedback",
     "tip": "Measures dialogue share, pacing, point of view, adverbs and repetitions locally and for free against your style. The editorial comment is optional and costs one Claude call.",
     "reviewTip": "Claude comments on tension, show vs. tell, POV slips and scene goals. Costs one Claude call and does not change the text."
+  },
+  "costs": {
+    "actions": {
+      "craft": "Editorial review"
+    }
   }
 }

@@ -97,5 +97,17 @@
       "open_threads": "{{count}} Handlungsfäden sind noch offen: {{titles}}.",
       "open_setups": "{{count}} Vorausdeutungen sind noch nicht eingelöst."
     }
+  },
+  "costs": {
+    "actions": {
+      "review": "Gesamtprüfung"
+    }
+  },
+  "ui": {
+    "job": {
+      "kind": {
+        "book_review": "Gesamtprüfung"
+      }
+    }
   }
 }

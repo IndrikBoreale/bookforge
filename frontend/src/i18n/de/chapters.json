@@ -196,5 +196,12 @@
       "empty": "Die markierte Passage enthält keinen Text.",
       "too_long": "Die Passage ist zu lang (höchstens {{max}} Wörter). Für größere Änderungen das ganze Kapitel überarbeiten."
     }
+  },
+  "ui": {
+    "job": {
+      "kind": {
+        "scene_plans": "Szenenpläne"
+      }
+    }
   }
 }

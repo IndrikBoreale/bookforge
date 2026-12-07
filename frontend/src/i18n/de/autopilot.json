@@ -121,5 +121,20 @@
       "no_beats": "Kapitel {{number}} hat noch keinen Szenenplan. Der Autopilot braucht deinen Szenenplan.",
       "running": "Für Kapitel {{number}} läuft der Autopilot bereits."
     }
+  },
+  "costs": {
+    "actions": {
+      "autopilot_draft": "Autopilot: Entwurf",
+      "autopilot_review": "Autopilot: Prüfung",
+      "autopilot_rewrite": "Autopilot: Überarbeitungen",
+      "autopilot_verify": "Autopilot: Kontrolle"
+    }
+  },
+  "ui": {
+    "job": {
+      "kind": {
+        "autopilot": "Autopilot"
+      }
+    }
   }
 }

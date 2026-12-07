@@ -95,5 +95,10 @@
     "useAllFeedback": "Alle Befunde als Feedback übernehmen",
     "tip": "Misst Dialoganteil, Tempo, Perspektive, Adverbien und Wiederholungen lokal und kostenlos im Vergleich mit deinem Stil. Der Lektoratskommentar ist optional und kostet einen Claude-Aufruf.",
     "reviewTip": "Claude kommentiert Spannung, Show vs. Tell, Perspektivbrüche und Szenenziele. Kostet einen Claude-Aufruf und ändert den Text nicht."
+  },
+  "costs": {
+    "actions": {
+      "craft": "Lektorat"
+    }
   }
 }

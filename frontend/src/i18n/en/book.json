@@ -97,5 +97,17 @@
       "open_threads": "{{count}} plot threads are still open: {{titles}}.",
       "open_setups": "{{count}} setups have not been paid off yet."
     }
+  },
+  "costs": {
+    "actions": {
+      "review": "Whole-book review"
+    }
+  },
+  "ui": {
+    "job": {
+      "kind": {
+        "book_review": "Whole-book review"
+      }
+    }
   }
 }

@@ -106,5 +106,12 @@
       "no_new_data": "Seit dem Training der aktiven Version gibt es keine neuen Trainingspaare.",
       "not_running": "Es läuft kein Nachtraining."
     }
+  },
+  "ui": {
+    "job": {
+      "kind": {
+        "retrain": "Stilmodell-Training"
+      }
+    }
   }
 }

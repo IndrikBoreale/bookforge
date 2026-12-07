@@ -182,5 +182,12 @@
   },
   "tabDesc": {
     "betaReaders": "Simulierte Leser lesen das Buch und berichten, wo sie hängen bleiben."
+  },
+  "ui": {
+    "job": {
+      "kind": {
+        "beta_readers": "Testleser"
+      }
+    }
   }
 }

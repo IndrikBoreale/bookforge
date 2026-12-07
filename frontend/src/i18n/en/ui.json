@@ -32,16 +32,6 @@
       "tray_zero": "Background jobs",
       "listLabel": "Background jobs",
       "chapter": "ch. {{n}}",
-      "kind": {
-        "autopilot": "Autopilot",
-        "beta_readers": "Beta readers",
-        "translation": "Translation",
-        "autofix": "Fix proposals",
-        "retrain": "Style model training",
-        "book_import": "Book import",
-        "scene_plans": "Scene plans",
-        "book_review": "Whole-book review"
-      },
       "status": {
         "running": "Running",
         "done": "Done",

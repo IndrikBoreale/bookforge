@@ -61,5 +61,19 @@
       "chapters_from_source": "In Übersetzungen entstehen Kapitel aus dem Original.",
       "use_retranslate": "In Übersetzungen bitte „Neu übersetzen“ verwenden."
     }
+  },
+  "costs": {
+    "actions": {
+      "translation": "Batch-Übersetzung",
+      "retranslation": "Neu übersetzen",
+      "glossary": "Glossar"
+    }
+  },
+  "ui": {
+    "job": {
+      "kind": {
+        "translation": "Übersetzung"
+      }
+    }
   }
 }
