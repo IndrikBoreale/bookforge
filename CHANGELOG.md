@@ -6,6 +6,19 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.10.0 (2026-12-07)
+
+### Features
+
+- Mark books as finished and show series progress (PR #281)
+- [2/4] Explain every feature with info tips and tab descriptions (PR #287)
+- [3/4] Chapter workspace: editor with tool rail and step bar (PR #289)
+- [4/4] Breadcrumbs, palette actions and labelled settings (PR #291)
+
+### Fixes
+
+- [1/4] Calmer editorial look for the frontend (CSS only) (PR #285)
+
 ## 1.9.2 (2026-12-06)
 
 ### Fixes
