@@ -35,6 +35,7 @@ description: How BookForge work that needs several pull requests is planned, sli
 - Start slice N+1 only after slice N is merged, branching from the current `main`. Nothing can then be merged in the wrong order.
 - Exception, only when the owner asks for slices in parallel: branch slice N+1 from slice N's branch and open its PR as a **draft** with base = slice N's branch. A draft cannot be merged, so the order is enforced. After slice N is merged: rebase onto `main`, set the base to `main`, run `scripts/check`, then mark it ready for review.
 - Title `[n/m] <what changes>`; description: "Depends on PR #N, merge after it. Next: [n+1/m] <slice>".
+- A merged slice is on `main` but not yet with users: they get only releases (branch `stable`, `docs/releasing.md`). So a series may sit half-merged on `main`; the owner merges the release PR after the last slice.
 - Release label per slice by what that slice alone changes for the user (`docs/releasing.md`): mechanical and preparatory slices `release:none`, the slice that makes the feature usable `release:minor`.
 
 ## 5. Orchestrator loop
@@ -49,7 +50,7 @@ The planning session drives the series, so the owner only merges. For each slice
 
 2. **Check the PR.** When the slice session reports, confirm its PR exists: `gh pr list --state open --search "head:claude/<area>-<n>-"`. If not, answer the session or ask the owner; do not open it yourself.
 3. **Wait for the merge** with a background command (Bash, `run_in_background`), not a loop of tool calls: `scripts/wait-merge.sh <pr>` (Windows: `scripts/wait-merge.ps1 <pr>`). It exits 0 on merged and 1 on closed. CI, conflicts and review comments stay with Auto-fix in the slice session.
-4. **Next slice.** Exit 0: report the merge in one line and go to step 1 for the next slice. Exit 1 (closed without merge): stop and ask the owner. After the last slice: report that the series is done.
+4. **Next slice.** Exit 0: report the merge in one line and go to step 1 for the next slice. Exit 1 (closed without merge): stop and ask the owner. After the last slice: report that the series is done and the release PR can now be merged.
 - If the app refuses to start a session after an automatic event, it shows the slice as a "New task" card instead; tell the owner one click starts it. Never do the slice in the orchestrator instead.
 - Parallel slices (section 4 exception) skip step 3 between them; the orchestrator waits only for the slice it needs before rebasing the next.
 

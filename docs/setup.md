@@ -100,8 +100,8 @@ The first time BookForge starts, Docker downloads LanguageTool (about 1 GB). Thi
 
 **Option A: download as ZIP (easiest)**
 
-1. Open https://github.com/IndrikBoreale/bookforge. You don't need a GitHub account.
-2. Click the green **Code** button, then **Download ZIP**.
+1. Open https://github.com/IndrikBoreale/bookforge/releases/latest. You don't need a GitHub account.
+2. Under **Assets**, click **Source code (zip)**.
 3. Open your **Downloads** folder and extract the ZIP file:
    - **Windows:** right-click the ZIP file and choose **Extract All…**.
    - **macOS:** double-click the ZIP file. macOS extracts it.
@@ -118,7 +118,7 @@ cd $HOME\Documents
 ```
 
 ```powershell
-git clone https://github.com/IndrikBoreale/bookforge.git
+git clone -b stable https://github.com/IndrikBoreale/bookforge.git
 ```
 
 Afterwards you have the folder `Documents\bookforge`.
@@ -130,7 +130,7 @@ cd ~/Documents
 ```
 
 ```bash
-git clone https://github.com/IndrikBoreale/bookforge.git
+git clone -b stable https://github.com/IndrikBoreale/bookforge.git
 ```
 
 If Git is not installed yet, macOS offers to install the **Command Line Developer Tools**. Click **Install**, wait until it finishes and run the `git clone` command again.
@@ -271,6 +271,20 @@ cd ~/Documents/bookforge
 
 ```bash
 git pull
+```
+
+`git pull` gets the latest release (branch `stable`). Changes that are finished but not yet released only arrive with the next release.
+
+**Installed with Git some time ago?** Older copies follow `main`, the unreleased development state. Check in the `bookforge` folder:
+
+```bash
+git branch --show-current
+```
+
+If it prints `main`, switch to releases once, then use `git pull` as above:
+
+```bash
+git switch stable
 ```
 
 ## Checking changes before a push (contributors only)

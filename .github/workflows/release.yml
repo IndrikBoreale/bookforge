@@ -3,7 +3,8 @@ name: Release
 # After every merge into main:
 # 1. If main now holds a merged release PR (version files at an untagged version with a
 #    changelog section), tag it and publish a GitHub Release.
-# 2. Rebuild the release PR (branch release/next) from main: next version from the
+# 2. Move branch stable (what users install) to the latest release tag.
+# 3. Rebuild the release PR (branch release/next) from main: next version from the
 #    release:* labels of the PRs merged since the last tag, plus a changelog section.
 #    With nothing to release, an open release PR is closed.
 # Only the owner merges the release PR. Rules: docs/releasing.md.
@@ -40,6 +41,15 @@ jobs:
               --notes-file "$RUNNER_TEMP/notes.md"
           fi
           git fetch --tags --force
+
+      # Users install and update from branch stable, so a merge into main reaches them only
+      # with the next release. No --force: if stable ever diverges, this fails loudly.
+      - name: Move stable to the latest release
+        run: |
+          latest=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
+          if [ -n "$latest" ]; then
+            git push origin "$(git rev-list -n 1 "$latest"):refs/heads/stable"
+          fi
 
       - uses: astral-sh/setup-uv@v7
       - uses: actions/setup-node@v6
