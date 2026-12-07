@@ -17,8 +17,8 @@ export const bookApi = {
   runBookReview: (slug: string, continuity: boolean) =>
     request<BookReport>(`${p(slug)}/book/review`, json('POST', { continuity })),
   /** M27: the review as a background job with progress; the report is stored as before */
-  startReviewJob: (slug: string, continuity: boolean) =>
-    request<ServerJob>(`${p(slug)}/book/review/job`, json('POST', { continuity })),
+  startReviewJob: (slug: string, continuity: boolean, batch = false) =>
+    request<ServerJob>(`${p(slug)}/book/review/job`, json('POST', { continuity, batch })),
   reviewJob: (slug: string) => request<ServerJob | null>(`${p(slug)}/book/review/job`),
   cancelReviewJob: (slug: string) => post<ServerJob>(`${p(slug)}/book/review/job/cancel`),
   getPreflight: (slug: string) => request<Preflight>(`${p(slug)}/book/preflight`),

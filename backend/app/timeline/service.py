@@ -38,6 +38,8 @@ class _Proposal(BaseModel):
 
 
 PROPOSE_SCHEMA = strict_schema(_Proposal)
+# Time anchor, events and the changed states of one chapter (not the 16000 API default)
+PROPOSE_MAX_TOKENS = 8000
 
 
 class _Check(BaseModel):
@@ -136,6 +138,7 @@ def propose(slug: str, number: int) -> None:
         profile="timeline_propose",
         system=part.system,
         prompt="\n\n".join([*part.context, chapter, part.task]),
+        max_tokens=PROPOSE_MAX_TOKENS,
         # Booked to the approval or the request, as before (not to the profile).
         action=tracker.current().action,
     )

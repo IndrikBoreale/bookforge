@@ -31,6 +31,8 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
   const reviewData = useApiData(() => bookApi.getBookReview(slug), [slug])
   const report = reviewData.data
   const [withClaude, setWithClaude] = useState(true)
+  // Batch API: half the price for the logic review, the answer can take hours
+  const [batch, setBatch] = useState(false)
   // M27: the review runs as a background job with a step per chapter; poll it while it runs
   const reviewJob = useJob({
     load: () => bookApi.reviewJob(slug),
@@ -41,7 +43,7 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
       void reviewData.reload()
       void onReviewed()
     },
-    cost: { slug, action: 'review', enabled: withClaude },
+    cost: { slug, action: batch ? 'review_batch' : 'review', enabled: withClaude },
     action: reviewAction,
   })
   const { job, running } = reviewJob
@@ -50,7 +52,7 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
   const reviewError = [reviewAction.error, reviewData.error, reviewJob.pollError, jobError]
 
   async function review() {
-    await reviewJob.start(() => bookApi.startReviewJob(slug, withClaude), reviewJob.setJob)
+    await reviewJob.start(() => bookApi.startReviewJob(slug, withClaude, withClaude && batch), reviewJob.setJob)
   }
 
   async function stop() {
@@ -76,6 +78,12 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
             <input type="checkbox" checked={withClaude} onChange={(e) => setWithClaude(e.target.checked)} />
             {t('book.withClaude')}
           </label>
+          {withClaude && (
+            <label className="check inline">
+              <input type="checkbox" checked={batch} onChange={(e) => setBatch(e.target.checked)} />
+              {t('book.reviewBatch')} <InfoTip text={t('book.reviewBatchTip')} />
+            </label>
+          )}
           <button className="secondary" disabled={busy} onClick={() => void review()}>
             {running || reviewAction.busy ? t('book.reviewing') : t('book.runReview')}
           </button>

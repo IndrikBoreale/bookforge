@@ -71,6 +71,8 @@ def ask(slug: str, number: int) -> list[Question]:
         system=context.system_blocks(project),
         prefix=context.chapter_context(project, number, include_examples=False),
         prompt=t["task"].format(number=number, max=MAX_QUESTIONS),
+        # A few questions with options; costs/estimate.py counts CLARIFY_OUTPUT of it
+        max_tokens=6000,
         schema=SCHEMA,
     )
     return store.replace_open(slug, number, answer.questions[:MAX_QUESTIONS])

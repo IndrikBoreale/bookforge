@@ -1,6 +1,7 @@
 """Whole-book check: continuity (Claude), chapter checks, style drift,
 repetitions. The result is stored in project.db."""
 
+import time
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -115,6 +116,19 @@ class _Findings(BaseModel):
 
 
 R = load_prompts("book_review")
+# A findings list with quotes and options at high effort; the API default was the same
+REVIEW_MAX_TOKENS = 16000
+
+
+def _batch_wait(step: Callable[[str, int], None]) -> Callable[[], None]:
+    """Between polls of the batch: report the step (stops a cancelled run), then pause."""
+    from app.book import review_batch
+
+    def wait() -> None:
+        step("continuity", 0)
+        time.sleep(review_batch.POLL_SECONDS)
+
+    return wait
 
 
 def _book_chapters(slug: str) -> list[tuple[int, str, str]]:
@@ -126,9 +140,12 @@ def _book_chapters(slug: str) -> list[tuple[int, str, str]]:
     return result
 
 
-def continuity(slug: str, book: list[tuple[int, str, str]]) -> list[Finding]:
+def continuity(
+    slug: str, book: list[tuple[int, str, str]], wait: Callable[[], None] | None = None
+) -> list[Finding]:
     """Claude's continuity findings for the whole book. A finding that does not fit
-    `Finding` is dropped; the other findings still count (it used to fail the check)."""
+    `Finding` is dropped; the other findings still count (it used to fail the check).
+    With `wait`, the check goes over the Batch API at half the price (review_batch.py)."""
     project = projects.get_project(slug)
     lang = project.language
     t = T[lang]
@@ -153,12 +170,25 @@ def continuity(slug: str, book: list[tuple[int, str, str]]) -> list[Finding]:
         ]
         if part
     )
+    if wait is not None:
+        from app.book import review_batch
+
+        return review_batch.findings(
+            slug,
+            _Findings,
+            system=R[lang]["system"],
+            prompt=prompt,
+            schema=REVIEW_SCHEMA,
+            max_tokens=REVIEW_MAX_TOKENS,
+            wait=wait,
+        ).findings
     result = complete_model(
         _Findings,
         profile="book_review",
         system=R[lang]["system"],
         prompt=prompt,
         schema=REVIEW_SCHEMA,
+        max_tokens=REVIEW_MAX_TOKENS,
     )
     return result.findings
 
@@ -279,9 +309,11 @@ def run_review(
     slug: str,
     with_continuity: bool = True,
     progress: Callable[[str, int], None] | None = None,
+    batch: bool = False,
 ) -> BookReport:
     """`progress(phase, done)` reports the steps of a background run (M27): continuity,
-    then one check per chapter, then the summary; it may raise to stop the run."""
+    then one check per chapter, then the summary; it may raise to stop the run. `batch`:
+    the logic check goes over the Batch API (background runs only, they can wait)."""
     step = progress or (lambda _phase, _done: None)
     book = _book_chapters(slug)
     if not book:
@@ -292,7 +324,7 @@ def run_review(
     if with_continuity:
         step("continuity", 0)
         try:
-            findings = continuity(slug, book)
+            findings = continuity(slug, book, _batch_wait(step) if batch else None)
         except Exception as exc:  # Claude errors must not prevent the rest of the check
             detail = getattr(exc, "detail", None)
             continuity_error = detail if isinstance(detail, dict) else {"code": "unknown"}

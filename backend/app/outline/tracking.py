@@ -69,6 +69,8 @@ class _Tracking(BaseModel):
 
 
 TRACK_SCHEMA = strict_schema(_Tracking)
+# Short notes on threads and setups of one chapter (not the 16000 API default)
+TRACK_MAX_TOKENS = 8000
 
 
 def _forget_tracking(slug: str, number: int) -> None:
@@ -164,6 +166,7 @@ def track_chapter(slug: str, number: int, answer: _Tracking | None = None) -> Tr
             profile="outline_tracking",
             system=part.system,
             prompt="\n\n".join([*part.context, text, part.task]),
+            max_tokens=TRACK_MAX_TOKENS,
             # Booked to the approval or the request, as before (not to the profile).
             action=tracker.current().action,
         )

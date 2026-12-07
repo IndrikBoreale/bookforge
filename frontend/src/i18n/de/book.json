@@ -9,6 +9,8 @@
     "acknowledgements": "Danksagung",
     "aboutAuthor": "Über den Autor",
     "review": "Gesamtprüfung",
+    "reviewBatch": "Batch (halber Preis)",
+    "reviewBatchTip": "Die Logikprüfung läuft über die Batch-API von Anthropic zum halben Preis. Die Antwort kommt meist innerhalb einer Stunde, spätestens nach 24 Stunden; die Prüfung wartet im Hintergrund, du kannst die Seite schließen. Abbrechen behält den eingereichten Batch: Die nächste Batch-Prüfung desselben Texts übernimmt ihn, statt doppelt zu zahlen.",
     "withClaude": "Logik-Prüfung mit Claude",
     "runReview": "Gesamtprüfung starten",
     "reviewing": "Prüfe das ganze Buch …",
