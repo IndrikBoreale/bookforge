@@ -76,5 +76,19 @@
       "nothing_to_propose": "Every open finding already has a proposal or was rejected.",
       "not_accepted": "Only an accepted fix can be checked."
     }
+  },
+  "costs": {
+    "actions": {
+      "autofix_locate": "Auto-fix: locating",
+      "autofix_propose": "Auto-fix: proposals",
+      "autofix_verify": "Auto-fix: checking"
+    }
+  },
+  "ui": {
+    "job": {
+      "kind": {
+        "autofix": "Fix proposals"
+      }
+    }
   }
 }

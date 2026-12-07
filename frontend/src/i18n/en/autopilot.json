@@ -121,5 +121,20 @@
       "no_beats": "Chapter {{number}} has no scene plan yet. The autopilot needs your scene plan.",
       "running": "The autopilot is already running for chapter {{number}}."
     }
+  },
+  "costs": {
+    "actions": {
+      "autopilot_draft": "Autopilot: draft",
+      "autopilot_review": "Autopilot: review",
+      "autopilot_rewrite": "Autopilot: rewrites",
+      "autopilot_verify": "Autopilot: checking"
+    }
+  },
+  "ui": {
+    "job": {
+      "kind": {
+        "autopilot": "Autopilot"
+      }
+    }
   }
 }

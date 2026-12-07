@@ -21,5 +21,12 @@
     "book_import": {
       "empty": "The file contains no text."
     }
+  },
+  "ui": {
+    "job": {
+      "kind": {
+        "book_import": "Book import"
+      }
+    }
   }
 }

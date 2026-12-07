@@ -102,5 +102,11 @@
     "romance": "Liebe & Feelgood",
     "literary": "Literarisch",
     "light": "Unterhaltung"
+  },
+  "costs": {
+    "actions": {
+      "style": "Stilleitfaden",
+      "style_model": "Stilmodell-Daten"
+    }
   }
 }

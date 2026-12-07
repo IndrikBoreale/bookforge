@@ -10,7 +10,7 @@ After the redesign (M23) BookForge looks consistent but still utilitarian, and s
 
 ## Design
 - **Tabs and pages** get an optional `descKey` (`projectTab.ts`, `page.ts`): shown under the active tab's title in `ProjectHero` and as a subtitle in the `Ctrl+K` palette.
-- **Chapter panels** (`ChapterPanels.tsx`) get an optional `tipKey`, shown as an `InfoTip` in the `Collapsible` header and later in the rail tab.
+- **Chapter panels** (`chapterPanels/<id>.tsx`, collected by `ChapterPanels.tsx`) get an optional `tipKey`, shown as an `InfoTip` in the `Collapsible` header and later in the rail tab.
 - **Tip texts** live in each feature's `i18n/{de,en}/<feature>.json` under `tip` keys; no central help file.
 - **Chapter workspace:** `ChapterView.tsx` keeps the state and wiring only; the layout moves to new files (`ChapterWorkspace`, `ChapterToolRail`, `ChapterSteps`) because of the 15 KB limit.
   - The open rail tab is in the URL (`?panel=<id>`), so links and the palette can open it.

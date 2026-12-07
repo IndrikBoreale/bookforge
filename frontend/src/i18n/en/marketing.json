@@ -61,5 +61,10 @@
       "no_content": "Write chapters first: there are no chapter summaries or chapter texts yet.",
       "no_text": "There is no chapter text yet for a reading excerpt."
     }
+  },
+  "costs": {
+    "actions": {
+      "marketing": "KDP listing texts"
+    }
   }
 }

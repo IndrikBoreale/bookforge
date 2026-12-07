@@ -4,13 +4,10 @@ import json
 import logging
 from collections.abc import Collection, Iterator
 from datetime import UTC, datetime
-from typing import Literal
-
-from pydantic import BaseModel
 
 from app.activity import service as activity
 from app.bible import store as bible
-from app.bible.models import EntityCreate, EntityUpdate
+from app.bible.models import EntityUpdate
 from app.busy import Busy
 from app.chapters import issues as chapter_issues
 from app.chapters import store as chapters
@@ -19,13 +16,16 @@ from app.costs.tracker import usage_context, usage_since
 from app.errors import AppError, bad_request, conflict
 from app.export.book import SCENE_BREAK_RE
 from app.generation import context, scenes
+from app.generation.extract import (  # noqa: F401 (re-exported)
+    ENTITY_SCHEMA,
+    chapter_summary,
+    extract_entities,
+)
 from app.generation.prompts import T
 from app.genres import service as genres
 from app.llm import client as llm
 from app.llm import profiles
 from app.llm.blocks import system_text
-from app.llm.schema import strict_schema
-from app.llm.typed import complete_model
 from app.projects import store as projects
 from app.projects.models import Project
 from app.script_review import service as script_review
@@ -247,73 +247,6 @@ def _stream_text(
         yield _event({"type": "error", "code": "unknown", "params": {}})
     finally:
         release_chapter(slug, number)
-
-
-class _Entity(BaseModel):
-    type: Literal["character", "place", "organization", "item", "term"]
-    name: str
-    aliases: list[str]
-    description: str
-
-
-class _Entities(BaseModel):
-    entities: list[_Entity]
-
-
-ENTITY_SCHEMA = strict_schema(_Entities)
-
-
-def extract_entities(slug: str, number: int) -> int:
-    """Create new names from the chapter as Bible suggestions. Old, unconfirmed
-    suggestions from this chapter are removed first because the text is new."""
-    project = projects.get_project(slug)
-    t = T[project.language]
-    for entity in bible.list_entities(slug):
-        if entity.status == "proposed" and entity.first_chapter == number:
-            bible.delete_entity(slug, entity.id)
-
-    prompt = "\n\n".join(
-        [
-            f"## {t['bible']}\n\n{context.bible_text(slug, project.language)}",
-            f"## {t['chapter'].format(number=number)}\n\n{chapters.current_content(slug, number)}",
-            genres.bible_section(project),
-            t["extract_task"].format(number=number),
-        ]
-    )
-    result = complete_model(
-        _Entities, profile="entity_extraction", system=t["extract_system"], prompt=prompt
-    )
-    rejected = bible.rejected_names(slug)
-    created = 0
-    for entity in result.entities:
-        if entity.name.casefold() in rejected:
-            continue
-        try:
-            bible.create_entity(
-                slug,
-                EntityCreate(**entity.model_dump(), first_chapter=number, status="proposed"),
-            )
-            created += 1
-        except (AppError, ValueError):
-            # Name conflict or invalid entry (e.g. an empty name): the existing entry wins.
-            continue
-    return created
-
-
-def chapter_summary(slug: str, number: int, lang: str) -> str:
-    """The chapter's summary that later chapters (and volumes) get as memory."""
-    t = T[lang]
-    return llm.complete(
-        system=t["summary_system"],
-        prompt="\n\n".join(
-            [
-                f"## {t['chapter'].format(number=number)}\n\n"
-                f"{chapters.current_content(slug, number)}",
-                t["summary_task"].format(number=number),
-            ]
-        ),
-        **profiles.kwargs("chapter_summary"),
-    )
 
 
 def approve(slug: str, number: int) -> Chapter:

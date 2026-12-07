@@ -196,5 +196,12 @@
       "empty": "The selected passage contains no text.",
       "too_long": "The passage is too long (at most {{max}} words). Revise the whole chapter for larger changes."
     }
+  },
+  "ui": {
+    "job": {
+      "kind": {
+        "scene_plans": "Scene plans"
+      }
+    }
   }
 }

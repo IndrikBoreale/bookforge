@@ -32,16 +32,6 @@
       "tray_zero": "Hintergrund-Abläufe",
       "listLabel": "Hintergrund-Abläufe",
       "chapter": "Kap. {{n}}",
-      "kind": {
-        "autopilot": "Autopilot",
-        "beta_readers": "Testleser",
-        "translation": "Übersetzung",
-        "autofix": "Korrekturvorschläge",
-        "retrain": "Stilmodell-Training",
-        "book_import": "Buchimport",
-        "scene_plans": "Szenenpläne",
-        "book_review": "Gesamtprüfung"
-      },
       "status": {
         "running": "Läuft",
         "done": "Fertig",

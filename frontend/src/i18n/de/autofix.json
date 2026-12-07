@@ -76,5 +76,19 @@
       "nothing_to_propose": "Jeder offene Befund hat schon einen Vorschlag oder wurde abgelehnt.",
       "not_accepted": "Nur eine übernommene Korrektur kann geprüft werden."
     }
+  },
+  "costs": {
+    "actions": {
+      "autofix_locate": "Auto-Fix: Stellen suchen",
+      "autofix_propose": "Auto-Fix: Vorschläge",
+      "autofix_verify": "Auto-Fix: Prüfung"
+    }
+  },
+  "ui": {
+    "job": {
+      "kind": {
+        "autofix": "Korrekturvorschläge"
+      }
+    }
   }
 }

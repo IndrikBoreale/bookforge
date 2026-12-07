@@ -36,5 +36,10 @@
       "answer_applied": "Diese Antwort steht schon in der Story Bible. Ändere sie dort.",
       "translation": "Übersetzungsprojekte haben keine Rückfragen."
     }
+  },
+  "costs": {
+    "actions": {
+      "clarify": "Rückfragen"
+    }
   }
 }

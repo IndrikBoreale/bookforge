@@ -182,5 +182,12 @@
   },
   "tabDesc": {
     "betaReaders": "Simulated readers read the book and report where they lose interest."
+  },
+  "ui": {
+    "job": {
+      "kind": {
+        "beta_readers": "Beta readers"
+      }
+    }
   }
 }

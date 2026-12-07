@@ -61,5 +61,19 @@
       "chapters_from_source": "In translations, chapters come from the original.",
       "use_retranslate": "In translations please use “Retranslate”."
     }
+  },
+  "costs": {
+    "actions": {
+      "translation": "Batch translation",
+      "retranslation": "Retranslation",
+      "glossary": "Glossary"
+    }
+  },
+  "ui": {
+    "job": {
+      "kind": {
+        "translation": "Translation"
+      }
+    }
   }
 }

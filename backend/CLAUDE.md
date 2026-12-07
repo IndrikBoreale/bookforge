@@ -21,7 +21,7 @@ Details and examples for storage, background work and test fakes: `backend-patte
 
 ## Claude calls (`app/llm/client.py`)
 - `llm.complete` (text), `llm.complete_json(schema=...)`, `llm.stream`, `batch_*` (Batch API). API errors become `llm.*` codes in the client; services do not catch them.
-- Model and effort come from `app/llm/profiles.py`: add a profile and pass `**profiles.kwargs("<profile>")`, never `model=`/`effort=` literals. Estimators use `profiles.model(...)`.
+- Model and effort come from call profiles: declare them in the feature's own `app/<feature>/call_profiles.py` (`PROFILES = {"<profile>": Profile(role, effort)}`, collected by `app/llm/profiles.py`) and pass `**profiles.kwargs("<profile>")`, never `model=`/`effort=` literals. Estimators use `profiles.model(...)`.
 - `system` is a text or a list of cache blocks (at most two markers, a `prefix` takes a third). Calls that need the book context pass `app.generation.context.system_blocks(project)` and `chapter_context(...)`, ideally as `prefix=`, so the prompt cache applies; own instructions go after them. `system_prompt(project)` is the joined text for estimates.
 - Every call is recorded for costs and blocked by `costs.budget_exceeded`; project, chapter and action come from the request URL. Use `costs.tracker.usage_context(action=...)` only to refine the action. Batch custom IDs `ch-<n>` book to chapter n.
 - Prompts: `app/prompts/<lang>/<feature>.yaml`, loaded once with `T = load_prompts("<feature>")`, used as `T[project.language][key]`. Both languages need the same keys and placeholders (`tests/test_prompts.py`). German prompts stay German. Word lists and regexes stay in Python.
@@ -32,7 +32,7 @@ Details and examples for storage, background work and test fakes: `backend-patte
 
 ## Background work
 - After chapter approval: `@on_chapter_approved` from `app/hooks.py`; per-chapter cleanup on delete: `@on_chapter_deleted`. Hooks never affect the approval and must not depend on each other's order.
-- Threads start only through `app/jobs/threads.py` `threads.spawn(work, name=...)`. A long-running job registers with `register_kind` (`app/jobs/registry.py`), Batch API jobs use `BatchJob` (`app/batch_jobs.py`), cost estimates `register_estimator`; every cost action needs a `costs.actions` label. "Already running" guards: `Busy` from `app/busy.py`.
+- Threads start only through `app/jobs/threads.py` `threads.spawn(work, name=...)`. A long-running job registers with `register_kind` (`app/jobs/registry.py`), Batch API jobs use `BatchJob` (`app/batch_jobs.py`), cost estimates `register_estimator`; every cost action needs a `costs.actions.<action>` label and every job kind a `ui.job.kind.<kind>` label, both in the feature's own i18n file. "Already running" guards: `Busy` from `app/busy.py`.
 
 ## Tests
 - `tests/conftest.py` isolates every test (temporary data, no API key, fakes). Fixtures: `client`, `project`, `claude`, `book`.

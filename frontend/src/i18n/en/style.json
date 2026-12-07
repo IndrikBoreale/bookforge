@@ -102,5 +102,11 @@
     "romance": "Romance & feel-good",
     "literary": "Literary",
     "light": "Light fiction"
+  },
+  "costs": {
+    "actions": {
+      "style": "Style guide",
+      "style_model": "Style model data"
+    }
   }
 }

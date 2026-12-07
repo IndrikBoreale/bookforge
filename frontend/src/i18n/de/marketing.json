@@ -61,5 +61,10 @@
       "no_content": "Schreibe zuerst Kapitel: Es gibt noch keine Zusammenfassungen oder Kapiteltexte.",
       "no_text": "Es gibt noch keinen Kapiteltext für eine Leseprobe."
     }
+  },
+  "costs": {
+    "actions": {
+      "marketing": "KDP-Verkaufstexte"
+    }
   }
 }
