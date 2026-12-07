@@ -53,7 +53,7 @@ def test_ask_stores_valid_questions(client, chapter, claude):
     ]
     assert questions[0]["options"] == ["Ja", "Nein", "Sie ahnt es"]
     assert questions[0]["answer"] is None
-    assert "Abend" in claude.calls[-1]["prompt"]
+    assert "Abend" in claude.calls[-1]["prefix"]  # chapter context as cached prefix
     assert client.get(url(chapter)).json() == questions
 
 
@@ -70,7 +70,7 @@ def test_answers_go_into_the_chapter_context(client, chapter, claude):
     claude.questions = [QUESTIONS[1]]
     again = client.post(url(chapter)).json()
     assert [q["answer"] for q in again] == ["Sie ahnt es", None]
-    assert "Sie ahnt es" in claude.calls[-1]["prompt"]
+    assert "Sie ahnt es" in claude.calls[-1]["prefix"]
 
 
 def test_bible_answer_updates_or_creates_an_entry(client, chapter, claude):

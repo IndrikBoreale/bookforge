@@ -64,14 +64,13 @@ def render(scenes: list[Scene], language: str) -> str:
 def generate(project: Project, number: int) -> Chapter:
     """Asks Claude for the scenes of chapter `number` and stores them as its scene plan.
     The caller checks that the plan is editable and holds the chapter guard."""
-    prompt = "\n\n".join(
-        [
-            context.chapter_context(project, number, include_examples=False),
-            S[project.language]["task"].format(number=number),
-        ]
-    )
+    # The chapter context goes out as a cached prefix, so a new scene plan reads it again
     scenes = complete_model(
-        ScenePlan, profile="scene_plan", system=context.system_blocks(project), prompt=prompt
+        ScenePlan,
+        profile="scene_plan",
+        system=context.system_blocks(project),
+        prefix=context.chapter_context(project, number, include_examples=False),
+        prompt=S[project.language]["task"].format(number=number),
     ).scenes
     if not scenes:
         raise AppError(502, "chapter.no_scenes", number=number)

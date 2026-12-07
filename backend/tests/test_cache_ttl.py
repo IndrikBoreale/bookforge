@@ -6,10 +6,17 @@ from types import SimpleNamespace
 import pytest
 
 from app.costs import pricing, tracker
+from app.llm import blocks
 from app.llm import client as llm
 
 MARKER = {"type": "ephemeral"}
 MARKER_1H = {"type": "ephemeral", "ttl": "1h"}
+
+
+@pytest.fixture(autouse=True)
+def any_length_caches(monkeypatch):
+    """The short test texts would fall below the minimum cacheable length (blocks.py)."""
+    monkeypatch.setattr(blocks, "min_cache_tokens", lambda model: 0)
 
 
 def _request(system, prefix=None):

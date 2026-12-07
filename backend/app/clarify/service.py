@@ -64,18 +64,13 @@ def ask(slug: str, number: int) -> list[Question]:
     require_no_text(slug, number)
     t = T[project.language]
     # The chapter context already lists earlier answers, so Claude does not ask them again
-    prompt = "\n\n".join(
-        [
-            context.chapter_context(project, number, include_examples=False),
-            t["task"].format(number=number, max=MAX_QUESTIONS),
-        ]
-    )
     answer = complete_model(
         _Questions,
         profile="clarify",
         action="clarify",
         system=context.system_blocks(project),
-        prompt=prompt,
+        prefix=context.chapter_context(project, number, include_examples=False),
+        prompt=t["task"].format(number=number, max=MAX_QUESTIONS),
         schema=SCHEMA,
     )
     return store.replace_open(slug, number, answer.questions[:MAX_QUESTIONS])
