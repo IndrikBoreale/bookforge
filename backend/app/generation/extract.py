@@ -30,6 +30,10 @@ class _Entities(BaseModel):
 
 
 ENTITY_SCHEMA = strict_schema(_Entities)
+# Ceilings sized by the answer, not the API default (16000). Only generated tokens are
+# billed; the ceiling stops a runaway answer. Thinking at low effort counts towards it.
+ENTITIES_MAX_TOKENS = 8000  # a few dozen short entries
+SUMMARY_MAX_TOKENS = 6000  # 120 to 220 words plus key facts
 
 
 def extract_entities(slug: str, number: int) -> int:
@@ -50,7 +54,11 @@ def extract_entities(slug: str, number: int) -> int:
         ]
     )
     result = complete_model(
-        _Entities, profile="entity_extraction", system=t["extract_system"], prompt=prompt
+        _Entities,
+        profile="entity_extraction",
+        system=t["extract_system"],
+        prompt=prompt,
+        max_tokens=ENTITIES_MAX_TOKENS,
     )
     rejected = bible.rejected_names(slug)
     created = 0
@@ -81,5 +89,6 @@ def chapter_summary(slug: str, number: int, lang: str) -> str:
                 t["summary_task"].format(number=number),
             ]
         ),
+        max_tokens=SUMMARY_MAX_TOKENS,
         **profiles.kwargs("chapter_summary"),
     )

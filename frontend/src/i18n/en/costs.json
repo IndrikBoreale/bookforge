@@ -11,6 +11,8 @@
     "output": "Output",
     "cacheRead": "Cache read",
     "cacheWrite": "Cache write",
+    "cacheHit": "Cache hits",
+    "cacheHitHint": "Share of the prompt tokens read from the cache (cache reads divided by input, cache reads and cache writes). Cache reads cost a tenth of normal input or less.",
     "cacheWrite1h": "Cache write (1 h)",
     "cost": "Cost",
     "byAction": "By action",

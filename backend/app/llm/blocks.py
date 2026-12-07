@@ -1,13 +1,16 @@
 """System prompt as cache blocks (used by llm/client.py)."""
 
+import re
 from typing import Any
 
 # A system prompt is one text or a list of cache blocks, stable ones first
 # (generation/context.py system_blocks).
 System = str | list[str]
 # The API allows four cache markers per request. With a user prefix, split_changing
-# moves the second block behind it, so prefix and changing block take the other two.
-MAX_SYSTEM_MARKERS = 2
+# moves the blocks after the first behind it, so prefix and changing block take two more.
+# Without one, a feature's own instructions (outline) keep a marker of their own after the
+# Bible instead of joining its block, so the Bible block stays readable for other calls.
+MAX_SYSTEM_MARKERS = 3
 MARKER = {"type": "ephemeral"}
 # The stable book block (role, style, script) stays cached for an hour: authors read between
 # drafts, so a 5-minute entry would expire and the script be written again. A 1-hour write
@@ -47,3 +50,58 @@ def split_changing(system: System, prefix: str | None) -> tuple[System, str]:
     if len(blocks) < 2:
         return system, ""
     return blocks[:1], "\n\n".join(blocks[1:])
+
+
+# Shortest prefix (tokens) the API caches; a marker on a shorter prefix is ignored. Models
+# not listed (the current ones) cache from 512 tokens.
+MIN_CACHE_TOKENS = {
+    "claude-opus-4-5": 4096,
+    "claude-opus-4-6": 4096,
+    "claude-haiku-4-5": 4096,
+    "claude-opus-4-7": 2048,
+    "claude-haiku-3-5": 2048,
+    "claude-opus-4-8": 1024,
+    "claude-sonnet-5": 1024,
+    "claude-sonnet-4-6": 1024,
+    "claude-sonnet-4-5": 1024,
+    "claude-opus-4-1": 1024,
+    "claude-opus-4": 1024,
+    "claude-sonnet-4": 1024,
+}
+DEFAULT_MIN_CACHE_TOKENS = 512
+# Generous for the token count (costs/estimate.py), so a borderline marker is kept.
+CHARS_PER_TOKEN = 3.5
+
+
+def min_cache_tokens(model: str) -> int:
+    base = re.sub(r"-\d{8}$", "", model)
+    return MIN_CACHE_TOKENS.get(base, DEFAULT_MIN_CACHE_TOKENS)
+
+
+def _blocks(params: dict[str, Any]) -> list[dict[str, Any]]:
+    """The request's text blocks in the order the cache reads them: system, then messages."""
+    system = params.get("system")
+    blocks = [b for b in system if isinstance(b, dict)] if isinstance(system, list) else []
+    for message in params.get("messages", []):
+        content = message.get("content")
+        if isinstance(content, list):
+            blocks += [b for b in content if isinstance(b, dict)]
+    return blocks
+
+
+def short_markers(params: dict[str, Any]) -> list[dict[str, Any]]:
+    """Marked blocks whose prefix (everything up to and including them) is shorter than the
+    model caches: the marker would only use up one of the four."""
+    minimum = min_cache_tokens(params["model"])
+    chars, short = 0, []
+    for block in _blocks(params):
+        chars += len(block.get("text", ""))
+        if "cache_control" in block and chars / CHARS_PER_TOKEN < minimum:
+            short.append(block)
+    return short
+
+
+def drop_short_markers(params: dict[str, Any]) -> dict[str, Any]:
+    for block in short_markers(params):
+        del block["cache_control"]
+    return params

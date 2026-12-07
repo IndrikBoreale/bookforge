@@ -1,8 +1,11 @@
 """System prompt as stable and changing cache blocks; the chapter context as cached prefix."""
 
+import pytest
+
 from app.generation import context
 from app.learning import service as learning
 from app.learning.models import RuleCreate
+from app.llm import blocks
 from app.llm import client as llm
 from app.llm.blocks import system_text
 from app.projects import store as projects
@@ -10,6 +13,12 @@ from tests.helpers.chapters import draft
 
 MARKER = {"type": "ephemeral"}
 MARKER_1H = {"type": "ephemeral", "ttl": "1h"}
+
+
+@pytest.fixture(autouse=True)
+def any_length_caches(monkeypatch):
+    """The short test texts would fall below the minimum cacheable length (blocks.py)."""
+    monkeypatch.setattr(blocks, "min_cache_tokens", lambda model: 0)
 
 
 def _request(system, prefix=None):
@@ -80,9 +89,12 @@ def test_bible_change_after_a_draft_keeps_the_cached_chapter_prefix(client, book
     assert "Skarvik" not in changing[0] and "Skarvik" in changing[1]
 
 
-def test_request_keeps_at_most_two_system_markers():
+def test_request_keeps_at_most_three_system_markers():
+    # A feature's own instructions after the Bible keep their own block (outline)
     params = _request(["stable", "bible", "own"])
-    assert [b["text"] for b in params["system"]] == ["stable", "bible\n\nown"]
+    assert [b["text"] for b in params["system"]] == ["stable", "bible", "own"]
+    params = _request(["stable", "bible", "own", "more"])
+    assert [b["text"] for b in params["system"]][-1] == system_text(["own", "more"])
     assert _request("one")["system"] == [{"type": "text", "text": "one", "cache_control": MARKER}]
     assert system_text(["a", "b"]) == "a\n\nb" and system_text("a") == "a"
 

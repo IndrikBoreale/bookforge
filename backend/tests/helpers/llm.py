@@ -148,3 +148,39 @@ class FakeBatch:
     def install(self) -> "FakeBatch":
         llm.set_batch(self.submit, self.poll)
         return self
+
+
+def split_approval(kwargs: dict, ask: Callable[..., str]) -> str | None:
+    """The answer to the approval's shared call (generation/approval.py), put together from
+    `ask` answering each part the way the separate calls did: the summary as text without a
+    schema, every other part with its own answer schema. None for any other call, so a fake
+    can start with `if (answer := split_approval(kwargs, self)) is not None: return answer`."""
+    from app.generation import approval
+
+    properties = (kwargs.get("schema") or {}).get("properties", {})
+    if "summary" not in properties or not set(properties) - {"summary"} <= set(approval._parts):
+        return None
+    answer = {"summary": ask(**{**kwargs, "schema": None})}
+    for key in properties:
+        if key != "summary":
+            schema = strict_schema(approval._parts[key].answer)
+            try:  # A part the fake cannot answer is left out, as a failed call was
+                answer[key] = json.loads(ask(**{**kwargs, "schema": schema}))
+            except Exception:
+                continue
+    return json.dumps(answer, ensure_ascii=False)
+
+
+def legacy_approval(fn: Callable[..., str]) -> Callable[..., str]:
+    """`fn` with the approval's shared call split as in `split_approval`, so fakes written
+    for the separate summary, timeline and tracking calls keep working (conftest wraps
+    every fake that `llm.set_llm` installs). The real API is never wrapped."""
+    if fn is llm.anthropic_llm or getattr(fn, "splits_approval", False):
+        return fn
+
+    def wrapped(**kwargs: Any) -> str:
+        answer = split_approval(kwargs, fn)
+        return fn(**kwargs) if answer is None else answer
+
+    wrapped.splits_approval = True  # type: ignore[attr-defined]
+    return wrapped

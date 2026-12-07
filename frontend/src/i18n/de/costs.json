@@ -11,6 +11,8 @@
     "output": "Ausgabe",
     "cacheRead": "Cache gelesen",
     "cacheWrite": "Cache geschrieben",
+    "cacheHit": "Cache-Treffer",
+    "cacheHitHint": "Anteil der Prompt-Tokens, die aus dem Cache gelesen wurden (Cache gelesen geteilt durch Eingabe, Cache gelesen und Cache geschrieben). Cache-Lesen kostet höchstens ein Zehntel der normalen Eingabe.",
     "cacheWrite1h": "Cache geschrieben (1 Std.)",
     "cost": "Kosten",
     "byAction": "Nach Aktion",

@@ -22,6 +22,8 @@ MEDIA_TYPES = {
 
 class ReviewRequest(BaseModel):
     continuity: bool = True
+    # Logic check over the Batch API: half the price, may take hours (background job only)
+    batch: bool = False
 
 
 @router.get("/review")
@@ -37,7 +39,7 @@ def run_review(slug: str, data: ReviewRequest) -> review.BookReport:
 @router.post("/review/job")
 def start_review_job(slug: str, data: ReviewRequest) -> ServerJob:
     """M27: the review as a background job with progress; the report is stored as before."""
-    return server.start_book_review(slug, data.continuity)
+    return server.start_book_review(slug, data.continuity, data.batch)
 
 
 @router.get("/review/job")

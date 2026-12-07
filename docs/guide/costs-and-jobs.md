@@ -19,7 +19,8 @@ readme:
   name: Costs and budget
   text: Every Claude call is recorded with its cost. Expensive actions show an estimate first, and
     a project budget stops new calls when it is used up. The book context (script, style) stays in
-    Claude's prompt cache for an hour, so working through several drafts in one sitting is cheaper.
+    Claude's prompt cache for an hour, so working through several drafts in one sitting is cheaper;
+    the cost tables show how much of each action was read from the cache.
   links: '[Spec](docs/features/costs.md)'
 ---
 
@@ -49,7 +50,7 @@ Every Claude call costs money on your own Anthropic account. BookForge records e
 
 1. In the project, click **Costs** in the project header and enter a **Limit in USD** (*Grenze in USD*) under **Budget**, for example 30 for a novel. Save.
 2. Before an expensive action, read the estimate ("Estimated cost: about …"). If it would exceed the budget, BookForge asks for confirmation.
-3. Check the **Costs** page from time to time: **By action** (*Nach Aktion*) shows where the money goes, **By chapter** (*Nach Kapitel*) which chapters needed many rewrites.
+3. Check the **Costs** page from time to time: **By action** (*Nach Aktion*) shows where the money goes, **By chapter** (*Nach Kapitel*) which chapters needed many rewrites. The **Cache hits** (*Cache-Treffer*) column shows how much of the prompt was read from Claude's cache; reads cost a tenth of normal input or less.
 4. When Anthropic changes prices or you use a new model, click **Fetch current prices** (*Aktuelle Preise abrufen*) or edit the price table by hand.
 5. Click the jobs tray to see what runs; click a job to open its page, or **Cancel** (*Abbrechen*) to stop it.
 6. Press `Ctrl+K`, type "ch 12" or a tab name, and press Enter to jump there.
@@ -62,7 +63,9 @@ You set a 40 USD budget for your novel. After chapter 20, the sidebar meter show
 ## Tips and limits
 
 - BookForge itself costs nothing; Anthropic bills your API key directly.
-- The Batch API (translation, "Propose all" fixes, neutral versions for the style model) costs about half.
+- The Batch API (translation, "Propose all" fixes, neutral versions for the style model, the whole-book review with **Batch (half price)**) costs about half.
+- A low **Cache hits** rate for drafts usually means long pauses between calls: the book context stays cached for an hour, the chapter context for five minutes.
+- Approving a chapter makes one Claude call for the summary, the timeline proposal and plot tracking together.
 - Jobs that were interrupted by a restart do not continue on their own, so no costs arise unasked; start them again when you want.
 - Palette actions open a tab, a section or a chapter panel; they never start a paid Claude call by themselves.
 - Credits used up or an invalid key show an error message; see [troubleshooting](../troubleshooting.md).

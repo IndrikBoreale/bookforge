@@ -60,7 +60,7 @@ class FakeAutopilotClaude:
                 found = self.reviews.pop(0) if len(self.reviews) > 1 else self.reviews[0]
                 return json.dumps({"findings": found})
             raise AssertionError(f"Unexpected schema {props}")
-        if kwargs.get("prefix"):
+        if _is_passage(kwargs):
             if self.on_rewrite:
                 self.on_rewrite()
             return BETTER
@@ -73,8 +73,13 @@ class FakeAutopilotClaude:
             if schema:
                 result.append(next(iter(schema["properties"])))
             else:
-                result.append("passage" if call.get("prefix") else "draft")
+                result.append("passage" if _is_passage(call) else "draft")
         return result
+
+
+def _is_passage(call: dict) -> bool:
+    # Draft and passage rewrite both send the chapter context as cached prefix
+    return "Kapiteltext vor der Passage" in call["prompt"]
 
 
 @pytest.fixture(autouse=True)

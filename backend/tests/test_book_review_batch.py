@@ -1,0 +1,112 @@
+"""Book review over the Batch API (book/review_batch.py) and estimates with cache reads."""
+
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from app.book import review_batch
+from app.costs import estimate, tracker
+from app.costs.tracker import UsageContext
+from app.jobs import runner
+from tests.helpers.chapters import draft
+from tests.helpers.llm import FakeBatch
+from tests.helpers.threads import run_inline
+from tests.workflow import accept
+
+
+@pytest.fixture(autouse=True)
+def synchronous(monkeypatch):
+    run_inline(monkeypatch)
+    monkeypatch.setattr(review_batch, "POLL_SECONDS", 0)
+    runner._jobs.clear()
+    yield
+    runner._jobs.clear()
+
+
+@pytest.fixture
+def written(client, book, claude):
+    client.post(f"/api/projects/{book}/chapters", json={"title": "Eins", "brief": "Abend"})
+    draft(client, book, 1)
+    accept(client, book, 1)
+    return book
+
+
+def _findings(custom_id, params):
+    return {"findings": []}
+
+
+def test_batch_review_waits_for_the_batch_and_stores_the_report(client, written, claude):
+    batch = FakeBatch(_findings, pending=2).install()
+    claude.calls.clear()
+    response = client.post(
+        f"/api/projects/{written}/book/review/job", json={"continuity": True, "batch": True}
+    )
+    assert response.status_code == 200, response.text
+    job = client.get(f"/api/projects/{written}/book/review/job").json()
+    assert job["status"] == "done"
+    assert [r["custom_id"] for r in batch.requests] == ["book-review"]
+    assert "betas" not in batch.requests[0]["params"]
+    assert batch.polls == 3
+    # No direct call: the logic check went over the Batch API only
+    assert not [c for c in claude.calls if "findings" in str(c.get("schema"))]
+    report = client.get(f"/api/projects/{written}/book/review").json()
+    assert report["continuity"] == [] and report["continuity_error"] is None
+    assert review_batch._pending.load(written) is None
+
+
+def test_cancelled_batch_is_picked_up_by_the_next_run_of_the_same_text(written):
+    batch = FakeBatch(_findings, status="in_progress").install()
+    kwargs = {"system": "s", "prompt": "Buch", "schema": {}, "max_tokens": 10}
+
+    class Stop(Exception):
+        pass
+
+    def stop():
+        raise Stop
+
+    with pytest.raises(Stop):
+        review_batch.findings(written, dict, **kwargs, wait=stop)
+    assert review_batch._pending.load(written).batch_id == "batch-1"
+    batch.status = "ended"
+    assert review_batch.findings(written, dict, **kwargs, wait=stop) == {"findings": []}
+    assert len(batch.batches) == 1
+    # A changed text is a new request
+    review_batch.findings(written, dict, **{**kwargs, "prompt": "Neu"}, wait=stop)
+    assert len(batch.batches) == 2
+
+
+def test_batch_review_estimate_is_half_the_price(client, written):
+    url = f"/api/projects/{written}/costs/estimate"
+    direct = client.get(url, params={"action": "review"}).json()
+    batch = client.get(url, params={"action": "review_batch"}).json()
+    assert batch["batch"] is True
+    assert batch["input_tokens"] == direct["input_tokens"]
+    assert batch["cost_usd"] == pytest.approx(direct["cost_usd"] / 2)
+
+
+def _record(slug: str, action: str, chapter: int, ago: timedelta) -> None:
+    tracker.record(
+        "claude-opus-5-5",
+        {"input_tokens": 1, "output_tokens": 1},
+        ctx=UsageContext(project=slug, chapter=chapter, action=action),
+    )
+    at = (datetime.now(UTC) - ago).isoformat()
+    with tracker.connect() as conn:
+        conn.execute("UPDATE llm_usage SET created_at = ? WHERE project = ?", (at, slug))
+
+
+def _rewrite_cost(slug: str) -> float:
+    return estimate.estimate(slug, "rewrite", 1).cost_usd
+
+
+def test_rewrite_estimate_counts_cache_reads_only_while_the_entries_live(written):
+    with tracker.connect() as conn:
+        conn.execute("DELETE FROM llm_usage")
+    cold = _rewrite_cost(written)
+    _record(written, "draft", 1, timedelta(hours=2))
+    assert _rewrite_cost(written) == pytest.approx(cold)
+    _record(written, "draft", 1, timedelta(minutes=30))
+    book_block = _rewrite_cost(written)  # the stable book block lives for an hour
+    assert book_block < cold
+    _record(written, "draft", 1, timedelta(minutes=1))
+    assert _rewrite_cost(written) < book_block  # the chapter context too, for 5 minutes

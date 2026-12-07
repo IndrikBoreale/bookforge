@@ -58,6 +58,8 @@ prompts:
   summary_task: 'Summarise chapter {number} in 120 to 220 words. Then a list ''Key facts''
     with everything that may matter later: who knows what, where characters are, time, open
     questions, promises, injuries, objects. Markdown only, no introduction.'
+  approval_task: The chapter above was just approved. Answer each of the following tasks
+    in the answer field named after its heading.
 passage:
   before: Chapter text before the passage (verbatim)
   passage: Passage you rewrite

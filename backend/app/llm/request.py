@@ -6,7 +6,7 @@ from typing import Any, Literal
 from app.config import get_settings
 from app.costs import tracker
 from app.errors import AppError
-from app.llm.blocks import System, cached_blocks, split_changing
+from app.llm.blocks import System, cached_blocks, drop_short_markers, split_changing
 
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
 
@@ -37,16 +37,18 @@ def _request(
     if schema is not None:
         output_config["format"] = {"type": "json_schema", "schema": schema}
     system, changing = split_changing(system, prefix)
-    return {
-        "model": model,
-        "max_tokens": max_tokens,
-        # Cache markers: style, script and Bible are reused cheaply across calls.
-        "system": cached_blocks(system),
-        "messages": [{"role": "user", "content": _content(prompt, prefix, changing)}],
-        "output_config": output_config,
-        "betas": [FALLBACK_BETA],
-        "fallbacks": "default",
-    }
+    return drop_short_markers(
+        {
+            "model": model,
+            "max_tokens": max_tokens,
+            # Cache markers: style, script and Bible are reused cheaply across calls.
+            "system": cached_blocks(system),
+            "messages": [{"role": "user", "content": _content(prompt, prefix, changing)}],
+            "output_config": output_config,
+            "betas": [FALLBACK_BETA],
+            "fallbacks": "default",
+        }
+    )
 
 
 def _content(prompt: str, prefix: str | None, changing: str = "") -> str | list[dict[str, Any]]:

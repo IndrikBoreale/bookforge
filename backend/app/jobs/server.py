@@ -31,8 +31,9 @@ def start_scene_plans(slug: str) -> ServerJob:
     return runner.start("scene_plans", slug, len(todo), "beats", work)
 
 
-def start_book_review(slug: str, with_continuity: bool) -> ServerJob:
-    """The whole-book review with a step per chapter check; the report is stored as before."""
+def start_book_review(slug: str, with_continuity: bool, batch: bool = False) -> ServerJob:
+    """The whole-book review with a step per chapter check; the report is stored as before.
+    `batch`: the logic check over the Batch API (half the price, may take hours)."""
     from app.book import review
 
     total = len([c for c in chapters.list_chapters(slug) if c.version_count])
@@ -41,7 +42,10 @@ def start_book_review(slug: str, with_continuity: bool) -> ServerJob:
 
     def work(handle: JobHandle) -> None:
         review.run_review(
-            slug, with_continuity, progress=lambda phase, done: handle.step(phase, done)
+            slug,
+            with_continuity,
+            progress=lambda phase, done: handle.step(phase, done),
+            batch=batch,
         )
 
     return runner.start("book_review", slug, total, "review", work)

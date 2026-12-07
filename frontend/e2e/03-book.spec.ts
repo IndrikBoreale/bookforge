@@ -1,5 +1,6 @@
 // Whole-book review with the fix queue (TD-010), proposing, accepting and verifying a fix (TD-020,
-// issue #246), the batch path of "propose all", and the KDP texts (TD-004) on the seeded demo.
+// issue #246), the batch path of "propose all", the KDP texts (TD-004) and the logic review as a
+// batch, on the seeded demo.
 import { DEMO, expect, t, tPattern, test } from './fixtures.ts'
 
 test.beforeEach(async ({ api }) => {
@@ -94,4 +95,15 @@ test('generate the KDP texts and save them', async ({ page }) => {
   }
   await page.reload()
   await expect(copy.first()).toBeEnabled()
+})
+
+test('run the logic review as a batch at half price', async ({ page }) => {
+  await page.goto(`/projects/${DEMO.project}/book`)
+  await page.getByRole('checkbox', { name: t('book.withClaude') }).check()
+  await page.getByRole('checkbox', { name: t('book.reviewBatch') }).check()
+  await page.getByRole('button', { name: t('book.runReview') }).click()
+  // The offline fake ends every batch on the first poll; the job polls it in the background
+  await expect(page.getByRole('button', { name: t('book.runReview') })).toBeEnabled({ timeout: 60_000 })
+  await expect(page.getByText(tPattern('book.reviewedAt'))).toBeVisible()
+  await expect(page.getByRole('heading', { name: t('book.continuity') })).toBeVisible()
 })

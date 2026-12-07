@@ -9,6 +9,8 @@
     "acknowledgements": "Acknowledgements",
     "aboutAuthor": "About the author",
     "review": "Full book review",
+    "reviewBatch": "Batch (half price)",
+    "reviewBatchTip": "The logic review goes through Anthropic's Batch API at half the price. The answer usually arrives within an hour, at the latest within 24 hours; the review keeps waiting in the background and you can close the page. Cancelling keeps the submitted batch: the next batch review of the same text picks it up instead of paying twice.",
     "withClaude": "Logic review with Claude",
     "runReview": "Start full review",
     "reviewing": "Reviewing the whole book …",
