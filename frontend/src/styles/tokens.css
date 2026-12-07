@@ -83,8 +83,13 @@
   --sp-4: 16px;
   --sp-5: 24px;
   --sp-6: 32px;
+  --sp-7: 48px;
   --font-ui: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-serif: Georgia, 'Iowan Old Style', serif;
+  /* Editorial look (M30): serif titles, Inter for controls; hairlines derived from --line. */
+  --font-title: var(--font-serif);
+  --hairline: color-mix(in srgb, var(--line) 65%, transparent);
+  --ease: 0.14s ease;
   font-family: var(--font-ui);
   font-feature-settings: 'cv11', 'ss01';
   font-size: 15px;
