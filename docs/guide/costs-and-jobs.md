@@ -19,7 +19,8 @@ readme:
   name: Costs and budget
   text: Every Claude call is recorded with its cost. Expensive actions show an estimate first, and
     a project budget stops new calls when it is used up. The book context (script, style) stays in
-    Claude's prompt cache for an hour, so working through several drafts in one sitting is cheaper.
+    Claude's prompt cache for an hour, so working through several drafts in one sitting is cheaper;
+    the cost tables show how much of each action was read from the cache.
   links: '[Spec](docs/features/costs.md)'
 ---
 

@@ -30,7 +30,8 @@ readme:
   order: 90
   name: Whole-book review
   text: Checks continuity across all chapters (contradictions, open threads, characters knowing too
-    much), style drift, repetitions and chapter lengths.
+    much), style drift, repetitions and chapter lengths. When you can wait, the logic review runs as
+    a batch at half the price.
   links: '[Spec](docs/features/export.md)'
 - section: check
   order: 110
