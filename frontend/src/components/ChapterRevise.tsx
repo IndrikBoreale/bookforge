@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import InfoTip from './ui/InfoTip'
 
 type Props = {
   isTranslation: boolean
@@ -13,15 +12,12 @@ type Props = {
   onRewrite: (withFeedback: boolean) => void
 }
 
-/** Feedback card: retranslate a translated chapter, or rewrite an original one with or without feedback. */
+/** Revise panel: retranslate a translated chapter, or rewrite an original one with or without feedback. */
 export default function ChapterRevise({ isTranslation, feedback, setFeedback, costHint, busy, autopilotRunning, onRetranslate, onRewrite }: Props) {
   const { t } = useTranslation()
   if (isTranslation)
     return (
-      <section className="card stack">
-        <h3>
-          {t('translation.retranslate')} <InfoTip text={t('translation.retranslateTip')} />
-        </h3>
+      <div className="stack">
         <textarea rows={3} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t('translation.feedbackPlaceholder')} />
         {costHint}
         <div className="row">
@@ -29,13 +25,10 @@ export default function ChapterRevise({ isTranslation, feedback, setFeedback, co
             {busy === 'retranslate' ? t('common.working') : feedback.trim() ? t('translation.retranslateWithFeedback') : t('translation.retranslateFresh')}
           </button>
         </div>
-      </section>
+      </div>
     )
   return (
-    <section className="card stack">
-      <h3>
-        {t('chapter.revise')} <InfoTip text={t('chapter.reviseTip')} />
-      </h3>
+    <div className="stack">
       <textarea rows={4} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t('chapter.feedbackPlaceholder')} />
       {costHint}
       <div className="row">
@@ -46,6 +39,6 @@ export default function ChapterRevise({ isTranslation, feedback, setFeedback, co
           {t('chapter.rewriteFresh')}
         </button>
       </div>
-    </section>
+    </div>
   )
 }

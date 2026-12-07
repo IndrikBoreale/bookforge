@@ -1,34 +1,103 @@
-import { Fragment, type ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import type { ReactNode } from 'react'
+import { BookPlus, Bot, Feather, Fingerprint, History, ListChecks, MessageSquareText, Users, type LucideIcon } from 'lucide-react'
+import { bibleApi } from '../bibleApi'
+import { chaptersApi } from '../chaptersApi'
 import AutopilotPanel from './AutopilotPanel'
 import BetaChapterPanel from './BetaChapterPanel'
 import ChapterCheckSection from './ChapterCheckSection'
+import ChapterIssues from './ChapterIssues'
+import ChapterProposals from './ChapterProposals'
+import ChapterRevise from './ChapterRevise'
+import ChapterVersions from './ChapterVersions'
 import CraftPanel from './CraftPanel'
 import StylePanel from './StylePanel'
-import { ChapterContext, type ChapterCtx } from './chapterContext'
-import Collapsible from './ui/Collapsible'
+import type { ChapterCtx } from './chapterContext'
 
 /**
- * A panel below the chapter editor. With `titleKey` it is a collapsible section (`id` keeps
- * its open state) and `tipKey` an info icon next to its heading; a panel without `titleKey`
- * shows its own heading and tip. A new chapter panel only adds an entry to `PANELS`; panels read anything
- * else from `useChapter()`.
+ * A tab of the chapter's tool rail (`ChapterToolRail`). `id` is its `?panel=` value, `titleKey`
+ * its label and panel heading, `tipKey` the info icon next to the heading, `badge` a count on
+ * the tab. A new chapter tool only adds an entry to `PANELS`; panels read anything else from
+ * `useChapter()`.
  */
-type ChapterPanel = {
+export type ChapterPanel = {
   id: string
-  titleKey?: string
+  icon: LucideIcon
+  titleKey: (ctx: ChapterCtx) => string
   /** i18n key of a short explanation (info icon in the panel header) */
-  tipKey?: string
+  tipKey?: (ctx: ChapterCtx) => string
+  badge?: (ctx: ChapterCtx) => number
   when: (ctx: ChapterCtx) => boolean
   render: (ctx: ChapterCtx) => ReactNode
 }
 
-/** Panels in display order. */
-const PANELS: ChapterPanel[] = [
+const key = (k: string) => () => k
+
+/** Rail tabs in display order. */
+export const PANELS: ChapterPanel[] = [
+  {
+    id: 'check',
+    icon: ListChecks,
+    titleKey: key('check.heading'),
+    tipKey: key('check.tip'),
+    badge: (c) => c.chapter.issues.length,
+    when: (c) => c.hasDraft || c.chapter.issues.length + (c.chapter.fixed_issues ?? []).length > 0,
+    render: (c) => (
+      <>
+        {c.chapter.issues.length + (c.chapter.fixed_issues ?? []).length > 0 && (
+          <ChapterIssues
+            slug={c.slug}
+            issues={c.chapter.issues}
+            fixedIssues={c.chapter.fixed_issues ?? []}
+            fixParam={c.fixParam}
+            busy={c.busy}
+            hasDraft={c.hasDraft}
+            dirty={c.dirtyContent}
+            onFix={c.onFixIssue}
+            onDismiss={c.onDismissIssue}
+            onFixed={c.reloadChapter}
+          />
+        )}
+        {c.hasDraft && (
+          <ChapterCheckSection
+            slug={c.slug}
+            number={c.number}
+            content={c.content}
+            locked={c.locked}
+            isTranslation={c.isTranslation}
+            busy={c.busy}
+            check={c.check}
+            onShow={c.showInEditor}
+            dirty={c.dirtyContent}
+            onFixed={c.reloadChapter}
+          />
+        )}
+      </>
+    ),
+  },
+  {
+    id: 'revise',
+    icon: MessageSquareText,
+    titleKey: (c) => (c.isTranslation ? 'translation.retranslate' : 'chapter.revise'),
+    tipKey: (c) => (c.isTranslation ? 'translation.retranslateTip' : 'chapter.reviseTip'),
+    when: (c) => !c.locked && c.hasDraft,
+    render: (c) => (
+      <ChapterRevise
+        isTranslation={c.isTranslation}
+        feedback={c.feedback}
+        setFeedback={c.setFeedback}
+        costHint={c.rewriteHint}
+        busy={c.busy}
+        autopilotRunning={c.autopilotRunning}
+        onRetranslate={c.onRetranslate}
+        onRewrite={c.onRewrite}
+      />
+    ),
+  },
   {
     id: 'autopilot',
-    tipKey: 'autopilot.tip',
-    titleKey: 'autopilot.heading',
+    icon: Bot,
+    titleKey: key('autopilot.heading'),
+    tipKey: key('autopilot.tip'),
     when: (c) => !c.locked && !c.isTranslation && c.chapter.status !== 'planned',
     render: (c) => (
       <AutopilotPanel
@@ -43,28 +112,10 @@ const PANELS: ChapterPanel[] = [
     ),
   },
   {
-    id: 'check',
-    tipKey: 'check.tip',
-    when: (c) => c.hasDraft,
-    render: (c) => (
-      <ChapterCheckSection
-        slug={c.slug}
-        number={c.number}
-        content={c.content}
-        locked={c.locked}
-        isTranslation={c.isTranslation}
-        busy={c.busy}
-        check={c.check}
-        onShow={c.showInEditor}
-        dirty={c.dirtyContent}
-        onFixed={c.reloadChapter}
-      />
-    ),
-  },
-  {
     id: 'craft',
-    tipKey: 'craft.tip',
-    titleKey: 'craft.heading',
+    icon: Feather,
+    titleKey: key('craft.heading'),
+    tipKey: key('craft.tip'),
     when: (c) => c.hasDraft && !c.isTranslation,
     render: (c) => (
       <CraftPanel
@@ -81,7 +132,9 @@ const PANELS: ChapterPanel[] = [
   },
   {
     id: 'beta',
-    tipKey: 'betaReaders.chapterTip',
+    icon: Users,
+    titleKey: key('betaReaders.chapter.heading'),
+    tipKey: key('betaReaders.chapterTip'),
     when: (c) => c.hasDraft && !c.isTranslation,
     render: (c) => (
       <BetaChapterPanel
@@ -96,8 +149,9 @@ const PANELS: ChapterPanel[] = [
   },
   {
     id: 'style',
-    tipKey: 'styleModel.panelTip',
-    titleKey: 'styleModel.panel',
+    icon: Fingerprint,
+    titleKey: key('styleModel.panel'),
+    tipKey: key('styleModel.panelTip'),
     when: (c) => c.hasDraft,
     render: (c) => (
       <StylePanel
@@ -113,28 +167,54 @@ const PANELS: ChapterPanel[] = [
       />
     ),
   },
+  {
+    id: 'proposals',
+    icon: BookPlus,
+    titleKey: key('chapter.proposals'),
+    tipKey: key('chapter.proposalsTip'),
+    badge: (c) => c.chapter.proposed_entities.length,
+    when: (c) => c.hasDraft && !c.isTranslation,
+    render: (c) => (
+      <ChapterProposals
+        chapter={c.chapter}
+        locked={c.locked}
+        busy={c.busy}
+        onExtract={() => void c.run('extract', () => chaptersApi.extractEntities(c.slug, c.number))}
+        onConfirm={(id) =>
+          void c.run('entity', async () => {
+            await bibleApi.updateEntity(c.slug, id, { status: 'confirmed' })
+            return chaptersApi.getChapter(c.slug, c.number)
+          })
+        }
+        onReject={(id) =>
+          void c.run('entity', async () => {
+            await bibleApi.deleteEntity(c.slug, id)
+            return chaptersApi.getChapter(c.slug, c.number)
+          })
+        }
+      />
+    ),
+  },
+  {
+    id: 'versions',
+    icon: History,
+    titleKey: key('chapter.versions'),
+    tipKey: key('chapter.versionsTip'),
+    when: (c) => c.chapter.versions.length > 0,
+    render: (c) => (
+      <ChapterVersions
+        slug={c.slug}
+        number={c.number}
+        chapter={c.chapter}
+        content={c.content}
+        dirtyContent={c.dirtyContent}
+        locked={c.locked}
+        onRestore={c.setContent}
+        onError={c.setError}
+      />
+    ),
+  },
 ]
 
-/** The chapter panels that apply to the current chapter; none while a text streams into the editor. */
-export default function ChapterPanels({ ctx }: { ctx: ChapterCtx }) {
-  const { t } = useTranslation()
-  if (ctx.streaming) return null
-  return (
-    <ChapterContext value={ctx}>
-      {PANELS.filter((panel) => panel.when(ctx)).map((panel) =>
-        panel.titleKey ? (
-          <Collapsible
-            key={panel.id}
-            id={panel.id}
-            title={t(panel.titleKey)}
-            tip={panel.tipKey && t(panel.tipKey)}
-          >
-            {panel.render(ctx)}
-          </Collapsible>
-        ) : (
-          <Fragment key={panel.id}>{panel.render(ctx)}</Fragment>
-        ),
-      )}
-    </ChapterContext>
-  )
-}
+/** The rail tabs that apply to the current chapter. */
+export const panelsFor = (ctx: ChapterCtx) => PANELS.filter((panel) => panel.when(ctx))

@@ -24,11 +24,10 @@ type Props = {
   source: { title: string; content: string } | null
   onSave: () => void
   onGenerateBeats: () => void
-  onApprovePlan: () => void
   onReopenPlan: () => void
 }
 
-/** Title, brief and scene plan of a chapter with plan approval (M3.1); for translations
+/** Title, brief and scene plan of a chapter (M3.1; approved in the step bar); for translations
  * title and original text. */
 export default function ChapterMeta(props: Props) {
   const { t } = useTranslation()
@@ -36,7 +35,7 @@ export default function ChapterMeta(props: Props) {
 
   if (props.isTranslation) {
     return (
-      <section className="card stack">
+      <div className="stack">
         <label>
           {t('chapters.label', { number })} · {t('chapters.title')}
           <input className="chapter-title" value={title} disabled={locked} onChange={(e) => setTitle(e.target.value)} />
@@ -57,12 +56,12 @@ export default function ChapterMeta(props: Props) {
             <div className="summary">{source.content}</div>
           </details>
         )}
-      </section>
+      </div>
     )
   }
 
   return (
-    <section className="card stack">
+    <div className="stack">
       <label>
         {t('chapters.label', { number })} · {t('chapters.title')}
         <input className="chapter-title" value={title} disabled={!planEditable} onChange={(e) => setTitle(e.target.value)} />
@@ -91,13 +90,8 @@ export default function ChapterMeta(props: Props) {
             </button>
           </div>
           <p className="muted">{t('chapter.approvePlanIntro')}</p>
-          <div className="row">
-            <button disabled={!!busy || !(brief.trim() || beats.trim())} onClick={props.onApprovePlan}>
-              {busy === 'plan' ? t('common.working') : t('chapter.approvePlan')}
-            </button>
-          </div>
         </>
       )}
-    </section>
+    </div>
   )
 }

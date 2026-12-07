@@ -106,3 +106,8 @@ kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font-fa
 .tip-field { display: flex; flex-direction: column; gap: 4px; font-family: var(--font-ui); font-size: 0.85rem; color: var(--mu); }
 .tip-field-head { display: inline-flex; align-items: center; gap: 2px; }
 .tip-row { display: flex; align-items: center; gap: 4px; }
+/* Popover: a small panel below its button (e.g. tool settings) */
+.popover { position: relative; display: inline-flex; }
+.popover-pop { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; width: min(420px, 90vw); max-height: 70vh; overflow: auto; margin: 0; box-shadow: var(--shadow-3); }
+.popover-pop[hidden] { display: none; }
+button.icon-button { display: inline-flex; align-items: center; justify-content: center; padding: 5px; }

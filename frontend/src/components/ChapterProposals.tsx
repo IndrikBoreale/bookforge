@@ -14,15 +14,14 @@ type Props = {
 export default function ChapterProposals({ chapter, locked, busy, onExtract, onConfirm, onReject }: Props) {
   const { t } = useTranslation()
   return (
-    <section className="card stack">
-      <div className="row spread">
-        <h3>{t('chapter.proposals')}</h3>
-        {!locked && (
+    <div className="stack">
+      {!locked && (
+        <div className="row">
           <button className="small secondary" disabled={!!busy} onClick={onExtract}>
             {busy === 'extract' ? t('common.working') : t('chapter.extractAgain')}
           </button>
-        )}
-      </div>
+        </div>
+      )}
       {chapter.proposed_entities.length === 0 ? (
         <p className="muted">{locked ? t('chapter.proposalsDone') : t('chapter.noProposals')}</p>
       ) : (
@@ -46,6 +45,6 @@ export default function ChapterProposals({ chapter, locked, busy, onExtract, onC
           </ul>
         </>
       )}
-    </section>
+    </div>
   )
 }

@@ -138,6 +138,7 @@
     },
     "chapter": {
       "heading": "Beta readers",
+      "none": "No reactions to this chapter yet. Start a reading run on the Beta readers tab.",
       "outdated": "The chapter text changed since the reading run; these reactions are outdated.",
       "engagement": "Engagement {{value}}/10",
       "findings": "Reader findings",

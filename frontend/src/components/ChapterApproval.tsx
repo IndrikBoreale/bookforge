@@ -5,16 +5,15 @@ type Props = {
   isTranslation: boolean
   summary: string
   hasDraft: boolean
-  canApprove: boolean
   busy: string | null
-  autopilotRunning: boolean
+  canApprove: boolean
   onReopen: () => void
-  onApprove: () => void
   onDelete: () => void
 }
 
-/** Closing card: summary and reopen for approved chapters, otherwise approve and delete. */
-export default function ChapterApproval({ locked, isTranslation, summary, hasDraft, canApprove, busy, autopilotRunning, onReopen, onApprove, onDelete }: Props) {
+/** Closing card: summary and reopen for approved chapters, otherwise the approval hint and delete
+ * (approving itself is the step bar's last action). */
+export default function ChapterApproval({ locked, isTranslation, summary, hasDraft, canApprove, busy, onReopen, onDelete }: Props) {
   const { t } = useTranslation()
   return (
     <section className="card stack">
@@ -37,9 +36,6 @@ export default function ChapterApproval({ locked, isTranslation, summary, hasDra
           <p className="muted">{isTranslation ? t('translation.approveIntro') : t('chapter.approveIntro')}</p>
           {hasDraft && !canApprove && <p className="hint">{t('chapter.autoCheckFirst')}</p>}
           <div className="row">
-            <button disabled={!!busy || !hasDraft || !canApprove || autopilotRunning} onClick={onApprove}>
-              {busy === 'approve' ? t('common.working') : t('chapter.approve')}
-            </button>
             <button className="danger" disabled={!!busy} onClick={onDelete}>
               {t('chapter.delete')}
             </button>

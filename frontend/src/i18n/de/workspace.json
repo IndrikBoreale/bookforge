@@ -1,0 +1,24 @@
+{
+  "workspace": {
+    "steps": {
+      "label": "Fortschritt des Kapitels",
+      "plan": "Plan",
+      "draft": "Entwurf",
+      "check": "Prüfung",
+      "approval": "Abnahme",
+      "done": "Abgenommen",
+      "runCheck": "Automatische Prüfung starten"
+    },
+    "rail": {
+      "label": "Werkzeuge des Kapitels",
+      "close": "Bereich schließen",
+      "badge_one": "{{count}} offen",
+      "badge_other": "{{count}} offen"
+    },
+    "plan": {
+      "title": "Kapitel {{number}} · Plan",
+      "titleTranslation": "Kapitel {{number}} · Titel und Original",
+      "approved": "freigegeben"
+    }
+  }
+}

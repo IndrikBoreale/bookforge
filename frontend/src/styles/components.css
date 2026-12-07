@@ -18,18 +18,7 @@
 .requirements { list-style: none; padding-left: 0; margin: 0; font-family: var(--font-ui); font-size: 0.9rem; }
 .requirements li.ok span { color: var(--ok); }
 .requirements li.missing { color: var(--bad); }
-.workflow-steps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; font-family: var(--font-ui); font-size: 0.8rem; }
-/* Steps as dots: done = green, current = accent, later = hairline */
-.workflow-steps { gap: 4px 16px; }
-.workflow-steps li { display: inline-flex; align-items: center; gap: 6px; padding: 2px 0; color: var(--mu); }
-.workflow-steps li::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
-.workflow-steps li.done::before { background: var(--ok); }
-.workflow-steps li.current { color: var(--tx); font-weight: 600; }
-.workflow-steps li.current::before { background: var(--ac); box-shadow: 0 0 0 3px var(--ac-bg); }
 .new-chapter { margin-top: var(--sp-5); padding-top: var(--sp-5); border-top: 1px solid var(--hairline); }
-.chapter-head { justify-content: space-between; align-items: center; font-family: var(--font-ui); }
-.chapter-head a { color: var(--mu); text-decoration: none; font-size: 0.9rem; }
-.chapter-head a:hover { color: var(--ac); }
 /* The chapter title field reads as the page title */
 .chapter-title { font-family: var(--font-title); font-size: 1.6rem; font-weight: 400; padding: 4px 8px; margin-inline: -8px; border-color: transparent; background: transparent; }
 .chapter-title:disabled { opacity: 1; }

@@ -138,6 +138,7 @@
     },
     "chapter": {
       "heading": "Testleser",
+      "none": "Noch keine Reaktionen auf dieses Kapitel. Starte eine Leserunde im Tab Testleser.",
       "outdated": "Der Kapiteltext hat sich seit der Leserunde geändert; diese Reaktionen sind veraltet.",
       "engagement": "Fesselung {{value}}/10",
       "findings": "Befunde der Leser",

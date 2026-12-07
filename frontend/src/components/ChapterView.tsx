@@ -1,33 +1,31 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { Project } from '../api'
-import { bibleApi } from '../bibleApi'
-import { chaptersApi, type ChapterDetail } from '../chaptersApi'
+import { chaptersApi, type ChapterDetail, type ContextPart } from '../chaptersApi'
 import { outlineApi } from '../outlineApi'
 import { translationApi } from '../translationApi'
 import { useApiData } from '../useApi'
 import ChapterApproval from './ChapterApproval'
 import ChapterEditor from './ChapterEditor'
 import ClarifyCard from './ClarifyCard'
-import ChapterHeader from './ChapterHeader'
-import ChapterIssues from './ChapterIssues'
 import ChapterBriefing from './ChapterBriefing'
 import ChapterMeta from './ChapterMeta'
-import ChapterProposals from './ChapterProposals'
-import ChapterRevise from './ChapterRevise'
-import ChapterVersions from './ChapterVersions'
-import { useCostEstimate } from './useCosts'
+import ChapterPlanCard from './ChapterPlanCard'
+import ChapterSteps from './ChapterSteps'
+import ChapterToolRail from './ChapterToolRail'
+import ChapterWorkspace from './ChapterWorkspace'
+import { useBudgetConfirm, useCostEstimate } from './useCosts'
+import { useDraftContext } from './useDraftContext'
 import { ErrorMessage } from './ErrorMessage'
 import { selectInEditor } from './editorSelection'
 import { useChapterActions } from './useChapterActions'
 import { useChapterCheck } from './useChapterCheck'
 import { dirtyState, ensureSaved as saveIfDirty, type ChapterCtx } from './chapterContext'
-import ChapterPanels from './ChapterPanels'
 
 type Props = { project: Project; number: number }
 
 export default function ChapterView({ project, number }: Props) {
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const fixParam = Number(searchParams.get('fix')) || null
   const fixStarted = useRef(false)
   const expandParam = searchParams.get('expand') === '1'
@@ -54,6 +52,11 @@ export default function ChapterView({ project, number }: Props) {
   const rewriteCost = useCostEstimate(slug, 'rewrite', number, !!chapter?.version_count && chapter.status !== 'approved')
   const editorRef = useRef<HTMLTextAreaElement | null>(null)
   const [autopilotRunning, setAutopilotRunning] = useState(false)
+  // M25: what Claude receives for the first draft, shown in the editor; the step bar starts the draft
+  const [exclude, setExclude] = useState<ContextPart[]>([])
+  const canDraft = !!chapter && chapter.status !== 'approved' && chapter.version_count === 0 && !isTranslation && chapter.status !== 'planned'
+  const context = useDraftContext(slug, number, exclude, canDraft)
+  const confirmBudget = useBudgetConfirm()
 
   const apply = useCallback((detail: ChapterDetail) => {
     setChapter(detail)
@@ -145,6 +148,22 @@ export default function ChapterView({ project, number }: Props) {
   // Expanding aims at the plan target, at least the chapter minimum (as in the backend)
   const expandTarget = Math.max(target, project.length?.chapter_words_min ?? 0)
 
+  // The open rail panel lives in the URL (`?panel=`); a `?fix=` link opens the check panel
+  const panelParam = searchParams.get('panel') ?? (fixParam ? 'check' : null)
+  const openPanel = (id: string | null) =>
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (id) next.set('panel', id)
+        else {
+          next.delete('panel')
+          next.delete('fix')
+        }
+        return next
+      },
+      { replace: true },
+    )
+
   const ctx: ChapterCtx = {
     project,
     slug,
@@ -164,162 +183,130 @@ export default function ChapterView({ project, number }: Props) {
     ensureSaved,
     reloadChapter,
     showInEditor,
+    feedback,
     setFeedback,
+    rewriteHint: rewriteCost.hint,
+    onRewrite: (withFeedback) => void write(withFeedback),
+    onRetranslate: () => void retranslateChapter(),
+    run,
+    setError,
+    fixParam,
+    onFixIssue: (issue, choice) => void fixIssue(issue, choice),
+    onDismissIssue: (issue) => void dismissIssue(issue),
   }
 
   return (
-    <div className="stack chapter-view">
-      <ChapterHeader slug={slug} status={chapter.status} isTranslation={isTranslation} />
-
-      {!isTranslation && (
-        <ChapterBriefing
+    <ChapterWorkspace
+      steps={
+        <ChapterSteps
           slug={slug}
-          number={number}
-          hasDraft={hasDraft}
-          planKey={`${chapter.title}
-${chapter.brief}
-${chapter.beats}`}
-        />
-      )}
-
-      {chapter.issues.length + (chapter.fixed_issues ?? []).length > 0 && (
-        <ChapterIssues
-          slug={slug}
-          issues={chapter.issues}
-          fixedIssues={chapter.fixed_issues ?? []}
-          fixParam={fixParam}
-          busy={busy}
-          hasDraft={chapter.version_count > 0}
-          dirty={content !== chapter.content}
-          onFix={(issue, choice) => void fixIssue(issue, choice)}
-          onDismiss={(issue) => void dismissIssue(issue)}
-          onFixed={reloadChapter}
-        />
-      )}
-
-      <ChapterMeta
-        number={number}
-        isTranslation={isTranslation}
-        locked={locked}
-        planEditable={planEditable}
-        planApproved={chapter.status === 'plan_approved' && !hasDraft}
-        busy={busy}
-        dirtyMeta={dirtyMeta}
-        title={title}
-        setTitle={setTitle}
-        brief={brief}
-        setBrief={setBrief}
-        beats={beats}
-        setBeats={setBeats}
-        language={project.language}
-        source={source}
-        onSave={() => void run('meta', saveMeta)}
-        onGenerateBeats={() =>
-          void run('beats', async () => {
-            await ensureSaved()
-            return chaptersApi.generateBeats(slug, number)
-          })
-        }
-        onApprovePlan={() => void approvePlan()}
-        onReopenPlan={() => void run('plan', () => chaptersApi.reopenPlan(slug, number))}
-      />
-
-      {!isTranslation && !locked && !hasDraft && <ClarifyCard slug={slug} number={number} />}
-
-      <ChapterEditor
-        slug={slug}
-        number={number}
-        chapter={chapter}
-        editorRef={editorRef}
-        content={content}
-        setContent={setContent}
-        streamText={streamText}
-        progress={progress}
-        target={target}
-        expandTarget={expandTarget}
-        hasDraft={hasDraft}
-        locked={locked}
-        isTranslation={isTranslation}
-        autopilotRunning={autopilotRunning}
-        dirtyContent={dirtyContent}
-        busy={busy}
-        notice={notice}
-        error={error}
-        onStop={stop}
-        onRetranslate={() => void retranslateChapter()}
-        onWrite={(exclude) => void write(false, exclude)}
-        onExpand={() => void expand()}
-        onSaveText={() => void run('content', () => chaptersApi.saveChapterContent(slug, number, content))}
-        onAccepted={(detail) => {
-          apply(detail)
-          setReport(null)
-        }}
-        check={check}
-        onFixIssue={(issue) => void fixIssue(issue)}
-        onDismissIssue={(issue) => void dismissIssue(issue)}
-      />
-
-      <ChapterPanels ctx={ctx} />
-
-      {!locked && hasDraft && (
-        <ChapterRevise
+          status={chapter.status}
           isTranslation={isTranslation}
-          feedback={feedback}
-          setFeedback={setFeedback}
-          costHint={rewriteCost.hint}
+          hasDraft={hasDraft}
           busy={busy}
           autopilotRunning={autopilotRunning}
-          onRetranslate={() => void retranslateChapter()}
-          onRewrite={(withFeedback) => void write(withFeedback)}
+          planReady={!!(brief.trim() || beats.trim())}
+          onApprovePlan={() => void approvePlan()}
+          onWrite={() => {
+            if (isTranslation) return void retranslateChapter()
+            if (context && !confirmBudget(context.estimate)) return
+            void write(false, exclude)
+          }}
+          onCheck={() => {
+            openPanel('check')
+            void check.runCheck()
+          }}
+          onApprove={() => void approve()}
         />
-      )}
-
-      {hasDraft && !isTranslation && (
-        <ChapterProposals
-          chapter={chapter}
-          locked={locked}
-          busy={busy}
-          onExtract={() => void run('extract', () => chaptersApi.extractEntities(slug, number))}
-          onConfirm={(id) =>
-            void run('entity', async () => {
-              await bibleApi.updateEntity(slug, id, { status: 'confirmed' })
-              return chaptersApi.getChapter(slug, number)
-            })
-          }
-          onReject={(id) =>
-            void run('entity', async () => {
-              await bibleApi.deleteEntity(slug, id)
-              return chaptersApi.getChapter(slug, number)
-            })
-          }
-        />
-      )}
-
-      {chapter.versions.length > 0 && (
-        <ChapterVersions
+      }
+      plan={
+        <ChapterPlanCard number={number} title={chapter.title} isTranslation={isTranslation} approved={chapter.status !== 'planned'} written={hasDraft}>
+          {!isTranslation && (
+            <ChapterBriefing
+              slug={slug}
+              number={number}
+              hasDraft={hasDraft}
+              planKey={`${chapter.title}
+${chapter.brief}
+${chapter.beats}`}
+            />
+          )}
+          <ChapterMeta
+            number={number}
+            isTranslation={isTranslation}
+            locked={locked}
+            planEditable={planEditable}
+            planApproved={chapter.status === 'plan_approved' && !hasDraft}
+            busy={busy}
+            dirtyMeta={dirtyMeta}
+            title={title}
+            setTitle={setTitle}
+            brief={brief}
+            setBrief={setBrief}
+            beats={beats}
+            setBeats={setBeats}
+            language={project.language}
+            source={source}
+            onSave={() => void run('meta', saveMeta)}
+            onGenerateBeats={() =>
+              void run('beats', async () => {
+                await ensureSaved()
+                return chaptersApi.generateBeats(slug, number)
+              })
+            }
+            onReopenPlan={() => void run('plan', () => chaptersApi.reopenPlan(slug, number))}
+          />
+          {!isTranslation && !locked && !hasDraft && <ClarifyCard slug={slug} number={number} />}
+        </ChapterPlanCard>
+      }
+      editor={
+        <ChapterEditor
           slug={slug}
           number={number}
           chapter={chapter}
+          editorRef={editorRef}
           content={content}
-          dirtyContent={dirtyContent}
+          setContent={setContent}
+          streamText={streamText}
+          progress={progress}
+          target={target}
+          expandTarget={expandTarget}
+          hasDraft={hasDraft}
           locked={locked}
-          onRestore={setContent}
-          onError={setError}
+          isTranslation={isTranslation}
+          autopilotRunning={autopilotRunning}
+          dirtyContent={dirtyContent}
+          busy={busy}
+          notice={notice}
+          error={error}
+          onStop={stop}
+          context={context}
+          exclude={exclude}
+          setExclude={setExclude}
+          onExpand={() => void expand()}
+          onSaveText={() => void run('content', () => chaptersApi.saveChapterContent(slug, number, content))}
+          onAccepted={(detail) => {
+            apply(detail)
+            setReport(null)
+          }}
+          check={check}
+          onFixIssue={(issue) => void fixIssue(issue)}
+          onDismissIssue={(issue) => void dismissIssue(issue)}
         />
-      )}
-
-      <ChapterApproval
-        locked={locked}
-        isTranslation={isTranslation}
-        summary={chapter.summary}
-        hasDraft={hasDraft}
-        canApprove={canApprove}
-        busy={busy}
-        autopilotRunning={autopilotRunning}
-        onReopen={() => void run('reopen', () => chaptersApi.reopenChapter(slug, number))}
-        onApprove={() => void approve()}
-        onDelete={() => void removeChapter()}
-      />
-    </div>
+      }
+      footer={
+        <ChapterApproval
+          locked={locked}
+          isTranslation={isTranslation}
+          summary={chapter.summary}
+          hasDraft={hasDraft}
+          canApprove={canApprove}
+          busy={busy}
+          onReopen={() => void run('reopen', () => chaptersApi.reopenChapter(slug, number))}
+          onDelete={() => void removeChapter()}
+        />
+      }
+      rail={<ChapterToolRail ctx={ctx} requested={panelParam} onOpen={openPanel} />}
+    />
   )
 }

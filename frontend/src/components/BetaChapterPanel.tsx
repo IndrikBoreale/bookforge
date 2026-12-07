@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { betaReadersApi, type ChapterFinding } from '../betaReadersApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
-import Collapsible from './ui/Collapsible'
 import '../styles/betaReaders.css'
 
 type Props = {
@@ -29,7 +28,7 @@ export default function BetaChapterPanel({ slug, number, onShow, onAdded }: Prop
   const [notice, setNotice] = useState<string | null>(null)
   const { run, busy, error } = useAction()
 
-  if (!data || data.reactions.length === 0) return null
+  if (!data || data.reactions.length === 0) return <p className="muted">{t('betaReaders.chapter.none')}</p>
 
   const add = async (fingerprints?: string[]) => {
     const result = await run(() => betaReadersApi.addIssues(slug, number, fingerprints))
@@ -45,7 +44,7 @@ export default function BetaChapterPanel({ slug, number, onShow, onAdded }: Prop
   const open = data.findings.filter(addable)
 
   return (
-    <Collapsible id="beta" title={t('betaReaders.chapter.heading')} tip={t('betaReaders.chapterTip')}>
+    <div className="stack">
       <p className="muted">{t('betaReaders.hypothesis')}</p>
       {data.outdated && <p className="warning">{t('betaReaders.chapter.outdated')}</p>}
 
@@ -102,6 +101,6 @@ export default function BetaChapterPanel({ slug, number, onShow, onAdded }: Prop
       )}
       {notice && <p className="muted">{notice}</p>}
       <ErrorMessage error={error} />
-    </Collapsible>
+    </div>
   )
 }

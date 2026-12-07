@@ -13,8 +13,7 @@ import { useStyleDrift } from './useStyleDrift'
 import type { useChapterCheck } from './useChapterCheck'
 import DraftProgress from './DraftProgress'
 import type { DraftProgressState } from './useDraftProgress'
-import { useDraftContext } from './useDraftContext'
-import { useBudgetConfirm } from './useCosts'
+import type { useDraftContext } from './useDraftContext'
 import { ErrorMessage } from './ErrorMessage'
 import PassageRewrite from './PassageRewrite'
 import { selectInEditor } from './editorSelection'
@@ -40,8 +39,10 @@ type Props = {
   notice: string | null
   error: unknown
   onStop: () => void
-  onRetranslate: () => void
-  onWrite: (exclude: ContextPart[]) => void
+  /** M25: what Claude receives for the first draft (the draft itself starts in the step bar) */
+  context: ReturnType<typeof useDraftContext>
+  exclude: ContextPart[]
+  setExclude: (exclude: ContextPart[]) => void
   onExpand: () => void
   onSaveText: () => void
   onAccepted: (detail: ChapterDetail) => void
@@ -76,8 +77,9 @@ export default function ChapterEditor({
   notice,
   error,
   onStop,
-  onRetranslate,
-  onWrite,
+  context,
+  exclude,
+  setExclude,
   onExpand,
   onSaveText,
   onAccepted,
@@ -110,16 +112,6 @@ export default function ChapterEditor({
     onAddWord: (issue) => void check.addWord(issue),
     onFix: onFixIssue,
     onDismiss: onDismissIssue,
-  }
-  const [exclude, setExclude] = useState<ContextPart[]>([])
-  const confirmBudget = useBudgetConfirm()
-  // M25: before the first draft, show what Claude receives
-  const canDraft = !locked && !hasDraft && !isTranslation && chapter.status !== 'planned'
-  // Kept while the draft streams: its estimate is shown in the live view
-  const context = useDraftContext(slug, number, exclude, canDraft)
-  function startDraft() {
-    if (context && !confirmBudget(context.estimate)) return
-    onWrite(exclude)
   }
   // Live counter only; the Expand button uses the saved count the backend checks
   const words = countWords(streamText ?? content)
@@ -234,15 +226,9 @@ export default function ChapterEditor({
         <div className="row">
           {busy === 'draft' ? (
             <button className="danger" onClick={onStop}>{t('chapter.stop')}</button>
-          ) : !hasDraft && isTranslation ? (
-            <button disabled={!!busy} onClick={onRetranslate}>
-              {busy === 'retranslate' ? t('common.working') : t('translation.translateNow')}
-            </button>
-          ) : !hasDraft && chapter.status === 'planned' ? (
+          ) : !hasDraft && !isTranslation && chapter.status === 'planned' ? (
             <span className="hint">{t('chapter.planFirst')}</span>
-          ) : !hasDraft ? (
-            <button disabled={!!busy} onClick={startDraft}>{t('chapter.write')}</button>
-          ) : (
+          ) : !hasDraft ? null : (
             <button className="secondary" disabled={!!busy || !dirtyContent} onClick={onSaveText}>
               {t('chapter.saveText')}
             </button>

@@ -11,13 +11,13 @@ The autopilot runs your revision loop for one chapter on its own: it writes the 
 
 ## Where to find it
 
-- Chapter view → panel **Autopilot** below the editor (in the **Chapters** (*Kapitel*) tab, open a chapter).
+- Chapter view → tool **Autopilot** in the rail right of the editor (in the **Chapters** (*Kapitel*) tab, open a chapter).
 - A running autopilot also appears in the background jobs tray in the sidebar.
 
 ## How to use it
 
 1. Open the chapter. It needs an approved scene plan, and for a first draft all earlier chapters must be accepted.
-2. Open the **Autopilot** panel. Under **Settings** (*Einstellungen*), adjust the thresholds, **Max. rounds** (*Max. Runden*), **Max. passages per round** (*Max. Passagen pro Runde*) and **Cost limit per run (USD)** (*Kostenlimit pro Lauf (USD)*), then **Save settings** (*Einstellungen speichern*). The defaults are a good start.
+2. Open the **Autopilot** tool. Click the gear button **Settings** (*Einstellungen*) and adjust the thresholds, **Max. rounds** (*Max. Runden*), **Max. passages per round** (*Max. Passagen pro Runde*) and **Cost limit per run (USD)** (*Kostenlimit pro Lauf (USD)*), then **Save settings** (*Einstellungen speichern*). The defaults are a good start.
 3. Click **Write with autopilot** (*Mit Autopilot schreiben*) for a chapter without text, or **Start autopilot** (*Autopilot starten*) for an existing draft. Confirm the estimated cost.
 4. Watch the progress (step, round, cost so far). You can leave the page; **Cancel autopilot** (*Autopilot abbrechen*) stops the run.
 5. When it finishes, read the summary and the round timeline: which checks passed per round, the findings, and **Not fixable automatically (for you)** (*Nicht automatisch behebbar (für dich)*).
