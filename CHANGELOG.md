@@ -6,6 +6,12 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.11.0 (2026-12-07)
+
+### Features
+
+- Ship releases to users via branch stable instead of main (PR #293)
+
 ## 1.10.0 (2026-12-07)
 
 ### Features
