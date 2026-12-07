@@ -15,7 +15,7 @@ A series groups books as volumes. All volumes share the genre, style settings, n
 
 - Sidebar → **Projects** (*Projekte*): the series card lists your series and creates a new one.
 - The series page opens from the series card or with **Open series** (*Reihe öffnen*) on a volume. It holds **Volumes** (*Bände*), the import form, the **Series Bible** (*Reihen-Bible*) and **Series settings** (*Einstellungen der Reihe*).
-- In a volume: the project header shows **Volume … of a series**; the **Story Bible** tab shows the entries from the series; its **Settings** (*Einstellungen*) show which settings are the volume's own.
+- In a volume: the breadcrumbs above the title start with the series name and lead back to the series page; the project header shows **Volume … of a series**; the **Story Bible** tab shows the entries from the series; its **Settings** (*Einstellungen*) show which settings are the volume's own.
 
 ## How to use it
 

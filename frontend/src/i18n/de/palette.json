@@ -3,10 +3,11 @@
     "open": "Befehlspalette",
     "search": "Suchen…",
     "shortcut": "Strg K",
-    "placeholder": "Springe zu Seite, Projekt, Tab oder Kapitel…",
+    "placeholder": "Aktion, Seite, Projekt, Reiter oder Kapitel suchen…",
     "noResults": "Nichts gefunden",
     "chapter": "Kapitel",
     "project": "Projekt",
-    "page": "Seite"
+    "page": "Seite",
+    "action": "Aktion"
   }
 }

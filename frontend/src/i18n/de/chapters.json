@@ -12,7 +12,8 @@
     "create": "Kapitel anlegen",
     "issuesBadge_one": "{{count}} Logikfehler",
     "issuesBadge_other": "{{count}} Logikfehler",
-    "fixIssue": "Fehler beheben"
+    "fixIssue": "Fehler beheben",
+    "newAction": "Neues Kapitel"
   },
   "chapter": {
     "back": "Alle Kapitel",
@@ -136,7 +137,8 @@
     "ellipsis": "Drei Punkte statt Auslassungszeichen …",
     "double_space": "Doppeltes Leerzeichen.",
     "glossary": "„{{source}}“ heißt laut Glossar auf Englisch „{{target}}“.",
-    "tip": "Prüft Rechtschreibung, Grammatik, Satzlänge, verbotene Wörter, Namen und Typografie. Läuft lokal ohne Claude und kostet nichts; Funde werden im Text markiert."
+    "tip": "Prüft Rechtschreibung, Grammatik, Satzlänge, verbotene Wörter, Namen und Typografie. Läuft lokal ohne Claude und kostet nichts; Funde werden im Text markiert.",
+    "action": "Kapitel prüfen"
   },
   "issueKind": {
     "spelling": "Rechtschreibung",

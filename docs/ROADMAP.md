@@ -69,7 +69,7 @@ Status values: `planned` (row and spec exist, no code merged yet), `in progress`
 | M27 | Jobs and autopilot made visible: autopilot round timeline with gate charts and per-round diffs, one progress display and a sidebar job tray for every long process (autopilot, beta readers, translation, auto-fix, retraining, scene plans, whole-book review) | done | [jobs](features/jobs.md) |
 | M28 | Editor insight: check and whole-book findings marked right in the chapter text with a card per finding, style deviation per paragraph, focus mode with a quiet word-target progress | done | [editor-insight](features/editor-insight.md) |
 | M29 | Story overview: scene plans as a board of scene cards (point of view, place, time, characters) with drag and drop, a chapter briefing before writing, a story matrix of chapters against characters and threads | done | [story-overview](features/story-overview.md) |
-| M30 | Chapter workspace and UI polish: editor with a tool rail and step bar instead of stacked panels, info tips and descriptions for every feature, breadcrumbs and palette actions, calmer editorial look with the existing colours | in progress | [ui-workspace](features/ui-workspace.md) |
+| M30 | Chapter workspace and UI polish: editor with a tool rail and step bar instead of stacked panels, info tips and descriptions for every feature, breadcrumbs and palette actions, calmer editorial look with the existing colours | done | [ui-workspace](features/ui-workspace.md) |
 
 New milestone: add a row here and a spec under `docs/features/` (see the `new-feature` skill in `.claude/skills/`).
 

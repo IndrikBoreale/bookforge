@@ -72,7 +72,7 @@ BookForge learns how you write and keeps getting closer to it.
 
 ### Around the work
 
-- **Dashboard and navigation** – A dashboard with key figures per project, project tabs grouped by Write, Review, Publish and Project, and a `Ctrl+K` command palette. [Guide](docs/guide/projects.md)
+- **Dashboard and navigation** – A dashboard with key figures per project, project tabs grouped by Write, Review and Publish with labelled Settings and Costs buttons, breadcrumbs back up from any chapter, and a `Ctrl+K` command palette that finds pages, chapters and actions such as "Check chapter" or "Export book". [Guide](docs/guide/projects.md)
 - **Activity feed** – Shows what happened recently on the dashboard and beside the chapter list: drafts, approvals, checks, contradictions found, beta reader reports and autopilot runs. [Spec](docs/features/activity.md) [Guide](docs/guide/costs-and-jobs.md)
 - **Costs and budget** – Every Claude call is recorded with its cost. Expensive actions show an estimate first, and a project budget stops new calls when it is used up. The book context (script, style) stays in Claude's prompt cache for an hour, so working through several drafts in one sitting is cheaper. [Spec](docs/features/costs.md) [Guide](docs/guide/costs-and-jobs.md)
 - **Backup and restore** – Exports a project as a single file and backs it up automatically after every chapter approval. Archives can be restored or moved to another computer. [Spec](docs/features/backup.md) [Guide](docs/guide/backup-and-sync.md)

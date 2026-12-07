@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import type { Project } from './api'
+import type { PaletteCommand } from './paletteCommand'
 
 export interface ProjectTabContext {
   project: Project
@@ -31,5 +32,7 @@ export interface ProjectTab {
   /** lucide-react icon shown before the label. */
   icon: LucideIcon
   visible?: (project: Project) => boolean
+  /** Actions in the Ctrl+K palette while the project is open. */
+  commands?: PaletteCommand[]
   render: (ctx: ProjectTabContext) => ReactNode
 }

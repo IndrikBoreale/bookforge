@@ -12,6 +12,7 @@ import ChapterVersions from './ChapterVersions'
 import CraftPanel from './CraftPanel'
 import StylePanel from './StylePanel'
 import type { ChapterCtx } from './chapterContext'
+import type { PaletteCommand } from '../paletteCommand'
 
 /**
  * A tab of the chapter's tool rail (`ChapterToolRail`). `id` is its `?panel=` value, `titleKey`
@@ -28,6 +29,8 @@ export type ChapterPanel = {
   badge?: (ctx: ChapterCtx) => number
   when: (ctx: ChapterCtx) => boolean
   render: (ctx: ChapterCtx) => ReactNode
+  /** Ctrl+K palette actions that open this panel while the chapter is open. */
+  commands?: PaletteCommand[]
 }
 
 const key = (k: string) => () => k
@@ -41,6 +44,7 @@ export const PANELS: ChapterPanel[] = [
     tipKey: key('check.tip'),
     badge: (c) => c.chapter.issues.length,
     when: (c) => c.hasDraft || c.chapter.issues.length + (c.chapter.fixed_issues ?? []).length > 0,
+    commands: [{ id: 'check', labelKey: 'check.action', descKey: 'check.tip', when: (_, c) => !!c?.version_count }],
     render: (c) => (
       <>
         {c.chapter.issues.length + (c.chapter.fixed_issues ?? []).length > 0 && (
@@ -99,6 +103,14 @@ export const PANELS: ChapterPanel[] = [
     titleKey: key('autopilot.heading'),
     tipKey: key('autopilot.tip'),
     when: (c) => !c.locked && !c.isTranslation && c.chapter.status !== 'planned',
+    commands: [
+      {
+        id: 'autopilot',
+        labelKey: 'autopilot.action',
+        descKey: 'autopilot.tip',
+        when: (p, c) => !p.translation_of && !!c && c.status !== 'planned' && c.status !== 'approved',
+      },
+    ],
     render: (c) => (
       <AutopilotPanel
         slug={c.slug}

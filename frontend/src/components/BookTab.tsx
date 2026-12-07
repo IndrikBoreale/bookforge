@@ -1,4 +1,4 @@
-import { BookCheck } from 'lucide-react'
+import { BookCheck, Download } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
@@ -14,11 +14,13 @@ import FixQueue from './FixQueue'
 import PrefillCard from './PrefillCard'
 import type { ProjectTab } from '../projectTab'
 import { useFormat } from '../useFormat'
+import { useAnchor } from '../useAnchor'
 
 type Props = { project: Project; onSaved: (p: Project) => void }
 
 export default function BookTab({ project, onSaved }: Props) {
   const { t } = useTranslation()
+  const exportAnchor = useAnchor('export')
   const fmt = useFormat()
   const navigate = useNavigate()
   const slug = project.slug
@@ -139,7 +141,7 @@ export default function BookTab({ project, onSaved }: Props) {
 
       {!project.translation_of && <FixQueue slug={slug} refreshKey={reviews} />}
 
-      <section className="card stack">
+      <section className="card stack" {...exportAnchor}>
         <h3>{t('book.export')}</h3>
         <p className="muted">{t('book.exportIntro')}</p>
         {preflight && (
@@ -221,5 +223,6 @@ export const tab: ProjectTab = {
   order: 70,
   group: 'review',
   icon: BookCheck,
+  commands: [{ id: 'export', labelKey: 'book.exportAction', descKey: 'book.exportIntro', icon: Download, target: 'book#export' }],
   render: ({ project, setProject }) => <BookTab project={project} onSaved={setProject} />,
 }

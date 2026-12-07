@@ -9,6 +9,7 @@ Every book is a project. The dashboard lists your projects and creates new ones;
 - **Genre catalogue**: twelve fiction genres, each with subgenres and researched default guidelines for tone, worldbuilding and language. Genres can be mixed, for example fantasy with science fiction for LitRPG.
 - **Genre recipes**: styles without a genre of their own (erotica, mystery, romantasy, space western and more) as ready-made combinations of genre, subgenres, mixed-in genres and spice level.
 - **Project settings**: title, short description, target and maximum sentence length, chapter length, naming rules, genre settings and a custom dictionary for the spell check.
+- **Breadcrumbs**: a path above the project title (series › project › tab › chapter) shows where you are; click a part to go up.
 - **Book info suggestions**: after a script upload or a book import, BookForge suggests author name, imprint, acknowledgements and similar details for the book info.
 
 ## Where to find it
@@ -41,6 +42,7 @@ For a romantasy, search "romantasy" in the genre recipes and click **Apply**: th
 - Changing the genre resets the subgenre and deselected guidelines.
 - Projects without a genre get no genre guidelines and no local style model; the dashboard reminds you to assign one.
 - In a series, genre and book language are set by the series; see [Series and book import](series.md).
+- `Ctrl+K` and "Settings" opens the settings from anywhere in the project.
 - Settings take effect with the next Claude request; chapters already written are not changed.
 - The system status on the dashboard is the first place to look when spell check or the style model do not work; see [troubleshooting](../troubleshooting.md).
 

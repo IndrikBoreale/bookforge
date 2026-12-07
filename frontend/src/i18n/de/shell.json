@@ -6,7 +6,8 @@
     "continue": "Weiterschreiben",
     "volume": "Band {{number}} einer Reihe",
     "finished": "Fertig",
-    "finishedHint": "Dieses Buch ist als fertig markiert."
+    "finishedHint": "Dieses Buch ist als fertig markiert.",
+    "breadcrumbs": "Pfad"
   },
   "tabGroups": {
     "write": "Schreiben",

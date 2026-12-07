@@ -19,22 +19,9 @@ After the redesign (M23) BookForge looks consistent but still utilitarian, and s
   - Open issues show as a count badge on the Check rail tab instead of a block above the plan.
   - Settings inside a panel (autopilot) move from `<details>` into a small settings popover.
   - Below 1280 px the rail shrinks to icons; below 900 px it opens as a bottom sheet.
-- **Navigation:** breadcrumbs (project › tab › chapter) in `ProjectHero`; tabs and panels may register palette actions (e.g. "Check chapter", "Start autopilot", "Export") through an optional `commands` field; settings and costs become labelled entries instead of small hero icons.
+- **Navigation:** breadcrumbs (series › project › tab › chapter, `ProjectCrumbs`) above the project hero; tabs and chapter panels may register palette actions (`PaletteCommand` in `paletteCommand.ts`: label, subtitle, icon, target, `when`) through an optional `commands` field, listed first in the `Ctrl+K` palette as "Actions". Panel actions open their rail panel (`?panel=<id>`); tab actions may target an anchor (`book#export`), which `useAnchor` scrolls to and focuses. Settings and costs are labelled buttons next to "continue writing" instead of small hero icons (not in the tab bar, which already scrolls at 1440 px).
 
 ## Out of scope
 - New colours or a new theme.
 - An onboarding tour or a global help mode.
 - Changes to the backend; M30 is frontend only.
-
-## Slices
-Merge strictly in this order. A slice starts from `main` only after its predecessor is merged.
-
-| # | Slice | Contains | Depends on | Branch |
-|---|---|---|---|---|
-| 0 | Spec | this file, ROADMAP row | – | claude/ui-workspace-0-spec |
-| 1 | Visual polish | CSS only, colour values unchanged: serif titles, spacing, hairlines instead of boxed cards, button variants, focus ring, light and dark (~250 CSS lines, `release:patch`) | 0 | claude/ui-workspace-1-polish |
-| 2 | Info tips everywhere | `descKey` for tabs and pages (description under the tab title), `tipKey` for chapter panels, `InfoTip` at every AI action, palette subtitles, de/en texts (~250 LoC plus i18n, `release:minor`) | 1 | claude/ui-workspace-2-tips |
-| 3 | Chapter workspace | editor with right tool rail (one panel at a time, `?panel=`), step bar, compact plan card, issue badge, autopilot settings popover, responsive layout, README feature entry, `docs/guide/chapters.md` section linking this spec (and removing `ui-workspace.md` from `INTERNAL_SPECS` in `backend/tests/test_docs.py`), e2e updates (~700 LoC with review guide, `release:minor`) | 2 | claude/ui-workspace-3-chapter |
-| 4 | Flatter navigation | breadcrumbs, palette actions, labelled settings and costs entries, guide updates, removes this Slices section, ROADMAP done (~250 LoC, `release:minor`) | 3 | claude/ui-workspace-4-nav |
-
-Slice 3 stays one PR: rail, step bar and plan card only give a usable chapter view together.
