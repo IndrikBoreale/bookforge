@@ -1,6 +1,6 @@
 # Book outline and plot threads
 
-Spec for M11. Status and decisions: [ROADMAP](../ROADMAP.md).
+Spec for M11. Status and decisions: [roadmap](../roadmap/index.md).
 
 ## M11 Book outline and plot threads
 - Whole-book chapter outline: Claude proposes it from script, Story Bible, genre and target length (number of chapters, words per chapter). Already written chapters stay fixed as the first entries. The author edits, adds, deletes and reorders entries (title, goal, key events, point of view, notes) in the "Outline" tab. Saving a reordered outline moves the chapter numbers of plot threads (planned chapters, events) and setups along with their entries; references to a deleted entry are cleared, and a planned resolve or payoff that would land before its opening or plant becomes flexible.

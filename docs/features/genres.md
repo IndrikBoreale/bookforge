@@ -1,6 +1,6 @@
 # Genres and mixed genres
 
-Specs for M9, M9.1 and M9.2. Status and decisions: [ROADMAP](../ROADMAP.md). Research behind the default guidelines: [GENRES.md](../GENRES.md).
+Specs for M9, M9.1 and M9.2. Status and decisions: [roadmap](../roadmap/index.md). Research behind the default guidelines: [GENRES.md](../GENRES.md).
 
 ## M9 Genre
 - When creating a project, the genre is required (fantasy or science fiction at M9; the twelve genres of M9.2 today). Older projects without a genre keep working but get a notice and no genre guidelines.

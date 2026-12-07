@@ -1,6 +1,6 @@
 # Simulated beta readers
 
-Spec for M21. Status and decisions: [ROADMAP](../ROADMAP.md).
+Spec for M21. Status and decisions: [roadmap](../roadmap/index.md).
 
 ## M21 Simulated beta readers
 Several reader personas from the book's target audience read the book chapter by chapter and report the reading experience: where it gets boring, where they are confused, which characters do not work, whether twists land, whether the ending pays off, and where they would stop reading. Results come per chapter (an engagement curve per persona) and as an overall report. Findings are anchored to passages and can be handed to the M20 auto-fix.

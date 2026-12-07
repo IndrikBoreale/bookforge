@@ -10,7 +10,9 @@ The workflow: plan the book, write it chapter by chapter, check and revise it, t
 
 ## Features
 
-Claude (Anthropic's language model) writes and reviews; you decide. Nothing is approved, overwritten or published without your click. How to use each feature, where to find it and examples: [User guide](docs/guide/index.md). Status per milestone: [ROADMAP](docs/ROADMAP.md).
+Claude (Anthropic's language model) writes and reviews; you decide. Nothing is approved, overwritten or published without your click. How to use each feature, where to find it and examples: [User guide](docs/guide/index.md). Status per milestone: [roadmap](docs/roadmap/index.md).
+
+<!-- features:start (generated from the frontmatter of docs/guide/*.md by backend/scripts/readme_features.py; do not edit by hand) -->
 
 ### Plan the book
 
@@ -77,6 +79,8 @@ BookForge learns how you write and keeps getting closer to it.
 - **Costs and budget** – Every Claude call is recorded with its cost. Expensive actions show an estimate first, and a project budget stops new calls when it is used up. The book context (script, style) stays in Claude's prompt cache for an hour, so working through several drafts in one sitting is cheaper. [Spec](docs/features/costs.md) [Guide](docs/guide/costs-and-jobs.md)
 - **Backup and restore** – Exports a project as a single file and backs it up automatically after every chapter approval. Archives can be restored or moved to another computer. [Spec](docs/features/backup.md) [Guide](docs/guide/backup-and-sync.md)
 - **Context sync** – Shares learned rules, your own texts and style templates between your computers through a private Git repository. Guide: [docs/sync.md](docs/sync.md) [Guide](docs/guide/backup-and-sync.md)
+
+<!-- features:end -->
 
 ## Which guide is for you?
 
@@ -177,7 +181,7 @@ Learned rules, your own texts and style templates can be shared with your other 
 - [Local style model (fine-tuning)](docs/style-model.md)
 - [Genre guide: research behind the default styles](docs/GENRES.md)
 - [KDP listing rules](docs/kdp-marketing.md)
-- [Roadmap and design decisions](docs/ROADMAP.md), feature specs in [docs/features/](docs/features/)
+- [Roadmap and design decisions](docs/roadmap/index.md), feature specs in [docs/features/](docs/features/)
 
 ## Development
 
@@ -188,7 +192,7 @@ scripts/check.sh --all    # every check, not only the changed parts
 
 Offline demo without an API key: `cd backend && uv run python scripts/seed_demo.py <empty folder>` creates a demo series, project, outline, chapters and translation in that folder. Start BookForge with `BOOKFORGE_DATA=<that folder>` and `BOOKFORGE_FAKE_LLM=true`; every Claude call then returns German placeholder text and costs nothing. Never set `BOOKFORGE_FAKE_LLM` for real writing.
 
-End-to-end tests: `cd frontend && npx playwright install chromium` once, then `npm run e2e` clicks through the Claude-backed flows (script analysis, outline, scene plans, drafting, checks, book review, translation, series, beta readers) in Chromium. It seeds a fresh temporary folder with the demo and uses the offline fake, so it never touches `data/` or calls Claude; it uses ports 8100 and 5180, so a running BookForge can stay open. `npm run e2e:ui` opens Playwright's test runner. CI runs the suite on every pull request; `scripts/check` does not, because it takes a few minutes.
+End-to-end tests: `cd frontend && npx playwright install chromium` once, then `npm run e2e` clicks through the Claude-backed flows (script analysis, outline, scene plans, drafting, checks, book review, translation, series, beta readers) in Chromium. It seeds a fresh temporary folder with the demo and uses the offline fake, so it never touches `data/` or calls Claude; it uses ports 8100 and 5180, so a running BookForge can stay open. `npm run e2e:ui` opens Playwright's test runner. CI runs the suite on every pull request that changes the frontend, the API schema or the backend code it depends on; `scripts/check` does not, because it takes a few minutes.
 
 Live Claude tests (opt-in, costs real money): `npm run e2e:live` in `frontend/` runs a few flows against the real Claude to judge output quality the fake cannot show: script analysis finds the named characters, a drafted chapter reaches most of its word target with scene breaks, the whole-book review finds a planted contradiction and its fix locates the passage and is verified, the KDP texts, and an English translation through the Batch API. It runs only with `BOOKFORGE_LIVE_CLAUDE=1` and your `ANTHROPIC_API_KEY` (from the environment or `.env`); without the flag every test is skipped. Each test project gets a budget of `BOOKFORGE_LIVE_BUDGET_USD` (default 3), and the run stops calling Claude once the run has spent it. A full run costs about 1.5 to 2.5 USD and takes 20 to 40 minutes, longer if the translation batch is slow; one spec runs with `npm run e2e:live -- 03-book`. It uses a fresh temporary data folder and ports 8200 and 5190, and is never part of CI or `scripts/check`. Details: [docs/setup.md](docs/setup.md#live-claude-tests-optional).
 

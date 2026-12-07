@@ -1,3 +1,71 @@
+---
+readme:
+- section: write
+  order: 10
+  name: Chapter pipeline
+  text: 'For each chapter: notes, a scene plan that Claude suggests and you edit, a draft streamed
+    live, revisions with your feedback, and your approval. The context includes the script, Story
+    Bible, style rules and summaries of all previous chapters.'
+  links: '[Spec](docs/features/chapters.md)'
+- section: write
+  order: 20
+  name: Chapter workspace
+  text: 'The chapter text stays in the centre: a step bar on top shows Plan → Draft → Check → Approval
+    with the one button for the current step, and the tools (check, revise, autopilot, editorial review,
+    beta readers, style model, proposals, versions) open one at a time in a rail on the right.'
+  links: '[Spec](docs/features/ui-workspace.md)'
+- section: write
+  order: 30
+  name: Planning ahead and review workflow
+  text: Create all chapters from the outline and approve their scene plans in advance. Each chapter
+    then moves through planned, plan approved, written, checked and approved, so you always see what
+    is still open.
+  links: '[Spec](docs/features/chapters.md#m31-chapter-planning-ahead-and-review-workflow)'
+- section: write
+  order: 40
+  name: Clarifying questions
+  text: Before a draft, Claude checks the chapter plan against the script, Story Bible and earlier
+    chapters and asks you a few multiple-choice questions about open points. Your answers go into
+    the draft and, if you like, into the Story Bible.
+  links: '[Spec](docs/features/clarify.md)'
+- section: write
+  order: 50
+  name: What Claude sees
+  text: Before a draft, the chapter view shows every part of the context Claude receives (script,
+    Story Bible, earlier chapters, scene plan, style examples) with its share of tokens and the estimated
+    cost. You can leave out per-chapter parts you don't need for this draft. While the draft is written,
+    a step bar shows what Claude is doing, the scene being written is highlighted in the scene plan,
+    and the real token use and cost are shown at the end.
+  links: '[Spec](docs/features/writing-insight.md)'
+- section: write
+  order: 60
+  name: Passage rewrite and version diff
+  text: Select a passage and let Claude rewrite only that part, optionally in up to three variants
+    side by side to pick from. Every version of a chapter is kept and can be compared side by side.
+  links: '[Spec](docs/features/chapters.md#m16-version-diff-and-passage-rewrite)'
+- section: check
+  order: 40
+  name: Focus mode
+  text: One click turns the chapter text into a full-screen writing column without sidebars or panels;
+    the line you are writing stays in the middle of the screen, and a faded bar shows the progress
+    to the chapter's word target. Escape takes you back.
+  links: '[Spec](docs/features/editor-insight.md)'
+- section: check
+  order: 50
+  name: Scene board
+  text: A chapter's scene plan appears as cards with point of view, place, time, characters and what
+    happens; drag them into a new order, add, edit or remove scenes, and switch to the plain text
+    whenever you like.
+  links: '[Spec](docs/features/story-overview.md)'
+- section: check
+  order: 60
+  name: Chapter briefing
+  text: On top of every chapter, one card tells you how the previous chapter ended, which plot threads
+    and setups are due or overdue here, where the chapter's characters stand according to the timeline,
+    and what happened to the chapter lately.
+  links: '[Spec](docs/features/story-overview.md)'
+---
+
 # Writing chapters
 
 Chapters are written one after another. Each chapter moves through the same steps: plan (notes and scene plan), approve the plan, draft, revise, automatic check, your own review and approval. On approval Claude writes a summary that later chapters remember, and BookForge learns from your corrections.

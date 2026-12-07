@@ -1,14 +1,22 @@
 # Versioning and releases
 
 BookForge uses semantic versioning (`MAJOR.MINOR.PATCH`). The version is the same in
-`backend/pyproject.toml`, `backend/app/__init__.py`, `finetune/pyproject.toml` and
-`frontend/package.json` (checked by `backend/tests/test_version.py`). The backend reports it
+`backend/pyproject.toml`, `finetune/pyproject.toml` and `frontend/package.json` (checked by
+`backend/tests/test_version.py`); `backend/app/__init__.py` reads it from
+`backend/pyproject.toml` instead of holding a copy. The backend reports it
 at `/api/health`, and every backup records it as `app_version`.
 
 ## Release labels
-Every PR declares how it changes the version with exactly one label. The `Release label`
-check fails without one. Set it when creating the PR (`gh pr create --label ...`); a label
-added within two minutes of opening still passes, and a re-run reads the current labels.
+Every PR declares how it changes the version with exactly one label. Set it when creating
+the PR (`gh pr create --label ...`). The `Release label` workflow
+(`.github/workflows/release-label.yml`) checks it but never fails, because a red run would
+wake Auto-fix for a PR without any code fault:
+- A PR without a label that only changes docs, tests, CI, check scripts or `.claude/` gets
+  `release:none` automatically.
+- Any other PR without exactly one label gets a comment and a **pending** commit status
+  "Release label"; it turns green once the label is set. A label added within two minutes
+  of opening counts, and a re-run reads the current labels.
+- An unlabeled PR merged anyway counts as a patch and is listed under "Other changes".
 
 | Label | When | Examples |
 |---|---|---|

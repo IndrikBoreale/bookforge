@@ -1,6 +1,6 @@
 # Chapters: pipeline, planning workflow, version diff and passage rewrite
 
-Specs for M3, M3.1 and M16. Status and decisions: [ROADMAP](../ROADMAP.md).
+Specs for M3, M3.1 and M16. Status and decisions: [roadmap](../roadmap/index.md).
 
 ## M3 Chapter pipeline
 - Chapters are written in order (since M3.1 they can be planned ahead, see below).

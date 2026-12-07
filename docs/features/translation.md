@@ -1,6 +1,6 @@
 # Translation
 
-Spec for M6. Status and decisions: [ROADMAP](../ROADMAP.md).
+Spec for M6. Status and decisions: [roadmap](../roadmap/index.md).
 
 ## M6 Translation
 - A translation project is derived from a finished German project.

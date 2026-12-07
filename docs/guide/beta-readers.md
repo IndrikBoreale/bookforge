@@ -1,3 +1,14 @@
+---
+readme:
+- section: check
+  order: 130
+  name: Simulated beta readers
+  text: Reader personas from your target audience read the book and report where it gets boring or
+    confusing, which characters don't work and whether the twists and the ending land, with an engagement
+    curve per reader.
+  links: '[Spec](docs/features/beta-readers.md)'
+---
+
 # Beta readers
 
 Simulated beta readers are reader personas from your target audience. They read the approved chapters in order, without spoilers, and report how reading feels: where it drags, where they are confused, which characters work, whether the twists and the ending land, and where they would stop reading.

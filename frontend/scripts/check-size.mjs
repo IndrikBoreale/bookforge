@@ -9,18 +9,29 @@ const LIMIT = 15_000 // bytes with LF line endings, about 400 lines
 const REPO = join(import.meta.dirname, '..', '..')
 const ROOTS = ['backend/app', 'backend/tests', 'backend/scripts', 'frontend/src', 'frontend/scripts', 'finetune']
 const EXTENSIONS = ['.py', '.ts', '.tsx', '.css', '.mjs']
+// Data files (prompts, genre rules) count too, but only in the backend app.
+const DATA_ROOT = 'backend/app/'
+const DATA_EXTENSIONS = ['.yaml', '.json']
 const SKIP_DIRS = new Set(['node_modules', '.venv', '__pycache__', 'dist', '.pytest_cache', '.ruff_cache'])
 const SKIP_FILES = new Set(['frontend/src/api.gen.ts'])
 
-// Existing files over the limit. Remove an entry once its file is split.
-const ALLOWLIST = new Set([])
+// Existing files over the limit, with the reason. Remove an entry once its file is split.
+const ALLOWLIST = new Map([
+  [
+    'backend/app/genres/data/fantasy.de.yaml',
+    'one genre per file is how app/genres loads its data; split it with that loader change',
+  ],
+])
 
 function* walk(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.isDirectory()) {
       if (!SKIP_DIRS.has(entry.name)) yield* walk(join(dir, entry.name))
-    } else if (EXTENSIONS.some((ext) => entry.name.endsWith(ext))) {
-      yield join(dir, entry.name)
+    } else {
+      const path = join(dir, entry.name)
+      const data = relative(REPO, path).split(sep).join('/').startsWith(DATA_ROOT)
+      const extensions = data ? [...EXTENSIONS, ...DATA_EXTENSIONS] : EXTENSIONS
+      if (extensions.some((ext) => entry.name.endsWith(ext))) yield path
     }
   }
 }
@@ -46,13 +57,13 @@ for (const root of ROOTS) {
     if (bytes <= LIMIT) {
       if (ALLOWLIST.has(file)) warnings.push(`${file}: now ${kb} KB, remove it from the allowlist`)
     } else if (ALLOWLIST.has(file)) {
-      warnings.push(`${file}: ${kb} KB (allowlisted, split it in its own PR)`)
+      warnings.push(`${file}: ${kb} KB (allowlisted: ${ALLOWLIST.get(file)})`)
     } else {
       errors.push(`${file}: ${kb} KB`)
     }
   }
 }
-for (const file of ALLOWLIST) if (!seen.has(file)) warnings.push(`${file}: not found, remove it from the allowlist`)
+for (const file of ALLOWLIST.keys()) if (!seen.has(file)) warnings.push(`${file}: not found, remove it from the allowlist`)
 
 if (warnings.length) console.warn(`File size warnings (limit ${LIMIT / 1000} KB):\n  ${warnings.join('\n  ')}`)
 if (errors.length) {

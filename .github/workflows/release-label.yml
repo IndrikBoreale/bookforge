@@ -2,6 +2,9 @@ name: Release label
 
 # Every PR declares how it changes the version: exactly one of release:major,
 # release:minor, release:patch, release:none. Rules: docs/releasing.md.
+# This job never fails: a red run would wake Auto-fix for a PR without any code fault.
+# A PR that only changes docs, tests, CI or Claude settings gets release:none automatically;
+# any other PR without exactly one label gets a comment and a pending "Release label" status.
 on:
   pull_request:
     types: [opened, reopened, labeled, unlabeled, synchronize]
@@ -11,35 +14,63 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  pull-requests: read
+  pull-requests: write
+  statuses: write
 
 jobs:
   release-label:
     if: github.head_ref != 'release/next'
     runs-on: ubuntu-latest
     steps:
-      - name: Require exactly one release label
+      - name: Check the release label
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
           REPO: ${{ github.repository }}
           ACTION: ${{ github.event.action }}
         # Labels are read from the API, not the event payload, so a re-run sees the current
         # labels. A PR is often labelled right after it is opened: on "opened" the check waits
-        # up to two minutes; the "labeled" run then cancels this one instead of it failing.
+        # up to two minutes; the "labeled" run then cancels this one.
         run: |
           pattern='^release:(major|minor|patch|none)$'
+          # Paths that never change what users get: docs, tests, CI, tooling, Claude settings.
+          none_only='^(docs/|\.github/|\.claude/|scripts/check|frontend/scripts/|frontend/e2e|backend/tests/|finetune/tests/|([^/]+/)*[^/]+\.md$)'
+          status() {
+            gh api -X POST "repos/$REPO/statuses/$SHA" -f state="$1" -f context="Release label" \
+              -f description="$2" > /dev/null
+          }
+          count_labels() {
+            labels=$(gh pr view "$PR" --repo "$REPO" --json labels --jq '[.labels[].name]')
+            count=$(echo "$labels" | jq --arg p "$pattern" '[.[] | select(test($p))] | length')
+            found=$(echo "$labels" | jq -r --arg p "$pattern" '[.[] | select(test($p))] | join(", ")')
+          }
           tries=1
           [ "$ACTION" = opened ] && tries=7
           for i in $(seq "$tries"); do
-            labels=$(gh pr view "$PR" --repo "$REPO" --json labels --jq '[.labels[].name]')
-            count=$(echo "$labels" | jq --arg p "$pattern" '[.[] | select(test($p))] | length')
-            [ "$count" -eq 1 ] && break
+            count_labels
+            [ "$count" -ge 1 ] && break
             [ "$i" -lt "$tries" ] && sleep 20
           done
-          found=$(echo "$labels" | jq -r --arg p "$pattern" '[.[] | select(test($p))] | join(", ")')
-          if [ "$count" -ne 1 ]; then
-            echo "::error::Set exactly one label of release:major, release:minor, release:patch, release:none (found: ${found:-none}). See docs/releasing.md."
-            exit 1
+          if [ "$count" -eq 0 ]; then
+            other=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename' \
+              | grep -Ev "$none_only" || true)
+            if [ -z "$other" ]; then
+              gh pr edit "$PR" --repo "$REPO" --add-label release:none
+              echo "Only docs, tests, CI or Claude settings changed: added release:none."
+              count_labels
+            fi
           fi
-          echo "Release type: $found"
+          if [ "$count" -eq 1 ]; then
+            status success "$found"
+            echo "Release type: $found"
+            exit 0
+          fi
+          message="Set exactly one label of release:major, release:minor, release:patch, release:none (found: ${found:-none}). See docs/releasing.md."
+          status pending "Set exactly one release:* label"
+          marker='<!-- release-label -->'
+          if ! gh api --paginate "repos/$REPO/issues/$PR/comments" --jq '.[].body' | grep -qF "$marker"; then
+            gh pr comment "$PR" --repo "$REPO" --body "$marker
+          $message"
+          fi
+          echo "::warning::$message"

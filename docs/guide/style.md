@@ -1,3 +1,27 @@
+---
+readme:
+- section: style
+  order: 10
+  name: Library and style profile
+  text: Upload your own texts and reference books (PDF, EPUB, TXT, MD). BookForge measures their style,
+    builds a style guide and picks matching example passages for every chapter. Your own texts count
+    three times as much as reference books.
+- section: style
+  order: 20
+  name: Learning from feedback
+  text: Your corrections to drafts are condensed into style rules that apply to all projects. You
+    confirm or delete each rule.
+  links: '[Spec](docs/features/learning.md)'
+- section: style
+  order: 30
+  name: Local style model
+  text: An optional model trained on your texts on your own GPU revises and rates passages in your
+    style. Related genres share one model (six families such as fantasy, suspense or romance & feel-good),
+    so you only train the ones you write. It can retrain automatically when enough new approved text
+    exists and only replaces the active version if it performs better; older versions can be restored.
+  links: 'Guide: [docs/style-model.md](docs/style-model.md)'
+---
+
 # Your style
 
 BookForge learns how you write and keeps getting closer to it. Your own texts and reference books form a style profile per project; your corrections become style rules; and an optional local style model, trained on your texts on your own graphics card, rates and revises paragraphs in your voice.

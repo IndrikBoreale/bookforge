@@ -1,3 +1,20 @@
+---
+readme:
+- section: plan
+  order: 80
+  name: Series
+  text: Groups books as volumes with shared genre, style and a series Bible. Later volumes get a recap
+    of earlier ones and the same translation glossary. The series page shows how much of the series
+    is done; a book marked as finished counts fully.
+  links: '[Spec](docs/features/series.md)'
+- section: plan
+  order: 90
+  name: Import finished books
+  text: Imports an existing book (e.g. an already published volume) into a series, split into chapters
+    and marked as finished, so the next volume can build on it.
+  links: '[Spec](docs/features/series.md)'
+---
+
 # Series and book import
 
 A series groups books as volumes. All volumes share the genre, style settings, naming rules and a series Bible, and when you write a later volume Claude gets a recap of the earlier ones. Books written outside BookForge can be imported as volumes, so the next one can build on them.

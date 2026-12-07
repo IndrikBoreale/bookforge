@@ -1,6 +1,6 @@
 # Script review
 
-Spec for the script analysis that extends M1. Status and decisions: [ROADMAP](../ROADMAP.md).
+Spec for the script analysis that extends M1. Status and decisions: [roadmap](../roadmap/index.md).
 
 ## Script review (extends M1, done)
 - After uploading, Claude analyses the whole script automatically and the Script tab shows what was extracted: summary, named characters/places/terms (with a marker if already in the Story Bible and a button to adopt them), plot points, timeline, world rules and open gaps.
