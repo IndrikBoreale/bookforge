@@ -45,6 +45,7 @@
     "scenes": "Szenen des Szenenplans",
     "live": "{{words}} Wörter · ≈ {{tokens}} Tokens · {{elapsed}}",
     "estimateTotal": "geschätzt etwa {{cost}} für den ganzen Entwurf",
-    "usageDone": "Entwurf fertig: {{input}} Eingabe- / {{output}} Ausgabe-Tokens, {{cost}}."
+    "usageDone": "Entwurf fertig: {{input}} Eingabe- / {{output}} Ausgabe-Tokens, {{cost}}.",
+    "tip": "Zeigt jeden Teil des Kontexts, den Claude für den Entwurf bekommt, mit Tokens und geschätzten Kosten. Wird lokal berechnet; abgewählte Teile machen den Entwurf günstiger."
   }
 }

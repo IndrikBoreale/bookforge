@@ -36,7 +36,8 @@
       "failed": "Nicht vorgeschlagen: {{n}}. Nutze dafür „Fehler beheben“ im Kapitel.",
       "batchRunning": "Batch läuft seit {{date}}. Die Seite prüft alle 30 Sekunden.",
       "batchEnded": "Letzter Batch fertig am {{date}}: {{done}} vorgeschlagen, {{failed}} fehlgeschlagen, {{skipped}} übersprungen.",
-      "review": "Prüfen"
+      "review": "Prüfen",
+      "tip": "Sammelt offene Funde aus Gesamtprüfung, Handlungsfäden und Wiederholungen. Claude schlägt je Fund gezielte Änderungen vor (ein Claude-Aufruf je Fund); geändert wird erst, was du annimmst."
     },
     "source": {
       "thread": "Handlungsstrang",

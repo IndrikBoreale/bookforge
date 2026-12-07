@@ -15,6 +15,7 @@ import EmptyState from './ui/EmptyState'
 import type { ProjectTab } from '../projectTab'
 import { useFormat } from '../useFormat'
 import '../styles/activity.css'
+import InfoTip from './ui/InfoTip'
 
 const REQUIREMENTS = ['script', 'outline', 'bible', 'timeline'] as const
 const POLL_MS = 3000
@@ -97,7 +98,9 @@ export default function ChaptersTab({ project }: { project: Project }) {
 
       {!isTranslation && planning && (
         <div className="stack planning">
-          <h3>{t('planning.heading')}</h3>
+          <h3>
+            {t('planning.heading')} <InfoTip text={t('planning.tip')} />
+          </h3>
           <p className="muted">{t('planning.intro')}</p>
           <ul className="requirements">
             {REQUIREMENTS.map((key) => {
@@ -251,6 +254,7 @@ export default function ChaptersTab({ project }: { project: Project }) {
 export const tab: ProjectTab = {
   path: 'chapters',
   labelKey: 'tabs.chapters',
+  descKey: 'tabDesc.chapters',
   order: 10,
   group: 'write',
   icon: NotebookPen,

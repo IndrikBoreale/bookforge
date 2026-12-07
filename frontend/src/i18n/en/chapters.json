@@ -62,7 +62,8 @@
     "issueSuggestion": "Suggestion",
     "fixIssue": "Fix error",
     "confirmFix": "Claude revises chapter {{number}} to fix this error. The automatic check and your own review are needed again afterwards. Continue?",
-    "dismissIssue": "Intended"
+    "dismissIssue": "Intended",
+    "reviseTip": "Claude revises the whole chapter following your feedback. Costs one Claude call; the previous text stays available as a version."
   },
   "chapterStatus": {
     "planned": "planned",
@@ -108,7 +109,8 @@
     "variantCount_other": "{{count}} variants",
     "variantsHint": "Claude writes {{count}} variants at once, each with a different approach. This costs about {{count}} times as much as one.",
     "variantN": "Variant {{n}}",
-    "acceptVariant": "Use this one"
+    "acceptVariant": "Use this one",
+    "tip": "Claude rewrites only the selected passage, optionally in several variants. Costs a small Claude call per variant; you take over what fits."
   },
   "check": {
     "heading": "Check",
@@ -131,7 +133,8 @@
     "wrong_quote": "Quotation marks do not match the book language.",
     "ellipsis": "Three dots instead of an ellipsis …",
     "double_space": "Double space.",
-    "glossary": "According to the glossary, “{{source}}” is “{{target}}” in English."
+    "glossary": "According to the glossary, “{{source}}” is “{{target}}” in English.",
+    "tip": "Checks spelling, grammar, sentence length, forbidden words, names and typography. Runs locally without Claude and costs nothing; findings are marked in the text."
   },
   "issueKind": {
     "spelling": "Spelling",
@@ -161,7 +164,8 @@
     "done": "Planning finished. Review the plans and approve them one by one.",
     "interrupted": "The last planning run was interrupted by a restart. Finished scene plans are kept; start again for the rest. It does not continue on its own, so no costs arise unasked.",
     "unit": "chapters",
-    "current": "Now: chapter {{number}}"
+    "current": "Now: chapter {{number}}",
+    "tip": "Creates a planned chapter for every outline entry and lets Claude write the scene plans in the background. Costs one Claude call per chapter; no text is written before you approve a plan."
   },
   "workflow": {
     "planned": "Planned",

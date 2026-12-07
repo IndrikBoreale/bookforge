@@ -22,6 +22,8 @@ export interface ProjectTab {
   path: string
   /** i18n key of the NavLink label. */
   labelKey: string
+  /** i18n key of a one-line description: shown under the tab bar while the tab is open and in the palette. */
+  descKey?: string
   /** Position in the tab bar, ascending. */
   order: number
   /** Group in the tab bar (`tabGroups.<group>` is its caption). */

@@ -8,6 +8,7 @@ import Skeleton from './ui/Skeleton'
 import { useCostEstimate } from './useCosts'
 import { draftContextChanged } from './useDraftContext'
 import '../styles/clarify.css'
+import InfoTip from './ui/InfoTip'
 
 type Props = { slug: string; number: number }
 
@@ -39,6 +40,7 @@ export default function ClarifyCard({ slug, number }: Props) {
         <h3 className="row">
           <MessageCircleQuestion size={18} aria-hidden />
           {t('clarify.title')}
+          <InfoTip text={t('clarify.tip')} />
         </h3>
         <button className="secondary" disabled={busy} onClick={() => void ask()}>
           {asking ? t('clarify.asking') : list.length ? t('clarify.askAgain') : t('clarify.ask')}

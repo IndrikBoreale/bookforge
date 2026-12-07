@@ -10,7 +10,7 @@ Every Claude call costs money on your own Anthropic account. BookForge records e
 - **Prompt cache**: the book context (script, style) stays in Claude's cache for an hour, so several drafts in one sitting are cheaper.
 - **Background jobs**: a tray in the sidebar lists running jobs across all books (autopilot, beta readers, translation, fix proposals, style model training, book import, scene plans, whole-book review) with progress, time left and a cancel button where possible.
 - **Activity feed**: drafts, revisions, approvals, checks, contradictions found, beta reader reports and autopilot runs, newest first.
-- **Command palette**: jump to any page, project, tab or chapter by typing.
+- **Command palette**: jump to any page, project, tab or chapter by typing; pages and tabs show a one-line description under their name.
 
 ## Where to find it
 

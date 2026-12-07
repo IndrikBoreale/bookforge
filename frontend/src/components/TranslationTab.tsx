@@ -11,6 +11,7 @@ import { useErrorText } from './useErrorText'
 import type { ProjectTab } from '../projectTab'
 import { useFormat } from '../useFormat'
 import JobProgress from './ui/JobProgress'
+import InfoTip from './ui/InfoTip'
 
 const POLL_MS = 30_000
 
@@ -49,7 +50,9 @@ export default function TranslationTab({ project }: { project: Project }) {
   return (
     <div className="stack">
       <section className="card stack">
-        <h3>1. {t('translation.glossary')}</h3>
+        <h3>
+          1. {t('translation.glossary')} <InfoTip text={t('translation.glossaryTip')} />
+        </h3>
         <p className="muted">{t('translation.glossaryIntro')}</p>
         <div className="row">
           <button className="secondary" disabled={busy} onClick={() => void run(() => translationApi.generateGlossary(slug), 'glossary')}>
@@ -110,7 +113,9 @@ export default function TranslationTab({ project }: { project: Project }) {
       </section>
 
       <section className="card stack">
-        <h3>2. {t('translation.translate')}</h3>
+        <h3>
+          2. {t('translation.translate')} <InfoTip text={t('translation.translateTip')} />
+        </h3>
         <p className="muted">{t('translation.translateIntro', { n: data.source_chapters.length })}</p>
         {batchCost.hint}
         <div className="row">
@@ -159,7 +164,9 @@ export default function TranslationTab({ project }: { project: Project }) {
       </section>
 
       <section className="card stack">
-        <h3>3. {t('translation.review')}</h3>
+        <h3>
+          3. {t('translation.review')} <InfoTip text={t('translation.reviewTip')} />
+        </h3>
         <p className="muted">{t('translation.reviewIntro')}</p>
         <div className="row">
           <Link to={`${base}/chapters`}>{t('translation.toChapters')}</Link>
@@ -174,6 +181,7 @@ export default function TranslationTab({ project }: { project: Project }) {
 export const tab: ProjectTab = {
   path: 'translation',
   labelKey: 'tabs.translation',
+  descKey: 'tabDesc.translation',
   order: 60,
   group: 'review',
   icon: Languages,

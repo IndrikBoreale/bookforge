@@ -53,7 +53,8 @@
       "keyword_banned": "Keyword {{index}}: “{{term}}” is not allowed or not useful in keywords.",
       "keyword_in_title": "Keyword {{index}}: “{{words}}” is already in the title.",
       "keyword_duplicate": "Keyword {{index}} repeats an earlier keyword."
-    }
+    },
+    "tip": "Claude drafts the blurb, keywords and categories for KDP from the story bible, summaries and genre. Each generation is one Claude call; the book itself is not changed."
   },
   "errors": {
     "marketing": {

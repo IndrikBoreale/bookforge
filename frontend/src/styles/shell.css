@@ -65,6 +65,7 @@ a.button.ghost:hover { background: var(--surf2); color: var(--tx); }
 .tabs.grouped a { display: inline-flex; align-items: center; gap: 6px; padding: 12px 8px; }
 .tabs.grouped a svg { flex: none; opacity: 0.8; }
 .tab-group { flex: none; padding: 0 4px 0 6px; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--mu); white-space: nowrap; opacity: 0.8; }
+.tab-desc { margin: 0; padding: 8px var(--sp-5) 10px; border-top: 1px solid var(--hairline); font-size: 0.85rem; color: var(--mu); }
 .tab-sep { flex: none; width: 1px; height: 20px; margin: 0 8px; background: var(--hairline); }
 @media (max-width: 1280px) {
   .tab-group, .tabs.grouped a svg { display: none; }

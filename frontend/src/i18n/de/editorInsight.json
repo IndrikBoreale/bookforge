@@ -26,7 +26,8 @@
         "dialogue": "Dialoganteil an dieser Stelle {{value}}, im Profil {{expected}}",
         "forbidden": "Verbotenes Wort „{{word}}“",
         "repeated": "„{{word}}“ kommt {{count}}-mal im Absatz vor"
-      }
+      },
+      "tip": "Zeigt, wie stark der Absatz am Cursor von deinem Stilprofil abweicht. Wird lokal berechnet, kostet nichts und ändert den Text nicht."
     },
     "focus": {
       "enter": "Fokus",

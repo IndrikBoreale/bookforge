@@ -57,7 +57,8 @@
       "read": "{{n}} gelesen",
       "reused": "{{n}} übernommen",
       "processing": "{{n}} Anfragen in Arbeit",
-      "failed": "Nicht verfügbar: {{list}}"
+      "failed": "Nicht verfügbar: {{list}}",
+      "tip": "Jede Persona liest das Buch Kapitel für Kapitel ohne Spoiler und berichtet, wo sie hängen bleibt. Kostet Claude-Aufrufe je Persona und Kapitel; der Text wird nicht geändert."
     },
     "model": {
       "sonnet": "Sonnet 5.5 (Standard)",
@@ -155,7 +156,8 @@
         "fixed": "behoben",
         "dismissed": "verworfen"
       }
-    }
+    },
+    "chapterTip": "Reaktionen der simulierten Leser auf dieses Kapitel aus dem letzten Lesedurchgang. Funde kannst du als Fehler für die Auto-Korrektur übernehmen; hier entstehen keine Kosten."
   },
   "costs": {
     "actions": {
@@ -176,5 +178,8 @@
       "no_report": "Es gibt noch keinen Bericht.",
       "no_findings": "Keiner dieser Befunde kann als Problem übernommen werden."
     }
+  },
+  "tabDesc": {
+    "betaReaders": "Simulierte Leser lesen das Buch und berichten, wo sie hängen bleiben."
   }
 }

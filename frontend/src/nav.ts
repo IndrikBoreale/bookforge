@@ -11,7 +11,7 @@ export const PAGES = Object.values(modules).flatMap((module) =>
 
 /** Pages with `navOrder`: sidebar nav and command palette. */
 export const NAV = PAGES.flatMap((page) =>
-  page.navOrder === undefined ? [] : [{ to: page.path, labelKey: page.labelKey, icon: page.icon, order: page.navOrder }],
+  page.navOrder === undefined ? [] : [{ to: page.path, labelKey: page.labelKey, descKey: page.descKey, icon: page.icon, order: page.navOrder }],
 ).sort((a, b) => a.order - b.order)
 
 const PALETTE_EVENT = 'bookforge:palette'

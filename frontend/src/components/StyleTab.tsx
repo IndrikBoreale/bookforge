@@ -259,6 +259,7 @@ export default function StyleTab({ slug }: { slug: string }) {
 export const tab: ProjectTab = {
   path: 'style',
   labelKey: 'tabs.style',
+  descKey: 'tabDesc.style',
   order: 60,
   group: 'review',
   icon: Palette,

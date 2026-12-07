@@ -111,7 +111,8 @@
       "gateChart": "{{gate}} over the rounds",
       "noChanges": "Round {{n}} did not rewrite the text.",
       "diffOf": "Changes of round {{n}} (version {{from}} → {{to}})"
-    }
+    },
+    "tip": "Drafts, checks and revises the chapter in rounds until your quality thresholds are met. Each round is a Claude call and is saved as a version; you still approve the chapter yourself."
   },
   "errors": {
     "autopilot": {

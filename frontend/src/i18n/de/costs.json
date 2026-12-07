@@ -66,7 +66,10 @@
       "craft": "Lektorat",
       "marketing": "KDP-Verkaufstexte",
       "other": "Sonstiges"
-    }
+    },
+    "tabDesc": "Claude-Kosten und Tokens dieses Projekts, nach Aktion und Kapitel.",
+    "navDesc": "Claude-Kosten aller Projekte, Preistabelle und Budgets.",
+    "budgetTip": "Die Leiste in der Seitenleiste zeigt die Ausgaben gegen diese Grenze. Die Grenze selbst kostet nichts, sie fügt nur Rückfragen vor weiteren Claude-Aufrufen hinzu."
   },
   "errors": {
     "costs": {

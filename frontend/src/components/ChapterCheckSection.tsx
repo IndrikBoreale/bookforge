@@ -29,6 +29,7 @@ export default function ChapterCheckSection({ slug, number, content, locked, isT
     <Collapsible
       id="check"
       title={t('check.heading')}
+      tip={t('check.tip')}
       defaultOpen
       actions={
         <button className="small secondary" disabled={!!busy} onClick={() => void runCheck()}>

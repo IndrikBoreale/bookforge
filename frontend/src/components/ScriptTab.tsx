@@ -117,6 +117,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
 export const tab: ProjectTab = {
   path: 'script',
   labelKey: 'tabs.script',
+  descKey: 'tabDesc.script',
   order: 20,
   group: 'write',
   icon: ScrollText,

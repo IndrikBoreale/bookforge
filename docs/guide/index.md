@@ -7,8 +7,9 @@ Button and tab names are given in English with the German label in brackets, for
 ## How the app is organised
 
 - **Sidebar** (left): the pages **Projects** (*Projekte*), **Library** (*Bibliothek*), **Learning** (*Lernen*), **Style model** (*Stilmodell*) and **Costs** (*Kosten*), a search entry for the command palette (`Ctrl+K`), recent projects, the project budget and, while jobs run, the background jobs tray.
-- **Project page**: opens when you click a project. Its tab bar is grouped into **Write** (*Schreiben*), **Review** (*Prüfen*) and **Publish** (*Veröffentlichen*). The project header above it holds **Continue writing** (*Weiterschreiben*), which jumps to the next open chapter, and the buttons **Settings** (*Einstellungen*) and **Costs** (*Kosten*).
+- **Project page**: opens when you click a project. Its tab bar is grouped into **Write** (*Schreiben*), **Review** (*Prüfen*) and **Publish** (*Veröffentlichen*). The project header above it holds **Continue writing** (*Weiterschreiben*), which jumps to the next open chapter, and the buttons **Settings** (*Einstellungen*) and **Costs** (*Kosten*). Below the tab bar, one line describes what the open tab is for.
 - **Chapter view**: opens when you click a chapter in the **Chapters** tab. Almost all writing and checking of a single chapter happens here.
+- **Info icons**: the small (i) next to a heading or AI action explains in one or two sentences what it does, whether it calls Claude (and costs money) or runs locally, and what it changes. Hover or focus it with `Tab`; a click keeps it open, `Esc` closes it.
 
 ## Your first book in twelve steps
 

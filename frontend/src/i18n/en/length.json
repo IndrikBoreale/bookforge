@@ -19,7 +19,8 @@
     },
     "expand": "Expand chapter",
     "expandHint": "Claude deepens the scenes until the chapter reaches about {{target}} words.",
-    "confirmExpand": "Claude lengthens chapter {{number}} by deepening its scenes. The automatic check and your own review are needed again afterwards. Continue?"
+    "confirmExpand": "Claude lengthens chapter {{number}} by deepening its scenes. The automatic check and your own review are needed again afterwards. Continue?",
+    "expandTip": "Claude deepens the existing scenes until the chapter reaches the target length. Costs one Claude call; the previous text stays available as a version."
   },
   "driftFlag": {
     "below_min": "below minimum length",

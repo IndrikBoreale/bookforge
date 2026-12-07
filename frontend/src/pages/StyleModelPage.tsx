@@ -16,7 +16,7 @@ import { Sparkles } from 'lucide-react'
 
 const POLL_MS = 30_000
 
-export const page: Page = { path: '/style-model', labelKey: 'nav.styleModel', icon: Sparkles, navOrder: 40 }
+export const page: Page = { path: '/style-model', labelKey: 'nav.styleModel', descKey: 'navDesc.styleModel', icon: Sparkles, navOrder: 40 }
 
 export default function StyleModelPage() {
   const { t } = useTranslation()

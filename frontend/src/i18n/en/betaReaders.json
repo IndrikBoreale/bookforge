@@ -57,7 +57,8 @@
       "read": "{{n}} read",
       "reused": "{{n}} reused",
       "processing": "{{n}} requests in progress",
-      "failed": "Not available: {{list}}"
+      "failed": "Not available: {{list}}",
+      "tip": "Each persona reads the book chapter by chapter without spoilers and reports where it loses interest. Costs Claude calls per persona and chapter; the text is not changed."
     },
     "model": {
       "sonnet": "Sonnet 5.5 (default)",
@@ -155,7 +156,8 @@
         "fixed": "fixed",
         "dismissed": "dismissed"
       }
-    }
+    },
+    "chapterTip": "Reactions of the simulated readers to this chapter from the last reading run. You can add findings as issues for the auto-fix; nothing here costs money."
   },
   "costs": {
     "actions": {
@@ -176,5 +178,8 @@
       "no_report": "There is no report yet.",
       "no_findings": "None of these findings can be added as an issue."
     }
+  },
+  "tabDesc": {
+    "betaReaders": "Simulated readers read the book and report where they lose interest."
   }
 }

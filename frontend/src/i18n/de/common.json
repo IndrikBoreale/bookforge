@@ -66,5 +66,23 @@
     "chapter": {
       "extracting": "Text gespeichert. Claude sucht neue Namen für die Story Bible …"
     }
+  },
+  "tabDesc": {
+    "script": "Lade dein Script hoch; Claude analysiert es und listet Widersprüche und offene Fragen.",
+    "bible": "Figuren, Orte und Begriffe des Buchs, auf die Claude beim Schreiben und Prüfen zurückgreift.",
+    "settings": "Titel, Genre, Sprache, Längenvorgaben und Budget dieses Projekts.",
+    "style": "Wähle die Texte, aus denen Claude deinen Stil lernt, und sieh dir das Stilprofil an.",
+    "chapters": "Alle Kapitel mit Status und Szenenplan; ein Klick öffnet die Kapitelansicht zum Schreiben.",
+    "book": "Das ganze Buch: Gesamtprüfung, Lektorat, Fix-Liste und Abschluss.",
+    "translation": "Englische Ausgabe eines deutschen Buchs, Kapitel für Kapitel übersetzt.",
+    "outline": "Kapitelplan, Handlungsfäden, Vorausdeutungen und Story-Matrix des Buchs.",
+    "marketing": "Export für Kindle Create und EPUB sowie Entwürfe für Klappentext und KDP-Angaben.",
+    "timeline": "Wann jedes Kapitel spielt und in welchem Zustand die Figuren sind."
+  },
+  "navDesc": {
+    "projects": "Alle Buchprojekte und Serien, neues Projekt anlegen.",
+    "library": "Deine eigenen Texte, aus denen BookForge deinen Stil lernt.",
+    "learning": "Was BookForge aus deinen Korrekturen gelernt hat, mit Freigabe und Verlauf.",
+    "styleModel": "Lokales Stilmodell trainieren und prüfen; läuft auf deinem Rechner, ohne Claude."
   }
 }

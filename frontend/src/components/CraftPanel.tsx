@@ -5,6 +5,7 @@ import { useAction } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import PacingChart from './CraftPacingChart'
 import '../styles/craft.css'
+import InfoTip from './ui/InfoTip'
 
 type Props = {
   slug: string
@@ -213,7 +214,9 @@ export default function CraftPanel({ slug, number, content, language, locked, en
 
           {data.review && (
             <>
-              <h4>{t('craft.reviewHeading')}</h4>
+              <h4>
+                {t('craft.reviewHeading')} <InfoTip text={t('craft.reviewTip')} />
+              </h4>
               {data.review.summary && <p>{data.review.summary}</p>}
               {data.review.findings.length > 0 && !locked && (
                 <div className="row">

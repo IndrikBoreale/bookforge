@@ -66,5 +66,23 @@
     "chapter": {
       "extracting": "Text saved. Claude is looking for new names for the story bible …"
     }
+  },
+  "tabDesc": {
+    "script": "Upload your script; Claude analyses it and lists contradictions and open questions.",
+    "bible": "Characters, places and terms of the book that Claude uses when writing and checking.",
+    "settings": "Title, genre, language, length requirements and budget of this project.",
+    "style": "Pick the texts Claude learns your style from and review the style profile.",
+    "chapters": "Every chapter with its status and scene plan; a click opens the chapter view for writing.",
+    "book": "The whole book: book review, editorial findings, fix list and finishing.",
+    "translation": "English edition of a German book, translated chapter by chapter.",
+    "outline": "Chapter plan, plot threads, setups and story matrix of the book.",
+    "marketing": "Export for Kindle Create and EPUB plus drafts of the blurb and KDP listing.",
+    "timeline": "When each chapter takes place and what state the characters are in."
+  },
+  "navDesc": {
+    "projects": "All book projects and series; create a new project.",
+    "library": "Your own texts that BookForge learns your style from.",
+    "learning": "What BookForge learned from your corrections, with approval and history.",
+    "styleModel": "Train and check the local style model; runs on your computer, without Claude."
   }
 }

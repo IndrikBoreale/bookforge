@@ -217,6 +217,7 @@ export default function BookTab({ project, onSaved }: Props) {
 export const tab: ProjectTab = {
   path: 'book',
   labelKey: 'tabs.book',
+  descKey: 'tabDesc.book',
   order: 70,
   group: 'review',
   icon: BookCheck,

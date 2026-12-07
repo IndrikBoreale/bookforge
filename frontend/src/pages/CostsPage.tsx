@@ -18,7 +18,7 @@ const PRICE_FIELDS: { key: PriceField; label: string }[] = [
   { key: 'cache_write_1h', label: 'costs.cacheWrite1h' },
 ]
 
-export const page: Page = { path: '/costs', labelKey: 'costs.nav', icon: Coins, navOrder: 50 }
+export const page: Page = { path: '/costs', labelKey: 'costs.nav', descKey: 'costs.navDesc', icon: Coins, navOrder: 50 }
 
 export default function CostsPage() {
   const { t } = useTranslation()

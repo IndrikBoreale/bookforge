@@ -45,7 +45,7 @@ export default function BetaChapterPanel({ slug, number, onShow, onAdded }: Prop
   const open = data.findings.filter(addable)
 
   return (
-    <Collapsible id="beta" title={t('betaReaders.chapter.heading')}>
+    <Collapsible id="beta" title={t('betaReaders.chapter.heading')} tip={t('betaReaders.chapterTip')}>
       <p className="muted">{t('betaReaders.hypothesis')}</p>
       {data.outdated && <p className="warning">{t('betaReaders.chapter.outdated')}</p>}
 

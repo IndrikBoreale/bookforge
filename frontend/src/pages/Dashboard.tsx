@@ -20,7 +20,7 @@ import SyncCard from '../components/SyncCard'
 import type { Page } from '../page'
 import { FolderOpen } from 'lucide-react'
 
-export const page: Page = { path: '/', labelKey: 'nav.projects', icon: FolderOpen, navOrder: 10 }
+export const page: Page = { path: '/', labelKey: 'nav.projects', descKey: 'navDesc.projects', icon: FolderOpen, navOrder: 10 }
 
 export default function Dashboard() {
   const { t } = useTranslation()

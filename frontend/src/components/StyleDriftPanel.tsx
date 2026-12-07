@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { DriftAxis, ParagraphScore } from '../styleApi'
 import { useFormat } from '../useFormat'
+import InfoTip from './ui/InfoTip'
 
 const AXES: DriftAxis[] = ['sentence_length', 'long_sentences', 'paragraph_length', 'dialogue', 'word_choice']
 // Wide enough for the axis labels left and right of the chart
@@ -26,7 +27,11 @@ function ring(scale: number) {
 export default function StyleDriftPanel({ paragraph }: { paragraph: ParagraphScore | null }) {
   const { t } = useTranslation()
   const fmt = useFormat()
-  if (!paragraph) return <p className="muted drift-panel">{t('editorInsight.drift.pick')}</p>
+  if (!paragraph) return (
+      <p className="muted drift-panel">
+        {t('editorInsight.drift.pick')} <InfoTip text={t('editorInsight.drift.tip')} />
+      </p>
+    )
   const shape = AXES.map((a, i) => point(i, R * Math.max(0.04, paragraph.axes[a] ?? 0)).join(',')).join(' ')
   const level = paragraph.score >= 0.6 ? 'far' : paragraph.score >= 0.3 ? 'some' : 'close'
   const show = (axis: DriftAxis, v: number) => (SHARES.includes(axis) ? fmt.percent(v) : fmt.number(v, 1))

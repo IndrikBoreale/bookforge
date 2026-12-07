@@ -26,7 +26,8 @@
         "dialogue": "Dialogue share here {{value}}, the profile {{expected}}",
         "forbidden": "Forbidden word “{{word}}”",
         "repeated": "“{{word}}” appears {{count}} times in the paragraph"
-      }
+      },
+      "tip": "Shows how far the paragraph at the cursor strays from your style profile. Calculated locally, costs nothing and does not change the text."
     },
     "focus": {
       "enter": "Focus",

@@ -4,6 +4,7 @@ import { scriptReviewApi, type Contradiction, type ScriptReview } from '../scrip
 import { useAction } from '../useApi'
 import { useFormat } from '../useFormat'
 import { ErrorMessage } from './ErrorMessage'
+import InfoTip from './ui/InfoTip'
 
 type Props = {
   slug: string
@@ -35,7 +36,9 @@ export default function ScriptReviewPanel({ slug, review, analyzing, onAnalyze, 
   return (
     <section className="card script-review">
       <div className="row spread">
-        <h3>{t('scriptReview.title')}</h3>
+        <h3>
+          {t('scriptReview.title')} <InfoTip text={t('scriptReview.tip')} />
+        </h3>
         <button onClick={onAnalyze} disabled={analyzing}>
           {analyzing
             ? t('scriptReview.analyzing')

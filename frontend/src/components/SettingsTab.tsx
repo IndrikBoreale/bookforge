@@ -148,6 +148,7 @@ export default function SettingsTab({
 export const tab: ProjectTab = {
   path: 'settings',
   labelKey: 'tabs.settings',
+  descKey: 'tabDesc.settings',
   order: 90,
   group: 'meta',
   icon: Settings,

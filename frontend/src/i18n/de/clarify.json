@@ -25,7 +25,8 @@
     "decide": "Wie soll das aufgelöst werden?",
     "ownDecision": "Oder eigene Entscheidung …",
     "fixWithDecision": "Mit dieser Entscheidung beheben",
-    "fixWithSuggestion": "Mit Claudes Vorschlag beheben"
+    "fixWithSuggestion": "Mit Claudes Vorschlag beheben",
+    "tip": "Claude prüft den Plan gegen Script, Story Bible und frühere Kapitel und stellt Fragen zu offenen Punkten. Kostet einen Claude-Aufruf; deine Antworten fließen in den Entwurf ein."
   },
   "errors": {
     "clarify": {

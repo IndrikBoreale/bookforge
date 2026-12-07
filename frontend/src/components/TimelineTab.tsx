@@ -110,6 +110,7 @@ export default function TimelineTab({ slug }: { slug: string }) {
 export const tab: ProjectTab = {
   path: 'timeline',
   labelKey: 'tabs.timeline',
+  descKey: 'tabDesc.timeline',
   order: 50,
   group: 'write',
   icon: Clock,

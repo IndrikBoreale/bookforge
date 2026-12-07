@@ -67,7 +67,8 @@
         "paid": "Eingelöst in Kapitel {{n}}",
         "payoff": "Einlösung geplant in Kapitel {{n}}"
       },
-      "legend": "Farbe: wie oft eine Figur im Kapiteltext genannt wird; grüner Punkt: Zustand in der Zeitlinie. ○ eröffnet · ● weitergeführt · ✓ aufgelöst · ◌ Auflösung geplant · ▲ vorbereitet · ◆ eingelöst · ◇ Einlösung geplant. Gestrichelt: noch offen. Rot: Einlösung überfällig."
+      "legend": "Farbe: wie oft eine Figur im Kapiteltext genannt wird; grüner Punkt: Zustand in der Zeitlinie. ○ eröffnet · ● weitergeführt · ✓ aufgelöst · ◌ Auflösung geplant · ▲ vorbereitet · ◆ eingelöst · ◇ Einlösung geplant. Gestrichelt: noch offen. Rot: Einlösung überfällig.",
+      "tip": "Zeigt, welche Figuren in welchem Kapitel auftreten und wie die Handlungsfäden verlaufen. Wird lokal aus Buchplan und Szenen berechnet und kostet nichts."
     }
   }
 }

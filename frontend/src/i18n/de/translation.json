@@ -36,7 +36,11 @@
     "retranslateWithFeedback": "Mit dieser Rückmeldung neu übersetzen",
     "retranslateFresh": "Komplett neu übersetzen",
     "approveIntro": "Nach der Freigabe ist das Kapitel gesperrt und kommt in den Export. Wieder öffnen ist jederzeit möglich.",
-    "chaptersUnit": "Kapitel"
+    "chaptersUnit": "Kapitel",
+    "retranslateTip": "Claude übersetzt dieses Kapitel neu, auf Wunsch mit deinem Feedback. Kostet einen Claude-Aufruf; die bisherige Übersetzung bleibt als Version erhalten.",
+    "glossaryTip": "Claude schlägt englische Formen für Namen, Orte und Begriffe vor (ein Claude-Aufruf). Bestätigte Einträge werden zur englischen Story Bible.",
+    "translateTip": "Übersetzt alle freigegebenen Kapitel über die Batch-API von Claude, zum halben Preis, meist in unter einer Stunde. Das deutsche Original bleibt unverändert.",
+    "reviewTip": "Hier liest und korrigierst du jede Übersetzung und gibst sie frei. Die Prüfung läuft lokal und meldet stehengebliebene deutsche Namen."
   },
   "translationState": {
     "pending": "in Arbeit",

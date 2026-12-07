@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import InfoTip from './ui/InfoTip'
 
 type Props = {
   isTranslation: boolean
@@ -18,7 +19,9 @@ export default function ChapterRevise({ isTranslation, feedback, setFeedback, co
   if (isTranslation)
     return (
       <section className="card stack">
-        <h3>{t('translation.retranslate')}</h3>
+        <h3>
+          {t('translation.retranslate')} <InfoTip text={t('translation.retranslateTip')} />
+        </h3>
         <textarea rows={3} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t('translation.feedbackPlaceholder')} />
         {costHint}
         <div className="row">
@@ -30,7 +33,9 @@ export default function ChapterRevise({ isTranslation, feedback, setFeedback, co
     )
   return (
     <section className="card stack">
-      <h3>{t('chapter.revise')}</h3>
+      <h3>
+        {t('chapter.revise')} <InfoTip text={t('chapter.reviseTip')} />
+      </h3>
       <textarea rows={4} value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder={t('chapter.feedbackPlaceholder')} />
       {costHint}
       <div className="row">
