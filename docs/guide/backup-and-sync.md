@@ -1,3 +1,19 @@
+---
+readme:
+- section: around
+  order: 40
+  name: Backup and restore
+  text: Exports a project as a single file and backs it up automatically after every chapter approval.
+    Archives can be restored or moved to another computer.
+  links: '[Spec](docs/features/backup.md)'
+- section: around
+  order: 50
+  name: Context sync
+  text: Shares learned rules, your own texts and style templates between your computers through a
+    private Git repository.
+  links: 'Guide: [docs/sync.md](docs/sync.md)'
+---
+
 # Backup and sync
 
 Your books live in the `data/` folder on your computer. BookForge backs up each project automatically after every chapter approval, exports a project as a single file, and imports it on another computer. The optional context sync shares your learned rules, own texts and style templates between your computers through a private Git repository.

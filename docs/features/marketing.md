@@ -1,6 +1,6 @@
 # KDP listing texts
 
-Spec for M15. Status and decisions: [ROADMAP](../ROADMAP.md). Researched KDP rules and sources: [kdp-marketing.md](../kdp-marketing.md).
+Spec for M15. Status and decisions: [roadmap](../roadmap/index.md). Researched KDP rules and sources: [kdp-marketing.md](../kdp-marketing.md).
 
 ## M15 KDP listing texts
 - New project tab "KDP texts": book description (KDP HTML), tagline, 7 keywords, 3 category suggestions, author bio draft, reading excerpt.

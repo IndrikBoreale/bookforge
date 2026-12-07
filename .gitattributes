@@ -1,0 +1,6 @@
+# Release PRs prepend a CHANGELOG section; a union merge keeps both sides instead of a conflict.
+CHANGELOG.md merge=union
+# Lock files: no text diffs in reviews, collapsed on GitHub. On a conflict take the incoming
+# side and regenerate (resolve-conflicts skill).
+backend/uv.lock -diff linguist-generated
+frontend/package-lock.json -diff linguist-generated

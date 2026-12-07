@@ -1,6 +1,6 @@
 # Whole-book check and export
 
-Spec for M5. Status and decisions: [ROADMAP](../ROADMAP.md).
+Spec for M5. Status and decisions: [roadmap](../roadmap/index.md).
 
 ## M5 Whole-book check and export
 - Logic and continuity across all chapters (contradictions, open plot threads, characters knowing things they shouldn't), style drift, repetitions.

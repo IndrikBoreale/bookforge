@@ -1,6 +1,6 @@
 # Context sync
 
-Spec for M10. Status and decisions: [ROADMAP](../ROADMAP.md). User guide (setting up the sync repository): [sync.md](../sync.md).
+Spec for M10. Status and decisions: [roadmap](../roadmap/index.md). User guide (setting up the sync repository): [sync.md](../sync.md).
 
 ## M10 Context sync
 - Learned rules, own texts (including approved chapters) and style templates are additionally stored in a private Git repository and kept in sync across all devices.

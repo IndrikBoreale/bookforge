@@ -1,3 +1,14 @@
+---
+readme:
+- section: plan
+  order: 30
+  name: Script upload and script review
+  text: Upload your (incomplete) script as Markdown, text, EPUB or PDF. Claude analyses it, extracts
+    characters, places, plot points and open gaps, and lists contradictions with suggested resolutions;
+    writing starts once they are resolved.
+  links: '[Spec](docs/features/script-review.md)'
+---
+
 # Script and script review
 
 The script is your plan for the story: plot, characters, world, whatever you have so far. Claude reads it before every chapter. Before the first chapter is written, Claude analyses the script once and lists contradictions you resolve.

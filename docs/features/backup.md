@@ -1,6 +1,6 @@
 # Project backup and restore
 
-Spec for M14. Status and decisions: [ROADMAP](../ROADMAP.md). User guide: [sync.md](../sync.md#moving-projects-to-another-device).
+Spec for M14. Status and decisions: [roadmap](../roadmap/index.md). User guide: [sync.md](../sync.md#moving-projects-to-another-device).
 
 ## M14 Project backup and restore
 - Problem: the context sync (M10) deliberately leaves projects on one device. M14 makes a whole project portable and recoverable.

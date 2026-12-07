@@ -3,7 +3,14 @@
     "deny": [
       "Read(**/api.gen.ts)",
       "Read(**/package-lock.json)",
-      "Read(**/uv.lock)"
+      "Read(**/uv.lock)",
+      "Read(**/backend/tests/data/llm_schemas.json)",
+      "Grep(**/api.gen.ts)",
+      "Grep(**/llm_schemas.json)",
+      "Bash(*api.gen.ts*)",
+      "Bash(*llm_schemas.json*)",
+      "PowerShell(*api.gen.ts*)",
+      "PowerShell(*llm_schemas.json*)"
     ]
   },
   "hooks": {
@@ -12,8 +19,20 @@
         "hooks": [
           {
             "type": "command",
-            "command": "GIT_TERMINAL_PROMPT=0 git fetch -q origin main 2>/dev/null; n=$(git rev-list --count HEAD..origin/main 2>/dev/null); [ \"${n:-0}\" -gt 0 ] 2>/dev/null && echo \"Warning: this branch is $n commit(s) behind origin/main. Rebase onto origin/main before the final push.\"; exit 0",
+            "command": "git config rerere.enabled true 2>/dev/null; GIT_TERMINAL_PROMPT=0 git fetch -q origin main 2>/dev/null; n=$(git rev-list --count HEAD..origin/main 2>/dev/null); [ \"${n:-0}\" -gt 0 ] 2>/dev/null && echo \"Warning: this branch is $n commit(s) behind origin/main. Rebase onto origin/main before the final push.\"; exit 0",
             "timeout": 20
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(grep -o '\"file_path\" *: *\"[^\"]*\"' | head -n1 | sed -e 's/^\"file_path\" *: *\"//' -e 's/\"$//' -e 's#\\\\#/#g'); case \"$f\" in */backend/*.py) (cd \"${f%%/backend/*}/backend\" && uv run --quiet ruff format --quiet \"$f\") >/dev/null 2>&1;; esac; exit 0",
+            "timeout": 30
           }
         ]
       }

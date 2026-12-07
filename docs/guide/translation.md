@@ -1,3 +1,13 @@
+---
+readme:
+- section: publish
+  order: 20
+  name: Translation German to English
+  text: Creates an English project from a finished German book, with a glossary deciding which names
+    stay. Chapters are translated, checked and approved one by one.
+  links: '[Spec](docs/features/translation.md)'
+---
+
 # Translation
 
 BookForge turns a finished German book into an English edition. The translation is its own linked project: a glossary decides how names, places and terms read in English, Claude translates the approved chapters, and you check and approve every chapter like in the original.

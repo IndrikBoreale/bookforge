@@ -1,6 +1,6 @@
 # Whole-book review auto-fix
 
-Spec for M20. Status and decisions: [ROADMAP](../ROADMAP.md).
+Spec for M20. Status and decisions: [roadmap](../roadmap/index.md).
 
 ## M20 Whole-book review auto-fix
 Builds on the M3.1 logic issues (`chapter_issues`). Today "Fix error" rewrites the whole chapter with the issue as feedback. M20 replaces that with targeted, located edit proposals. One finding may touch several chapters. The author sees each proposal as a diff and accepts or rejects it with one click. The whole-chapter rewrite stays as a fallback for findings that cannot be located.

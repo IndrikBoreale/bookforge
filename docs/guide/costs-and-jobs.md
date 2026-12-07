@@ -1,3 +1,28 @@
+---
+readme:
+- section: check
+  order: 100
+  name: Background jobs
+  text: A tray at the bottom of the sidebar shows what runs in the background across all books (autopilot,
+    beta readers, translation, fix proposals, style model training, book import, scene plans, whole-book
+    review) with progress, time left and a cancel button where possible; one click opens the job's
+    page.
+  links: '[Spec](docs/features/jobs.md)'
+- section: around
+  order: 20
+  name: Activity feed
+  text: 'Shows what happened recently on the dashboard and beside the chapter list: drafts, approvals,
+    checks, contradictions found, beta reader reports and autopilot runs.'
+  links: '[Spec](docs/features/activity.md)'
+- section: around
+  order: 30
+  name: Costs and budget
+  text: Every Claude call is recorded with its cost. Expensive actions show an estimate first, and
+    a project budget stops new calls when it is used up. The book context (script, style) stays in
+    Claude's prompt cache for an hour, so working through several drafts in one sitting is cheaper.
+  links: '[Spec](docs/features/costs.md)'
+---
+
 # Costs, jobs and activity
 
 Every Claude call costs money on your own Anthropic account. BookForge records each call with its tokens and cost, warns before expensive actions and stops at a project budget. Long-running work runs in the background and is listed in one place, and an activity feed shows what happened recently.

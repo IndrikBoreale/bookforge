@@ -11,20 +11,20 @@ Button and tab names are given in English with the German label in brackets, for
 - **Chapter view**: opens when you click a chapter in the **Chapters** tab. Almost all writing and checking of a single chapter happens here.
 - **Info icons**: the small (i) next to a heading or AI action explains in one or two sentences what it does, whether it calls Claude (and costs money) or runs locally, and what it changes. Hover or focus it with `Tab`; a click keeps it open, `Esc` closes it.
 
-## Your first book in twelve steps
+## Your first book, step by step
 
-1. On **Projects**, fill in **New project** (*Neues Projekt*): working title, book language and genre, then **Create project** (*Projekt anlegen*). See [Projects, genres and settings](projects.md).
-2. Upload your own texts on **Library** and pick them as style sources in the project's **Style** (*Stil*) tab. See [Your style](style.md).
-3. In the **Script** tab, upload your script (even an incomplete one) and click **Analyse script** (*Script analysieren*). Resolve every contradiction Claude lists. See [Script and script review](script.md).
-4. Add the extracted names to the **Story Bible**. See [Story Bible](story-bible.md).
-5. In **Outline** (*Buchplan*), let Claude propose the chapter plan and adjust it; derive plot threads and setups from the script. See [Outline, plot threads and story matrix](outline.md).
-6. Optionally create the timeline from the script in **Timeline** (*Zeitlinie*). See [Timeline and character state](timeline.md).
-7. In **Chapters** (*Kapitel*), click **Create chapters from the outline** (*Kapitel aus dem Buchplan anlegen*) and let Claude write the scene plans. See [Writing chapters](chapters.md).
-8. Open chapter 1, check notes and scene plan, answer Claude's clarifying questions and click **Approve plan** (*Plan freigeben*).
-9. Click **Write chapter with Claude** (*Kapitel mit Claude schreiben*), revise it with feedback or by hand, run **Check text** (*Text prüfen*) and accept it with **Complete human check and accept** (*Menschliche Prüfung abschließen und akzeptieren*). Repeat for every chapter.
-10. In **Book** (*Buch*), run the whole-book review and fix its findings. See [Checks and review](checks-and-review.md).
-11. Optionally let simulated readers read the book. See [Beta readers](beta-readers.md).
-12. Export the Word file for Kindle Create and draft the KDP texts. See [Publishing](publish.md).
+- On **Projects**, fill in **New project** (*Neues Projekt*): working title, book language and genre, then **Create project** (*Projekt anlegen*). See [Projects, genres and settings](projects.md).
+- Upload your own texts on **Library** and pick them as style sources in the project's **Style** (*Stil*) tab. See [Your style](style.md).
+- In the **Script** tab, upload your script (even an incomplete one) and click **Analyse script** (*Script analysieren*). Resolve every contradiction Claude lists. See [Script and script review](script.md).
+- Add the extracted names to the **Story Bible**. See [Story Bible](story-bible.md).
+- In **Outline** (*Buchplan*), let Claude propose the chapter plan and adjust it; derive plot threads and setups from the script. See [Outline, plot threads and story matrix](outline.md).
+- Optionally create the timeline from the script in **Timeline** (*Zeitlinie*). See [Timeline and character state](timeline.md).
+- In **Chapters** (*Kapitel*), click **Create chapters from the outline** (*Kapitel aus dem Buchplan anlegen*) and let Claude write the scene plans. See [Writing chapters](chapters.md).
+- Open chapter 1, check notes and scene plan, answer Claude's clarifying questions and click **Approve plan** (*Plan freigeben*).
+- Click **Write chapter with Claude** (*Kapitel mit Claude schreiben*), revise it with feedback or by hand, run **Check text** (*Text prüfen*) and accept it with **Complete human check and accept** (*Menschliche Prüfung abschließen und akzeptieren*). Repeat for every chapter.
+- In **Book** (*Buch*), run the whole-book review and fix its findings. See [Checks and review](checks-and-review.md).
+- Optionally let simulated readers read the book. See [Beta readers](beta-readers.md).
+- Export the Word file for Kindle Create and draft the KDP texts. See [Publishing](publish.md).
 
 ## All pages of this guide
 

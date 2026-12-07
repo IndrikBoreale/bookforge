@@ -1,6 +1,6 @@
 # Editorial craft review
 
-Spec for M17. Status and decisions: [ROADMAP](../ROADMAP.md).
+Spec for M17. Status and decisions: [roadmap](../roadmap/index.md).
 
 ## M17 Editorial craft review
 - Optional "Editorial" panel in the chapter view, triggered by the author before approval. Nothing runs automatically.

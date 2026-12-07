@@ -1,6 +1,6 @@
 # Autopilot with a quality gate per chapter
 
-Spec for M19. Status and decisions: [ROADMAP](../ROADMAP.md).
+Spec for M19. Status and decisions: [roadmap](../roadmap/index.md).
 
 ## M19 Autopilot
 - Optional "Autopilot" panel in the chapter view. The autopilot runs the author's revision loop for one chapter: draft (only if there is no version yet), checks, review, targeted passage rewrites, check again. It stops when all quality gates pass, the maximum number of rounds is reached, the cost limit of the run or the project budget (M13) is used up, the rounds stop making progress, the author cancels, or the author changes the text meanwhile.

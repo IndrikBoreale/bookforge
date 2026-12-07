@@ -1,3 +1,13 @@
+---
+readme:
+- section: plan
+  order: 70
+  name: Timeline and character state
+  text: Every chapter gets an in-story time and records where characters are, what they know, carry
+    and suffered. Claude proposes the changes after each approval; you confirm them.
+  links: '[Spec](docs/features/timeline.md)'
+---
+
 # Timeline and character state
 
 The timeline records when each chapter takes place in the story world and how characters, places and items change: where they are, what they know, what they carry and what happened to them. Claude uses the state at the end of the previous chapter when writing the next one.

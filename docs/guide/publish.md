@@ -1,3 +1,20 @@
+---
+readme:
+- section: publish
+  order: 10
+  name: Export
+  text: DOCX ready for Kindle Create (chapter headings, page breaks, front matter, correct quotation
+    marks), plus EPUB and Markdown. A preflight warns about empty chapters, missing titles and open
+    errors.
+  links: '[Spec](docs/features/export.md)'
+- section: publish
+  order: 30
+  name: KDP listing texts
+  text: Drafts the book description, tagline, keywords, categories, author bio and a reading excerpt
+    following Amazon's rules; every field is editable.
+  links: '[Spec](docs/features/marketing.md)'
+---
+
 # Publishing
 
 When the chapters are approved, BookForge exports the book as a Word file ready for Kindle Create, as EPUB or as Markdown, and drafts the texts you need for the Amazon KDP listing.

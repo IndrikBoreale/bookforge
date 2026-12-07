@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 from app.config import Settings
+from scripts import readme_features
 
 ROOT = Path(__file__).resolve().parents[2]
 README = ROOT / "README.md"
@@ -40,7 +41,8 @@ def markdown_files() -> list[Path]:
 
 def local_targets(path: Path) -> list[str]:
     targets = []
-    for target in LINK.findall(path.read_text("utf-8")):
+    # Frontmatter links (README features of a guide page) are relative to the README.
+    for target in LINK.findall(readme_features.strip_frontmatter(path.read_text("utf-8"))):
         if re.match(r"^[a-z]+:", target) or target.startswith("#"):
             continue
         targets.append(target.split("#", 1)[0])
@@ -172,3 +174,8 @@ def test_every_readme_feature_links_its_guide_page():
     assert bullets, "README Features section not found"
     missing = [b.split("**")[1] for b in bullets if "](docs/guide/" not in b]
     assert missing == [], "add a [Guide](docs/guide/<page>.md) link to these README features"
+
+
+def test_readme_features_are_generated_from_the_guide():
+    command = "cd backend && uv run python scripts/readme_features.py"
+    assert readme_features.current() == readme_features.render(), f"README is stale: {command}"

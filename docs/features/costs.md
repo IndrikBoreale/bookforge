@@ -1,6 +1,6 @@
 # Cost and token tracking
 
-Spec for M13. Status and decisions: [ROADMAP](../ROADMAP.md).
+Spec for M13. Status and decisions: [roadmap](../roadmap/index.md).
 
 ## M13 Cost and token tracking
 - Every Claude call (normal, streamed, batch) is recorded in `data/global.db` (`llm_usage`): model, input/output/cache-read/cache-write tokens, batch flag, cost in USD at the time of the call, project, chapter and action (draft, rewrite, beats, entities, approval, review, translation, retranslation, glossary, style, ...). Recording happens in `app/llm/usage.py` (`report_usage`, re-exported by `llm/client.py`); a tracking failure never breaks the call itself.

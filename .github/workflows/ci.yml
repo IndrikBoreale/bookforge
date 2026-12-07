@@ -20,7 +20,9 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
+      docs: ${{ steps.filter.outputs.docs }}
       frontend: ${{ steps.filter.outputs.frontend }}
+      e2e: ${{ steps.filter.outputs.e2e }}
       finetune: ${{ steps.filter.outputs.finetune }}
     steps:
       - uses: actions/checkout@v7
@@ -35,8 +37,9 @@ jobs:
             backend:
               - *shared
               - backend/**
-              # tests/test_docs.py checks the README's .env table and the docs' links, and that
-              # the user guide names every project tab and sidebar page (labels from the i18n)
+            # Only tests/test_docs.py reads these: the README (.env table, generated Features
+            # list), the docs' links, and the tabs, pages and UI texts the user guide names.
+            docs:
               - README.md
               - CONTRIBUTING.md
               - SECURITY.md
@@ -47,8 +50,13 @@ jobs:
             frontend:
               - *shared
               - frontend/**
-              # the build generates api.gen.ts from the backend's OpenAPI schema
-              - backend/**
+            # Backend code the end-to-end tests depend on beyond the OpenAPI schema (job "api").
+            e2e:
+              - backend/app/api/**
+              - backend/app/llm/fake.py
+              - backend/scripts/seed_demo.py
+              - backend/pyproject.toml
+              - backend/uv.lock
             finetune:
               - *shared
               - finetune/**
@@ -69,11 +77,85 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
+      # The frontend job, which runs it as part of `npm run lint`, may be skipped.
+      - run: node ../frontend/scripts/check-size.mjs
       - run: uv run pytest -q -n auto --durations=15
 
-  frontend:
+  # A docs-only change runs just the docs test, like scripts/check.
+  docs:
     needs: changes
-    if: github.event_name == 'push' || needs.changes.outputs.frontend == 'true'
+    if: >-
+      github.event_name != 'push' && needs.changes.outputs.docs == 'true'
+      && needs.changes.outputs.backend != 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --locked
+      - run: uv run pytest -q tests/test_docs.py
+
+  # Generates src/api.gen.ts once from the backend's OpenAPI schema and hands it to the frontend
+  # and e2e jobs. "changed" is true when the schema differs from the PR's base (or on a push).
+  api:
+    needs: changes
+    if: >-
+      github.event_name == 'push' || needs.changes.outputs.backend == 'true'
+      || needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # The OpenAPI export only imports the app: runtime dependencies, no dev tools.
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --locked --no-dev
+        working-directory: backend
+      - run: uv run --no-sync python scripts/export_openapi.py ../frontend/openapi.json
+        working-directory: backend
+      - id: compare
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        # A base that does not export (e.g. other dependencies) counts as changed.
+        run: |
+          changed=true
+          if [ -n "$BASE" ] && git fetch -q --depth=1 origin "$BASE" \
+            && git worktree add -q ../base "$BASE" \
+            && (cd ../base/backend && "$GITHUB_WORKSPACE/backend/.venv/bin/python" \
+              scripts/export_openapi.py "$RUNNER_TEMP/base.json") \
+            && cmp -s "$RUNNER_TEMP/base.json" frontend/openapi.json; then
+            changed=false
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "OpenAPI schema changed: $changed"
+      - run: npm ci
+        working-directory: frontend
+      - run: npx openapi-typescript openapi.json --output src/api.gen.ts
+        working-directory: frontend
+      - uses: actions/upload-artifact@v7
+        with:
+          name: api-types
+          path: frontend/src/api.gen.ts
+          retention-days: 1
+
+  frontend:
+    needs: [changes, api]
+    if: >-
+      github.event_name == 'push' || needs.changes.outputs.frontend == 'true'
+      || needs.api.outputs.changed == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -85,26 +167,23 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      # `npm run build` generates src/api.gen.ts from the backend (prebuild: gen:api), which needs uv.
-      # The OpenAPI export only imports the app: runtime dependencies from the uv cache, no dev tools.
-      - uses: astral-sh/setup-uv@v7
-        with:
-          enable-cache: true
-          cache-dependency-glob: backend/uv.lock
-      - run: uv sync --locked --no-dev
-        working-directory: backend
       - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: api-types
+          path: frontend/src
       - run: npm run lint
-      - run: npm run build
-        env:
-          # keep the --no-dev environment instead of letting `uv run` install the dev group
-          UV_NO_SYNC: "1"
+      # --ignore-scripts skips prebuild (gen:api): api.gen.ts comes from the api job.
+      - run: npm run build --ignore-scripts
 
   # Playwright end-to-end tests (frontend/e2e) against the offline fake of Claude: a seeded
   # temporary data folder, never a real API call. Only here, not in scripts/check (too slow).
+  # A backend-only change runs them only if it changes the API schema or code listed in "e2e".
   e2e:
-    needs: changes
-    if: github.event_name == 'push' || needs.changes.outputs.frontend == 'true'
+    needs: [changes, api]
+    if: >-
+      github.event_name == 'push' || needs.changes.outputs.frontend == 'true'
+      || needs.changes.outputs.e2e == 'true' || needs.api.outputs.changed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -125,8 +204,13 @@ jobs:
       - run: uv sync --locked --no-dev
         working-directory: backend
       - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          name: api-types
+          path: frontend/src
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+      # Not `npm run e2e`, which would generate api.gen.ts again.
+      - run: npx playwright test
         env:
           UV_NO_SYNC: "1"
       - uses: actions/upload-artifact@v7

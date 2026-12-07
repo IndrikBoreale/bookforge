@@ -1,6 +1,6 @@
 # Learning from feedback
 
-Spec for M7. Status and decisions: [ROADMAP](../ROADMAP.md).
+Spec for M7. Status and decisions: [roadmap](../roadmap/index.md).
 
 ## M7 Learning from feedback
 - Differences between the draft and the approved version, plus comments, are condensed into style rules.
