@@ -78,13 +78,14 @@ class _Steps:
 
     def draft(self) -> str:
         self.step("draft")
-        # No cached prefix: the entity extraction right after changes the Bible block, so
-        # the passage rewrites could not read it from the cache anyway.
+        # Same layout as the normal draft: chapter context as cached prefix, the Bible block
+        # behind it (blocks.split_changing), so a Bible change keeps the prefix readable.
         system, base, task, _kind = pipeline.draft_parts(self.slug, self.number, "")
         with usage_context(action=f"{ACTION}_draft"):
             text = llm.complete(
                 system=system,
-                prompt=f"{base}\n\n{task}",
+                prefix=base,
+                prompt=task,
                 max_tokens=64000,
                 **profiles.kwargs("autopilot_draft"),
             ).strip()

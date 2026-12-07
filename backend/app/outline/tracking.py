@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from app.chapters import store as chapters
 from app.costs import tracker
 from app.errors import conflict
+from app.generation import approval
 from app.hooks import on_chapter_approved
 from app.llm.schema import strict_schema
 from app.llm.tasks import run_safely
@@ -87,23 +88,34 @@ def _forget_tracking(slug: str, number: int) -> None:
             store.delete_setup(slug, setup.id)
 
 
-def track_chapter(slug: str, number: int) -> TrackResult:
-    """After approval: Claude suggests thread developments, new threads and setups
-    and payoffs of open setups. New items are proposals the author confirms."""
-    project = projects.get_project(slug)
-    require_original(project)
-    chapter = chapters.get_chapter(slug, number)
-    if chapter.status != "approved":
-        raise conflict("chapter.not_approved", number=number)
-    t = T[project.language]
-    _forget_tracking(slug, number)
+def _without_tracking(threads: list[PlotThread], number: int) -> list[PlotThread]:
+    """The threads as `_forget_tracking` will leave them, for a prompt built before it runs
+    (the approval's shared call, generation/approval.py)."""
+    kept = []
+    for thread in threads:
+        if not any(e.auto and e.chapter == number for e in thread.events):
+            kept.append(thread)
+        elif not (thread.proposed and thread.events[0].chapter == number and thread.events[0].auto):
+            rest = [e for e in thread.events if not (e.auto and e.chapter == number)]
+            kept.append(thread.model_copy(update={"events": rest}))
+    return kept
 
-    threads = store.list_threads(slug)
-    open_setups = [
+
+def _open_setups(slug: str, number: int) -> list[Setup]:
+    return [
         s
         for s in store.list_setups(slug)
         if s.status == "planted" and (s.planted_chapter or 0) < number
     ]
+
+
+def _tracking_prompt(slug: str, number: int) -> approval.Prompt | None:
+    """Tracking share of the call: outline, known threads and open setups, then the task."""
+    project = projects.get_project(slug)
+    if project.translation_of:
+        return None
+    t = T[project.language]
+    threads = _without_tracking(store.list_threads(slug), number)
     parts = []
     entry = store.get_entry(slug, number)
     outline = store.get_outline(slug)
@@ -123,21 +135,42 @@ def track_chapter(slug: str, number: int) -> TrackResult:
     parts.append(
         section(
             t["known_setups"],
-            "\n".join(setup_line(s, t, with_id=True) for s in open_setups) or t["none"],
+            "\n".join(setup_line(s, t, with_id=True) for s in _open_setups(slug, number))
+            or t["none"],
         )
     )
-    heading = f"{number}. {chapter.title}" if chapter.title else str(number)
-    parts.append(f"## {heading}\n\n{chapters.current_content(slug, number)}")
-    parts.append(t["track_task"].format(number=number))
-    result = complete_model(
-        _Tracking,
-        profile="outline_tracking",
-        system=t["track_system"],
-        prompt="\n\n".join(parts),
-        # Booked to the approval or the request, as before (not to the profile).
-        action=tracker.current().action,
-    )
-    return _apply_tracking(slug, number, result, threads, open_setups, len(outline.entries))
+    return approval.Prompt(t["track_system"], parts, t["track_task"].format(number=number))
+
+
+approval.register(approval.ApprovalPart("tracking", _Tracking, _tracking_prompt))
+
+
+def track_chapter(slug: str, number: int, answer: _Tracking | None = None) -> TrackResult:
+    """After approval: Claude suggests thread developments, new threads and setups
+    and payoffs of open setups. New items are proposals the author confirms. `answer`: the
+    approval call's answer (generation/approval.py), else Claude is asked here."""
+    project = projects.get_project(slug)
+    require_original(project)
+    chapter = chapters.get_chapter(slug, number)
+    if chapter.status != "approved":
+        raise conflict("chapter.not_approved", number=number)
+    if answer is None:
+        part = _tracking_prompt(slug, number)
+        assert part is not None
+        heading = f"{number}. {chapter.title}" if chapter.title else str(number)
+        text = f"## {heading}\n\n{chapters.current_content(slug, number)}"
+        answer = complete_model(
+            _Tracking,
+            profile="outline_tracking",
+            system=part.system,
+            prompt="\n\n".join([*part.context, text, part.task]),
+            # Booked to the approval or the request, as before (not to the profile).
+            action=tracker.current().action,
+        )
+    _forget_tracking(slug, number)
+    outline_total = len(store.get_outline(slug).entries)
+    threads = store.list_threads(slug)
+    return _apply_tracking(slug, number, answer, threads, _open_setups(slug, number), outline_total)
 
 
 def _apply_tracking(
@@ -213,7 +246,9 @@ def track_safely(slug: str, number: int) -> None:
     """Background task after approval: errors must not affect the approval."""
 
     def task() -> None:
-        if not projects.get_project(slug).translation_of:
-            track_chapter(slug, number)
+        if projects.get_project(slug).translation_of:
+            return
+        answer = approval.take(slug, number, "tracking")
+        track_chapter(slug, number, answer if isinstance(answer, _Tracking) else None)
 
     run_safely(task, f"Tracking plot threads failed for chapter {number}")

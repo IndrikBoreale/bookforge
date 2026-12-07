@@ -9,7 +9,7 @@ from app.bible import store as bible
 from app.chapters import store as chapters
 from app.costs import tracker
 from app.errors import bad_request
-from app.generation import context
+from app.generation import approval, context
 from app.generation.prompts import T as BASE_T
 from app.hooks import on_chapter_approved
 from app.llm.schema import strict_schema
@@ -101,6 +101,26 @@ def _name_index(slug: str) -> dict[str, int]:
     return index
 
 
+def _proposal_prompt(slug: str, number: int) -> approval.Prompt | None:
+    """Timeline share of a proposal: Bible and the state before the chapter, then the task."""
+    project = projects.get_project(slug)
+    if project.translation_of:
+        return None
+    lang = project.language
+    t = T[lang]
+    base = BASE_T[lang]
+    previous = state_text(slug, lang, number - 1) or t["no_state"]
+    heading = t["state_section"].format(number=number - 1) if number > 1 else t["state_start"]
+    return approval.Prompt(
+        t["propose_system"],
+        [f"## {base['bible']}\n\n{context.bible_text(slug, lang)}", f"## {heading}\n\n{previous}"],
+        t["propose_task"].format(number=number),
+    )
+
+
+approval.register(approval.ApprovalPart("timeline", _Proposal, _proposal_prompt))
+
+
 def propose(slug: str, number: int) -> None:
     """Claude proposes time anchor, events and state changes for an approved chapter."""
     project = projects.get_project(slug)
@@ -108,27 +128,21 @@ def propose(slug: str, number: int) -> None:
     content = chapters.current_content(slug, number)
     if not content.strip():
         raise bad_request("chapter.no_draft", number=number)
-    lang = project.language
-    t = T[lang]
-    base = BASE_T[lang]
-    previous = state_text(slug, lang, number - 1) or t["no_state"]
-    heading = t["state_section"].format(number=number - 1) if number > 1 else t["state_start"]
-    prompt = "\n\n".join(
-        [
-            f"## {base['bible']}\n\n{context.bible_text(slug, lang)}",
-            f"## {heading}\n\n{previous}",
-            f"## {base['chapter'].format(number=number)}\n\n{content}",
-            t["propose_task"].format(number=number),
-        ]
-    )
+    part = _proposal_prompt(slug, number)
+    assert part is not None
+    chapter = f"## {BASE_T[project.language]['chapter'].format(number=number)}\n\n{content}"
     result = complete_model(
         _Proposal,
         profile="timeline_propose",
-        system=t["propose_system"],
-        prompt=prompt,
+        system=part.system,
+        prompt="\n\n".join([*part.context, chapter, part.task]),
         # Booked to the approval or the request, as before (not to the profile).
         action=tracker.current().action,
     )
+    _store_proposal(slug, number, result)
+
+
+def _store_proposal(slug: str, number: int, result: _Proposal) -> None:
     names = _name_index(slug)
     states: dict[int, StateFields] = {}
     for raw in result.states:
@@ -148,10 +162,16 @@ def propose(slug: str, number: int) -> None:
 
 @on_chapter_approved
 def propose_safely(slug: str, number: int) -> None:
-    """For the background task after approval: never fails, only logs."""
+    """For the background task after approval: never fails, only logs. Uses the answer of
+    the approval's shared call (generation/approval.py) if it is waiting."""
 
     def task() -> None:
-        if not projects.get_project(slug).translation_of:
+        if projects.get_project(slug).translation_of:
+            return
+        answer = approval.take(slug, number, "timeline")
+        if isinstance(answer, _Proposal):
+            _store_proposal(slug, number, answer)
+        else:
             propose(slug, number)
 
     run_safely(task, f"Timeline proposal failed for chapter {number}")

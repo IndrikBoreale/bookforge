@@ -7,6 +7,7 @@ from app.llm.fake import fake_embedder
 from app.main import create_app
 from app.style import passages
 from tests.helpers.chapters import FakeClaude
+from tests.helpers.llm import legacy_approval
 
 
 @pytest.fixture(autouse=True)
@@ -19,6 +20,9 @@ def _isolate(tmp_path, monkeypatch):
     monkeypatch.setenv("STYLE_MODEL_URL", "http://127.0.0.1:9")
     get_settings.cache_clear()
     passages.set_embedder(fake_embedder)
+    # Fakes answer the approval's shared call as the separate calls it replaced
+    set_llm = llm.set_llm
+    monkeypatch.setattr(llm, "set_llm", lambda fn: set_llm(legacy_approval(fn)))
     llm.reset_llm()
     yield
     get_settings.cache_clear()

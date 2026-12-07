@@ -15,7 +15,7 @@ from app.chapters.models import Chapter
 from app.costs.tracker import usage_context, usage_since
 from app.errors import AppError, bad_request, conflict
 from app.export.book import SCENE_BREAK_RE
-from app.generation import context, scenes
+from app.generation import approval, context, scenes
 from app.generation.extract import (  # noqa: F401 (re-exported)
     ENTITY_SCHEMA,
     chapter_summary,
@@ -263,7 +263,8 @@ def approve(slug: str, number: int) -> Chapter:
         # Translations don't need a summary as memory
         return chapters.mark_approved(slug, number, "")
     with chapter_guard(slug, number):
-        summary = chapter_summary(slug, number, project.language)
+        # One call for the summary and the approval hooks' analyses (approval.py)
+        summary = approval.analyse(slug, number)
     for entity in bible.list_entities(slug):
         if entity.status == "proposed" and entity.first_chapter == number:
             bible.update_entity(slug, entity.id, EntityUpdate(status="confirmed"))

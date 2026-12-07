@@ -60,6 +60,8 @@ prompts:
     ''Wichtige Fakten'' mit allem, was später relevant sein kann: wer weiß was, wo befinden
     sich die Figuren, Zeitpunkt, offene Fragen, Versprechen, Verletzungen, Gegenstände. Nur
     Markdown, keine Einleitung.'
+  approval_task: Das Kapitel oben wurde gerade freigegeben. Beantworte jede der folgenden
+    Aufgaben im Antwortfeld, das wie ihre Überschrift heißt.
 passage:
   before: Kapiteltext vor der Passage (wörtlich)
   passage: Passage, die du neu schreibst

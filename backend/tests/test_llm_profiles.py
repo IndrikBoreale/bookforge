@@ -90,7 +90,9 @@ def test_approval_runs_tracking_on_review_and_learning_on_analysis(
     claude.calls.clear()
     assert accept(client, book, 1).json()["status"] == "approved"
 
+    # Summary, tracking and timeline share one call (generation/approval.py)
+    shared = [c for c in claude.calls if outline_prompts.T["de"]["track_system"] in c["system"]]
+    assert shared and timeline_prompts.T["de"]["propose_system"] in shared[0]["system"]
+    assert {_sent(c) for c in shared} == {(review, "low")}
     by_system = {c["system"]: _sent(c) for c in claude.calls}
-    assert by_system[outline_prompts.T["de"]["track_system"]] == (review, "low")
-    assert by_system[timeline_prompts.T["de"]["propose_system"]] == (review, "low")
     assert by_system[learning.SYSTEM["de"]] == (analysis, "medium")
