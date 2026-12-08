@@ -24,7 +24,8 @@ readme:
   order: 80
   name: Editorial craft review
   text: Measures dialogue share, pacing, point of view and repetitions per chapter, compares them
-    with your style and the rest of the book, and adds an editor's comment from Claude.
+    with your style and the rest of the book, and adds an editor's comment from Claude; one
+    batch at half the price comments on every chapter whose comment is missing or out of date.
   links: '[Spec](docs/features/craft.md)'
 - section: check
   order: 90
