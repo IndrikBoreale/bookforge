@@ -47,7 +47,7 @@ def report(slug: str, number: int, exclude: Collection[str] = ()) -> ContextRepo
     chapters.get_chapter(slug, number)
     if project.translation_of:
         raise bad_request("chapter.context_translation")
-    system = context.system_sections(project)
+    system = context.system_sections(project, number)
     chapter = context.chapter_sections(project, number)
     _system, prompt, _kind = pipeline._draft_prompt(slug, number, "")
     base = context.join(chapter)

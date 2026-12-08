@@ -88,7 +88,7 @@ def draft_parts(
     else:
         task = t["task_draft"].format(number=number, words=context.target_words(project, number))
         kind = "generated"
-    return context.system_blocks(project), base, task, kind
+    return context.system_blocks(project, number), base, task, kind
 
 
 def _draft_prompt(

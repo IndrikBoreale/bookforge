@@ -11,6 +11,8 @@ PROFILES = {
     "scene_plan": Profile("writer", "medium"),
     "entity_extraction": Profile("review", "low"),
     "chapter_summary": Profile("review", "low"),
+    # Rolling "story so far" recap, condensed every few chapters (generation/recap.py)
+    "story_recap": Profile("review", "low"),
     # Summary, timeline proposal and plot tracking in one call (generation/approval.py)
     "approval_analysis": Profile("review", "low"),
 }

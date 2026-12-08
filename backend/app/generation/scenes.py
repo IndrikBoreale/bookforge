@@ -68,7 +68,7 @@ def generate(project: Project, number: int) -> Chapter:
     scenes = complete_model(
         ScenePlan,
         profile="scene_plan",
-        system=context.system_blocks(project),
+        system=context.system_blocks(project, number),
         prefix=context.chapter_context(project, number, include_examples=False),
         prompt=S[project.language]["task"].format(number=number),
     ).scenes

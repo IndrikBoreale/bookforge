@@ -68,7 +68,7 @@ def ask(slug: str, number: int) -> list[Question]:
         _Questions,
         profile="clarify",
         action="clarify",
-        system=context.system_blocks(project),
+        system=context.system_blocks(project, number),
         prefix=context.chapter_context(project, number, include_examples=False),
         prompt=t["task"].format(number=number, max=MAX_QUESTIONS),
         # A few questions with options; costs/estimate.py counts CLARIFY_OUTPUT of it

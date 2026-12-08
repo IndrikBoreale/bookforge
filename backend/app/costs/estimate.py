@@ -57,14 +57,29 @@ def tokens(text: str) -> int:
 
 
 def _review(slug: str, batch: bool = False) -> tuple[str, bool, int, int, int]:
+    from app.book import review, review_chunks
     from app.generation import context
 
     project = projects.get_project(slug)
-    text = context.bible_text(slug, project.language)
-    for chapter in chapters.list_chapters(slug):
-        text += chapters.current_content(slug, chapter.number)
+    bible = context.bible_text(slug, project.language)
+    book = review._book_chapters(slug)
+    text = "".join(content for _n, _title, content in book)
     model = profiles.model("book_review")
-    return model, batch, 1, tokens(text) + PROMPT_OVERHEAD, REVIEW_OUTPUT
+    parts = len(review_chunks.parts(book))
+    if not review_chunks.needs_parts(book, bible):
+        return model, batch, 1, tokens(bible + text) + PROMPT_OVERHEAD, REVIEW_OUTPUT
+    # Long book: one call per part and a synthesis, each with the shared context (Bible and
+    # chapter summaries) and the parts' findings feeding the synthesis
+    summaries = "".join(c.summary for c in chapters.list_chapters(slug))
+    calls = parts + 1
+    shared = tokens(bible + summaries) + PROMPT_OVERHEAD
+    return (
+        model,
+        batch,
+        calls,
+        tokens(text) + calls * shared + parts * REVIEW_OUTPUT // 2,
+        (calls * REVIEW_OUTPUT),
+    )
 
 
 def _translation(slug: str) -> tuple[str, bool, int, int, int]:
@@ -134,7 +149,7 @@ def _clarify(slug: str, number: int) -> tuple[str, bool, int, int, int]:
 
     project = projects.get_project(slug)
     chapters.get_chapter(slug, number)
-    prompt = context.system_prompt(project) + context.chapter_context(
+    prompt = context.system_prompt(project, number) + context.chapter_context(
         project, number, include_examples=False
     )
     model = profiles.model("clarify")

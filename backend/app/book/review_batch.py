@@ -7,7 +7,9 @@ by a restart left it there: the next batch review of the same text polls that ba
 instead of paying for a second one. A changed text submits a new batch."""
 
 import hashlib
+import json
 from collections.abc import Callable
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -26,34 +28,59 @@ class Pending(BaseModel):
     fingerprint: str
 
 
-_pending = JsonDoc(lambda slug: projects.project_dir(slug) / "book_review_batch.json", Pending)
+# One file per phase: "" for the single-call review and the synthesis, "_parts" for the
+# per-part requests of a long book (review_chunks.py)
+_pending = JsonDoc(
+    lambda slug, phase="": projects.project_dir(slug) / f"book_review_batch{phase}.json", Pending
+)
 
 
 def findings[M: BaseModel](
     slug: str,
     answer: type[M],
     *,
-    system: str,
+    system: Any,
     prompt: str,
     schema: dict,
     max_tokens: int,
     wait: Callable[[], None],
 ) -> M:
     """The answer to the logic check, waiting for the batch with `wait()` between polls."""
-    fingerprint = hashlib.sha256(f"{system}\n{prompt}".encode()).hexdigest()
-    pending = _pending.load(slug)
+    request = {"system": system, "prompt": prompt, "schema": schema, "max_tokens": max_tokens}
+    return answers(slug, {CUSTOM_ID: request}, answer, wait=wait)[CUSTOM_ID]
+
+
+def answers[M: BaseModel](
+    slug: str,
+    requests: dict[str, dict],
+    answer: type[M],
+    *,
+    wait: Callable[[], None],
+    phase: str = "",
+    profile: str = "book_review",
+    keep: bool = False,
+) -> dict[str, M]:
+    """One batch with a request per custom ID (`system`, `prompt`, `schema`, `max_tokens`),
+    answered as `answer`. `keep`: leave the pending file until `forget(slug, phase)`, so a
+    run cut off in a later phase reuses this batch."""
+    fingerprint = hashlib.sha256(
+        json.dumps(requests, sort_keys=True, ensure_ascii=False).encode()
+    ).hexdigest()
+    pending = _pending.load(slug, phase)
     if pending is None or pending.fingerprint != fingerprint:
-        request = llm.batch_request(
-            CUSTOM_ID,
-            system=system,
-            prompt=prompt,
-            schema=schema,
-            max_tokens=max_tokens,
-            **profiles.kwargs("book_review"),
-        )
-        pending = Pending(batch_id=llm.batch_submit([request]), fingerprint=fingerprint)
-        _pending.save(slug, pending)
+        batch = [
+            llm.batch_request(custom_id, **request, **profiles.kwargs(profile))
+            for custom_id, request in requests.items()
+        ]
+        pending = Pending(batch_id=llm.batch_submit(batch), fingerprint=fingerprint)
+        _pending.save(slug, phase, pending)
     while (info := llm.batch_poll(pending.batch_id))["status"] != "ended":
         wait()
-    _pending.path(slug).unlink(missing_ok=True)
-    return batch_result((info.get("results") or {}).get(CUSTOM_ID), answer)
+    if not keep:
+        forget(slug, phase)
+    results = info.get("results") or {}
+    return {custom_id: batch_result(results.get(custom_id), answer) for custom_id in requests}
+
+
+def forget(slug: str, phase: str = "") -> None:
+    _pending.path(slug, phase).unlink(missing_ok=True)

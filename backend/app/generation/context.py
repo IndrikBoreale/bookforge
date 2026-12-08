@@ -5,6 +5,7 @@ from collections.abc import Collection
 
 from app.bible import store as bible
 from app.chapters import store as chapters
+from app.generation import recap as story_recap
 from app.generation.prompts import ENTITY_LABELS, T
 from app.genres import service as genres
 from app.outline import length
@@ -29,10 +30,15 @@ def _section(title: str, body: str) -> str:
 
 
 def bible_text(slug: str, lang: str) -> str:
+    """The whole Bible, series entries included (extraction, reviews, outline)."""
+    return entity_lines(bible.list_entities(slug) + series_entities(slug), lang)
+
+
+def entity_lines(entities: list, lang: str) -> str:
     t = T[lang]
     labels = ENTITY_LABELS[lang]
     lines = []
-    for e in bible.list_entities(slug) + series_entities(slug):
+    for e in entities:
         line = f"- **{e.name}** ({labels[e.type]}"
         if e.status == "proposed":
             line += f", {t['proposed']}"
@@ -47,6 +53,40 @@ def bible_text(slug: str, lang: str) -> str:
             line += " " + "; ".join(f"{k}: {v}" for k, v in e.attributes.items())
         lines.append(line)
     return "\n".join(lines) or t["no_bible"]
+
+
+def chapter_bible_text(project: Project, number: int) -> str:
+    """The Bible entries a prompt for chapter `number` needs (bible_select.py)."""
+    from app.generation import bible_select
+
+    lang = project.language
+    entities = bible.list_entities(project.slug) + series_entities(project.slug)
+    full = entity_lines(entities, lang)
+    if len(full) <= bible_select.FULL_BIBLE_CHARS:
+        return full
+    chosen = bible_select.select(entities, plan_text(project, number), number)
+    note = T[lang]["bible_selected"].format(shown=len(chosen), total=len(entities))
+    return f"{note}\n\n{entity_lines(chosen, lang)}"
+
+
+def plan_text(project: Project, number: int) -> str:
+    """What the chapter is planned to contain: the text Bible entries are matched in."""
+    slug = project.slug
+    chapter = chapters.get_chapter(slug, number)
+    from app.clarify.service import context_section as clarifications
+
+    parts = [
+        chapter.title,
+        chapter.brief,
+        chapter.beats,
+        outline.context_section(project, number),
+        clarifications(project, number),
+    ]
+    earlier = [c for c in chapters.list_chapters(slug) if c.number < number]
+    if earlier:
+        previous = chapters.current_content(slug, earlier[-1].number)
+        parts.append(_tail(previous, PREVIOUS_TAIL_WORDS))
+    return "\n\n".join(p for p in parts if p)
 
 
 def series_entities(slug: str) -> list:
@@ -71,16 +111,17 @@ CHANGING = ("learned", "bible")
 SEPARATOR = "\n\n"
 
 
-def system_prompt(project: Project) -> str:
+def system_prompt(project: Project, number: int | None = None) -> str:
     """The whole system prompt as one text (cost estimates); equals the joined blocks."""
-    return join(system_sections(project))
+    return join(system_sections(project, number))
 
 
-def system_blocks(project: Project) -> list[str]:
+def system_blocks(project: Project, number: int | None = None) -> list[str]:
     """The system prompt as cache blocks [stable, changing], each with its own cache marker
     (llm/client.py), so a Bible change only re-writes the second one. Joined with
-    SEPARATOR they equal `system_prompt`."""
-    sections = system_sections(project)
+    SEPARATOR they equal `system_prompt`. With a chapter `number`, the Bible part holds
+    only the entries that chapter needs (chapter_bible_text)."""
+    sections = system_sections(project, number)
     stable = join([s for s in sections if s[0] not in CHANGING])
     changing = join([s for s in sections if s[0] in CHANGING])
     return [text for text in (stable, changing) if text]
@@ -90,9 +131,9 @@ def join(sections: list[tuple[str, str]]) -> str:
     return SEPARATOR.join(text for _key, text in sections)
 
 
-def system_sections(project: Project) -> list[tuple[str, str]]:
+def system_sections(project: Project, number: int | None = None) -> list[tuple[str, str]]:
     """The system prompt as named parts (M25: shown in the context inspector): the stable
-    parts first, then the CHANGING ones."""
+    parts first, then the CHANGING ones. `number`: Bible entries for that chapter only."""
     lang = project.language
     t = T[lang]
     profile = project.style_profile
@@ -129,7 +170,10 @@ def system_sections(project: Project) -> list[tuple[str, str]]:
     learned = learned_rules(project.language, project.genre, project.extra_genres)
     if learned:
         parts.append(("learned", _section(t["learned"], "\n".join(f"- {r}" for r in learned))))
-    parts.append(("bible", _section(t["bible"], bible_text(project.slug, lang))))
+    entries = (
+        bible_text(project.slug, lang) if number is None else chapter_bible_text(project, number)
+    )
+    parts.append(("bible", _section(t["bible"], entries)))
     return parts
 
 
@@ -146,15 +190,6 @@ def _tail(text: str, n_words: int) -> str:
     if len(tokens) <= n_words:
         return text
     return "… " + " ".join(tokens[-n_words:])
-
-
-def _earlier_text(chapter, t: dict) -> str:
-    """Summary of an accepted chapter. Chapters planned ahead but not written yet
-    contribute their plan, so scene plans for later chapters build on it."""
-    if chapter.summary.strip():
-        return chapter.summary.strip()
-    plan = "\n\n".join(p for p in (chapter.brief.strip(), chapter.beats.strip()) if p)
-    return f"({t['planned_only']})\n\n{plan}" if plan else f"({t['planned_only']})"
 
 
 def chapter_context(
@@ -176,13 +211,12 @@ def chapter_sections(
     earlier = [c for c in chapters.list_chapters(slug) if c.number < number]
     parts = []
     if earlier:
-        summaries = "\n\n".join(
-            f"### {t['chapter'].format(number=c.number)}"
-            + (f": {c.title}" if c.title else "")
-            + f"\n\n{_earlier_text(c, t)}"
-            for c in earlier
-        )
-        parts.append(("summaries", _section(t["summaries"], summaries)))
+        # Context budget: a condensed recap of the older chapters, then the recent ones in
+        # full; without a valid recap every summary goes in full (recap.py)
+        text, covered = story_recap.current(project, number, earlier)
+        blocks = [f"### {t['story_so_far'].format(last=covered)}\n\n{text}"] if text else []
+        blocks += [story_recap.summary_block(c, t) for c in earlier if c.number > covered]
+        parts.append(("summaries", _section(t["summaries"], "\n\n".join(blocks))))
         previous = chapters.current_content(slug, earlier[-1].number)
         if previous.strip():
             tail = _tail(previous, PREVIOUS_TAIL_WORDS)

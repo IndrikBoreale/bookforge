@@ -87,6 +87,7 @@ The whole-book review reports: "Chapter 14: Mara recognises the stranger's voice
 
 ## Tips and limits
 
+- A very long book (more than about 200,000 tokens of text and Bible) is reviewed in parts and then merged into one report; the report looks the same. Contradictions between parts are found through the passages each part flags, so a contradiction in a detail no part flagged can slip through.
 - LanguageTool runs in Docker. If it is not reachable, spelling and grammar are skipped with a note; start Docker Desktop and restart BookForge.
 - Save changes in the editor before accepting a fix: fixes apply to the saved text. If the text changed after a proposal, propose again.
 - Fixing an error reopens an accepted chapter; it has to pass the automatic check and your review again.

@@ -11,7 +11,7 @@ import EntityFormFields, { EntityHead } from './EntityFormFields'
 import type { ProjectTab } from '../projectTab'
 import { SeriesBiblePanel } from './SeriesPanels'
 
-type BibleDraft = EntityDraft & Pick<EntityInput, 'first_chapter' | 'status'> & { attrText: string }
+type BibleDraft = EntityDraft & Pick<EntityInput, 'first_chapter' | 'status' | 'always_include'> & { attrText: string }
 
 const emptyDraft = (): BibleDraft => ({
   type: 'character',
@@ -21,6 +21,7 @@ const emptyDraft = (): BibleDraft => ({
   attrText: '',
   first_chapter: null,
   status: 'confirmed',
+  always_include: false,
 })
 
 function attributesToText(attrs: Record<string, string>) {
@@ -49,6 +50,7 @@ const toDraft = (entity: Entity): BibleDraft => ({
   attrText: attributesToText(entity.attributes),
   first_chapter: entity.first_chapter,
   status: entity.status,
+  always_include: entity.always_include,
 })
 
 const toPayload = ({ aliasText, attrText, ...rest }: BibleDraft): EntityInput => ({
@@ -139,15 +141,25 @@ export default function BibleTab({ slug }: { slug: string }) {
           onSave={(e) => void list.saveEdit(e)}
           onCancel={list.cancelEdit}
           extra={
-            <label>
-              {t('bible.firstChapter')}
-              <input
-                type="number"
-                min={1}
-                value={editing.draft.first_chapter ?? ''}
-                onChange={(e) => list.changeEditing({ first_chapter: e.target.value ? Number(e.target.value) : null })}
-              />
-            </label>
+            <>
+              <label>
+                {t('bible.firstChapter')}
+                <input
+                  type="number"
+                  min={1}
+                  value={editing.draft.first_chapter ?? ''}
+                  onChange={(e) => list.changeEditing({ first_chapter: e.target.value ? Number(e.target.value) : null })}
+                />
+              </label>
+              <label className="inline" title={t('bible.alwaysIncludeHint')}>
+                <input
+                  type="checkbox"
+                  checked={editing.draft.always_include ?? false}
+                  onChange={(e) => list.changeEditing({ always_include: e.target.checked })}
+                />
+                {t('bible.alwaysInclude')}
+              </label>
+            </>
           }
         >
           <label>
@@ -170,6 +182,7 @@ export default function BibleTab({ slug }: { slug: string }) {
             <li key={entity.id} className={entity.status}>
               <EntityHead entity={entity}>
                 {entity.status === 'proposed' && <span className="badge proposed">{t('common.proposed')}</span>}
+                {entity.always_include && <span className="badge">{t('bible.alwaysIncluded')}</span>}
               </EntityHead>
               {entity.description && <p>{entity.description}</p>}
               {Object.keys(entity.attributes).length > 0 && (

@@ -29,6 +29,16 @@ prompts:
   summaries: Bisherige Kapitel (Zusammenfassungen)
   planned_only: noch nicht geschrieben, nur geplant
   previous_end: Ende des vorherigen Kapitels (wörtlich)
+  story_so_far: Die Geschichte bis Kapitel {last} (verdichtet)
+  recap_system: Du verdichtest die Handlung eines Romans zu einer fortlaufenden Zusammenfassung.
+    Sie ersetzt die einzelnen Kapitelzusammenfassungen als Gedächtnis für spätere Kapitel.
+  recap_task: 'Schreibe die Geschichte bis einschließlich Kapitel {last} als eine Zusammenfassung
+    von höchstens 900 Wörtern: die bisherige verdichtete Fassung (falls vorhanden) plus die neuen
+    Kapitel. Behalte alles, was später noch zählt: wer weiß was, offene Fragen und Versprechen,
+    Beziehungen, Verletzungen, Besitz, Aufenthaltsorte, Zeitangaben und Namen. Lass Abgeschlossenes
+    ohne Folgen weg. Danach eine Liste ''Wichtige Fakten''. Nur die Zusammenfassung ausgeben.'
+  bible_selected: '({shown} von {total} Einträgen: die für dieses Kapitel genannten und die
+    immer mitgesendeten. Erfinde für die übrigen keine neuen Fakten.)'
   chapter: Kapitel {number}
   title: Titel
   brief: Notizen des Autors zu diesem Kapitel

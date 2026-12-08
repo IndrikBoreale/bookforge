@@ -147,6 +147,11 @@ def continuity(
     `Finding` is dropped; the other findings still count (it used to fail the check).
     With `wait`, the check goes over the Batch API at half the price (review_batch.py)."""
     project = projects.get_project(slug)
+    from app.book import review_chunks
+
+    if review_chunks.needs_parts(book, context.bible_text(slug, project.language)):
+        # A long book: map-reduce below the long-context tier, same findings shape
+        return review_chunks.review(project, book, wait)
     lang = project.language
     t = T[lang]
     manuscript = "\n\n".join(

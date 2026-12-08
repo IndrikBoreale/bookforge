@@ -1,0 +1,14 @@
+{
+  "contextBudget": {
+    "heading": "Kontextbudget",
+    "intro": "Wie viel vom bisherigen Buch in jeden Kapitel-Prompt geht. Die letzten Kapitel gehen mit voller Zusammenfassung mit, ältere als eine verdichtete Zusammenfassung „Die Geschichte bisher“. So wachsen Kosten pro Kapitel nicht mit der Buchlänge.",
+    "recentChapters": "Letzte Kapitel mit voller Zusammenfassung",
+    "recapEvery": "Zusammenfassung verdichten alle … Kapitel",
+    "recapEveryHint": "Kleiner: aktuellere Zusammenfassung, öfter ein kurzer Aufruf beim Freigeben. Größer: mehr volle Zusammenfassungen im Prompt."
+  },
+  "costs": {
+    "actions": {
+      "story_recap": "Geschichte bisher (verdichten)"
+    }
+  }
+}
