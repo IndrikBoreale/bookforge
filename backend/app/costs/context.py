@@ -51,6 +51,7 @@ ACTIONS = {
     "translation/job": "translation",
     "autofix/job": "autofix_propose",
     "craft/review": "craft",
+    "craft/job": "craft_batch",
     "marketing/generate": "marketing",
     "review": "review",
     "guideline": "style",

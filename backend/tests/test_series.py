@@ -5,6 +5,7 @@ from app.generation import context
 from app.llm import client as llm
 from app.projects import store as projects
 from tests.helpers import series as series_helpers
+from tests.helpers.long_book import big_bible
 from tests.helpers.series import write_book
 from tests.workflow import accept
 
@@ -153,6 +154,30 @@ def test_series_bible_promotion_and_overrides(client, series, project):
     assert "Nebelmeer" in system
     # Volume 1 sees no recap
     assert "Rückblick" not in context.system_prompt(projects.get_project(first))
+
+
+def test_always_include_series_entries_go_into_every_chapter_prompt(client, series, project):
+    slug = project["slug"]
+    s = series["slug"]
+    # The flag travels with an entry promoted from the volume Bible
+    mara = client.get(f"/api/projects/{slug}/bible").json()[0]
+    client.patch(f"/api/projects/{slug}/bible/{mara['id']}", json={"always_include": True})
+    client.post(f"/api/series/{s}/volumes/{slug}/promote")
+    assert client.get(f"/api/series/{s}/bible").json()[0]["always_include"] is True
+    # Create and patch round trip
+    rule = client.post(
+        f"/api/series/{s}/bible", json={"type": "term", "name": "Nebelpakt", "always_include": True}
+    ).json()
+    assert rule["always_include"] is True
+    url = f"/api/series/{s}/bible/{rule['id']}"
+    assert client.patch(url, json={"always_include": False}).json()["always_include"] is False
+    assert client.patch(url, json={"always_include": True}).json()["always_include"] is True
+    # A long Bible: a chapter whose plan names neither still gets both
+    big_bible(slug)
+    chapters.create_chapter(slug, ChapterCreate(brief="Figur07 wartet am Hafen."))
+    text = context.chapter_bible_text(projects.get_project(slug), 1)
+    assert "**Nebelpakt**" in text and "**Mara Lindqvist**" in text and "**Figur07**" in text
+    assert "**Figur08**" not in text
 
 
 def test_chapter_approval_promotes_entities(client, series, project):
