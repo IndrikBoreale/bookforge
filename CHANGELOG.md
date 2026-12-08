@@ -6,6 +6,15 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.12.0 (2026-12-08)
+
+### Features
+
+- [3/4] Cut LLM token cost without quality change (PR #302)
+- [4/4] Cap growing prompt context (PR #310)
+- Always-include flag for series Bible entries (PR #313)
+- Batch mode for the craft review of all chapters (PR #314)
+
 ## 1.11.0 (2026-12-07)
 
 ### Features
