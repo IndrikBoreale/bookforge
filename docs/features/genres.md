@@ -4,7 +4,7 @@ Specs for M9, M9.1 and M9.2. Status and decisions: [roadmap](../roadmap/index.md
 
 ## M9 Genre
 - When creating a project, the genre is required (fantasy or science fiction at M9; the twelve genres of M9.2 today). Older projects without a genre keep working but get a notice and no genre guidelines.
-- Genre knowledge from research (docs/GENRES.md) is stored as approved default guidelines in `backend/app/genres/data/*.yaml`: subgenre tone, author guidelines, review criteria, Story Bible notes, language notes.
+- Genre knowledge from research (docs/GENRES.md) is stored as approved default guidelines in `backend/app/genres/data/<genre>.<lang>.yaml`: subgenre tone, author guidelines, review criteria, Story Bible notes, language notes. A genre with many subgenres keeps some of them in an optional part file `<genre>.subgenres.<lang>.yaml` (only the key `subgenres`), appended after those of the main file, so each file stays under the 15 KB size limit.
 - Per project: subgenre, anglicism tolerance, info-dump threshold, deselect individual guidelines, add your own.
 - Used in: guidelines in the system prompt, review criteria when rewriting and in the whole-book check, Bible notes during entity extraction, genre in style guide generation and translation.
 - Style model: one adapter per language and style family, separate server port per family (8020–8025, see M9.2). Learned rules optionally per genre.

@@ -4,7 +4,8 @@ from typing import Literal, get_args
 from pydantic import BaseModel, Field, model_validator
 
 BookLanguage = Literal["de", "en"]
-# M9.2: fiction genres. Each has its data in app/genres/data/<id>.<lang>.yaml.
+# M9.2: fiction genres. Each has its data in app/genres/data/<id>.<lang>.yaml, plus an
+# optional <id>.subgenres.<lang>.yaml with more subgenres.
 Genre = Literal[
     "fantasy",
     "scifi",

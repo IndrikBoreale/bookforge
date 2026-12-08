@@ -39,6 +39,10 @@ LANGUAGES: tuple[BookLanguage, ...] = ("de", "en")
 
 LABELS = load_prompts("genres")
 GENRE_FILES = {(g, lang): DATA_DIR / f"{g}.{lang}.yaml" for g in GENRES for lang in LANGUAGES}
+# Optional part file with more subgenres, so a genre file stays under the size limit
+SUBGENRE_FILES = {
+    (g, lang): DATA_DIR / f"{g}.subgenres.{lang}.yaml" for g in GENRES for lang in LANGUAGES
+}
 RECIPE_FILES = {lang: DATA_DIR / f"recipes.{lang}.yaml" for lang in LANGUAGES}
 
 
@@ -80,6 +84,12 @@ def load(genre: Genre, language: str) -> GenreInfo:
     if path is None:
         raise bad_request("genre.unknown_language", language=language)
     data = yaml.safe_load(path.read_text("utf-8"))
+    part = SUBGENRE_FILES[(genre, language)]
+    if part.exists():
+        extra = yaml.safe_load(part.read_text("utf-8"))
+        if set(extra) != {"subgenres"}:
+            raise ValueError(f"{part.name} may only contain the key 'subgenres'")
+        data["subgenres"] = data["subgenres"] + extra["subgenres"]
     return GenreInfo(genre=genre, language=language, **data)
 
 

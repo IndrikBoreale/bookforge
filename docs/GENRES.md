@@ -1,6 +1,6 @@
 # Genre guide (M9, M9.2)
 
-This document contains the results of the research on classic styles, craft methods and typical pitfalls of both genres. The owner approved it for BookForge (December 2026). The actual texts Claude receives as context live in `backend/app/genres/data/<genre>.{de,en}.yaml`. Per project, they can be switched on and off and extended under **Settings → Genre**.
+This document contains the results of the research on classic styles, craft methods and typical pitfalls of both genres. The owner approved it for BookForge (December 2026). The actual texts Claude receives as context live in `backend/app/genres/data/<genre>.{de,en}.yaml`; a genre with many subgenres continues its list in `<genre>.subgenres.{de,en}.yaml`. Per project, they can be switched on and off and extended under **Settings → Genre**.
 
 Items marked **[own]** are editorial recommendations without a separate source: style descriptions of individual subgenres and German language conventions. Everything else is backed by the sources listed below.
 
