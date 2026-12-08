@@ -306,34 +306,60 @@ def _system(project: Project) -> str:
     return f"{t['system']}\n\n## {t['style']}\n\n{guideline}"
 
 
-def run_review(slug: str, number: int) -> CraftOverview:
+class ReviewRequest(BaseModel):
+    """Everything one review call needs, and what its answer is stored against."""
+
+    system: str
+    prompt: str
+    text: str
+    view: CraftMetricsView
+
+
+def review_request(slug: str, number: int) -> ReviewRequest:
     project = projects.get_project(slug)
     text = _chapter_text(slug, number)
     view = chapter_metrics(slug, number)
-    result = complete_model(
-        _Answer,
-        profile="craft",
+    return ReviewRequest(
         system=_system(project),
         prompt=_prompt(project, number, text, view),
-        schema=REVIEW_SCHEMA,
+        text=text,
+        view=view,
     )
+
+
+def store_review(
+    slug: str, number: int, text: str, view: CraftMetricsView, answer: _Answer
+) -> CraftOverview:
+    """Clamps Claude's answer to the chapter's scenes, anchors the quotes and saves it."""
     scene_count = len(view.metrics.scenes)
     scenes = [
         scene.model_copy(update={"tension": max(1, min(10, scene.tension))})
-        for scene in result.scenes
+        for scene in answer.scenes
         if 1 <= scene.index <= scene_count
     ]
-    findings = result.findings[:MAX_FINDINGS]
+    findings = answer.findings[:MAX_FINDINGS]
     review = CraftReview(
         chapter=number,
         content_hash=view.content_hash,
-        summary=result.summary.strip(),
+        summary=answer.summary.strip(),
         scenes=sorted({s.index: s for s in scenes}.values(), key=lambda s: s.index),
         findings=_anchored(text, findings),
         created_at=datetime.now(UTC),
     )
     _save_review(slug, review)
     return CraftOverview(**view.model_dump(), review=review)
+
+
+def run_review(slug: str, number: int) -> CraftOverview:
+    request = review_request(slug, number)
+    answer = complete_model(
+        _Answer,
+        profile="craft",
+        system=request.system,
+        prompt=request.prompt,
+        schema=REVIEW_SCHEMA,
+    )
+    return store_review(slug, number, request.text, request.view, answer)
 
 
 def overview(slug: str, number: int) -> CraftOverview:

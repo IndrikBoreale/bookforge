@@ -12,6 +12,7 @@ JobKind = Literal[
     "book_import",
     "scene_plans",
     "book_review",
+    "craft_reviews",
 ]
 # "interrupted": the app was restarted while the job ran (server jobs, the autopilot)
 JobStatus = Literal["running", "done", "failed", "cancelled", "interrupted"]
