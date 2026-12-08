@@ -116,6 +116,8 @@ class OverrideInput(BaseModel):
 
 class SeriesEntityCreate(EntityBase):
     first_volume: int = Field(default=1, ge=1)
+    # Sent with every chapter prompt of a volume, even when the chapter's plan does not name it
+    always_include: bool = False
 
 
 class SeriesEntityUpdate(BaseModel):
@@ -126,11 +128,13 @@ class SeriesEntityUpdate(BaseModel):
     attributes: dict[str, str] | None = None
     first_chapter: int | None = Field(default=None, ge=1)
     first_volume: int | None = Field(default=None, ge=1)
+    always_include: bool | None = None
 
 
 class SeriesEntity(EntityBase):
     id: int
     first_volume: int
+    always_include: bool = False
     origin: str | None = None
     created_at: datetime
     updated_at: datetime

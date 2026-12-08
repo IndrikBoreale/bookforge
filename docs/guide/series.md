@@ -23,7 +23,7 @@ A series groups books as volumes. All volumes share the genre, style settings, n
 
 - **Series**: a title, a description and an ordered list of volumes. Each volume is a normal book project.
 - **Shared settings**: genre, mixed-in genres, style profile, style targets, genre settings and naming rules come from the series. A volume that changes them keeps its own values, which you can reset or apply to the whole series.
-- **Series Bible**: characters, places and terms shared by all volumes. An entry is visible from its first volume on, and can be described differently for a later volume (for example a changed state).
+- **Series Bible**: characters, places and terms shared by all volumes. An entry is visible from its first volume on, and can be described differently for a later volume (for example a changed state). Tick **Always include** (*Immer mitsenden*) on a series entry so main characters and world rules go into every chapter prompt even when a long Bible is cut down to the entries a chapter names; the entry shows the badge **always in prompt** (*immer im Prompt*).
 - **Series progress**: the series page shows how much of the series is done. A volume marked as finished counts fully; other volumes count by their share of approved chapters.
 - **Recap**: a summary per volume that later volumes use as context and in their whole-book review.
 - **Book import**: imports a finished book (EPUB, PDF, Markdown or text) as the next volume, split into chapters at its headings and marked as finished. Claude then writes a summary and Bible suggestions for every chapter.

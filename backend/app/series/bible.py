@@ -43,7 +43,9 @@ def _all(conn: sqlite3.Connection) -> list[SeriesEntity]:
     rows = conn.execute("SELECT * FROM entities ORDER BY type, name COLLATE NOCASE").fetchall()
     entities = []
     for row in rows:
-        data = row_to_dict(row, json_fields=("aliases", "attributes"))
+        data = row_to_dict(
+            row, json_fields=("aliases", "attributes"), bool_fields=("always_include",)
+        )
         data["overrides"] = overrides.get(data["id"], [])
         entities.append(SeriesEntity.model_validate(data))
     return entities
@@ -82,7 +84,8 @@ def create_entity(slug: str, data: SeriesEntityCreate, origin: str | None = None
         _check_names(conn, [data.name, *data.aliases], exclude_id=None)
         cur = conn.execute(
             "INSERT INTO entities (type, name, aliases, description, attributes, first_chapter,"
-            " first_volume, origin, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " first_volume, always_include, origin, created_at, updated_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 data.type,
                 data.name,
@@ -91,6 +94,7 @@ def create_entity(slug: str, data: SeriesEntityCreate, origin: str | None = None
                 json.dumps(data.attributes, ensure_ascii=False),
                 data.first_chapter,
                 data.first_volume,
+                data.always_include,
                 origin,
                 now,
                 now,
@@ -109,7 +113,7 @@ def update_entity(slug: str, entity_id: int, data: SeriesEntityUpdate) -> Series
         _check_names(conn, [merged.name, *merged.aliases], exclude_id=entity_id)
         conn.execute(
             "UPDATE entities SET type=?, name=?, aliases=?, description=?, attributes=?,"
-            " first_chapter=?, first_volume=?, updated_at=? WHERE id=?",
+            " first_chapter=?, first_volume=?, always_include=?, updated_at=? WHERE id=?",
             (
                 merged.type,
                 merged.name,
@@ -118,6 +122,7 @@ def update_entity(slug: str, entity_id: int, data: SeriesEntityUpdate) -> Series
                 json.dumps(merged.attributes, ensure_ascii=False),
                 merged.first_chapter,
                 merged.first_volume,
+                merged.always_include,
                 now_iso(),
                 entity_id,
             ),
@@ -223,6 +228,7 @@ def as_entities(entities: list[VolumeEntity]) -> list[Entity]:
             attributes=e.attributes,
             first_chapter=None,
             status="confirmed",
+            always_include=e.always_include,
             created_at=e.created_at,
             updated_at=e.updated_at,
         )
@@ -262,6 +268,7 @@ def promote(slug: str, project_slug: str, entity_id: int) -> SeriesEntity:
             attributes=entity.attributes,
             first_chapter=entity.first_chapter,
             first_volume=volumes.index(project_slug) + 1,
+            always_include=entity.always_include,
         ),
         origin=project_slug,
     )
@@ -313,6 +320,7 @@ def copy_to_project(entities: list[VolumeEntity], project_slug: str) -> None:
                     description=e.description,
                     attributes=e.attributes,
                     first_chapter=e.first_chapter if e.origin == project_slug else None,
+                    always_include=e.always_include,
                 ),
             )
         except AppError:
