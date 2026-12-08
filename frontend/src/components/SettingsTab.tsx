@@ -9,6 +9,7 @@ import { useGenreSettings } from '../useGenreSettings'
 import { ErrorMessage } from './ErrorMessage'
 import type { ProjectTab } from '../projectTab'
 import BackupCard from './BackupCard'
+import ContextBudgetCard from './ContextBudgetCard'
 
 export default function SettingsTab({
   project,
@@ -155,6 +156,7 @@ export const tab: ProjectTab = {
   render: ({ project, setProject }) => (
     <>
       <SettingsTab project={project} onSaved={setProject} />
+      {!project.translation_of && <ContextBudgetCard project={project} onSaved={setProject} />}
       <BackupCard project={project} />
     </>
   ),

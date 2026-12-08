@@ -9,7 +9,7 @@ readme:
 
 # Story Bible
 
-The Story Bible is the project's knowledge base: characters, places, organizations, items and terms with description and attributes. Claude receives it with every chapter, so names, ages and details stay consistent across the whole book.
+The Story Bible is the project's knowledge base: characters, places, organizations, items and terms with description and attributes. Claude receives it with every chapter, so names, ages and details stay consistent across the whole book. In a long Bible, a chapter prompt carries only the entries the chapter needs.
 
 ## What it does
 
@@ -17,6 +17,7 @@ The Story Bible is the project's knowledge base: characters, places, organizatio
 - Keeps every name and alias unique within the project, so the check can flag misspelled names.
 - Collects proposals: names Claude invents while drafting, and names found in the script, appear as proposals until you confirm them. Rejected proposals are not suggested again.
 - Feeds the spell check: every confirmed name is in the project dictionary.
+- Keeps chapter prompts short: once the Bible is longer than about 8,000 characters, a chapter prompt carries only the entries named in the chapter's title, notes, scene plan, outline, clarification answers or the end of the previous chapter, the entries new in that chapter, and the entries marked **Always include** (*Immer mitsenden*). The whole-book review and the name extraction still see the whole Bible.
 
 ## Where to find it
 
@@ -28,7 +29,7 @@ The Story Bible is the project's knowledge base: characters, places, organizatio
 ## How to use it
 
 1. Open **Story Bible**. Click **Create from script** (*Aus dem Script erstellen*) to let Claude add every missing character, place, organization, item and term from the script as a proposal.
-2. Review the proposals. Edit name, **Aliases** (*Aliase*, comma separated), **Description** (*Beschreibung*) and **Attributes** (*Merkmale*, one per line, e.g. "Age: 34"), then confirm them one by one or with **Confirm all … proposals** (*Alle … Vorschläge bestätigen*).
+2. Review the proposals. Edit name, **Aliases** (*Aliase*, comma separated), **Description** (*Beschreibung*) and **Attributes** (*Merkmale*, one per line, e.g. "Age: 34"), then confirm them one by one or with **Confirm all … proposals** (*Alle … Vorschläge bestätigen*). Tick **Always include** (*Immer mitsenden*) for main characters and world rules that every chapter must know; such entries show the badge **always in prompt** (*immer im Prompt*).
 3. Add entries yourself with **Add entry** (*Eintrag hinzufügen*). Use **Filter by type** (*Typ filtern*) in large books.
 4. After each draft, check **Story bible proposals** in the chapter view: confirm or **Reject** (*Verwerfen*) each new name. When you approve the chapter, all remaining proposals are confirmed.
 5. If a name was missed, click **Search again** (*Erneut suchen*) in the proposals section.
@@ -39,6 +40,7 @@ Your protagonist "Jonas Brandt" is also called "the captain" and "JB". Enter bot
 
 ## Tips and limits
 
+- A chapter only gets entries its plan names: mention a returning character in the chapter notes or scene plan, or mark the entry **Always include**.
 - Write descriptions as facts Claude must respect ("blind in the left eye since childhood"), not as prose.
 - Changing an entry affects only chapters written afterwards; use the whole-book review to find older contradictions.
 - A name that is already used as a name or alias of another entry is refused; rename one of them first.

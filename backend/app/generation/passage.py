@@ -79,7 +79,7 @@ def passage_parts(slug: str, number: int, data: PassageRequest) -> tuple[list[st
         t["task"].format(number=number, words=len(words(passage))),
     ]
     return (
-        context.system_blocks(project),
+        context.system_blocks(project, number),
         context.chapter_context(project, number),
         "\n\n".join(p for p in parts if p),
     )

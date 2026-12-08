@@ -30,6 +30,16 @@ prompts:
   summaries: Previous chapters (summaries)
   planned_only: not written yet, only planned
   previous_end: End of the previous chapter (verbatim)
+  story_so_far: The story up to chapter {last} (condensed)
+  recap_system: You condense the plot of a novel into a running summary. It replaces the single
+    chapter summaries as the memory for later chapters.
+  recap_task: 'Write the story up to and including chapter {last} as one summary of at most 900
+    words: the earlier condensed version (if any) plus the new chapters. Keep everything that still
+    matters later: who knows what, open questions and promises, relationships, injuries,
+    possessions, whereabouts, time references and names. Leave out what is finished and has no
+    consequences. Then a list ''Key facts''. Output only the summary.'
+  bible_selected: '({shown} of {total} entries: those named for this chapter and those always
+    sent. Do not invent new facts for the others.)'
   chapter: Chapter {number}
   title: Title
   brief: Author's notes for this chapter

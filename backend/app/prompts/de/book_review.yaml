@@ -10,3 +10,25 @@ task: 'Prüfe das gesamte Manuskript oben auf: Widersprüche zwischen Kapiteln (
   zusätzlich für jedes betroffene Kapitel die Stelle, die geändert werden müsste, wörtlich
   (höchstens 25 Wörter, exakt wie im Manuskript, mit Kapitelnummer). Erklärungen und Vorschläge
   auf Deutsch. Gibt es nichts zu beanstanden, liefere eine leere Liste.'
+summaries: Alle Kapitel (Zusammenfassungen)
+part: Manuskript, Teil mit Kapitel {first} bis {last} (wörtlich)
+part_task: 'Prüfe Kapitel {first} bis {last} oben gründlich auf dieselben Probleme wie bei einer
+  ganzen Buchprüfung: Widersprüche (Fakten, Aussehen, Orte, Gegenstände), Fehler in der
+  Zeitlinie, Figuren, die etwas wissen oder tun, das sie zu diesem Zeitpunkt nicht wissen oder
+  können, offene Handlungsfäden und Namen, die von der Story Bible abweichen. Die übrigen
+  Kapitel kennst du nur aus den Zusammenfassungen: Melde unter findings nur Probleme, die du
+  mit einem wörtlichen Zitat aus diesem Teil belegen kannst, mit den Regeln für quote, quotes,
+  options und suggestion wie bei der ganzen Prüfung. Unter flags listest du zusätzlich Stellen
+  aus diesem Teil (Kapitelnummer, wörtliches Zitat von höchstens 25 Wörtern, kurze Notiz), die
+  andere Kapitel bestätigen müssen oder die den Zusammenfassungen zu widersprechen scheinen:
+  Festlegungen zu Aussehen, Alter, Orten, Zeit, Wissen, Besitz und Beziehungen. Lieber eine
+  Stelle zu viel als zu wenig. Erklärungen und Vorschläge auf Deutsch.'
+part_findings: Funde aus den einzelnen Teilen (JSON, ein Fund pro Zeile)
+flags: Markierte Stellen aus allen Teilen (Kapitel, Zitat, Notiz)
+synthesis_task: 'Das Buch wurde in Teilen geprüft. Erstelle daraus die endgültige Liste:
+  Übernimm die Funde der Teile (doppelte zusammenführen, Unbelegtes weglassen) und prüfe die
+  markierten Stellen gegeneinander und gegen die Zusammenfassungen und die Story Bible. Melde
+  Widersprüche zwischen Kapiteln verschiedener Teile als eigene Funde, mit den markierten
+  Stellen als wörtliche Zitate (quote und quotes nur aus den Zitaten oben, unverändert).
+  Regeln für chapters, options und suggestion wie bei der ganzen Prüfung. Erklärungen und
+  Vorschläge auf Deutsch. Gibt es nichts zu melden, gib eine leere Liste zurück.'

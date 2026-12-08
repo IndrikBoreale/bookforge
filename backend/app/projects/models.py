@@ -87,6 +87,17 @@ class StyleProfile(BaseModel):
     guideline_generated_at: datetime | None = None
 
 
+class ContextBudget(BaseModel):
+    """How much of the earlier book goes into each chapter prompt (generation/recap.py)."""
+
+    recent_chapters: int = Field(
+        default=5, ge=1, le=50, description="Earlier chapters sent with their full summary."
+    )
+    recap_every: int = Field(
+        default=5, ge=1, le=50, description="Chapters after which the story recap is condensed."
+    )
+
+
 class BookInfo(BaseModel):
     """Details for the front matter and back matter of the finished book."""
 
@@ -140,6 +151,7 @@ class ProjectBase(BaseModel):
         description="Eigene Wörter, die die Rechtschreibprüfung nicht anmerken soll.",
     )
     book: BookInfo = Field(default_factory=BookInfo)
+    context: ContextBudget = Field(default_factory=ContextBudget)
 
     @model_validator(mode="after")
     def _normalize_extra_genres(self) -> "ProjectBase":
@@ -180,6 +192,7 @@ class ProjectUpdate(BaseModel):
     style_profile: StyleProfile | None = None
     dictionary: list[str] | None = None
     book: BookInfo | None = None
+    context: ContextBudget | None = None
     finished: bool | None = None
 
 

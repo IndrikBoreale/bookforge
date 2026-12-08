@@ -35,6 +35,8 @@ class EntityBase(BaseModel):
 
 class EntityCreate(EntityBase):
     status: EntityStatus = "confirmed"
+    # Sent with every chapter prompt, even when the chapter's plan does not name it
+    always_include: bool = False
 
 
 class EntityUpdate(BaseModel):
@@ -45,10 +47,12 @@ class EntityUpdate(BaseModel):
     attributes: dict[str, str] | None = None
     first_chapter: int | None = Field(default=None, ge=1)
     status: EntityStatus | None = None
+    always_include: bool | None = None
 
 
 class Entity(EntityBase):
     id: int
     status: EntityStatus
+    always_include: bool = False
     created_at: datetime
     updated_at: datetime

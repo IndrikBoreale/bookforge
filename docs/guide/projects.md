@@ -41,13 +41,14 @@ Every book is a project. The dashboard lists your projects and creates new ones;
 - **Genre catalogue**: twelve fiction genres, each with subgenres and researched default guidelines for tone, worldbuilding and language. Genres can be mixed, for example fantasy with science fiction for LitRPG.
 - **Genre recipes**: styles without a genre of their own (erotica, mystery, romantasy, space western and more) as ready-made combinations of genre, subgenres, mixed-in genres and spice level.
 - **Project settings**: title, short description, target and maximum sentence length, chapter length, naming rules, genre settings and a custom dictionary for the spell check.
+- **Context budget**: how much of the earlier book goes into each chapter prompt. The latest chapters go along with their full summary, older ones as one condensed "story so far", so the cost per chapter stays flat as the book grows.
 - **Breadcrumbs**: a path above the project title (series › project › tab › chapter) shows where you are; click a part to go up.
 - **Book info suggestions**: after a script upload or a book import, BookForge suggests author name, imprint, acknowledgements and similar details for the book info.
 
 ## Where to find it
 
 - Sidebar → **Projects** (*Projekte*): the dashboard with the **New project** (*Neues Projekt*) form, **Your genre is missing? Combine it** (*Dein Genre fehlt? So kombinierst du es*), the series, import and sync cards and the **System status** (*Systemstatus*).
-- Project page → button **Settings** (*Einstellungen*) in the project header, next to **Continue writing** (*Weiterschreiben*): all project settings, the **Genre** section with **Genre blend** (*Genremix*) and **Genre guidelines** (*Genre-Richtlinien*), and the backup card.
+- Project page → button **Settings** (*Einstellungen*) in the project header, next to **Continue writing** (*Weiterschreiben*): all project settings, the **Genre** section with **Genre blend** (*Genremix*) and **Genre guidelines** (*Genre-Richtlinien*), the card **Context budget** (*Kontextbudget*) and the backup card.
 - Project page → tab **Book** (*Buch*): the card **Suggested book info** (*Vorschläge für die Buchangaben*) appears on top when there are suggestions.
 
 ## How to use it
@@ -60,8 +61,9 @@ Every book is a project. The dashboard lists your projects and creates new ones;
 6. Set **Target sentence length** (*Ziel-Satzlänge*), **Maximum sentence length** (*Maximale Satzlänge*) and **Chapter length (words)** (*Kapitellänge (Wörter)*). The chapter check flags sentences above the maximum.
 7. Add **Naming rules** (*Namensregeln*) and words for the **Custom dictionary** (*Eigenes Wörterbuch*). Story Bible names are in the dictionary automatically.
 8. Click **Save** (*Speichern*).
-9. To use a genre recipe, search for it under **Your genre is missing? Combine it** on the dashboard or in the genre section of the settings and click **Apply** (*Übernehmen*). It replaces genre, subgenres and mixed-in genres; you can adjust them afterwards.
-10. After a script upload or book import, open **Book** and check **Suggested book info**: **Accept** (*Übernehmen*) single suggestions or **Accept all** (*Alle übernehmen*), and **Dismiss** (*Verwerfen*) the rest.
+9. Optional, for long books: in the card **Context budget** (*Kontextbudget*) set **Latest chapters with full summary** (*Letzte Kapitel mit voller Zusammenfassung*, default 5) and **Condense the recap every … chapters** (*Zusammenfassung verdichten alle … Kapitel*, default 5), then click **Save**.
+10. To use a genre recipe, search for it under **Your genre is missing? Combine it** on the dashboard or in the genre section of the settings and click **Apply** (*Übernehmen*). It replaces genre, subgenres and mixed-in genres; you can adjust them afterwards.
+11. After a script upload or book import, open **Book** and check **Suggested book info**: **Accept** (*Übernehmen*) single suggestions or **Accept all** (*Alle übernehmen*), and **Dismiss** (*Verwerfen*) the rest.
 
 ## Example
 
@@ -76,6 +78,7 @@ For a romantasy, search "romantasy" in the genre recipes and click **Apply**: th
 - In a series, genre and book language are set by the series; see [Series and book import](series.md).
 - `Ctrl+K` and "Settings" opens the settings from anywhere in the project.
 - Settings take effect with the next Claude request; chapters already written are not changed.
+- Context budget: the recap is condensed on chapter approval by the cheaper review model (cost action "Story so far (condense)" on the costs page). After you change an earlier chapter's summary, the next prompts send all summaries in full until the next approval condenses again. Raise **Latest chapters with full summary** if Claude loses track of recent details; a lower value saves more.
 - The system status on the dashboard is the first place to look when spell check or the style model do not work; see [troubleshooting](../troubleshooting.md).
 
 Technical spec: [Genres](../features/genres.md)

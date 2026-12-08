@@ -45,7 +45,7 @@ def _unit_costs(slug: str, number: int, cfg: AutopilotSettings) -> tuple[float, 
         output_tokens=REVIEW_OUTPUT + THINKING_ALLOWANCE,
     )
     # Passage rewrite: system prompt and chapter context mostly come from the cache
-    cached = tokens(context.system_prompt(project)) + tokens(
+    cached = tokens(context.system_prompt(project, number)) + tokens(
         context.chapter_context(project, number)
     )
     passage_tokens = int(PASSAGE_WORDS * TOKENS_PER_WORD)

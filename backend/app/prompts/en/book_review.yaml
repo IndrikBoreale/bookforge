@@ -10,3 +10,25 @@ task: 'Review the whole manuscript above for: contradictions between chapters (f
   passage that would have to change, verbatim (at most 25 words, exactly as in the manuscript,
   with its chapter number). Explanations and suggestions in English. If there is nothing
   to report, return an empty list.'
+summaries: All chapters (summaries)
+part: Manuscript, part with chapters {first} to {last} (verbatim)
+part_task: 'Review chapters {first} to {last} above thoroughly for the same problems as a
+  whole-book review: contradictions (facts, appearance, places, objects), timeline errors,
+  characters who know or do something they cannot know or do at that point, open plot threads
+  and names that differ from the story bible. You know the other chapters only from their
+  summaries: under findings report only problems you can back with a verbatim quote from this
+  part, with the same rules for quote, quotes, options and suggestion as in the whole review.
+  Under flags, also list passages from this part (chapter number, verbatim quote of at most 25
+  words, short note) that other chapters must agree with or that seem to contradict the
+  summaries: facts about appearance, age, places, time, knowledge, possessions and
+  relationships. Better one passage too many than too few. Explanations and suggestions in
+  English.'
+part_findings: Findings from the single parts (JSON, one finding per line)
+flags: Flagged passages from all parts (chapter, quote, note)
+synthesis_task: 'The book was reviewed in parts. Build the final list from them: take over the
+  parts'' findings (merge duplicates, drop unsupported ones) and check the flagged passages
+  against each other and against the summaries and the story bible. Report contradictions
+  between chapters of different parts as findings of their own, with the flagged passages as
+  verbatim quotes (quote and quotes only from the quotes above, unchanged). Rules for chapters,
+  options and suggestion as in the whole review. Explanations and suggestions in English. If
+  there is nothing to report, return an empty list.'
