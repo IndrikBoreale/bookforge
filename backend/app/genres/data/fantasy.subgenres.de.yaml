@@ -1,0 +1,167 @@
+# Genre-Richtlinien Fantasy (Deutsch). Quellen und Begründungen: docs/GENRES.md
+subgenres:
+  - id: litrpg
+    label: LitRPG
+    tone: >-
+      LitRPG: Die Welt folgt einem sichtbaren Spielsystem (Statusfenster, Level, Skills,
+      Quests, Loot), das die Figuren kennen und ausnutzen. Zügig erzählt, oft Ich-Form oder
+      enge personale Perspektive, mit trockenem Humor und Freude am Optimieren.
+    guidelines:
+      - id: system_format
+        text: >-
+          Setze jede Systemmeldung in ein festes Format, abgesetzt von der Prosa (etwa ein
+          Block in eckigen Klammern in eigener Zeile), und ändere es im ganzen Buch nicht.
+      - id: stats_consistent
+        text: >-
+          Werte, Level, Skills und Inventar folgen exakt der Story Bible. Jeder Gewinn und
+          Verlust wird festgehalten; Zahlen verschieben sich nie zwischen Kapiteln.
+      - id: numbers_dosed
+        text: >-
+          Dosiere die Zahlen: ein vollständiges Statusfenster nur an Meilensteinen, sonst nur
+          die Werte, die sich ändern. Jede Wertänderung hat eine sichtbare Wirkung in der
+          Handlung.
+      - id: quests_drive
+        text: >-
+          Aktive Quests und ihre Belohnungen treiben die Kapitelziele. Jedes Kapitel bringt
+          mindestens eine Quest voran, schließt sie ab oder verkompliziert sie.
+      - id: system_rules
+        text: >-
+          Das System hat Regeln und Grenzen, die Figuren lernen und ausnutzen, aber nie ohne
+          Preis brechen. Keine neue Systemfunktion, die ein Problem bequem löst.
+      - id: human_core
+        text: >-
+          Hinter jedem Levelaufstieg steht ein menschlicher Einsatz (Angst, Ehrgeiz, Loyalität).
+          Grinding wird zusammengefasst, nicht Schritt für Schritt erzählt.
+    review_criteria:
+      - id: system_format
+        text: >-
+          Systemmeldungen: Haben alle dasselbe Format, und passen die Zahlen zum letzten Stand
+          in der Story Bible?
+      - id: stat_payoff
+        text: >-
+          Wertänderungen: Hat jeder Zuwachs eine sichtbare Wirkung, oder häufen sich Zahlen
+          ohne Folgen?
+      - id: quest_progress
+        text: "Questfortschritt: Bringt das Kapitel mindestens eine aktive Quest voran?"
+    bible_hints:
+      - "Charakterbogen pro Hauptfigur: Level, Klasse, Attribute, Skills mit Rang, Inventar, Kapitel der letzten Änderung"
+      - "Systemregeln: wie Erfahrungspunkte, Level, Skillränge, Klassen und Tod funktionieren und was das System nicht kann"
+      - "Questlog: aktive, abgeschlossene und gescheiterte Quests mit Auftraggeber, Belohnung und Kapitel"
+    language_notes:
+      - "Spielbegriffe (Level, Skill, Quest, Loot, HP) einmal festlegen, englisch oder eingedeutscht, und genau so beibehalten, wie in der Story Bible notiert."
+  - id: progression
+    label: Progression Fantasy
+    tone: >-
+      Progression Fantasy: Das Kernversprechen ist sichtbarer Machtzuwachs. Training,
+      Durchbrüche und hart erkämpfte Siege sind der Lohn; der Ton reicht von ernst bis
+      augenzwinkernd und blickt immer auf den nächsten Schritt der Hauptfigur.
+    guidelines:
+      - id: power_tiers
+        text: >-
+          Staffle Macht klar (Ränge, Stufen, Kreise). Der Leser weiß immer, wo die Hauptfigur
+          steht und was die nächste Stufe ändern würde.
+      - id: paths_cost
+        text: >-
+          Jeder Entwicklungsweg (Klasse, Disziplin, Blutlinie) hat eigene Kosten, Grenzen und
+          Nachteile. Kein Weg ist einfach besser als die anderen.
+      - id: earned_breakthroughs
+        text: >-
+          Durchbrüche werden durch Training, Einsicht oder Opfer verdient, die der Leser gesehen
+          hat. Bereite sie Kapitel vorher vor und löse sie mit Gewicht ein.
+      - id: no_stagnation
+        text: >-
+          Kein Stillstand: Innerhalb weniger Kapitel macht die Hauptfigur sichtbare Fortschritte
+          oder erleidet einen spürbaren Rückschlag.
+      - id: rising_opposition
+        text: >-
+          Gegner wachsen mit. Jede neue Stufe öffnet stärkere Bedrohungen und eine größere Welt.
+      - id: training_specific
+        text: >-
+          Trainingsszenen sind konkret: eine bestimmte Methode, ein messbares Problem, eine
+          kleine Erkenntnis. Wiederholung wird zusammengefasst.
+    review_criteria:
+      - id: progress_visible
+        text: >-
+          Fortschritt: Gewinnt, riskiert oder verliert die Hauptfigur in diesem Kapitel Macht,
+          gemessen an den etablierten Stufen?
+      - id: earned_power
+        text: >-
+          Verdiente Macht: Ist jeder Durchbruch vorbereitet, oder taucht neue Macht aus dem
+          Nichts auf?
+    bible_hints:
+      - "Machtsystem: Stufen in Reihenfolge, was jede Stufe ermöglicht, typische Zeit und Kosten für den Aufstieg"
+      - "Pfade und Disziplinen mit ihren Kosten, Grenzen und Kontern"
+      - "Fortschrittsprotokoll pro Hauptfigur: aktuelle Stufe, Fähigkeiten, Kapitel jedes Durchbruchs"
+  - id: cultivation
+    label: Cultivation (Xianxia / Wuxia)
+    tone: >-
+      Cultivation: Kultivierungsreiche und ihre Stufen, Sekten, Pillen und Schätze, Gesicht und
+      Ehre, Meister-Schüler-Hierarchien. Ehrentitel bleiben konsistent; die Welt belohnt Stärke
+      und bestraft Hochmut, oft mit scharfer, ironischer Erzählstimme.
+    guidelines:
+      - id: realms_consistent
+        text: >-
+          Kultivierungsreiche und ihre Stufen folgen strikt der Story Bible; der Abstand eines
+          ganzen Reiches ist ohne vorbereiteten Trumpf kaum zu überbrücken.
+      - id: face_honour
+        text: >-
+          Gesicht, Schulden und Rangordnung prägen jede Begegnung. Beleidigungen haben Folgen,
+          Gefallen schaffen Verpflichtungen.
+    bible_hints:
+      - "Kultivierungsreiche in Reihenfolge mit Stufen, Lebensspanne und typischen Fähigkeiten"
+      - "Sekten mit Rängen, Ehrentiteln und Rivalitäten; Pillen, Schätze und Techniken mit ihrer Wirkung"
+  - id: romantasy
+    label: Romantasy
+    tone: >-
+      Romantasy: Die Liebesgeschichte wiegt so schwer wie der Konflikt der Welt. Slow Burn oder
+      Enemies to Lovers, Romance-Beats verwoben mit Magie und Politik; oft Ich-Form und
+      emotional intensiv.
+    guidelines:
+      - id: romance_equal
+        text: >-
+          Die Beziehung entwickelt sich in jedem Akt neben dem äußeren Plot; romantische und
+          weltpolitische Einsätze steigern sich gegenseitig.
+      - id: romance_promise
+        text: >-
+          Das Ende erfüllt das Romance-Versprechen (Happy End oder Happy for Now), auch wenn der
+          Weltkonflikt in einer Fortsetzung weitergeht.
+      - id: spice
+        text: "Intime Szenen: {spice}"
+    bible_hints:
+      - "Beziehungsstand pro Kapitel: Nähe, offener Konflikt, was jede Seite verbirgt"
+  - id: cozy
+    label: Cozy Fantasy
+    tone: >-
+      Cozy Fantasy: niedrige Einsätze, Wahlfamilie und Alltag (Taverne, Laden, Garten). Warmer,
+      sanfter Ton; Konflikte lösen sich ohne große Gewalt, und der Leser soll sich zu Hause
+      fühlen.
+    guidelines:
+      - id: low_stakes
+        text: >-
+          Halte die Einsätze persönlich und lokal. Bedrohungen sind echt, aber auf der Seite nie
+          brutal.
+      - id: comfort
+        text: >-
+          Jedes Kapitel hat einen Moment der Geborgenheit: Essen, Handwerk, Freundschaft oder
+          ein kleiner Erfolg.
+  - id: portal
+    label: Portal-Fantasy / Isekai
+    tone: >-
+      Portal-Fantasy: Eine Figur aus unserer Welt gerät in eine andere. Ihre Fremdheit ist der
+      Zugang des Lesers; Wissen von zu Hause hilft nur begrenzt, Heimweh und Identität prägen
+      den Bogen.
+    guidelines:
+      - id: outsider_eye
+        text: >-
+          Filtere die neue Welt durch Vergleiche und Fehler der Fremden, aber lass sie lernen:
+          Erkläre nicht mehr, was sie schon verstanden hat.
+      - id: knowledge_limits
+        text: >-
+          Wissen von zu Hause hat Grenzen (fehlende Materialien, andere Physik, sozialer
+          Widerstand). Keine Industrialisierung über Nacht.
+  - id: dark
+    label: Dark Fantasy
+    tone: >-
+      Dark Fantasy: Horror-Elemente in einer Fantasywelt, ständige Bedrohung, Magie als
+      Verderbnis, die Körper und Seele kostet. Atmosphärische, beklemmende Prosa; Hoffnung ist
+      selten und teuer.

@@ -16,12 +16,7 @@ const SKIP_DIRS = new Set(['node_modules', '.venv', '__pycache__', 'dist', '.pyt
 const SKIP_FILES = new Set(['frontend/src/api.gen.ts'])
 
 // Existing files over the limit, with the reason. Remove an entry once its file is split.
-const ALLOWLIST = new Map([
-  [
-    'backend/app/genres/data/fantasy.de.yaml',
-    'one genre per file is how app/genres loads its data; split it with that loader change',
-  ],
-])
+const ALLOWLIST = new Map([])
 
 function* walk(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
