@@ -94,11 +94,38 @@
     "useFeedback": "Als Feedback übernehmen",
     "useAllFeedback": "Alle Befunde als Feedback übernehmen",
     "tip": "Misst Dialoganteil, Tempo, Perspektive, Adverbien und Wiederholungen lokal und kostenlos im Vergleich mit deinem Stil. Der Lektoratskommentar ist optional und kostet einen Claude-Aufruf.",
-    "reviewTip": "Claude kommentiert Spannung, Show vs. Tell, Perspektivbrüche und Szenenziele. Kostet einen Claude-Aufruf und ändert den Text nicht."
+    "reviewTip": "Claude kommentiert Spannung, Show vs. Tell, Perspektivbrüche und Szenenziele. Kostet einen Claude-Aufruf und ändert den Text nicht.",
+    "batch": {
+      "heading": "Lektorat aller Kapitel",
+      "intro": "Claude schreibt den Lektoratskommentar für jedes Kapitel, dessen Kommentar fehlt oder veraltet ist, in einem Batch zum halben Preis. Die Antwort kann von Minuten bis zu einem Tag dauern; du kannst die Seite währenddessen verlassen.",
+      "tip": "Nutzt die Batch-API: halber Preis gegenüber einzelnen Lektoratskommentaren, aber langsamer. Kapitel mit aktuellem Kommentar werden übersprungen. Ein abgebrochener Lauf holt beim nächsten Mal denselben Batch ab, es wird nichts doppelt bezahlt.",
+      "run": "Alle Kapitel lektorieren",
+      "running": "Claude liest …",
+      "unit": "Kapitel",
+      "steps": {
+        "batch": "Warten auf den Batch",
+        "store": "Kommentare speichern"
+      },
+      "done": "Lektoratskommentare für {{done}} von {{total}} Kapiteln gespeichert. Öffne das Lektorat-Panel eines Kapitels, um seinen Kommentar zu lesen.",
+      "interrupted": "Der Lauf wurde unterbrochen. Starte ihn erneut: ein offener Batch wird abgeholt, ohne doppelt zu zahlen."
+    }
   },
   "costs": {
     "actions": {
-      "craft": "Lektorat"
+      "craft": "Lektorat",
+      "craft_batch": "Lektorat aller Kapitel (Batch)"
+    }
+  },
+  "ui": {
+    "job": {
+      "kind": {
+        "craft_reviews": "Lektorat aller Kapitel"
+      }
+    }
+  },
+  "errors": {
+    "craft": {
+      "nothing_to_review": "Jedes Kapitel mit Text hat schon einen aktuellen Lektoratskommentar."
     }
   }
 }

@@ -94,11 +94,38 @@
     "useFeedback": "Use as feedback",
     "useAllFeedback": "Use all findings as feedback",
     "tip": "Measures dialogue share, pacing, point of view, adverbs and repetitions locally and for free against your style. The editorial comment is optional and costs one Claude call.",
-    "reviewTip": "Claude comments on tension, show vs. tell, POV slips and scene goals. Costs one Claude call and does not change the text."
+    "reviewTip": "Claude comments on tension, show vs. tell, POV slips and scene goals. Costs one Claude call and does not change the text.",
+    "batch": {
+      "heading": "Editorial review of all chapters",
+      "intro": "Claude writes the editorial comment for every chapter whose comment is missing or out of date, in one batch at half the price. The answer can take from minutes up to a day; you can leave the page meanwhile.",
+      "tip": "Uses the Batch API: half the price of single editorial comments, but slower. Chapters with a current comment are skipped. A cancelled run picks up the same batch next time, so nothing is paid twice.",
+      "run": "Review all chapters",
+      "running": "Claude is reading …",
+      "unit": "chapters",
+      "steps": {
+        "batch": "Waiting for the batch",
+        "store": "Saving the comments"
+      },
+      "done": "Editorial comments saved for {{done}} of {{total}} chapters. Open a chapter's Editorial panel to read its comment.",
+      "interrupted": "The run was interrupted. Start it again: an unfinished batch is picked up without paying twice."
+    }
   },
   "costs": {
     "actions": {
-      "craft": "Editorial review"
+      "craft": "Editorial review",
+      "craft_batch": "Editorial review of all chapters (batch)"
+    }
+  },
+  "ui": {
+    "job": {
+      "kind": {
+        "craft_reviews": "Editorial review of all chapters"
+      }
+    }
+  },
+  "errors": {
+    "craft": {
+      "nothing_to_review": "Every chapter with text already has a current editorial comment."
     }
   }
 }

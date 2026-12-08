@@ -9,6 +9,7 @@ import { translationApi } from '../translationApi'
 import { useAction, useApiData } from '../useApi'
 import BookFinishedCard from './BookFinishedCard'
 import BookReviewSection from './BookReviewSection'
+import CraftBatchSection from './CraftBatchSection'
 import { ErrorMessage } from './ErrorMessage'
 import FixQueue from './FixQueue'
 import PrefillCard from './PrefillCard'
@@ -138,6 +139,8 @@ export default function BookTab({ project, onSaved }: Props) {
           await preflightData.reload()
         }}
       />
+
+      <CraftBatchSection slug={slug} />
 
       {!project.translation_of && <FixQueue slug={slug} refreshKey={reviews} />}
 

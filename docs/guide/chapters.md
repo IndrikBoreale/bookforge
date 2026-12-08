@@ -120,6 +120,7 @@ Chapter 9 should be the first kiss, but your scene plan only says "they talk at 
 - A chapter can only be drafted when its plan is approved, all earlier chapters are accepted and the script review has no open contradictions.
 - The automatic check must run before you can accept a chapter.
 - The book context (script, style) stays in Claude's prompt cache for an hour, so several drafts in one sitting are cheaper.
+- To get the editorial comment for many chapters at once at half the price, use **Review all chapters** (*Alle Kapitel lektorieren*) on the **Book** (*Buch*) tab; see [Checks and review](checks-and-review.md).
 - Passage rewrites are limited in length; for larger changes, revise the whole chapter.
 - Variants cost about as many times more as there are variants.
 - In focus mode, press Escape or click **Leave focus** (*Fokus verlassen*) to return.

@@ -57,6 +57,7 @@ BookForge checks your text on several levels, from spelling to continuity across
 - **Findings in the text**: check findings and logic errors from the whole-book review are marked in the editor, with a strip beside it showing where they are.
 - **Style deviation per paragraph**: every paragraph is measured locally against your style profile; paragraphs that stray are shaded, and the paragraph at the cursor shows a small radar chart with the strongest reasons.
 - **Editorial review** (*Lektorat*): metrics per chapter (dialogue share, sentence and paragraph length, vocabulary variety, adverbs, filter words, repetitions, point of view) compared with your style profile and the book average, plus an optional editor's comment from Claude on tension, show vs. tell, POV slips, pacing and scene goals.
+- **Editorial review of all chapters** (*Lektorat aller Kapitel*): Claude's editor's comment for every chapter whose comment is missing or out of date, in one batch at half the price.
 - **Whole-book review** (*Gesamtprüfung*): Claude reads the full manuscript for contradictions, timeline errors, knowledge errors and open threads; plus the chapter checks, style per chapter and recurring phrases across the book.
 - **Decision cards**: whole-book findings come with two or three ways to resolve them; pick one or write your own, and Claude fixes the chapter that way.
 - **Auto-fix**: turns findings into located edit proposals, also across several chapters. You see each change as a diff and accept or reject it; after accepting, a check verifies that the problem is gone.
@@ -67,7 +68,7 @@ BookForge checks your text on several levels, from spelling to continuity across
 - Chapter view → the editor **Chapter text** (*Kapiteltext*): marks, the findings strip and the style deviation chart beside the paragraph at the cursor.
 - Chapter view → tool **Editorial review** (*Lektorat*) in the rail.
 - Chapter view → **Logic errors from the whole-book check** (*Logikfehler aus der Gesamtprüfung*) at the top of the **Check** tool (its tab shows how many are open), with the decision cards and **Fix error** (*Fehler beheben*).
-- Project page → tab **Book** (*Buch*) in the group **Review** (*Prüfen*): **Full book review** (*Gesamtprüfung*), **Open plot threads and setups** and the fix queue **Fixes** (*Korrekturen*).
+- Project page → tab **Book** (*Buch*) in the group **Review** (*Prüfen*): **Full book review** (*Gesamtprüfung*), **Editorial review of all chapters** (*Lektorat aller Kapitel*), **Open plot threads and setups** and the fix queue **Fixes** (*Korrekturen*).
 - **Chapters** (*Kapitel*) tab: a badge per chapter with the number of open logic errors.
 
 ## How to use it
@@ -76,10 +77,11 @@ BookForge checks your text on several levels, from spelling to continuity across
 2. **Marks in the editor.** Put the cursor into a marked passage to see the explanation and fix, ignore or dismiss it there.
 3. **Style deviation.** Put the cursor into a paragraph; the chart shows how far it is from your profile and why. A deviation can be intended (a fast action scene).
 4. **Editorial review.** Open **Editorial review**, click **Measure chapter** (*Kapitel messen*) (free), and if you want Claude's view, **Editorial comment from Claude** (*Lektoratskommentar von Claude*). Click a passage to select it in the text. **Use as feedback** (*Als Feedback übernehmen*) or **Use all findings as feedback** copies findings into the **Revise** field.
-5. **Whole-book review.** In **Book**, click **Start full review** (*Gesamtprüfung starten*). Keep **Logic review with Claude** (*Logik-Prüfung mit Claude*) on for continuity (about 0.30 to 1.50 USD depending on book length) or switch it off for a free run of the local checks only. Tick **Batch (half price)** (*Batch (halber Preis)*) when you don't need the result right away: the logic review then costs half and usually arrives within an hour (at most 24 hours); it waits in the background, and a cancelled batch review is picked up by the next one of the same text.
-6. **Decide findings.** Open the chapter with the badge. Each logic error shows **How should this be resolved?** (*Wie soll das aufgelöst werden?*): pick an option or write **Or your own decision …**, then **Fix with this decision** (*Mit dieser Entscheidung beheben*). If it is deliberate, click **Intended** (*Ist so gewollt*).
-7. **Auto-fix.** Instead of revising the whole chapter, click **Propose fix** (*Korrektur vorschlagen*), optionally with an instruction. Review the diff, edit the text if needed, then **Accept fix** (*Korrektur übernehmen*) or **Reject** (*Verwerfen*). The result shows **Checked: resolved** or that it needs another try.
-8. **Many findings at once.** In **Book** → **Fixes**, click **Propose all (n)** (*Alle vorschlagen*). From a certain number of findings they run as a batch at half price, usually within an hour. Then click **Review** (*Prüfen*) to open each proposal in its chapter.
+5. **Editorial comments for all chapters.** In **Book**, click **Review all chapters** (*Alle Kapitel lektorieren*) under **Editorial review of all chapters**. Only chapters without a current comment are sent, as one batch at half the price; it usually arrives within an hour (at most 24 hours) and waits in the background, so you can leave the page. **Stop** cancels the wait; the next run picks up the same batch without paying again. Afterwards each chapter's **Editorial review** tool shows its comment after **Measure chapter**.
+6. **Whole-book review.** In **Book**, click **Start full review** (*Gesamtprüfung starten*). Keep **Logic review with Claude** (*Logik-Prüfung mit Claude*) on for continuity (about 0.30 to 1.50 USD depending on book length) or switch it off for a free run of the local checks only. Tick **Batch (half price)** (*Batch (halber Preis)*) when you don't need the result right away: the logic review then costs half and usually arrives within an hour (at most 24 hours); it waits in the background, and a cancelled batch review is picked up by the next one of the same text.
+7. **Decide findings.** Open the chapter with the badge. Each logic error shows **How should this be resolved?** (*Wie soll das aufgelöst werden?*): pick an option or write **Or your own decision …**, then **Fix with this decision** (*Mit dieser Entscheidung beheben*). If it is deliberate, click **Intended** (*Ist so gewollt*).
+8. **Auto-fix.** Instead of revising the whole chapter, click **Propose fix** (*Korrektur vorschlagen*), optionally with an instruction. Review the diff, edit the text if needed, then **Accept fix** (*Korrektur übernehmen*) or **Reject** (*Verwerfen*). The result shows **Checked: resolved** or that it needs another try.
+9. **Many findings at once.** In **Book** → **Fixes**, click **Propose all (n)** (*Alle vorschlagen*). From a certain number of findings they run as a batch at half price, usually within an hour. Then click **Review** (*Prüfen*) to open each proposal in its chapter.
 
 ## Example
 
@@ -92,6 +94,7 @@ The whole-book review reports: "Chapter 14: Mara recognises the stranger's voice
 - Save changes in the editor before accepting a fix: fixes apply to the saved text. If the text changed after a proposal, propose again.
 - Fixing an error reopens an accepted chapter; it has to pass the automatic check and your review again.
 - Located fixes are not available in translation projects.
+- The editorial batch skips chapters whose comment matches the current text. A chapter whose answer failed or whose text you changed while the batch ran keeps no new comment; run the batch again for it.
 - Findings from simulated beta readers can be added as issues for the auto-fix; see [Beta readers](beta-readers.md).
 - For a fully automatic loop of checks and rewrites on one chapter, see [Autopilot](autopilot.md).
 

@@ -27,6 +27,7 @@ Action = Literal[
     "autofix",
     "beta_readers",
     "clarify",
+    "craft_batch",
 ]
 
 CHARS_PER_TOKEN = 3.5

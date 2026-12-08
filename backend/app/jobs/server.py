@@ -51,6 +51,27 @@ def start_book_review(slug: str, with_continuity: bool, batch: bool = False) -> 
     return runner.start("book_review", slug, total, "review", work)
 
 
+def start_craft_reviews(slug: str) -> ServerJob:
+    """Craft reviews of every chapter whose review is missing or stale, over the Batch API."""
+    import time
+
+    from app.book import review_batch
+    from app.craft import batch
+
+    total = len(batch.todo(slug))
+    if not total:
+        raise bad_request("craft.nothing_to_review")
+
+    def work(handle: JobHandle) -> None:
+        def wait() -> None:
+            handle.step("batch", 0)
+            time.sleep(review_batch.POLL_SECONDS)
+
+        batch.run(slug, progress=lambda phase, done: handle.step(phase, done), wait=wait)
+
+    return runner.start("craft_reviews", slug, total, "craft_batch", work)
+
+
 def listed(kind: runner.ServerKind):
     """The job list collector of a server job kind: its last run per project."""
 
@@ -87,4 +108,10 @@ register_kind(
     listed("book_review"),
     link=lambda slug, e: f"/projects/{slug}/book",
     cancel=lambda slug, e: f"/api/projects/{slug}/book/review/job/cancel",
+)
+register_kind(
+    "craft_reviews",
+    listed("craft_reviews"),
+    link=lambda slug, e: f"/projects/{slug}/book",
+    cancel=lambda slug, e: f"/api/projects/{slug}/craft/job/cancel",
 )

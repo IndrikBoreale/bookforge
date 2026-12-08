@@ -13,6 +13,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from app.errors import AppError
 from app.jsonfile import JsonDoc
 from app.llm import client as llm
 from app.llm import profiles
@@ -59,10 +60,12 @@ def answers[M: BaseModel](
     phase: str = "",
     profile: str = "book_review",
     keep: bool = False,
+    errors: dict[str, AppError] | None = None,
 ) -> dict[str, M]:
     """One batch with a request per custom ID (`system`, `prompt`, `schema`, `max_tokens`),
     answered as `answer`. `keep`: leave the pending file until `forget(slug, phase)`, so a
-    run cut off in a later phase reuses this batch."""
+    run cut off in a later phase reuses this batch. `errors`: a failed result is put there
+    and left out instead of raising."""
     fingerprint = hashlib.sha256(
         json.dumps(requests, sort_keys=True, ensure_ascii=False).encode()
     ).hexdigest()
@@ -79,7 +82,15 @@ def answers[M: BaseModel](
     if not keep:
         forget(slug, phase)
     results = info.get("results") or {}
-    return {custom_id: batch_result(results.get(custom_id), answer) for custom_id in requests}
+    answered = {}
+    for custom_id in requests:
+        try:
+            answered[custom_id] = batch_result(results.get(custom_id), answer)
+        except AppError as exc:
+            if errors is None:
+                raise
+            errors[custom_id] = exc
+    return answered
 
 
 def forget(slug: str, phase: str = "") -> None:
