@@ -6,7 +6,7 @@ import { useCrudList } from '../useCrudList'
 import { aliasesToText, textToAliases, type EntityDraft } from '../entityDraft'
 import { seriesApi, type SeriesDetail, type SeriesEntity, type SeriesEntityInput } from '../seriesApi'
 
-type SeriesDraft = EntityDraft & { first_volume: number }
+type SeriesDraft = EntityDraft & { first_volume: number; always_include: boolean }
 
 const emptyDraft = (): SeriesDraft => ({
   type: 'character',
@@ -14,6 +14,7 @@ const emptyDraft = (): SeriesDraft => ({
   aliasText: '',
   description: '',
   first_volume: 1,
+  always_include: false,
 })
 
 const toDraft = (entity: SeriesEntity): SeriesDraft => ({
@@ -22,6 +23,7 @@ const toDraft = (entity: SeriesEntity): SeriesDraft => ({
   aliasText: aliasesToText(entity.aliases),
   description: entity.description,
   first_volume: entity.first_volume,
+  always_include: entity.always_include,
 })
 
 const toPayload = ({ aliasText, ...rest }: SeriesDraft): SeriesEntityInput => ({
@@ -60,15 +62,25 @@ export default function SeriesBible({ series }: { series: SeriesDetail }) {
           onSave={(e) => void list.saveEdit(e)}
           onCancel={list.cancelEdit}
           extra={
-            <label>
-              {t('series.firstVolume')}
-              <input
-                type="number"
-                min={1}
-                value={editing.draft.first_volume}
-                onChange={(e) => list.changeEditing({ first_volume: Number(e.target.value) || 1 })}
-              />
-            </label>
+            <>
+              <label>
+                {t('series.firstVolume')}
+                <input
+                  type="number"
+                  min={1}
+                  value={editing.draft.first_volume}
+                  onChange={(e) => list.changeEditing({ first_volume: Number(e.target.value) || 1 })}
+                />
+              </label>
+              <label className="inline" title={t('bible.alwaysIncludeHint')}>
+                <input
+                  type="checkbox"
+                  checked={editing.draft.always_include}
+                  onChange={(e) => list.changeEditing({ always_include: e.target.checked })}
+                />
+                {t('bible.alwaysInclude')}
+              </label>
+            </>
           }
         />
       )}
@@ -80,6 +92,7 @@ export default function SeriesBible({ series }: { series: SeriesDetail }) {
             <li key={entity.id}>
               <EntityHead entity={entity}>
                 <span className="badge">{t('series.fromVolume', { number: entity.first_volume })}</span>
+                {entity.always_include && <span className="badge">{t('bible.alwaysIncluded')}</span>}
               </EntityHead>
               {entity.description && <p>{entity.description}</p>}
               {entity.overrides.map((o) => (
