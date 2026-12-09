@@ -27,6 +27,13 @@ readme:
   text: Drafts the book description, tagline, keywords, categories, author bio and a reading excerpt
     following Amazon's rules; every field is editable.
   links: '[Spec](docs/features/marketing.md)'
+- section: publish
+  order: 40
+  name: Cover briefing and A+ content
+  text: On request, Claude drafts a briefing for your cover designer or an image AI (mood, motifs,
+    colours, lettering, genre conventions, an image prompt) and image-and-text modules for Amazon
+    A+ content; both are editable.
+  links: '[Spec](docs/features/marketing.md#cover-briefing-and-a-content-extends-m15)'
 ---
 
 # Publishing
@@ -39,6 +46,7 @@ When the chapters are approved, BookForge exports the book as a Word file ready 
 - **Export**: all approved chapters with title page, copyright page, acknowledgements and about the author. The Word file uses chapter titles as Heading 1, a page break before every chapter, clean styles, no headers or footers, and the right quotation marks for the book language.
 - **Appendices**: optional **Characters** (*Personenverzeichnis*), **Places** (*Orte*) and **Glossary** (*Glossar*) after the last chapter, and in volume 2 or later of a series **Previously** (*Was bisher geschah*) before the first chapter. Entries are the confirmed Story Bible entries named in an approved chapter, with their Bible description or your own line; on request Claude rewrites them spoiler-free.
 - **Content notes and age recommendation** (*Inhaltshinweise und Altersempfehlung*): on request, Claude rates each chapter in nine categories (violence, sexual content, language, alcohol and drugs, suicide and self-harm, abuse, death and grief, horror, discrimination) from none to strong. BookForge shows a table per chapter, a recommended minimum age and, for children's and YA books, a warning when the book is above the target group, and can add a **Content notes** (*Inhaltshinweise*) page before chapter 1.
+- **Cover briefing and A+ content** (*Cover-Briefing*, *A+-Inhalte*): in **KDP texts**, Claude drafts on request a cover briefing (mood, motifs, colours, lettering, layout, genre conventions, things to avoid and an English image prompt without lettering) and up to five image-and-text modules for Amazon A+ content, with length and contact-data checks.
 - **Preflight**: before exporting, lists errors that block the export (no approved chapter, empty chapter, no title) and notes (missing author or imprint, chapters without title, unapproved chapters left out, open Bible proposals, open plot threads and setups, findings of the last full review, length requirements not met).
 - **Finished flag**: marks the book as done. A finished book shows **Finished** (*Fertig*) in the project header, no longer asks you to continue writing, and counts fully in its series. Chapters, Bible and summaries stay as they are.
 - **KDP listing texts**: book description (blurb) as KDP-ready HTML, tagline, keywords for KDP's keyword boxes, category suggestions, author bio and a reading excerpt, generated from the Story Bible, chapter summaries, style guide and genre. Each field shows KDP's limits and flags rule violations.
@@ -61,6 +69,7 @@ When the chapters are approved, BookForge exports the book as a Word file ready 
 9. Open **KDP texts** and click **Generate all texts** (*Alle Texte erstellen*), or **Generate** (*Erstellen*) per field.
 10. Edit each field freely. To improve one, write feedback (e.g. "more mysterious, less plot") and click **Regenerate** (*Neu erstellen*). Fix every warning shown below a field.
 11. Use **Copy** (*Kopieren*) to paste each text into KDP. Paste the blurb into the "Source" view of the KDP description editor. Optionally include the blurb in the book export (**front matter** or **back matter**), and use the author bio as **About the author**.
+12. Below the listing texts, click **Generate** (*Erstellen*) in **Cover briefing** and **A+ content**. Edit and **Save** (*Speichern*) them, then **Copy** the briefing for your designer or paste the image prompt into an image AI, and set up the A+ modules in KDP under Marketing.
 
 ## Example
 
@@ -73,6 +82,7 @@ Your crime novel is finished. The preflight warns "The imprint is missing" and "
 - Appendices are off until you tick them. A Bible description is written for Claude and may give away twists; check each line before you publish. Names that occur only in unapproved chapters are not listed.
 - EPUB needs Pandoc, which is installed with the backend.
 - KDP texts need chapter summaries, which are written on approval; approve chapters first.
+- The image prompt describes only the picture; image AIs render lettering badly, so add title and author in a layout program. Check KDP's cover guidelines and the A+ module limits in KDP; BookForge's A+ limits are its own guideline.
 - KDP's rules change; the limits follow the KDP help pages summarised in [KDP listing rules](../kdp-marketing.md). Check them in KDP before publishing.
 - An English edition is exported from its own translation project; see [Translation](translation.md).
 

@@ -74,6 +74,7 @@ BookForge learns how you write and keeps getting closer to it.
 - **Translation German to English** – Creates an English project from a finished German book, with a glossary deciding which names stay. Chapters are translated, checked and approved one by one. [Spec](docs/features/translation.md) [Guide](docs/guide/translation.md)
 - **Content notes and age recommendation** – On request, Claude rates every chapter for violence, sexual content, language and six more categories; BookForge suggests a minimum reader age, warns when a children's or YA book is above its target group and can add a content notes page to the export. [Spec](docs/features/content-notes.md) [Guide](docs/guide/publish.md)
 - **KDP listing texts** – Drafts the book description, tagline, keywords, categories, author bio and a reading excerpt following Amazon's rules; every field is editable. [Spec](docs/features/marketing.md) [Guide](docs/guide/publish.md)
+- **Cover briefing and A+ content** – On request, Claude drafts a briefing for your cover designer or an image AI (mood, motifs, colours, lettering, genre conventions, an image prompt) and image-and-text modules for Amazon A+ content; both are editable. [Spec](docs/features/marketing.md#cover-briefing-and-a-content-extends-m15) [Guide](docs/guide/publish.md)
 
 ### Around the work
 

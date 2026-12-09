@@ -114,6 +114,7 @@ def overview(slug: str) -> MarketingOverview:
         "tagline": rules.check_tagline(texts.tagline),
         "keywords": rules.check_keywords(texts.keywords, lang, project.title),
         "author_bio": rules.check_bio(texts.author_bio),
+        "aplus": rules.check_aplus(texts.aplus),
     }
     return MarketingOverview(
         texts=texts,
@@ -126,6 +127,8 @@ def overview(slug: str) -> MarketingOverview:
             "keywords": rules.KEYWORD_COUNT,
             "categories": rules.CATEGORY_COUNT,
             "tagline": rules.TAGLINE_MAX,
+            "aplus_headline": rules.APLUS_HEADLINE_MAX,
+            "aplus_text": rules.APLUS_TEXT_MAX,
         },
         blurb_length=len(texts.blurb),
         has_summaries=any(c.summary.strip() for c in chapters.list_chapters(slug)),
