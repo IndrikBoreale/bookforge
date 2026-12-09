@@ -9,6 +9,7 @@ import { translationApi } from '../translationApi'
 import { useAction, useApiData } from '../useApi'
 import AppendixCard from './AppendixCard'
 import BookFinishedCard from './BookFinishedCard'
+import ContentNotesCard from './ContentNotesCard'
 import BookReviewSection from './BookReviewSection'
 import CraftBatchSection from './CraftBatchSection'
 import { ErrorMessage } from './ErrorMessage'
@@ -144,6 +145,8 @@ export default function BookTab({ project, onSaved }: Props) {
       <CraftBatchSection slug={slug} />
 
       {!project.translation_of && <FixQueue slug={slug} refreshKey={reviews} />}
+
+      <ContentNotesCard slug={slug} />
 
       <AppendixCard slug={slug} />
 

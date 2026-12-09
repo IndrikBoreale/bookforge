@@ -59,7 +59,10 @@ def collect(slug: str) -> BookData:
     from app.marketing.service import blurb_markdown  # late import: marketing uses this module
 
     placement, blurb = blurb_markdown(slug)
+    from app.content_notes.service import export_section
+
     front, back = sections(slug)
+    front = export_section(slug) + front
     return BookData(
         project=project,
         chapters=included,

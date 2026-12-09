@@ -1,0 +1,51 @@
+{
+  "contentNotes": {
+    "title": "Content notes and age recommendation",
+    "tip": "Claude rates each chapter for violence, sexual content, language and more (fast model, Batch API, costs a little). The age recommendation is computed locally. Runs only when you click the button.",
+    "intro": "Rates every chapter with text in nine categories from none to strong and suggests a minimum reader age. Use it for content notes in the book and for the age and adult content settings in KDP.",
+    "run_one": "Rate {{count}} chapter",
+    "run_other": "Rate {{count}} chapters",
+    "running": "Rating …",
+    "unit": "chapters",
+    "steps": { "batch": "Waiting for the batch", "store": "Saving the ratings" },
+    "notRated": "No chapter rated yet.",
+    "minAge": "Recommended from {{age}} years",
+    "because": "because of {{reasons}}",
+    "aboveTarget": "Above the target readers of your children's or YA genre (from {{target}} years): soften the chapters with high levels or change the target group.",
+    "disclaimer": "A recommendation based on German youth protection age steps (0, 6, 12, 16, 18), not an official rating.",
+    "chapter": "Ch.",
+    "notes": "Notes",
+    "stale": "outdated",
+    "export": "Add a \"Content notes\" page before chapter 1 to the export",
+    "pageText": "Text of the page",
+    "pagePlaceholder": "e.g. This book contains violence and death.",
+    "category": {
+      "violence": "violence",
+      "sexual": "sexual content",
+      "language": "strong language",
+      "substances": "alcohol and drugs",
+      "self_harm": "suicide and self-harm",
+      "abuse": "abuse",
+      "death": "death and grief",
+      "horror": "horror",
+      "discrimination": "discrimination"
+    },
+    "short": {
+      "violence": "Viol.",
+      "sexual": "Sex",
+      "language": "Lang.",
+      "substances": "Drugs",
+      "self_harm": "Self-h.",
+      "abuse": "Abuse",
+      "death": "Death",
+      "horror": "Horror",
+      "discrimination": "Discr."
+    },
+    "level": { "0": "none", "1": "mild", "2": "moderate", "3": "strong" }
+  },
+  "costs": { "actions": { "content_notes": "Content notes of all chapters (batch)" } },
+  "ui": { "job": { "kind": { "content_notes": "Content notes of all chapters" } } },
+  "errors": {
+    "content_notes": { "nothing_to_rate": "Every chapter with text already has a current rating." }
+  }
+}

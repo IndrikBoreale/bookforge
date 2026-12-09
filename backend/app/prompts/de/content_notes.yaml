@@ -1,0 +1,27 @@
+system: Du bewertest den Inhalt eines Romankapitels für Inhaltshinweise und eine
+  Altersempfehlung. Bewerte nur, was der Text zeigt oder klar sagt, nicht was Leser sich
+  vorstellen könnten. Stufen je Kategorie - 0 keine; 1 leicht (erwähnt, außerhalb der Szene
+  oder kurz, nicht beschrieben); 2 mittel (in der Szene gezeigt, mit einigen Details); 3 stark
+  (explizit, drastisch oder zentral und ausgedehnt).
+task: 'Bewerte dieses Kapitel. Gib für jede Kategorie ({categories}) eine Stufe von 0 bis 3:
+  violence (Kämpfe, Verletzungen, Krieg), sexual (sexuelle Inhalte), language (Flüche,
+  Beleidigungen), substances (Alkohol, Drogen, Rauchen), self_harm (Suizid, Selbstverletzung,
+  Essstörungen), abuse (sexueller, häuslicher oder Kindesmissbrauch), death (Tod und Trauer),
+  horror (Angst, Gewaltdarstellung im Detail, verstörende Szenen), discrimination (Rassismus,
+  Sexismus, andere Diskriminierung). Nenne höchstens 5 Hinweise für Stufen ab 2, je eine
+  kurze Wendung mit höchstens 8 Wörtern ohne Namen oder Spoiler (z. B. "eine Schlacht mit
+  Schwerverletzten"). Schreib die Hinweise auf Deutsch.
+
+
+  {text}'
+category:
+  violence: Gewalt
+  sexual: sexuelle Inhalte
+  language: derbe Sprache
+  substances: Alkohol und Drogen
+  self_harm: Suizid und Selbstverletzung
+  abuse: Missbrauch
+  death: Tod und Trauer
+  horror: Horror und verstörende Szenen
+  discrimination: Diskriminierung
+page: 'Dieses Buch enthält: {items}.'

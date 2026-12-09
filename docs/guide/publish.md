@@ -15,6 +15,13 @@ readme:
     request.
   links: '[Spec](docs/features/appendix.md)'
 - section: publish
+  order: 25
+  name: Content notes and age recommendation
+  text: On request, Claude rates every chapter for violence, sexual content, language and six more
+    categories; BookForge suggests a minimum reader age, warns when a children's or YA book is
+    above its target group and can add a content notes page to the export.
+  links: '[Spec](docs/features/content-notes.md)'
+- section: publish
   order: 30
   name: KDP listing texts
   text: Drafts the book description, tagline, keywords, categories, author bio and a reading excerpt
@@ -31,27 +38,29 @@ When the chapters are approved, BookForge exports the book as a Word file ready 
 - **Book details**: author name, copyright year, subtitle, imprint (copyright page), acknowledgements and about the author, used for the front and back matter.
 - **Export**: all approved chapters with title page, copyright page, acknowledgements and about the author. The Word file uses chapter titles as Heading 1, a page break before every chapter, clean styles, no headers or footers, and the right quotation marks for the book language.
 - **Appendices**: optional **Characters** (*Personenverzeichnis*), **Places** (*Orte*) and **Glossary** (*Glossar*) after the last chapter, and in volume 2 or later of a series **Previously** (*Was bisher geschah*) before the first chapter. Entries are the confirmed Story Bible entries named in an approved chapter, with their Bible description or your own line; on request Claude rewrites them spoiler-free.
+- **Content notes and age recommendation** (*Inhaltshinweise und Altersempfehlung*): on request, Claude rates each chapter in nine categories (violence, sexual content, language, alcohol and drugs, suicide and self-harm, abuse, death and grief, horror, discrimination) from none to strong. BookForge shows a table per chapter, a recommended minimum age and, for children's and YA books, a warning when the book is above the target group, and can add a **Content notes** (*Inhaltshinweise*) page before chapter 1.
 - **Preflight**: before exporting, lists errors that block the export (no approved chapter, empty chapter, no title) and notes (missing author or imprint, chapters without title, unapproved chapters left out, open Bible proposals, open plot threads and setups, findings of the last full review, length requirements not met).
 - **Finished flag**: marks the book as done. A finished book shows **Finished** (*Fertig*) in the project header, no longer asks you to continue writing, and counts fully in its series. Chapters, Bible and summaries stay as they are.
 - **KDP listing texts**: book description (blurb) as KDP-ready HTML, tagline, keywords for KDP's keyword boxes, category suggestions, author bio and a reading excerpt, generated from the Story Bible, chapter summaries, style guide and genre. Each field shows KDP's limits and flags rule violations.
 
 ## Where to find it
 
-- Project page → tab **Book** (*Buch*): **Book details** (*Buchangaben*) on top, **Appendices** (*Anhänge*) and **Export for Kindle Create** (*Export für Kindle Create*) below the review. The tab is in the group **Review** (*Prüfen*). From anywhere in the project, `Ctrl+K` → **Export book** (*Buch exportieren*) jumps straight to the export card.
+- Project page → tab **Book** (*Buch*): **Book details** (*Buchangaben*) on top, **Content notes and age recommendation** (*Inhaltshinweise und Altersempfehlung*), **Appendices** (*Anhänge*) and **Export for Kindle Create** (*Export für Kindle Create*) below the review. The tab is in the group **Review** (*Prüfen*). From anywhere in the project, `Ctrl+K` → **Export book** (*Buch exportieren*) jumps straight to the export card.
 - Project page → tab **KDP texts** (*KDP-Texte*) in the group **Publish** (*Veröffentlichen*).
 
 ## How to use it
 
 1. Open **Book** and fill in **Book details**: **Author name** (*Autorenname*), **Copyright year**, **Subtitle**, **Imprint / copyright page** (*Impressum*; required for KDP in Germany), **Acknowledgements** (*Danksagung*) and **About the author** (*Über den Autor*). Save.
 2. Run the whole-book review and fix what matters; see [Checks and review](checks-and-review.md).
-3. Optionally open **Appendices** (*Anhänge*) and tick the appendices you want. Untick entries that should not appear, write your own line where the Bible description gives too much away, or click **Write spoiler-free with Claude** (*Spoilerfrei mit Claude formulieren*) and edit the result. **Use Bible text** (*Bible-Text verwenden*) goes back to the description.
-4. Under **Export for Kindle Create**, read the preflight. Fix errors; notes are warnings you may accept.
-5. Click **Word file for Kindle Create** (*Word-Datei für Kindle Create*), **EPUB** or **Markdown**.
-6. Tick **Book is finished** (*Buch ist fertig*) in the **Book** tab once the book is published or complete.
-7. In Kindle Create choose "New project from file", open the Word file and confirm the suggested chapters. Then mark the title page and copyright page as such.
-8. Open **KDP texts** and click **Generate all texts** (*Alle Texte erstellen*), or **Generate** (*Erstellen*) per field.
-9. Edit each field freely. To improve one, write feedback (e.g. "more mysterious, less plot") and click **Regenerate** (*Neu erstellen*). Fix every warning shown below a field.
-10. Use **Copy** (*Kopieren*) to paste each text into KDP. Paste the blurb into the "Source" view of the KDP description editor. Optionally include the blurb in the book export (**front matter** or **back matter**), and use the author bio as **About the author**.
+3. Optionally open **Content notes and age recommendation** and click **Rate N chapters** (*N Kapitel bewerten*); the ratings arrive as a batch, usually within minutes. Use the recommended age for KDP's age range and adult content settings, and tick **Add a "Content notes" page before chapter 1** (*Seite „Inhaltshinweise“ vor Kapitel 1 in den Export aufnehmen*) if you want readers warned; edit its text if needed.
+4. Optionally open **Appendices** (*Anhänge*) and tick the appendices you want. Untick entries that should not appear, write your own line where the Bible description gives too much away, or click **Write spoiler-free with Claude** (*Spoilerfrei mit Claude formulieren*) and edit the result. **Use Bible text** (*Bible-Text verwenden*) goes back to the description.
+5. Under **Export for Kindle Create**, read the preflight. Fix errors; notes are warnings you may accept.
+6. Click **Word file for Kindle Create** (*Word-Datei für Kindle Create*), **EPUB** or **Markdown**.
+7. Tick **Book is finished** (*Buch ist fertig*) in the **Book** tab once the book is published or complete.
+8. In Kindle Create choose "New project from file", open the Word file and confirm the suggested chapters. Then mark the title page and copyright page as such.
+9. Open **KDP texts** and click **Generate all texts** (*Alle Texte erstellen*), or **Generate** (*Erstellen*) per field.
+10. Edit each field freely. To improve one, write feedback (e.g. "more mysterious, less plot") and click **Regenerate** (*Neu erstellen*). Fix every warning shown below a field.
+11. Use **Copy** (*Kopieren*) to paste each text into KDP. Paste the blurb into the "Source" view of the KDP description editor. Optionally include the blurb in the book export (**front matter** or **back matter**), and use the author bio as **About the author**.
 
 ## Example
 
@@ -60,6 +69,7 @@ Your crime novel is finished. The preflight warns "The imprint is missing" and "
 ## Tips and limits
 
 - Only approved chapters are exported; others are left out with a note.
+- Content notes run only when you click the button; a chapter changed afterwards shows **outdated** (*veraltet*) and is rated again on the next run. The age is a recommendation based on German youth protection steps, not an official rating; KDP decides itself.
 - Appendices are off until you tick them. A Bible description is written for Claude and may give away twists; check each line before you publish. Names that occur only in unapproved chapters are not listed.
 - EPUB needs Pandoc, which is installed with the backend.
 - KDP texts need chapter summaries, which are written on approval; approve chapters first.
@@ -69,3 +79,4 @@ Your crime novel is finished. The preflight warns "The imprint is missing" and "
 Technical spec: [Whole-book check and export](../features/export.md)
 Technical spec: [KDP listing texts](../features/marketing.md)
 Technical spec: [Appendices](../features/appendix.md)
+Technical spec: [Content notes and age recommendation](../features/content-notes.md)
