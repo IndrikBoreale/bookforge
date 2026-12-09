@@ -7,6 +7,7 @@ import { bookApi, type ExportFormat } from '../bookApi'
 import { projectsApi, type BookInfo } from '../projectsApi'
 import { translationApi } from '../translationApi'
 import { useAction, useApiData } from '../useApi'
+import AppendixCard from './AppendixCard'
 import BookFinishedCard from './BookFinishedCard'
 import BookReviewSection from './BookReviewSection'
 import CraftBatchSection from './CraftBatchSection'
@@ -143,6 +144,8 @@ export default function BookTab({ project, onSaved }: Props) {
       <CraftBatchSection slug={slug} />
 
       {!project.translation_of && <FixQueue slug={slug} refreshKey={reviews} />}
+
+      <AppendixCard slug={slug} />
 
       <section className="card stack" {...exportAnchor}>
         <h3>{t('book.export')}</h3>

@@ -1,0 +1,23 @@
+{
+  "appendix": {
+    "title": "Appendices",
+    "tip": "Adds a list of characters, places, a glossary and, in a series, \"Previously\" to the export. Built locally from the Story Bible; only the button below calls Claude.",
+    "intro": "Tick the appendices the export should contain. Listed are confirmed Story Bible entries named in an approved chapter. Each entry shows its Bible description until you write your own line.",
+    "section": {
+      "characters": "Characters",
+      "places": "Places",
+      "glossary": "Glossary",
+      "previously": "Previously"
+    },
+    "generate": "Write spoiler-free with Claude",
+    "generating": "Claude is writing …",
+    "generateHint": "One Claude call (costs a little): rewrites the ticked entries as short spoiler-free lines and, in a series, the \"Previously\" text. You can edit everything afterwards.",
+    "generateConfirm": "Let Claude rewrite the texts of all ticked entries? Your own texts of these entries are replaced.",
+    "empty": "No confirmed Story Bible entry is named in an approved chapter yet.",
+    "include": "Include {{name}}",
+    "text": "Text for {{name}}",
+    "reset": "Use Bible text",
+    "fromBible": "from Bible"
+  },
+  "costs": { "actions": { "appendix": "Appendix texts" } }
+}
