@@ -1,8 +1,12 @@
-"""Atomic files: written to `<name>.tmp` and moved into place, so a crash never leaves a
-half-written file. Missing files read as a default."""
+"""Atomic files: written to a temporary `<name>.<random>.tmp` and moved into place, so a crash
+never leaves a half-written file and concurrent writers never share a temporary file.
+Missing files read as a default."""
 
 import json
 import logging
+import os
+import tempfile
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -12,12 +16,41 @@ from pydantic import BaseModel
 
 log = logging.getLogger(__name__)
 
+# Total wait of the retries: about 1.2 s
+REPLACE_ATTEMPTS = 15
+
+
+def _retry[T](action: Callable[[], T]) -> T:
+    """On Windows a file cannot be opened while it is being replaced, nor replaced while
+    another thread has it open; such locks last milliseconds, so retry briefly."""
+    for attempt in range(REPLACE_ATTEMPTS):
+        try:
+            return action()
+        except PermissionError:
+            if attempt == REPLACE_ATTEMPTS - 1:
+                raise
+            time.sleep(0.01 * (attempt + 1))
+    raise AssertionError("unreachable")
+
+
+def read_text(path: Path) -> str:
+    """The file's text; tolerates a concurrent write_text of the same file."""
+    return _retry(lambda: path.read_text("utf-8"))
+
 
 def write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(text, "utf-8")
-    tmp.replace(path)
+    # A temporary file of its own per write: concurrent writers of the same file never share
+    # one. The ".tmp" suffix keeps it out of backups (backup/layout.py).
+    fd, name = tempfile.mkstemp(dir=path.parent, prefix=f"{path.name}.", suffix=".tmp")
+    tmp = Path(name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as file:
+            file.write(text)
+        _retry(lambda: tmp.replace(path))
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 def write_model(path: Path, model: BaseModel) -> None:
@@ -40,7 +73,7 @@ def read_model[M: BaseModel, D](
     if not path.is_file():
         return default
     try:
-        return model.model_validate_json(path.read_text("utf-8"))
+        return model.model_validate_json(read_text(path))
     except ValueError:
         if not lenient:
             raise
