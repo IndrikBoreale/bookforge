@@ -31,6 +31,27 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Pushes with the deploy key are normal push events, so CI runs on the release PR
+      # without "Approve and run", and they may move stable (docs/releasing.md, One-time
+      # setup). Sets GIT_SSH_COMMAND and DEPLOY_REMOTE for the later steps; without the
+      # secret, DEPLOY_REMOTE stays empty.
+      - name: Set up the deploy key
+        env:
+          STABLE_DEPLOY_KEY: ${{ secrets.STABLE_DEPLOY_KEY }}
+        run: |
+          if [ -z "$STABLE_DEPLOY_KEY" ]; then
+            echo "::warning::Secret STABLE_DEPLOY_KEY is missing: the release PR is pushed with the workflow's token (CI then needs \"Approve and run\") and stable is not moved. See docs/releasing.md (One-time setup)."
+            exit 0
+          fi
+          ssh_dir="$RUNNER_TEMP/ssh"
+          mkdir -m 700 "$ssh_dir"
+          printf '%s\n' "$STABLE_DEPLOY_KEY" > "$ssh_dir/key"
+          chmod 600 "$ssh_dir/key"
+          # github.com host key, from https://api.github.com/meta (ssh_keys).
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$ssh_dir/known_hosts"
+          echo "GIT_SSH_COMMAND=ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes" >> "$GITHUB_ENV"
+          echo "DEPLOY_REMOTE=git@github.com:$GITHUB_REPOSITORY.git" >> "$GITHUB_ENV"
+
       - name: Tag a merged release
         run: |
           status=$(python3 scripts/release.py status)
@@ -63,7 +84,7 @@ jobs:
           (cd backend && uv lock)
           (cd frontend && npm install --package-lock-only --ignore-scripts --no-audit --no-fund)
           git commit -am "Release v$version"
-          git push --force origin release/next
+          git push --force "${DEPLOY_REMOTE:-origin}" release/next
           body="$RUNNER_TEMP/body.md"
           python3 scripts/release.py notes "$version" > "$body"
           printf '\n\n---\nMerging this PR tags `v%s` and publishes a GitHub Release. Only the owner merges it.\n' "$version" >> "$body"
@@ -76,24 +97,15 @@ jobs:
 
       # Users install and update from branch stable, so a merge into main reaches them only
       # with the next release. GITHUB_TOKEN may not move a branch to a commit with changed
-      # workflow files, so this pushes with a deploy key (docs/releasing.md, One-time setup).
+      # workflow files, so this pushes with the deploy key (docs/releasing.md, One-time setup).
       # Last step, so a missing key never blocks the release PR. No --force: if stable ever
       # diverges from the tags, this fails loudly instead of overwriting it.
       - name: Move stable to the latest release
-        env:
-          STABLE_DEPLOY_KEY: ${{ secrets.STABLE_DEPLOY_KEY }}
         run: |
           latest=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
           [ -n "$latest" ] || exit 0
-          if [ -z "$STABLE_DEPLOY_KEY" ]; then
+          if [ -z "$DEPLOY_REMOTE" ]; then
             echo "::error::Secret STABLE_DEPLOY_KEY is missing, see docs/releasing.md (One-time setup)."
             exit 1
           fi
-          ssh_dir="$RUNNER_TEMP/ssh"
-          mkdir -m 700 "$ssh_dir"
-          printf '%s\n' "$STABLE_DEPLOY_KEY" > "$ssh_dir/key"
-          chmod 600 "$ssh_dir/key"
-          # github.com host key, from https://api.github.com/meta (ssh_keys).
-          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$ssh_dir/known_hosts"
-          export GIT_SSH_COMMAND="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes"
-          git push "git@github.com:$GITHUB_REPOSITORY.git" "$(git rev-list -n 1 "$latest"):refs/heads/stable"
+          git push "$DEPLOY_REMOTE" "$(git rev-list -n 1 "$latest"):refs/heads/stable"

@@ -78,10 +78,12 @@ series is half-merged, finish the series before merging the release PR.
   repository.
 - Settings › Actions › General › Workflow permissions: "Allow GitHub Actions to create and
   approve pull requests" is on, otherwise the workflow cannot open the release PR.
-- Deploy key for `stable`. GitHub does not let the workflow's own token move a branch to a
-  commit with changed `.github/workflows/` files, so the workflow pushes `stable` with a
-  deploy key. Without it, the last step "Move stable to the latest release" fails (the
-  release PR is still updated).
+- Deploy key for `stable` and `release/next`. GitHub does not let the workflow's own token
+  move a branch to a commit with changed `.github/workflows/` files, and a push with that
+  token starts CI on the release PR only after a manual "Approve and run". So the workflow
+  pushes `stable` and `release/next` with a deploy key. Without it, the release PR is still
+  pushed with the workflow's token (a warning in the run), and the last step "Move stable
+  to the latest release" fails.
   1. Create a key pair without passphrase, in a folder outside the repository:
      `ssh-keygen -t ed25519 -N "" -C "bookforge stable" -f stable_deploy_key`
   2. Settings › Deploy keys › Add deploy key: title `stable`, paste `stable_deploy_key.pub`,
@@ -90,5 +92,7 @@ series is half-merged, finish the series before merging the release PR.
      `STABLE_DEPLOY_KEY`, paste the whole content of `stable_deploy_key` (private key).
   4. Delete both files. Actions › Release › Run workflow; the last step should be green.
 - Branch `stable` has no branch protection or ruleset that blocks the deploy key.
-- The release PR is opened with the workflow's token, so CI does not run on it. It only
-  changes version numbers, lock files and `CHANGELOG.md`; the merge into `main` runs CI.
+- Because `release/next` is pushed with the deploy key, CI and the "Release label" check
+  run on every update of the release PR without "Approve and run". A new release PR is
+  opened with the workflow's token after its first push, so the checks of that first
+  version may still wait for "Approve and run"; every later update runs them on its own.
