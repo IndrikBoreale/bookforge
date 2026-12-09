@@ -83,7 +83,8 @@
     "passage": "Passage neu geschrieben",
     "autopilot": "Autopilot",
     "fix": "Logikfehler korrigiert",
-    "imported": "importiert"
+    "imported": "importiert",
+    "replace": "Suchen & Ersetzen"
   },
   "diff": {
     "heading": "Versionen vergleichen",

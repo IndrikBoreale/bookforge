@@ -33,6 +33,7 @@ The Story Bible is the project's knowledge base: characters, places, organizatio
 3. Add entries yourself with **Add entry** (*Eintrag hinzufügen*). Use **Filter by type** (*Typ filtern*) in large books.
 4. After each draft, check **Story bible proposals** in the chapter view: confirm or **Reject** (*Verwerfen*) each new name. When you approve the chapter, all remaining proposals are confirmed.
 5. If a name was missed, click **Search again** (*Erneut suchen*) in the proposals section.
+6. To change a name in the whole book, click **Rename** (*Umbenennen*) on the entry; see [Search, replace and rename](search.md).
 
 ## Example
 
@@ -42,7 +43,7 @@ Your protagonist "Jonas Brandt" is also called "the captain" and "JB". Enter bot
 
 - A chapter only gets entries its plan names: mention a returning character in the chapter notes or scene plan, or mark the entry **Always include**.
 - Write descriptions as facts Claude must respect ("blind in the left eye since childhood"), not as prose.
-- Changing an entry affects only chapters written afterwards; use the whole-book review to find older contradictions.
+- Changing an entry affects only chapters written afterwards; use the whole-book review to find older contradictions. Only **Rename** (*Umbenennen*) also changes the name in chapters already written.
 - A name that is already used as a name or alias of another entry is refused; rename one of them first.
 - Answers to clarifying questions can be saved straight into the Story Bible; see [Writing chapters](chapters.md).
 - Before export, open proposals are listed as a note in the preflight.

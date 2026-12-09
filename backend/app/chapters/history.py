@@ -9,8 +9,9 @@ from app.chapters import store
 
 # Claude wrote the whole chapter text: the history before this version no longer matters
 FULL_AI_KINDS = {"generated", "regenerated", "translated"}
-# Claude rewrote one passage, the rest of the text stays the author's
-PASSAGE_KINDS = {"passage", "autopilot", "fix"}
+# Claude rewrote one passage, or a book-wide replace changed words mechanically; the rest
+# of the text stays the author's
+PASSAGE_KINDS = {"passage", "autopilot", "fix", "replace"}
 AI_KINDS = FULL_AI_KINDS | PASSAGE_KINDS
 
 

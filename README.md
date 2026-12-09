@@ -39,6 +39,7 @@ Everything that Claude needs to know before the first chapter is written.
 - **Passage rewrite and version diff** – Select a passage and let Claude rewrite only that part, optionally in up to three variants side by side to pick from. Every version of a chapter is kept and can be compared side by side. [Spec](docs/features/chapters.md#m16-version-diff-and-passage-rewrite) [Guide](docs/guide/chapters.md)
 - **Expand short chapters** – A chapter below its word target can be lengthened with one click: Claude deepens its scenes without changing the plot. [Spec](docs/features/outline.md) [Guide](docs/guide/outline.md)
 - **Autopilot** – Runs the revision loop for one chapter (draft, checks, review, targeted rewrites) until the quality gates pass or a round or cost limit stops it. It never approves; you review the result and the diff. [Spec](docs/features/autopilot.md) [Guide](docs/guide/autopilot.md)
+- **Search, replace and rename** – Finds a word or phrase in every chapter and replaces it throughout the book. Renaming a Story Bible entry changes the name in all chapters, summaries, plans and the timeline at once. [Spec](docs/features/search.md) [Guide](docs/guide/search.md)
 
 ### Check and revise
 

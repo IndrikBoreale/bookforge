@@ -33,6 +33,7 @@ Button and tab names are given in English with the German label in brackets, for
 | [Projects, genres and settings](projects.md) | Dashboard, new project, genres and genre recipes, project settings, book info suggestions |
 | [Script and script review](script.md) | Script upload, analysis, contradictions |
 | [Story Bible](story-bible.md) | Characters, places and terms, name suggestions |
+| [Search, replace and rename](search.md) | Book-wide search and replace, renaming a Bible entry everywhere |
 | [Outline, plot threads and story matrix](outline.md) | Chapter plan, length requirements, threads, setups, story matrix |
 | [Timeline and character state](timeline.md) | In-story time, character state, timeline from the script |
 | [Writing chapters](chapters.md) | Planning ahead, scene board, briefing, clarifying questions, drafting, revising, versions, focus mode, approval |

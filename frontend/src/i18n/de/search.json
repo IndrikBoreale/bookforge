@@ -1,0 +1,40 @@
+{
+  "tabs": { "search": "Suche" },
+  "tabDesc": { "search": "Ein Wort oder eine Wendung in allen Kapiteln finden und im ganzen Buch ersetzen." },
+  "search": {
+    "action": "Im Buch suchen",
+    "intro": "Durchsucht den aktuellen Text aller Kapitel. Der Suchtext gilt wörtlich; kein Claude-Aufruf, keine Kosten.",
+    "query": "Suchen nach …",
+    "search": "Suchen",
+    "searching": "Suche läuft …",
+    "wholeWord": "Nur ganze Wörter",
+    "caseSensitive": "Groß-/Kleinschreibung beachten",
+    "nothing": "„{{query}}“ kommt in keinem Kapitel vor.",
+    "summary_one": "{{count}} Treffer in {{chapters}} Kapitel(n).",
+    "summary_other": "{{count}} Treffer in {{chapters}} Kapitel(n).",
+    "truncated": "Nur die ersten 500 werden angezeigt.",
+    "chapter": "Kapitel {{n}}",
+    "approved": "freigegeben",
+    "replacement": "Ersetzen durch …",
+    "replaceIn_one": "In {{count}} Kapitel ersetzen",
+    "replaceIn_other": "In {{count}} Kapiteln ersetzen",
+    "replacing": "Ersetze …",
+    "confirmReplace_one": "„{{query}}“ in {{count}} Kapitel durch „{{replacement}}“ ersetzen? Jedes geänderte Kapitel bekommt eine neue Version.",
+    "confirmReplace_other": "„{{query}}“ in {{count}} Kapiteln durch „{{replacement}}“ ersetzen? Jedes geänderte Kapitel bekommt eine neue Version.",
+    "unlockWarning": "Freigegebene Kapitel verlieren ihre Freigabe und müssen neu geprüft und freigegeben werden: {{chapters}}.",
+    "replaced": "{{count}} Ersetzung(en) in {{chapters}} Kapitel(n).",
+    "rename": {
+      "action": "Umbenennen",
+      "hint": "Ersetzt den Namen in diesem Eintrag, in allen Kapiteltexten (auch im Genitiv, z. B. „Maras“), in Zusammenfassungen, Szenenplänen, der Gliederung, den Handlungssträngen, der Zeitleiste und den übrigen Bible-Einträgen. Aliasse bleiben. Freigegebene Kapitel verlieren ihre Freigabe.",
+      "newName": "Neuer Name",
+      "keepAlias": "Alten Namen als Alias behalten",
+      "submit": "Überall umbenennen",
+      "busy": "Benenne um …",
+      "confirm": "„{{from}}“ im ganzen Buch in „{{to}}“ umbenennen?",
+      "done": "In {{name}} umbenannt: {{count}} Ersetzung(en) in {{chapters}} Kapitel(n), {{fields}} in weiteren Buchdaten."
+    }
+  },
+  "errors": {
+    "search": { "same_name": "Der neue Name ist derselbe wie „{{name}}“." }
+  }
+}
