@@ -7,9 +7,11 @@ const crumbs = (page: Page) => page.getByRole('navigation', { name: t('shell.bre
 
 async function runAction(page: Page, labelKey: string) {
   await page.keyboard.press('Control+k')
-  const input = page.getByRole('combobox')
+  // Scoped to the palette: pages have their own select boxes (comboboxes) too
+  const palette = page.getByRole('dialog', { name: t('palette.open') })
+  const input = palette.getByRole('combobox')
   await input.fill(t(labelKey))
-  await expect(page.getByRole('option').first()).toContainText(t(labelKey))
+  await expect(palette.getByRole('option').first()).toContainText(t(labelKey))
   await input.press('Enter')
 }
 
