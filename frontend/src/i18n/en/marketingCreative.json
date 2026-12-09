@@ -1,0 +1,39 @@
+{
+  "marketing": {
+    "field": {
+      "cover_brief": "Cover briefing",
+      "aplus": "A+ content"
+    },
+    "help": {
+      "cover_brief": "A briefing for a cover designer or an image AI: mood, motifs, colours, lettering, layout and what covers of your genre usually show. The image prompt is in English and describes only the picture; add title and author yourself. One Claude call, only when you click the button.",
+      "aplus": "Image-and-text modules for Amazon A+ content (set up in KDP under Marketing). BookForge keeps headlines under {{aplus_headline}} and texts under {{aplus_text}} characters so they fit common modules; check the module limits in KDP. One Claude call, only when you click the button."
+    },
+    "cover": {
+      "mood": "Mood",
+      "motifs": "Motifs",
+      "palette": "Colours",
+      "typography": "Lettering",
+      "composition": "Layout",
+      "conventions": "Genre conventions",
+      "avoid": "Avoid",
+      "image_prompt": "Image prompt (English)",
+      "onePerLine": "One per line"
+    },
+    "aplus": {
+      "module": "Module {{n}}",
+      "headline": "Headline",
+      "text": "Text",
+      "image": "Image idea"
+    },
+    "issue": {
+      "aplus_headline": "Module {{module}}: headline {{length}} of at most {{max}} characters.",
+      "aplus_text": "Module {{module}}: text {{length}} of at most {{max}} characters."
+    }
+  },
+  "costs": {
+    "actions": {
+      "marketing_cover_brief": "Cover briefing",
+      "marketing_aplus": "A+ content"
+    }
+  }
+}

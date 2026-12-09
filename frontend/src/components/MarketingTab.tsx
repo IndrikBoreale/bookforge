@@ -5,6 +5,7 @@ import { type Project } from '../api'
 import { marketingApi, MARKETING_FIELDS, type BlurbPlacement, type MarketingField, type MarketingTexts } from '../marketingApi'
 import { projectsApi } from '../projectsApi'
 import { useAction, useApiData } from '../useApi'
+import { APlusCard, CoverBriefCard } from './MarketingCreative'
 import { ErrorMessage } from './ErrorMessage'
 import type { ProjectTab } from '../projectTab'
 import Skeleton from './ui/Skeleton'
@@ -320,6 +321,9 @@ export default function MarketingTab({ project, onSaved }: Props) {
         {dirty && <span className="hint">{t('marketing.unsaved')}</span>}
         {saved && !dirty && <span className="good">{t('common.saved')}</span>}
       </div>
+
+      <CoverBriefCard slug={slug} overview={overview} onChange={setOverview} />
+      <APlusCard slug={slug} overview={overview} onChange={setOverview} />
     </div>
   )
 }

@@ -22,6 +22,29 @@ class CategorySuggestion(BaseModel):
     reason: str = Field(default="", max_length=1000)
 
 
+class CoverBrief(BaseModel):
+    """Briefing for a cover designer or an image AI (feature 10)."""
+
+    mood: str = ""
+    motifs: list[str] = Field(default_factory=list)
+    palette: list[str] = Field(default_factory=list)
+    typography: str = ""
+    composition: str = ""
+    # What covers of the genre usually show, so readers recognise it
+    conventions: list[str] = Field(default_factory=list)
+    avoid: list[str] = Field(default_factory=list)
+    # One English prompt for an image AI, without any lettering
+    image_prompt: str = ""
+
+
+class APlusModule(BaseModel):
+    """One image-and-text module of Amazon A+ content."""
+
+    headline: str = ""
+    text: str = ""
+    image_idea: str = ""
+
+
 class MarketingTexts(BaseModel):
     """Listing texts for KDP, stored per project."""
 
@@ -33,6 +56,8 @@ class MarketingTexts(BaseModel):
     excerpt: str = ""
     excerpt_chapter: int | None = None
     blurb_in_export: BlurbPlacement = "none"
+    cover_brief: CoverBrief | None = None
+    aplus: list[APlusModule] = Field(default_factory=list, max_length=7)
     generated_at: dict[str, datetime] = Field(default_factory=dict)
     updated_at: datetime | None = None
 
@@ -45,6 +70,15 @@ class MarketingUpdate(BaseModel):
     author_bio: str | None = None
     excerpt: str | None = None
     blurb_in_export: BlurbPlacement | None = None
+    cover_brief: CoverBrief | None = None
+    aplus: list[APlusModule] | None = Field(default=None, max_length=7)
+
+
+CreativePart = Literal["cover_brief", "aplus"]
+
+
+class CreativeRequest(BaseModel):
+    feedback: str = Field(default="", max_length=4000)
 
 
 class GenerateRequest(BaseModel):

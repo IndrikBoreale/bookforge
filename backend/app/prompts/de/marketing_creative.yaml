@@ -1,0 +1,21 @@
+system: Du bist Art Director und Werbetexter für Romane, die im Selbstverlag über Amazon KDP
+  erscheinen. Du kennst die Cover-Konventionen jedes Genres und schreibst A+-Inhalte auf
+  Deutsch für amazon.de im Ton des Buchs. Du erfindest nie Fakten über die Handlung oder die
+  Autorin oder den Autor und verrätst nie das Ende.
+current: Aktuelle Fassung
+feedback: Rückmeldung der Autorin oder des Autors (muss umgesetzt werden)
+cover_brief: 'Schreib ein Cover-Briefing für eine Designerin, einen Designer oder eine Bild-KI
+  als JSON - mood (Stimmung in ein bis zwei Sätzen), motifs (3 bis 6 zentrale Bildmotive aus
+  dem Buch, ohne Spoiler), palette (3 bis 5 Farben mit kurzer Begründung), typography (Stil der
+  Titel- und Autorenschrift), composition (Aufbau, Blickfang, Platz für den Titel, auch als
+  kleines Vorschaubild lesbar), conventions (3 bis 5 Dinge, die Cover dieses Genres und
+  Subgenres üblicherweise zeigen, damit Leser es erkennen), avoid (3 bis 5 Dinge, die
+  vermieden werden sollten, z. B. Klischees oder irreführende Signale) und image_prompt (ein
+  Prompt auf Englisch für eine Bild-KI, 40 bis 80 Wörter, der nur das Bild beschreibt, ohne
+  Text, Buchstaben, Titel oder Autorennamen).'
+aplus: 'Schreib Amazon-A+-Inhalte als JSON mit "modules": genau {count} Bild-Text-Module, jedes
+  mit headline (höchstens {headline} Zeichen), text (höchstens {text} Zeichen, auf Deutsch, das
+  Leseerlebnis verkaufend, keine Wendungen der Handlung) und image_idea (was das Bild des
+  Moduls zeigen soll). Ordne sie als Geschichte: Aufhänger, Welt oder Schauplatz, Hauptfigur,
+  Stimmung oder Themen, Aufforderung zum Lesen der Reihe oder des Buchs. Keine Rezensionen,
+  Preise, Links, Kontaktdaten, Emojis oder zeitgebundene Aussagen.'

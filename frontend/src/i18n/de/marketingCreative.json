@@ -1,0 +1,39 @@
+{
+  "marketing": {
+    "field": {
+      "cover_brief": "Cover-Briefing",
+      "aplus": "A+-Inhalte"
+    },
+    "help": {
+      "cover_brief": "Ein Briefing für eine Cover-Designerin, einen Designer oder eine Bild-KI: Stimmung, Motive, Farben, Schrift, Aufbau und was Cover deines Genres üblicherweise zeigen. Der Bild-Prompt ist auf Englisch und beschreibt nur das Bild; Titel und Autorennamen setzt du selbst. Ein Claude-Aufruf, nur wenn du den Knopf drückst.",
+      "aplus": "Bild-Text-Module für Amazon-A+-Inhalte (in KDP unter Marketing anzulegen). BookForge hält Überschriften unter {{aplus_headline}} und Texte unter {{aplus_text}} Zeichen, damit sie in übliche Module passen; prüfe die Grenzen des Moduls in KDP. Ein Claude-Aufruf, nur wenn du den Knopf drückst."
+    },
+    "cover": {
+      "mood": "Stimmung",
+      "motifs": "Motive",
+      "palette": "Farben",
+      "typography": "Schrift",
+      "composition": "Aufbau",
+      "conventions": "Genre-Konventionen",
+      "avoid": "Vermeiden",
+      "image_prompt": "Bild-Prompt (Englisch)",
+      "onePerLine": "Eins pro Zeile"
+    },
+    "aplus": {
+      "module": "Modul {{n}}",
+      "headline": "Überschrift",
+      "text": "Text",
+      "image": "Bildidee"
+    },
+    "issue": {
+      "aplus_headline": "Modul {{module}}: Überschrift {{length}} von höchstens {{max}} Zeichen.",
+      "aplus_text": "Modul {{module}}: Text {{length}} von höchstens {{max}} Zeichen."
+    }
+  },
+  "costs": {
+    "actions": {
+      "marketing_cover_brief": "Cover-Briefing",
+      "marketing_aplus": "A+-Inhalte"
+    }
+  }
+}

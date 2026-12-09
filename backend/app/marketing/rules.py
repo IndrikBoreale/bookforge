@@ -10,6 +10,10 @@ KEYWORD_COUNT = 7
 KEYWORD_MAX = 50  # characters per keyword box
 CATEGORY_COUNT = 3
 TAGLINE_MAX = 150  # BookForge guideline, not a KDP field
+# A+ content: BookForge guidelines so a module fits common layouts, not Amazon limits
+APLUS_MODULES = 5
+APLUS_HEADLINE_MAX = 100
+APLUS_TEXT_MAX = 500
 
 # Tags the KDP description editor accepts.
 ALLOWED_TAGS = ("br", "p", "b", "em", "i", "u", "h4", "h5", "h6", "ol", "ul", "li")
@@ -164,3 +168,17 @@ def check_tagline(tagline: str) -> list[Issue]:
 
 def check_bio(bio: str) -> list[Issue]:
     return _contact_issues(bio)
+
+
+def check_aplus(modules: list) -> list[Issue]:
+    """Lengths and contact details per module (1-based `module` in the params)."""
+    issues = []
+    for i, module in enumerate(modules, start=1):
+        if len(module.headline) > APLUS_HEADLINE_MAX:
+            params = {"module": i, "length": len(module.headline), "max": APLUS_HEADLINE_MAX}
+            issues.append(Issue(code="aplus_headline", params=params))
+        if len(module.text) > APLUS_TEXT_MAX:
+            params = {"module": i, "length": len(module.text), "max": APLUS_TEXT_MAX}
+            issues.append(Issue(code="aplus_text", params=params))
+        issues += _contact_issues(f"{module.headline} {module.text}")
+    return issues

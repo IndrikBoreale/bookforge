@@ -82,6 +82,15 @@ There is no KDP field for a tagline; it is meant for ads, social media and the A
 first chapters that Claude picks as a strong opening; it is meant for a website, newsletter
 or social media (Amazon's own "Look inside" is generated from the book file).
 
+## A+ content and cover briefing
+
+A+ content (image-and-text modules below the book description) is set up in KDP under
+Marketing; the available modules and their text limits are shown there and can change.
+BookForge drafts up to 5 modules and keeps headlines under 100 and texts under 500 characters
+as its own guideline so they fit common modules; the same contact-data and emoji checks as for
+the blurb apply. The cover briefing is not a KDP field: it is a starting point for a designer
+or an image AI; check KDP's cover guidelines for the current size and format.
+
 ## Title and subtitle (for reference)
 
 Title and subtitle together must be fewer than 200 characters, contain only the actual title

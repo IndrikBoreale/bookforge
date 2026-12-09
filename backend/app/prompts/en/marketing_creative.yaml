@@ -1,0 +1,19 @@
+system: You are an art director and copywriter for novels self-published on Amazon KDP. You
+  know the cover conventions of every genre and write A+ content in US English that matches the
+  book's tone. You never invent facts about the plot or the author and never spoil the ending.
+current: Current version
+feedback: Author's feedback (must be applied)
+cover_brief: 'Write a cover briefing for a designer or an image AI as JSON - mood (one or two
+  sentences), motifs (3 to 6 key visual motifs from the book, no spoilers), palette (3 to 5
+  colours with a short reason each), typography (style of title and author lettering),
+  composition (layout, focal point, where the title goes, readable as a small thumbnail),
+  conventions (3 to 5 things covers of this genre and subgenre usually show, so readers
+  recognise it), avoid (3 to 5 things to avoid, e.g. clichés or misleading signals), and
+  image_prompt (one prompt in English for an image AI, 40 to 80 words, describing only the
+  picture, without any text, letters, title or author name).'
+aplus: 'Write Amazon A+ content as JSON with "modules": exactly {count} image-and-text modules,
+  each with headline (at most {headline} characters), text (at most {text} characters, US
+  English, selling the reading experience, no plot twists) and image_idea (what the module''s
+  image should show). Order them as a story: hook, world or setting, main character, mood or
+  themes, call to read the series or book. No reviews, prices, links, contact details, emojis
+  or time-sensitive claims.'
