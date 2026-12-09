@@ -99,6 +99,18 @@ class ContextBudget(BaseModel):
     )
 
 
+TrimSize = Literal["5x8", "5.25x8", "5.5x8.5", "6x9"]
+Paper = Literal["white", "cream"]
+
+
+class PrintSettings(BaseModel):
+    """Paperback layout for KDP Print (feature 1); trim sizes in inches, as KDP lists them."""
+
+    trim: TrimSize = "5.5x8.5"
+    font_size: float = Field(default=11, ge=9, le=14)
+    paper: Paper = "cream"
+
+
 class BookInfo(BaseModel):
     """Details for the front matter and back matter of the finished book."""
 
@@ -108,6 +120,7 @@ class BookInfo(BaseModel):
     imprint: str = Field(default="", description="Impressum, für KDP in Deutschland Pflicht.")
     acknowledgements: str = ""
     about_author: str = ""
+    print: PrintSettings = Field(default_factory=PrintSettings)
 
 
 class GenreSettings(BaseModel):

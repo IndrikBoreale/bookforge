@@ -15,6 +15,7 @@ import CraftBatchSection from './CraftBatchSection'
 import { ErrorMessage } from './ErrorMessage'
 import FixQueue from './FixQueue'
 import PrefillCard from './PrefillCard'
+import PrintCard from './PrintCard'
 import type { ProjectTab } from '../projectTab'
 import { useFormat } from '../useFormat'
 import { useAnchor } from '../useAnchor'
@@ -52,7 +53,7 @@ export default function BookTab({ project, onSaved }: Props) {
   async function saveInfo(e: FormEvent) {
     e.preventDefault()
     setSaved(false)
-    const updated = await saveAction.run(() => projectsApi.updateProject(slug, { book: info }))
+    const updated = await saveAction.run(() => projectsApi.updateProject(slug, { book: { ...info, print: project.book.print } }))
     if (!updated) return
     onSaved(updated)
     setSaved(true)
@@ -192,6 +193,8 @@ export default function BookTab({ project, onSaved }: Props) {
         <p className="hint">{t('book.kindleHint')}</p>
         <ErrorMessage error={exportError} />
       </section>
+
+      <PrintCard project={project} onSaved={onSaved} ready={!!preflight?.ok} />
 
       {hasTranslation && (
         <section className="card stack">

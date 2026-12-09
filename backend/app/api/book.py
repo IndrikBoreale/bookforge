@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from app.book import review
 from app.errors import AppError
 from app.export import book as export
-from app.export import preflight
+from app.export import preflight, print_pdf
 from app.jobs import runner, server
 from app.jobs.runner import ServerJob
 
@@ -17,6 +17,7 @@ MEDIA_TYPES = {
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "epub": "application/epub+zip",
     "md": "text/markdown; charset=utf-8",
+    "pdf": "application/pdf",
 }
 
 
@@ -64,13 +65,16 @@ def get_preflight(slug: str) -> preflight.Preflight:
 
 
 @router.post("/export/{fmt}")
-def export_book(slug: str, fmt: Literal["docx", "epub", "md"]) -> FileResponse:
+def export_book(slug: str, fmt: Literal["docx", "epub", "md", "pdf"]) -> FileResponse:
     result, book = preflight.run(slug, _review_count(slug))
     if not result.ok:
         raise AppError(400, "export.blocked", items=[i.model_dump() for i in result.items])
     path = export.export_path(slug, fmt)
     if fmt == "docx":
         export.build_docx(book, path)
+    elif fmt == "pdf":
+        # Paperback for KDP Print, typeset locally (feature 1)
+        print_pdf.build(book, path)
     elif fmt == "epub":
         try:
             export.build_epub(book, path)
@@ -81,3 +85,9 @@ def export_book(slug: str, fmt: Literal["docx", "epub", "md"]) -> FileResponse:
         # Always LF, even on Windows (otherwise write_text converts to CRLF).
         path.write_text(export.build_markdown(book), "utf-8", newline="\n")
     return FileResponse(path, media_type=MEDIA_TYPES[fmt], filename=path.name)
+
+
+@router.get("/print")
+def get_print_info(slug: str) -> print_pdf.PrintInfo | None:
+    """Page count, spine width and warnings of the last paperback export."""
+    return print_pdf.last_info(slug)
