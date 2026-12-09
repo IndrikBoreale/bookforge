@@ -6,6 +6,19 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.13.0 (2026-12-09)
+
+### Features
+
+- Add book-wide search, replace and Story Bible rename (PR #317)
+- Add appendices (characters, places, glossary, Previously) to the book export (PR #321)
+- Add content notes and an age recommendation to the Book tab (PR #325)
+- Add cover briefing and A+ content to the KDP texts tab (PR #328)
+
+### Fixes
+
+- Give every JSON write its own temporary file and retry Windows file locks (PR #324)
+
 ## 1.12.0 (2026-12-08)
 
 ### Features
