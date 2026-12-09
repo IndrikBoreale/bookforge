@@ -1,0 +1,40 @@
+{
+  "tabs": { "search": "Search" },
+  "tabDesc": { "search": "Find a word or phrase in every chapter and replace it throughout the book." },
+  "search": {
+    "action": "Search the book",
+    "intro": "Searches the current text of every chapter. The search text is taken literally; no Claude call, no cost.",
+    "query": "Search for …",
+    "search": "Search",
+    "searching": "Searching …",
+    "wholeWord": "Whole words only",
+    "caseSensitive": "Match case",
+    "nothing": "\"{{query}}\" does not occur in any chapter.",
+    "summary_one": "{{count}} hit in {{chapters}} chapter(s).",
+    "summary_other": "{{count}} hits in {{chapters}} chapter(s).",
+    "truncated": "Only the first 500 are listed.",
+    "chapter": "Chapter {{n}}",
+    "approved": "approved",
+    "replacement": "Replace with …",
+    "replaceIn_one": "Replace in {{count}} chapter",
+    "replaceIn_other": "Replace in {{count}} chapters",
+    "replacing": "Replacing …",
+    "confirmReplace_one": "Replace \"{{query}}\" with \"{{replacement}}\" in {{count}} chapter? Every changed chapter gets a new version.",
+    "confirmReplace_other": "Replace \"{{query}}\" with \"{{replacement}}\" in {{count}} chapters? Every changed chapter gets a new version.",
+    "unlockWarning": "Approved chapters lose their approval and must be checked and approved again: {{chapters}}.",
+    "replaced": "{{count}} replacement(s) in {{chapters}} chapter(s).",
+    "rename": {
+      "action": "Rename",
+      "hint": "Replaces the name in this entry, every chapter text (including the genitive, e.g. \"Maras\"), summaries, scene plans, the outline, plot threads, the timeline and the other Bible entries. Aliases stay. Approved chapters lose their approval.",
+      "newName": "New name",
+      "keepAlias": "Keep the old name as an alias",
+      "submit": "Rename everywhere",
+      "busy": "Renaming …",
+      "confirm": "Rename \"{{from}}\" to \"{{to}}\" in the whole book?",
+      "done": "Renamed to {{name}}: {{count}} replacement(s) in {{chapters}} chapter(s), {{fields}} in other book data."
+    }
+  },
+  "errors": {
+    "search": { "same_name": "The new name is the same as \"{{name}}\"." }
+  }
+}

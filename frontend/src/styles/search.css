@@ -1,0 +1,6 @@
+/* Book-wide search (SearchTab) */
+.search-tab .search-results { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--sp-3); }
+.search-tab .search-results ul { list-style: none; padding-left: var(--sp-4); margin: var(--sp-1) 0 0; display: grid; gap: var(--sp-1); }
+.search-tab .search-results a { text-decoration: none; color: inherit; }
+.search-tab .search-results a:hover mark { text-decoration: underline; }
+.search-tab .search-replace { margin-top: 0; }

@@ -128,12 +128,12 @@ def changed_pairs(before: str, after: str) -> list[tuple[str, str]]:
 
 def _learning_material(slug: str, number: int) -> tuple[list[tuple[str, str]], list[str]]:
     versions = chapters.list_versions(slug, number)  # newest first
-    # Notes of autopilot (M19) and fix (M20) versions describe Claude's own fixes, not the
-    # author's feedback
+    # Notes of autopilot (M19), fix (M20) and replace versions describe Claude's own or
+    # mechanical changes, not the author's feedback
     feedback = [
         v.feedback.strip()
         for v in reversed(versions)
-        if v.feedback.strip() and v.kind not in ("autopilot", "fix")
+        if v.feedback.strip() and v.kind not in ("autopilot", "fix", "replace")
     ]
     # Only the author's own edits count; Claude's passage rewrites (M16) are left out
     pairs = [

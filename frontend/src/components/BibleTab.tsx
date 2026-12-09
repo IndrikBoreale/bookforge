@@ -10,6 +10,7 @@ import { ErrorMessage } from './ErrorMessage'
 import EntityFormFields, { EntityHead } from './EntityFormFields'
 import type { ProjectTab } from '../projectTab'
 import { SeriesBiblePanel } from './SeriesPanels'
+import RenameEntityForm from './RenameEntityForm'
 
 type BibleDraft = EntityDraft & Pick<EntityInput, 'first_chapter' | 'status' | 'always_include'> & { attrText: string }
 
@@ -76,6 +77,7 @@ export default function BibleTab({ slug }: { slug: string }) {
   const { editing } = list
   const busy = list.busyKey === 'fromScript'
   const [notice, setNotice] = useState('')
+  const [renaming, setRenaming] = useState<number | null>(null)
 
   async function fromScript() {
     setNotice('')
@@ -185,6 +187,25 @@ export default function BibleTab({ slug }: { slug: string }) {
                 {entity.always_include && <span className="badge">{t('bible.alwaysIncluded')}</span>}
               </EntityHead>
               {entity.description && <p>{entity.description}</p>}
+              {renaming === entity.id && (
+                <RenameEntityForm
+                  slug={slug}
+                  entity={entity}
+                  onCancel={() => setRenaming(null)}
+                  onDone={(result) => {
+                    setRenaming(null)
+                    setNotice(
+                      t('search.rename.done', {
+                        name: result.entity.name,
+                        count: result.replaced,
+                        chapters: result.chapters.length,
+                        fields: result.book_fields,
+                      }),
+                    )
+                    void reload()
+                  }}
+                />
+              )}
               {Object.keys(entity.attributes).length > 0 && (
                 <p className="small-text">
                   {Object.entries(entity.attributes).map(([key, value], i) => (
@@ -203,6 +224,9 @@ export default function BibleTab({ slug }: { slug: string }) {
                 )}
                 <button className="small secondary" onClick={() => list.startEdit(entity)}>
                   {t('common.edit')}
+                </button>
+                <button className="small secondary" onClick={() => setRenaming(entity.id)}>
+                  {t('search.rename.action')}
                 </button>
                 <button
                   className="small danger"
