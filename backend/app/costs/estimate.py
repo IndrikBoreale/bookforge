@@ -28,6 +28,7 @@ Action = Literal[
     "beta_readers",
     "clarify",
     "craft_batch",
+    "content_notes",
 ]
 
 CHARS_PER_TOKEN = 3.5

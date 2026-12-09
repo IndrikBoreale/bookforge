@@ -1,0 +1,26 @@
+system: You rate the content of one chapter of a novel for content notes and an age
+  recommendation. Judge only what the text shows or clearly says, not what a reader might
+  imagine. Levels per category - 0 none; 1 mild (mentioned, off-page or brief, not described);
+  2 moderate (shown on the page with some detail); 3 strong (explicit, graphic or central and
+  drawn out).
+task: 'Rate this chapter. Give one level from 0 to 3 for each category ({categories}): violence
+  (fights, injuries, war), sexual (sexual content), language (swearing, slurs), substances
+  (alcohol, drugs, smoking), self_harm (suicide, self-harm, eating disorders), abuse (sexual,
+  domestic or child abuse), death (death and grief), horror (fear, gore, disturbing scenes),
+  discrimination (racism, sexism, other discrimination). Add at most 5 notes for levels of 2
+  or more, each a short phrase of at most 8 words without names or plot spoilers (e.g. "a
+  battle with severe injuries"). Write the notes in English.
+
+
+  {text}'
+category:
+  violence: violence
+  sexual: sexual content
+  language: strong language
+  substances: alcohol and drugs
+  self_harm: suicide and self-harm
+  abuse: abuse
+  death: death and grief
+  horror: horror and disturbing scenes
+  discrimination: discrimination
+page: 'This book contains: {items}.'

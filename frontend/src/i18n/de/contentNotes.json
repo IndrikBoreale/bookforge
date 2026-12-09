@@ -1,0 +1,51 @@
+{
+  "contentNotes": {
+    "title": "Inhaltshinweise und Altersempfehlung",
+    "tip": "Claude bewertet jedes Kapitel nach Gewalt, sexuellen Inhalten, Sprache und mehr (schnelles Modell, Batch-API, kostet wenig). Die Altersempfehlung wird lokal berechnet. Läuft nur, wenn du den Knopf drückst.",
+    "intro": "Bewertet jedes Kapitel mit Text in neun Kategorien von keine bis stark und schlägt ein Mindestalter der Leser vor. Nutze es für Inhaltshinweise im Buch und für die Alters- und Erwachsenen-Angaben bei KDP.",
+    "run_one": "{{count}} Kapitel bewerten",
+    "run_other": "{{count}} Kapitel bewerten",
+    "running": "Bewerte …",
+    "unit": "Kapitel",
+    "steps": { "batch": "Warte auf den Batch", "store": "Speichere die Bewertungen" },
+    "notRated": "Noch kein Kapitel bewertet.",
+    "minAge": "Empfohlen ab {{age}} Jahren",
+    "because": "wegen {{reasons}}",
+    "aboveTarget": "Über der Zielgruppe deines Kinder- oder Jugendbuch-Genres (ab {{target}} Jahren): entschärfe die Kapitel mit hohen Stufen oder ändere die Zielgruppe.",
+    "disclaimer": "Eine Empfehlung angelehnt an die Altersstufen des Jugendschutzes (0, 6, 12, 16, 18), keine offizielle Freigabe.",
+    "chapter": "Kap.",
+    "notes": "Hinweise",
+    "stale": "veraltet",
+    "export": "Seite „Inhaltshinweise“ vor Kapitel 1 in den Export aufnehmen",
+    "pageText": "Text der Seite",
+    "pagePlaceholder": "z. B. Dieses Buch enthält Gewalt und Tod.",
+    "category": {
+      "violence": "Gewalt",
+      "sexual": "sexuelle Inhalte",
+      "language": "derbe Sprache",
+      "substances": "Alkohol und Drogen",
+      "self_harm": "Suizid und Selbstverletzung",
+      "abuse": "Missbrauch",
+      "death": "Tod und Trauer",
+      "horror": "Horror",
+      "discrimination": "Diskriminierung"
+    },
+    "short": {
+      "violence": "Gew.",
+      "sexual": "Sex",
+      "language": "Spr.",
+      "substances": "Drog.",
+      "self_harm": "Selbstv.",
+      "abuse": "Missbr.",
+      "death": "Tod",
+      "horror": "Horror",
+      "discrimination": "Diskr."
+    },
+    "level": { "0": "keine", "1": "leicht", "2": "mittel", "3": "stark" }
+  },
+  "costs": { "actions": { "content_notes": "Inhaltshinweise aller Kapitel (Batch)" } },
+  "ui": { "job": { "kind": { "content_notes": "Inhaltshinweise aller Kapitel" } } },
+  "errors": {
+    "content_notes": { "nothing_to_rate": "Jedes Kapitel mit Text hat schon eine aktuelle Bewertung." }
+  }
+}
