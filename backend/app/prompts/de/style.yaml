@@ -9,3 +9,20 @@ instructions: 'Erstelle eine Stilrichtlinie auf Deutsch als Markdown mit diesen 
 kind_label:
   own: eigener Text
   reference: Referenzbuch
+guideline_labels:
+  book_language: 'Buchsprache: {language}'
+  genre: 'Genre: {label}'
+  extra_genre: 'Beigemischtes Genre: {label}'
+  subgenre_tone: 'Ton des Subgenres: {tone}'
+  sources: 'Quellen:'
+  source_line: '- {title} ({kind}, Gewicht {weight})'
+  metrics: 'Kennzahlen (gewichtet):'
+  sentence_length: '- Satzlänge Mittel {mean}, Median {median}, 90%-Wert {p90} Wörter'
+  paragraph_length: '- Absatzlänge Mittel {mean} Wörter'
+  dialogue_ratio: '- Dialoganteil {ratio}'
+  lexical_variety: '- Wortschatzbreite {variety}'
+  top_words: '- Häufige Inhaltswörter: {words}'
+  preferred_words: '- Bevorzugte Wörter des Autors: {words}'
+  forbidden_words: '- Verbotene Wörter: {words}'
+  excerpt: 'Auszug aus „{title}“:'
+  excerpt_tag: auszug

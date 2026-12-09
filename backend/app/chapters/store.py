@@ -20,10 +20,12 @@ from app.chapters.models import (
 from app.clock import now_iso
 from app.errors import AppError, bad_request, conflict, not_found
 from app.projects.db import connect
-from app.projects.store import project_dir, slugify
+from app.projects.store import get_project, project_dir, slugify
+from app.prompts import load_prompts
 from app.text.analysis import words
 
 CHAPTER_DIR = "chapters"
+CHAPTER_LABEL = load_prompts("export", "chapter")
 
 
 def _word_count(text: str) -> int:
@@ -282,7 +284,8 @@ def mark_approved(slug: str, number: int, summary: str) -> Chapter:
     _remove_chapter_files(slug, number)
     path = _chapter_file(slug, chapter)
     path.parent.mkdir(exist_ok=True)
-    heading = chapter.title or f"Kapitel {number}"
+    language = get_project(slug).language
+    heading = chapter.title or CHAPTER_LABEL[language].format(number=number)
     path.write_text(f"# {heading}\n\n{current_content(slug, number)}\n", "utf-8")
     return chapter
 
