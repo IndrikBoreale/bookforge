@@ -1,7 +1,7 @@
 """Assemble and export the book: DOCX for Kindle Create, Markdown, EPUB."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -40,6 +40,9 @@ class BookData:
     # Blurb from the KDP texts (M15) as Markdown and where it goes: "none", "front", "back"
     blurb: str = ""
     blurb_placement: str = "none"
+    # Appendices: (export label key, paragraphs) before the first and after the last chapter
+    front_matter: list[tuple[str, list[str]]] = field(default_factory=list)
+    back_matter: list[tuple[str, list[str]]] = field(default_factory=list)
 
 
 def collect(slug: str) -> BookData:
@@ -52,15 +55,19 @@ def collect(slug: str) -> BookData:
             included.append(BookChapter(chapter.number, chapter.title, content))
         else:
             skipped.append(chapter.number)
+    from app.appendix.service import sections
     from app.marketing.service import blurb_markdown  # late import: marketing uses this module
 
     placement, blurb = blurb_markdown(slug)
+    front, back = sections(slug)
     return BookData(
         project=project,
         chapters=included,
         skipped=skipped,
         blurb=blurb,
         blurb_placement=placement,
+        front_matter=front,
+        back_matter=back,
     )
 
 
@@ -217,11 +224,17 @@ def build_docx(book: BookData, path: Path) -> Path:
     if book.blurb_placement == "front":
         _add_heading(doc, labels["about_book"])
         _add_body(doc, paragraphs(book.blurb), lang)
+    for key, texts in book.front_matter:
+        _add_heading(doc, labels[key])
+        _add_body(doc, texts, lang)
 
     for chapter in book.chapters:
         _add_heading(doc, *chapter_heading(lang, chapter))
         _add_body(doc, paragraphs(chapter.content), lang)
 
+    for key, texts in book.back_matter:
+        _add_heading(doc, labels[key])
+        _add_body(doc, texts, lang)
     if book.blurb_placement == "back":
         _add_heading(doc, labels["about_book"])
         _add_body(doc, paragraphs(book.blurb), lang)
@@ -257,8 +270,14 @@ def build_markdown(book: BookData, title_page: bool = True) -> str:
         parts.append(f"# {labels['about_book']}")
         parts.extend(normalize(p, lang) for p in paragraphs(book.blurb))
 
+    def matter(items: list[tuple[str, list[str]]]) -> None:
+        for key, texts in items:
+            parts.append(f"# {labels[key]}")
+            parts.extend(normalize(p, lang) for p in texts)
+
     if book.blurb_placement == "front":
         blurb_part()
+    matter(book.front_matter)
     for chapter in book.chapters:
         label, title = chapter_heading(lang, chapter)
         parts.append(f"# {label}" + (f": {title}" if title else ""))
@@ -266,6 +285,7 @@ def build_markdown(book: BookData, title_page: bool = True) -> str:
             normalize(p, lang) if p != SCENE_BREAK else SCENE_BREAK
             for p in paragraphs(chapter.content)
         ]
+    matter(book.back_matter)
     if book.blurb_placement == "back":
         blurb_part()
     for key in ("acknowledgements", "about_author"):

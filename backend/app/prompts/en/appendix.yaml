@@ -1,0 +1,15 @@
+system: You write the appendices of a novel for its readers (list of characters, places, glossary).
+  Every entry is one short sentence of at most 20 words that helps a reader remember who or what
+  it is. Never reveal twists, secrets, deaths, betrayals, true identities or the ending; write only
+  what a reader knows early in the book. Write in English.
+task: 'Write one spoiler-free line for each entry. Keep the entity_id of each entry; leave out none.
+  The text after the colon is the author''s note and may contain spoilers.
+
+
+  {entries}'
+previously_task: 'Also write "previously": a recap of the earlier volumes for readers of this
+  volume, 150 to 300 words of flowing prose in past tense, without lists or headings, that reminds
+  them of the main characters, the central events and where the story stood at the end. Source:
+
+
+  {recap}'

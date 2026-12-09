@@ -1,0 +1,17 @@
+system: Du schreibst die Anhänge eines Romans für seine Leser (Personenverzeichnis, Orte, Glossar).
+  Jeder Eintrag ist ein kurzer Satz mit höchstens 20 Wörtern, der Lesern hilft, sich zu erinnern,
+  wer oder was das ist. Verrate nie Wendungen, Geheimnisse, Tode, Verrat, wahre Identitäten oder
+  das Ende; schreib nur, was Leser früh im Buch wissen. Schreib auf Deutsch.
+task: 'Schreib für jeden Eintrag eine spoilerfreie Zeile. Behalte die entity_id jedes Eintrags;
+  lass keinen weg. Der Text nach dem Doppelpunkt ist die Notiz der Autorin oder des Autors und
+  kann Spoiler enthalten.
+
+
+  {entries}'
+previously_task: 'Schreib außerdem "previously": eine Zusammenfassung der früheren Bände für
+  Leser dieses Bandes, 150 bis 300 Wörter zusammenhängende Prosa im Präteritum, ohne Listen oder
+  Überschriften, die an die Hauptfiguren, die zentralen Ereignisse und den Stand am Ende erinnert.
+  Quelle:
+
+
+  {recap}'

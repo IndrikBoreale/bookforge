@@ -1,0 +1,23 @@
+{
+  "appendix": {
+    "title": "Anhänge",
+    "tip": "Fügt dem Export ein Personenverzeichnis, Orte, ein Glossar und in einer Reihe „Was bisher geschah“ hinzu. Lokal aus der Story Bible gebaut; nur der Knopf unten ruft Claude auf.",
+    "intro": "Hake an, welche Anhänge der Export enthalten soll. Aufgeführt sind bestätigte Einträge der Story Bible, die in einem freigegebenen Kapitel vorkommen. Jeder Eintrag zeigt seine Bible-Beschreibung, bis du eine eigene Zeile schreibst.",
+    "section": {
+      "characters": "Personenverzeichnis",
+      "places": "Orte",
+      "glossary": "Glossar",
+      "previously": "Was bisher geschah"
+    },
+    "generate": "Spoilerfrei mit Claude formulieren",
+    "generating": "Claude schreibt …",
+    "generateHint": "Ein Claude-Aufruf (kostet wenig): formuliert die angehakten Einträge als kurze spoilerfreie Zeilen und in einer Reihe den Text „Was bisher geschah“. Danach kannst du alles bearbeiten.",
+    "generateConfirm": "Soll Claude die Texte aller angehakten Einträge neu formulieren? Deine eigenen Texte dieser Einträge werden ersetzt.",
+    "empty": "Noch kein bestätigter Eintrag der Story Bible kommt in einem freigegebenen Kapitel vor.",
+    "include": "{{name}} aufnehmen",
+    "text": "Text für {{name}}",
+    "reset": "Bible-Text verwenden",
+    "fromBible": "aus der Bible"
+  },
+  "costs": { "actions": { "appendix": "Anhang-Texte" } }
+}
