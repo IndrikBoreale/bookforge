@@ -158,3 +158,22 @@ def test_previously_for_a_sequel(client, project, series):
     assert "# Was bisher geschah\n\n**Band 1: Die Nebelküste**" in text
     assert text.index("Was bisher geschah") < text.index("Rückkehr")
     assert "**Ole Strand**" in text
+
+
+def test_concurrent_saves_keep_every_change(client, project):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.appendix import service
+    from app.appendix.models import AppendixUpdate, EntryUpdate
+
+    _setup(client, project)
+    slug = project["slug"]
+
+    def save(i: int) -> None:
+        service.update_appendix(
+            slug, AppendixUpdate(entries=[EntryUpdate(entity_id=1000 + i, text=f"Text {i}")])
+        )
+
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(save, range(40)))
+    assert len(service.store.load(slug).texts) == 40

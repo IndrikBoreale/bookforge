@@ -6,6 +6,7 @@ on request only) wrote an own text. Nothing calls Claude unless `generate` is as
 """
 
 import re
+import threading
 
 from app.appendix.models import (
     SECTION_OF,
@@ -25,6 +26,10 @@ from app.projects.models import Project
 from app.prompts import load_prompts
 
 T = load_prompts("appendix")
+
+# Saves read, change and write appendix.json; concurrent saves would lose changes or clash on
+# the temporary file, so they run one at a time
+_save_lock = threading.Lock()
 
 store = JsonDoc(
     lambda slug: projects.project_dir(slug) / "appendix.json", StoredAppendix, StoredAppendix
@@ -100,6 +105,12 @@ def get_appendix(slug: str) -> Appendix:
 
 def update_appendix(slug: str, data: AppendixUpdate) -> Appendix:
     projects.get_project(slug)
+    with _save_lock:
+        _apply(slug, data)
+    return get_appendix(slug)
+
+
+def _apply(slug: str, data: AppendixUpdate) -> None:
     stored = store.load(slug)
     if data.settings is not None:
         stored.settings = data.settings
@@ -115,7 +126,6 @@ def update_appendix(slug: str, data: AppendixUpdate) -> Appendix:
     if data.previously is not None:
         stored.previously = data.previously.strip()
     store.save(slug, stored)
-    return get_appendix(slug)
 
 
 def generate(slug: str) -> Appendix:
@@ -137,14 +147,15 @@ def generate(slug: str) -> Appendix:
         system=t["system"],
         prompt=prompt,
     )
-    stored = store.load(slug)
     ids = {e.entity_id for e in entries}
-    for item in result.entries:
-        if item.entity_id in ids and item.text.strip():
-            stored.texts[item.entity_id] = item.text.strip()
-    if recap and result.previously.strip():
-        stored.previously = result.previously.strip()
-    store.save(slug, stored)
+    with _save_lock:
+        stored = store.load(slug)
+        for item in result.entries:
+            if item.entity_id in ids and item.text.strip():
+                stored.texts[item.entity_id] = item.text.strip()
+        if recap and result.previously.strip():
+            stored.previously = result.previously.strip()
+        store.save(slug, stored)
     return get_appendix(slug)
 
 

@@ -21,7 +21,9 @@ export default function AppendixCard({ slug }: { slug: string }) {
 
   async function save(update: AppendixUpdate) {
     const updated = await action.run(() => appendixApi.update(slug, update), 'save')
+    // After an error the shown state may be ahead of the stored one
     if (updated) data.setData(updated)
+    else await data.reload()
   }
 
   async function generate() {
@@ -31,7 +33,10 @@ export default function AppendixCard({ slug }: { slug: string }) {
   }
 
   function setting(key: keyof AppendixSettings, value: boolean, current: Appendix) {
-    void save({ settings: { ...current.settings, [key]: value } })
+    const settings = { ...current.settings, [key]: value }
+    // Show the tick at once; the saved answer replaces it
+    data.setData({ ...current, settings })
+    void save({ settings })
   }
 
   function saveEntry(entry: AppendixEntry, change: { text?: string | null; include?: boolean }) {
