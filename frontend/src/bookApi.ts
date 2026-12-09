@@ -10,7 +10,8 @@ export type BookReport = Omit<Model<'BookReport'>, 'continuity_error'> & {
 }
 export type PreflightItem = Model<'PreflightItem'>
 export type Preflight = Model<'Preflight'>
-export type ExportFormat = 'docx' | 'epub' | 'md'
+export type ExportFormat = 'docx' | 'epub' | 'md' | 'pdf'
+export type PrintInfo = Model<'PrintInfo'>
 
 export const bookApi = {
   getBookReview: (slug: string) => request<BookReport | null>(`${p(slug)}/book/review`),
@@ -23,4 +24,6 @@ export const bookApi = {
   cancelReviewJob: (slug: string) => post<ServerJob>(`${p(slug)}/book/review/job/cancel`),
   getPreflight: (slug: string) => request<Preflight>(`${p(slug)}/book/preflight`),
   exportBook: (slug: string, fmt: ExportFormat) => download(`${p(slug)}/book/export/${fmt}`, `book.${fmt}`),
+  /** Page count, spine width and warnings of the last paperback PDF */
+  printInfo: (slug: string) => request<PrintInfo | null>(`${p(slug)}/book/print`),
 }

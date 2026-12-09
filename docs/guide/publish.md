@@ -8,6 +8,13 @@ readme:
     errors.
   links: '[Spec](docs/features/export.md)'
 - section: publish
+  order: 15
+  name: Paperback PDF for KDP Print
+  text: Typesets the book locally as a print-ready PDF for the paperback in a KDP trim size, with
+    mirrored margins that follow KDP's page-count rules, page numbers, running heads and
+    hyphenation, and shows the page count and spine width for the cover.
+  links: '[Spec](docs/features/export.md#paperback-pdf-for-kdp-print-feature-1)'
+- section: publish
   order: 20
   name: Appendices
   text: Adds a list of characters, a list of places, a glossary and, in a series, "Previously" to
@@ -44,6 +51,7 @@ When the chapters are approved, BookForge exports the book as a Word file ready 
 
 - **Book details**: author name, copyright year, subtitle, imprint (copyright page), acknowledgements and about the author, used for the front and back matter.
 - **Export**: all approved chapters with title page, copyright page, acknowledgements and about the author. The Word file uses chapter titles as Heading 1, a page break before every chapter, clean styles, no headers or footers, and the right quotation marks for the book language.
+- **Paperback PDF for KDP Print** (*Taschenbuch-PDF für KDP Print*): typesets the approved chapters locally (no Claude call) as a print-ready PDF in a KDP trim size, with mirrored margins that grow with the page count as KDP requires, page numbers, running heads, chapters on right-hand pages and hyphenation. It shows the page count, the spine width for the cover and warnings (fewer than 24 pages, too many pages, no spine text under 80 pages).
 - **Appendices**: optional **Characters** (*Personenverzeichnis*), **Places** (*Orte*) and **Glossary** (*Glossar*) after the last chapter, and in volume 2 or later of a series **Previously** (*Was bisher geschah*) before the first chapter. Entries are the confirmed Story Bible entries named in an approved chapter, with their Bible description or your own line; on request Claude rewrites them spoiler-free.
 - **Content notes and age recommendation** (*Inhaltshinweise und Altersempfehlung*): on request, Claude rates each chapter in nine categories (violence, sexual content, language, alcohol and drugs, suicide and self-harm, abuse, death and grief, horror, discrimination) from none to strong. BookForge shows a table per chapter, a recommended minimum age and, for children's and YA books, a warning when the book is above the target group, and can add a **Content notes** (*Inhaltshinweise*) page before chapter 1.
 - **Cover briefing and A+ content** (*Cover-Briefing*, *A+-Inhalte*): in **KDP texts**, Claude drafts on request a cover briefing (mood, motifs, colours, lettering, layout, genre conventions, things to avoid and an English image prompt without lettering) and up to five image-and-text modules for Amazon A+ content, with length and contact-data checks.
@@ -53,7 +61,7 @@ When the chapters are approved, BookForge exports the book as a Word file ready 
 
 ## Where to find it
 
-- Project page → tab **Book** (*Buch*): **Book details** (*Buchangaben*) on top, **Content notes and age recommendation** (*Inhaltshinweise und Altersempfehlung*), **Appendices** (*Anhänge*) and **Export for Kindle Create** (*Export für Kindle Create*) below the review. The tab is in the group **Review** (*Prüfen*). From anywhere in the project, `Ctrl+K` → **Export book** (*Buch exportieren*) jumps straight to the export card.
+- Project page → tab **Book** (*Buch*): **Book details** (*Buchangaben*) on top, **Content notes and age recommendation** (*Inhaltshinweise und Altersempfehlung*), **Appendices** (*Anhänge*), **Export for Kindle Create** (*Export für Kindle Create*) and **Paperback PDF for KDP Print** (*Taschenbuch-PDF für KDP Print*) below the review. The tab is in the group **Review** (*Prüfen*). From anywhere in the project, `Ctrl+K` → **Export book** (*Buch exportieren*) jumps straight to the export card.
 - Project page → tab **KDP texts** (*KDP-Texte*) in the group **Publish** (*Veröffentlichen*).
 
 ## How to use it
@@ -64,12 +72,13 @@ When the chapters are approved, BookForge exports the book as a Word file ready 
 4. Optionally open **Appendices** (*Anhänge*) and tick the appendices you want. Untick entries that should not appear, write your own line where the Bible description gives too much away, or click **Write spoiler-free with Claude** (*Spoilerfrei mit Claude formulieren*) and edit the result. **Use Bible text** (*Bible-Text verwenden*) goes back to the description.
 5. Under **Export for Kindle Create**, read the preflight. Fix errors; notes are warnings you may accept.
 6. Click **Word file for Kindle Create** (*Word-Datei für Kindle Create*), **EPUB** or **Markdown**.
-7. Tick **Book is finished** (*Buch ist fertig*) in the **Book** tab once the book is published or complete.
-8. In Kindle Create choose "New project from file", open the Word file and confirm the suggested chapters. Then mark the title page and copyright page as such.
-9. Open **KDP texts** and click **Generate all texts** (*Alle Texte erstellen*), or **Generate** (*Erstellen*) per field.
-10. Edit each field freely. To improve one, write feedback (e.g. "more mysterious, less plot") and click **Regenerate** (*Neu erstellen*). Fix every warning shown below a field.
-11. Use **Copy** (*Kopieren*) to paste each text into KDP. Paste the blurb into the "Source" view of the KDP description editor. Optionally include the blurb in the book export (**front matter** or **back matter**), and use the author bio as **About the author**.
-12. Below the listing texts, click **Generate** (*Erstellen*) in **Cover briefing** and **A+ content**. Edit and **Save** (*Speichern*) them, then **Copy** the briefing for your designer or paste the image prompt into an image AI, and set up the A+ modules in KDP under Marketing.
+7. For a paperback, choose **Trim size** (*Format*), **Font size** (*Schriftgröße*) and **Paper** (*Papier*) under **Paperback PDF for KDP Print** and click **Create paperback PDF** (*Taschenbuch-PDF erstellen*). Upload the PDF in KDP as the paperback manuscript and enter the page count and paper in KDP's cover calculator.
+8. Tick **Book is finished** (*Buch ist fertig*) in the **Book** tab once the book is published or complete.
+9. In Kindle Create choose "New project from file", open the Word file and confirm the suggested chapters. Then mark the title page and copyright page as such.
+10. Open **KDP texts** and click **Generate all texts** (*Alle Texte erstellen*), or **Generate** (*Erstellen*) per field.
+11. Edit each field freely. To improve one, write feedback (e.g. "more mysterious, less plot") and click **Regenerate** (*Neu erstellen*). Fix every warning shown below a field.
+12. Use **Copy** (*Kopieren*) to paste each text into KDP. Paste the blurb into the "Source" view of the KDP description editor. Optionally include the blurb in the book export (**front matter** or **back matter**), and use the author bio as **About the author**.
+13. Below the listing texts, click **Generate** (*Erstellen*) in **Cover briefing** and **A+ content**. Edit and **Save** (*Speichern*) them, then **Copy** the briefing for your designer or paste the image prompt into an image AI, and set up the A+ modules in KDP under Marketing.
 
 ## Example
 
@@ -80,7 +89,8 @@ Your crime novel is finished. The preflight warns "The imprint is missing" and "
 - Only approved chapters are exported; others are left out with a note.
 - Content notes run only when you click the button; a chapter changed afterwards shows **outdated** (*veraltet*) and is rated again on the next run. The age is a recommendation based on German youth protection steps, not an official rating; KDP decides itself.
 - Appendices are off until you tick them. A Bible description is written for Claude and may give away twists; check each line before you publish. Names that occur only in unapproved chapters are not listed.
-- EPUB needs Pandoc, which is installed with the backend.
+- EPUB needs Pandoc, and the paperback PDF needs Typst; both are installed with the backend.
+- The paperback PDF uses the font Libertinus Serif and KDP's minimum gutter plus a safety margin; open it before uploading, and check KDP's previewer, which is the final word on margins and page count. The cover (with spine) is not created by BookForge.
 - KDP texts need chapter summaries, which are written on approval; approve chapters first.
 - The image prompt describes only the picture; image AIs render lettering badly, so add title and author in a layout program. Check KDP's cover guidelines and the A+ module limits in KDP; BookForge's A+ limits are its own guideline.
 - KDP's rules change; the limits follow the KDP help pages summarised in [KDP listing rules](../kdp-marketing.md). Check them in KDP before publishing.

@@ -1,0 +1,27 @@
+{
+  "print": {
+    "title": "Taschenbuch-PDF für KDP Print",
+    "tip": "Setzt das Buch lokal als druckfertiges PDF für das Taschenbuch (kein Claude-Aufruf, keine Kosten): Format, gespiegelte Ränder, Seitenzahlen, Kolumnentitel, Kapitel auf rechten Seiten, Silbentrennung. Entsteht nur, wenn du den Knopf drückst.",
+    "intro": "Lade das PDF in KDP als Manuskript des Taschenbuchs hoch. Der Innenrand wächst mit der Seitenzahl, wie KDP es verlangt; das Cover erstellst du getrennt mit dem Cover-Rechner von KDP und der Rückenbreite unten.",
+    "trim": "Format",
+    "trims": {
+      "5x8": "5 × 8 Zoll (12,7 × 20,3 cm)",
+      "5_25x8": "5,25 × 8 Zoll (13,3 × 20,3 cm)",
+      "5_5x8_5": "5,5 × 8,5 Zoll (14 × 21,6 cm)",
+      "6x9": "6 × 9 Zoll (15,2 × 22,9 cm)"
+    },
+    "fontSize": "Schriftgröße",
+    "points": "{{size}} pt",
+    "paper": "Papier",
+    "papers": { "cream": "Creme", "white": "Weiß" },
+    "export": "Taschenbuch-PDF erstellen",
+    "building": "Setze …",
+    "result": "{{pages}} Seiten, Rücken {{spineIn}} Zoll ({{spineMm}} mm), Innenrand {{inside}} Zoll.",
+    "builtAt": "Erstellt {{date}}",
+    "warning": {
+      "too_few_pages": "Weniger als 24 Seiten: KDP verlangt für ein Taschenbuch mindestens 24 Seiten.",
+      "too_many_pages": "Mehr Seiten, als KDP für dieses Papier erlaubt: wähle ein größeres Format oder eine kleinere Schrift.",
+      "no_spine_text": "Unter 80 Seiten: KDP erlaubt keinen Text auf dem Buchrücken."
+    }
+  }
+}

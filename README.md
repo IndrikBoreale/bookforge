@@ -70,6 +70,7 @@ BookForge learns how you write and keeps getting closer to it.
 ### Publish
 
 - **Export** – DOCX ready for Kindle Create (chapter headings, page breaks, front matter, correct quotation marks), plus EPUB and Markdown. A preflight warns about empty chapters, missing titles and open errors. [Spec](docs/features/export.md) [Guide](docs/guide/publish.md)
+- **Paperback PDF for KDP Print** – Typesets the book locally as a print-ready PDF for the paperback in a KDP trim size, with mirrored margins that follow KDP's page-count rules, page numbers, running heads and hyphenation, and shows the page count and spine width for the cover. [Spec](docs/features/export.md#paperback-pdf-for-kdp-print-feature-1) [Guide](docs/guide/publish.md)
 - **Appendices** – Adds a list of characters, a list of places, a glossary and, in a series, "Previously" to the exported book, built from the Story Bible. Claude can rewrite the entries spoiler-free on request. [Spec](docs/features/appendix.md) [Guide](docs/guide/publish.md)
 - **Translation German to English** – Creates an English project from a finished German book, with a glossary deciding which names stay. Chapters are translated, checked and approved one by one. [Spec](docs/features/translation.md) [Guide](docs/guide/translation.md)
 - **Content notes and age recommendation** – On request, Claude rates every chapter for violence, sexual content, language and six more categories; BookForge suggests a minimum reader age, warns when a children's or YA book is above its target group and can add a content notes page to the export. [Spec](docs/features/content-notes.md) [Guide](docs/guide/publish.md)
@@ -103,7 +104,7 @@ BookForge learns how you write and keeps getting closer to it.
 | **Anthropic API key** | Writing and checking text with Claude | https://console.anthropic.com → "API Keys" |
 | **Git** (optional) | Cloning and updating, [context sync](docs/sync.md) | https://git-scm.com |
 
-Pandoc (EPUB export) is installed automatically as a Python package.
+Pandoc (EPUB export) and Typst (paperback PDF) are installed automatically as Python packages.
 
 The first time you upload a text to the library, BookForge downloads an embedding model once (about 220 MB, from HuggingFace) to `data/models/`. It is used to find matching example passages from your texts. Without internet access everything else keeps working; only the example search is disabled.
 
