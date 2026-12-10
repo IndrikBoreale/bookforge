@@ -6,6 +6,18 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.14.0 (2026-12-10)
+
+### Features
+
+- Add a paperback PDF for KDP Print, typeset locally with Typst (PR #330)
+- Verify KDP Print constants and add trim size 5.06x7.81 (PR #337)
+
+### Fixes
+
+- Give English books English style-guide prompts and chapter headings (PR #336)
+- Let the German genitive follow the new name when renaming (PR #338)
+
 ## 1.13.0 (2026-12-09)
 
 ### Features
