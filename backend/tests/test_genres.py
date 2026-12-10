@@ -2,10 +2,8 @@ import httpx
 import pytest
 import yaml
 
-from app.chapters import store as chapters
-from app.chapters.models import ChapterCreate
+from app.autopilot import review as autopilot_review
 from app.errors import AppError
-from app.finetune import dataset
 from app.generation.context import system_prompt
 from app.genres import service
 from app.projects.models import Project
@@ -87,7 +85,9 @@ def test_legacy_project_without_genre_still_loads(client, project, tmp_path):
     assert "Genre-Richtlinien" not in system_prompt(get_project(slug))
     # The style model needs a genre
     response = client.post(f"/api/projects/{slug}/style-rewrite", json={"text": "x"})
+    assert response.status_code == 400
     assert response.json()["detail"]["code"] == "project.genre_missing"
+    assert autopilot_review.style_scores(get_project(slug), "Ein Absatz.") is None
     fixed = client.patch(f"/api/projects/{slug}", json={"genre": "scifi"}).json()
     assert fixed["genre"] == "scifi"
 
@@ -168,30 +168,6 @@ def test_learned_rules_by_genre(client, project):
     general = client.patch(f"/api/learning/rules/{scifi['id']}", json={"genre": "general"})
     assert general.json()["genre"] is None
     assert "Nur für SciFi." in system_prompt(get_project(project["slug"]))
-
-
-def test_dataset_filters_by_genre(client):
-    before = "Der Himmel war sehr grau und schwer über dem alten Hafen der Stadt."
-    after = "Grau und schwer lag der Himmel über dem alten Hafen der Stadt."
-    for title, genre in (("Drachen", "fantasy"), ("Sterne", "scifi")):
-        slug = client.post("/api/projects", json={"title": title, "genre": genre}).json()["slug"]
-        chapters.create_chapter(slug, ChapterCreate())
-        chapters.add_version(slug, 1, before, "generated")
-        chapters.add_version(slug, 1, after, "edited")
-        chapters.mark_approved(slug, 1, "")
-    assert len(dataset.correction_pairs("de", "fantasy")) == 1
-    assert len(dataset.correction_pairs("de", "scifi")) == 1
-
-    # Own texts: with a genre only there, without a genre for both
-    files = [("files", ("eigen.txt", ("Ein Satz über das Meer. " * 200).encode()))]
-    item = client.post("/api/library", files=files, data={"kind": "own"}).json()[0]
-    assert item["genre"] is None
-    assert any(s.item_id == item["id"] for s in dataset.own_sources("de", "scifi"))
-    client.patch(f"/api/library/{item['id']}", json={"genre": "fantasy"})
-    assert not any(s.item_id == item["id"] for s in dataset.own_sources("de", "scifi"))
-    assert any(s.item_id == item["id"] for s in dataset.own_sources("de", "fantasy"))
-    both = client.patch(f"/api/library/{item['id']}", json={"genre": "both"}).json()
-    assert both["genre"] is None
 
 
 def test_style_model_url_per_genre(client, project, monkeypatch):

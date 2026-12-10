@@ -54,6 +54,8 @@ def test_thread_fix_is_located_by_haiku_and_inserted(client, book, claude):
     issue = by_source(issues, "thread")[0]
     queue = client.get(f"/api/projects/{book}/autofix/queue").json()
     assert {i["source"] for i in queue["items"]} == {"thread", "setup"}
+    _, _, calls, *_ = estimate.estimate(book)
+    assert calls == 4  # Two proposals, two locate calls
 
     fixer.picks, fixer.edits = [2, 99], [edit("p1", INSERT, op="insert_after")]
     url = f"/api/projects/{book}/autofix/issues/{issue['id']}/propose"
@@ -100,14 +102,6 @@ def test_state_conflict_becomes_an_issue(client, book, claude):
     assert client.post(f"/api/projects/{book}/autofix/state-conflicts/9", json=conflict).json()[
         "detail"
     ]["code"] == ("chapter.not_found")
-
-
-def test_estimate_counts_one_locate_per_thread(client, book, claude):
-    chapter(client, book)
-    plan(client, book)
-    review(client, book, claude, [])
-    _, _, calls, *_ = estimate.estimate(book)
-    assert calls == 4  # Two proposals, two locate calls
 
 
 PHRASE = "der wind war kalt und nass"

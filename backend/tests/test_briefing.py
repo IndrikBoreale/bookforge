@@ -61,6 +61,6 @@ def test_first_chapter_without_plan_shows_all_characters(client, book):
     assert data["characters"] == []
 
 
-def test_unknown_chapter(client, book):
-    response = client.get(f"/api/projects/{book}/chapters/9/briefing")
+def test_unknown_chapter(client, project):
+    response = client.get(f"/api/projects/{project['slug']}/chapters/9/briefing")
     assert response.status_code == 404

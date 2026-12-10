@@ -1,4 +1,4 @@
-"""Activity feed (append-only event log per project)."""
+"""Activity feed (append-only event log per project), and the timeline check that feeds it."""
 
 from app.activity import service as activity
 from tests.helpers import timeline
@@ -18,6 +18,11 @@ def test_flows_record_events_newest_first(client, book, claude):
     approve_chapter(client, slug, 1)  # draft, automatic check, approval
     client.post(f"/api/projects/{slug}/chapters", json={"title": "K2"})
     draft(client, slug, 2)
+    # A check without conflicts records nothing
+    client.post(f"/api/projects/{slug}/timeline/2/check")
+    kinds = [e["kind"] for e in client.get(f"/api/projects/{slug}/activity").json()]
+    assert "contradictions_found" not in kinds
+
     claude.conflicts = [
         {
             "category": "injury",
@@ -28,7 +33,12 @@ def test_flows_record_events_newest_first(client, book, claude):
             "suggestion": "Verband erwähnen.",
         }
     ]
-    client.post(f"/api/projects/{slug}/timeline/2/check")
+    report = client.post(f"/api/projects/{slug}/timeline/2/check").json()
+    assert report["as_of"] == 1
+    assert report["conflicts"][0]["category"] == "injury"
+    check_prompt = claude.calls[-1]["prompt"]
+    assert "Schnittwunde an der linken Hand" in check_prompt
+    assert "Prüfe Kapitel 2" in check_prompt
 
     events = client.get(f"/api/projects/{slug}/activity").json()
     assert _kinds(events) == [
@@ -42,16 +52,6 @@ def test_flows_record_events_newest_first(client, book, claude):
     assert events[-1]["params"] == {"version_kind": "generated"}
     assert events[0]["project"] == slug
     assert events[0]["project_title"] == "Die Nebelküste"
-
-
-def test_check_without_conflicts_records_nothing(client, book, claude):
-    slug, _ = book
-    approve_chapter(client, slug, 1)
-    client.post(f"/api/projects/{slug}/chapters", json={"title": "K2"})
-    draft(client, slug, 2)
-    client.post(f"/api/projects/{slug}/timeline/2/check")
-    kinds = [e["kind"] for e in client.get(f"/api/projects/{slug}/activity").json()]
-    assert "contradictions_found" not in kinds
 
 
 def test_all_projects_feed_merges_and_limits(client, project):

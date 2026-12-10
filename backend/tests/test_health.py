@@ -1,3 +1,6 @@
+from app import __version__
+
+
 def test_health_reports_status(client, tmp_path):
     response = client.get("/api/health")
 
@@ -5,6 +8,8 @@ def test_health_reports_status(client, tmp_path):
     body = response.json()
     assert body["status"] == "ok"
     assert body["api_key_configured"] is False
+    assert body["version"] == __version__
+    assert body["languagetool"] == "unavailable"
     assert (tmp_path / "data").is_dir()
 
 

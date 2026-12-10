@@ -83,29 +83,6 @@ def test_state_is_fed_into_next_chapter_context(client, book, claude):
     assert "Zustand der Figuren" not in claude.stream_calls[0]["prompt"]
 
 
-def test_check_reports_conflicts(client, book, claude):
-    slug, _ = book
-    approve_chapter(client, slug, 1)
-    client.post(f"/api/projects/{slug}/chapters", json={"title": "K2"})
-    draft(client, slug, 2)
-    claude.conflicts = [
-        {
-            "category": "injury",
-            "severity": "high",
-            "entity": "Mara Lindqvist",
-            "quote": "Sie zündete die Lampe an.",
-            "explanation": "Die Schnittwunde ist verschwunden.",
-            "suggestion": "Verband erwähnen.",
-        }
-    ]
-    report = client.post(f"/api/projects/{slug}/timeline/2/check").json()
-    assert report["as_of"] == 1
-    assert report["conflicts"][0]["category"] == "injury"
-    check_prompt = claude.calls[-1]["prompt"]
-    assert "Schnittwunde an der linken Hand" in check_prompt
-    assert "Prüfe Kapitel 2" in check_prompt
-
-
 def test_check_without_state_is_rejected(client, book, claude):
     slug, _ = book
     client.post(f"/api/projects/{slug}/chapters", json={"title": "K1"})

@@ -48,10 +48,7 @@ def test_findings_keep_up_to_three_clean_options(client, book, claude):
     # A repeated review keeps the issue and updates its options
     again = _review(client, book, claude, [{**FINDING, "options": ["Nur eine"]}])[0]
     assert again["id"] == issue["id"] and again["options"] == ["Nur eine"]
-
-
-def test_old_findings_without_options(client, book, claude):
-    _approved_chapter(client, book)
+    # Old findings without options
     finding = {k: v for k, v in FINDING.items() if k != "options"}
     assert _review(client, book, claude, [finding])[0]["options"] == []
 
@@ -59,6 +56,11 @@ def test_old_findings_without_options(client, book, claude):
 def test_fix_with_a_chosen_option(client, book, claude):
     _approved_chapter(client, book)
     issue = _review(client, book, claude, [FINDING])[0]
+    # Without a choice the feedback keeps Claude's suggestion
+    text = issues.fix_feedback(issues.get_issue(book, issue["id"]), "de")
+    assert "Vorschlag: Sie schaltet das Licht ein." in text
+    assert "Entscheidung des Autors" not in text
+
     choice = issue["options"][1]
     response = client.post(
         f"/api/projects/{book}/chapters/1/issues/{issue['id']}/fix", json={"choice": choice}
@@ -70,11 +72,3 @@ def test_fix_with_a_chosen_option(client, book, claude):
     # The author's decision replaces Claude's suggestion
     assert "Sie schaltet das Licht ein." not in feedback
     assert choice in claude.stream_calls[-1]["prompt"]
-
-
-def test_fix_feedback_without_choice_keeps_the_suggestion(client, book, claude):
-    _approved_chapter(client, book)
-    issue = issues.get_issue(book, _review(client, book, claude, [FINDING])[0]["id"])
-    text = issues.fix_feedback(issue, "de")
-    assert "Vorschlag: Sie schaltet das Licht ein." in text
-    assert "Entscheidung des Autors" not in text

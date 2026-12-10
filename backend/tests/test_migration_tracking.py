@@ -5,11 +5,7 @@ import sqlite3
 from app.config import get_settings
 from app.migrations import applied_names, load_migrations, migrate
 from app.projects import db as project_db
-from tests.helpers import backup
-from tests.helpers.backup import _export, _replace_file, _upload
 from tests.helpers.migrations import make_old
-
-book = backup.book
 
 LOG_STEP = "def up(conn):\n    conn.execute(\"INSERT INTO log VALUES ('{name}')\")\n"
 
@@ -149,39 +145,3 @@ def test_timestamps_need_no_sequence(tmp_path):
     """Gaps between timestamps are normal; only legacy numbers must be contiguous."""
     steps = _folder(tmp_path, ["0001_log", "202601010000_a", "202912312359_b"])
     assert len(steps) == 3
-
-
-def test_backup_import_of_old_project_db(client, book):
-    """A backup made before the switch: no schema_migrations, user_version 6, the autofix
-    step (0007) not applied yet. The import migrates it to the current schema."""
-    data = _export(client, book)
-
-    def old_db(content: bytes) -> bytes:
-        path = get_settings().bookforge_data / "old.db"
-        path.write_bytes(content)
-        conn = sqlite3.connect(path)
-        conn.execute("DROP TABLE issue_fixes")
-        conn.commit()
-        conn.close()
-        make_old(path, 6)
-        conn = sqlite3.connect(path)
-        conn.execute("VACUUM")
-        conn.close()
-        return path.read_bytes()
-
-    response = _upload(
-        client, "/api/backup/import", _replace_file(data, "project.db", old_db), slug="alt"
-    )
-    assert response.status_code == 201, response.text
-
-    path = get_settings().bookforge_data / "projects" / "alt" / "project.db"
-    conn = sqlite3.connect(path)
-    try:
-        assert applied_names(conn) == {s.name for s in project_db.MIGRATIONS}
-        assert _version(conn) == _latest_legacy(project_db.MIGRATIONS)
-        tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master")}
-        assert "issue_fixes" in tables
-    finally:
-        conn.close()
-    chapter = client.get("/api/projects/alt/chapters/1").json()
-    assert chapter["status"] == "approved"

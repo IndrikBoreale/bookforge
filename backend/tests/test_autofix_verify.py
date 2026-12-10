@@ -40,6 +40,13 @@ def test_accepted_fix_is_verified_by_haiku(client, book, claude):
     latest = client.get(f"/api/projects/{book}/autofix/issues/{issues[0]['id']}").json()
     assert latest["verification"]["resolved"] is True
 
+    # Fixed issues stay on the chapter until it is approved again
+    detail = client.get(f"/api/projects/{book}/chapters/1").json()
+    assert detail["issues"] == []
+    assert [(i["id"], i["status"]) for i in detail["fixed_issues"]] == [(issues[0]["id"], "fixed")]
+    assert accept(client, book, 1).json()["status"] == "approved"
+    assert client.get(f"/api/projects/{book}/chapters/1").json()["fixed_issues"] == []
+
 
 def test_unresolved_fix_reopens_and_new_problems_become_issues(client, book, claude):
     chapter(client, book)
@@ -135,20 +142,6 @@ def test_only_accepted_fixes_can_be_verified(client, book, claude):
         assert response.status_code == 409
         assert response.json()["detail"]["code"] == "autofix.not_accepted"
     assert fixer.verifies == []
-
-
-def test_fixed_issues_stay_on_the_chapter_until_re_approval(client, book, claude):
-    chapter(client, book)
-    fixer, issues = review(client, book, claude, [finding([1])])
-    fix = proposed(client, book, fixer, issues[0], [edit("p1", FIXED)])
-    accept_fix(client, book, fix)
-
-    detail = client.get(f"/api/projects/{book}/chapters/1").json()
-    assert detail["issues"] == []
-    assert [(i["id"], i["status"]) for i in detail["fixed_issues"]] == [(issues[0]["id"], "fixed")]
-
-    assert accept(client, book, 1).json()["status"] == "approved"
-    assert client.get(f"/api/projects/{book}/chapters/1").json()["fixed_issues"] == []
 
 
 def test_dismissed_findings_are_ignored_by_the_next_review(client, book, claude):

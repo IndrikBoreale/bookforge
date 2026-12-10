@@ -51,8 +51,8 @@ def test_long_sections_are_cut_in_the_preview(client, book):
     assert beats["preview"].endswith("…")
 
 
-def test_unknown_chapter(client, book):
-    response = client.get(f"/api/projects/{book}/chapters/9/context")
+def test_unknown_chapter(client, project):
+    response = client.get(f"/api/projects/{project['slug']}/chapters/9/context")
     assert response.status_code == 404
 
 
