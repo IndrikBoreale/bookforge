@@ -60,6 +60,21 @@ def name_pattern(name: str) -> re.Pattern[str]:
     return re.compile(rf"(?<!\w){re.escape(name)}(?P<suffix>s|['’]s?)?(?!\w)")
 
 
+# German names ending in a sibilant form the genitive with an apostrophe only (Hans', Max')
+SIBILANT_ENDINGS = ("s", "ß", "x", "z", "ce")
+
+
+def genitive_suffix(suffix: str, new_name: str) -> str:
+    """The ending of a renamed name: a German genitive ("s" or a lone apostrophe) follows
+    the new name (Hans' -> Peters, Peters -> Klaus'); "'s" (English possessive) and no
+    ending stay as they are."""
+    if suffix not in ("s", "'", "’"):
+        return suffix
+    if new_name.casefold().endswith(SIBILANT_ENDINGS):
+        return suffix if suffix != "s" else "'"
+    return "s"
+
+
 def _excerpt(text: str, start: int, end: int) -> tuple[str, str]:
     """Up to CONTEXT characters around a hit, on one line."""
     before = text[max(0, start - CONTEXT) : start].rsplit("\n", 1)[-1]
@@ -193,7 +208,7 @@ def rename_entity(slug: str, entity_id: int, data: RenameRequest) -> RenameResul
     regex = name_pattern(entity.name)
 
     def rename(match: re.Match[str]) -> str:
-        return new_name + (match.group("suffix") or "")
+        return new_name + genitive_suffix(match.group("suffix") or "", new_name)
 
     result = _replace_in_chapters(slug, regex, rename, f"{entity.name} → {new_name}")
     fields = _replace_book_fields(slug, regex, rename)

@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from app.chapters import store as chapters
 from app.projects.db import connect
 from tests.helpers.book import make_book
@@ -114,3 +116,22 @@ def test_rename_checks_conflicts_before_changing_text(client, project):
 
     same = client.post(_url(project, f"/bible/{mara['id']}/rename"), json={"new_name": " Mara "})
     assert same.json()["detail"]["code"] == "search.same_name"
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "text", "expected"),
+    [
+        # Issue #319: the genitive follows the new name
+        ("Hans", "Peter", "Hans' Boot. Hans kam.", "Peters Boot. Peter kam."),
+        ("Peter", "Klaus", "Peters Boot. Peter’s Hut.", "Klaus' Boot. Klaus’s Hut."),
+        ("Peter", "Max", "Peters Boot.", "Max' Boot."),
+        ("Mara", "Lena", "Maras Lampe, Mara's Lampe.", "Lenas Lampe, Lena's Lampe."),
+        ("Fritz", "Hans", "Fritz’ Hund.", "Hans’ Hund."),
+    ],
+)
+def test_rename_adapts_the_german_genitive(client, project, old, new, text, expected):
+    slug = project["slug"]
+    make_book(client, slug, [("Eins", text)], approve=False)
+    entity = client.post(_url(project, "/bible"), json={"type": "character", "name": old}).json()
+    client.post(_url(project, f"/bible/{entity['id']}/rename"), json={"new_name": new})
+    assert chapters.current_content(slug, 1) == expected
