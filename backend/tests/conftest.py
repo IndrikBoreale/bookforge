@@ -1,3 +1,4 @@
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -9,6 +10,23 @@ from app.style import passages
 from tests.helpers.chapters import FakeClaude
 from tests.helpers.llm import legacy_approval
 
+# LanguageTool and the style models are unreachable by default.
+DEAD_URL = "http://127.0.0.1:9"
+
+
+def _refuse_dead_url(monkeypatch) -> None:
+    """Refuse requests to DEAD_URL at once: Windows needs about 1 s to report a refused
+    connection, which made every check, review and health call slow. Other URLs pass."""
+    for name in ("get", "post"):
+        real = getattr(httpx, name)
+
+        def refuse(url, *args, _real=real, **kwargs):
+            if str(url).startswith(DEAD_URL):
+                raise httpx.ConnectError(f"{DEAD_URL} is unreachable in tests")
+            return _real(url, *args, **kwargs)
+
+        monkeypatch.setattr(httpx, name, refuse)
+
 
 @pytest.fixture(autouse=True)
 def _isolate(tmp_path, monkeypatch):
@@ -16,8 +34,9 @@ def _isolate(tmp_path, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "")
     monkeypatch.setenv("BOOKFORGE_FAKE_LLM", "false")
     # Default: no LanguageTool reachable. Individual tests simulate or use a server.
-    monkeypatch.setenv("LANGUAGETOOL_URL", "http://127.0.0.1:9")
-    monkeypatch.setenv("STYLE_MODEL_URL", "http://127.0.0.1:9")
+    monkeypatch.setenv("LANGUAGETOOL_URL", DEAD_URL)
+    monkeypatch.setenv("STYLE_MODEL_URL", DEAD_URL)
+    _refuse_dead_url(monkeypatch)
     get_settings.cache_clear()
     passages.set_embedder(fake_embedder)
     # Fakes answer the approval's shared call as the separate calls it replaced

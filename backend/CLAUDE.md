@@ -35,6 +35,6 @@ Details and examples for storage, background work and test fakes: `backend-patte
 - Threads start only through `app/jobs/threads.py` `threads.spawn(work, name=...)`. A long-running job registers with `register_kind` (`app/jobs/registry.py`), Batch API jobs use `BatchJob` (`app/batch_jobs.py`), cost estimates `register_estimator`; every cost action needs a `costs.actions.<action>` label and every job kind a `ui.job.kind.<kind>` label, both in the feature's own i18n file. "Already running" guards: `Busy` from `app/busy.py`.
 
 ## Tests
-- `tests/conftest.py` isolates every test (temporary data, no API key, fakes). Fixtures: `client`, `project`, `claude`, `book`.
+- `tests/conftest.py` isolates every test (temporary data, no API key, fakes; requests to the unreachable LanguageTool and style models fail at once). Fixtures: `client`, `project`, `claude`, `book`.
 - Replace Claude with `FakeLLM(...).install()` / `FakeBatch(...).install()` from `tests/helpers/llm.py`; hand-written fakes only for what they do not cover.
 - Never import from another `test_*.py`; shared fakes and fixtures go into `tests/helpers/<area>.py`.

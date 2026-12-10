@@ -85,15 +85,6 @@ def _is_passage(call: dict) -> bool:
 @pytest.fixture(autouse=True)
 def synchronous(monkeypatch):
     run_inline(monkeypatch)
-    # Fail fast instead of waiting for refused connections (slow on Windows)
-    from app.checks import languagetool
-    from app.finetune import client as style_model
-
-    def unavailable(*args, **kwargs):
-        raise languagetool.LanguageToolUnavailable()
-
-    monkeypatch.setattr(languagetool, "check", unavailable)
-    monkeypatch.setattr(style_model, "health", lambda genre: None)
 
 
 @pytest.fixture
