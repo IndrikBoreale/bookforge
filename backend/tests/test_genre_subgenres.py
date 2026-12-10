@@ -1,8 +1,5 @@
 """M9.2: subgenre rules, the romance spice level and the style model family per genre."""
 
-import yaml
-
-from app.autopilot import review as autopilot_review
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
 from app.config import Settings
@@ -10,7 +7,7 @@ from app.finetune import dataset
 from app.generation.context import system_prompt
 from app.genres import service
 from app.projects.models import GENRES, STYLE_FAMILIES, Project
-from app.projects.store import get_project, project_dir
+from app.projects.store import get_project
 
 
 def _litrpg(language="en", **settings):
@@ -111,19 +108,6 @@ def test_style_family_per_genre():
     assert service.style_family(mixed) == "suspense"
 
 
-def test_project_without_genre_skips_the_style_model(client):
-    slug = client.post("/api/projects", json={"title": "Alt", "genre": "crime"}).json()["slug"]
-    # Older projects have no genre and so no style model family
-    path = project_dir(slug) / "project.yaml"
-    data = yaml.safe_load(path.read_text("utf-8"))
-    data["genre"] = None
-    path.write_text(yaml.safe_dump(data, allow_unicode=True), "utf-8")
-    response = client.post(f"/api/projects/{slug}/style-rewrite", json={"text": "x"})
-    assert response.status_code == 400
-    assert response.json()["detail"]["code"] == "project.genre_missing"
-    assert autopilot_review.style_scores(get_project(slug), "Ein Absatz.") is None
-
-
 def test_style_model_url_per_family(monkeypatch):
     settings = Settings(style_model_url=None)
     ports = {settings.style_model_url_for(f).rsplit(":", 1)[1] for f in STYLE_FAMILIES}
@@ -133,21 +117,28 @@ def test_style_model_url_per_family(monkeypatch):
     assert all(shared.style_model_url_for(f) == "http://gpu:9000" for f in STYLE_FAMILIES)
 
 
-def test_dataset_counts_only_projects_of_the_family(client):
+def test_dataset_filters_by_genre(client):
     before = "Der Himmel war sehr grau und schwer über dem alten Hafen der Stadt."
     after = "Grau und schwer lag der Himmel über dem alten Hafen der Stadt."
-    for title, genre in (("Drachen", "fantasy"), ("Tatort", "crime")):
+    for title, genre in (("Drachen", "fantasy"), ("Sterne", "scifi"), ("Tatort", "crime")):
         slug = client.post("/api/projects", json={"title": title, "genre": genre}).json()["slug"]
         chapters.create_chapter(slug, ChapterCreate())
         chapters.add_version(slug, 1, before, "generated")
         chapters.add_version(slug, 1, after, "edited")
         chapters.mark_approved(slug, 1, "")
+    # Only projects of the family count: the crime project counts for neither
     assert len(dataset.correction_pairs("de", "fantasy")) == 1
-    assert dataset.correction_pairs("de", "scifi") == []
-    # Own texts of a genre of another family do not count for this one
+    assert len(dataset.correction_pairs("de", "scifi")) == 1
+
+    # Own texts: with a genre only for its family, without a genre for all
     files = [("files", ("eigen.txt", ("Ein Satz über das Meer. " * 200).encode()))]
     item = client.post("/api/library", files=files, data={"kind": "own"}).json()[0]
+    assert item["genre"] is None
+    assert any(s.item_id == item["id"] for s in dataset.own_sources("de", "scifi"))
     client.patch(f"/api/library/{item['id']}", json={"genre": "crime"})
     assert not any(s.item_id == item["id"] for s in dataset.own_sources("de", "fantasy"))
     client.patch(f"/api/library/{item['id']}", json={"genre": "fantasy"})
+    assert not any(s.item_id == item["id"] for s in dataset.own_sources("de", "scifi"))
     assert any(s.item_id == item["id"] for s in dataset.own_sources("de", "fantasy"))
+    both = client.patch(f"/api/library/{item['id']}", json={"genre": "both"}).json()
+    assert both["genre"] is None

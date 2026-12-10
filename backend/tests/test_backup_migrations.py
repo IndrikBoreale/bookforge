@@ -54,20 +54,27 @@ def _old(content: bytes, version: int, drop: list[str]) -> bytes:
     return data
 
 
-def _state(path) -> tuple[set[str], set[str]]:
+def _state(path) -> tuple[set[str], set[str], int]:
     conn = sqlite3.connect(path)
     try:
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master")}
-        return applied_names(conn), tables
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
+        return applied_names(conn), tables, version
     finally:
         conn.close()
 
 
-@pytest.mark.parametrize("version", [0, 1])
-def test_restore_old_project_db_without_optional_tables(client, book, version):
-    data = _replace_file(
-        _export(client, book), "project.db", lambda c: _old(c, version, OPTIONAL_TABLES)
-    )
+@pytest.mark.parametrize(
+    "version, drop",
+    [
+        (0, OPTIONAL_TABLES),
+        (1, OPTIONAL_TABLES),
+        # Made before the switch with user_version 6: the autofix step (0007) not applied.
+        (6, ["issue_fixes"]),
+    ],
+)
+def test_restore_old_project_db_without_optional_tables(client, book, version, drop):
+    data = _replace_file(_export(client, book), "project.db", lambda c: _old(c, version, drop))
     response = _upload(client, "/api/backup/import", data, slug="alt")
     assert response.status_code == 201, response.text
 
@@ -75,9 +82,11 @@ def test_restore_old_project_db_without_optional_tables(client, book, version):
     with project_db.connect("alt"):
         pass
     path = get_settings().bookforge_data / "projects" / "alt" / "project.db"
-    applied, tables = _state(path)
+    applied, tables, user_version = _state(path)
     assert applied == {step.name for step in project_db.MIGRATIONS}
     assert set(OPTIONAL_TABLES) <= tables
+    legacy = [s.legacy_number for s in project_db.MIGRATIONS if s.legacy_number is not None]
+    assert user_version == max(legacy)
 
     base = "/api/projects/alt"
     for path in [
@@ -112,7 +121,7 @@ def test_restore_volume_with_old_series_db(client, saga, tmp_path, monkeypatch):
     with series_db.connect(s):
         pass
     path = get_settings().bookforge_data / "series" / s / "series.db"
-    applied, _ = _state(path)
+    applied, _, _ = _state(path)
     assert applied == {step.name for step in series_db.MIGRATIONS}
     assert client.get(f"/api/series/{s}").status_code == 200
     bible = client.get(f"/api/series/{s}/bible")

@@ -22,7 +22,7 @@ def reaction(persona_id, findings):
     )  # fmt: skip
 
 
-def read(client, slug, text_hash=None) -> tuple[int, int]:
+def read(client, slug) -> tuple[int, int]:
     """Approved chapter 1 with stored reactions of two personas."""
     chapter(client, slug)
     assert accept(client, slug, 1).json()["status"] == "approved"
@@ -35,7 +35,7 @@ def read(client, slug, text_hash=None) -> tuple[int, int]:
     ]
     current = digest(chapters.current_content(slug, 1))
     reading_store.save_reactions(
-        slug, 1, reactions, input_hash="h", text_hash=text_hash or current, job_id=1, model="m"
+        slug, 1, reactions, input_hash="h", text_hash=current, job_id=1, model="m"
     )
     return anna, ben
 
@@ -50,7 +50,7 @@ def add(client, slug, fingerprints=None):
 
 
 def test_chapter_panel_anchors_findings_and_marks_outdated_reactions(client, book, claude):
-    read(client, book)
+    personas = read(client, book)
     data = panel(client, book)
     assert data["outdated"] is False
     assert [r["name"] for r in data["reactions"]] == ["Anna", "Ben"]
@@ -60,9 +60,11 @@ def test_chapter_panel_anchors_findings_and_marks_outdated_reactions(client, boo
     assert text[lamp["offset"] : lamp["offset"] + lamp["length"]] == LAMP
     assert lamp["fingerprint"] == FINGERPRINT and lamp["issue_status"] is None
 
-
-def test_changed_chapter_text_marks_the_run_outdated(client, book, claude):
-    read(client, book, text_hash="older")
+    # Reactions to an older chapter text mark the run outdated
+    stored = reading_store.reactions(book, [1], list(personas))[1]
+    reading_store.save_reactions(
+        book, 1, stored, input_hash="h", text_hash="older", job_id=1, model="m"
+    )
     data = panel(client, book)
     assert data["outdated"] is True
     assert all(r["outdated"] for r in data["reactions"])
@@ -94,7 +96,7 @@ def test_add_locate_propose_accept_and_verify(client, book, claude):
     assert panel(client, book)["findings"][0]["issue_status"] == "fixed"
 
 
-def test_highlights_cannot_be_added(client, book, claude):
+def test_dismissed_finding_is_not_added_again(client, book, claude):
     read(client, book)
     response = add(client, book, ["beta:1:kommst du rief jonas brekke vom hafen in skarvik"])
     assert response.status_code == 200  # the same passage is also confusing for Ben
@@ -102,9 +104,6 @@ def test_highlights_cannot_be_added(client, book, claude):
     assert only_highlight.status_code == 400
     assert only_highlight.json()["detail"]["code"] == "beta.no_findings"
 
-
-def test_dismissed_finding_is_not_added_again(client, book, claude):
-    read(client, book)
     issue_id = add(client, book, [FINGERPRINT]).json()["issue_ids"][0]
     client.post(f"/api/projects/{book}/chapters/issues/{issue_id}/dismiss")
     assert panel(client, book)["findings"][0]["issue_status"] == "dismissed"

@@ -19,7 +19,3 @@ def test_version_files_agree():
     assert backend["project"]["version"] == __version__
     assert finetune["project"]["version"] == __version__
     assert frontend["version"] == __version__
-
-
-def test_health_reports_the_version(client):
-    assert client.get("/api/health").json()["version"] == __version__

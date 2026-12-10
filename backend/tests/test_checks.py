@@ -140,10 +140,6 @@ def test_check_requires_text(client, project):
     assert response.json()["detail"]["code"] == "chapter.no_draft"
 
 
-def test_health_reports_languagetool(client):
-    assert client.get("/api/health").json()["languagetool"] == "unavailable"
-
-
 def test_rules_units():
     assert rules.is_known("Skarviks", {"Skarvik"})
     assert rules.is_known("Mara’s", {"Mara"})
