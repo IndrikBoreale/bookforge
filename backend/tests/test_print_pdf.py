@@ -77,6 +77,43 @@ def test_inside_margin_follows_kdp_bands(pages, margin):
     assert print_pdf.inside_margin(pages) == pytest.approx(margin + print_pdf.INSIDE_EXTRA)
 
 
+def test_kdp_constants_match_the_checked_help_pages():
+    # Sources: docs/kdp-print.md (checked 2026-12-10)
+    assert print_pdf.INSIDE_MIN == (
+        (150, 0.375),
+        (300, 0.5),
+        (500, 0.625),
+        (700, 0.75),
+        (828, 0.875),
+    )
+    assert min(print_pdf.OUTSIDE, print_pdf.TOP, print_pdf.BOTTOM) >= 0.25
+    assert print_pdf.MIN_PAGES == 24
+    assert print_pdf.MAX_PAGES == {"white": 828, "cream": 776}
+    assert print_pdf.SPINE_TEXT_PAGES == 80
+    assert print_pdf.PAPER == {"white": 0.002252, "cream": 0.0025}
+    assert print_pdf.TRIMS == {
+        "5x8": (5.0, 8.0),
+        "5.06x7.81": (5.06, 7.81),
+        "5.25x8": (5.25, 8.0),
+        "5.5x8.5": (5.5, 8.5),
+        "6x9": (6.0, 9.0),
+    }
+
+
+@pytest.mark.parametrize(
+    ("pages", "paper", "spine_in"), [(200, "white", 0.4504), (300, "cream", 0.75)]
+)
+def test_spine_width_is_pages_times_kdp_paper_thickness(pages, paper, spine_in):
+    assert pages * print_pdf.PAPER[paper] == pytest.approx(spine_in)
+
+
+def test_trim_5_06x7_81_sets_the_page_size(client, project):
+    slug = _ready(client, project, trim="5.06x7.81")
+    with pymupdf.open(stream=_export(client, slug).content, filetype="pdf") as doc:
+        size = (doc[0].rect.width, doc[0].rect.height)
+    assert size == pytest.approx((5.06 * 72, 7.81 * 72), abs=0.5)
+
+
 def test_print_settings_are_validated(client, project):
     slug = project["slug"]
     bad = client.patch(f"/api/projects/{slug}", json={"book": {"print": {"trim": "4x6"}}})

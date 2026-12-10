@@ -99,7 +99,7 @@ class ContextBudget(BaseModel):
     )
 
 
-TrimSize = Literal["5x8", "5.25x8", "5.5x8.5", "6x9"]
+TrimSize = Literal["5x8", "5.06x7.81", "5.25x8", "5.5x8.5", "6x9"]
 Paper = Literal["white", "cream"]
 
 

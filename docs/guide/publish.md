@@ -90,7 +90,7 @@ Your crime novel is finished. The preflight warns "The imprint is missing" and "
 - Content notes run only when you click the button; a chapter changed afterwards shows **outdated** (*veraltet*) and is rated again on the next run. The age is a recommendation based on German youth protection steps, not an official rating; KDP decides itself.
 - Appendices are off until you tick them. A Bible description is written for Claude and may give away twists; check each line before you publish. Names that occur only in unapproved chapters are not listed.
 - EPUB needs Pandoc, and the paperback PDF needs Typst; both are installed with the backend.
-- The paperback PDF uses the font Libertinus Serif and KDP's minimum gutter plus a safety margin; open it before uploading, and check KDP's previewer, which is the final word on margins and page count. The cover (with spine) is not created by BookForge.
+- The paperback PDF uses the font Libertinus Serif and KDP's minimum gutter plus a safety margin; open it before uploading, and check KDP's previewer, which is the final word on margins and page count. The KDP rules behind the layout, with sources: [KDP paperback rules](../kdp-print.md). The cover (with spine) is not created by BookForge.
 - KDP texts need chapter summaries, which are written on approval; approve chapters first.
 - The image prompt describes only the picture; image AIs render lettering badly, so add title and author in a layout program. Check KDP's cover guidelines and the A+ module limits in KDP; BookForge's A+ limits are its own guideline.
 - KDP's rules change; the limits follow the KDP help pages summarised in [KDP listing rules](../kdp-marketing.md). Check them in KDP before publishing.
