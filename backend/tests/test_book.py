@@ -155,8 +155,12 @@ FINDING = {
 
 
 def test_review_with_continuity(client, book):
-    fake = FakeLLM({"findings": {"findings": [FINDING]}}, strict=True).install()
+    # A bad finding is dropped, the others are kept
+    bad = {**FINDING, "category": "weather", "quote": "Falsche Kategorie."}
+    fake = FakeLLM({"findings": {"findings": [bad, FINDING]}}, strict=True).install()
     report = client.post(f"/api/projects/{book}/book/review", json={"continuity": True}).json()
+    assert report["continuity_error"] is None
+    assert [f["quote"] for f in report["continuity"]] == [FINDING["quote"]]
     assert report["continuity"][0]["category"] == "contradiction"
     (call,) = fake.calls
     prompt = call["prompt"]
@@ -174,14 +178,6 @@ def test_review_with_continuity(client, book):
     assert latest["created_at"] == report["created_at"]
     pre = client.get(f"/api/projects/{book}/book/preflight").json()
     assert any(i["code"] == "export.review_findings" for i in pre["items"])
-
-
-def test_review_drops_a_bad_finding_and_keeps_the_others(client, book):
-    bad = {**FINDING, "category": "weather", "quote": "Falsche Kategorie."}
-    FakeLLM({"findings": {"findings": [bad, FINDING]}}, strict=True).install()
-    report = client.post(f"/api/projects/{book}/book/review", json={"continuity": True}).json()
-    assert report["continuity_error"] is None
-    assert [f["quote"] for f in report["continuity"]] == [FINDING["quote"]]
 
 
 def test_review_without_claude_still_runs(client, book):
