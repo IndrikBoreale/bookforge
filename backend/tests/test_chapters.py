@@ -229,3 +229,18 @@ def test_remove_chapter_files_matches_only_that_number(book):
 
     left = sorted(p.name for p in folder.iterdir())
     assert left == ["01.txt", "010-x.md", "01x.md", "02.md"]
+
+
+def test_approved_chapter_file_of_an_english_book_gets_an_english_heading(client, tmp_path):
+    from app.chapters import store as chapters_store
+
+    created = client.post(
+        "/api/projects", json={"title": "The Light", "genre": "fantasy", "language": "en"}
+    ).json()
+    slug = created["slug"]
+    client.post(f"/api/projects/{slug}/chapters", json={"title": ""})
+    chapters_store.add_version(slug, 1, "Mara lit the lamp.", "draft")
+    chapters_store.mark_approved(slug, 1, "Mara lights the lamp.")
+
+    files = list((tmp_path / "data" / "projects" / slug / "chapters").glob("01*.md"))
+    assert [f.read_text("utf-8") for f in files] == ["# Chapter 1\n\nMara lit the lamp.\n"]

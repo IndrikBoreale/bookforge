@@ -8,3 +8,20 @@ instructions: 'Write a style guide in English as Markdown with these sections: p
 kind_label:
   own: own text
   reference: reference book
+guideline_labels:
+  book_language: 'Book language: {language}'
+  genre: 'Genre: {label}'
+  extra_genre: 'Blended genre: {label}'
+  subgenre_tone: 'Subgenre tone: {tone}'
+  sources: 'Sources:'
+  source_line: '- {title} ({kind}, weight {weight})'
+  metrics: 'Metrics (weighted):'
+  sentence_length: '- Sentence length mean {mean}, median {median}, 90th percentile {p90} words'
+  paragraph_length: '- Paragraph length mean {mean} words'
+  dialogue_ratio: '- Dialogue share {ratio}'
+  lexical_variety: '- Vocabulary range {variety}'
+  top_words: '- Frequent content words: {words}'
+  preferred_words: '- Words the author prefers: {words}'
+  forbidden_words: '- Forbidden words: {words}'
+  excerpt: 'Excerpt from “{title}”:'
+  excerpt_tag: excerpt

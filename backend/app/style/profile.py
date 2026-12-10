@@ -120,6 +120,7 @@ SYSTEM_PROMPT = load_prompts("style", "system")
 
 INSTRUCTIONS = load_prompts("style", "instructions")
 KIND_LABEL = load_prompts("style", "kind_label")
+GUIDELINE_LABELS = load_prompts("style", "guideline_labels")
 
 
 def generate_guideline(slug: str) -> StyleOverview:
@@ -131,39 +132,47 @@ def generate_guideline(slug: str) -> StyleOverview:
     agg = data.aggregated
     kind_label = KIND_LABEL[lang]
 
-    lines = [f"Buchsprache: {lang}"]
+    t = GUIDELINE_LABELS[lang]
+
+    lines = [t["book_language"].format(language=lang)]
     for i, genre in enumerate(project.genres):
         info = genres.load(genre, lang)
         settings = project.genre_settings
         sub_id = settings.subgenre if i == 0 else settings.extra_subgenres.get(genre)
         sub = next((s for s in info.subgenres if s.id == sub_id), None)
-        prefix = "Genre" if i == 0 else "Beigemischtes Genre"
-        lines.append(f"{prefix}: {info.label}" + (f" ({sub.label})" if sub else ""))
+        label = info.label + (f" ({sub.label})" if sub else "")
+        lines.append(t["genre" if i == 0 else "extra_genre"].format(label=label))
         if sub:
-            lines.append(f"Ton des Subgenres: {sub.tone}")
+            lines.append(t["subgenre_tone"].format(tone=sub.tone))
     lines += [
-        "Quellen:",
+        t["sources"],
         *[
-            f"- {s.item.title} ({kind_label[s.item.kind]}, Gewicht {s.weight:g})"
+            t["source_line"].format(
+                title=s.item.title, kind=kind_label[s.item.kind], weight=f"{s.weight:g}"
+            )
             for s in data.sources
         ],
         "",
-        "Kennzahlen (gewichtet):",
-        f"- Satzlänge Mittel {agg.sentence_length_mean:.1f}, Median "
-        f"{agg.sentence_length_median:.1f}, 90%-Wert {agg.sentence_length_p90:.1f} Wörter",
-        f"- Absatzlänge Mittel {agg.paragraph_length_mean:.1f} Wörter",
-        f"- Dialoganteil {agg.dialogue_ratio:.0%}",
-        f"- Wortschatzbreite {agg.lexical_variety:.2f}",
-        f"- Häufige Inhaltswörter: {', '.join(w for w, _ in agg.top_words[:20])}",
+        t["metrics"],
+        t["sentence_length"].format(
+            mean=f"{agg.sentence_length_mean:.1f}",
+            median=f"{agg.sentence_length_median:.1f}",
+            p90=f"{agg.sentence_length_p90:.1f}",
+        ),
+        t["paragraph_length"].format(mean=f"{agg.paragraph_length_mean:.1f}"),
+        t["dialogue_ratio"].format(ratio=f"{agg.dialogue_ratio:.0%}"),
+        t["lexical_variety"].format(variety=f"{agg.lexical_variety:.2f}"),
+        t["top_words"].format(words=", ".join(w for w, _ in agg.top_words[:20])),
     ]
     profile = project.style_profile
     if profile.preferred_words:
-        lines.append(f"- Bevorzugte Wörter des Autors: {', '.join(profile.preferred_words)}")
+        lines.append(t["preferred_words"].format(words=", ".join(profile.preferred_words)))
     if profile.forbidden_words:
-        lines.append(f"- Verbotene Wörter: {', '.join(profile.forbidden_words)}")
+        lines.append(t["forbidden_words"].format(words=", ".join(profile.forbidden_words)))
     lines.append("")
+    tag = t["excerpt_tag"]
     for title, text in _excerpts(data.sources):
-        lines += [f"Auszug aus „{title}“:", "<auszug>", text, "</auszug>", ""]
+        lines += [t["excerpt"].format(title=title), f"<{tag}>", text, f"</{tag}>", ""]
     lines.append(INSTRUCTIONS[lang])
 
     guideline = complete(

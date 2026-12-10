@@ -34,6 +34,7 @@ CANDIDATE_MAX_WORDS = 6000
 GUIDELINE_MAX_CHARS = 4000
 
 P = load_prompts("marketing")
+CHAPTER_LABEL = load_prompts("export", "chapter")
 
 
 class _Category(BaseModel):
@@ -182,7 +183,7 @@ def _prompt(
 ) -> str:
     slug = project.slug
     p = P[project.language]
-    t_chapter = "Kapitel {number}" if project.language == "de" else "Chapter {number}"
+    t_chapter = CHAPTER_LABEL[project.language]
     parts = [f"## {p['book']}\n\n{_book_section(project)}"]
     if project.description.strip():
         parts.append(f"## {p['description']}\n\n{project.description.strip()}")
