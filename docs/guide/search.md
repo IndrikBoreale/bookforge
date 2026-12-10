@@ -39,7 +39,7 @@ Your heroine "Mara" should be called "Lena". In the Story Bible you click **Rena
 
 - Approved chapters are changed as well, but **lose their approval**: run the check again and approve them. The confirmation lists which chapters are affected.
 - The search text is taken literally; wildcards and regular expressions are not supported.
-- Rename replaces only the exact name, case-sensitive. Aliases (for example a nickname) stay; rename them with **Search** and **Replace** if needed. Names ending in s, such as "Hans'", keep their apostrophe even if the new name does not end in s.
+- Rename replaces only the exact name, case-sensitive. Aliases (for example a nickname) stay; rename them with **Search** and **Replace** if needed. The German genitive follows the new name: renaming "Hans" to "Peter" turns "Hans'" into "Peters", and "Peter" to "Klaus" turns "Peters" into "Klaus'"; an apostrophe-s ("Mara's") stays.
 - The script, the library, the series Bible and translations are not changed.
 - At most 500 hits are listed; replace still changes every hit in the ticked chapters.
 

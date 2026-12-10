@@ -12,7 +12,7 @@ Spec for the search tab and the Story Bible rename. Status and decisions: [roadm
 
 ## Rename a Story Bible entry
 - "Rename" on a Bible entry sets the new name (name conflicts are checked first, before any text changes) and optionally keeps the old name as an alias. Other aliases stay.
-- The old name is replaced as a whole word, case-sensitive, keeping a German genitive ending (`Maras`, `Mara's`, `Hans'`), in every chapter text (as for replace, approved chapters lose their approval) and in the book data: chapter titles, notes, scene plans and summaries, outline entries, plot threads and their events, setups, the timeline (time, duration, events), character states and the descriptions and attributes of all Bible entries. JSON columns are walked so only string values change.
+- The old name is replaced as a whole word, case-sensitive, with a German genitive ending (`Maras`, `Mara's`, `Hans'`) that follows the new name (`s`, or only an apostrophe after s, ß, x, z or ce; an apostrophe-s stays), in every chapter text (as for replace, approved chapters lose their approval) and in the book data: chapter titles, notes, scene plans and summaries, outline entries, plot threads and their events, setups, the timeline (time, duration, events), character states and the descriptions and attributes of all Bible entries. JSON columns are walked so only string values change.
 - Not changed: aliases, the script, the library, other projects of a series, the series Bible and translation glossaries.
 
 ## Learning
