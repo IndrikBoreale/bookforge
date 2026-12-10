@@ -1,6 +1,6 @@
 from app.llm import client as llm
 from app.style.passages import chunk_passages
-from tests.fixtures import DE_PARAGRAPHS, long_text
+from tests.fixtures import DE_PARAGRAPHS, EN_PARAGRAPHS, long_text
 
 
 def add(client, text, kind):
@@ -106,6 +106,29 @@ def test_guideline_generation_with_mocked_claude(client, project):
     assert (
         edited["profile"]["guideline_generated_at"] == result["profile"]["guideline_generated_at"]
     )
+
+
+def test_guideline_prompt_of_an_english_book_is_english(client):
+    created = client.post(
+        "/api/projects", json={"title": "The Misty Coast", "genre": "fantasy", "language": "en"}
+    ).json()
+    slug = created["slug"]
+    own = add(client, long_text(EN_PARAGRAPHS, repeat=20), "own")
+    client.put(
+        f"/api/projects/{slug}/style",
+        json={"sources": [{"item_id": own["id"]}], "forbidden_words": ["suddenly"]},
+    )
+    calls = []
+    llm.set_llm(lambda **kwargs: calls.append(kwargs) or "## Rhythm\n- Short sentences.")
+
+    assert client.post(f"/api/projects/{slug}/style/guideline").status_code == 200
+    prompt = calls[0]["prompt"]
+    assert "Book language: en" in prompt
+    assert "(own text, weight" in prompt
+    assert "Forbidden words: suddenly" in prompt
+    assert "Excerpt from “" in prompt and "<excerpt>" in prompt
+    for german in ("Buchsprache", "Quellen", "Satzlänge", "Auszug", "Gewicht"):
+        assert german not in prompt
 
 
 def test_example_search_prefers_matching_passages(client, project):

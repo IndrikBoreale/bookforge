@@ -19,7 +19,6 @@ permissions:
 
 jobs:
   release-label:
-    if: github.head_ref != 'release/next'
     runs-on: ubuntu-latest
     steps:
       - name: Check the release label
