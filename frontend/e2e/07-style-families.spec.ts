@@ -12,7 +12,7 @@ test('the system status lists only running style models', async ({ page }) => {
 
 test('the style model page offers every family', async ({ page }) => {
   await page.goto('/style-model')
-  const select = page.getByRole('combobox').nth(1)
+  const select = page.getByRole('combobox', { name: t('styleModel.genre') })
   await expect(select.locator('option')).toHaveText(FAMILIES.map((f) => t(`styleFamily.${f}`)))
   await select.selectOption('suspense')
   // The training command names the family and its own data folder

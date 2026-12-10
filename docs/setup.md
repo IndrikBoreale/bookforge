@@ -303,7 +303,9 @@ macOS (Terminal):
 bash scripts/check.sh
 ```
 
-The end-to-end tests are not part of these checks; they run in GitHub's CI on every pull request. To run them yourself, see the README's Development section (`npm run e2e` in the `frontend` folder).
+When a change touches the frontend or the backend code it depends on, the checks also run the offline end-to-end tests (about two minutes). They need Chromium once: `npx playwright install chromium` in the `frontend` folder. Add `--no-e2e` to skip them for a quick run in between, but run the full check before a push.
+
+On GitHub, every pull request shows one summary check, **CI**, which passes only if every CI job that ran passed. It is the check required before a merge.
 
 ### Live Claude tests (optional)
 
