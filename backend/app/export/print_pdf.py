@@ -27,16 +27,26 @@ from app.jsonfile import JsonDoc
 from app.projects import store as projects
 
 TEMPLATE = Path(__file__).with_name("print.typ")
-TRIMS = {"5x8": (5.0, 8.0), "5.25x8": (5.25, 8.0), "5.5x8.5": (5.5, 8.5), "6x9": (6.0, 9.0)}
+# KDP Print rules, checked against KDP's help pages: sources in docs/kdp-print.md
+TRIMS = {
+    "5x8": (5.0, 8.0),
+    "5.06x7.81": (5.06, 7.81),
+    "5.25x8": (5.25, 8.0),
+    "5.5x8.5": (5.5, 8.5),
+    "6x9": (6.0, 9.0),
+}
 # KDP Print, no bleed: minimum inside margin (gutter) by page count, in inches
 INSIDE_MIN = ((150, 0.375), (300, 0.5), (500, 0.625), (700, 0.75), (828, 0.875))
 # Added to KDP's minimum so the text never runs into the binding
 INSIDE_EXTRA = 0.2
+# KDP minimum without bleed: 0.25 in for top, bottom and outside
 OUTSIDE, TOP, BOTTOM = 0.5, 0.6, 0.7
 # Page thickness in inches (spine width = pages x thickness)
 PAPER = {"white": 0.002252, "cream": 0.0025}
 MIN_PAGES = 24
+# Maximum for black ink; the same for every trim size in TRIMS
 MAX_PAGES = {"white": 828, "cream": 776}
+# KDP allows spine text only for "more than 79 pages"
 SPINE_TEXT_PAGES = 80
 
 

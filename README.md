@@ -186,6 +186,7 @@ Learned rules, your own texts and style templates can be shared with your other 
 - [Local style model (fine-tuning)](docs/style-model.md)
 - [Genre guide: research behind the default styles](docs/GENRES.md)
 - [KDP listing rules](docs/kdp-marketing.md)
+- [KDP paperback rules](docs/kdp-print.md)
 - [Roadmap and design decisions](docs/roadmap/index.md), feature specs in [docs/features/](docs/features/)
 
 ## Development

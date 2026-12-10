@@ -8,7 +8,7 @@ import { ErrorMessage } from './ErrorMessage'
 import InfoTip from './ui/InfoTip'
 
 type PrintSettings = BookInfo['print']
-const TRIMS = ['5x8', '5.25x8', '5.5x8.5', '6x9'] as const satisfies readonly PrintSettings['trim'][]
+const TRIMS = ['5x8', '5.06x7.81', '5.25x8', '5.5x8.5', '6x9'] as const satisfies readonly PrintSettings['trim'][]
 const PAPERS = ['cream', 'white'] as const satisfies readonly PrintSettings['paper'][]
 const FONT_SIZES = [10, 10.5, 11, 11.5, 12]
 
