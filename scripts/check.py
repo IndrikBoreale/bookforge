@@ -1,9 +1,11 @@
 """Runs the CI checks locally, but only for the parts this branch changes
 (compared with origin/main, including uncommitted and untracked files). Backend changes run
 only the affected test files plus a smoke set; --all runs everything, like CI.
+Frontend changes also run the offline end-to-end tests (about two minutes), as CI does;
+--no-e2e skips them for a quick run in between, never before a push.
 Prints failures only, plus the PR size and docs hints.
 
-Usage: scripts/check.sh [--all]   (Windows: scripts/check.ps1 [--all])
+Usage: scripts/check.sh [--all] [--no-e2e]   (Windows: scripts/check.ps1 [--all] [--no-e2e])
 The wrappers only start this file; it needs nothing beyond the standard library.
 """
 
@@ -18,7 +20,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-USAGE = "Usage: scripts/check.sh [--all]  (Windows: scripts/check.ps1 [--all])"
+USAGE = "Usage: scripts/check.sh [--all] [--no-e2e]  (Windows: scripts/check.ps1 ...)"
 
 # Changes to these files run every check.
 SHARED = re.compile(
@@ -33,6 +35,12 @@ DOCS = re.compile(
     r"^(README\.md|CONTRIBUTING\.md|SECURITY\.md|docs/.*"
     r"|frontend/src/components/[^/]+Tab\.tsx|frontend/src/pages/[^/]+\.tsx"
     r"|frontend/src/i18n/.*)$"
+)
+
+# Backend code the end-to-end tests depend on beyond the frontend (same list as "e2e" in
+# .github/workflows/ci.yml).
+E2E = re.compile(
+    r"^backend/(app/api/.*|app/llm/fake\.py|scripts/seed_demo\.py|pyproject\.toml|uv\.lock)$"
 )
 
 # Backend changes that may affect any test: they run the whole suite.
@@ -266,15 +274,19 @@ def changed_areas() -> tuple[dict[str, bool], list[str]] | None:
         # the build generates api.gen.ts from the backend
         "frontend": backend or any(p.startswith("frontend/") for p in changed),
         "finetune": shared or any(p.startswith("finetune/") for p in changed),
+        "e2e": shared or any(p.startswith("frontend/") or E2E.match(p) for p in changed),
     }, changed
 
 
 def main(argv: list[str]) -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     run_all = False
+    no_e2e = False
     for arg in argv:
         if arg in ("--all", "-All", "-all"):
             run_all = True
+        elif arg in ("--no-e2e", "-NoE2e", "-no-e2e"):
+            no_e2e = True
         elif arg in ("-h", "--help"):
             print(USAGE)
             return 0
@@ -282,7 +294,8 @@ def main(argv: list[str]) -> int:
             print(f"Unknown argument: {arg}", file=sys.stderr)
             return 2
 
-    areas = dict.fromkeys(("backend", "frontend", "finetune"), True) | {"docs": False}
+    areas = dict.fromkeys(("backend", "frontend", "finetune", "e2e"), True)
+    areas["docs"] = False
     tests: list[str] | None = None
     if not run_all:
         found = changed_areas()
@@ -326,6 +339,16 @@ def main(argv: list[str]) -> int:
         r.step("lint", "frontend", "npm", "run", "lint")
         # Generates src/api.gen.ts from the backend first (prebuild: gen:api).
         r.step("build", "frontend", "npm", "run", "build")
+    if areas["e2e"] and no_e2e:
+        print(paint("e2e skipped (--no-e2e): run the full check before a push", "33"))
+    elif areas["e2e"]:
+        r.start("e2e")
+        if "frontend/build" in r.failed:
+            print("e2e: skipped, the frontend build failed", flush=True)
+        else:
+            # Every e2e trigger also runs the frontend build, which generated api.gen.ts, so
+            # not `npm run e2e`. A missing browser fails with Playwright's install hint.
+            r.step("playwright", "frontend", "npx", "playwright", "test")
     if areas["finetune"]:
         r.start("finetune")
         r.step("ruff check", "finetune", *FINETUNE, "ruff", "check", ".")

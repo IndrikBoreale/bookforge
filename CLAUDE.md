@@ -26,7 +26,7 @@ Each rule lives in one place. Side rules: [backend/CLAUDE.md](backend/CLAUDE.md)
 - Never commit `data/`, `.env`, reference books, manuscripts or model weights.
 
 ## Code
-- While working run only the affected test file (`cd backend && uv run pytest tests/test_<feature>.py -q`) and `uv run ruff format .`; `scripts/check` (`--all` for everything) runs what CI runs for the branch.
+- While working run only the affected test file (`cd backend && uv run pytest tests/test_<feature>.py -q`) and `uv run ruff format .`; `scripts/check` (`--all` for everything, `--no-e2e` for a quick run in between) runs what CI runs for the branch, end-to-end tests included.
 - `frontend/src/api.gen.ts` is generated and not committed: never read or edit it; after backend model or route changes during dev run `cd frontend && npm run gen:api`.
 - UI texts only via i18n keys, backend errors as `{code, params}`, prompt texts in YAML: details in the side rules. New feature: `new-feature` skill.
 - Source files stay under 15 KB (`npm run lint` checks it); split an oversized file first, in its own mechanical PR.

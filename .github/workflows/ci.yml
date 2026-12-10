@@ -177,7 +177,7 @@ jobs:
       - run: npm run build --ignore-scripts
 
   # Playwright end-to-end tests (frontend/e2e) against the offline fake of Claude: a seeded
-  # temporary data folder, never a real API call. Only here, not in scripts/check (too slow).
+  # temporary data folder, never a real API call. scripts/check runs them too (--no-e2e skips).
   # A backend-only change runs them only if it changes the API schema or code listed in "e2e".
   e2e:
     needs: [changes, api]
@@ -242,3 +242,24 @@ jobs:
       - run: $FT ruff format --check .
       - run: $FT python -m pytest -q tests
       - run: $FT python -m py_compile train.py serve.py retrain.py
+
+  # The one required check of the main ruleset ("CI"). A job skipped by its paths filter is
+  # fine; any failed or cancelled job fails this one. Without it a skipped job would count as
+  # passed: a failing "api" skips "frontend", and "e2e" or "docs" would not block a merge.
+  ci-ok:
+    name: CI
+    needs: [changes, backend, docs, api, frontend, e2e, finetune]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every needed job passed or was skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "::error::A CI job ended with: $result"; exit 1 ;;
+            esac
+          done

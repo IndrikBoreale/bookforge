@@ -2,6 +2,7 @@
 
 ## Commands
 - In `frontend/`: `npm run lint && npm run build` (oxlint, i18n and file-size checks, type check). End-to-end: `npm run e2e` (offline, fake Claude, `e2e/`); `npm run e2e:live` costs money and only the owner runs it.
+- e2e locators: find controls by role and name (`getByRole('combobox', { name: t('...') })`) or inside their region (dialog, card, form, `header`), never by a page-wide `page.getByRole(...)` without a name or by `.nth()`: a page that gains a second control of that kind breaks the spec.
 - Dev server: `npm run dev` (Vite on 5173, `/api` proxied), normally started by `start.cmd`/`start.ps1`/`start.sh`.
 
 ## Layout
