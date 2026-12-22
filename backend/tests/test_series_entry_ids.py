@@ -1,6 +1,6 @@
 """What a volume stores for a Story Bible entry follows the entry into the series Bible and
 back: its own appendix text, its exclusion and the clarifying question answered about it (#375),
-and its name in the glossary of a translation (#378). Nothing of it reaches the next series (#379)."""
+and its name in the glossary of a translation (#378). The next series gets none of it (#379)."""
 
 import pytest
 
