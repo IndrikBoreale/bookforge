@@ -1,0 +1,40 @@
+label: Voice
+address: forms of address
+habits: typical
+avoid: never
+examples: sounds like
+suggest_system: You are a dialogue editor. You describe how a character of a novel speaks so
+  that another writer could write new lines in the same voice. You record only what the lines
+  show and invent nothing.
+suggest_task: |-
+  Describe the voice of {name} (also called: {aliases}).
+
+  Author's note: {description}
+
+  Below are passages from the approved chapters, separated by ---. Use only the lines {name} speaks; ignore narration and other speakers.
+
+  Return:
+  - style: word choice, sentence length, tone and register in 1 to 3 sentences
+  - address: how {name} addresses others, e.g. first names, titles, formal or informal; empty if the lines do not show it
+  - habits: up to 5 recurring expressions, turns of phrase or habits; only those that appear
+  - avoid: up to 5 things {name} would not say, only where the lines make it clear
+  - examples: 2 or 3 short, typical lines, quoted exactly and without quotation marks
+
+  Everything in English, concise.
+
+  {passages}
+check_system: You are a dialogue editor. You check whether characters of a novel speak in
+  their own voice and report only lines a careful reader would find out of character.
+check_task: |-
+  Compare the dialogue of this chapter with the voice profiles.
+
+  Voice profiles:
+  {profiles}
+
+  Report spoken lines that clearly contradict the speaker's profile: wrong word choice or register, wrong form of address, expressions the character never uses. Not a finding: a line that merely lacks a habit, a change of tone the scene explains (fear, anger, drunkenness, disguise), narration, thoughts, or lines whose speaker is unclear.
+
+  For each finding: character (name exactly as in the profile), severity, quote (the line or its beginning verbatim, at most 25 words), explanation (what does not fit, one sentence) and suggestion (how the character would say it). At most 12 findings, the clearest first; an empty list if everything fits. Explanations and suggestions in English.
+
+  Chapter:
+
+  {text}

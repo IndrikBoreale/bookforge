@@ -4,6 +4,7 @@ import logging
 from collections.abc import Collection
 
 from app.bible import store as bible
+from app.bible.models import Voice
 from app.chapters import store as chapters
 from app.generation import recap as story_recap
 from app.generation.prompts import ENTITY_LABELS, T
@@ -13,11 +14,13 @@ from app.outline import service as outline
 from app.outline import store as outline_store
 from app.projects import store as projects
 from app.projects.models import Project
+from app.prompts import load_prompts
 from app.script_review import service as script_review
 from app.style.passages import search
 from app.text.analysis import words
 
 log = logging.getLogger(__name__)
+VOICE_LABELS = load_prompts("voices")
 
 PREVIOUS_TAIL_WORDS = 1200
 EXAMPLE_COUNT = 3
@@ -51,8 +54,24 @@ def entity_lines(entities: list, lang: str) -> str:
             line += f": {e.description}"
         if e.attributes:
             line += " " + "; ".join(f"{k}: {v}" for k, v in e.attributes.items())
+        if not e.voice.empty:
+            line += f" {VOICE_LABELS[lang]['label']}: {voice_line(e.voice, lang)}"
         lines.append(line)
     return "\n".join(lines) or t["no_bible"]
+
+
+def voice_line(voice: Voice, lang: str) -> str:
+    """A character's voice profile on one line."""
+    labels = VOICE_LABELS[lang]
+    parts = [voice.style.strip()]
+    if voice.address.strip():
+        parts.append(f"{labels['address']}: {voice.address.strip()}")
+    for key in ("habits", "avoid"):
+        if items := getattr(voice, key):
+            parts.append(f"{labels[key]}: {', '.join(items)}")
+    if voice.examples:
+        parts.append(f"{labels['examples']}: " + " / ".join(f"“{x}”" for x in voice.examples))
+    return " ".join("; ".join(p for p in parts if p).split())
 
 
 def chapter_bible_text(project: Project, number: int) -> str:

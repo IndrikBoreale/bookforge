@@ -1,0 +1,39 @@
+{
+  "voices": {
+    "heading": "Stimme",
+    "add": "Stimmprofil anlegen",
+    "edit": "Stimmprofil bearbeiten",
+    "formLabel": "Stimmprofil von {{name}}",
+    "intro": "Wie diese Figur spricht. Claude nutzt das Profil beim Schreiben der Kapitel, und die Dialogprüfung vergleicht Zeilen damit.",
+    "suggest": "Aus freigegebenen Kapiteln vorschlagen",
+    "suggestHint": "Ein Claude-Aufruf. Er füllt die Felder unten; gespeichert wird erst, wenn du es tust.",
+    "style": "Wortwahl und Ton",
+    "address": "Anrede",
+    "habits": "Typische Ausdrücke",
+    "avoid": "Sagt nie",
+    "examples": "Beispielzeilen",
+    "placeholder": {
+      "style": "z. B. Trocken und knapp, kurze Sätze, Dialekt im Zorn",
+      "address": "z. B. Duzt alle, benutzt nie Titel",
+      "habits": "Eins pro Zeile",
+      "avoid": "Eins pro Zeile",
+      "examples": "Eine pro Zeile"
+    },
+    "check": "Dialoge prüfen",
+    "checkIntro": "Vergleicht die Dialoge mit den Stimmprofilen der Story Bible (ein Claude-Aufruf).",
+    "found_one": "{{count}} Zeile passt nicht zu ihrer Figur; sie steht bei den offenen Befunden dieses Kapitels.",
+    "found_other": "{{count}} Zeilen passen nicht zu ihren Figuren; sie stehen bei den offenen Befunden dieses Kapitels.",
+    "nothing": "Keine neuen Befunde. Geprüft: {{names}}."
+  },
+  "autofix": { "source": { "voice": "Dialogprüfung" } },
+  "findingCategory": { "voice": "Stimme" },
+  "costs": { "actions": { "voice_suggest": "Stimmprofil", "voice_check": "Dialogprüfung" } },
+  "errors": {
+    "voices": {
+      "not_a_character": "Nur bestätigte Figuren können ein Stimmprofil haben.",
+      "no_dialogue": "Noch kein freigegebenes Kapitel enthält Dialoge bei {{name}}. Fülle das Profil selbst aus oder gib zuerst ein Kapitel frei.",
+      "no_profiles": "Keine in Kapitel {{number}} genannte Figur hat ein Stimmprofil. Lege eins in der Story Bible an.",
+      "translation": "Die Dialogprüfung arbeitet am Originalbuch, nicht an einer Übersetzung."
+    }
+  }
+}

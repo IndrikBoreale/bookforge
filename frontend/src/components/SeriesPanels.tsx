@@ -7,6 +7,7 @@ import { seriesApi } from '../seriesApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import { ImportProgress } from './SeriesImportForm'
+import VoiceProfile from './VoiceProfile'
 
 /** Shown above the tabs of a volume: series link and the settings it overrides. */
 export function SeriesBanner({
@@ -170,6 +171,16 @@ export function SeriesBiblePanel({ project }: { project: Project }) {
                     )}
                   </div>
                 </>
+              )}
+              {e.type === 'character' && (
+                <VoiceProfile
+                  slug={project.slug}
+                  entity={{ ...e, id: -e.id }}
+                  onSave={async (voice) => {
+                    await seriesApi.updateEntity(series, e.id, { voice })
+                    await reload()
+                  }}
+                />
               )}
             </li>
           ))}

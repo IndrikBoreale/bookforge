@@ -44,7 +44,7 @@ def _all(conn: sqlite3.Connection) -> list[SeriesEntity]:
     entities = []
     for row in rows:
         data = row_to_dict(
-            row, json_fields=("aliases", "attributes"), bool_fields=("always_include",)
+            row, json_fields=("aliases", "attributes", "voice"), bool_fields=("always_include",)
         )
         data["overrides"] = overrides.get(data["id"], [])
         entities.append(SeriesEntity.model_validate(data))
@@ -84,8 +84,8 @@ def create_entity(slug: str, data: SeriesEntityCreate, origin: str | None = None
         _check_names(conn, [data.name, *data.aliases], exclude_id=None)
         cur = conn.execute(
             "INSERT INTO entities (type, name, aliases, description, attributes, first_chapter,"
-            " first_volume, always_include, origin, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " first_volume, always_include, voice, origin, created_at, updated_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 data.type,
                 data.name,
@@ -95,6 +95,7 @@ def create_entity(slug: str, data: SeriesEntityCreate, origin: str | None = None
                 data.first_chapter,
                 data.first_volume,
                 data.always_include,
+                data.voice.model_dump_json(),
                 origin,
                 now,
                 now,
@@ -113,7 +114,7 @@ def update_entity(slug: str, entity_id: int, data: SeriesEntityUpdate) -> Series
         _check_names(conn, [merged.name, *merged.aliases], exclude_id=entity_id)
         conn.execute(
             "UPDATE entities SET type=?, name=?, aliases=?, description=?, attributes=?,"
-            " first_chapter=?, first_volume=?, always_include=?, updated_at=? WHERE id=?",
+            " first_chapter=?, first_volume=?, always_include=?, voice=?, updated_at=? WHERE id=?",
             (
                 merged.type,
                 merged.name,
@@ -123,6 +124,7 @@ def update_entity(slug: str, entity_id: int, data: SeriesEntityUpdate) -> Series
                 merged.first_chapter,
                 merged.first_volume,
                 merged.always_include,
+                merged.voice.model_dump_json(),
                 now_iso(),
                 entity_id,
             ),
@@ -229,6 +231,7 @@ def as_entities(entities: list[VolumeEntity]) -> list[Entity]:
             first_chapter=None,
             status="confirmed",
             always_include=e.always_include,
+            voice=e.voice,
             created_at=e.created_at,
             updated_at=e.updated_at,
         )
@@ -269,6 +272,7 @@ def promote(slug: str, project_slug: str, entity_id: int) -> SeriesEntity:
             first_chapter=entity.first_chapter,
             first_volume=volumes.index(project_slug) + 1,
             always_include=entity.always_include,
+            voice=entity.voice,
         ),
         origin=project_slug,
     )
@@ -321,6 +325,7 @@ def copy_to_project(entities: list[VolumeEntity], project_slug: str) -> None:
                     attributes=e.attributes,
                     first_chapter=e.first_chapter if e.origin == project_slug else None,
                     always_include=e.always_include,
+                    voice=e.voice,
                 ),
             )
         except AppError:

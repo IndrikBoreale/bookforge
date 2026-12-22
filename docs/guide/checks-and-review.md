@@ -59,13 +59,14 @@ BookForge checks your text on several levels, from spelling to continuity across
 - **Style deviation per paragraph**: every paragraph is measured locally against your style profile; paragraphs that stray are shaded, and the paragraph at the cursor shows a small radar chart with the strongest reasons.
 - **Editorial review** (*Lektorat*): metrics per chapter (dialogue share, sentence and paragraph length, vocabulary variety, adverbs, filter words, repetitions, point of view) compared with your style profile and the book average, plus an optional editor's comment from Claude on tension, show vs. tell, POV slips, pacing and scene goals.
 - **Editorial review of all chapters** (*Lektorat aller Kapitel*): Claude's editor's comment for every chapter whose comment is missing or out of date, in one batch at half the price.
+- **Dialogue check** (*Dialoge prüfen*): Claude compares the spoken lines of a chapter with the voice profiles of its characters and lists lines that do not fit their speaker as findings of the chapter.
 - **Whole-book review** (*Gesamtprüfung*): Claude reads the full manuscript for contradictions, timeline errors, knowledge errors and open threads; plus the chapter checks, style per chapter and recurring phrases across the book.
 - **Decision cards**: whole-book findings come with two or three ways to resolve them; pick one or write your own, and Claude fixes the chapter that way.
 - **Auto-fix**: turns findings into located edit proposals, also across several chapters. You see each change as a diff and accept or reject it; after accepting, a check verifies that the problem is gone.
 
 ## Where to find it
 
-- Chapter view → tool **Check** (*Prüfung*) in the rail right of the editor, with **Check text** (*Text prüfen*) and **Check against state** (*Gegen den Stand prüfen*).
+- Chapter view → tool **Check** (*Prüfung*) in the rail right of the editor, with **Check text** (*Text prüfen*), **Check against state** (*Gegen den Stand prüfen*) and **Check dialogue** (*Dialoge prüfen*).
 - Chapter view → the editor **Chapter text** (*Kapiteltext*): marks, the findings strip and the style deviation chart beside the paragraph at the cursor.
 - Chapter view → tool **Editorial review** (*Lektorat*) in the rail.
 - Chapter view → **Logic errors from the whole-book check** (*Logikfehler aus der Gesamtprüfung*) at the top of the **Check** tool (its tab shows how many are open), with the decision cards and **Fix error** (*Fehler beheben*).
@@ -83,6 +84,7 @@ BookForge checks your text on several levels, from spelling to continuity across
 7. **Decide findings.** Open the chapter with the badge. Each logic error shows **How should this be resolved?** (*Wie soll das aufgelöst werden?*): pick an option or write **Or your own decision …**, then **Fix with this decision** (*Mit dieser Entscheidung beheben*). If it is deliberate, click **Intended** (*Ist so gewollt*).
 8. **Auto-fix.** Instead of revising the whole chapter, click **Propose fix** (*Korrektur vorschlagen*), optionally with an instruction. Review the diff, edit the text if needed, then **Accept fix** (*Korrektur übernehmen*) or **Reject** (*Verwerfen*). The result shows **Checked: resolved** or that it needs another try.
 9. **Many findings at once.** In **Book** → **Fixes**, click **Propose all (n)** (*Alle vorschlagen*). From a certain number of findings they run as a batch at half price, usually within an hour. Then click **Review** (*Prüfen*) to open each proposal in its chapter.
+10. **Dialogue check.** Give the characters who speak a [voice profile](story-bible.md). Then open **Check** in a chapter and click **Check dialogue** (*Dialoge prüfen*; one Claude call). Lines that do not fit are marked in the text and listed at the top of the **Check** tool with the badge **voice** (*Stimme*); fix them, propose a fix or click **Intended**.
 
 ## Example
 
@@ -94,6 +96,7 @@ The whole-book review reports: "Chapter 14: Mara recognises the stranger's voice
 - LanguageTool runs in Docker. If it is not reachable, spelling and grammar are skipped with a note; start Docker Desktop and restart BookForge.
 - Save changes in the editor before accepting a fix: fixes apply to the saved text. If the text changed after a proposal, propose again.
 - Fixing an error reopens an accepted chapter; it has to pass the automatic check and your review again.
+- The dialogue check only knows characters with a voice profile that the chapter names. It never changes text by itself, and a line you marked as intended is not reported again.
 - Located fixes are not available in translation projects.
 - The editorial batch skips chapters whose comment matches the current text. A chapter whose answer failed or whose text you changed while the batch ran keeps no new comment; run the batch again for it.
 - Findings from simulated beta readers can be added as issues for the auto-fix; see [Beta readers](beta-readers.md).
