@@ -6,6 +6,24 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.16.0 (2026-12-22)
+
+### Features
+
+- Add a pronunciation lexicon and an audiobook script export (PR #365)
+- [2/5] Create and write plot variants (PR #369)
+- [3/5] Compare plot variants (PR #372)
+- [4/5] Update and discard plot variants (PR #373)
+- [5/5] Adopt plot variants (PR #374)
+
+### Fixes
+
+- Keep a restored volume's data at the right series entries (PR #361)
+- Keep a moved plot variant's data at the right series entries (PR #371)
+- Keep appendix texts of entries that join a series, wrap the header buttons on narrow windows (PR #377)
+- Keep translated names of entries that join a series, forget leftovers of a former series (PR #380)
+- Keep restored translations and renamed volumes at the right series entries (PR #381)
+
 ## 1.15.0 (2026-12-22)
 
 ### Features
