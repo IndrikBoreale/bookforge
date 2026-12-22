@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ParagraphScore } from '../styleApi'
+import { DRIFT_SHOWN } from './useStyleDrift'
 import { markClass, type EditorMark } from './editorMarks'
 import '../styles/editorInsight.css'
 
-const DRIFT_SHOWN = 0.3 // quieter paragraphs are as the profile
 
 type Props = {
   editorRef: RefObject<HTMLTextAreaElement | null>
