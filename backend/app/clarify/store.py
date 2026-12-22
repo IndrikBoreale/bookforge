@@ -47,6 +47,14 @@ def save_answer(
     return questions.update(slug, question_id, changes, chapter=chapter)
 
 
+def remap(slug: str, old_id: int, new_id: int) -> None:
+    """An entry moved to another Bible (series promotion or back) and has a new ID."""
+    with connect(slug) as conn:
+        conn.execute(
+            "UPDATE chapter_questions SET entity_id = ? WHERE entity_id = ?", (new_id, old_id)
+        )
+
+
 def delete_question(slug: str, chapter: int, question_id: int) -> None:
     questions.delete(slug, question_id, chapter=chapter)
 

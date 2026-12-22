@@ -128,6 +128,17 @@ def _apply(slug: str, data: AppendixUpdate) -> None:
     store.save(slug, stored)
 
 
+def remap(slug: str, old_id: int, new_id: int) -> None:
+    """An entry moved to another Bible (series promotion or back) and has a new ID."""
+    with _save_lock:
+        stored = store.load(slug)
+        if old_id not in stored.texts and old_id not in stored.excluded:
+            return
+        stored.texts = {new_id if i == old_id else i: text for i, text in stored.texts.items()}
+        stored.excluded = sorted({new_id if i == old_id else i for i in stored.excluded})
+        store.save(slug, stored)
+
+
 def generate(slug: str) -> Appendix:
     """Claude rewrites the included entries as short spoiler-free lines and, for a sequel,
     the "Previously" text for readers. Explicit action of the author only."""

@@ -226,10 +226,13 @@ def test_entries_of_adopted_chapters_join_the_series(client, series, project):
         series_bible.promote(series["slug"], slug, entity_id)
     bible.update_entity(made, changed, EntityUpdate(description="geändert"))
     timeline.create_state(made, 2, StateCreate(entity_id=moved, location="Hafen"))
-    appendix.store.save(made, StoredAppendix(texts={moved: "Ein Fischer."}))
-    entry(made, "Neu", first_chapter=2)
+    new = entry(made, "Neu", first_chapter=2)
     entry(made, "Offen", first_chapter=3)
     entry(made, "Vorschlag", first_chapter=2, status="proposed")
+    texts = {moved: "Ein Fischer.", new: "Eine Fremde."}
+    appendix.store.save(made, StoredAppendix(texts=texts, excluded=[new]))
+    question = {"chapter": 2, "question": "?", "answer": "Ja.", "entity_id": new}
+    add_rows(made, "chapter_questions", question)
     chapters.add_version(made, 2, "Anders.", "generated")
     chapters.mark_approved(made, 2, "S")
 
@@ -238,7 +241,10 @@ def test_entries_of_adopted_chapters_join_the_series(client, series, project):
     assert set(entries) == {"Jon", "Tilda", "Nur im Alten", "Neu"}
     assert names(slug) == {"Mara Lindqvist", "Offen", "Vorschlag"}
     assert [s.entity_id for s in timeline.list_states(slug)] == [-entries["Jon"]]
-    assert appendix.store.load(slug).texts == {-entries["Jon"]: "Ein Fischer."}
+    stored = appendix.store.load(slug)
+    assert stored.texts == {-entries["Jon"]: "Ein Fischer.", -entries["Neu"]: "Eine Fremde."}
+    assert stored.excluded == [-entries["Neu"]]
+    assert rows(slug, "SELECT entity_id FROM chapter_questions") == [(-entries["Neu"],)]
     assert answer["joined"] == ["Tilda"] and answer["series_entries"] == ["Nur im Alten"]
     assert answer["dropped"] == answer["not_promoted"] == []
 
