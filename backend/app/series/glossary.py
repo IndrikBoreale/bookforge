@@ -7,7 +7,10 @@ from datetime import UTC, datetime
 
 from app.bible.models import Entity
 from app.db import row_to_dict
+from app.projects import db as project_db
+from app.projects import store as projects
 from app.series.db import connect
+from app.translation.models import GlossaryEntry
 
 
 def _series_of(source_slug: str) -> str | None:
@@ -44,7 +47,34 @@ def shared_entries(source_slug: str) -> dict[int, dict]:
     }
 
 
-def share(source_slug: str, entry) -> None:
+def _translations(source_slug: str) -> list[str]:
+    return [p.slug for p in projects.list_projects() if p.translation_of == source_slug]
+
+
+def remap(source_slug: str, old_id: int, new_id: int) -> None:
+    """An entry of the original moved to another Bible (series promotion or back) and has a new
+    ID. A row already there belongs to an entry that no longer exists and is replaced."""
+    for slug in _translations(source_slug):
+        with project_db.connect(slug) as conn:
+            conn.execute(
+                "UPDATE OR REPLACE glossary SET source_id = ? WHERE source_id = ?",
+                (new_id, old_id),
+            )
+            row = conn.execute("SELECT * FROM glossary WHERE source_id = ?", (new_id,)).fetchone()
+        if row is not None:
+            data = row_to_dict(row, json_fields=("aliases", "source_aliases"))
+            share(source_slug, GlossaryEntry.model_validate(data))
+
+
+def forget_series(source_slug: str) -> None:
+    """Before a standalone book joins a series: names of entries of a former series would
+    otherwise belong to whichever entry has that ID in the new one."""
+    for slug in _translations(source_slug):
+        with project_db.connect(slug) as conn:
+            conn.execute("DELETE FROM glossary WHERE source_id < 0")
+
+
+def share(source_slug: str, entry: GlossaryEntry) -> None:
     """Store a confirmed glossary entry of a series entity in the series glossary."""
     if entry.source_id >= 0 or entry.status != "confirmed":
         return
