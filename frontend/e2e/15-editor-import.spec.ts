@@ -113,7 +113,13 @@ test('accept one of two changes; the comment becomes a finding', async ({ page, 
   await page.goto(`${CHAPTER}?panel=versions`)
   const versions = page.locator('.version-list').getByRole('listitem')
   await expect(versions).toHaveCount(saved.versions.length)
-  await expect(versions.filter({ hasText: 'lektorat.docx' }).getByText(t('versionKind.editor'), { exact: true })).toBeVisible()
+  // By number: a retry finds the version of the first attempt in the history too
+  const v = Math.max(...saved.versions.map((version) => version.version))
+  const added = versions.filter({
+    has: page.getByRole('button', { name: t('chapter.version', { v }), exact: true }),
+  })
+  await expect(added).toContainText('lektorat.docx')
+  await expect(added.getByText(t('versionKind.editor'), { exact: true })).toBeVisible()
 })
 
 test('reject all changes; the chapter stays as it is', async ({ page, request, api }) => {
