@@ -3,6 +3,16 @@
     "heading": "KDP listing texts",
     "intro": "Texts for publishing on Amazon KDP ({{marketplace}}), generated from the Story Bible, chapter summaries, style guide and genre. Edit them freely, regenerate single fields with feedback and copy them into KDP.",
     "rulesHint": "Limits and rules are based on the KDP help pages (see docs/kdp-marketing.md). Check them in KDP before publishing.",
+    "rating": {
+      "heading": "Age and content for KDP",
+      "mild": "No category is rated moderate or strong.",
+      "adult": "Sexual content is rated strong. KDP asks about sexually explicit content: check whether you have to answer yes.",
+      "unrated_one": "{{count}} chapter has no current rating.",
+      "unrated_other": "{{count}} chapters have no current rating.",
+      "help": "Enter these details in KDP yourself. Claude takes them into account for the blurb and the tagline.",
+      "none": "No chapter rated yet. Rate the chapters in the “Book” tab to see the recommended age and strong content here.",
+      "open": "Go to the content notes"
+    },
     "noSummaries": "No chapter summaries yet. Approve chapters first so Claude knows the story.",
     "generateAll": "Generate all texts",
     "generate": "Generate",

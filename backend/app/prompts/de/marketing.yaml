@@ -11,6 +11,11 @@ description: Projektbeschreibung des Autors
 style: Stilrichtlinie des Buches
 summaries: Kapitelzusammenfassungen
 bible: Story Bible
+content: Inhaltsbewertung des Buches (0 keine bis 3 stark)
+content_age: 'Empfohlen ab {age} Jahren'
+content_mild: '- keine Kategorie mittel oder stark'
+content_rule: Triff im Ton diese Bewertung. Versprich nichts Härteres oder Expliziteres und verharmlose
+  starke Inhalte nicht. Nenne weder Stufen noch Altersangabe und liste die Kategorien nicht auf.
 about: Bisheriger Text „Über den Autor“
 current: Aktuelle Fassung
 feedback: Rückmeldung des Autors (unbedingt umsetzen)

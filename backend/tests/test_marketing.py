@@ -5,6 +5,9 @@ from docx import Document
 
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
+from app.checks.runner import content_hash
+from app.content_notes import service as content_notes
+from app.content_notes.models import RatingAnswer
 from app.llm import client as llm
 from app.marketing import rules
 
@@ -137,6 +140,49 @@ def test_regenerate_single_field_with_feedback(client, project):
     assert list(call["schema"]["properties"]) == ["tagline"]
     assert "Kürzer bitte" in call["prompt"]
     assert "Ein Leuchtturm. Ein Geheimnis." in call["prompt"]  # current version
+
+
+def rate(slug: str, number: int, **levels: int) -> None:
+    text = chapters.current_content(slug, number)
+    answer = RatingAnswer(levels=[{"category": c, "level": v} for c, v in levels.items()])
+    content_notes._store(slug, number, content_hash(text), answer)
+
+
+def test_overview_shows_the_content_rating(client, project):
+    slug = project["slug"]
+    make_book(slug)
+    url = f"/api/projects/{slug}/marketing"
+    assert client.get(url).json()["content_rating"] is None
+
+    rate(slug, 1, violence=2, horror=1)
+    assert client.get(url).json()["content_rating"] == {
+        "min_age": 12,
+        "target_age": None,
+        "categories": [{"category": "violence", "level": 2}],
+        "adult": False,
+        "unrated": 1,
+    }
+
+    rate(slug, 2, sexual=3)
+    found = client.get(url).json()["content_rating"]
+    assert (found["min_age"], found["adult"], found["unrated"]) == (18, True, 0)
+    assert [c["category"] for c in found["categories"]] == ["sexual", "violence"]
+
+
+def test_content_rating_goes_into_the_blurb_prompt_only(client, project):
+    slug = project["slug"]
+    make_book(slug)
+    url = f"/api/projects/{slug}/marketing/generate"
+    fake = FakeLLM(RESPONSE)
+    llm.set_llm(fake)
+    client.post(url, json={"fields": ["blurb"]})
+    rate(slug, 1, violence=3)
+    client.post(url, json={"fields": ["blurb"]})
+    client.post(url, json={"fields": ["keywords"]})
+    unrated, blurb, keywords = (call["prompt"] for call in fake.calls)
+    assert "Inhaltsbewertung" not in unrated
+    assert "Empfohlen ab 16 Jahren\n- Gewalt: 3/3" in blurb
+    assert "Inhaltsbewertung" not in keywords
 
 
 def test_english_project_uses_us_english(client):

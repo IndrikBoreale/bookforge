@@ -26,6 +26,8 @@ TARGET_AGE = {"children": 6, "middle_grade": 9, "young_adult": 13}
 
 # Levels from which a category counts for the content notes page
 NOTE_LEVEL = 2
+# Level of explicit content (KDP's question about sexually explicit content)
+EXPLICIT_LEVEL = 3
 
 
 def clamp(level: int) -> int:
