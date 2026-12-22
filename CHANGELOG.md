@@ -6,6 +6,23 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.15.0 (2026-12-22)
+
+### Features
+
+- Show the age recommendation in the KDP texts tab and pass it to the blurb prompt (PR #346)
+- Import an editor's Word file with tracked changes and comments (PR #351)
+- Add voice profiles for characters and a dialogue check (PR #354)
+- Add a relationship graph and a list of places to the timeline (PR #359)
+
+### Fixes
+
+- Rename a character in KDP, appendix and content notes texts too; open the exact search hit (PR #348)
+- Fit the project tabs on common screens, align a checkbox and correct ten info texts (PR #349)
+- Shade only paragraphs that really stray from the style profile (PR #350)
+- Cover accepting and rejecting editor changes in the offline e2e suite (PR #356)
+- Keep timeline states of characters that move to the series Bible (PR #357)
+
 ## 1.14.0 (2026-12-10)
 
 ### Features
