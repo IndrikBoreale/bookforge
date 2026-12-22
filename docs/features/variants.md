@@ -1,0 +1,73 @@
+# Plot variants
+
+Spec for M31. Status and decisions: [roadmap](../roadmap/m31-plot-variants.md).
+
+The author branches a book from chapter N, writes another turn of the story with the normal tools, compares both versions and takes one over. Creating, comparing, updating, discarding and adopting never call Claude; writing in a variant costs what it costs in any project.
+
+## Model
+- A variant is a project folder of its own, so every tool works in it unchanged. `project.yaml` gets `variant_of` (slug of the original), `branch_from` (N) and `branched_at`.
+- N is any chapter whose earlier chapters are all approved, at most one after the last approved chapter; N = 1 is allowed.
+- A book can have several variants. There are no variants of variants, no variants of translations and no translations of variants.
+- `projects.list_projects()` returns books only. Callers that need variants ask for them explicitly: the job list (batch jobs advance only when polled), the activity feed and the variants of one book. New callers are safe by default.
+
+## Creating
+- `project.db` is copied with SQLite's backup API (`backup/pack.py`), the other files one by one from an allow list. `backup.restore` is not used: under another slug it would detach the copy from its series.
+- Copied: script, script review, script timeline, prefill, `appendix.json`, `audiobook.json`, chapter files, craft reviews and content ratings before N.
+- Never copied: jobs and everything with a batch ID (`jobs/`, `book_review_batch*.json`, rows of `translation_jobs`, `autofix_jobs`, `beta_jobs`), because two projects polling one batch would book it twice; autopilot runs, `editor_import.json`, `import_source.json`, `export/`, activity events, book reviews and beta reports.
+- From N on the variant keeps the outline and the planned chapters (title, notes) and starts without scene plans, texts, summaries, timeline, states, relationships, questions, findings and reactions. Thread events from N on are removed; setups planted or resolved from N on go back to planned or open.
+- The Story Bible is copied whole, without the open proposals of chapters from N on. The author removes what does not fit the new turn.
+- **ID ranges:** every `AUTOINCREMENT` table of the variant continues in a number range that neither the original nor another variant uses. The same ID therefore always means the same row, and adopting needs no ID mapping.
+- The current state of the shared part (chapters before N: text, plan, outline entry) is remembered as one fingerprint per chapter.
+
+## Shared part
+- Chapters before N and their outline entries are locked in the variant (`variants.before_branch`): no edit, reopen, fix or approval, and an outline change must not move entries across N.
+- If the original's shared part changes, the variant shows which chapters differ. One click copies them over with versions, summary, timeline, states, relationships and outline entry; nothing happens by itself.
+
+## Series
+- A variant reads its series through the original: same volume number, shared settings, recap of the earlier volumes and series Bible, with the same negative IDs.
+- It never writes there. Approval does not promote entries, manual promotion, overrides and volume summaries are refused, and a clarifying answer about a series entry can only be kept as a chapter note.
+- Series entries the original promoted after the branch are hidden in the variant, which still has its own copy of them.
+- While a book has variants it cannot join or leave a series, and its series cannot be deleted (`variants.exist`): both would renumber the entries the variants refer to. A variant cannot become a volume.
+
+## Costs, activity, learning, backup
+- `llm_usage` gets a column `book`: the original's slug for a variant, else the project itself. Budgets and totals sum by `book`, so a variant spends the original's budget, also after it was discarded. The original's costs show the variants as rows of their own. Cache estimates keep using `project`.
+- Jobs and activity events carry the variant's name.
+- Approvals in a variant create no learned rules, no style examples and no training pairs. After adopting, the chapters belong to the original: style examples are rebuilt (local, free) and training sees them. Learned rules are not derived by themselves, because that calls Claude.
+- A variant has its own backups in its own folder. Its archive holds no series folder. The context sync does not transfer projects, so not variants either.
+
+## Comparing
+- From N on, chapter by chapter: outline entries of both versions side by side, chapters only one version has marked as such. On request the texts, and the beta reader reports that already exist. Reading only, no Claude call.
+
+## Discarding
+- After a confirmation and a backup of the variant (`pre-discard`), its folder is deleted. Refused while one of its jobs runs. The original and the series are not touched; the backup stays in the backup folder.
+
+## Adopting
+Preview first: chapters to be replaced, words lost, what changed in the original since the branch, series entries that came from replaced chapters, an existing translation. Refused while a job runs in either project or an editor import is pending in the original.
+
+After the confirmation both projects are backed up (`pre-adopt`, never pruned by this step); if a backup fails, nothing is changed. The new state is built in a staging copy and moved into place, so a crash leaves the original intact.
+
+| Data | Result in the original |
+|---|---|
+| Chapters, versions, outline entries, timeline, states, relationships, questions, craft reviews, content ratings, beta reactions and recaps from N on | from the variant |
+| Findings (`chapter_issues` with their fixes) | those that involve a chapter from N on come from the variant |
+| Plot threads, setups | the variant's |
+| Story Bible with voice profiles | merged per entry: the side that changed it since the branch, the variant if both did; entries the original added from N on are dropped and listed |
+| Entries the original moved to the series meanwhile | the variant's copy joins the series entry, its references get the negative ID |
+| Appendix texts, audiobook lexicon, beta personas, ignored findings, rejected names | merged, the variant wins |
+| Book review, beta report | the variant's, otherwise removed: they describe the replaced version |
+| Chapters before N, project settings, dictionary, marketing, script | the original's |
+| Exported files | removed from `chapters/` and written again from N on; `export/` stays |
+
+In a series, confirmed entries of the adopted chapters are then promoted as after an approval. Series entries of replaced chapters stay, because later volumes may use them; the result lists them. A translation stays as it is and is named in a notice. Finally the variant's folder is deleted.
+
+## Slices
+Merge strictly in this order. A slice starts from `main` only after its predecessor is merged.
+
+| # | Slice | Contains | Depends on | Branch |
+|---|---|---|---|---|
+| 0 | Spec | this file, roadmap file | – | claude/variants-0-spec |
+| 1 | Groundwork | project fields, `list_projects` without variants, reading the series through the original and refusing writes, series membership guard, `book` column and budget, no learning from variants, jobs and activity; nothing visible yet (~400 LoC) | 0 | claude/variants-1-base |
+| 2 | Create and write | copy from N on, ID ranges, fingerprints, lock before N, Variants tab, banner, backup of a variant, guide page, README, offline e2e spec (~550 LoC) | 1 | claude/variants-2-create |
+| 3 | Compare | outlines side by side, texts and existing beta reports on request (~350 LoC) | 2 | claude/variants-3-compare |
+| 4 | Update and discard | copying chapters between the two projects, used to update the shared part; discarding after a backup (~400 LoC) | 3 | claude/variants-4-discard |
+| 5 | Adopt | preview, backups, merge as in the table above with a test per kind of data, confirmation, e2e spec, owner check for a real book (~600 LoC) | 4 | claude/variants-5-adopt |

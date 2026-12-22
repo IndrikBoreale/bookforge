@@ -1,0 +1,13 @@
+# M31: Plot variants
+
+- Status: planned
+- Spec: [variants](../features/variants.md)
+
+Plot variants: branch a book from chapter N, write another turn of the story with the normal tools, compare both versions and take one over or discard it.
+
+## Decisions
+- A variant is a project of its own that knows its original and reads the series through it. Rejected: importing a backup as a copy (leaves the series, duplicates running batch jobs) and keeping both versions in one project (almost every query would have to know variants).
+- From chapter N on the outline is kept and the texts start empty.
+- Variant costs count towards the original's budget, also after discarding.
+- Adopting backs up both versions first and never runs partly.
+- Claude does not judge which version is better.
