@@ -1,0 +1,33 @@
+{
+  "audiobook": {
+    "title": "Hörbuch",
+    "tip": "Bereitet die Aufnahme vor: wie Namen gesprochen werden, und ein Skript mit einer Datei pro Kapitel für Sprachsynthese oder Sprecher. Der Export läuft lokal; nur die Vorschläge fragen Claude, wenn du klickst.",
+    "intro": "Halte fest, wie die Namen in deinem Buch gesprochen werden, und exportiere dann die freigegebenen Kapitel als Aufnahmeskript. BookForge nimmt selbst keinen Ton auf.",
+    "noChapters": "Es gibt noch kein freigegebenes Kapitel.",
+    "length_one": "{{count}} freigegebenes Kapitel, {{words}} Wörter: etwa {{hours}} Std. {{minutes}} Min. Hörzeit.",
+    "length_other": "{{count}} freigegebene Kapitel, {{words}} Wörter: etwa {{hours}} Std. {{minutes}} Min. Hörzeit.",
+    "lexicon": "Aussprache",
+    "empty": "Noch keine Einträge. Ein Wort pro Eintrag, zum Beispiel ein Vorname; er gilt dann überall, wo das Wort vorkommt.",
+    "term": "Wort",
+    "spoken": "Klingt wie",
+    "ipa": "Lautschrift (IPA)",
+    "fieldOf": "{{field}}: {{term}}",
+    "remove": "{{term}} löschen",
+    "add": "Wort hinzufügen",
+    "suggest": "Aussprache vorschlagen",
+    "suggestHint": "Höchstens ein Claude-Aufruf für die Namen der Story Bible in den freigegebenen Kapiteln. Wörter aus anderen Bänden der Reihe werden ohne Claude übernommen. Gespeichert wird erst, wenn du es tust.",
+    "suggested_one": "{{count}} Wort hinzugefügt. Prüfe es und speichere.",
+    "suggested_other": "{{count}} Wörter hinzugefügt. Prüfe sie und speichere.",
+    "suggestedNone": "Nichts hinzuzufügen: Die übrigen Namen werden gesprochen, wie sie geschrieben sind.",
+    "narrator": "Sprecherin oder Sprecher (optional, für die Ansagen)",
+    "unsaved": "Ungespeicherte Änderungen",
+    "export": { "ssml": "Für Sprachsynthese exportieren (SSML)", "text": "Für Sprecher exportieren (Text)" },
+    "exportHint": "Eine ZIP-Datei mit einer Datei pro Kapitel, einer Ansage, einem Schluss und der Ausspracheliste. SSML-Dateien enthalten Pausen, Betonungen und Aussprache."
+  },
+  "costs": { "actions": { "audiobook_lexicon": "Aussprache der Namen" } },
+  "errors": {
+    "audiobook": {
+      "nothing_new": "Alle Namen der Story Bible aus den freigegebenen Kapiteln stehen schon in der Liste, oder es ist noch kein Kapitel freigegeben."
+    }
+  }
+}

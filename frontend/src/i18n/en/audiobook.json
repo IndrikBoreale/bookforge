@@ -1,0 +1,33 @@
+{
+  "audiobook": {
+    "title": "Audiobook",
+    "tip": "Prepares the recording: how names are spoken, and a script with one file per chapter for speech synthesis or a narrator. The export runs locally; only the suggestions ask Claude, when you click.",
+    "intro": "Write down how the names in your book are spoken, then export the approved chapters as a recording script. BookForge does not record audio itself.",
+    "noChapters": "There is no approved chapter yet.",
+    "length_one": "{{count}} approved chapter, {{words}} words: about {{hours}} h {{minutes}} min of audio.",
+    "length_other": "{{count}} approved chapters, {{words}} words: about {{hours}} h {{minutes}} min of audio.",
+    "lexicon": "Pronunciation",
+    "empty": "No entries yet. One word per entry, for example a first name; it then applies wherever the word appears.",
+    "term": "Word",
+    "spoken": "Sounds like",
+    "ipa": "IPA",
+    "fieldOf": "{{field}}: {{term}}",
+    "remove": "Delete {{term}}",
+    "add": "Add word",
+    "suggest": "Suggest pronunciations",
+    "suggestHint": "At most one Claude call for the Story Bible names in the approved chapters. Words from other volumes of the series are taken over without Claude. Nothing is saved until you do.",
+    "suggested_one": "{{count}} word added. Check it and save.",
+    "suggested_other": "{{count}} words added. Check them and save.",
+    "suggestedNone": "Nothing to add: the remaining names are pronounced as they are written.",
+    "narrator": "Narrator (optional, for the announcements)",
+    "unsaved": "Unsaved changes",
+    "export": { "ssml": "Export for speech synthesis (SSML)", "text": "Export for a narrator (text)" },
+    "exportHint": "A ZIP file with one file per chapter, an opening and a closing announcement and the pronunciation list. SSML files contain the pauses, emphasis and pronunciations."
+  },
+  "costs": { "actions": { "audiobook_lexicon": "Pronunciation of names" } },
+  "errors": {
+    "audiobook": {
+      "nothing_new": "Every Story Bible name in the approved chapters is already in the list, or no chapter is approved yet."
+    }
+  }
+}

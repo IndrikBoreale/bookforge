@@ -15,9 +15,9 @@ export default function DeriveCard({ slug, reload }: { slug: string; reload: () 
   async function derive() {
     if (!confirm(t('outline.confirmDerive'))) return
     setResult(null)
-    await run(async () => {
-      setResult(await outlineApi.derivePlan(slug, instructions))
-    })
+    // Report it only after the reload: the lists still show replaced proposals until then
+    const derived = await run(() => outlineApi.derivePlan(slug, instructions))
+    if (derived) setResult(derived)
   }
 
   return (

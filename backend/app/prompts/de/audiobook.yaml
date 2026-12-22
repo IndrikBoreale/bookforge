@@ -1,0 +1,22 @@
+opening: '{title}'
+closing: 'Das war {title}'
+author: Von {author}
+narrator: Gelesen von {narrator}
+scene_break: '* * *'
+opening_file: ansage
+closing_file: schluss
+lexicon_file: aussprache
+system: Du bereitest Romane für eine Hörbuchaufnahme vor. Du hältst fest, wie erfundene und
+  fremde Namen gesprochen werden, damit Sprecher und Sprachsynthese sie durchgehend gleich
+  aussprechen.
+task: |-
+  Diese Namen aus der Story Bible kommen in einem deutschen Roman vor. Gib die Aussprache jedes einzelnen Wortes darin an, das Sprecher oder eine Sprachsynthese falsch lesen könnten: erfundene Wörter, fremdsprachige Wörter, ungewöhnliche Schreibweisen. Lass gewöhnliche deutsche Wörter weg und Namen, die alle richtig aussprechen.
+
+  Für jedes Wort:
+  - term: genau ein Wort, genau so geschrieben wie in der Liste
+  - spoken: so geschrieben, wie es für deutsche Leser klingt, Silben mit Bindestrich getrennt, die betonte in Großbuchstaben, z. B. SKAR-wik
+  - ipa: Lautschrift (IPA) für deutsche Aussprache, mit Betonungszeichen, ohne Schrägstriche oder Klammern
+
+  Nimm bei echten Namen und Sprachen die übliche Aussprache, bei erfundenen Wörtern die, die deutsche Leser am ehesten wählen würden.
+
+  {names}

@@ -8,6 +8,7 @@ import { projectsApi, type BookInfo } from '../projectsApi'
 import { translationApi } from '../translationApi'
 import { useAction, useApiData } from '../useApi'
 import AppendixCard from './AppendixCard'
+import AudiobookCard from './AudiobookCard'
 import BookFinishedCard from './BookFinishedCard'
 import ContentNotesCard from './ContentNotesCard'
 import BookReviewSection from './BookReviewSection'
@@ -196,6 +197,8 @@ export default function BookTab({ project, onSaved }: Props) {
       </section>
 
       <PrintCard project={project} onSaved={onSaved} ready={!!preflight?.ok} />
+
+      <AudiobookCard slug={slug} />
 
       <EditorImportCard slug={slug} />
 

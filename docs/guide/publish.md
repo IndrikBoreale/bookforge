@@ -15,6 +15,12 @@ readme:
     hyphenation, and shows the page count and spine width for the cover.
   links: '[Spec](docs/features/export.md#paperback-pdf-for-kdp-print-feature-1)'
 - section: publish
+  order: 17
+  name: Audiobook preparation
+  text: Records how the names in your book are spoken, on request suggested by Claude, and exports the
+    approved chapters as a recording script, as SSML for speech synthesis or as text for a narrator.
+  links: '[Spec](docs/features/audiobook.md)'
+- section: publish
   order: 20
   name: Appendices
   text: Adds a list of characters, a list of places, a glossary and, in a series, "Previously" to
@@ -52,6 +58,7 @@ When the chapters are approved, BookForge exports the book as a Word file ready 
 - **Book details**: author name, copyright year, subtitle, imprint (copyright page), acknowledgements and about the author, used for the front and back matter.
 - **Export**: all approved chapters with title page, copyright page, acknowledgements and about the author. The Word file uses chapter titles as Heading 1, a page break before every chapter, clean styles, no headers or footers, and the right quotation marks for the book language.
 - **Paperback PDF for KDP Print** (*Taschenbuch-PDF für KDP Print*): typesets the approved chapters locally (no Claude call) as a print-ready PDF in a KDP trim size, with mirrored margins that grow with the page count as KDP requires, page numbers, running heads, chapters on right-hand pages and hyphenation. It shows the page count, the spine width for the cover and warnings (fewer than 24 pages, too many pages, no spine text under 80 pages).
+- **Audiobook** (*Hörbuch*): a pronunciation list for the names in your book and a recording script of the approved chapters, one file per chapter: SSML with pauses, emphasis and pronunciations for speech synthesis, or plain text for a narrator. It also estimates the length of the audiobook. BookForge does not record audio.
 - **Appendices**: optional **Characters** (*Personenverzeichnis*), **Places** (*Orte*) and **Glossary** (*Glossar*) after the last chapter, and in volume 2 or later of a series **Previously** (*Was bisher geschah*) before the first chapter. Entries are the confirmed Story Bible entries named in an approved chapter, with their Bible description or your own line; on request Claude rewrites them spoiler-free.
 - **Content notes and age recommendation** (*Inhaltshinweise und Altersempfehlung*): on request, Claude rates each chapter in nine categories (violence, sexual content, language, alcohol and drugs, suicide and self-harm, abuse, death and grief, horror, discrimination) from none to strong. BookForge shows a table per chapter, a recommended minimum age and, for children's and YA books, a warning when the book is above the target group, and can add a **Content notes** (*Inhaltshinweise*) page before chapter 1.
 - **Cover briefing and A+ content** (*Cover-Briefing*, *A+-Inhalte*): in **KDP texts**, Claude drafts on request a cover briefing (mood, motifs, colours, lettering, layout, genre conventions, things to avoid and an English image prompt without lettering) and up to five image-and-text modules for Amazon A+ content, with length and contact-data checks.
@@ -61,7 +68,7 @@ When the chapters are approved, BookForge exports the book as a Word file ready 
 
 ## Where to find it
 
-- Project page → tab **Book** (*Buch*): **Book details** (*Buchangaben*) on top, **Content notes and age recommendation** (*Inhaltshinweise und Altersempfehlung*), **Appendices** (*Anhänge*), **Export for Kindle Create** (*Export für Kindle Create*) and **Paperback PDF for KDP Print** (*Taschenbuch-PDF für KDP Print*) below the review. The tab is in the group **Review** (*Prüfen*). From anywhere in the project, `Ctrl+K` → **Export book** (*Buch exportieren*) jumps straight to the export card.
+- Project page → tab **Book** (*Buch*): **Book details** (*Buchangaben*) on top, **Content notes and age recommendation** (*Inhaltshinweise und Altersempfehlung*), **Appendices** (*Anhänge*), **Export for Kindle Create** (*Export für Kindle Create*), **Paperback PDF for KDP Print** (*Taschenbuch-PDF für KDP Print*) and **Audiobook** (*Hörbuch*) below the review. The tab is in the group **Review** (*Prüfen*). From anywhere in the project, `Ctrl+K` → **Export book** (*Buch exportieren*) jumps straight to the export card.
 - Project page → tab **KDP texts** (*KDP-Texte*) in the group **Publish** (*Veröffentlichen*).
 
 ## How to use it
@@ -79,6 +86,7 @@ When the chapters are approved, BookForge exports the book as a Word file ready 
 11. Edit each field freely. To improve one, write feedback (e.g. "more mysterious, less plot") and click **Regenerate** (*Neu erstellen*). Fix every warning shown below a field.
 12. Use **Copy** (*Kopieren*) to paste each text into KDP. Paste the blurb into the "Source" view of the KDP description editor. Optionally include the blurb in the book export (**front matter** or **back matter**), and use the author bio as **About the author**.
 13. Below the listing texts, click **Generate** (*Erstellen*) in **Cover briefing** and **A+ content**. Edit and **Save** (*Speichern*) them, then **Copy** the briefing for your designer or paste the image prompt into an image AI, and set up the A+ modules in KDP under Marketing.
+14. For an audiobook, open **Audiobook** in **Book**. Click **Suggest pronunciations** (*Aussprache vorschlagen*, at most one Claude call) or **Add word** (*Wort hinzufügen*), one word per entry. Fill in **Sounds like** (*Klingt wie*), the **IPA** (*Lautschrift*) or both, and **Save**. Then choose **Export for speech synthesis (SSML)** (*Für Sprachsynthese exportieren*) or **Export for a narrator (text)** (*Für Sprecher exportieren*).
 
 ## Example
 
@@ -86,6 +94,8 @@ Your crime novel is finished. The preflight warns "The imprint is missing" and "
 
 ## Tips and limits
 
+- A pronunciation applies to the word wherever it stands, also in the German genitive ("Skarviks"). Listen to a short sample first: not every speech service supports IPA for every voice; without IPA, SSML uses **Sounds like** instead.
+- Many speech services limit the length of one request, so a long chapter may have to be split there. Check the rules of your audiobook distributor for announcements and for synthetic voices.
 - Only approved chapters are exported; others are left out with a note.
 - Content notes run only when you click the button; a chapter changed afterwards shows **outdated** (*veraltet*) and is rated again on the next run. The age is a recommendation based on German youth protection steps, not an official rating; KDP decides itself.
 - Appendices are off until you tick them. A Bible description is written for Claude and may give away twists; check each line before you publish. Names that occur only in unapproved chapters are not listed.
@@ -100,4 +110,5 @@ Your crime novel is finished. The preflight warns "The imprint is missing" and "
 Technical spec: [Whole-book check and export](../features/export.md)
 Technical spec: [KDP listing texts](../features/marketing.md)
 Technical spec: [Appendices](../features/appendix.md)
+Technical spec: [Audiobook preparation](../features/audiobook.md)
 Technical spec: [Content notes and age recommendation](../features/content-notes.md)
