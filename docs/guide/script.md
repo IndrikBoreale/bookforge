@@ -40,7 +40,7 @@ Your script says in chapter notes that Mara is 17, but the character sheet says 
 
 ## Tips and limits
 
-- The analysis is one Claude call over the whole script; long scripts cost more. The cost appears on the **Costs** page afterwards.
+- The analysis is one Claude call over the whole script; a very long script (over about 200,000 characters) is analysed in parts, with one call each. Long scripts cost more. The cost appears on the **Costs** page afterwards.
 - Scanned PDFs without a text layer cannot be read.
 - Files must be UTF-8 encoded text; Word documents must be saved as text, Markdown or PDF first.
 - Translation projects have no script of their own; their tab is hidden.
