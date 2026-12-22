@@ -138,6 +138,7 @@ def test_waits_for_its_own_work_only(client, book, variant, monkeypatch):
         discard(client, variant, "variants.job_running")
     runner.start("scene_plans", book, 1, "beats", lambda job: None)
     discard(client, variant)
+    pending[1]()  # running jobs are remembered across tests
 
 
 def test_a_batch_that_still_runs_counts(client, variant):
