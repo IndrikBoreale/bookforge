@@ -27,8 +27,12 @@ AXES: tuple[Axis, ...] = (
     "word_choice",
 )
 
-FAR = math.log(2.5)  # a ratio of 2.5 (or 1/2.5) to the profile counts as fully off
+# Tuned on a real 52,000-word novel against its own profile and 66 books by others: paragraphs
+# vary a lot within one style. From 0.5 on, 11 % of the own and 39 % of the foreign ones count.
+FAR = math.log(4)  # a ratio of 4 (or 1/4) to the profile counts as fully off
 CONFIDENT_WORDS = 40  # shorter paragraphs say little about their sentence and paragraph length
+DIALOGUE_TOLERANCE = 0.3  # scenes of talk and of description alternate in every book
+REASON = 0.5  # axes from here on are named; a shaded paragraph always has at least one
 DIALOGUE_WINDOW = 2  # dialogue is judged over the paragraph and two neighbours on each side
 QUOTED = re.compile(r"[„“\"»«]([^„“\"»«]{1,400})[“”\"«»]")
 PARAGRAPH_BREAK = re.compile(r"\n[ \t]*\n\s*")
@@ -134,7 +138,9 @@ def score_text(
             "sentence_length": confidence * _ratio_deviation(mean, agg.sentence_length_mean),
             "long_sentences": confidence * min(1.0, max(0.0, long_share - 0.1) / 0.5),
             "paragraph_length": confidence * _ratio_deviation(len(toks), agg.paragraph_length_mean),
-            "dialogue": min(1.0, abs(dialogue - agg.dialogue_ratio) / 0.6),
+            "dialogue": min(
+                1.0, max(0.0, abs(dialogue - agg.dialogue_ratio) - DIALOGUE_TOLERANCE) / 0.5
+            ),
             "word_choice": choice,
         }
         axes = {k: round(v, 2) for k, v in axes.items()}
@@ -144,7 +150,7 @@ def score_text(
             if a in values
             else choice_reason
             for a in strongest
-            if axes[a] >= 0.3
+            if axes[a] >= REASON
         ]
         score = round(sum(axes[a] for a in strongest) / 2, 2)
         scores.append(ParagraphScore(start=start, end=end, score=score, axes=axes, reasons=reasons))

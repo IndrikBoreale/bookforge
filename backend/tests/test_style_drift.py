@@ -72,6 +72,15 @@ def test_dialogue_is_judged_against_the_profile_share():
     assert all(s.axes["dialogue"] < 0.3 for s in score_text(talk, as_profile, "de"))
 
 
+def test_usual_variation_within_one_style_is_no_deviation():
+    # Twice the usual paragraph length, and a scene with somewhat more talk than the book
+    long = score_text(f"{FITTING} {FITTING}", PROFILE, "de")[0]
+    assert long.axes["paragraph_length"] <= 0.5
+    assert long.score < 0.5
+    mixed = PROFILE.model_copy(update={"dialogue_ratio": 0.3})
+    assert score_text(FITTING, mixed, "de")[0].axes["dialogue"] == 0.0
+
+
 def test_route_needs_style_sources(client, project):
     url = f"/api/projects/{project['slug']}/style/paragraph-scores"
     assert client.post(url, json={"text": FITTING}).json() == {

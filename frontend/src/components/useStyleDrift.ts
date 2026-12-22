@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { styleApi, type DriftReport } from '../styleApi'
 
+// Paragraph scores from here on are shaded, and called far off
+export const DRIFT_SHOWN = 0.5
+export const DRIFT_FAR = 0.75
+
 const DEBOUNCE_MS = 1500
 
 /**

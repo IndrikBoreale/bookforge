@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import type { DriftAxis, ParagraphScore } from '../styleApi'
 import { useFormat } from '../useFormat'
 import InfoTip from './ui/InfoTip'
+import { DRIFT_FAR, DRIFT_SHOWN } from './useStyleDrift'
 
 const AXES: DriftAxis[] = ['sentence_length', 'long_sentences', 'paragraph_length', 'dialogue', 'word_choice']
 // Wide enough for the axis labels left and right of the chart
@@ -33,7 +34,7 @@ export default function StyleDriftPanel({ paragraph }: { paragraph: ParagraphSco
       </p>
     )
   const shape = AXES.map((a, i) => point(i, R * Math.max(0.04, paragraph.axes[a] ?? 0)).join(',')).join(' ')
-  const level = paragraph.score >= 0.6 ? 'far' : paragraph.score >= 0.3 ? 'some' : 'close'
+  const level = paragraph.score >= DRIFT_FAR ? 'far' : paragraph.score >= DRIFT_SHOWN ? 'some' : 'close'
   const show = (axis: DriftAxis, v: number) => (SHARES.includes(axis) ? fmt.percent(v) : fmt.number(v, 1))
 
   return (
