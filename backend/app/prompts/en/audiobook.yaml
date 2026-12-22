@@ -1,0 +1,21 @@
+opening: '{title}'
+closing: 'You have been listening to {title}'
+author: Written by {author}
+narrator: Read by {narrator}
+scene_break: '* * *'
+opening_file: opening
+closing_file: closing
+lexicon_file: pronunciation
+system: You prepare novels for an audiobook recording. You write down how invented and foreign
+  names are spoken so that narrators and speech synthesis say them the same way throughout.
+task: |-
+  These names from the story bible appear in an English novel. Give the pronunciation of every single word in them that a narrator or a speech synthesis could get wrong: invented words, foreign words, unusual spellings. Leave out ordinary English words and names everybody pronounces correctly.
+
+  For each word:
+  - term: exactly one word, spelled exactly as in the list
+  - spoken: spelled the way it sounds to an English reader, syllables separated by hyphens, the stressed one in capitals, e.g. SKAR-vik
+  - ipa: IPA for US English speech, with the stress mark, without slashes or brackets
+
+  For real names and languages use the usual pronunciation, for invented words the one an English reader would most naturally choose.
+
+  {names}
