@@ -55,6 +55,13 @@ def remap(slug: str, old_id: int, new_id: int) -> None:
         )
 
 
+def forget_series(slug: str) -> None:
+    """Before a standalone book joins a series: an answer about an entry of a former series
+    stays, without its entry."""
+    with connect(slug) as conn:
+        conn.execute("UPDATE chapter_questions SET entity_id = NULL WHERE entity_id < 0")
+
+
 def delete_question(slug: str, chapter: int, question_id: int) -> None:
     questions.delete(slug, question_id, chapter=chapter)
 

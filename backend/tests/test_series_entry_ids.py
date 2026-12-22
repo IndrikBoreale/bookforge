@@ -1,5 +1,6 @@
 """What a volume stores for a Story Bible entry follows the entry into the series Bible and
-back: its own appendix text, its exclusion and the clarifying question answered about it (#375)."""
+back: its own appendix text, its exclusion and the clarifying question answered about it (#375),
+and its name in the glossary of a translation (#378). The next series gets none of it (#379)."""
 
 import pytest
 
@@ -9,6 +10,8 @@ from app.bible import store as bible
 from app.bible.models import EntityCreate
 from app.chapters import store as chapters
 from app.series import bible as series_bible
+from app.series import glossary as series_glossary
+from app.translation import glossary
 from tests.helpers import series as series_helpers
 from tests.helpers.series import write_book
 from tests.helpers.variants import add_rows, rows
@@ -82,3 +85,76 @@ def test_promotion_without_appendix_writes_no_file(series, project):
     slug = project["slug"]
     series_bible.promote(series["slug"], slug, bible.list_entities(slug)[0].id)
     assert not appendix.store.path(slug).exists()
+
+
+# --- Glossary of the translation ------------------------------------------------------
+
+
+def _translation(client, slug: str) -> str:
+    response = client.post(f"/api/projects/{slug}/translations", json={})
+    assert response.status_code == 201, response.text
+    return response.json()["slug"]
+
+
+def _name(translation: str, source_id: int, name: str, status: str = "confirmed") -> None:
+    row = {"source_id": source_id, "type": "character", "source_name": "Jon"}
+    add_rows(translation, "glossary", {**row, "name": name, "status": status})
+
+
+def _names(translation: str) -> list[tuple[int, str, str]]:
+    return [(e.source_id, e.name, e.status) for e in glossary.list_glossary(translation)]
+
+
+def test_the_translation_keeps_the_name_of_a_moved_entry(client, series, volume):
+    slug, jon, _ = volume
+    translation = _translation(client, slug)
+    _name(translation, jon, "John")
+    created = series_bible.promote(series["slug"], slug, jon)
+    assert _names(translation) == [(-created.id, "John", "confirmed")]
+    # The translations of the other volumes take the confirmed name over
+    assert series_glossary.shared_entries(slug)[-created.id]["name"] == "John"
+
+    client.delete(f"/api/series/{series['slug']}/volumes/{slug}")
+    own = next(e.id for e in bible.list_entities(slug) if e.name == "Jon")
+    assert _names(translation) == [(own, "John", "confirmed")]
+
+
+def test_a_proposed_name_moves_but_is_not_shared(client, series, volume):
+    slug, jon, _ = volume
+    translation = _translation(client, slug)
+    _name(translation, jon, "John", "proposed")
+    created = series_bible.promote(series["slug"], slug, jon)
+    assert _names(translation) == [(-created.id, "John", "proposed")]
+    assert series_glossary.shared_entries(slug) == {}
+
+
+# --- Joining another series -----------------------------------------------------------
+
+
+@pytest.mark.parametrize("founds", [True, False], ids=["from_project", "add_volume"])
+def test_leftovers_of_a_former_series_do_not_reach_the_next(client, series, volume, founds):
+    """The next series reuses the IDs. What belongs to an entry that did not come along is
+    forgotten; the answer of the question stays."""
+    slug, jon, _ = volume
+    translation = _translation(client, slug)
+    _name(translation, jon, "John")
+    old = series_bible.promote(series["slug"], slug, jon).id
+    client.delete(f"/api/series/{series['slug']}/bible/{old}")
+    client.delete(f"/api/series/{series['slug']}/volumes/{slug}")
+    assert -old in appendix.store.load(slug).texts
+
+    if founds:
+        data = {"title": "Andere", "from_project": slug}
+        assert client.post("/api/series", json=data).status_code == 201
+    else:
+        data = {"title": "Andere", "language": "de", "genre": "fantasy"}
+        other = client.post("/api/series", json=data).json()["slug"]
+        response = client.post(f"/api/series/{other}/volumes", json={"project": slug})
+        assert response.status_code == 201, response.text
+
+    stored = appendix.store.load(slug)
+    assert list(stored.texts.values()) == ["Wärterin."] and stored.excluded == []
+    assert stored.settings.characters and stored.previously == "Davor."
+    questions = rows(slug, "SELECT entity_id, answer FROM chapter_questions ORDER BY id")
+    assert questions[0] == (None, "Ja.") and questions[1][0] > 0
+    assert _names(translation) == []

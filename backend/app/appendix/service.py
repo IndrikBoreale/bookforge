@@ -139,6 +139,18 @@ def remap(slug: str, old_id: int, new_id: int) -> None:
         store.save(slug, stored)
 
 
+def forget_series(slug: str) -> None:
+    """Before a standalone book joins a series: texts and exclusions of entries of a former
+    series would otherwise apply to whichever entry has that ID in the new one."""
+    with _save_lock:
+        stored = store.load(slug)
+        if not any(i < 0 for i in [*stored.texts, *stored.excluded]):
+            return
+        stored.texts = {i: text for i, text in stored.texts.items() if i > 0}
+        stored.excluded = [i for i in stored.excluded if i > 0]
+        store.save(slug, stored)
+
+
 def generate(slug: str) -> Appendix:
     """Claude rewrites the included entries as short spoiler-free lines and, for a sequel,
     the "Previously" text for readers. Explicit action of the author only."""

@@ -13,11 +13,14 @@ from pathlib import Path
 import yaml
 
 from app import jsonfile
+from app.appendix import service as appendix
+from app.clarify import store as clarify
 from app.config import get_settings
 from app.errors import bad_request, conflict, not_found
 from app.projects import store as projects
 from app.projects.models import SHARED_FIELDS, BookInfo, Project, ProjectCreate, SharedField
 from app.relations import store as relations
+from app.series import glossary
 from app.series.models import (
     NextVolume,
     Series,
@@ -143,6 +146,13 @@ def _standalone(project: Project) -> None:
     variants.require_no_variants(project.slug)
 
 
+def _forget_former_series(slug: str) -> None:
+    """The new series reuses the IDs of the former one."""
+    timeline.forget_series_states(slug)
+    for feature in (relations, clarify, appendix, glossary):
+        feature.forget_series(slug)
+
+
 def create_series(data: SeriesCreate) -> Series:
     slug = data.slug or projects.slugify(data.title)
     if (series_root() / slug).exists():
@@ -154,8 +164,7 @@ def create_series(data: SeriesCreate) -> Series:
         _standalone(project)
         if project.genre is None:
             raise bad_request("project.genre_missing")
-        timeline.forget_series_states(project.slug)
-        relations.forget_series(project.slug)
+        _forget_former_series(project.slug)
         base.update(language=project.language, genre=project.genre)
         for field in SHARED_FIELDS:
             base[field] = getattr(project, field)
@@ -221,8 +230,7 @@ def add_volume(slug: str, project_slug: str) -> Series:
         raise bad_request("series.language_mismatch")
     if project.genre is not None and project.genre != series.genre:
         raise bad_request("series.genre_mismatch")
-    timeline.forget_series_states(project.slug)
-    relations.forget_series(project.slug)
+    _forget_former_series(project.slug)
     # A finished book keeps its own settings where they differ from the series.
     overrides = [f for f in SHARED_FIELDS if getattr(project, f) != getattr(series, f)]
     projects.replace_project(
