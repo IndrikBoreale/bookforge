@@ -1,0 +1,42 @@
+{
+  "editorImport": {
+    "title": "Lektorat (Word mit Änderungsverfolgung)",
+    "tip": "Liest die Word-Datei, die deine Lektorin oder dein Lektor mit „Änderungen nachverfolgen“ und Kommentaren zurückgeschickt hat, lokal und ohne Claude. Du nimmst jede Änderung pro Kapitel an; Kommentare erscheinen als Befunde im Kapiteltext. Läuft nur, wenn du eine Datei hochlädst.",
+    "intro": "Schick die Word-Datei aus „Export für Kindle Create“ ins Lektorat und bitte darum, mit „Änderungen nachverfolgen“ zu arbeiten. Lade die zurückgeschickte Datei hier hoch: Änderungen werden Absatz für Absatz den Kapiteln zugeordnet, Kommentare werden Befunde ihres Kapitels. Kapitel, die du nach dem Export geändert hast, werden ausgelassen.",
+    "file": "Zurückgeschickte Word-Datei (.docx)",
+    "imported": "{{file}}, importiert {{date}}, {{comments}} Kommentar(e).",
+    "noTracked": "Die Datei enthält keine nachverfolgten Änderungen. War „Änderungen nachverfolgen“ eingeschaltet?",
+    "noChanges": "Kein Kapitel hat Änderungen oder Kommentare.",
+    "chapter": "Kapitel {{n}}",
+    "review_one": "{{count}} Änderung prüfen",
+    "review_other": "{{count}} Änderungen prüfen",
+    "comments_one": "{{count}} Kommentar als Befund dieses Kapitels angelegt.",
+    "comments_other": "{{count}} Kommentare als Befunde dieses Kapitels angelegt.",
+    "staleHint": "Der Kapiteltext hat sich nach dem Export geändert, deshalb lassen sich die Änderungen nicht zuordnen. Exportiere das Buch neu und schick es ins Lektorat, oder übernimm die Änderungen von Hand.",
+    "status": {
+      "pending": "offen",
+      "applied": "angenommen",
+      "discarded": "abgelehnt",
+      "stale": "seit dem Export geändert"
+    },
+    "acceptChange": "Änderung {{id}} annehmen",
+    "nothing": "(neu)",
+    "removed": "(entfernt)",
+    "apply_one": "{{count}} Änderung annehmen",
+    "apply_other": "{{count}} Änderungen annehmen",
+    "rejectAll": "Alle ablehnen",
+    "confirmApply_one": "{{count}} Änderung in Kapitel {{n}} annehmen? Das Kapitel bekommt eine neue Version; ein freigegebenes Kapitel muss neu geprüft und freigegeben werden.",
+    "confirmApply_other": "{{count}} Änderungen in Kapitel {{n}} annehmen? Das Kapitel bekommt eine neue Version; ein freigegebenes Kapitel muss neu geprüft und freigegeben werden."
+  },
+  "autofix": { "source": { "editor": "Lektorat" } },
+  "findingCategory": { "editor_comment": "Kommentar aus dem Lektorat" },
+  "chapters": { "versionKind": { "editor": "Lektorat" } },
+  "errors": {
+    "editor": {
+      "not_docx": "Das ist keine Word-Datei (.docx).",
+      "too_large": "Die Datei ist größer als {{max_mb}} MB.",
+      "no_changes": "Kapitel {{number}} hat keine offenen Änderungen aus dem Lektorat.",
+      "chapter_changed": "Kapitel {{number}} wurde nach dem Import geändert; seine Änderungen lassen sich nicht mehr zuordnen. Exportiere neu und schick die neue Datei ins Lektorat."
+    }
+  }
+}

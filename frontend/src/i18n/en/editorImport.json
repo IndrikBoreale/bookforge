@@ -1,0 +1,42 @@
+{
+  "editorImport": {
+    "title": "Editor round trip (Word with tracked changes)",
+    "tip": "Reads the Word file your editor returned with \"Track changes\" and comments, locally and without Claude. You accept each change per chapter; comments appear as findings in the chapter text. Runs only when you upload a file.",
+    "intro": "Send the Word file from \"Export for Kindle Create\" to your editor and ask them to work with \"Track changes\" on. Upload the returned file here: changes are placed on the chapters paragraph by paragraph, comments become findings of their chapter. Chapters you changed after the export are left out.",
+    "file": "Returned Word file (.docx)",
+    "imported": "{{file}}, imported {{date}}, {{comments}} comment(s).",
+    "noTracked": "The file has no tracked changes. Was \"Track changes\" switched on?",
+    "noChanges": "No chapter has changes or comments.",
+    "chapter": "Chapter {{n}}",
+    "review_one": "Review {{count}} change",
+    "review_other": "Review {{count}} changes",
+    "comments_one": "{{count}} comment added as a finding of this chapter.",
+    "comments_other": "{{count}} comments added as findings of this chapter.",
+    "staleHint": "The chapter text changed after the export, so its changes cannot be placed. Export the book again and send it to your editor, or take the changes over by hand.",
+    "status": {
+      "pending": "open",
+      "applied": "accepted",
+      "discarded": "rejected",
+      "stale": "changed since export"
+    },
+    "acceptChange": "Accept change {{id}}",
+    "nothing": "(new)",
+    "removed": "(removed)",
+    "apply_one": "Accept {{count}} change",
+    "apply_other": "Accept {{count}} changes",
+    "rejectAll": "Reject all",
+    "confirmApply_one": "Accept {{count}} change in chapter {{n}}? The chapter gets a new version; an approved chapter has to be checked and approved again.",
+    "confirmApply_other": "Accept {{count}} changes in chapter {{n}}? The chapter gets a new version; an approved chapter has to be checked and approved again."
+  },
+  "autofix": { "source": { "editor": "editor" } },
+  "findingCategory": { "editor_comment": "editor's comment" },
+  "chapters": { "versionKind": { "editor": "editor" } },
+  "errors": {
+    "editor": {
+      "not_docx": "This is not a Word file (.docx).",
+      "too_large": "The file is larger than {{max_mb}} MB.",
+      "no_changes": "Chapter {{number}} has no open changes from the editor.",
+      "chapter_changed": "Chapter {{number}} was changed after the import; its changes can no longer be placed. Export again and send the new file to your editor."
+    }
+  }
+}

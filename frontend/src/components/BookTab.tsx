@@ -12,6 +12,7 @@ import BookFinishedCard from './BookFinishedCard'
 import ContentNotesCard from './ContentNotesCard'
 import BookReviewSection from './BookReviewSection'
 import CraftBatchSection from './CraftBatchSection'
+import EditorImportCard from './EditorImportCard'
 import { ErrorMessage } from './ErrorMessage'
 import FixQueue from './FixQueue'
 import PrefillCard from './PrefillCard'
@@ -195,6 +196,8 @@ export default function BookTab({ project, onSaved }: Props) {
       </section>
 
       <PrintCard project={project} onSaved={onSaved} ready={!!preflight?.ok} />
+
+      <EditorImportCard slug={slug} />
 
       {hasTranslation && (
         <section className="card stack">

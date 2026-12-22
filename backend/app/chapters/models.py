@@ -18,6 +18,7 @@ IssueStatus = Literal["open", "fixed", "dismissed"]
 # fix: an accepted located fix of a whole-book review finding (M20), written by Claude
 # imported: text of a finished book imported as a series volume
 # replace: a book-wide search and replace or a Story Bible rename changed words mechanically
+# editor: changes of a human editor accepted from a Word file with tracked changes
 VersionKind = Literal[
     "generated",
     "regenerated",
@@ -28,6 +29,7 @@ VersionKind = Literal[
     "fix",
     "imported",
     "replace",
+    "editor",
 ]
 
 
