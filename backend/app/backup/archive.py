@@ -5,8 +5,9 @@ Layout:
     project/project.yaml project settings, Bible-independent metadata, style profile, genre
     project/project.db   consistent snapshot of the project database (chapters with all
                          versions, Story Bible, checks, glossary, translation jobs, ...)
-    project/series_entries.json  only for a plot variant (M31) of a volume: the series entries
-                         its IDs refer to; removed once they are mapped on import
+    project/series_entries.json  only for a plot variant (M31) or the translation of a volume:
+                         the series entries its IDs refer to; removed once they are mapped
+                         on import
     project/...          every other file of data/projects/<slug>/ (script, chapters, export)
     series/...           only for a volume of a series (M18): the series folder
                          data/series/<slug>/ with series.yaml and a snapshot of series.db
@@ -26,7 +27,7 @@ newer. Its entries may have other IDs than in the archive, so what the volume st
 series entry (timeline states, relationships, appendix texts) follows the entry to its ID here;
 an entry missing here is copied into the volume's own Bible (`app.backup.series_ids`).
 Imported under another slug, the project becomes a standalone book that keeps the series
-settings it had.
+settings it had and the series entries it could see, in its own Bible.
 """
 
 # Split into sub-modules: layout (names, limits), pack (export), unpack (import).

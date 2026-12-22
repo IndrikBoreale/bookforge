@@ -162,7 +162,7 @@ def restore(
 
     An existing project is only overwritten with `replace=True`; a safety backup of it
     is taken first."""
-    from app.backup import auto
+    from app.backup import auto, glossary_ids, series_ids
     from app.series import store as series_store
     from app.variants import guards as variants
     from app.variants import restore as variant_restore
@@ -218,10 +218,12 @@ def restore(
 
             # First the ID range: the mapping may add entries to the project's own Bible
             variant_restore.renew_ids(work / DB_FILE, project)
-            if joins and series is not None and _exists_here(series):
-                from app.backup import series_ids
-
+            if series is not None and not joins:
+                here = series_store.series_of_volume(slug)
+                series_ids.detach(work, series_work, series, manifest.project.slug, here)
+            elif series is not None and _exists_here(series):
                 warnings += series_ids.adopt(work, series_work, series, slug)
+            glossary_ids.map_glossary(work, project)
             warnings += variant_restore.map_series(work, project)
             (work / projects.SCRIPT_DIR).mkdir(exist_ok=True)
             safety = None
@@ -241,6 +243,7 @@ def restore(
             if joins and series is not None and manifest.series is not None:
                 warnings += _attach_series(series, series_work, manifest.series, slug)
             warnings += variant_restore.map_waiting()
+            glossary_ids.map_waiting()
         finally:
             shutil.rmtree(staging, ignore_errors=True)
     return RestoreResult(

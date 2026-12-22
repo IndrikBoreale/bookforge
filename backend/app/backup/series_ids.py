@@ -3,7 +3,8 @@ may have given their entries different IDs, so what the volume stores for a seri
 negative ID) is moved to the ID the entry has here.
 
 Works on the extracted archive, before it becomes the project. A plot variant (M31) is mapped
-the same way to what it sees of its original's series, see `app.variants.restore`."""
+the same way to what it sees of its original's series, see `app.variants.restore`.
+A volume imported under another name takes its entries along (`detach`)."""
 
 import sqlite3
 from pathlib import Path
@@ -21,7 +22,7 @@ from app.series.models import Series, SeriesEntity
 
 # Every column of project.db that holds IDs of series entries. A row whose entry the archive
 # no longer knows either (the author deleted it) is dropped; an answered question is kept.
-# The glossary of a translation holds such IDs too, but a translation is never a volume.
+# The glossary of a translation holds such IDs too, see `app.backup.glossary_ids`.
 COLUMNS = [("entity_states", "entity_id"), ("relations", "a_id"), ("relations", "b_id")]
 QUESTIONS = ("chapter_questions", "entity_id")
 APPENDIX_FILE = "appendix.json"
@@ -29,7 +30,7 @@ APPENDIX_FILE = "appendix.json"
 _OFFSET = 10**12
 
 
-def _match(archived: list[SeriesEntity], local: list[SeriesEntity]) -> dict[int, int]:
+def match(archived: list[SeriesEntity], local: list[SeriesEntity]) -> dict[int, int]:
     """Archived ID -> ID here. The same ID and creation time is the same entry, even if it was
     renamed since; otherwise name and type must be equal. A shared alias is not enough."""
     here = {e.id: e for e in local}
@@ -104,7 +105,8 @@ def _rewrite(conn: sqlite3.Connection, ids: dict[int, int]) -> None:
 
 
 def read_entries(folder: Path) -> ArchivedEntries | None:
-    """The series entries stored with a plot variant; None in archives written before #370."""
+    """The series entries stored with a plot variant or a translation; None in archives written
+    before #370 and #362."""
     try:
         return jsonfile.read_model(folder / SERIES_ENTRIES, ArchivedEntries, lenient=False)
     except ValueError:
@@ -112,22 +114,33 @@ def read_entries(folder: Path) -> ArchivedEntries | None:
 
 
 def map_entries(
-    folder: Path, archived: ArchivedEntries, local: list[SeriesEntity], book: str, slug: str
+    folder: Path,
+    archived: ArchivedEntries,
+    local: list[SeriesEntity],
+    book: str,
+    slug: str,
+    keep: frozenset[int] = frozenset(),
 ) -> list[str]:
     """Point the project `slug` in `folder`, which reads the series as volume `book`, from the
     archived entries to the local ones. Entries missing here that it has data for are copied
-    into its own Bible; returns their names. Changes everything or, on an error, nothing."""
+    into its own Bible; returns their names. Those in `keep` are copied without data too, unless
+    their name is taken. Changes everything or, on an error, nothing."""
     if not (folder / DB_FILE).is_file():
         return []
     appendix_path = folder / APPENDIX_FILE
     appendix = jsonfile.read_model(appendix_path, StoredAppendix) or StoredAppendix()
-    matched = _match(archived.entries, local)
+    matched = match(archived.entries, local)
     ids = {-old: -new for old, new in matched.items()}
     with open_sqlite(folder / DB_FILE, MIGRATIONS) as conn:
         used = _used(conn, appendix)
-        missing = [e for e in archived.entries if e.id in used and e.id not in matched]
         own = volume_bible.entities.list(conn)
         taken = {n.casefold() for e in [*local, *own] for n in [e.name, *e.aliases]}
+        missing = [
+            e
+            for e in archived.entries
+            if e.id not in matched
+            and (e.id in used or (e.id in keep and e.name.casefold() not in taken))
+        ]
         copied = copy_entries(conn, missing, taken, archived.volumes, book, slug)
         ids |= {-old: new for old, (new, _) in copied.items()}
         _rewrite(conn, ids)
@@ -142,15 +155,34 @@ def map_entries(
     return [name for _, name in copied.values()]
 
 
-def adopt(folder: Path, series_folder: Path, archived: Series, slug: str) -> list[Notice]:
-    """Point the volume in `folder` at the entries of the local copy of its series."""
-    entries = ArchivedEntries(
+def _archived_entries(series_folder: Path, archived: Series) -> ArchivedEntries:
+    return ArchivedEntries(
         title=archived.title,
         volumes=archived.volumes,
         entries=series_bible.read_file(series_folder / SERIES_DB),
     )
+
+
+def adopt(folder: Path, series_folder: Path, archived: Series, slug: str) -> list[Notice]:
+    """Point the volume in `folder` at the entries of the local copy of its series."""
+    entries = _archived_entries(series_folder, archived)
     names = map_entries(folder, entries, series_bible.list_entities(archived.slug), slug, slug)
     if not names:
         return []
     params = {"series": archived.title, "names": ", ".join(names)}
     return [Notice(code="backup.series_entries_copied", params=params)]
+
+
+def detach(
+    folder: Path, series_folder: Path, archived: Series, book: str, here: Series | None
+) -> None:
+    """The volume `book` in `folder` is imported under another slug (#363). As a standalone book
+    it keeps the entries it could see, like a volume removed from its series. If it replaces a
+    volume of the series `here`, it uses the entries of that series instead."""
+    entries = _archived_entries(series_folder, archived)
+    if here is not None:
+        map_entries(folder, entries, series_bible.list_entities(here.slug), book, book)
+        return
+    number = archived.volumes.index(book) + 1
+    visible = frozenset(e.id for e in entries.entries if e.first_volume <= number)
+    map_entries(folder, entries, [], book, book, keep=visible)
