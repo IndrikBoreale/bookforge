@@ -53,6 +53,15 @@ def list_entities(slug: str, type: EntityType | None = None) -> list[Entity]:
     return [e for e in entities if type is None or e.type == type]
 
 
+def visible_entities(slug: str, type: EntityType | None = None) -> list[Entity]:
+    """The project's own entries plus the series entries it sees (negative IDs). For
+    everything that reads the Bible; editing and proposals work on `list_entities`."""
+    from app.generation.context import series_entities
+
+    series = [e for e in series_entities(slug) if type is None or e.type == type]
+    return list_entities(slug, type) + series
+
+
 def get_entity(slug: str, entity_id: int) -> Entity:
     return entities.get(slug, entity_id)
 

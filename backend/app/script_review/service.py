@@ -53,7 +53,7 @@ def fingerprint(files: list[tuple[str, str]]) -> str:
 
 def _bible_keys(slug: str) -> set[str]:
     keys: set[str] = set()
-    for entity in bible.list_entities(slug):
+    for entity in bible.visible_entities(slug):
         keys.add(entity.name.casefold())
         keys.update(a.casefold() for a in entity.aliases)
     return keys

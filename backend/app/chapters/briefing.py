@@ -77,7 +77,7 @@ def _named(names: list[str], text: str) -> bool:
 
 def _characters(slug: str, states: list[MergedState], plan: str) -> list[MergedState]:
     states = [s for s in states if s.type == "character"]
-    names = {e.id: [e.name, *e.aliases] for e in bible.list_entities(slug, "character")}
+    names = {e.id: [e.name, *e.aliases] for e in bible.visible_entities(slug, "character")}
     named = [s for s in states if _named(names.get(s.entity_id, [s.name]), plan)]
     return (named or states)[:MAX_CHARACTERS]
 

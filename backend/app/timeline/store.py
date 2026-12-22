@@ -3,6 +3,7 @@
 The tables are created by the migrations in app/projects/db.py.
 A state row holds the *changes* of an entity during a chapter; empty fields mean
 "unchanged". The state as of chapter N is the fold over all rows up to N.
+`entity_id` is negative for an entry of the series Bible (`remap` follows its moves).
 """
 
 import json
@@ -12,7 +13,7 @@ from app.bible import store as bible
 from app.chapters import store as chapters
 from app.clock import now_iso
 from app.db import row_to_dict
-from app.errors import conflict
+from app.errors import conflict, not_found
 from app.projects.db import connect
 from app.table import Table
 from app.timeline.models import (
@@ -89,7 +90,7 @@ def delete_entry(slug: str, number: int) -> None:
 
 def list_states(slug: str, chapter: int | None = None) -> list[EntityState]:
     """States of existing entities and chapters; rows of deleted ones are ignored."""
-    entity_ids = {e.id for e in bible.list_entities(slug)}
+    entity_ids = {e.id for e in bible.visible_entities(slug)}
     chapter_numbers = {c.number for c in chapters.list_chapters(slug)}
     with connect(slug) as conn:
         if chapter is None:
@@ -109,7 +110,9 @@ def get_state(slug: str, state_id: int) -> EntityState:
 
 def create_state(slug: str, number: int, data: StateCreate) -> EntityState:
     chapters.get_chapter(slug, number)
-    entity = bible.get_entity(slug, data.entity_id)
+    entity = next((e for e in bible.visible_entities(slug) if e.id == data.entity_id), None)
+    if entity is None:
+        raise not_found("bible.entity_not_found", id=data.entity_id)
     fields = {f: getattr(data, f).strip() for f in STATE_FIELDS}
     with connect(slug) as conn:
         exists = conn.execute(
@@ -137,6 +140,19 @@ def update_state(slug: str, state_id: int, data: StateUpdate) -> EntityState:
 
 def delete_state(slug: str, state_id: int) -> None:
     _states.delete(slug, state_id)
+
+
+def remap(slug: str, old_id: int, new_id: int) -> None:
+    """An entity moved to another Bible (series promotion or back) and has a new ID."""
+    with connect(slug) as conn:
+        conn.execute("UPDATE entity_states SET entity_id = ? WHERE entity_id = ?", (new_id, old_id))
+
+
+def forget_series_states(slug: str) -> None:
+    """Before a standalone book joins a series: states still pointing at entries of a former
+    series would otherwise appear at whichever entry has that ID in the new one."""
+    with connect(slug) as conn:
+        conn.execute("DELETE FROM entity_states WHERE entity_id < 0")
 
 
 def replace_proposals(
@@ -224,13 +240,13 @@ def overview(slug: str) -> TimelineOverview:
                 states=[s for s in states if s.chapter == chapter.number],
             )
         )
-    entities = [EntityRef(id=e.id, type=e.type, name=e.name) for e in bible.list_entities(slug)]
+    entities = [EntityRef(id=e.id, type=e.type, name=e.name) for e in bible.visible_entities(slug)]
     return TimelineOverview(chapters=result, entities=entities)
 
 
 def state_as_of(slug: str, number: int) -> StateAsOf:
     """State of all entities at the end of chapter `number` (0 = before the first chapter)."""
-    entities = {e.id: e for e in bible.list_entities(slug)}
+    entities = {e.id: e for e in bible.visible_entities(slug)}
     merged: dict[int, MergedState] = {}
     for state in list_states(slug):
         if state.chapter > number:

@@ -140,7 +140,7 @@ def _chapter_text(slug: str, number: int) -> str:
 
 def _names(slug: str) -> list[str]:
     names = []
-    for entity in bible.list_entities(slug):
+    for entity in bible.visible_entities(slug):
         if entity.type == "character":
             names += [entity.name, *entity.aliases]
     return names

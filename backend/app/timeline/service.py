@@ -97,7 +97,7 @@ def context_section(project: Project, number: int) -> str:
 
 def _name_index(slug: str) -> dict[str, int]:
     index: dict[str, int] = {}
-    for entity in bible.list_entities(slug):
+    for entity in bible.visible_entities(slug):
         for name in [entity.name, *entity.aliases]:
             index.setdefault(name.casefold(), entity.id)
     return index

@@ -95,7 +95,7 @@ def build(slug: str) -> StoryMatrix:
         states.setdefault(state.entity_id, set()).add(state.chapter)
 
     rows = []
-    for entity in bible.list_entities(slug, "character"):
+    for entity in bible.visible_entities(slug, "character"):
         if entity.status != "confirmed":
             continue
         pattern = _pattern([entity.name, *entity.aliases], german)

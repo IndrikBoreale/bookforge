@@ -25,7 +25,7 @@ def status(slug: str) -> PlanningStatus:
     review = script_review.get_review(slug)
     script_timeline = len(review.analysis.extraction.timeline) if review.analysis else 0
     entries = outline_store.get_outline(slug).entries
-    confirmed = [e for e in bible.list_entities(slug) if e.status == "confirmed"]
+    confirmed = [e for e in bible.visible_entities(slug) if e.status == "confirmed"]
     timeline_count = _timeline_entries(slug, script_timeline)
     missing = []
     if review.status != "ready":

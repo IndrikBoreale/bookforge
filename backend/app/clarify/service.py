@@ -20,6 +20,7 @@ from app.llm.typed import complete_model
 from app.projects import store as projects
 from app.projects.models import Project
 from app.prompts import load_prompts
+from app.series import bible as series_bible
 
 T = load_prompts("clarify")
 
@@ -98,8 +99,11 @@ def _write_bible(
     slug: str, number: int, name: str, entity_type: EntityType | None, note: str
 ) -> int:
     key = name.casefold()
-    for entity in bible.list_entities(slug):
+    for entity in bible.visible_entities(slug):
         if key in {n.casefold() for n in [entity.name, *entity.aliases]}:
+            if entity.id < 0:
+                series_bible.add_note(slug, -entity.id, note)
+                return entity.id
             description = f"{entity.description.rstrip()}\n{note}".strip()
             update = EntityUpdate(description=description, status="confirmed")
             return bible.update_entity(slug, entity.id, update).id

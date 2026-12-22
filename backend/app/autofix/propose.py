@@ -63,7 +63,7 @@ def _mentioned_bible(slug: str, haystack: str) -> str:
     finding."""
     lower = haystack.lower()
     lines = []
-    for e in bible.list_entities(slug):
+    for e in bible.visible_entities(slug):
         if not any(n and n.lower() in lower for n in [e.name, *e.aliases]):
             continue
         line = f"- **{e.name}**"
