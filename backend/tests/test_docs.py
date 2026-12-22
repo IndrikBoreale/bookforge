@@ -25,7 +25,8 @@ GUIDE_SECTIONS = [
     "Tips and limits",
 ]
 # Specs in docs/features/ that describe no user-facing feature.
-INTERNAL_SPECS = {"index.md", "redesign.md", "simplify.md"}
+# variants.md is planned (M31): its slice 2 adds the guide page and removes it here.
+INTERNAL_SPECS = {"index.md", "redesign.md", "simplify.md", "variants.md"}
 
 
 def config_table() -> set[str]:
