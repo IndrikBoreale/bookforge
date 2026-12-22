@@ -1,0 +1,27 @@
+/* Relationship graph (RelationsCard, RelationGraph). Edge colours are validated for colour
+   blindness and contrast on the card surface of each theme. */
+.relation-graph { --rel-bond: #0b6fd6; --rel-conflict: #c2611a; --rel-neutral: var(--mu); }
+:root[data-theme='dark'] .relation-graph { --rel-bond: #1a8fe6; --rel-conflict: #d9742f; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .relation-graph { --rel-bond: #1a8fe6; --rel-conflict: #d9742f; }
+}
+.relation-graph svg { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto; font-family: var(--font-ui); }
+.relation-graph line { stroke-width: 2; }
+.relation-graph .bond line { stroke: var(--rel-bond); }
+.relation-graph .conflict line { stroke: var(--rel-conflict); stroke-dasharray: 7 4; }
+.relation-graph .neutral line { stroke: var(--rel-neutral); }
+.relation-graph .edge line.hit { stroke: transparent; stroke-width: 14; stroke-dasharray: none; }
+.relation-graph .edge:hover line:not(.hit) { stroke-width: 3.5; }
+.relation-graph .node { cursor: pointer; outline: none; }
+.relation-graph .node circle { fill: var(--tx); stroke: var(--surf); stroke-width: 2; }
+.relation-graph .node circle.hit { fill: transparent; stroke: none; }
+.relation-graph .node text { fill: var(--tx); font-size: 13px; }
+.relation-graph .node.selected text { font-weight: 700; }
+.relation-graph .node.selected circle:not(.hit), .relation-graph .node:focus-visible circle:not(.hit) { stroke: var(--ac); stroke-width: 4; }
+.relation-graph .faded { opacity: 0.25; }
+.relation-graph .edge-label { fill: var(--tx); font-size: 12px; pointer-events: none; paint-order: stroke; stroke: var(--surf); stroke-width: 5px; }
+.relation-legend { display: flex; flex-wrap: wrap; gap: var(--sp-3); justify-content: center; list-style: none; margin: 0; padding: 0; font-family: var(--font-ui); font-size: 0.82rem; }
+.relation-legend li { display: flex; align-items: center; gap: 6px; }
+.relation-legend .swatch { width: 22px; border-top: 2px solid var(--rel-neutral); }
+.relation-legend .swatch.bond { border-color: var(--rel-bond); }
+.relation-legend .swatch.conflict { border-top-style: dashed; border-color: var(--rel-conflict); }

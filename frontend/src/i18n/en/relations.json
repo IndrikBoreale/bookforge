@@ -1,0 +1,60 @@
+{
+  "relations": {
+    "title": "Relationships",
+    "tip": "How the characters stand to each other at the end of a chapter. After each approval Claude proposes new and changed relationships in the same call that writes the summary; you confirm them. The graph itself runs locally.",
+    "empty": "The graph shows confirmed relationships. Add one below, or let Claude suggest them and confirm the proposals.",
+    "graphLabel": "Relationships at the end of chapter {{n}}",
+    "graphHint": "Click a character to see only their relationships. Point at a line for details.",
+    "asOf": "Chapter shown",
+    "chapter": "Chapter {{n}}",
+    "previous": "Previous chapter",
+    "next": "Next chapter",
+    "tone": { "bond": "close or allied", "conflict": "in conflict", "neutral": "work and other" },
+    "kindLabel": "Kind",
+    "kind": {
+      "family": "family",
+      "love": "love",
+      "friendship": "friendship",
+      "alliance": "alliance",
+      "work": "work",
+      "rivalry": "rivalry",
+      "enmity": "enmity",
+      "other": "other",
+      "ended": "ended"
+    },
+    "a": "Character",
+    "b": "Other character",
+    "choose": "Choose …",
+    "label": "Description",
+    "labelPlaceholder": "e.g. elder sister, distrusts him since the fire",
+    "from": "From chapter",
+    "since": "From chapter {{n}}",
+    "suggest": "Suggest from the chapter summaries",
+    "suggestHint": "One Claude call over all approved chapters, useful for a book that is already written. It replaces open proposals; confirmed relationships stay.",
+    "confirmAll_one": "Confirm {{count}} proposal",
+    "confirmAll_other": "Confirm all {{count}} proposals",
+    "none": "No relationships recorded yet.",
+    "add": "Add relationship",
+    "confirmDelete": "Delete the relationship \"{{name}}\"?",
+    "places": {
+      "title": "Places",
+      "tip": "All confirmed places of the Story Bible with the chapters whose text names them, by name or alias. Runs locally.",
+      "empty": "The Story Bible has no confirmed places yet.",
+      "place": "Place",
+      "chapters": "Named in chapter",
+      "unnamed": "not named in any chapter",
+      "mentions_one": "Chapter {{n}}: named {{count}} time",
+      "mentions_other": "Chapter {{n}}: named {{count}} times"
+    }
+  },
+  "costs": { "actions": { "relations_book": "Relationships of the whole book" } },
+  "errors": {
+    "relations": {
+      "not_found": "This relationship no longer exists. Reload the page.",
+      "two_characters": "A relationship needs two different characters of the Story Bible.",
+      "exists": "These two already have an entry for chapter {{chapter}}. Edit that one or choose another chapter.",
+      "no_summaries": "There is no approved chapter with a summary yet.",
+      "translation": "Relationships are kept in the original book, not in a translation."
+    }
+  }
+}

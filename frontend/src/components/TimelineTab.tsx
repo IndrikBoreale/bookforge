@@ -3,8 +3,11 @@ import EmptyState from './ui/EmptyState'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { timelineApi, STATE_FIELDS, type TimelineOverview } from '../timelineApi'
+import { relationsApi } from '../relationsApi'
 import { useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
+import PlacesCard from './PlacesCard'
+import RelationsCard from './RelationsCard'
 import ScriptTimelinePanel from './ScriptTimelinePanel'
 import type { ProjectTab } from '../projectTab'
 import ChapterBlock from './TimelineChapterBlock'
@@ -64,6 +67,22 @@ function EntityView({ overview }: { overview: TimelineOverview }) {
   )
 }
 
+/** Feature 5: how the characters stand to each other per chapter, and the places. */
+function RelationsAndPlaces({ slug }: { slug: string }) {
+  const { data, setData, error, reload } = useApiData(() => relationsApi.overview(slug), [slug])
+  return (
+    <>
+      <ErrorMessage error={error} />
+      {data && (
+        <>
+          <RelationsCard slug={slug} data={data} setData={setData} reload={reload} />
+          <PlacesCard slug={slug} places={data.places} />
+        </>
+      )}
+    </>
+  )
+}
+
 export default function TimelineTab({ slug }: { slug: string }) {
   const { t } = useTranslation()
   const { data: overview, error, reload } = useApiData(() => timelineApi.getTimeline(slug), [slug])
@@ -115,5 +134,10 @@ export const tab: ProjectTab = {
   group: 'write',
   icon: Clock,
   visible: (project) => !project.translation_of,
-  render: ({ slug }) => <TimelineTab slug={slug} />,
+  render: ({ slug }) => (
+    <>
+      <RelationsAndPlaces slug={slug} />
+      <TimelineTab slug={slug} />
+    </>
+  ),
 }

@@ -17,6 +17,7 @@ from app.config import get_settings
 from app.errors import bad_request, conflict, not_found
 from app.projects import store as projects
 from app.projects.models import SHARED_FIELDS, BookInfo, Project, ProjectCreate, SharedField
+from app.relations import store as relations
 from app.series.models import (
     NextVolume,
     Series,
@@ -143,6 +144,7 @@ def create_series(data: SeriesCreate) -> Series:
         if project.genre is None:
             raise bad_request("project.genre_missing")
         timeline.forget_series_states(project.slug)
+        relations.forget_series(project.slug)
         base.update(language=project.language, genre=project.genre)
         for field in SHARED_FIELDS:
             base[field] = getattr(project, field)
@@ -206,6 +208,7 @@ def add_volume(slug: str, project_slug: str) -> Series:
     if project.genre is not None and project.genre != series.genre:
         raise bad_request("series.genre_mismatch")
     timeline.forget_series_states(project.slug)
+    relations.forget_series(project.slug)
     # A finished book keeps its own settings where they differ from the series.
     overrides = [f for f in SHARED_FIELDS if getattr(project, f) != getattr(series, f)]
     projects.replace_project(

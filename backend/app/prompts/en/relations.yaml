@@ -1,0 +1,21 @@
+chapter: Chapter {number}
+characters: Characters
+known: Known relationships before this chapter
+none: (none recorded yet)
+summaries: Chapter summaries
+chapter_system: You keep track of how the characters of a novel stand to each other. You record
+  only what the text shows and invent nothing.
+chapter_task: 'Which relationships between two characters become visible for the first time in
+  chapter {number} or change in it, compared with the known relationships above? Report only
+  lasting ones (kinship, love, friendship, an alliance, working together, rivalry, enmity), not
+  a single quarrel or a brief encounter. For each: a and b (names exactly as in the list of characters),
+  kind, and label (at most 8 words, how a stands to b, e.g. "elder sister" or "distrusts him since
+  the fire"). Use kind ended when a known relationship is over and nothing takes its place. An
+  empty list if nothing is new. Labels in English.'
+book_task: 'List the lasting relationships between two of these characters over the whole book.
+  For each: a and b (names exactly as in the list of characters), kind (family, love, friendship,
+  alliance, work, rivalry, enmity, other), label (at most 8 words, how a stands to b, e.g. "elder
+  sister") and chapter (the number of the chapter in which the summaries first show it). When
+  a relationship clearly changes, add another entry for the pair with the chapter of the change;
+  use kind ended when it is over and nothing takes its place. Only what the summaries and descriptions
+  say; labels in English.'

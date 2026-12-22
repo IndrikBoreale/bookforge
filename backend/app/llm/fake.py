@@ -53,6 +53,8 @@ QUOTE_FIELDS = ("quote", "stop_quote")
 def _label(key: str, index: int) -> str:
     if key in ("name", "names", "character", "characters", "aliases"):
         return NAMES[index % len(NAMES)]
+    if key in ("a", "b"):  # The two characters of a relationship
+        return NAMES[(index + (key == "b")) % len(NAMES)]
     label = LABELS.get(key) or "Platzhalter"
     return f"{label} {index + 1}" if key == "title" else label
 

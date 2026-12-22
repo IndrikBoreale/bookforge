@@ -32,7 +32,8 @@ class SharedClaude(FakeLLM):
 
 
 def _shared(timeline_answer=TIMELINE, tracking_answer=TRACKING) -> SharedClaude:
-    answer = {"summary": "Mara entzündet das Licht."}
+    # The drafted chapter brings its characters into the Bible, so relationships are asked too
+    answer = {"summary": "Mara entzündet das Licht.", "relations": {"relations": []}}
     if timeline_answer is not None:
         answer["timeline"] = timeline_answer
     if tracking_answer is not None:
@@ -56,7 +57,12 @@ def test_approval_sends_the_chapter_once_for_summary_timeline_and_tracking(clien
     shared = fake.calls_for("summary")
     assert len(shared) == 1
     call = shared[0]
-    assert set(call["schema"]["properties"]) == {"summary", "timeline", "tracking"}
+    assert set(call["schema"]["properties"]) == {
+        "summary",
+        "timeline",
+        "tracking",
+        "relations",
+    }
     # Chapter first, then the parts' context, then the tasks
     assert call["prompt"].index(chapters.current_content(slug, 1)) < call["prompt"].index(
         "### timeline"

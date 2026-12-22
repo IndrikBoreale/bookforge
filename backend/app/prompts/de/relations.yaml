@@ -1,0 +1,22 @@
+chapter: Kapitel {number}
+characters: Figuren
+known: Bekannte Beziehungen vor diesem Kapitel
+none: (noch keine festgehalten)
+summaries: Zusammenfassungen der Kapitel
+chapter_system: Du hältst fest, wie die Figuren eines Romans zueinander stehen. Du notierst
+  nur, was der Text zeigt, und erfindest nichts.
+chapter_task: 'Welche Beziehungen zwischen zwei Figuren werden in Kapitel {number} zum ersten
+  Mal sichtbar oder ändern sich darin, verglichen mit den bekannten Beziehungen oben? Nenne
+  nur dauerhafte (Verwandtschaft, Liebe, Freundschaft, Bündnis, Zusammenarbeit, Rivalität, Feindschaft),
+  keinen einzelnen Streit und keine flüchtige Begegnung. Für jede: a und b (Namen genau wie in
+  der Liste der Figuren), kind und label (höchstens 8 Wörter, wie a zu b steht, z. B. "ältere
+  Schwester" oder "misstraut ihm seit dem Brand"). Nimm kind ended, wenn eine bekannte Beziehung
+  vorbei ist und nichts an ihre Stelle tritt. Eine leere Liste, wenn nichts neu ist. Labels auf
+  Deutsch.'
+book_task: 'Liste die dauerhaften Beziehungen zwischen je zwei dieser Figuren über das ganze
+  Buch auf. Für jede: a und b (Namen genau wie in der Liste der Figuren), kind (family, love,
+  friendship, alliance, work, rivalry, enmity, other), label (höchstens 8 Wörter, wie a zu b
+  steht, z. B. "ältere Schwester") und chapter (die Nummer des Kapitels, in dem die Zusammenfassungen
+  sie zuerst zeigen). Ändert sich eine Beziehung deutlich, füge für das Paar einen weiteren Eintrag
+  mit dem Kapitel der Änderung hinzu; nimm kind ended, wenn sie vorbei ist und nichts an ihre
+  Stelle tritt. Nur was Zusammenfassungen und Beschreibungen sagen; Labels auf Deutsch.'
