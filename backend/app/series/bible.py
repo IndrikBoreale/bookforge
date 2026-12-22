@@ -9,14 +9,15 @@
 import json
 import logging
 import sqlite3
+from pathlib import Path
 
 from app.bible import store as volume_bible
 from app.bible.models import Entity, EntityCreate
 from app.clock import now_iso
-from app.db import row_to_dict
+from app.db import open_sqlite, row_to_dict
 from app.errors import AppError, bad_request, conflict, not_found
 from app.relations import store as relations
-from app.series.db import connect
+from app.series.db import MIGRATIONS, connect
 from app.series.models import (
     EntityOverride,
     OverrideInput,
@@ -70,6 +71,14 @@ def _check_names(conn: sqlite3.Connection, names: list[str], exclude_id: int | N
 
 def list_entities(slug: str) -> list[SeriesEntity]:
     with connect(slug) as conn:
+        return _all(conn)
+
+
+def read_file(path: Path) -> list[SeriesEntity]:
+    """Entities of a series.db outside the series folders (an extracted backup)."""
+    if not path.is_file():
+        return []
+    with open_sqlite(path, MIGRATIONS) as conn:
         return _all(conn)
 
 
@@ -211,25 +220,27 @@ def forget_volume(slug: str, project_slug: str) -> None:
 # --- View of a volume -------------------------------------------------------------
 
 
+def as_seen(entity: SeriesEntity, volumes: list[str], project_slug: str) -> VolumeEntity:
+    """An entity with the override that applies at a volume."""
+    position = {v: i for i, v in enumerate(volumes)}
+    number = position[project_slug]
+    applicable = [o for o in entity.overrides if position.get(o.volume, 10**6) <= number]
+    latest = max(applicable, key=lambda o: position[o.volume], default=None)
+    data = entity.model_dump()
+    data["base_description"] = entity.description
+    if latest is not None:
+        data["description"] = latest.description
+        data["attributes"] = {**entity.attributes, **latest.attributes}
+        data["override_from"] = latest.volume
+    return VolumeEntity.model_validate(data)
+
+
 def volume_entities(slug: str, project_slug: str) -> list[VolumeEntity]:
     """Entities visible in a volume, with the override that applies at that volume."""
     volumes = _require_volume(slug, project_slug)
     number = volumes.index(project_slug) + 1
-    position = {v: i + 1 for i, v in enumerate(volumes)}
-    result = []
-    for entity in list_entities(slug):
-        if entity.first_volume > number:
-            continue
-        applicable = [o for o in entity.overrides if position.get(o.volume, 10**6) <= number]
-        latest = max(applicable, key=lambda o: position[o.volume], default=None)
-        data = entity.model_dump()
-        data["base_description"] = entity.description
-        if latest is not None:
-            data["description"] = latest.description
-            data["attributes"] = {**entity.attributes, **latest.attributes}
-            data["override_from"] = latest.volume
-        result.append(VolumeEntity.model_validate(data))
-    return result
+    visible = [e for e in list_entities(slug) if e.first_volume <= number]
+    return [as_seen(e, volumes, project_slug) for e in visible]
 
 
 def for_project(project_slug: str) -> list[VolumeEntity]:
@@ -338,23 +349,25 @@ def promote_chapter(project_slug: str, chapter: int) -> PromoteResult | None:
     return promote_all(series.slug, project_slug, chapter=chapter)
 
 
+def as_own(e: VolumeEntity, project_slug: str) -> EntityCreate:
+    """A series entry as an entry of the volume's own Bible."""
+    return EntityCreate(
+        type=e.type,
+        name=e.name,
+        aliases=e.aliases,
+        description=e.description,
+        attributes=e.attributes,
+        first_chapter=e.first_chapter if e.origin == project_slug else None,
+        always_include=e.always_include,
+        voice=e.voice,
+    )
+
+
 def copy_to_project(entities: list[VolumeEntity], project_slug: str) -> None:
     """When a volume leaves the series it keeps the entries it could see."""
     for e in entities:
         try:
-            created = volume_bible.create_entity(
-                project_slug,
-                EntityCreate(
-                    type=e.type,
-                    name=e.name,
-                    aliases=e.aliases,
-                    description=e.description,
-                    attributes=e.attributes,
-                    first_chapter=e.first_chapter if e.origin == project_slug else None,
-                    always_include=e.always_include,
-                    voice=e.voice,
-                ),
-            )
+            created = volume_bible.create_entity(project_slug, as_own(e, project_slug))
             relations.remap(project_slug, -e.id, created.id)
             timeline.remap(project_slug, -e.id, created.id)
         except AppError:
