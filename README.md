@@ -42,7 +42,7 @@ Everything that Claude needs to know before the first chapter is written.
 - **Expand short chapters** – A chapter below its word target can be lengthened with one click: Claude deepens its scenes without changing the plot. [Spec](docs/features/outline.md) [Guide](docs/guide/outline.md)
 - **Autopilot** – Runs the revision loop for one chapter (draft, checks, review, targeted rewrites) until the quality gates pass or a round or cost limit stops it. It never approves; you review the result and the diff. [Spec](docs/features/autopilot.md) [Guide](docs/guide/autopilot.md)
 - **Search, replace and rename** – Finds a word or phrase in every chapter and replaces it throughout the book. Renaming a Story Bible entry changes the name in all chapters, summaries, plans and the timeline at once. [Spec](docs/features/search.md) [Guide](docs/guide/search.md)
-- **Plot variants** – Branches the book from a chapter on, so you can write another turn of the story with all the usual tools while the original stays as it is, and compare both versions chapter by chapter. Creating and comparing run locally, without Claude. [Spec](docs/features/variants.md) [Guide](docs/guide/variants.md)
+- **Plot variants** – Branches the book from a chapter on, so you can write another turn of the story with all the usual tools while the original stays as it is, and compare both versions chapter by chapter. Changes of the original before that chapter are taken over on a click, and a variant you no longer need is discarded after a backup. All of this runs locally, without Claude. [Spec](docs/features/variants.md) [Guide](docs/guide/variants.md)
 
 ### Check and revise
 

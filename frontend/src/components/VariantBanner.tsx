@@ -9,10 +9,11 @@ export default function VariantBanner({ project }: { project: Project }) {
   const { t } = useTranslation()
   const original = project.variant_of
   // Until the title is loaded (or if that fails) the link shows the original's slug.
-  const { data } = useApiData(() => (original ? variantsApi.overview(project.slug) : Promise.resolve(null)), [original, project.slug])
+  const { data } = useApiData(() => (original ? variantsApi.overview(project.slug) : Promise.resolve(null)), [original, project])
   if (!original) return null
 
   const start = project.branch_from ?? 1
+  const changed = data?.variants.find((v) => v.slug === project.slug)?.changed ?? []
   const versions = `/projects/${encodeURIComponent(project.slug)}/variants`
   return (
     <p className="hint">
@@ -23,6 +24,9 @@ export default function VariantBanner({ project }: { project: Project }) {
         <Link to={`/projects/${encodeURIComponent(original)}`}>{data?.original_title ?? original}</Link>
       )}
       . {start > 1 ? t('variants.shared', { count: start - 1, last: start - 1, start }) : t('variants.sharedNone')}{' '}
+      {changed.length > 0 && (
+        <strong>{t('variants.update.banner', { count: changed.length, numbers: changed.map((c) => c.number).join(', ') })} </strong>
+      )}
       <Link to={versions}>{t('variants.all')}</Link>
       {data?.original_title && (
         <>

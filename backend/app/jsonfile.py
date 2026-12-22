@@ -20,7 +20,7 @@ log = logging.getLogger(__name__)
 REPLACE_ATTEMPTS = 15
 
 
-def _retry[T](action: Callable[[], T]) -> T:
+def retry[T](action: Callable[[], T]) -> T:
     """On Windows a file cannot be opened while it is being replaced, nor replaced while
     another thread has it open; such locks last milliseconds, so retry briefly."""
     for attempt in range(REPLACE_ATTEMPTS):
@@ -35,7 +35,7 @@ def _retry[T](action: Callable[[], T]) -> T:
 
 def read_text(path: Path) -> str:
     """The file's text; tolerates a concurrent write_text of the same file."""
-    return _retry(lambda: path.read_text("utf-8"))
+    return retry(lambda: path.read_text("utf-8"))
 
 
 def write_text(path: Path, text: str) -> None:
@@ -47,7 +47,7 @@ def write_text(path: Path, text: str) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as file:
             file.write(text)
-        _retry(lambda: tmp.replace(path))
+        retry(lambda: tmp.replace(path))
     except BaseException:
         tmp.unlink(missing_ok=True)
         raise

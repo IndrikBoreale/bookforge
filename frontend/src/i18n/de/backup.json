@@ -11,7 +11,8 @@
     "reason": {
       "manual": "manuell",
       "auto": "nach Freigabe",
-      "pre-restore": "vor Wiederherstellung"
+      "pre-restore": "vor Wiederherstellung",
+      "pre-discard": "vor dem Verwerfen"
     },
     "restore": "Wiederherstellen",
     "restoreCopy": "Als Kopie wiederherstellen",

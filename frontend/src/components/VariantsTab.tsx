@@ -1,19 +1,21 @@
 import { GitBranch } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import type { Project } from '../api'
 import { chaptersApi } from '../chaptersApi'
 import type { ProjectTab } from '../projectTab'
 import { useAction, useApiData } from '../useApi'
 import { useFormat } from '../useFormat'
-import { variantsApi, type VariantOverview } from '../variantsApi'
+import { variantsApi, type DiscardedVariant, type VariantInfo, type VariantOverview } from '../variantsApi'
 import { ErrorMessage } from './ErrorMessage'
 import EmptyState from './ui/EmptyState'
 import InfoTip from './ui/InfoTip'
 import Skeleton from './ui/Skeleton'
 import VariantComparison from './VariantComparison'
+import VariantUpdate from './VariantUpdate'
 import { useMoney } from './useCosts'
+import '../styles/variants.css'
 
 function CreateForm({ slug, last }: { slug: string; last: number }) {
   const { t } = useTranslation()
@@ -71,8 +73,16 @@ function CreateForm({ slug, last }: { slug: string; last: number }) {
   )
 }
 
-function Versions({ project, data }: { project: Project; data: VariantOverview }) {
+type VersionsProps = {
+  project: Project
+  data: VariantOverview
+  onUpdated: (data: VariantOverview, variant: string) => void
+  onDiscarded: (variant: string, result: DiscardedVariant) => void
+}
+
+function Versions({ project, data, onUpdated, onDiscarded }: VersionsProps) {
   const { t } = useTranslation()
+  const { run, busy, busyKey, error } = useAction()
   const fmt = useFormat()
   const money = useMoney()
   const name = (slug: string, title: string) =>
@@ -83,6 +93,12 @@ function Versions({ project, data }: { project: Project; data: VariantOverview }
     ) : (
       <Link to={`/projects/${encodeURIComponent(slug)}`}>{title}</Link>
     )
+
+  async function discard({ slug, title, words }: VariantInfo) {
+    if (!confirm(t('variants.discard.confirm', { title, words: fmt.number(words) }))) return
+    const result = await run(() => variantsApi.discard(slug), slug)
+    if (result) onDiscarded(slug, result)
+  }
 
   return (
     <section className="card">
@@ -98,7 +114,7 @@ function Versions({ project, data }: { project: Project; data: VariantOverview }
               ? t('variants.originalMissing', { slug: data.original })
               : name(data.original, data.original_title)}
           </p>
-          <table className="table">
+          <table className="table variant-table">
             <thead>
               <tr>
                 <th>{t('variants.name')}</th>
@@ -107,47 +123,95 @@ function Versions({ project, data }: { project: Project; data: VariantOverview }
                 <th>{t('variants.words')}</th>
                 <th>{t('variants.cost')}</th>
                 <th>{t('variants.created')}</th>
-                {data.original_title !== null && <th>{t('variants.compare.heading')}</th>}
+                <th>{t('variants.actions')}</th>
               </tr>
             </thead>
             <tbody>
               {data.variants.map((v) => (
                 <tr key={v.slug}>
                   <td>{name(v.slug, v.title)}</td>
-                  <td>{t('chapters.label', { number: v.branch_from })}</td>
-                  <td>{t('variants.approvedOf', { approved: v.approved, chapters: v.chapters })}</td>
-                  <td>{fmt.number(v.words)}</td>
-                  <td>{money(v.cost_usd)}</td>
-                  <td>{fmt.date(v.branched_at, 'medium')}</td>
-                  {data.original_title !== null && (
-                    <td>
-                      <Link
-                        to={{ search: `?${new URLSearchParams({ compare: v.slug })}` }}
-                        aria-label={t('variants.compare.withNamed', { title: v.title })}
+                  <td data-label={t('variants.from')}>{t('chapters.label', { number: v.branch_from })}</td>
+                  <td data-label={t('variants.progress')}>{t('variants.approvedOf', { approved: v.approved, chapters: v.chapters })}</td>
+                  <td data-label={t('variants.words')}>{fmt.number(v.words)}</td>
+                  <td data-label={t('variants.cost')}>{money(v.cost_usd)}</td>
+                  <td data-label={t('variants.created')}>{fmt.date(v.branched_at, 'medium')}</td>
+                  <td>
+                    <div className="row">
+                      {data.original_title !== null && (
+                        <Link
+                          to={{ search: `?${new URLSearchParams({ compare: v.slug })}` }}
+                          aria-label={t('variants.compare.withNamed', { title: v.title })}
+                        >
+                          {t('variants.compare.with')}
+                        </Link>
+                      )}
+                      <button
+                        type="button"
+                        className="small danger"
+                        disabled={busy}
+                        aria-label={t('variants.discard.named', { title: v.title })}
+                        onClick={() => void discard(v)}
                       >
-                        {t('variants.compare.with')}
-                      </Link>
-                    </td>
-                  )}
+                        {busyKey === v.slug ? t('common.working') : t('variants.discard.run')}
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
           <p className="muted small-text">{t('variants.costHint')}</p>
+          <ErrorMessage error={error} />
+          {data.variants.map((v) => v.changed.length > 0 && <VariantUpdate key={v.slug} variant={v} onUpdated={(next) => onUpdated(next, v.slug)} />)}
         </>
       )}
     </section>
   )
 }
 
-export default function VariantsTab({ project }: { project: Project }) {
-  const { data, error } = useApiData(() => variantsApi.overview(project.slug), [project.slug])
+/** What the last click did; kept in the browser history, because discarding can lead to another project. */
+type Notice = { updated?: string; discarded?: DiscardedVariant }
+
+export default function VariantsTab({ project, setProject }: { project: Project; setProject: (project: Project) => void }) {
+  const { t } = useTranslation()
+  const { data, setData, reload, error } = useApiData(() => variantsApi.overview(project.slug), [project.slug])
+  const navigate = useNavigate()
+  const notice = useLocation().state as Notice | null
   const compare = useSearchParams()[0].get('compare')
+  // A new number loads an open comparison again
+  const [updates, setUpdates] = useState(0)
   if (!data) return error ? <ErrorMessage error={error} /> : <Skeleton />
+
+  function show(state: Notice, comparing = compare) {
+    void navigate({ search: comparing ? `?${new URLSearchParams({ compare: comparing })}` : '' }, { replace: true, state })
+  }
+
+  function updated(next: VariantOverview, slug: string) {
+    setData(next)
+    setUpdates((n) => n + 1)
+    setProject({ ...project }) // the banner above the tabs names the changed chapters too
+    show({ updated: next.variants.find((v) => v.slug === slug)?.title })
+  }
+
+  function discarded(slug: string, result: DiscardedVariant) {
+    if (slug !== project.slug) {
+      show({ discarded: result }, slug === compare ? null : compare)
+      void reload()
+    } else if (data?.original_title != null) {
+      void navigate(`/projects/${encodeURIComponent(result.original)}/variants`, { replace: true, state: { discarded: result } })
+    } else {
+      void navigate('/', { replace: true })
+    }
+  }
+
   return (
     <>
-      <Versions project={project} data={data} />
-      {data.variants.some((v) => v.slug === compare) && <VariantComparison key={compare} variant={compare!} />}
+      <div role="status">
+        {notice?.updated && <p className="hint">{t('variants.update.done', { title: notice.updated })}</p>}
+        {notice?.discarded && <p className="hint variant-notice">{t('variants.discard.done', notice.discarded)}</p>}
+      </div>
+      <Versions project={project} data={data} onUpdated={updated} onDiscarded={discarded} />
+      {data.variants.some((v) => v.slug === compare) && <VariantComparison key={`${compare} ${updates}`} variant={compare!} />}
       {!project.variant_of && <CreateForm key={project.slug} slug={project.slug} last={data.last_branch} />}
     </>
   )
@@ -161,5 +225,5 @@ export const tab: ProjectTab = {
   group: 'write',
   icon: GitBranch,
   visible: (project) => !project.translation_of,
-  render: ({ project }) => <VariantsTab project={project} />,
+  render: ({ project, setProject }) => <VariantsTab project={project} setProject={setProject} />,
 }

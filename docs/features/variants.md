@@ -26,6 +26,20 @@ The author branches a book from chapter N, writes another turn of the story with
 - If the original has no outline entries before N, the variant may add them.
 - If the original's shared part changes, the variant shows which chapters differ. One click copies them over with versions, summary, timeline, states, relationships and outline entry; nothing happens by itself.
 
+### Updating it
+- `POST /api/projects/{variant}/variants/update`, `variants/update.py`. The overview names the changed chapters of every variant (`changed`); the banner of an open variant and the Variants tab show them.
+- Only text, plan and outline entry count as a change, as in the fingerprint. A change of the summary, timeline, states or relationships alone is not shown; it comes along when the chapter is taken over for another reason.
+- Only the chapters that differ are replaced, in every table of `reset.CHAPTER_ROWS`, with their exported file, craft review and content rating. Findings that name only shared chapters, one of them replaced, are the original's afterwards. Everything from N on, and the variant's threads, setups and Story Bible, stay.
+- **Reopened chapter:** a changed chapter that is not approved in the original blocks the whole update (`variants.shared_open`): the variant could not approve it itself, and a mix of two states of the original would be hard to understand. Reopening alone, without a new text, is no change.
+- **Deleted chapter:** it is named as such and blocks the update too, until the original has it again, approved. The variant keeps its copy: a gap before N would stop all writing.
+- **Outline entry:** one the original does not have stays in the variant, for the same reason.
+- **Story Bible entries** the copied states, relationships and questions refer to: one the original added after the branch comes along under its own ID (with a number behind the name if the variant uses the name for something else), an entry of the same name and type is used instead, and one the original promoted to the series after the branch is the variant's own copy again. An entry the author removed from the variant stays removed, and the states and relationships that need it are left out.
+- **Running work:** refused while a job runs or a chapter is being written in the variant or the original (`variants.job_running`).
+- **Missing original:** nothing is shown as changed, and the update answers `variants.original_missing`.
+- **Errors:** the database changes in one transaction, and the files are put back if any step or the commit fails, so the variant stays as it was.
+- If the original counts in a later ID range than the variant (it was restored from a backup), the variant continues in a new one, because the copied rows would push its counters into the original's.
+- `variants/transfer.py` copies chapters, findings and files between any two versions and knows no direction; `ids` translates Story Bible IDs.
+
 ## Series
 - A variant reads its series through the original: same volume number, shared settings, recap of the earlier volumes and series Bible, with the same negative IDs.
 - It never writes there. Approval does not promote entries, manual promotion, overrides, volume summaries, and the series page's actions on a volume's own settings are refused (`variants.series_read_only`), and a clarifying answer about a series entry can only be kept as a chapter note.
@@ -50,6 +64,12 @@ The author branches a book from chapter N, writes another turn of the story with
 
 ## Discarding
 - After a confirmation and a backup of the variant (`pre-discard`), its folder is deleted. Refused while one of its jobs runs. The original and the series are not touched; the backup stays in the backup folder.
+- `POST /api/projects/{variant}/variants/discard`, `variants/discard.py`. Only a project with `variant_of` can be deleted this way.
+- If the backup fails, nothing is deleted; the same if the state of a job cannot be read, or if the backup folder lies inside the variant's folder. The backup prunes no older ones.
+- The folder is moved to the staging area in one step and deleted there. If a file is still open (Windows), the variant stays whole (`variants.in_use`).
+- A chapter being written counts as running work. Jobs of the original do not matter, and the original may be missing.
+- The answer names the backup's path, which the Variants tab shows. After discarding the open variant the author lands on the Variants tab of the original, or on the project list if the original is missing.
+- The backup can be imported like any other and becomes the same variant again.
 
 ## Adopting
 Preview first: chapters to be replaced, words lost, what changed in the original since the branch, series entries that came from replaced chapters, an existing translation. Refused while a job runs in either project or an editor import is pending in the original.

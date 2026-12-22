@@ -50,7 +50,7 @@ def _used(conn: sqlite3.Connection, appendix: StoredAppendix) -> set[int]:
     return {-i for i in ids}
 
 
-def _free_name(name: str, taken: set[str]) -> str:
+def free_name(name: str, taken: set[str]) -> str:
     result, number = name, 2
     while result.casefold() in taken:
         result = f"{name[:110]} ({number})"
@@ -58,7 +58,7 @@ def _free_name(name: str, taken: set[str]) -> str:
     return result
 
 
-def _copy(
+def copy_entries(
     conn: sqlite3.Connection,
     entries: list[SeriesEntity],
     taken: set[str],
@@ -71,7 +71,7 @@ def _copy(
     result = {}
     for entry in entries:
         data = series_bible.as_own(series_bible.as_seen(entry, volumes, book), slug)
-        name = _free_name(data.name, taken)
+        name = free_name(data.name, taken)
         aliases = [a for a in data.aliases if a.casefold() not in taken]
         created = volume_bible.entities.insert(
             conn, data.model_copy(update={"name": name, "aliases": aliases}).model_dump()
@@ -128,7 +128,7 @@ def map_entries(
         missing = [e for e in archived.entries if e.id in used and e.id not in matched]
         own = volume_bible.entities.list(conn)
         taken = {n.casefold() for e in [*local, *own] for n in [e.name, *e.aliases]}
-        copied = _copy(conn, missing, taken, archived.volumes, book, slug)
+        copied = copy_entries(conn, missing, taken, archived.volumes, book, slug)
         ids |= {-old: new for old, (new, _) in copied.items()}
         _rewrite(conn, ids)
         if any(i < 0 for i in [*appendix.texts, *appendix.excluded]):

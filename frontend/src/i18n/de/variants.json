@@ -35,8 +35,8 @@
     "seriesReadOnly": "Einträge der Reihen-Bible, die das Original sieht. Eine Handlungsvariante liest sie nur mit; ändere sie im Original oder auf der Seite der Reihe.",
     "costs": "Handlungsvarianten",
     "costsIntro": "In der Summe oben schon enthalten, auch verworfene Varianten.",
+    "actions": "Aktionen",
     "compare": {
-      "heading": "Vergleich",
       "with": "Mit dem Original vergleichen",
       "withNamed": "„{{title}}“ mit dem Original vergleichen",
       "title": "„{{variant}}“ neben „{{original}}“",
@@ -65,6 +65,26 @@
       "showReports": "Berichte zeigen",
       "hideReports": "Berichte ausblenden",
       "noReport": "Für diese Fassung gibt es noch keinen Bericht. Jede Fassung hat ihren eigenen; du erstellst ihn im Tab „Testleser“ dieser Fassung."
+    },
+    "update": {
+      "heading": "Änderungen des Originals für „{{title}}“",
+      "changed_one": "Das Original hat Kapitel {{numbers}} geändert, seit „{{title}}“ es übernommen hat.",
+      "changed_other": "Das Original hat die Kapitel {{numbers}} geändert, seit „{{title}}“ sie übernommen hat.",
+      "open_one": "Kapitel {{numbers}} ist im Original nicht freigegeben. Gib es dort zuerst frei.",
+      "open_other": "Die Kapitel {{numbers}} sind im Original nicht freigegeben. Gib sie dort zuerst frei.",
+      "deleted_one": "Kapitel {{numbers}} gibt es im Original nicht mehr. Die Variante behält ihre Kopie, bis das Original wieder ein freigegebenes Kapitel {{numbers}} hat.",
+      "deleted_other": "Die Kapitel {{numbers}} gibt es im Original nicht mehr. Die Variante behält ihre Kopien, bis das Original sie wieder hat und sie freigegeben sind.",
+      "run": "Vom Original übernehmen",
+      "tip": "Kopiert diese Kapitel mit allen Versionen, Zusammenfassung, Zeitleiste, Zuständen, Beziehungen und Eintrag im Buchplan. Die eigenen Kapitel der Variante bleiben, wie sie sind. Läuft lokal, ohne Claude.",
+      "done": "„{{title}}“ hat jetzt den aktuellen Stand der gemeinsamen Kapitel. Prüfe, ob deine eigenen Kapitel noch dazu passen.",
+      "banner_one": "Kapitel {{numbers}} hat sich im Original geändert.",
+      "banner_other": "Die Kapitel {{numbers}} haben sich im Original geändert."
+    },
+    "discard": {
+      "run": "Verwerfen",
+      "named": "„{{title}}“ verwerfen",
+      "confirm": "Die Variante „{{title}}“ mit {{words}} eigenen Wörtern verwerfen? Sie wird zuerst gesichert und dann gelöscht. Das Original bleibt, wie es ist.",
+      "done": "„{{title}}“ ist verworfen. Um sie zurückzuholen, importiere diese Sicherung auf der Seite „Projekte“: {{backup}}"
     }
   },
   "errors": {
@@ -79,7 +99,10 @@
       "no_translation": "Eine Handlungsvariante kann nicht übersetzt werden.",
       "no_learning": "Aus einer Handlungsvariante werden keine Regeln gelernt.",
       "no_variant": "Dieses Projekt ist keine Handlungsvariante.",
-      "original_missing": "Das Original „{{slug}}“ ist nicht auf diesem Gerät. Importiere es, um zu vergleichen."
+      "original_missing": "Das Original „{{slug}}“ ist nicht auf diesem Gerät. Importiere es zuerst.",
+      "job_running": "In „{{title}}“ läuft ein Vorgang oder es wird gerade ein Kapitel geschrieben. Warte, bis er fertig ist, oder brich ihn ab.",
+      "shared_open": "Im Original nicht freigegeben: Kapitel {{numbers}}. Gib es dort zuerst frei.",
+      "in_use": "„{{title}}“ wird noch benutzt und wurde deshalb nicht gelöscht. Die Sicherung ist angelegt. Schließe Dateien des Projekts, die in anderen Programmen offen sind, und versuche es noch einmal."
     }
   }
 }

@@ -13,6 +13,14 @@ class VariantCreate(BaseModel):
     branch_from: int = Field(ge=1)
 
 
+class SharedChange(BaseModel):
+    """A chapter before the branch the original changed since the variant took it over."""
+
+    number: int
+    # Only an approved chapter can be taken over: the variant cannot approve it itself
+    state: Literal["ready", "open", "deleted"]
+
+
 class VariantInfo(BaseModel):
     slug: str
     title: str
@@ -23,6 +31,8 @@ class VariantInfo(BaseModel):
     approved: int
     words: int
     cost_usd: float
+    # Empty as well if the original is not on this device
+    changed: list[SharedChange]
 
 
 class VariantOverview(BaseModel):
@@ -77,3 +87,10 @@ class SharedPart(BaseModel):
     over, one fingerprint per chapter."""
 
     fingerprints: dict[int, str] = Field(default_factory=dict)
+
+
+class DiscardedVariant(BaseModel):
+    title: str
+    original: str
+    # Full path of the backup taken before
+    backup: str

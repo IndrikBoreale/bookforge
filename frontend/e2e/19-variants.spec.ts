@@ -1,6 +1,7 @@
 // Plot variants (M31): branch a volume at chapter 2, write there with the offline fake, and see
 // that the shared chapter is locked, the series is only read, both versions can be compared and the
-// original stays as it was.
+// original stays as it was. Then a shared chapter changes in the original and is taken over, and
+// both variants are discarded.
 import type { Page } from '@playwright/test'
 import { expect, t, test } from './fixtures.ts'
 
@@ -121,4 +122,38 @@ test('branch a book, write another turn and keep the original', async ({ page, a
   await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible()
   await page.goto(`${base}/chapters/2`)
   await expect(page.getByRole('textbox', { name: t('chapter.text') })).toHaveValue('Original 2.')
+
+  // The original changes the shared chapter: the variant says so and takes it over on a click
+  await api.call('POST', `${base}/chapters/2/reopen`)
+  await api.call('DELETE', `${base}/chapters/2`)
+  await api.call('POST', `${base}/chapters/1/reopen`)
+  await api.call('PUT', `${base}/chapters/1/content`, { content: 'Original 1, neu.' })
+  await page.goto(`${variant}/variants?compare=${slug}-v1`)
+  const banner = page.getByText(t('variants.update.banner', { count: 1, numbers: '1' }))
+  await expect(banner).toBeVisible()
+  const changes = page.getByRole('region', { name: t('variants.update.heading', { title: NAME }), exact: true }).first()
+  const take = changes.getByRole('button', { name: t('variants.update.run') })
+  await expect(take).toBeDisabled() // not approved yet
+  await api.approveChapter(slug, 1)
+  await page.reload()
+  await expect(comparison).toBeVisible()
+  await take.click()
+  await expect(page.getByRole('status').getByText(t('variants.update.done', { title: NAME }))).toBeVisible()
+  await expect(banner).toBeHidden()
+  await expect(comparison).toBeVisible()
+  await page.goto(`${variant}/chapters/1`)
+  await expect(page.getByRole('textbox', { name: t('chapter.text') })).toHaveValue('Original 1, neu.')
+
+  // Discarding the open variant leads back to the original, on a narrow window too
+  await page.setViewportSize({ width: 400, height: 800 })
+  await page.goto(`${variant}/variants`)
+  const discard = page.getByRole('button', { name: t('variants.discard.named', { title: NAME }) })
+  const row = page.getByRole('row').filter({ hasText: t('variants.current') })
+  await row.getByRole('button', { name: t('variants.discard.named', { title: NAME }) }).click()
+  await expect(page).toHaveURL(new RegExp(`${slug}/variants$`))
+  await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible()
+  await expect(page.getByRole('status').getByText(/_pre-discard\.bookforge\.zip/)).toBeVisible()
+  await expect(discard).toHaveCount(1)
+  await discard.click()
+  await expect(page.getByText(t('variants.empty'))).toBeVisible()
 })

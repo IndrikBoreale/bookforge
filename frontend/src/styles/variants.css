@@ -14,3 +14,13 @@
 /* Two versions, not a correction: the original's own words are not struck through */
 .variant-comparison .diff-text del { text-decoration: none; }
 .variant-reports { border-top: 1px solid var(--line); padding-top: 12px; }
+/* The path of a backup has no spaces to break at */
+.variant-notice { overflow-wrap: anywhere; }
+/* Narrow windows: one block per version, so nothing hides behind sideways scrolling */
+@media (max-width: 800px) {
+  .variant-table thead { display: none; }
+  .variant-table tbody, .variant-table tr, .variant-table td { display: block; }
+  .variant-table td { border-bottom: none; padding: 3px 0; }
+  .variant-table tr { border-bottom: 1px solid var(--line); padding: 10px 0; }
+  .variant-table td[data-label]::before { content: attr(data-label) ': '; color: var(--mu); }
+}
