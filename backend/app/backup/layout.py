@@ -14,6 +14,8 @@ DB_FILE = "project.db"
 SERIES_PREFIX = "series/"
 SERIES_FILE = "series.yaml"
 SERIES_DB = "series.db"
+# In the project folder of a plot variant's archive: the series entries its IDs refer to
+SERIES_ENTRIES = "series_entries.json"
 # Never archived: SQLite side files and leftovers of atomic writes.
 SKIP_SUFFIXES = ("-journal", "-wal", "-shm", ".tmp", ".part")
 # Upper bound for the unpacked size, protects against zip bombs.

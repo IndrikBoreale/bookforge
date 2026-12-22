@@ -2,17 +2,19 @@
 may have given their entries different IDs, so what the volume stores for a series entry (its
 negative ID) is moved to the ID the entry has here.
 
-Works on the extracted archive, before it becomes the project."""
+Works on the extracted archive, before it becomes the project. A plot variant (M31) is mapped
+the same way to what it sees of its original's series, see `app.variants.restore`."""
 
 import sqlite3
 from pathlib import Path
 
 from app import jsonfile
 from app.appendix.models import StoredAppendix
-from app.backup.layout import DB_FILE, SERIES_DB
-from app.backup.models import Notice
+from app.backup.layout import DB_FILE, SERIES_DB, SERIES_ENTRIES
+from app.backup.models import ArchivedEntries, Notice
 from app.bible import store as volume_bible
 from app.db import open_sqlite
+from app.errors import bad_request
 from app.projects.db import MIGRATIONS
 from app.series import bible as series_bible
 from app.series.models import Series, SeriesEntity
@@ -57,13 +59,18 @@ def _free_name(name: str, taken: set[str]) -> str:
 
 
 def _copy(
-    conn: sqlite3.Connection, entries: list[SeriesEntity], taken: set[str], archived: Series, slug
+    conn: sqlite3.Connection,
+    entries: list[SeriesEntity],
+    taken: set[str],
+    volumes: list[str],
+    book: str,
+    slug: str,
 ) -> dict[int, tuple[int, str]]:
     """Put entries that do not exist here into the volume's own Bible, as the volume saw them,
     without names that are in use here. Archived ID -> own ID and name."""
     result = {}
     for entry in entries:
-        data = series_bible.as_own(series_bible.as_seen(entry, archived.volumes, slug), slug)
+        data = series_bible.as_own(series_bible.as_seen(entry, volumes, book), slug)
         name = _free_name(data.name, taken)
         aliases = [a for a in data.aliases if a.casefold() not in taken]
         created = volume_bible.entities.insert(
@@ -96,36 +103,54 @@ def _rewrite(conn: sqlite3.Connection, ids: dict[int, int]) -> None:
     conn.execute("DROP TABLE new_ids")
 
 
-def adopt(folder: Path, series_folder: Path, archived: Series, slug: str) -> list[Notice]:
-    """Point the volume in `folder` at the entries of the local copy of its series. Entries
-    missing here that the volume has data for are copied into its own Bible."""
+def read_entries(folder: Path) -> ArchivedEntries | None:
+    """The series entries stored with a plot variant; None in archives written before #370."""
+    try:
+        return jsonfile.read_model(folder / SERIES_ENTRIES, ArchivedEntries, lenient=False)
+    except ValueError:
+        raise bad_request("backup.corrupt", path=SERIES_ENTRIES) from None
+
+
+def map_entries(
+    folder: Path, archived: ArchivedEntries, local: list[SeriesEntity], book: str, slug: str
+) -> list[str]:
+    """Point the project `slug` in `folder`, which reads the series as volume `book`, from the
+    archived entries to the local ones. Entries missing here that it has data for are copied
+    into its own Bible; returns their names. Changes everything or, on an error, nothing."""
     if not (folder / DB_FILE).is_file():
         return []
-    entries = series_bible.read_file(series_folder / SERIES_DB)
-    local = series_bible.list_entities(archived.slug)
     appendix_path = folder / APPENDIX_FILE
     appendix = jsonfile.read_model(appendix_path, StoredAppendix) or StoredAppendix()
-    matched = _match(entries, local)
+    matched = _match(archived.entries, local)
     ids = {-old: -new for old, new in matched.items()}
     with open_sqlite(folder / DB_FILE, MIGRATIONS) as conn:
         used = _used(conn, appendix)
-        missing = [e for e in entries if e.id in used and e.id not in matched]
+        missing = [e for e in archived.entries if e.id in used and e.id not in matched]
         own = volume_bible.entities.list(conn)
         taken = {n.casefold() for e in [*local, *own] for n in [e.name, *e.aliases]}
-        copied = _copy(conn, missing, taken, archived, slug)
+        copied = _copy(conn, missing, taken, archived.volumes, book, slug)
         ids |= {-old: new for old, (new, _) in copied.items()}
         _rewrite(conn, ids)
-    if any(i < 0 for i in [*appendix.texts, *appendix.excluded]):
-        appendix.texts = {
-            ids.get(i, i): text for i, text in appendix.texts.items() if i > 0 or i in ids
-        }
-        appendix.excluded = sorted(ids.get(i, i) for i in appendix.excluded if i > 0 or i in ids)
-        jsonfile.write_model(appendix_path, appendix)
-    if not copied:
+        if any(i < 0 for i in [*appendix.texts, *appendix.excluded]):
+            appendix.texts = {
+                ids.get(i, i): text for i, text in appendix.texts.items() if i > 0 or i in ids
+            }
+            appendix.excluded = sorted(
+                ids.get(i, i) for i in appendix.excluded if i > 0 or i in ids
+            )
+            jsonfile.write_model(appendix_path, appendix)
+    return [name for _, name in copied.values()]
+
+
+def adopt(folder: Path, series_folder: Path, archived: Series, slug: str) -> list[Notice]:
+    """Point the volume in `folder` at the entries of the local copy of its series."""
+    entries = ArchivedEntries(
+        title=archived.title,
+        volumes=archived.volumes,
+        entries=series_bible.read_file(series_folder / SERIES_DB),
+    )
+    names = map_entries(folder, entries, series_bible.list_entities(archived.slug), slug, slug)
+    if not names:
         return []
-    names = ", ".join(name for _, name in copied.values())
-    return [
-        Notice(
-            code="backup.series_entries_copied", params={"series": archived.title, "names": names}
-        )
-    ]
+    params = {"series": archived.title, "names": ", ".join(names)}
+    return [Notice(code="backup.series_entries_copied", params=params)]

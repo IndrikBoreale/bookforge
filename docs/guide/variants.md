@@ -56,7 +56,7 @@ Chapter 12 of your novel ends with Mara betraying Jonas. You wonder whether she 
 - There are no variants of variants and none of translations, and a variant cannot be translated.
 - Nothing is learned from a variant: its chapters create no style rules, no style examples and no training pairs.
 - While a book has variants, it cannot join or leave a series, and its series cannot be deleted.
-- A variant has its own backups. A backup restored as a copy becomes another variant of the same book. A variant never replaces a book that has variants. On another computer, import the original as well.
+- A variant has its own backups. A backup restored as a copy becomes another variant of the same book. A variant never replaces a book that has variants. On another computer, import the original as well; the order does not matter. If the series Bible there lacks an entry the variant has timeline states, relationships or appendix texts for, the entry is added to the variant's own Story Bible and listed after the import.
 - The original's **Costs** (*Kosten*) list its variants; the total already contains them.
 
 Technical spec: [Plot variants](../features/variants.md)

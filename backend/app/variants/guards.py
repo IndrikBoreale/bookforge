@@ -42,7 +42,12 @@ def seen_entries(slug: str, entries: list[SeriesEntity]) -> list[SeriesEntity]:
     """Without the entries the original promoted after the branch: the variant still has its
     own copy of them. Other projects see every entry."""
     project = projects.stored(slug)
-    if project is None or project.variant_of is None or project.branched_at is None:
+    return seen_by(project, entries) if project else entries
+
+
+def seen_by(project: Project, entries: list[SeriesEntity]) -> list[SeriesEntity]:
+    """`seen_entries` for a project that is not in place yet (a restore)."""
+    if project.variant_of is None or project.branched_at is None:
         return entries
     original, since = project.variant_of, project.branched_at
     return [e for e in entries if e.origin != original or e.created_at <= since]
