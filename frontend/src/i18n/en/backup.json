@@ -11,7 +11,8 @@
     "reason": {
       "manual": "manual",
       "auto": "after approval",
-      "pre-restore": "before restore"
+      "pre-restore": "before restore",
+      "pre-discard": "before discarding"
     },
     "restore": "Restore",
     "restoreCopy": "Restore as copy",

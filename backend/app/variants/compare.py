@@ -7,6 +7,7 @@ from app.chapters import store as chapters
 from app.errors import bad_request, not_found
 from app.outline import store as outline
 from app.projects import store as projects
+from app.projects.models import Project
 from app.variants.models import PLAN_FIELDS, ComparedChapter, VariantComparison, VersionChapter
 
 
@@ -43,14 +44,20 @@ def _compared(
     return ComparedChapter(number=number, original=original, variant=variant, changed=changed)
 
 
-def comparison(slug: str) -> VariantComparison:
-    """`slug` is the variant: it knows its original."""
+def with_original(slug: str) -> tuple[Project, Project]:
+    """The variant `slug` and its original, which has to be on this device."""
     project = projects.get_project(slug)
     if not project.variant_of:
         raise bad_request("variants.no_variant")
     original = projects.stored(project.variant_of)
     if original is None:
         raise not_found("variants.original_missing", slug=project.variant_of)
+    return project, original
+
+
+def comparison(slug: str) -> VariantComparison:
+    """`slug` is the variant: it knows its original."""
+    project, original = with_original(slug)
     start = project.branch_from or 1
     ours, theirs = _versions(original.slug, start), _versions(slug, start)
     return VariantComparison(

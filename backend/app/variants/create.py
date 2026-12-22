@@ -23,7 +23,7 @@ from app.errors import bad_request
 from app.projects import store as projects
 from app.projects.db import MIGRATIONS
 from app.projects.models import Project
-from app.variants import guards, ranges, reset, shared
+from app.variants import guards, ranges, reset, shared, transfer
 from app.variants.models import VariantCreate
 
 FOLDERS = (projects.SCRIPT_DIR,)
@@ -35,9 +35,6 @@ FILES = (
     "audiobook.json",
     "autopilot/settings.json",
 )
-NOTES_FILE = "content_notes.json"
-# Per-chapter files copied for the chapters before the branch; the number is in the name
-CHAPTER_FILES = (("chapters", "*.md"), ("craft", "chapter-*.json"))
 
 _lock = threading.Lock()
 
@@ -108,20 +105,11 @@ def _copy_files(source: Path, target: Path, start: int) -> None:
         if (source / name).is_file():
             (target / name).parent.mkdir(exist_ok=True)
             shutil.copy2(source / name, target / name)
-    for folder, pattern in CHAPTER_FILES:
-        for path in (source / folder).glob(pattern):
-            if _chapter_of(path) < start:
-                (target / folder).mkdir(exist_ok=True)
-                shutil.copy2(path, target / folder / path.name)
-    notes = jsonfile.read_model(source / NOTES_FILE, StoredNotes)
+    notes = jsonfile.read_model(source / transfer.NOTES_FILE, StoredNotes)
     if notes is not None:
-        notes.ratings = {n: r for n, r in notes.ratings.items() if n < start}
-        jsonfile.write_model(target / NOTES_FILE, notes)
-
-
-def _chapter_of(path: Path) -> int:
-    """`03-title.md` and `chapter-3.json` -> 3"""
-    return int(path.stem.removeprefix("chapter-").split("-")[0])
+        notes.ratings = {}
+        jsonfile.write_model(target / transfer.NOTES_FILE, notes)
+    transfer.copy_files(source, target, range(1, start))
 
 
 # --- Database -----------------------------------------------------------------------

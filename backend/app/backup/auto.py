@@ -85,7 +85,7 @@ def _prune(slug: str, keep: int) -> None:
 
 
 def create_backup(slug: str, reason: BackupReason = "manual", prune: bool = True) -> BackupInfo:
-    """Write a backup; `prune=False` keeps all older ones (used before a restore)."""
+    """Write a backup; `prune=False` keeps all older ones (used before a restore or a deletion)."""
     projects.get_project(slug)
     settings = load_settings()
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")

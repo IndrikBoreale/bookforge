@@ -10,7 +10,7 @@ ARCHIVE_FORMAT = "bookforge-project"
 # Raise when the archive layout changes in a way older versions cannot read.
 FORMAT_VERSION = 1
 
-BackupReason = Literal["manual", "auto", "pre-restore"]
+BackupReason = Literal["manual", "auto", "pre-restore", "pre-discard"]
 
 
 class ManifestProject(BaseModel):

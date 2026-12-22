@@ -50,3 +50,23 @@ def add_rows(slug: str, table: str, *items: dict) -> list[int]:
             sql = f"INSERT INTO {table} ({', '.join(data)}) VALUES ({marks})"
             ids.append(conn.execute(sql, tuple(data.values())).lastrowid)
     return ids
+
+
+def branch(client, slug: str, branch_from: int = 3, title: str = "Mara flieht") -> str:
+    """A real variant, made by the API; returns its slug."""
+    data = {"title": title, "branch_from": branch_from}
+    response = client.post(f"/api/projects/{slug}/variants", json=data)
+    assert response.status_code == 201, response.text
+    return response.json()["slug"]
+
+
+def dump(slug: str) -> list[str]:
+    with project_connect(slug) as conn:
+        return list(conn.iterdump())
+
+
+def files(slug: str) -> dict[str, bytes]:
+    """Every file of a project except its database."""
+    root = projects.project_dir(slug)
+    paths = [p for p in root.rglob("*") if p.is_file() and not p.name.startswith("project.db")]
+    return {p.relative_to(root).as_posix(): p.read_bytes() for p in paths}

@@ -103,3 +103,16 @@ def collect() -> list[Job]:
         if kind.scope == "global":
             found += _from(kind, None)
     return found
+
+
+def running(slug: str) -> list[Job]:
+    """A project's running jobs, for work that must not happen meanwhile. Unlike the job list
+    this fails if a source does: not knowing is no reason to go on."""
+    project = projects.get_project(slug)
+    kinds = [kind for kind in registry.kinds() if kind.scope == "project"]
+    return [
+        _job(kind, project, entry)
+        for kind in kinds
+        for entry in kind.collect(project)
+        if entry.status == "running"
+    ]

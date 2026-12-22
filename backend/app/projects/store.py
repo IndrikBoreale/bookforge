@@ -103,9 +103,10 @@ def list_projects(variants: bool = False) -> list[Project]:
 
 
 def variants_of(slug: str) -> list[Project]:
-    """The plot variants of a book, the oldest first."""
+    """The plot variants of a book, the oldest first. A restored copy has the creation time of
+    the variant it came from; the slug keeps their order the same on every file system."""
     found = [_resolved(p) for p in _all_stored() if p.variant_of == slug]
-    return sorted(found, key=lambda p: p.created_at)
+    return sorted(found, key=lambda p: (p.created_at, p.slug))
 
 
 def stored(slug: str) -> Project | None:

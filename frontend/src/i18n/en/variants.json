@@ -35,8 +35,8 @@
     "seriesReadOnly": "Entries from the series Bible that the original sees. A plot variant only reads them; change them in the original or on the series page.",
     "costs": "Plot variants",
     "costsIntro": "Already part of the total above, including discarded variants.",
+    "actions": "Actions",
     "compare": {
-      "heading": "Comparison",
       "with": "Compare with the original",
       "withNamed": "Compare “{{title}}” with the original",
       "title": "“{{variant}}” next to “{{original}}”",
@@ -65,6 +65,26 @@
       "showReports": "Show reports",
       "hideReports": "Hide reports",
       "noReport": "This version has no report yet. Each version has its own; create it in this version's “Beta readers” tab."
+    },
+    "update": {
+      "heading": "Changes of the original for “{{title}}”",
+      "changed_one": "The original has changed chapter {{numbers}} since “{{title}}” took it over.",
+      "changed_other": "The original has changed chapters {{numbers}} since “{{title}}” took them over.",
+      "open_one": "Chapter {{numbers}} is not approved in the original. Approve it there first.",
+      "open_other": "Chapters {{numbers}} are not approved in the original. Approve them there first.",
+      "deleted_one": "Chapter {{numbers}} no longer exists in the original. The variant keeps its copy until the original has an approved chapter {{numbers}} again.",
+      "deleted_other": "Chapters {{numbers}} no longer exist in the original. The variant keeps its copies until the original has them again, approved.",
+      "run": "Take over from the original",
+      "tip": "Copies these chapters with all versions, summary, timeline, states, relationships and outline entry. The variant's own chapters stay as they are. Runs locally, without Claude.",
+      "done": "“{{title}}” now has the original's current shared chapters. Check whether your own chapters still fit.",
+      "banner_one": "Chapter {{numbers}} has changed in the original.",
+      "banner_other": "Chapters {{numbers}} have changed in the original."
+    },
+    "discard": {
+      "run": "Discard",
+      "named": "Discard “{{title}}”",
+      "confirm": "Discard the variant “{{title}}” with {{words}} words of its own? It is backed up first, then deleted. The original stays as it is.",
+      "done": "“{{title}}” is discarded. To get it back, import this backup on the “Projects” page: {{backup}}"
     }
   },
   "errors": {
@@ -79,7 +99,10 @@
       "no_translation": "A plot variant cannot be translated.",
       "no_learning": "No rules are learned from a plot variant.",
       "no_variant": "This project is not a plot variant.",
-      "original_missing": "The original “{{slug}}” is not on this device. Import it to compare."
+      "original_missing": "The original “{{slug}}” is not on this device. Import it first.",
+      "job_running": "A job is running or a chapter is being written in “{{title}}”. Wait until it is finished or stop it.",
+      "shared_open": "Not approved in the original: chapter {{numbers}}. Approve it there first.",
+      "in_use": "“{{title}}” is still being used, so it was not deleted. The backup was made. Close files of the project that are open in other programs and try again."
     }
   }
 }

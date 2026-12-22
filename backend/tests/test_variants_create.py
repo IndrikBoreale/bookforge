@@ -315,3 +315,15 @@ def test_variant_of_a_volume_reads_its_series(client, series, novel_volume):
 def novel_volume(project, series):
     write_book(project["slug"], ["Eins."])
     return project["slug"]
+
+
+@pytest.mark.parametrize("backwards", [False, True])
+def test_a_restored_copy_follows_its_variant(client, novel, monkeypatch, backwards):
+    """Both have the same creation time; the order of the folders must not matter."""
+    slug = make(client, novel)["slug"]
+    name = auto.create_backup(slug).name
+    copy = client.post(f"/api/projects/{slug}/backups/{name}/restore", json={"mode": "copy"})
+    found = sorted(projects._all_stored(), key=lambda p: p.slug, reverse=backwards)
+    monkeypatch.setattr(projects, "_all_stored", lambda: found)
+    slugs = [v.slug for v in projects.variants_of(novel)]
+    assert slugs == [slug, copy.json()["project"]["slug"]]
