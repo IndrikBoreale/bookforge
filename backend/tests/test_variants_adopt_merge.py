@@ -71,6 +71,7 @@ def test_threads_are_the_variants_with_the_originals_events_before_the_branch(cl
         return outline.create_thread(slug, ThreadInput(title=title, events=events, **values)).id
 
     changed, same, deleted = (thread(book, t, event(1, "opened")) for t in ("A", "B", "C"))
+    closed = thread(book, "D")
     made = branch(client, book)
     outline.update_thread(made, changed, ThreadUpdate(title="A neu", events=[event(3)]))
     outline.update_thread(made, same, ThreadUpdate(events=[event(1, "opened", "mein"), event(3)]))
@@ -79,13 +80,16 @@ def test_threads_are_the_variants_with_the_originals_events_before_the_branch(cl
     # In the original: an event before the branch, one after it, and new threads
     events = [event(1, "opened"), event(2, "resolved", "neu"), event(4)]
     outline.update_thread(book, changed, ThreadUpdate(events=events))
+    # Resolved by hand, without saying where: that may belong to the replaced turn
+    outline.update_thread(book, closed, ThreadUpdate(status="resolved"))
     early = thread(book, "Früh", event(2, "opened"), event(4, "resolved"), status="resolved")
     planned = thread(book, "Geplant", planned_open_chapter=2)
     thread(book, "Spät", event(4, "opened"))
 
     adopt(client, made)
     found = {t.id: t for t in outline.list_threads(book)}
-    assert set(found) == {changed, same, own, early, planned}
+    assert set(found) == {changed, same, closed, own, early, planned}
+    assert found[closed].status == "opened"
     assert found[changed].title == "A neu" and found[changed].status == "resolved"
     assert [(e.chapter, e.note) for e in found[changed].events] == [(1, ""), (2, "neu"), (3, "")]
     assert [e.note for e in found[same].events] == ["mein", ""]

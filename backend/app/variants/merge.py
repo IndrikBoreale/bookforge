@@ -142,9 +142,11 @@ def merge_threads(ours: Rows, theirs: Rows, since: Since, start: int) -> Iterabl
         elif since.changed(row):
             other = theirs[i]
             events += [e for e in json.loads(other["events"]) if e["chapter"] >= start]
-            status = max(row["status"], other["status"], key=THREAD_ORDER.__getitem__)
+            # The original's own status may come from the turn that goes; its events cannot
+            reached = [other["status"], *(e["kind"] for e in events)]
             events_json = json.dumps(events, ensure_ascii=False)
-            result[i] = other | {"events": events_json, "status": status}
+            result[i] = other | {"events": events_json}
+            result[i]["status"] = max(reached, key=THREAD_ORDER.__getitem__)
     return result.values()
 
 
