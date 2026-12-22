@@ -12,7 +12,8 @@
       "manual": "manual",
       "auto": "after approval",
       "pre-restore": "before restore",
-      "pre-discard": "before discarding"
+      "pre-discard": "before discarding",
+      "pre-adopt": "before adopting"
     },
     "restore": "Restore",
     "restoreCopy": "Restore as copy",

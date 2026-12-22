@@ -28,10 +28,13 @@ CHAPTER_ROWS = {
 }
 
 
+def last_written(conn: sqlite3.Connection) -> int:
+    return conn.execute("SELECT coalesce(max(chapter), 0) FROM chapter_versions").fetchone()[0]
+
+
 def from_chapter(conn: sqlite3.Connection, start: int) -> None:
     """`start`: the first chapter of the new turn."""
-    last_written = conn.execute("SELECT coalesce(max(chapter), 0) FROM chapter_versions")
-    written = last_written.fetchone()[0]
+    written = last_written(conn)
     for table in EMPTIED:
         conn.execute(f"DELETE FROM {table}")
     for table, column in CHAPTER_ROWS.items():
@@ -49,11 +52,12 @@ def from_chapter(conn: sqlite3.Connection, start: int) -> None:
     )
     conn.execute("DELETE FROM issue_fixes WHERE issue_id NOT IN (SELECT id FROM chapter_issues)")
     conn.execute("DELETE FROM entities WHERE status = 'proposed' AND first_chapter >= ?", (start,))
-    _threads(conn, start)
-    _setups(conn, start, written)
+    trim_threads(conn, start)
+    trim_setups(conn, start, written)
 
 
-def _threads(conn: sqlite3.Connection, start: int) -> None:
+def trim_threads(conn: sqlite3.Connection, start: int) -> None:
+    """Only what happens before `start` stays."""
     for thread in threads.list(conn):
         kept = [e for e in thread.events if e.chapter < start]
         if len(kept) == len(thread.events):
@@ -73,7 +77,7 @@ def _threads(conn: sqlite3.Connection, start: int) -> None:
     )
 
 
-def _setups(conn: sqlite3.Connection, start: int, written: int) -> None:
+def trim_setups(conn: sqlite3.Connection, start: int, written: int) -> None:
     """A setup planted from the branch on is planned again by itself: its chapter has no text.
     Only proposals read from a replaced text go, planned ones lie after the last text."""
     conn.execute(

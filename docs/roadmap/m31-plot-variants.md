@@ -1,6 +1,6 @@
 # M31: Plot variants
 
-- Status: in progress
+- Status: done
 - Spec: [variants](../features/variants.md)
 
 Plot variants: branch a book from chapter N, write another turn of the story with the normal tools, compare both versions and take one over or discard it.
@@ -10,5 +10,5 @@ Plot variants: branch a book from chapter N, write another turn of the story wit
 - From chapter N on the outline is kept and the texts start empty.
 - Variant costs count towards the original's budget, also after discarding.
 - Updating the shared chapters is all or nothing, and only from approved chapters of the original.
-- Adopting backs up both versions first and never runs partly.
+- Adopting backs up both versions first and never runs partly. What the original added for the chapters before the branch stays, also in plot threads and setups; every one of these chapters has to be approved.
 - Claude does not judge which version is better.

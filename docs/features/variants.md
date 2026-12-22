@@ -72,7 +72,7 @@ The author branches a book from chapter N, writes another turn of the story with
 - The backup can be imported like any other and becomes the same variant again.
 
 ## Adopting
-Preview first: chapters to be replaced, words lost, what changed in the original since the branch, series entries that came from replaced chapters, an existing translation. Refused while a job runs in either project or an editor import is pending in the original.
+Preview first: chapters to be replaced, words lost, what changed in the original since the branch, series entries that came from replaced chapters, an existing translation. Refused while a job runs in either project or an editor import is pending in one of them (`variants.editor_import_pending`; one in the variant would be lost with it).
 
 After the confirmation both projects are backed up (`pre-adopt`, never pruned by this step); if a backup fails, nothing is changed. The new state is built in a staging copy and moved into place, so a crash leaves the original intact.
 
@@ -80,7 +80,7 @@ After the confirmation both projects are backed up (`pre-adopt`, never pruned by
 |---|---|
 | Chapters, versions, outline entries, timeline, states, relationships, questions, craft reviews, content ratings, beta reactions and recaps from N on | from the variant |
 | Findings (`chapter_issues` with their fixes) | those that involve a chapter from N on come from the variant |
-| Plot threads, setups | the variant's |
+| Plot threads, setups | the variant's; what the original added or changed for chapters before N stays, see below |
 | Story Bible with voice profiles | merged per entry: the side that changed it since the branch, the variant if both did; entries the original added from N on are dropped and listed |
 | Entries the original moved to the series meanwhile | the variant's copy joins the series entry, its references get the negative ID |
 | Appendix texts, audiobook lexicon, beta personas, ignored findings, rejected names | merged, the variant wins |
@@ -90,14 +90,31 @@ After the confirmation both projects are backed up (`pre-adopt`, never pruned by
 
 In a series, confirmed entries of the adopted chapters are then promoted as after an approval. Series entries of replaced chapters stay, because later volumes may use them; the result lists them. A translation stays as it is and is named in a notice. Finally the variant's folder is deleted.
 
-## Slices
-Merge strictly in this order. A slice starts from `main` only after its predecessor is merged.
+### How it works
+- `GET /api/projects/{variant}/variants/adoption` is the preview, `POST .../variants/adopt` does it. `variants/adopt.py` holds the steps, `combine.py` the table above, `merge.py` the rows both versions may have changed.
+- The preview is refused for the same reasons as adopting, before any backup.
+- **What changed since the branch** is told by `updated_at` and `created_at` of a row against `branched_at`; deleting a row counts as changing it.
+- **Chapters before N** must all be approved in the original (`variants.shared_open`), as when branching: a deleted one would leave a gap, an open one would lie before approved chapters. Unlike for an update, a chapter that was only reopened counts too.
+- **Shared chapters the original changed** and the variant never took over are no obstacle, the original's stay. The preview names them, because the variant's chapters were written on the older state.
+- **Outline entries before N** that only the variant has fill the gap in the original's outline; without them its later entries would have no place in the numbering. The planned number of chapters is the variant's.
+- **Plot threads:** if the original changed a thread since the branch, its events before N are the original's and those from N on the variant's; the status is the further one of both. Title, description and planned chapters are always the variant's. A thread the original added stays if it has an event or its planned opening before N, without its later events. A thread deleted in the variant stays deleted.
+- **Setups:** one planted before N that only the original changed, or that it added, is the original's; if it was paid off from N on, it is open again.
+- **Story Bible:** an entry the original added stays unless its first chapter is N or later and no chapter before N uses it. An entry the original deleted comes back if the variant changed it or its chapters from N on use it. An entry removed in the variant goes. Every confirmed entry the original loses is listed. The same name and type added in both versions is one entry, the variant's; a name used for something else gets a number ("Tower (2)").
+- **Entries moved to the series** are recognized by name and type. The series entry is not changed; if the author changed the variant's copy, the entry is listed.
+- **Appendix, lexicon:** own texts and exclusions of both, the variant's text for the same entry; the settings, the narrator and the text "Previously" are the original's unless empty. **Beta personas** follow the same rule as Bible entries.
+- **Also removed:** autopilot runs of chapters from N on and a finished editor import, which describe replaced texts.
+- **Exported files** of the adopted chapters are the variant's own, copied in the staging area: they are part of the same step.
+- **Style examples** are rebuilt in the background after the answer.
+- Afterwards the original continues in a new ID range, so neither a variant that could not be deleted nor one restored from its backup hands out the same IDs.
+- **Other variants** are not touched. If they branch later than N, the adopted chapters before their branch show up as changed in the original and can be taken over like any change; as long as some are not approved, updating and adopting those variants waits.
 
-| # | Slice | Contains | Depends on | Branch |
-|---|---|---|---|---|
-| 0 | Spec | this file, roadmap file | – | claude/variants-0-spec |
-| 1 | Groundwork | project fields, `list_projects` without variants, reading the series through the original and refusing writes, series membership guard, `book` column and budget, no learning from variants, jobs and activity; nothing visible yet (~400 LoC) | 0 | claude/variants-1-base |
-| 2 | Create and write | copy from N on, ID ranges, fingerprints, lock before N, Variants tab, banner, backup of a variant, guide page, README, offline e2e spec (~550 LoC) | 1 | claude/variants-2-create |
-| 3 | Compare | outlines side by side, texts and existing beta reports on request (~350 LoC) | 2 | claude/variants-3-compare |
-| 4 | Update and discard | copying chapters between the two projects, used to update the shared part; discarding after a backup (~400 LoC) | 3 | claude/variants-4-discard |
-| 5 | Adopt | preview, backups, merge as in the table above with a test per kind of data, confirmation, e2e spec, owner check for a real book (~600 LoC) | 4 | claude/variants-5-adopt |
+### Errors
+| When | Result |
+|---|---|
+| A backup fails, or its folder lies inside one of the projects | nothing is changed |
+| Merging fails | the staging copy is deleted, both versions are as before |
+| One of the versions was edited meanwhile | refused (`variants.changed_meanwhile`): the edit would be lost and is in no backup |
+| The original's folder cannot be replaced (a file is open) | it is put back (`variants.original_in_use`) |
+| BookForge is stopped during the replacement | the next start puts the original back (`adopt.recover`) |
+| An entry cannot join the series | the adoption stands, the result lists the entry |
+| The variant cannot be deleted, or BookForge is stopped before | the adoption stands; the variant remains and can be discarded, or adopted again with the same result |

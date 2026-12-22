@@ -6,7 +6,8 @@ readme:
   text: Branches the book from a chapter on, so you can write another turn of the story with all the
     usual tools while the original stays as it is, and
     compare both versions chapter by chapter. Changes of the original before that chapter are taken over
-    on a click, and a variant you no longer need is discarded after a backup. All of this runs locally,
+    on a click. In the end you adopt a variant into the original, with a preview and backups of both
+    versions, or discard it after a backup. All of this runs locally,
     without Claude.
   links: '[Spec](docs/features/variants.md)'
 ---
@@ -23,16 +24,18 @@ Try another turn of the story without risking the one you have: a plot variant i
 - Gives you every tool of BookForge in the variant: outline, scene plans, drafts, checks, reviews, export and backups.
 - Compares a variant with the original, chapter by chapter from the branch on: the plan side by side, and on request the texts and the beta reader reports both versions already have.
 - Shows when the original has changed a shared chapter, and takes it over on a click.
+- Adopts a variant: its chapters replace the original's from the branch on. A preview shows what that means, and both versions are backed up first.
 - Discards a variant you no longer need, after a backup.
-- Never touches the original. In a series, the variant reads the shared settings, the recap and the series Bible, and never changes them.
+- Never touches the original until you adopt a variant. In a series, the variant reads the shared settings, the recap and the series Bible, and never changes them.
 
-Creating, comparing, updating and discarding run locally and cost nothing. Writing in a variant costs as much as in any other project and counts towards the original's budget.
+Creating, comparing, updating, adopting and discarding run locally and cost nothing. Writing in a variant costs as much as in any other project and counts towards the original's budget.
 
 ## Where to find it
 
 - Project page → tab **Variants** (*Varianten*): card **Plot variants** (*Handlungsvarianten*) with all versions of the book, and below it **New variant** (*Neue Variante*).
 - An open variant shows a banner above its tabs with links to the original and to **All versions** (*Alle Fassungen*).
 - **Compare with the original** (*Mit dem Original vergleichen*): in the row of each variant in the **Variants** tab, and in the banner of an open variant. The comparison opens below the list of versions.
+- **Adopt** (*Übernehmen*): in the row of each variant, next to the comparison. The preview opens below the list of versions.
 - **Discard** (*Verwerfen*): in the row of each variant, next to the comparison.
 - **Take over from the original** (*Vom Original übernehmen*): in the card **Plot variants**, only when the original has changed a shared chapter. The banner of an open variant names these chapters too.
 - Variants do not appear in the project list on **Projects** (*Projekte*).
@@ -48,11 +51,12 @@ Creating, comparing, updating and discarding run locally and cost nothing. Writi
 7. Click **Compare with the original** to see both versions side by side. Chapters whose plan differs are open and marked **plan differs** (*Plan abweichend*); chapters with the same plan are folded. A chapter that only one version has says so.
 8. **Show texts** (*Texte zeigen*) loads both texts of a chapter; **Mark differences** (*Unterschiede markieren*) highlights what is not the same. **Show reports** (*Berichte zeigen*) at the end loads the beta reader reports.
 9. If you change a shared chapter in the original and approve it again, the **Variants** tab names it. Click **Take over from the original** to copy it into the variant with all versions, its summary, timeline, states, relationships and outline entry. Then check whether your own chapters still fit.
-10. Click **Discard** when you no longer need a variant, and confirm. It is backed up first; the tab then shows where the backup is. If the variant was open, you land on the original.
+10. Click **Adopt** when the variant is the better book. The preview lists the chapters of the original that are replaced, what the original changed since the branch, and Story Bible entries that go. Nothing has happened yet: **Adopt now** (*Jetzt übernehmen*) backs up both versions, takes the chapters over and deletes the variant. You land on the original, where a notice names both backups.
+11. Click **Discard** when you no longer need a variant, and confirm. It is backed up first; the tab then shows where the backup is. If the variant was open, you land on the original.
 
 ## Example
 
-Chapter 12 of your novel ends with Mara betraying Jonas. You wonder whether she should flee instead. In **Variants** you enter "Mara flees", choose chapter 12 and click **Create variant**. Chapters 1 to 11 are there and locked, chapter 12 has its title and notes but no text. You rewrite its notes, plan the scenes and write chapters 12 to 14. The original still has its own chapters 12 to 20. **Compare with the original** then shows chapter 12 with both notes, and **Show texts** puts Mara's betrayal next to her flight. Later you correct a date in chapter 5 of the original: the variant says that chapter 5 has changed, and **Take over from the original** brings the correction in. In the end you like the betrayal better and **Discard** "Mara flees".
+Chapter 12 of your novel ends with Mara betraying Jonas. You wonder whether she should flee instead. In **Variants** you enter "Mara flees", choose chapter 12 and click **Create variant**. Chapters 1 to 11 are there and locked, chapter 12 has its title and notes but no text. You rewrite its notes, plan the scenes and write chapters 12 to 14. The original still has its own chapters 12 to 20. **Compare with the original** then shows chapter 12 with both notes, and **Show texts** puts Mara's betrayal next to her flight. Later you correct a date in chapter 5 of the original: the variant says that chapter 5 has changed, and **Take over from the original** brings the correction in. In the end you like the flight better: **Adopt** shows that chapters 12 to 20 of the original will be replaced, and **Adopt now** makes "Mara flees" the book. Had you preferred the betrayal, you would **Discard** the variant instead.
 
 ## Tips and limits
 
@@ -64,7 +68,14 @@ Chapter 12 of your novel ends with Mara betraying Jonas. You wonder whether she 
 - Taking over needs every changed chapter approved in the original. A chapter deleted there stays in the variant and holds the update back until the original has it again.
 - Only a changed text, title, note, scene plan or outline entry is reported. A change of the summary or timeline alone is not; it comes along with the chapter's next change.
 - Your own chapters, plot threads, setups and Story Bible stay as they are when you take chapters over. New Bible entries of the original come along only if the timeline or relationships of those chapters need them; entries you removed stay removed.
-- Taking over waits until no job runs in either version, discarding until none runs in the variant.
+- Taking over and adopting wait until no job runs in either version, discarding until none runs in the variant.
+- Adopting needs every chapter before the branch approved in the original, and no editor's file waiting for your decision in either version.
+- After adopting, these stay the original's: the chapters before the branch, project settings, dictionary, marketing texts, script and files in the `export` folder. Plot threads, setups, book review and beta reader report come from the variant; if it has no review or report, the original's go, because they describe the replaced chapters.
+- A Story Bible entry changed in only one version keeps that change; changed in both, the variant's counts. New entries the original got for replaced chapters go and are listed.
+- In a series, confirmed entries of the adopted, approved chapters join the series Bible. Series entries from replaced chapters stay and are listed; remove them on the series page if nothing uses them.
+- A translation is not changed. It still has the replaced chapters, so translate the new ones again.
+- Other variants of the book stay. If they branch later, they show the adopted chapters as changes of the original.
+- To undo an adoption, import both backups on the **Projects** page: first the original, replacing the book, then the variant. Entries that joined the series Bible stay there.
 - To get a discarded variant back, import its backup on the **Projects** page. Its costs still count towards the original's budget.
 - There are no variants of variants and none of translations, and a variant cannot be translated.
 - Nothing is learned from a variant: its chapters create no style rules, no style examples and no training pairs.
