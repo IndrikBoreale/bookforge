@@ -63,6 +63,13 @@ export default function CostsTab({ slug }: { slug: string }) {
         </p>
         <h4>{t('costs.byAction')}</h4>
         <UsageTable rows={usage.by_action} label={actionLabel} />
+        {usage.variants.length > 0 && (
+          <>
+            <h4>{t('variants.costs')}</h4>
+            <p className="muted">{t('variants.costsIntro')}</p>
+            <UsageTable rows={usage.variants} label={(k) => k} />
+          </>
+        )}
         <h4>{t('costs.byModel')}</h4>
         <UsageTable rows={usage.by_model} label={(k) => k} />
       </section>

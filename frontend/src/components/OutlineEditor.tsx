@@ -30,10 +30,13 @@ const emptyEntry = (): OutlineEntryInput => ({ source: null, title: '', goal: ''
 
 export default function OutlineEditor({
   slug,
+  shared,
   onGenerated,
   limitsVersion,
 }: {
   slug: string
+  /** The first entries a plot variant shares with its original: shown, not editable. */
+  shared: number
   onGenerated: () => Promise<void>
   /** Bumped when the length limits were saved: reload the length report, keep unsaved edits. */
   limitsVersion: number
@@ -135,21 +138,21 @@ export default function OutlineEditor({
               <div className="row spread">
                 <strong>{t('chapters.label', { number: i + 1 })}</strong>
                 <div className="row">
-                  <button className="small secondary" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t('outline.up')}>
+                  <button className="small secondary" disabled={i === 0 || i <= shared} onClick={() => move(i, -1)} aria-label={t('outline.up')}>
                     ↑
                   </button>
                   <button
                     className="small secondary"
-                    disabled={i === entries.length - 1}
+                    disabled={i === entries.length - 1 || i < shared}
                     onClick={() => move(i, 1)}
                     aria-label={t('outline.down')}
                   >
                     ↓
                   </button>
-                  <button className="small secondary" onClick={() => insert(i + 1)}>
+                  <button className="small secondary" disabled={i < shared - 1} onClick={() => insert(i + 1)}>
                     {t('outline.insertAfter')}
                   </button>
-                  <button className="small danger" onClick={() => remove(i)}>
+                  <button className="small danger" disabled={i < shared} onClick={() => remove(i)}>
                     {t('common.delete')}
                   </button>
                 </div>
@@ -157,16 +160,17 @@ export default function OutlineEditor({
               <div className="row">
                 <label className="grow">
                   {t('outline.title')}
-                  <input value={entry.title} onChange={(e) => change(i, { title: e.target.value })} />
+                  <input disabled={i < shared} value={entry.title} onChange={(e) => change(i, { title: e.target.value })} />
                 </label>
                 <label>
                   {t('outline.pov')}
-                  <input value={entry.pov} onChange={(e) => change(i, { pov: e.target.value })} />
+                  <input disabled={i < shared} value={entry.pov} onChange={(e) => change(i, { pov: e.target.value })} />
                 </label>
                 <label>
                   {t('outline.targetWords')}
                   <input
                     type="number"
+                    disabled={i < shared}
                     min={100}
                     max={50000}
                     step={50}
@@ -178,15 +182,15 @@ export default function OutlineEditor({
               </div>
               <label>
                 {t('outline.goal')}
-                <textarea rows={2} value={entry.goal} onChange={(e) => change(i, { goal: e.target.value })} />
+                <textarea disabled={i < shared} rows={2} value={entry.goal} onChange={(e) => change(i, { goal: e.target.value })} />
               </label>
               <label>
                 {t('outline.events')}
-                <textarea rows={3} value={entry.events} onChange={(e) => change(i, { events: e.target.value })} />
+                <textarea disabled={i < shared} rows={3} value={entry.events} onChange={(e) => change(i, { events: e.target.value })} />
               </label>
               <label>
                 {t('outline.notes')}
-                <textarea rows={1} value={entry.notes} onChange={(e) => change(i, { notes: e.target.value })} />
+                <textarea disabled={i < shared} rows={1} value={entry.notes} onChange={(e) => change(i, { notes: e.target.value })} />
               </label>
             </li>
           ))}

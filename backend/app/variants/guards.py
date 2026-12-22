@@ -9,6 +9,19 @@ from app.projects.models import Project
 from app.series.models import SeriesEntity
 
 
+def first_open(slug: str) -> int:
+    """The first chapter a project may change: a variant shares those before its branch."""
+    project = projects.stored(slug)
+    return (project.branch_from or 1) if project and project.variant_of else 1
+
+
+def require_open(slug: str, *chapters: int) -> None:
+    """Refuses to change a chapter before the branch of a variant."""
+    start = first_open(slug)
+    if any(n < start for n in chapters):
+        raise conflict("variants.before_branch", number=min(chapters), start=start)
+
+
 def refuse_series_write(slug: str) -> None:
     if projects.is_variant(slug):
         raise conflict("variants.series_read_only")

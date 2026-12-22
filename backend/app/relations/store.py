@@ -7,6 +7,7 @@ from app.errors import bad_request, conflict
 from app.projects.db import connect
 from app.relations.models import Relation, RelationInput, RelationUpdate
 from app.table import Table
+from app.variants import guards as variants
 
 _relations = Table(
     "relations", Relation, bool_fields=("proposed",), not_found_code="relations.not_found"
@@ -40,6 +41,7 @@ def _check(slug: str, data: RelationInput, own_id: int | None = None) -> None:
 
 
 def create(slug: str, data: RelationInput) -> Relation:
+    variants.require_open(slug, data.chapter)
     _check(slug, data)
     return _relations.insert(slug, data.model_dump())
 
@@ -48,23 +50,32 @@ def update(slug: str, relation_id: int, data: RelationUpdate) -> Relation:
     current = _relations.get(slug, relation_id)
     changes = data.model_dump(exclude_unset=True, exclude_none=True)
     merged = RelationInput.model_validate({**current.model_dump(), **changes})
+    variants.require_open(slug, current.chapter, merged.chapter)
     _check(slug, merged, own_id=relation_id)
     return _relations.update(slug, relation_id, changes)
 
 
 def delete(slug: str, relation_id: int) -> None:
+    variants.require_open(slug, _relations.get(slug, relation_id).chapter)
     _relations.delete(slug, relation_id)
 
 
 def replace_proposals(slug: str, items: list[RelationInput], chapter: int | None = None) -> int:
     """Replaces the open proposals (of one chapter, else all) with `items`. An item that says
-    nothing new about its pair is left out; what the author confirmed stays untouched."""
+    nothing new about its pair is left out; what the author confirmed stays untouched, and
+    so do the chapters a variant shares with its original."""
+    start = variants.first_open(slug)
     with connect(slug) as conn:
-        where, params = ("", ()) if chapter is None else (" AND chapter = ?", (chapter,))
-        conn.execute(f"DELETE FROM relations WHERE proposed = 1{where}", params)
+        conn.execute(
+            "DELETE FROM relations WHERE proposed = 1 AND chapter >= ?"
+            " AND chapter = coalesce(?, chapter)",
+            (start, chapter),
+        )
     known = list_relations(slug)
     added = 0
     for item in sorted(items, key=lambda i: i.chapter):
+        if item.chapter < start:
+            continue
         key = pair(item.a_id, item.b_id)
         history = [r for r in known if pair(r.a_id, r.b_id) == key and r.chapter <= item.chapter]
         latest = max(history, key=lambda r: r.chapter, default=None)

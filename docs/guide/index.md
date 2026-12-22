@@ -39,6 +39,7 @@ Button and tab names are given in English with the German label in brackets, for
 | [Writing chapters](chapters.md) | Planning ahead, scene board, briefing, clarifying questions, drafting, revising, versions, focus mode, approval |
 | [Checks and review](checks-and-review.md) | Chapter checks, marks in the text, style deviation, editorial review, whole-book review, decision cards, auto-fix |
 | [Editor round trip](editor.md) | Word file with tracked changes and comments from a human editor back into the chapters |
+| [Plot variants](variants.md) | Another turn of the story from a chapter on, beside the original |
 | [Autopilot](autopilot.md) | Automatic revision loop for one chapter |
 | [Beta readers](beta-readers.md) | Simulated readers and their report |
 | [Your style](style.md) | Library, style profile, learning from feedback, local style model |

@@ -4,6 +4,7 @@ import type { Project } from '../api'
 import { chaptersApi, type ChapterDetail, type ContextPart } from '../chaptersApi'
 import { outlineApi } from '../outlineApi'
 import { translationApi } from '../translationApi'
+import { isShared } from '../variantsApi'
 import { useApiData } from '../useApi'
 import ChapterApproval from './ChapterApproval'
 import ChapterEditor from './ChapterEditor'
@@ -297,6 +298,7 @@ ${chapter.beats}`}
       footer={
         <ChapterApproval
           locked={locked}
+          shared={isShared(project, number)}
           isTranslation={isTranslation}
           summary={chapter.summary}
           hasDraft={hasDraft}

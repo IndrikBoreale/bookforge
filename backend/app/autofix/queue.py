@@ -19,6 +19,7 @@ from app.llm import client as llm
 from app.llm.tasks import error_code
 from app.llm.typed import batch_result
 from app.projects import store as projects
+from app.variants import guards as variants
 
 TABLE = "autofix_jobs"
 BATCH_FROM = 5
@@ -58,7 +59,12 @@ def get_queue(slug: str) -> FixQueue:
         )
         for issue in chapter_issues.list_issues(slug, status="open")
     ]
-    candidates = [i.issue_id for i in items if i.fix_status in _PROPOSABLE and not i.queued]
+    start = variants.first_open(slug)  # Findings of shared chapters only are not fixed here
+    candidates = [
+        i.issue_id
+        for i in items
+        if i.fix_status in _PROPOSABLE and not i.queued and max(i.chapters, default=start) >= start
+    ]
     return FixQueue(items=items, candidates=candidates, batch_from=BATCH_FROM, job=job)
 
 

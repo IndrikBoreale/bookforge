@@ -49,6 +49,8 @@
       "not_found": "Backup “{{name}}” was not found.",
       "missing_sources": "These style sources are missing on this device and were removed from the style profile: {{titles}}",
       "translation_source_missing": "This is a translation of “{{slug}}”, which does not exist on this device. Import the original project too.",
+      "variant_original_missing": "This is a plot variant of “{{slug}}”, which does not exist on this device. Import the original project too.",
+      "variant_over_original": "A plot variant cannot replace “{{slug}}”, because that book has variants itself. Import it as a copy.",
       "series_volumes_missing": "The series “{{series}}” was created on this device from the archive. Its other volumes are not here yet ({{volumes}}); import them to complete the series.",
       "series_entries_copied": "These entries of the series Bible of “{{series}}” do not exist on this device. They are now in this volume’s own Story Bible, so its timeline, relationships and appendices stay complete: {{names}}",
       "series_not_joined": "Imported under a different name, so the book is no longer a volume of the series “{{series}}”. It keeps the series settings, but not the series Bible. Import it under its original name to keep it in the series."

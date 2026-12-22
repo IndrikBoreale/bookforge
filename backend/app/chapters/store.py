@@ -23,6 +23,7 @@ from app.projects.db import connect
 from app.projects.store import get_project, project_dir, slugify
 from app.prompts import load_prompts
 from app.text.analysis import words
+from app.variants import guards as variants
 
 CHAPTER_DIR = "chapters"
 CHAPTER_LABEL = load_prompts("export", "chapter")
@@ -147,6 +148,7 @@ def ensure_chapter(slug: str, number: int, title: str = "") -> Chapter:
 
 
 def require_editable(slug: str, number: int) -> Chapter:
+    variants.require_open(slug, number)
     chapter = get_chapter(slug, number)
     if chapter.status == "approved":
         raise conflict("chapter.locked", number=number)
@@ -291,6 +293,7 @@ def mark_approved(slug: str, number: int, summary: str) -> Chapter:
 
 
 def reopen(slug: str, number: int) -> Chapter:
+    variants.require_open(slug, number)
     chapter = get_chapter(slug, number)
     if chapter.status != "approved":
         raise conflict("chapter.not_approved", number=number)
@@ -312,6 +315,7 @@ def unlock_for_fix(slug: str, number: int) -> Chapter:
     """A logic problem is fixed in an accepted chapter: unlike reopen() this is allowed
     even when later chapters exist, because only this error changes. The chapter has to
     pass both checks again."""
+    variants.require_open(slug, number)
     chapter = get_chapter(slug, number)
     if chapter.version_count == 0:
         raise bad_request("chapter.no_draft", number=number)

@@ -30,6 +30,7 @@ from app.timeline.models import (
     TimelineOverview,
     TimelineUpdate,
 )
+from app.variants import guards as variants
 
 
 def _entry(row: sqlite3.Row) -> TimelineEntry:
@@ -52,6 +53,7 @@ def get_entry(slug: str, number: int) -> TimelineEntry | None:
 def set_entry(slug: str, number: int, data: TimelineUpdate) -> TimelineEntry:
     """Creates or updates the time anchor of a chapter. Without an explicit status,
     an edit by the author counts as confirmed."""
+    variants.require_open(slug, number)
     chapters.get_chapter(slug, number)  # 404 for unknown chapters
     current = get_entry(slug, number)
     merged = {
@@ -81,6 +83,7 @@ def set_entry(slug: str, number: int, data: TimelineUpdate) -> TimelineEntry:
 
 
 def delete_entry(slug: str, number: int) -> None:
+    variants.require_open(slug, number)
     with connect(slug) as conn:
         conn.execute("DELETE FROM chapter_timeline WHERE chapter = ?", (number,))
 
@@ -109,6 +112,7 @@ def get_state(slug: str, state_id: int) -> EntityState:
 
 
 def create_state(slug: str, number: int, data: StateCreate) -> EntityState:
+    variants.require_open(slug, number)
     chapters.get_chapter(slug, number)
     entity = next((e for e in bible.visible_entities(slug) if e.id == data.entity_id), None)
     if entity is None:
@@ -133,12 +137,14 @@ def create_state(slug: str, number: int, data: StateCreate) -> EntityState:
 
 def update_state(slug: str, state_id: int, data: StateUpdate) -> EntityState:
     current = get_state(slug, state_id)
+    variants.require_open(slug, current.chapter)
     merged = {**current.model_dump(), **data.model_dump(exclude_unset=True, exclude_none=True)}
     changes = {f: str(merged[f]).strip() for f in STATE_FIELDS}
     return _states.update(slug, state_id, {**changes, "status": merged["status"]})
 
 
 def delete_state(slug: str, state_id: int) -> None:
+    variants.require_open(slug, get_state(slug, state_id).chapter)
     _states.delete(slug, state_id)
 
 
@@ -204,6 +210,7 @@ def replace_proposals(
 
 
 def confirm_chapter(slug: str, number: int) -> None:
+    variants.require_open(slug, number)
     chapters.get_chapter(slug, number)
     now = now_iso()
     with connect(slug) as conn:
@@ -285,8 +292,10 @@ def recent_entries(slug: str, before: int, limit: int = 5) -> list[TimelineEntry
 
 
 def propose_entry(slug: str, number: int, entry: TimelineUpdate) -> bool:
-    """Stores a proposed time anchor unless the author already confirmed one.
-    Returns whether the entry was written."""
+    """Stores a proposed time anchor unless the author already confirmed one or the chapter
+    is shared with the original of a variant. Returns whether the entry was written."""
+    if number < variants.first_open(slug):
+        return False
     with connect(slug) as conn:
         row = conn.execute(
             "SELECT status FROM chapter_timeline WHERE chapter = ?", (number,)

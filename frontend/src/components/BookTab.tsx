@@ -30,7 +30,7 @@ export default function BookTab({ project, onSaved }: Props) {
   const fmt = useFormat()
   const navigate = useNavigate()
   const slug = project.slug
-  const hasTranslation = !project.translation_of && project.language === 'de'
+  const hasTranslation = !project.translation_of && !project.variant_of && project.language === 'de'
   const translationData = useApiData(
     () => (hasTranslation ? translationApi.getTranslationOf(slug) : Promise.resolve(null)),
     [slug, hasTranslation],

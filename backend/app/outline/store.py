@@ -25,6 +25,7 @@ from app.outline.remap import build_mapping, remap_chapters
 from app.projects import db as project_db
 from app.projects import store as projects
 from app.table import Table
+from app.variants import guards as variants
 
 
 @contextmanager
@@ -68,9 +69,23 @@ def save_outline(
     With `remap`, thread and setup chapter numbers follow the entries' `source` numbers
     (skipped when no entry has a source, e.g. a client that does not send them)."""
     now = now_iso()
+    rows = [
+        (
+            i,
+            e.title.strip(),
+            e.goal.strip(),
+            e.events.strip(),
+            e.pov.strip(),
+            e.notes,
+            e.target_words,
+        )
+        for i, e in enumerate(entries, start=1)
+    ]
     with connect(slug) as conn:
         sources = [e.source for e in entries]
-        if remap and any(s is not None for s in sources):
+        remap = remap and any(s is not None for s in sources)
+        _keep_shared(conn, slug, rows, sources if remap else None)
+        if remap:
             old = [r["number"] for r in conn.execute("SELECT number FROM outline_entries")]
             remap_chapters(conn, build_mapping(old, sources))
         conn.execute("DELETE FROM outline_entries")
@@ -78,18 +93,7 @@ def save_outline(
             "INSERT INTO outline_entries"
             " (number, title, goal, events, pov, notes, target_words)"
             " VALUES (?, ?, ?, ?, ?, ?, ?)",
-            [
-                (
-                    i,
-                    e.title.strip(),
-                    e.goal.strip(),
-                    e.events.strip(),
-                    e.pov.strip(),
-                    e.notes,
-                    e.target_words,
-                )
-                for i, e in enumerate(entries, start=1)
-            ],
+            rows,
         )
         values = {"updated_at": now, "target_chapters": target_chapters}
         if generated:
@@ -100,6 +104,22 @@ def save_outline(
                 (key, None if value is None else str(value)),
             )
     return get_outline(slug)
+
+
+def _keep_shared(
+    conn: sqlite3.Connection, slug: str, rows: list[tuple], sources: list[int | None] | None
+) -> None:
+    """A variant keeps the entries before its branch as they are and in their place."""
+    start = variants.first_open(slug)
+    shared = conn.execute(
+        "SELECT number, title, goal, events, pov, notes, target_words FROM outline_entries"
+        " WHERE number < ? ORDER BY number",
+        (start,),
+    ).fetchall()
+    for i, row in enumerate(shared):
+        same = i < len(rows) and rows[i] == tuple(row)
+        if not same or (sources and sources[i] != row["number"]):
+            variants.require_open(slug, row["number"])
 
 
 def get_entry(slug: str, number: int) -> OutlineEntry | None:

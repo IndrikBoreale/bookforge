@@ -12,15 +12,18 @@ The author branches a book from chapter N, writes another turn of the story with
 
 ## Creating
 - `project.db` is copied with SQLite's backup API (`backup/pack.py`), the other files one by one from an allow list. `backup.restore` is not used: under another slug it would detach the copy from its series.
-- Copied: script, script review, script timeline, prefill, `appendix.json`, `audiobook.json`, chapter files, craft reviews and content ratings before N.
+- Copied: script, script review, script timeline, prefill, `appendix.json`, `audiobook.json`, autopilot settings, and the chapter files, craft reviews and content ratings of chapters before N.
+- The folder is built in the staging area and moved into place. Its slug is `<original>-v<n>`, never one that a discarded variant left costs or backups under. `project.yaml` stores the effective settings, so a variant stays complete when its original is missing.
 - Never copied: jobs and everything with a batch ID (`jobs/`, `book_review_batch*.json`, rows of `translation_jobs`, `autofix_jobs`, `beta_jobs`), because two projects polling one batch would book it twice; autopilot runs, `editor_import.json`, `import_source.json`, `export/`, activity events, book reviews and beta reports.
-- From N on the variant keeps the outline and the planned chapters (title, notes) and starts without scene plans, texts, summaries, timeline, states, relationships, questions, findings and reactions. Thread events from N on are removed; setups planted or resolved from N on go back to planned or open.
+- From N on the variant keeps the outline and the planned chapters (title, notes) and starts without scene plans, texts, summaries, timeline, states, relationships, questions, findings and reactions. Thread events from N on are removed; setups planted or resolved from N on go back to planned or open. A thread whose events were removed takes the status of its last remaining event. Thread and setup proposals that came from a replaced text go, planned proposals stay. A finding stays only if all its chapters lie before N.
 - The Story Bible is copied whole, without the open proposals of chapters from N on. The author removes what does not fit the new turn.
-- **ID ranges:** every `AUTOINCREMENT` table of the variant continues in a number range that neither the original nor another variant uses. The same ID therefore always means the same row, and adopting needs no ID mapping.
-- The current state of the shared part (chapters before N: text, plan, outline entry) is remembered as one fingerprint per chapter.
+- **ID ranges:** every `AUTOINCREMENT` table of the variant continues in a number range that neither the original nor another variant uses. The same ID therefore always means the same row, and adopting needs no ID mapping. A range holds 100,000 IDs and is numbered by the minute it was given out (`variants/ranges.py`), so a discarded variant restored later never meets a newer range. A table that a later migration adds starts in the database's own range (`migrations`).
+- The current state of the shared part (chapters before N: text, plan, outline entry) is remembered as one fingerprint per chapter in `variant.json` (`variants/shared.py`).
 
 ## Shared part
-- Chapters before N and their outline entries are locked in the variant (`variants.before_branch`): no edit, reopen, fix or approval, and an outline change must not move entries across N.
+- Chapters before N and their outline entries are locked in the variant (`variants.before_branch`): no edit, reopen, fix or approval, and an outline change must not move entries across N. Timeline entries, states and relationships before N are locked too, because adopting would drop such changes.
+- Actions on the whole book work from N on: a generated outline keeps the shared entries, search and replace and renaming a Bible entry skip the shared chapters, a located fix of a finding changes only passages from N on, relationship and timeline proposals for shared chapters are left out. A paid action on a shared chapter is refused before the call.
+- If the original has no outline entries before N, the variant may add them.
 - If the original's shared part changes, the variant shows which chapters differ. One click copies them over with versions, summary, timeline, states, relationships and outline entry; nothing happens by itself.
 
 ## Series
@@ -34,6 +37,8 @@ The author branches a book from chapter N, writes another turn of the story with
 - Jobs and activity events carry the variant's name.
 - Approvals in a variant create no learned rules, no style examples and no training pairs; learning by hand is refused. After adopting, the chapters belong to the original: style examples are rebuilt (local, free) and training sees them. Learned rules are not derived by themselves, because that calls Claude.
 - A variant has its own backups in its own folder. Its archive holds no series folder. The context sync does not transfer projects, so not variants either.
+- Restoring a variant keeps it a variant. As a copy it becomes a second variant of the same original. It never takes the place of a book that has variants, its original above all (`backup.variant_over_original`). If the original is missing, a notice says so (`backup.variant_original_missing`) and the link works again once it is imported.
+- Every restored variant, and every restored book that has variants, continues in a new ID range: an older state would otherwise hand out IDs again that another version already holds.
 
 ## Comparing
 - From N on, chapter by chapter: outline entries of both versions side by side, chapters only one version has marked as such. On request the texts, and the beta reader reports that already exist. Reading only, no Claude call.

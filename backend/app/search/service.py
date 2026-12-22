@@ -26,6 +26,7 @@ from app.search.models import (
     SearchQuery,
     SearchResult,
 )
+from app.variants import guards as variants
 
 MAX_HITS = 500
 CONTEXT = 60
@@ -61,6 +62,15 @@ def name_pattern(name: str) -> re.Pattern[str]:
     """A name as a whole word, with a German genitive ending (Maras, Mara's, Hans')."""
     return re.compile(rf"(?<!\w){re.escape(name)}(?P<suffix>s|['’]s?)?(?!\w)")
 
+
+# The column with a row's chapter: a variant does not change rows before its branch
+CHAPTER_COLUMN = {
+    "chapters": "number",
+    "outline_entries": "number",
+    "chapter_timeline": "chapter",
+    "entity_states": "chapter",
+    "relations": "chapter",
+}
 
 # German names ending in a sibilant form the genitive with an apostrophe only (Hans', Max')
 SIBILANT_ENDINGS = ("s", "ß", "x", "z", "ce")
@@ -126,10 +136,11 @@ def _replace_in_chapters(
     feedback: str,
     only: set[int] | None = None,
 ) -> ReplaceResult:
+    start = variants.first_open(slug)
     numbers = [
         c.number
         for c in chapters.list_chapters(slug)
-        if c.version_count > 0 and (only is None or c.number in only)
+        if c.version_count > 0 and c.number >= start and (only is None or c.number in only)
     ]
     replaced = 0
     changed: list[int] = []
@@ -178,10 +189,13 @@ def _replace_json(value, regex: re.Pattern[str], replacement: Replacement):
 
 def _replace_book_fields(slug: str, regex: re.Pattern[str], replacement: Replacement) -> int:
     total = 0
+    start = variants.first_open(slug)
     with connect(slug) as conn:
         for table, (key, texts, jsons) in BOOK_FIELDS.items():
             columns = ", ".join((key, *texts, *jsons))
-            for row in conn.execute(f"SELECT {columns} FROM {table}").fetchall():
+            own = f"{CHAPTER_COLUMN[table]} >= {start}" if table in CHAPTER_COLUMN else "1"
+            rows = conn.execute(f"SELECT {columns} FROM {table} WHERE {own}").fetchall()
+            for row in rows:
                 changes: dict[str, str] = {}
                 for column in texts:
                     new, count = regex.subn(replacement, row[column] or "")

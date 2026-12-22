@@ -159,6 +159,36 @@ def _statements(script: str) -> list[str]:
     return statements
 
 
+# Rows a plot variant can add to one table before its numbers end (app/variants/ranges.py)
+ID_RANGE = 100_000
+
+
+def id_tables(conn: sqlite3.Connection) -> list[str]:
+    """Tables with AUTOINCREMENT IDs."""
+    rows = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND sql LIKE '%AUTOINCREMENT%'"
+    )
+    return [r[0] for r in rows]
+
+
+def last_id(conn: sqlite3.Connection) -> int:
+    """The highest counter of all AUTOINCREMENT tables."""
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'sqlite_sequence'").fetchone():
+        return 0
+    return conn.execute("SELECT coalesce(max(seq), 0) FROM sqlite_sequence").fetchone()[0]
+
+
+def _keep_id_range(conn: sqlite3.Connection) -> None:
+    """A table added after a plot variant was created starts in the variant's own ID range."""
+    start = last_id(conn) // ID_RANGE * ID_RANGE
+    if start:
+        known = {r[0] for r in conn.execute("SELECT name FROM sqlite_sequence")}
+        conn.executemany(
+            "INSERT INTO sqlite_sequence (name, seq) VALUES (?, ?)",
+            [(table, start) for table in id_tables(conn) if table not in known],
+        )
+
+
 def _version(conn: sqlite3.Connection) -> int:
     return conn.execute("PRAGMA user_version").fetchone()[0]
 
@@ -226,6 +256,7 @@ def migrate(conn: sqlite3.Connection, steps: Sequence[Step]) -> None:
             number = step.legacy_number
             if number is not None and number > _version(conn):
                 conn.execute(f"PRAGMA user_version = {number}")
+        _keep_id_range(conn)
         conn.commit()
     except BaseException:
         conn.rollback()
