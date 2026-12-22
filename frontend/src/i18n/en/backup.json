@@ -56,7 +56,7 @@
       "series_volumes_missing": "The series “{{series}}” was created on this device from the archive. Its other volumes are not here yet ({{volumes}}); import them to complete the series.",
       "series_entries_copied": "These entries of the series Bible of “{{series}}” do not exist on this device. They are now in this volume’s own Story Bible, so its timeline, relationships and appendices stay complete: {{names}}",
       "variant_entries_copied": "These entries of the series Bible of “{{series}}” do not exist on this device. They are now in the Story Bible of the plot variant “{{variant}}”, so its timeline, relationships and appendices stay complete: {{names}}",
-      "series_not_joined": "Imported under a different name, so the book is no longer a volume of the series “{{series}}”. It keeps the series settings, but not the series Bible. Import it under its original name to keep it in the series."
+      "series_not_joined": "Imported under a different name, so the book is no longer a volume of the series “{{series}}”. It keeps the series settings, and the entries of the series Bible it could see are now in its own Story Bible. Import it under its original name to keep it in the series."
     }
   }
 }

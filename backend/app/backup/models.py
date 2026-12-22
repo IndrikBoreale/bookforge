@@ -59,7 +59,8 @@ class ManifestSeries(BaseModel):
 
 class ArchivedEntries(BaseModel):
     """The entries of a series as a project saw them when it was archived. For a plot variant
-    (M31) they are `series_entries.json`, because its archive holds no series folder."""
+    (M31) or a translation they are `series_entries.json`, because its archive holds no series
+    folder."""
 
     title: str
     volumes: list[str]

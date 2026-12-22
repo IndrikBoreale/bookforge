@@ -71,14 +71,15 @@ def get_series(slug: str) -> Series:
     return _read(series_dir(slug))
 
 
-def _with_volume(project_slug: str) -> Series | None:
+def series_of_volume(project_slug: str) -> Series | None:
+    """The series that lists the project itself as a volume."""
     return next((s for s in list_series() if project_slug in s.volumes), None)
 
 
 def find_series_of(project_slug: str) -> Series | None:
     """The series a project reads; a plot variant (M31) reads its original's and is not in
     `volumes` itself."""
-    return _with_volume(projects.book_of(project_slug))
+    return series_of_volume(projects.book_of(project_slug))
 
 
 def _touch(series: Series, **update: object) -> Series:
@@ -99,7 +100,7 @@ def resolve(project: Project) -> Project:
     """Fill in series membership and the shared settings the volume doesn't override. A plot
     variant takes the place of its original."""
     book = project.variant_of or project.slug
-    series = _with_volume(book)
+    series = series_of_volume(book)
     if series is None:
         if project.series is None and project.volume is None:
             return project

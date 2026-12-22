@@ -5,6 +5,7 @@ reuse it. Series entities appear in a translation glossary with negative source 
 import json
 from datetime import UTC, datetime
 
+from app.backup.layout import SERIES_ENTRIES
 from app.bible.models import Entity
 from app.db import row_to_dict
 from app.projects import db as project_db
@@ -72,6 +73,8 @@ def forget_series(source_slug: str) -> None:
     for slug in _translations(source_slug):
         with project_db.connect(slug) as conn:
             conn.execute("DELETE FROM glossary WHERE source_id < 0")
+        # A restore must not map the names of the new series (`app.backup.glossary_ids`)
+        (projects.project_dir(slug) / SERIES_ENTRIES).unlink(missing_ok=True)
 
 
 def share(source_slug: str, entry: GlossaryEntry) -> None:
