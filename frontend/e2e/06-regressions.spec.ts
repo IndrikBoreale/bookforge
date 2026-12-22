@@ -102,3 +102,21 @@ test('an empty outline does not claim every entry has a chapter (#256)', async (
   await expect(page.getByRole('heading', { name: t('planning.heading') })).toBeVisible()
   await expect(page.getByText(t('planning.allPlanned'))).toHaveCount(0)
 })
+
+test('the project tabs fit without scrolling at common window widths', async ({ page }) => {
+  for (const width of [1920, 1600, 1440, 1366, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(`/projects/${DEMO.project}/chapters`)
+    const last = page.locator('.tabs.grouped a').last()
+    await expect(last, `last tab at ${width} px`).toBeInViewport({ ratio: 1 })
+  }
+})
+
+test('the "book is finished" checkbox sits next to its label', async ({ page }) => {
+  await page.goto(`/projects/${DEMO.project}/book`)
+  const box = page.getByRole('checkbox', { name: t('book.finished') })
+  const label = page.locator('label').filter({ hasText: t('book.finished') })
+  const [b, l] = [await box.boundingBox(), await label.boundingBox()]
+  expect(l!.height).toBeLessThan(b!.height * 2)
+  expect(b!.x - l!.x).toBeLessThan(10)
+})

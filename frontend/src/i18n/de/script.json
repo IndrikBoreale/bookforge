@@ -58,7 +58,7 @@
     "worldRules": "Regeln der Welt",
     "openQuestions": "Offene Lücken (werden beim Schreiben ergänzt)",
     "none": "Nichts gefunden.",
-    "tip": "Claude analysiert das Script, zieht Figuren, Orte und Begriffe heraus und listet Widersprüche. Kostet einen Claude-Aufruf; in die Story Bible kommt nur, was du übernimmst."
+    "tip": "Claude analysiert das Script, zieht Figuren, Orte und Begriffe heraus und listet Widersprüche. Kostet einen Claude-Aufruf, bei sehr langen Scripten einen je Teil; in die Story Bible kommt nur, was du übernimmst."
   },
   "errors": {
     "script": {

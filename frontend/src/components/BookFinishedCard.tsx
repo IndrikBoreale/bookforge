@@ -16,7 +16,7 @@ export default function BookFinishedCard({ project, onSaved }: { project: Projec
 
   return (
     <section className="card stack">
-      <label className="row">
+      <label className="inline">
         <input
           type="checkbox"
           checked={project.finished}
