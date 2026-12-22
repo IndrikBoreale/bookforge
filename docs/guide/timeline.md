@@ -44,6 +44,7 @@ In chapter 5 Lena is stabbed in the left arm, and she learns that her brother is
 - The state only knows what you confirmed; unconfirmed proposals do not reach later chapters.
 - **Check against state** needs a confirmed state or time in an earlier chapter.
 - If the script does not contain enough time references, the timeline from the script stays empty or partial; set the times yourself.
+- In a volume of a series, a character keeps its states when it moves to the series Bible. If earlier chapters lost them in an older version of BookForge, click **Create proposal** in each of these chapters and confirm the result.
 - Translation projects have no timeline of their own.
 
 Technical spec: [Timeline](../features/timeline.md)

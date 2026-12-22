@@ -50,7 +50,7 @@ def _query(issue: LogicIssue, number: int) -> str:
 def _names(slug: str, query: str) -> list[str]:
     """Names and aliases of the Story Bible entries the finding mentions."""
     found = []
-    for entity in bible.list_entities(slug):
+    for entity in bible.visible_entities(slug):
         names = [n for n in [entity.name, *entity.aliases] if n.strip()]
         if any(_mentions(query, n) for n in names):
             found.extend(names)
