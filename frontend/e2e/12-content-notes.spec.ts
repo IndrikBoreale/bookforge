@@ -28,4 +28,10 @@ test('rate all chapters and add the content notes page', async ({ page }) => {
   await expect(card.getByRole('textbox', { name: t('contentNotes.pageText') })).toBeVisible()
   await card.getByRole('checkbox', { name: t('contentNotes.export') }).uncheck()
   await expect(card.getByRole('textbox', { name: t('contentNotes.pageText') })).toBeHidden()
+
+  // The KDP texts tab shows the same recommendation
+  await page.goto(`/projects/${DEMO.project}/marketing`)
+  const rating = page.locator('.marketing-rating')
+  await expect(rating.getByRole('heading', { name: t('marketing.rating.heading') })).toBeVisible()
+  await expect(rating.getByText(tPattern('contentNotes.minAge'))).toBeVisible()
 })

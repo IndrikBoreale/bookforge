@@ -3,6 +3,16 @@
     "heading": "KDP-Verkaufstexte",
     "intro": "Texte für die Veröffentlichung über Amazon KDP ({{marketplace}}), erstellt aus Story Bible, Kapitelzusammenfassungen, Stilrichtlinie und Genre. Du kannst sie frei bearbeiten, einzelne Felder mit Rückmeldung neu erstellen lassen und in KDP kopieren.",
     "rulesHint": "Grenzen und Regeln stammen aus den KDP-Hilfeseiten (siehe docs/kdp-marketing.md). Prüfe sie vor der Veröffentlichung in KDP.",
+    "rating": {
+      "heading": "Alter und Inhalt für KDP",
+      "mild": "Keine Kategorie ist mittel oder stark bewertet.",
+      "adult": "Sexuelle Inhalte sind als stark bewertet. KDP fragt nach sexuell eindeutigen Inhalten: Prüfe, ob du die Frage mit Ja beantworten musst.",
+      "unrated_one": "{{count}} Kapitel hat keine aktuelle Bewertung.",
+      "unrated_other": "{{count}} Kapitel haben keine aktuelle Bewertung.",
+      "help": "Trage diese Angaben bei KDP selbst ein. Claude berücksichtigt sie bei Klappentext und Tagline.",
+      "none": "Noch kein Kapitel bewertet. Lass die Kapitel im Tab „Buch“ bewerten, dann stehen hier Altersempfehlung und starke Inhalte.",
+      "open": "Zu den Inhaltshinweisen"
+    },
     "noSummaries": "Noch keine Kapitelzusammenfassungen. Gib zuerst Kapitel frei, damit Claude die Geschichte kennt.",
     "generateAll": "Alle Texte erstellen",
     "generate": "Erstellen",

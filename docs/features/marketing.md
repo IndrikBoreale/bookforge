@@ -8,6 +8,7 @@ Spec for M15. Status and decisions: [roadmap](../roadmap/index.md). Researched K
 - Every field is editable, can be regenerated with feedback and copied; stored per project in `project.db` (table `marketing`).
 - Checks against the researched KDP rules (description length incl. tags, allowed tags, keyword length, banned terms, contact data, emojis); rules and sources in `docs/kdp-marketing.md`.
 - The excerpt is a verbatim passage from the first chapters chosen by Claude (by paragraph numbers, so the text is never rewritten).
+- **Age and content for KDP**: `GET /marketing` returns `content_rating` from the stored [content notes](content-notes.md) (local, no Claude; null before any rating): minimum age, target age, categories rated 2 or more, `adult` when sexual content is rated 3, and the number of chapters without a current rating. The same rating goes into the prompt for the blurb and the tagline, not for the other fields. UI: `MarketingContentRating.tsx`.
 - Optional: blurb as "About This Book" page in the front or back matter of the export; the bio can be taken over as "About the author".
 
 ## Cover briefing and A+ content (extends M15)
