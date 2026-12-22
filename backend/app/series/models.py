@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 
 from pydantic import BaseModel, Field
 
-from app.bible.models import EntityBase, EntityType
+from app.bible.models import EntityBase, EntityType, Voice
 from app.projects.models import (
     BookLanguage,
     Genre,
@@ -129,6 +129,7 @@ class SeriesEntityUpdate(BaseModel):
     first_chapter: int | None = Field(default=None, ge=1)
     first_volume: int | None = Field(default=None, ge=1)
     always_include: bool | None = None
+    voice: Voice | None = None
 
 
 class SeriesEntity(EntityBase):

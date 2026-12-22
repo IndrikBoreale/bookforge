@@ -13,7 +13,8 @@ export const ENTITY_TYPES = [
   'item',
   'term',
 ] as const satisfies readonly EntityType[]
-export type EntityInput = Omit<Entity, 'id' | 'created_at' | 'updated_at'>
+/** The voice profile is edited on its own (`VoiceProfile`), so the entry form leaves it out. */
+export type EntityInput = Omit<Entity, 'id' | 'created_at' | 'updated_at' | 'voice'> & Partial<Pick<Entity, 'voice'>>
 
 export const bibleApi = {
   listEntities: (slug: string) => request<Entity[]>(`${p(slug)}/bible`),

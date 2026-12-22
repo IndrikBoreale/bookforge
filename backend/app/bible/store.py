@@ -11,7 +11,7 @@ from app.table import Table
 entities = Table(
     "entities",
     Entity,
-    json_fields=("aliases", "attributes"),
+    json_fields=("aliases", "attributes", "voice"),
     bool_fields=("always_include",),
     not_found_code="bible.entity_not_found",
 )

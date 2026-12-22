@@ -183,12 +183,13 @@ def _options(finding) -> list[str]:
 
 def dismissed_findings(slug: str, limit: int = 30) -> list[LogicIssue]:
     """The latest findings the author dismissed (review, verification, state check), for
-    the ignore list of the next review. Beta reader findings are matters of taste and
-    repetitions are counted locally, not errors the review would report, so they stay out."""
+    the ignore list of the next review. Beta reader findings and voice
+    findings are matters of taste and repetitions are counted locally, not errors the review
+    would report, so they stay out."""
     with connect(slug) as conn:
         rows = conn.execute(
             "SELECT * FROM chapter_issues WHERE status = 'dismissed'"
-            " AND source NOT IN ('thread', 'setup', 'beta_reader', 'repetition')"
+            " AND source NOT IN ('thread', 'setup', 'beta_reader', 'repetition', 'voice')"
             " ORDER BY resolved_at DESC, id DESC LIMIT ?",
             (limit,),
         ).fetchall()

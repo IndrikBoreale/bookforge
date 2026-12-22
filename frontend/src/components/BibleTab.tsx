@@ -11,6 +11,7 @@ import EntityFormFields, { EntityHead } from './EntityFormFields'
 import type { ProjectTab } from '../projectTab'
 import { SeriesBiblePanel } from './SeriesPanels'
 import RenameEntityForm from './RenameEntityForm'
+import VoiceProfile from './VoiceProfile'
 
 type BibleDraft = EntityDraft & Pick<EntityInput, 'first_chapter' | 'status' | 'always_include'> & { attrText: string }
 
@@ -237,6 +238,16 @@ export default function BibleTab({ slug }: { slug: string }) {
                   {t('common.delete')}
                 </button>
               </div>
+              {entity.type === 'character' && entity.status === 'confirmed' && (
+                <VoiceProfile
+                  slug={slug}
+                  entity={entity}
+                  onSave={async (voice) => {
+                    await bibleApi.updateEntity(slug, entity.id, { voice })
+                    await reload()
+                  }}
+                />
+              )}
             </li>
           ))}
         </ul>
