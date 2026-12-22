@@ -100,7 +100,7 @@ export default function EditorOverlay({ editorRef, content, marks, active, card,
 
   return (
     <>
-      <div ref={backdrop} className="editor editor-backdrop" aria-hidden>
+      <div ref={backdrop} className="editor editor-backdrop" tabIndex={-1} aria-hidden>
         {parts}
       </div>
       {(marks.length > 0 || shaded.length > 0) && (

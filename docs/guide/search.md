@@ -16,7 +16,7 @@ Find every place a word or name appears in your book, replace it in the chapters
 
 - **Search** (*Suchen*): lists every occurrence in the current text of all chapters, with a little context and the chapter's status. A click on a hit opens the chapter at that place.
 - **Replace** (*Ersetzen*): replaces the found text in the chapters you tick. Every changed chapter gets a new version, so you can compare or go back in the chapter's versions.
-- **Rename** (*Umbenennen*): changes the name of a Story Bible entry in the entry itself, in every chapter text (including the genitive, such as "Maras"), and in summaries, notes, scene plans, the outline, plot threads, setups, the timeline and the other Bible entries.
+- **Rename** (*Umbenennen*): changes the name of a Story Bible entry in the entry itself, in every chapter text (including the genitive, such as "Maras"), and in summaries, notes, scene plans, the outline, plot threads, setups, the timeline, the other Bible entries, the project description, the KDP texts, and your own texts for the appendices and the content notes page.
 - Everything runs on your computer: no Claude call, no cost.
 
 ## Where to find it
@@ -40,6 +40,7 @@ Your heroine "Mara" should be called "Lena". In the Story Bible you click **Rena
 - Approved chapters are changed as well, but **lose their approval**: run the check again and approve them. The confirmation lists which chapters are affected.
 - The search text is taken literally; wildcards and regular expressions are not supported.
 - Rename replaces only the exact name, case-sensitive. Aliases (for example a nickname) stay; rename them with **Search** and **Replace** if needed. The German genitive follows the new name: renaming "Hans" to "Peter" turns "Hans'" into "Peters", and "Peter" to "Klaus" turns "Peters" into "Klaus'"; an apostrophe-s ("Mara's") stays.
+- Acknowledgements, **About the author** and the author bio are never changed, because they name real people.
 - The script, the library, the series Bible and translations are not changed.
 - At most 500 hits are listed; replace still changes every hit in the ticked chapters.
 

@@ -75,8 +75,12 @@ a.button.ghost.active { color: var(--tx); background: var(--surf2); }
 .crumbs a { color: var(--mu); text-decoration: none; }
 .crumbs a:hover { color: var(--tx); text-decoration: underline; }
 .crumbs [aria-current] { color: var(--tx); }
-@media (max-width: 1280px) {
-  .tab-group, .tabs.grouped a svg { display: none; }
+/* The full bar needs about 1500 px (one tab more with a translation); drop labels, then icons */
+@media (max-width: 1600px) {
+  .tab-group { display: none; }
+}
+@media (max-width: 1360px) {
+  .tabs.grouped a svg { display: none; }
 }
 @media (max-width: 700px) {
   .hero-main { flex-wrap: wrap; }

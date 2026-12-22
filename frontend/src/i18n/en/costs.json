@@ -55,7 +55,7 @@
     },
     "tabDesc": "Claude costs and tokens of this project, by action and chapter.",
     "navDesc": "Claude costs of all projects, price table and budgets.",
-    "budgetTip": "The meter in the sidebar shows spending against this limit. The limit itself costs nothing; it only adds confirmations before further Claude calls."
+    "budgetTip": "The meter in the sidebar shows spending against this limit. The limit itself costs nothing; once it is reached, BookForge asks before further Claude calls and background runs stop."
   },
   "errors": {
     "costs": {
