@@ -25,7 +25,7 @@
     "replaced": "{{count}} replacement(s) in {{chapters}} chapter(s).",
     "rename": {
       "action": "Rename",
-      "hint": "Replaces the name in this entry, every chapter text (including the genitive, e.g. \"Maras\"), summaries, scene plans, the outline, plot threads, the timeline and the other Bible entries. Aliases stay. Approved chapters lose their approval.",
+      "hint": "Replaces the name in this entry, every chapter text (including the genitive, e.g. \"Maras\"), summaries, scene plans, the outline, plot threads, the timeline, the other Bible entries, the project description, the KDP texts and your own texts for the appendices and content notes. Aliases stay. Approved chapters lose their approval.",
       "newName": "New name",
       "keepAlias": "Keep the old name as an alias",
       "submit": "Rename everywhere",

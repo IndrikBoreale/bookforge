@@ -151,7 +151,7 @@ export default function SearchTab({ slug }: { slug: string }) {
                 <ul>
                   {hits.map((hit) => (
                     <li key={hit.start}>
-                      <Link to={`${base}/${n}?q=${encodeURIComponent(hit.match)}`}>
+                      <Link to={`${base}/${n}?q=${encodeURIComponent(hit.match)}&at=${hit.start}`}>
                         <span className="muted">{hit.before}</span>
                         <mark>{hit.match}</mark>
                         <span className="muted">{hit.after}</span>

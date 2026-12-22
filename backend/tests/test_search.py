@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from app.appendix import service as appendix
 from app.chapters import store as chapters
 from app.projects.db import connect
 from tests.helpers.book import make_book
@@ -116,6 +117,53 @@ def test_rename_checks_conflicts_before_changing_text(client, project):
 
     same = client.post(_url(project, f"/bible/{mara['id']}/rename"), json={"new_name": " Mara "})
     assert same.json()["detail"]["code"] == "search.same_name"
+
+
+def test_rename_changes_the_texts_stored_outside_the_book_tables(client, project):
+    slug = project["slug"]
+    make_book(client, slug, TEXTS, approve=True)
+    url = _url(project, "")
+    mara = client.post(f"{url}/bible", json={"type": "character", "name": "Mara"}).json()
+    client.patch(
+        url, json={"description": "Mara jagt.", "book": {"acknowledgements": "Danke, Mara!"}}
+    )
+    client.put(f"{url}/content-notes", json={"text": "Maras Trauer"})
+    client.put(
+        f"{url}/marketing",
+        json={
+            "blurb": "<p>Mara muss.</p>",
+            "keywords": ["Mara Saga"],
+            "author_bio": "Mara Muster schreibt.",
+        },
+    )
+    line = {"entity_id": mara["id"], "text": "Mara hütet das Licht."}
+    client.put(f"{url}/appendix", json={"entries": [line]})
+    client.put(
+        f"{url}/script-timeline", json={"events": [{"time_anchor": "Maras Tag", "event": "Mara"}]}
+    )
+
+    result = client.post(f"{url}/bible/{mara['id']}/rename", json={"new_name": "Lena"}).json()
+    assert result["book_fields"] == 7
+    changed = client.get(url).json()
+    assert changed["description"] == "Lena jagt."
+    assert client.get(f"{url}/content-notes").json()["text"] == "Lenas Trauer"
+    texts = client.get(f"{url}/marketing").json()["texts"]
+    assert (texts["blurb"], texts["keywords"]) == ("<p>Lena muss.</p>", ["Lena Saga"])
+    # Renamed chapters lost their approval, so the appendix lists nothing until they are approved
+    assert appendix.store.load(slug).texts == {mara["id"]: "Lena hütet das Licht."}
+    # Real people stay
+    assert changed["book"]["acknowledgements"] == "Danke, Mara!"
+    assert texts["author_bio"] == "Mara Muster schreibt."
+
+
+def test_hit_context_is_cut_at_whole_words(client, project):
+    slug = project["slug"]
+    text = "Wortanfang " * 10 + "Mara " + "Wortende " * 10
+    make_book(client, slug, [("Eins", text)], approve=False)
+    hit = client.post(_url(project, "/search"), json={"query": "Mara"}).json()["hits"][0]
+    assert hit["before"].startswith("… Wortanfang ")
+    assert hit["after"].endswith(" Wortende …")
+    assert set(hit["before"].split()) == {"…", "Wortanfang"}
 
 
 @pytest.mark.parametrize(
