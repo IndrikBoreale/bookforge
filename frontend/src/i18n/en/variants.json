@@ -34,7 +34,38 @@
     "chapterShared": "This chapter belongs to the original. Change it there.",
     "seriesReadOnly": "Entries from the series Bible that the original sees. A plot variant only reads them; change them in the original or on the series page.",
     "costs": "Plot variants",
-    "costsIntro": "Already part of the total above, including discarded variants."
+    "costsIntro": "Already part of the total above, including discarded variants.",
+    "compare": {
+      "heading": "Comparison",
+      "with": "Compare with the original",
+      "withNamed": "Compare “{{title}}” with the original",
+      "title": "“{{variant}}” next to “{{original}}”",
+      "intro": "From chapter {{start}} on, chapter by chapter. Chapters are paired by their number: if you inserted or moved chapters, different chapters stand side by side. Nothing is changed here.",
+      "differ": "Plan differs in {{changed}} of {{both}} chapters that both versions have.",
+      "single_one": "{{count}} chapter exists in one version only.",
+      "single_other": "{{count}} chapters exist in one version only.",
+      "empty": "Neither version has a chapter from the branch on yet.",
+      "changed": "plan differs",
+      "same": "same plan",
+      "onlyOriginal": "only in the original",
+      "onlyVariant": "only in the variant",
+      "noChapter": "This version has no chapter {{number}}.",
+      "noPlan": "Nothing planned yet.",
+      "field": {
+        "chapter_title": "Chapter title",
+        "brief": "Notes for the chapter"
+      },
+      "onlyOutline": "in the outline only",
+      "noText": "No text yet.",
+      "showTexts": "Show texts",
+      "hideTexts": "Hide texts",
+      "mark": "Mark differences",
+      "reports": "Beta reader reports",
+      "reportsIntro": "The existing reports of both versions side by side. No new report is made; a report describes the whole book at the time it was written.",
+      "showReports": "Show reports",
+      "hideReports": "Hide reports",
+      "noReport": "This version has no report yet. Each version has its own; create it in this version's “Beta readers” tab."
+    }
   },
   "errors": {
     "variants": {
@@ -46,7 +77,9 @@
       "series_read_only": "A plot variant only reads the series. Change the series in the original.",
       "no_volume": "A plot variant cannot become a volume of a series.",
       "no_translation": "A plot variant cannot be translated.",
-      "no_learning": "No rules are learned from a plot variant."
+      "no_learning": "No rules are learned from a plot variant.",
+      "no_variant": "This project is not a plot variant.",
+      "original_missing": "The original “{{slug}}” is not on this device. Import it to compare."
     }
   }
 }

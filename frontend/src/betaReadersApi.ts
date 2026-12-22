@@ -1,4 +1,4 @@
-import { request, json, p, type Body, type Model, del } from './api'
+import { ApiError, request, json, p, type Body, type Model, del } from './api'
 import type { CostEstimate } from './costsApi'
 
 // Simulated beta readers (M21): reader personas, reading run and report. Types come from the generated OpenAPI schema.
@@ -52,7 +52,12 @@ export const betaReadersApi = {
   startRun: (slug: string, run: RunRequest) => request<BetaJob>(`${base(slug)}/run`, json('POST', run)),
   /** Job status; each call advances the run through its phases. */
   runStatus: (slug: string) => request<BetaJob | null>(`${base(slug)}/run`),
-  report: (slug: string) => request<BetaReport>(`${base(slug)}/report`),
+  /** The report of the latest run, null if there is none yet. */
+  report: (slug: string) =>
+    request<BetaReport>(`${base(slug)}/report`).catch((e: unknown) => {
+      if (e instanceof ApiError && e.code === 'beta.no_report') return null
+      throw e
+    }),
   chapter: (slug: string, number: number) => request<BetaChapter>(`${base(slug)}/chapters/${number}`),
   /** Adds findings as open chapter issues for the auto-fix; without fingerprints all non-positive ones. */
   addIssues: (slug: string, number: number, fingerprints?: string[]) =>

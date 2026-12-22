@@ -4,10 +4,11 @@ from app.chapters import store as chapters
 from app.costs import tracker
 from app.projects import store as projects
 from app.projects.models import Project
+from app.variants.compare import comparison
 from app.variants.create import create, last_branch
 from app.variants.models import VariantInfo, VariantOverview
 
-__all__ = ["create", "last_branch", "overview"]
+__all__ = ["comparison", "create", "last_branch", "overview"]
 
 
 def _info(variant: Project, costs: dict[str, float]) -> VariantInfo:

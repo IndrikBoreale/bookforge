@@ -2,7 +2,7 @@ import { Glasses, Users } from 'lucide-react'
 import EmptyState from './ui/EmptyState'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ApiError, type Project } from '../api'
+import type { Project } from '../api'
 import { betaReadersApi, MAX_PERSONAS, type Persona, type PersonaCreate } from '../betaReadersApi'
 import type { ProjectTab } from '../projectTab'
 import { useAction, useApiData } from '../useApi'
@@ -23,14 +23,7 @@ export default function BetaReadersTab({ project }: { project: Project }) {
   const { data, setData, error: loadError } = useApiData(() => betaReadersApi.listPersonas(slug), [slug])
   const [adding, setAdding] = useState(false)
   const { run, busy, busyKey, error } = useAction<'suggest' | 'more' | 'create'>()
-  const report = useApiData(
-    () =>
-      betaReadersApi.report(slug).catch((e: unknown) => {
-        if (e instanceof ApiError && e.code === 'beta.no_report') return null
-        throw e
-      }),
-    [slug],
-  )
+  const report = useApiData(() => betaReadersApi.report(slug), [slug])
 
   if (!data) return loadError ? <ErrorMessage error={loadError} /> : <Skeleton />
   const personas = data

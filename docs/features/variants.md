@@ -42,6 +42,10 @@ The author branches a book from chapter N, writes another turn of the story with
 
 ## Comparing
 - From N on, chapter by chapter: outline entries of both versions side by side, chapters only one version has marked as such. On request the texts, and the beta reader reports that already exist. Reading only, no Claude call.
+- The chapter number is the only pairing. A version has a chapter if it has an outline entry or a chapter with that number.
+- Title and notes of the chapter itself are compared too, because the author changes them there; status and words of each side are shown. The parts that differ are named by the backend (`variants/compare.py`, surrounding whitespace ignored); chapters with the same plan start folded.
+- `GET /api/projects/{variant}/variants/comparison` takes the variant's slug, whichever version is open, and answers `variants.original_missing` if the original is not on this device. The Variants tab opens it with `?compare=<variant>`.
+- Texts (current version, one chapter at a time) and reports come from the existing routes of each project. Texts stand side by side unmarked; the prose diff is run only when the author asks for it. A missing report is a normal state.
 
 ## Discarding
 - After a confirmation and a backup of the variant (`pre-discard`), its folder is deleted. Refused while one of its jobs runs. The original and the series are not touched; the backup stays in the backup folder.

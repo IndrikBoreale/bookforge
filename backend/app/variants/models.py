@@ -1,6 +1,10 @@
 from datetime import datetime
+from typing import Literal, get_args
 
 from pydantic import BaseModel, Field
+
+from app.chapters.models import ChapterStatus
+from app.outline.models import OutlineEntryFields
 
 
 class VariantCreate(BaseModel):
@@ -30,6 +34,42 @@ class VariantOverview(BaseModel):
     # The latest chapter a new variant may start at
     last_branch: int
     variants: list[VariantInfo]
+
+
+PlanField = Literal[
+    "title", "chapter_title", "pov", "goal", "events", "notes", "target_words", "brief"
+]
+PLAN_FIELDS: tuple[PlanField, ...] = get_args(PlanField)
+
+
+class VersionChapter(OutlineEntryFields):
+    """One chapter of one version: its outline entry, then the chapter itself."""
+
+    chapter_title: str = ""
+    brief: str = ""
+    # None: only planned in the outline, the chapter does not exist yet
+    status: ChapterStatus | None = None
+    words: int = 0
+
+
+class ComparedChapter(BaseModel):
+    number: int
+    # None: this version has no such chapter
+    original: VersionChapter | None
+    variant: VersionChapter | None
+    # The parts of the plan that differ; empty if only one version has the chapter
+    changed: list[PlanField]
+
+
+class VariantComparison(BaseModel):
+    """A variant next to its original from the branch on; the texts are loaded separately."""
+
+    original: str
+    original_title: str
+    variant: str
+    variant_title: str
+    branch_from: int
+    chapters: list[ComparedChapter]
 
 
 class SharedPart(BaseModel):

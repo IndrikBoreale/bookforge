@@ -13,6 +13,7 @@ export default function VariantBanner({ project }: { project: Project }) {
   if (!original) return null
 
   const start = project.branch_from ?? 1
+  const versions = `/projects/${encodeURIComponent(project.slug)}/variants`
   return (
     <p className="hint">
       {t('variants.banner')}{' '}
@@ -22,7 +23,13 @@ export default function VariantBanner({ project }: { project: Project }) {
         <Link to={`/projects/${encodeURIComponent(original)}`}>{data?.original_title ?? original}</Link>
       )}
       . {start > 1 ? t('variants.shared', { count: start - 1, last: start - 1, start }) : t('variants.sharedNone')}{' '}
-      <Link to={`/projects/${encodeURIComponent(project.slug)}/variants`}>{t('variants.all')}</Link>
+      <Link to={versions}>{t('variants.all')}</Link>
+      {data?.original_title && (
+        <>
+          {' · '}
+          <Link to={`${versions}?${new URLSearchParams({ compare: project.slug })}`}>{t('variants.compare.with')}</Link>
+        </>
+      )}
     </p>
   )
 }
