@@ -1,8 +1,11 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, BackgroundTasks
 
+from app.learning import exemplars
 from app.projects.models import Project
 from app.variants import service
 from app.variants.models import (
+    AdoptedVariant,
+    AdoptionPreview,
     DiscardedVariant,
     VariantComparison,
     VariantCreate,
@@ -39,3 +42,17 @@ def update_shared_chapters(slug: str) -> VariantOverview:
 def discard_variant(slug: str) -> DiscardedVariant:
     """`slug` is the variant: backs it up and deletes it."""
     return service.discard(slug)
+
+
+@router.get("/adoption")
+def preview_adoption(slug: str) -> AdoptionPreview:
+    """`slug` is the variant: what adopting it would replace. Changes nothing."""
+    return service.preview(slug)
+
+
+@router.post("/adopt")
+def adopt_variant(slug: str, background: BackgroundTasks) -> AdoptedVariant:
+    """`slug` is the variant: its chapters replace the original's, then it is deleted."""
+    result = service.adopt(slug)
+    background.add_task(exemplars.refresh_safely, result.original, 0)
+    return result

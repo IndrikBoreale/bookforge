@@ -118,14 +118,14 @@ def copy_findings(
 # --- Files --------------------------------------------------------------------------
 
 
-def _chapter_of(path: Path) -> int:
+def chapter_of(path: Path) -> int:
     """`03-title.md` and `chapter-3.json` -> 3"""
     return int(path.stem.removeprefix("chapter-").split("-")[0])
 
 
 def _files(folder: Path, numbers: Collection[int]) -> list[Path]:
     paths = (path for name, pattern in CHAPTER_FILES for path in (folder / name).glob(pattern))
-    return [path for path in paths if _chapter_of(path) in numbers]
+    return [path for path in paths if chapter_of(path) in numbers]
 
 
 def copy_files(source: Path, target: Path, numbers: Collection[int]) -> None:

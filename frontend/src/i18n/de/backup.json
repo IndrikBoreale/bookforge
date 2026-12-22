@@ -12,7 +12,8 @@
       "manual": "manuell",
       "auto": "nach Freigabe",
       "pre-restore": "vor Wiederherstellung",
-      "pre-discard": "vor dem Verwerfen"
+      "pre-discard": "vor dem Verwerfen",
+      "pre-adopt": "vor dem Übernehmen"
     },
     "restore": "Wiederherstellen",
     "restoreCopy": "Als Kopie wiederherstellen",

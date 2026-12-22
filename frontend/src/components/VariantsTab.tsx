@@ -7,11 +7,13 @@ import { chaptersApi } from '../chaptersApi'
 import type { ProjectTab } from '../projectTab'
 import { useAction, useApiData } from '../useApi'
 import { useFormat } from '../useFormat'
-import { variantsApi, type DiscardedVariant, type VariantInfo, type VariantOverview } from '../variantsApi'
+import { variantsApi, type AdoptedVariant, type DiscardedVariant, type VariantInfo, type VariantOverview } from '../variantsApi'
 import { ErrorMessage } from './ErrorMessage'
 import EmptyState from './ui/EmptyState'
 import InfoTip from './ui/InfoTip'
 import Skeleton from './ui/Skeleton'
+import VariantAdopted from './VariantAdopted'
+import VariantAdoption from './VariantAdoption'
 import VariantComparison from './VariantComparison'
 import VariantUpdate from './VariantUpdate'
 import { useMoney } from './useCosts'
@@ -145,6 +147,14 @@ function Versions({ project, data, onUpdated, onDiscarded }: VersionsProps) {
                           {t('variants.compare.with')}
                         </Link>
                       )}
+                      {data.original_title !== null && (
+                        <Link
+                          to={{ search: `?${new URLSearchParams({ adopt: v.slug })}` }}
+                          aria-label={t('variants.adopt.named', { title: v.title })}
+                        >
+                          {t('variants.adopt.run')}
+                        </Link>
+                      )}
                       <button
                         type="button"
                         className="small danger"
@@ -169,15 +179,17 @@ function Versions({ project, data, onUpdated, onDiscarded }: VersionsProps) {
   )
 }
 
-/** What the last click did; kept in the browser history, because discarding can lead to another project. */
-type Notice = { updated?: string; discarded?: DiscardedVariant }
+/** What the last click did; kept in the browser history, because discarding and adopting can lead to another project. */
+type Notice = { updated?: string; discarded?: DiscardedVariant; adopted?: AdoptedVariant }
 
 export default function VariantsTab({ project, setProject }: { project: Project; setProject: (project: Project) => void }) {
   const { t } = useTranslation()
   const { data, setData, reload, error } = useApiData(() => variantsApi.overview(project.slug), [project.slug])
   const navigate = useNavigate()
   const notice = useLocation().state as Notice | null
-  const compare = useSearchParams()[0].get('compare')
+  const [params] = useSearchParams()
+  const compare = params.get('compare')
+  const adopting = data?.variants.find((v) => v.slug === params.get('adopt'))
   // A new number loads an open comparison again
   const [updates, setUpdates] = useState(0)
   if (!data) return error ? <ErrorMessage error={error} /> : <Skeleton />
@@ -204,13 +216,27 @@ export default function VariantsTab({ project, setProject }: { project: Project;
     }
   }
 
+  function adopted(result: AdoptedVariant) {
+    // Everything on this page showed the replaced chapters
+    setUpdates((n) => n + 1)
+    if (result.original === project.slug) {
+      setProject({ ...project })
+      show({ adopted: result }, null)
+      void reload()
+    } else {
+      void navigate(`/projects/${encodeURIComponent(result.original)}/variants`, { replace: true, state: { adopted: result } })
+    }
+  }
+
   return (
     <>
       <div role="status">
         {notice?.updated && <p className="hint">{t('variants.update.done', { title: notice.updated })}</p>}
         {notice?.discarded && <p className="hint variant-notice">{t('variants.discard.done', notice.discarded)}</p>}
+        {notice?.adopted && <VariantAdopted result={notice.adopted} />}
       </div>
       <Versions project={project} data={data} onUpdated={updated} onDiscarded={discarded} />
+      {adopting && <VariantAdoption key={`${adopting.slug} ${updates}`} variant={adopting.slug} onAdopted={adopted} />}
       {data.variants.some((v) => v.slug === compare) && <VariantComparison key={`${compare} ${updates}`} variant={compare!} />}
       {!project.variant_of && <CreateForm key={project.slug} slug={project.slug} last={data.last_branch} />}
     </>

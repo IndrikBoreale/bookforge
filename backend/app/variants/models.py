@@ -94,3 +94,49 @@ class DiscardedVariant(BaseModel):
     original: str
     # Full path of the backup taken before
     backup: str
+
+
+class ReplacedChapter(BaseModel):
+    """A chapter of the original that goes when a variant is adopted."""
+
+    number: int
+    title: str
+    words: int
+    # The original changed it after the branch
+    changed: bool
+
+
+class Adoption(BaseModel):
+    """What adopting a variant means besides its chapters; names of entries and projects."""
+
+    title: str
+    original: str
+    original_title: str
+    # Story Bible entries of the original that go
+    dropped: list[str]
+    # Entries the original moved to the series and the variant changed: the series' text stays
+    joined: list[str]
+    # Series entries from replaced chapters; they stay
+    series_entries: list[str]
+    # Title of the translation, which still has the replaced chapters
+    translation: str | None
+
+
+class AdoptionPreview(Adoption):
+    branch_from: int
+    replaced: list[ReplacedChapter]
+    # The variant's own chapters, and their words
+    chapters: int
+    approved: int
+    words: int
+    # Shared chapters the variant has an older state of; the original's stay
+    shared_changed: list[int]
+
+
+class AdoptedVariant(Adoption):
+    # Full paths: the original, then the variant
+    backups: list[str]
+    # Confirmed entries of adopted chapters that could not join the series
+    not_promoted: list[str]
+    # The variant could not be deleted (a file is open)
+    variant_kept: bool

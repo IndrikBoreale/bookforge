@@ -85,6 +85,32 @@
       "named": "Discard “{{title}}”",
       "confirm": "Discard the variant “{{title}}” with {{words}} words of its own? It is backed up first, then deleted. The original stays as it is.",
       "done": "“{{title}}” is discarded. To get it back, import this backup on the “Projects” page: {{backup}}"
+    },
+    "adopt": {
+      "run": "Adopt",
+      "named": "Adopt “{{title}}”",
+      "heading": "Adopt “{{variant}}” into “{{original}}”",
+      "intro": "From chapter {{start}} on, the variant's chapters replace those of the original, with outline, timeline, relationships, plot threads and findings. The chapters before it, the project settings and the marketing texts stay the original's. Runs locally, without Claude.",
+      "brings": "The variant brings {{chapters}} chapters of its own, {{approved}} of them approved, with {{words}} words.",
+      "replaced": "These chapters of the original are replaced ({{words}} words):",
+      "none": "The original has no chapters from chapter {{start}} on; nothing is replaced.",
+      "chapterWords_one": "{{count}} word",
+      "chapterWords_other": "{{count}} words",
+      "changedSince": "changed since the branch",
+      "shared_one": "The original has changed chapter {{numbers}} since “{{title}}” took it over. The original's version stays; check whether the variant's chapters still fit.",
+      "shared_other": "The original has changed chapters {{numbers}} since “{{title}}” took them over. The original's versions stay; check whether the variant's chapters still fit.",
+      "dropped": "Story Bible entries that the original loses:",
+      "joined": "Now entries of the series Bible, whose text stays; changes made in the variant are not taken over:",
+      "series": "Series Bible entries from replaced chapters. They stay, because later volumes may use them; remove them on the series page if you no longer need them:",
+      "translation": "The translation “{{title}}” stays as it is and still has the replaced chapters.",
+      "backup": "Both versions are backed up first. Afterwards the variant is deleted.",
+      "confirm": "Adopt now",
+      "done": "“{{title}}” is adopted: its chapters are now part of “{{original_title}}”.",
+      "backups": "Backups of both versions as they were before. To get one back, import it on the “Projects” page:",
+      "notPromoted": "Could not join the series Bible and stay in the book's own; the names may already exist there:",
+      "kept": "The variant could not be deleted, because one of its files is still open. Close it and discard the variant.",
+      "working": "Adopting …",
+      "check": "Check again"
     }
   },
   "errors": {
@@ -102,7 +128,10 @@
       "original_missing": "The original “{{slug}}” is not on this device. Import it first.",
       "job_running": "A job is running or a chapter is being written in “{{title}}”. Wait until it is finished or stop it.",
       "shared_open": "Not approved in the original: chapter {{numbers}}. Approve it there first.",
-      "in_use": "“{{title}}” is still being used, so it was not deleted. The backup was made. Close files of the project that are open in other programs and try again."
+      "in_use": "“{{title}}” is still being used, so it was not deleted. The backup was made. Close files of the project that are open in other programs and try again.",
+      "editor_import_pending": "An editor's file is still being reviewed in “{{title}}”. Accept or reject its changes first.",
+      "changed_meanwhile": "One of the two versions was changed during the adoption. Nothing was replaced. Try again.",
+      "original_in_use": "“{{title}}” is still being used, so nothing was replaced. The backups were made. Close files of the project that are open in other programs and try again."
     }
   }
 }

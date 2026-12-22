@@ -9,6 +9,8 @@ export type VariantComparison = Model<'VariantComparison'>
 export type ComparedChapter = Model<'ComparedChapter'>
 export type VersionChapter = Model<'VersionChapter'>
 export type DiscardedVariant = Model<'DiscardedVariant'>
+export type AdoptionPreview = Model<'AdoptionPreview'>
+export type AdoptedVariant = Model<'AdoptedVariant'>
 export type VariantCreate = Body<'VariantCreate'>
 
 /** Whether a variant shares this chapter with its original and may not change it. */
@@ -23,4 +25,8 @@ export const variantsApi = {
   update: (variant: string) => post<VariantOverview>(`${p(variant)}/variants/update`),
   /** Backs the variant up and deletes it. */
   discard: (variant: string) => post<DiscardedVariant>(`${p(variant)}/variants/discard`),
+  /** What adopting the variant would replace; changes nothing. */
+  adoption: (variant: string) => request<AdoptionPreview>(`${p(variant)}/variants/adoption`),
+  /** Backs both versions up, takes the variant's chapters over into the original and deletes the variant. */
+  adopt: (variant: string) => post<AdoptedVariant>(`${p(variant)}/variants/adopt`),
 }

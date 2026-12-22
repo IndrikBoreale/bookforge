@@ -10,12 +10,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import __version__, api
 from app.config import get_settings
 from app.costs.tracker import UsageMiddleware
+from app.llm.tasks import run_safely
 from app.retrain import scheduler as retrain_scheduler
 from app.sync.service import pull_on_startup
+from app.variants.adopt import recover
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    run_safely(recover, "Interrupted adoptions of plot variants could not be repaired")
     # Pull the context on startup without blocking the start.
     threading.Thread(target=pull_on_startup, name="sync-pull", daemon=True).start()
     retrain_scheduler.start_background()

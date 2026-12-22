@@ -157,3 +157,66 @@ test('branch a book, write another turn and keep the original', async ({ page, a
   await discard.click()
   await expect(page.getByText(t('variants.empty'))).toBeVisible()
 })
+
+test('adopt a variant into its original', async ({ page, api }) => {
+  const title = 'Winter in Skarvik'
+  const slug = await api.newProject(title)
+  const base = `/projects/${slug}`
+  const write = async (project: string, number: number, content: string) => {
+    const chapter = `/projects/${project}/chapters/${number}`
+    await api.call('PATCH', chapter, { brief: 'Notiz' })
+    await api.call('POST', `${chapter}/plan/approve`)
+    await api.call('PUT', `${chapter}/content`, { content })
+    await api.approveChapter(project, number)
+  }
+  for (const [i, name] of ['Der Turm', 'Der Verrat', 'Das Ende'].entries()) {
+    await api.call('POST', `${base}/chapters`, { title: name, brief: 'Notiz' })
+    await write(slug, i + 1, `Original ${i + 1}.`)
+  }
+  const branch = (name: string) =>
+    api.call<{ slug: string }>('POST', `${base}/variants`, { title: name, branch_from: 2 })
+  const { slug: variant } = await branch(NAME)
+  const { slug: other } = await branch('Mara bleibt')
+  await write(variant, 2, 'Mara flieht im Schnee.')
+
+  // Refused while the shared chapter is unfinished in the original
+  await api.call('POST', `${base}/chapters/3/reopen`)
+  await api.call('DELETE', `${base}/chapters/3`)
+  await api.call('POST', `${base}/chapters/2/reopen`)
+  await api.call('DELETE', `${base}/chapters/2`)
+  await api.call('POST', `${base}/chapters/1/reopen`)
+  await page.goto(`/projects/${variant}/variants`)
+  const row = page.getByRole('row').filter({ hasText: t('variants.current') })
+  await row.getByRole('link', { name: t('variants.adopt.named', { title: NAME }) }).click()
+  await expect(page.getByText(t('errors.variants.shared_open', { numbers: '1' }))).toBeVisible()
+  await api.approveChapter(slug, 1)
+  await api.call('POST', `${base}/chapters`, { title: 'Neuer Verrat', brief: 'Notiz' })
+  await write(slug, 2, 'Original 2, neu.')
+  await page.getByRole('button', { name: t('variants.adopt.check') }).click()
+
+  // The preview names what goes; adopting the open variant leads to the original, on a narrow window
+  await page.setViewportSize({ width: 400, height: 800 })
+  const card = page.getByRole('region', { name: t('variants.adopt.heading', { variant: NAME, original: title }) })
+  const replaced = card.getByRole('listitem').filter({ hasText: 'Neuer Verrat' })
+  await expect(replaced.getByText(t('variants.adopt.changedSince'))).toBeVisible()
+  const box = await card.boundingBox()
+  expect(box!.x + box!.width).toBeLessThanOrEqual(400)
+  await card.getByRole('button', { name: t('variants.adopt.confirm') }).click()
+  await expect(page).toHaveURL(new RegExp(`${slug}/variants$`))
+  await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible()
+  const notice = page.getByRole('status').filter({ hasText: t('variants.adopt.done', { title: NAME, original_title: title }) })
+  await expect(notice.getByText(/_pre-adopt\.bookforge\.zip/)).toHaveCount(2)
+  await expect(page.getByRole('button', { name: t('variants.discard.named', { title: NAME }) })).toHaveCount(0)
+  await page.goto(`${base}/chapters/2`)
+  await expect(page.getByRole('textbox', { name: t('chapter.text') })).toHaveValue('Mara flieht im Schnee.')
+
+  // From the original's own tab: the comparison that was open shows no replaced chapters
+  await page.goto(`${base}/variants?compare=${other}`)
+  const comparison = page.getByRole('region', { name: t('variants.compare.title', { variant: 'Mara bleibt', original: title }) })
+  await expect(comparison).toBeVisible()
+  await page.getByRole('link', { name: t('variants.adopt.named', { title: 'Mara bleibt' }) }).click()
+  await page.getByRole('button', { name: t('variants.adopt.confirm') }).click()
+  await expect(page.getByText(t('variants.empty'))).toBeVisible()
+  await expect(comparison).toBeHidden()
+  expect((await api.call<unknown[]>('GET', `${base}/chapters`)).length).toBe(3)
+})

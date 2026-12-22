@@ -70,3 +70,21 @@ def files(slug: str) -> dict[str, bytes]:
     root = projects.project_dir(slug)
     paths = [p for p in root.rglob("*") if p.is_file() and not p.name.startswith("project.db")]
     return {p.relative_to(root).as_posix(): p.read_bytes() for p in paths}
+
+
+def adopt(client, slug: str, code: str | None = None) -> dict:
+    """The result, or the parameters of the error `code`."""
+    return _answer(client.post(f"/api/projects/{slug}/variants/adopt"), code)
+
+
+def preview(client, slug: str, code: str | None = None) -> dict:
+    return _answer(client.get(f"/api/projects/{slug}/variants/adoption"), code)
+
+
+def _answer(response, code: str | None) -> dict:
+    if code is None:
+        assert response.status_code == 200, response.text
+        return response.json()
+    detail = response.json()["detail"]
+    assert detail["code"] == code
+    return detail["params"]

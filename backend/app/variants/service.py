@@ -6,13 +6,23 @@ from app.projects import store as projects
 from app.projects.db import connect
 from app.projects.models import Project
 from app.variants import shared
+from app.variants.adopt import adopt, preview
 from app.variants.compare import comparison
 from app.variants.create import create, last_branch
 from app.variants.discard import discard
 from app.variants.models import SharedChange, VariantInfo, VariantOverview
 from app.variants.update import update
 
-__all__ = ["comparison", "create", "discard", "last_branch", "overview", "update"]
+__all__ = [
+    "adopt",
+    "comparison",
+    "create",
+    "discard",
+    "last_branch",
+    "overview",
+    "preview",
+    "update",
+]
 
 
 def _info(variant: Project, costs: dict[str, float], changed: list[SharedChange]) -> VariantInfo:

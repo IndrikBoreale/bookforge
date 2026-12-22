@@ -85,6 +85,32 @@
       "named": "„{{title}}“ verwerfen",
       "confirm": "Die Variante „{{title}}“ mit {{words}} eigenen Wörtern verwerfen? Sie wird zuerst gesichert und dann gelöscht. Das Original bleibt, wie es ist.",
       "done": "„{{title}}“ ist verworfen. Um sie zurückzuholen, importiere diese Sicherung auf der Seite „Projekte“: {{backup}}"
+    },
+    "adopt": {
+      "run": "Übernehmen",
+      "named": "„{{title}}“ übernehmen",
+      "heading": "„{{variant}}“ in „{{original}}“ übernehmen",
+      "intro": "Ab Kapitel {{start}} ersetzen die Kapitel der Variante die des Originals, samt Buchplan, Zeitleiste, Beziehungen, Handlungssträngen und Befunden. Die Kapitel davor, die Projekteinstellungen und die Marketingtexte bleiben die des Originals. Läuft lokal, ohne Claude.",
+      "brings": "Die Variante bringt {{chapters}} eigene Kapitel mit, davon {{approved}} freigegeben, mit {{words}} Wörtern.",
+      "replaced": "Diese Kapitel des Originals werden ersetzt ({{words}} Wörter):",
+      "none": "Das Original hat ab Kapitel {{start}} keine Kapitel; es wird nichts ersetzt.",
+      "chapterWords_one": "{{count}} Wort",
+      "chapterWords_other": "{{count}} Wörter",
+      "changedSince": "seit dem Abzweig geändert",
+      "shared_one": "Das Original hat Kapitel {{numbers}} geändert, seit „{{title}}“ es übernommen hat. Die Fassung des Originals bleibt; prüfe, ob die Kapitel der Variante noch dazu passen.",
+      "shared_other": "Das Original hat die Kapitel {{numbers}} geändert, seit „{{title}}“ sie übernommen hat. Die Fassungen des Originals bleiben; prüfe, ob die Kapitel der Variante noch dazu passen.",
+      "dropped": "Einträge der Story Bible, die im Original wegfallen:",
+      "joined": "Jetzt Einträge der Reihen-Bible, deren Text bleibt; Änderungen aus der Variante werden nicht übernommen:",
+      "series": "Einträge der Reihen-Bible aus ersetzten Kapiteln. Sie bleiben, weil spätere Bände sie verwenden können; entferne sie auf der Seite der Reihe, wenn du sie nicht mehr brauchst:",
+      "translation": "Die Übersetzung „{{title}}“ bleibt, wie sie ist, und enthält weiter die ersetzten Kapitel.",
+      "backup": "Beide Fassungen werden zuerst gesichert. Danach wird die Variante gelöscht.",
+      "confirm": "Jetzt übernehmen",
+      "done": "„{{title}}“ ist übernommen: Die Kapitel gehören jetzt zu „{{original_title}}“.",
+      "backups": "Sicherungen beider Fassungen vom Stand davor. Um eine zurückzuholen, importiere sie auf der Seite „Projekte“:",
+      "notPromoted": "Konnten nicht in die Reihen-Bible und bleiben in der des Buches; vielleicht gibt es die Namen dort schon:",
+      "kept": "Die Variante konnte nicht gelöscht werden, weil eine ihrer Dateien noch offen ist. Schließe sie und verwirf die Variante.",
+      "working": "Wird übernommen …",
+      "check": "Erneut prüfen"
     }
   },
   "errors": {
@@ -102,7 +128,10 @@
       "original_missing": "Das Original „{{slug}}“ ist nicht auf diesem Gerät. Importiere es zuerst.",
       "job_running": "In „{{title}}“ läuft ein Vorgang oder es wird gerade ein Kapitel geschrieben. Warte, bis er fertig ist, oder brich ihn ab.",
       "shared_open": "Im Original nicht freigegeben: Kapitel {{numbers}}. Gib es dort zuerst frei.",
-      "in_use": "„{{title}}“ wird noch benutzt und wurde deshalb nicht gelöscht. Die Sicherung ist angelegt. Schließe Dateien des Projekts, die in anderen Programmen offen sind, und versuche es noch einmal."
+      "in_use": "„{{title}}“ wird noch benutzt und wurde deshalb nicht gelöscht. Die Sicherung ist angelegt. Schließe Dateien des Projekts, die in anderen Programmen offen sind, und versuche es noch einmal.",
+      "editor_import_pending": "In „{{title}}“ ist eine Lektoratsdatei noch nicht fertig durchgesehen. Nimm ihre Änderungen zuerst an oder lehne sie ab.",
+      "changed_meanwhile": "Eine der beiden Fassungen wurde während des Übernehmens geändert. Es wurde nichts ersetzt. Versuche es noch einmal.",
+      "original_in_use": "„{{title}}“ wird noch benutzt, deshalb wurde nichts ersetzt. Die Sicherungen sind angelegt. Schließe Dateien des Projekts, die in anderen Programmen offen sind, und versuche es noch einmal."
     }
   }
 }
