@@ -55,6 +55,7 @@ jobs:
               - backend/app/api/**
               - backend/app/llm/fake.py
               - backend/scripts/seed_demo.py
+              - backend/tests/helpers/docx_edits.py
               - backend/pyproject.toml
               - backend/uv.lock
             finetune:

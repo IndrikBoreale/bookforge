@@ -30,7 +30,7 @@
   },
   "autofix": { "source": { "editor": "editor" } },
   "findingCategory": { "editor_comment": "editor's comment" },
-  "chapters": { "versionKind": { "editor": "editor" } },
+  "versionKind": { "editor": "editor" },
   "errors": {
     "editor": {
       "not_docx": "This is not a Word file (.docx).",

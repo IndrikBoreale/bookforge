@@ -1,7 +1,15 @@
-"""Edits an exported Word file the way Word does with "Track changes" on (editor import tests)."""
+"""Edits an exported Word file the way Word does with "Track changes" on (editor import tests).
 
+The offline e2e spec 15-editor-import runs it as a script, so it needs runtime dependencies only:
+`python -m tests.helpers.docx_edits` reads {"docx": <base64>, "edits": [[method, *args], ...]}
+from stdin and writes the edited file to stdout.
+"""
+
+import base64
 import copy
 import io
+import json
+import sys
 import zipfile
 
 from lxml import etree
@@ -138,3 +146,11 @@ class DocxEditor:
             for name, content in self.files.items():
                 archive.writestr(name, content)
         return out.getvalue()
+
+
+if __name__ == "__main__":
+    job = json.loads(sys.stdin.buffer.read())
+    editor = DocxEditor(base64.b64decode(job["docx"]))
+    for method, *args in job["edits"]:
+        getattr(editor, method)(*args)
+    sys.stdout.buffer.write(editor.save())
