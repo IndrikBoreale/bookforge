@@ -1,0 +1,16 @@
+import { p, post, request, type Body, type Model, type Project } from './api'
+
+// Plot variants (M31): another turn of the story from a chapter on, as a project of its own.
+// Types come from the generated OpenAPI schema (see api.ts).
+
+export type VariantInfo = Model<'VariantInfo'>
+export type VariantOverview = Model<'VariantOverview'>
+export type VariantCreate = Body<'VariantCreate'>
+
+/** Whether a variant shares this chapter with its original and may not change it. */
+export const isShared = (project: Project, number: number) => !!project.variant_of && number < (project.branch_from ?? 1)
+
+export const variantsApi = {
+  overview: (slug: string) => request<VariantOverview>(`${p(slug)}/variants`),
+  create: (slug: string, data: VariantCreate) => post<Project>(`${p(slug)}/variants`, data),
+}

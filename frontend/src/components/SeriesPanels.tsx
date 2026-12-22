@@ -43,7 +43,8 @@ export function SeriesBanner({
         {t('series.volumeOf', { number: project.volume })}{' '}
         <Link to={`/series/${encodeURIComponent(series)}`}>{title}</Link>. {t('series.sharedHint')}
       </p>
-      {project.series_overrides.length > 0 && (
+      {/* A plot variant only reads its original's series */}
+      {project.series_overrides.length > 0 && !project.variant_of && (
         <div className="row">
           <span>{t('series.ownSettings', { fields })}</span>
           <button className="small secondary" onClick={() => void act(() => seriesApi.reset(series, project.slug))}>
@@ -73,6 +74,8 @@ export function SeriesBiblePanel({ project }: { project: Project }) {
   const [text, setText] = useState('')
   const [notice, setNotice] = useState('')
   const series = project.series
+  // A plot variant sees the entries but changes none of them
+  const readOnly = !!project.variant_of
   const { data, error: loadError, reload } = useApiData(
     () => (series ? seriesApi.volumeBible(series, project.slug) : Promise.resolve([])),
     [series, project.slug],
@@ -102,11 +105,13 @@ export function SeriesBiblePanel({ project }: { project: Project }) {
   return (
     <section className="card">
       <h2>{t('series.bibleHeading')}</h2>
-      <p className="muted">{t('series.volumeBibleIntro')}</p>
+      <p className="muted">{readOnly ? t('variants.seriesReadOnly') : t('series.volumeBibleIntro')}</p>
       <div className="row">
-        <button className="secondary" onClick={() => void promote()}>
-          {t('series.promoteAll')}
-        </button>
+        {!readOnly && (
+          <button className="secondary" onClick={() => void promote()}>
+            {t('series.promoteAll')}
+          </button>
+        )}
         <Link to={`/series/${encodeURIComponent(series)}`}>{t('series.openSeries')}</Link>
       </div>
       {notice && <p className="muted">{notice}</p>}
@@ -151,35 +156,41 @@ export function SeriesBiblePanel({ project }: { project: Project }) {
                       {t('series.baseDescription')}: {e.base_description}
                     </blockquote>
                   )}
-                  <div className="row">
-                    <button
-                      className="small secondary"
-                      onClick={() => {
-                        setText(e.description)
-                        setEditing(e.id)
-                      }}
-                    >
-                      {t('series.overrideForVolume')}
-                    </button>
-                    {e.override_from === project.slug && (
+                  {!readOnly && (
+                    <div className="row">
                       <button
-                        className="small danger"
-                        onClick={() => void act(() => seriesApi.deleteOverride(series, e.id, project.slug))}
+                        className="small secondary"
+                        onClick={() => {
+                          setText(e.description)
+                          setEditing(e.id)
+                        }}
                       >
-                        {t('series.removeOverride')}
+                        {t('series.overrideForVolume')}
                       </button>
-                    )}
-                  </div>
+                      {e.override_from === project.slug && (
+                        <button
+                          className="small danger"
+                          onClick={() => void act(() => seriesApi.deleteOverride(series, e.id, project.slug))}
+                        >
+                          {t('series.removeOverride')}
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </>
               )}
               {e.type === 'character' && (
                 <VoiceProfile
                   slug={project.slug}
                   entity={{ ...e, id: -e.id }}
-                  onSave={async (voice) => {
-                    await seriesApi.updateEntity(series, e.id, { voice })
-                    await reload()
-                  }}
+                  onSave={
+                    readOnly
+                      ? undefined
+                      : async (voice) => {
+                          await seriesApi.updateEntity(series, e.id, { voice })
+                          await reload()
+                        }
+                  }
                 />
               )}
             </li>

@@ -34,6 +34,7 @@ from app.outline.sections import (
     thread_lines,
 )
 from app.projects import store as projects
+from app.variants import guards as variants
 
 # --- Tracking after approval ---------------------------------------------------------
 
@@ -153,6 +154,7 @@ def track_chapter(slug: str, number: int, answer: _Tracking | None = None) -> Tr
     approval call's answer (generation/approval.py), else Claude is asked here."""
     project = projects.get_project(slug)
     require_original(project)
+    variants.require_open(slug, number)
     chapter = chapters.get_chapter(slug, number)
     if chapter.status != "approved":
         raise conflict("chapter.not_approved", number=number)

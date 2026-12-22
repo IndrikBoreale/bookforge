@@ -26,6 +26,7 @@ from app.projects import store as projects
 from app.projects.models import Project
 from app.prompts import load_prompts
 from app.timeline.service import state_text
+from app.variants import guards as variants
 
 T = load_prompts("autofix")
 CONTEXT_WORDS = 150
@@ -156,10 +157,16 @@ def prepare(slug: str, issue_id: int) -> tuple[Project, LogicIssue, list[Passage
     issue = chapter_issues.get_issue(slug, issue_id)
     if issue.status != "open":
         raise conflict("issue.not_open", id=issue_id)
+    start = variants.first_open(slug)
+    if issue.chapters and max(issue.chapters) < start:
+        variants.require_open(slug, *issue.chapters)
     if issue.source == REPETITION:
         passages, bases = locate_repetition(slug, issue)  # Positions are known, no locating
     else:
         passages, bases = (locate_plan if issue.source in PLAN_SOURCES else locate)(slug, issue)
+    # A variant only fixes its own chapters
+    passages = [p for p in passages if p.chapter >= start]
+    bases = {n: version for n, version in bases.items() if n >= start}
     if not passages:
         raise conflict("autofix.not_located", id=issue_id)
     return project, issue, passages, bases

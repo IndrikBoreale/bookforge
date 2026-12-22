@@ -35,7 +35,8 @@ type Props = {
   slug: string
   /** Bible entry of a character; the ID is negative for an entry of the series Bible */
   entity: { id: number; name: string; voice: Voice }
-  onSave: (voice: Voice) => Promise<unknown>
+  /** Missing: the profile is only shown */
+  onSave?: (voice: Voice) => Promise<unknown>
 }
 
 /** How a character speaks: shown below its Story Bible entry, edited or suggested by Claude. */
@@ -52,7 +53,7 @@ export default function VoiceProfile({ slug, entity, onSave }: Props) {
 
   async function save(e: FormEvent) {
     e.preventDefault()
-    if (!draft) return
+    if (!draft || !onSave) return
     const saved = await run(async () => {
       await onSave(toVoice(draft))
       return true
@@ -69,11 +70,13 @@ export default function VoiceProfile({ slug, entity, onSave }: Props) {
             {[entity.voice.style, entity.voice.address, ...entity.voice.habits].filter(Boolean).join(' · ')}
           </p>
         )}
-        <div className="row">
-          <button className="small secondary" onClick={() => setDraft(toDraft(entity.voice))}>
-            {exists ? t('voices.edit') : t('voices.add')}
-          </button>
-        </div>
+        {onSave && (
+          <div className="row">
+            <button className="small secondary" onClick={() => setDraft(toDraft(entity.voice))}>
+              {exists ? t('voices.edit') : t('voices.add')}
+            </button>
+          </div>
+        )}
       </div>
     )
 

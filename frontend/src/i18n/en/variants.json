@@ -1,6 +1,47 @@
 {
+  "tabs": {
+    "variants": "Variants"
+  },
+  "tabDesc": {
+    "variants": "Write another turn of the story from a chapter on, without touching the original."
+  },
+  "variants": {
+    "banner": "This is a plot variant of",
+    "originalMissing": "“{{slug}}” (not on this device)",
+    "shared_one": "Chapter 1 belongs to the original and is locked here; write your own turn from chapter {{start}} on.",
+    "shared_other": "Chapters 1 to {{last}} belong to the original and are locked here; write your own turn from chapter {{start}} on.",
+    "sharedNone": "It goes its own way from chapter 1 on.",
+    "all": "All versions",
+    "heading": "Plot variants",
+    "intro": "A variant is a second version of this book from a chapter on. You write it with all the usual tools; the original stays as it is.",
+    "empty": "No plot variants yet.",
+    "original": "Original",
+    "current": "open now",
+    "name": "Name of the variant",
+    "namePlaceholder": "e.g. Mara flees",
+    "from": "Branches at",
+    "fromHint": "All chapters before it must be approved. They are copied and locked in the variant.",
+    "progress": "Chapters of its own",
+    "approvedOf": "{{approved}} of {{chapters}} approved",
+    "words": "Words",
+    "cost": "Costs",
+    "created": "Created",
+    "costHint": "The costs count towards the original's budget.",
+    "new": "New variant",
+    "newTip": "Copies the book locally, without Claude and without costs. Writing in the variant costs as much as in any other project.",
+    "newIntro": "From the chosen chapter on, the variant keeps the outline, chapter titles and notes. Scene plans, texts and summaries start empty. The Story Bible is copied whole; remove what does not fit the new turn.",
+    "create": "Create variant",
+    "chapterShared": "This chapter belongs to the original. Change it there.",
+    "seriesReadOnly": "Entries from the series Bible that the original sees. A plot variant only reads them; change them in the original or on the series page.",
+    "costs": "Plot variants",
+    "costsIntro": "Already part of the total above, including discarded variants."
+  },
   "errors": {
     "variants": {
+      "before_branch": "Chapter {{number}} belongs to the original. In this plot variant you can change chapters from {{start}} on.",
+      "invalid_branch": "A variant can start at chapter {{last}} at the latest: all chapters before it must be approved.",
+      "no_nesting": "A plot variant cannot have variants of its own. Create the variant in the original.",
+      "translation": "A translation cannot have plot variants.",
       "exist": "“{{title}}” has plot variants. Adopt or discard them first.",
       "series_read_only": "A plot variant only reads the series. Change the series in the original.",
       "no_volume": "A plot variant cannot become a volume of a series.",

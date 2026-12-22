@@ -26,6 +26,7 @@ from app.timeline.models import (
     TimelineUpdate,
 )
 from app.timeline.prompts import FIELD_LABELS, T
+from app.variants import guards as variants
 
 _State = create_model("StateProposal", name=(str, ...), **{f: (str, ...) for f in STATE_FIELDS})
 
@@ -127,6 +128,7 @@ def propose(slug: str, number: int) -> None:
     """Claude proposes time anchor, events and state changes for an approved chapter."""
     project = projects.get_project(slug)
     projects.require_original(project, "translation.use_retranslate")
+    variants.require_open(slug, number)
     content = chapters.current_content(slug, number)
     if not content.strip():
         raise bad_request("chapter.no_draft", number=number)

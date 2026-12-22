@@ -1,0 +1,70 @@
+// Plot variants (M31): branch a volume at chapter 2, write there with the offline fake, and see
+// that the shared chapter is locked, the series is only read and the original stays as it was.
+import type { Page } from '@playwright/test'
+import { expect, t, test } from './fixtures.ts'
+
+const NAME = 'Mara flieht'
+const steps = (page: Page) => page.getByRole('navigation', { name: t('workspace.steps.label') })
+
+test('branch a book, write another turn and keep the original', async ({ page, api }) => {
+  const title = 'Das Licht von Skarvik'
+  const slug = await api.newProject(title)
+  await api.prepareScript(slug)
+  await api.call('POST', '/series', { title: 'Skarvik-Reihe', from_project: slug })
+  const base = `/projects/${slug}`
+  for (const [i, name] of ['Der Turm', 'Der Verrat'].entries()) {
+    const number = i + 1
+    await api.call('POST', `${base}/chapters`, { title: name, brief: 'Notiz' })
+    await api.call('PATCH', `${base}/chapters/${number}`, { beats: '1. Szene: Mara am Turm.' })
+    await api.call('POST', `${base}/chapters/${number}/plan/approve`)
+    await api.call('PUT', `${base}/chapters/${number}/content`, { content: `Original ${number}.` })
+    await api.approveChapter(slug, number)
+  }
+
+  await page.goto(`${base}/chapters`)
+  await page.getByRole('link', { name: t('tabs.variants'), exact: true }).click()
+  await expect(page.getByText(t('variants.empty'))).toBeVisible()
+  await page.getByRole('textbox', { name: t('variants.name') }).fill(NAME)
+  await page.getByRole('combobox', { name: t('variants.from') }).selectOption('2')
+  await page.getByRole('button', { name: t('variants.create') }).click()
+
+  // The variant opens; its banner leads back to the original
+  await expect(page.getByRole('heading', { name: NAME, level: 1 })).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`${slug}-v1/chapters$`))
+  await expect(page.getByText(t('variants.shared', { count: 1, start: 2 }))).toBeVisible()
+  const variant = `${base}-v1`
+
+  // Chapter 1 is shared and locked
+  await page.goto(`${variant}/chapters/1`)
+  await expect(page.getByText(t('variants.chapterShared'))).toBeVisible()
+  await expect(page.getByRole('button', { name: t('chapter.reopen') })).toBeHidden()
+
+  // Chapter 2 starts with its notes only and is written like any other
+  await page.goto(`${variant}/chapters/2`)
+  await steps(page).getByRole('button', { name: t('chapter.approvePlan') }).click()
+  await steps(page).getByRole('button', { name: t('chapter.write') }).click()
+  await expect(steps(page).getByRole('button', { name: t('workspace.steps.runCheck') })).toBeVisible({
+    timeout: 30_000,
+  })
+  await expect(page.getByRole('textbox', { name: t('chapter.text') })).not.toHaveValue(/Original 2/)
+
+  // The series Bible is shown without its actions
+  await page.goto(`${variant}/bible`)
+  await expect(page.getByText(t('variants.seriesReadOnly'))).toBeVisible()
+  await expect(page.getByRole('button', { name: t('series.promoteAll') })).toBeHidden()
+
+  // Restored as a copy, a backup becomes a second variant
+  await page.goto(`${variant}/settings`)
+  await page.getByRole('button', { name: t('backup.backupNow') }).click()
+  await page.getByRole('button', { name: t('backup.restoreCopy') }).first().click()
+  const versions = async () =>
+    (await api.call<{ variants: unknown[] }>('GET', `${base}/variants`)).variants.length
+  await expect.poll(versions).toBe(2)
+
+  // The original still has its own chapter 2
+  await page.goto(`${variant}/variants`)
+  await page.getByRole('main').getByRole('link', { name: title, exact: true }).last().click()
+  await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible()
+  await page.goto(`${base}/chapters/2`)
+  await expect(page.getByRole('textbox', { name: t('chapter.text') })).toHaveValue('Original 2.')
+})

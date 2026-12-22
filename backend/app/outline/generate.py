@@ -28,6 +28,7 @@ from app.outline.sections import (
 )
 from app.projects import store as projects
 from app.script_review import service as script_review
+from app.variants import guards as variants
 
 # --- Outline generation ------------------------------------------------------------
 
@@ -163,6 +164,9 @@ def generate_outline(
     for chapter in written:
         if chapter.number <= len(entries) and chapter.title:
             entries[chapter.number - 1].title = chapter.title
+    # A variant keeps the entries it shares with its original.
+    shared = [e for e in current.entries if e.number < variants.first_open(slug)]
+    entries[: len(shared)] = [OutlineEntryInput(**e.model_dump()) for e in shared]
     last_written = written[-1].number if written else 0
     stale = _planned_proposals(slug, last_written)
     outline = store.save_outline(slug, entries, target_chapters, generated=True)

@@ -30,6 +30,7 @@ from app.projects import store as projects
 from app.projects.models import Project
 from app.script_review import service as script_review
 from app.text.analysis import words as text_words
+from app.variants import guards as variants
 
 log = logging.getLogger(__name__)
 
@@ -178,6 +179,7 @@ def _stream_text(
     try:
         project = projects.get_project(slug)
         _no_translation(project)
+        variants.require_open(slug, number)
         if expand:
             feedback = _expand_feedback(project, number)
             script_review.require_ready(slug)

@@ -1,6 +1,47 @@
 {
+  "tabs": {
+    "variants": "Varianten"
+  },
+  "tabDesc": {
+    "variants": "Schreibe ab einem Kapitel eine andere Wendung der Geschichte, ohne das Original anzutasten."
+  },
+  "variants": {
+    "banner": "Das ist eine Handlungsvariante von",
+    "originalMissing": "„{{slug}}“ (nicht auf diesem Gerät)",
+    "shared_one": "Kapitel 1 gehört zum Original und ist hier gesperrt; ab Kapitel {{start}} schreibst du deine eigene Wendung.",
+    "shared_other": "Die Kapitel 1 bis {{last}} gehören zum Original und sind hier gesperrt; ab Kapitel {{start}} schreibst du deine eigene Wendung.",
+    "sharedNone": "Sie geht ab Kapitel 1 eigene Wege.",
+    "all": "Alle Fassungen",
+    "heading": "Handlungsvarianten",
+    "intro": "Eine Variante ist eine zweite Fassung dieses Buches ab einem Kapitel. Du schreibst sie mit allen gewohnten Werkzeugen; das Original bleibt, wie es ist.",
+    "empty": "Noch keine Handlungsvarianten.",
+    "original": "Original",
+    "current": "gerade offen",
+    "name": "Name der Variante",
+    "namePlaceholder": "z. B. Mara flieht",
+    "from": "Zweigt ab bei",
+    "fromHint": "Alle Kapitel davor müssen freigegeben sein. Sie werden kopiert und sind in der Variante gesperrt.",
+    "progress": "Eigene Kapitel",
+    "approvedOf": "{{approved}} von {{chapters}} freigegeben",
+    "words": "Wörter",
+    "cost": "Kosten",
+    "created": "Angelegt",
+    "costHint": "Die Kosten zählen zum Budget des Originals.",
+    "new": "Neue Variante",
+    "newTip": "Kopiert das Buch lokal, ohne Claude und ohne Kosten. Das Schreiben in der Variante kostet so viel wie in jedem anderen Projekt.",
+    "newIntro": "Ab dem gewählten Kapitel behält die Variante Buchplan, Kapiteltitel und Notizen. Szenenpläne, Texte und Zusammenfassungen beginnen leer. Die Story Bible wird ganz kopiert; entferne, was nicht zur neuen Wendung passt.",
+    "create": "Variante anlegen",
+    "chapterShared": "Dieses Kapitel gehört zum Original. Ändere es dort.",
+    "seriesReadOnly": "Einträge der Reihen-Bible, die das Original sieht. Eine Handlungsvariante liest sie nur mit; ändere sie im Original oder auf der Seite der Reihe.",
+    "costs": "Handlungsvarianten",
+    "costsIntro": "In der Summe oben schon enthalten, auch verworfene Varianten."
+  },
   "errors": {
     "variants": {
+      "before_branch": "Kapitel {{number}} gehört zum Original. In dieser Handlungsvariante kannst du Kapitel ab {{start}} ändern.",
+      "invalid_branch": "Eine Variante kann spätestens bei Kapitel {{last}} beginnen: Alle Kapitel davor müssen freigegeben sein.",
+      "no_nesting": "Eine Handlungsvariante kann keine eigenen Varianten haben. Lege die Variante im Original an.",
+      "translation": "Eine Übersetzung kann keine Handlungsvarianten haben.",
       "exist": "Zu „{{title}}“ gibt es Handlungsvarianten. Übernimm oder verwirf sie zuerst.",
       "series_read_only": "Eine Handlungsvariante liest die Reihe nur mit. Ändere die Reihe im Original.",
       "no_volume": "Eine Handlungsvariante kann kein Band einer Reihe werden.",

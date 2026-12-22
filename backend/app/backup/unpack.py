@@ -165,6 +165,7 @@ def restore(
     from app.backup import auto
     from app.series import store as series_store
     from app.variants import guards as variants
+    from app.variants import restore as variant_restore
 
     with _open(source) as zf:
         manifest = _manifest(zf)
@@ -192,7 +193,7 @@ def restore(
                 variants.require_no_variants(slug)
             project, missing_own = _prepare_project(work, manifest, slug, None if joins else series)
 
-            warnings: list[Notice] = []
+            warnings = variant_restore.check(project)
             missing = list(dict.fromkeys([*missing_own, *missing]))
             if missing:
                 warnings.append(
@@ -220,6 +221,7 @@ def restore(
 
                 warnings += series_ids.adopt(work, series_work, series, slug)
 
+            variant_restore.renew_ids(work / DB_FILE, project)
             (work / projects.SCRIPT_DIR).mkdir(exist_ok=True)
             safety = None
             if exists:

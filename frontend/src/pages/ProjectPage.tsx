@@ -8,6 +8,7 @@ import { BudgetBanner } from '../components/CostsTab'
 import { ErrorMessage } from '../components/ErrorMessage'
 import ProjectHero from '../components/ProjectHero'
 import { SeriesBanner } from '../components/SeriesPanels'
+import VariantBanner from '../components/VariantBanner'
 import { useApiData } from '../useApi'
 import Skeleton from '../components/ui/Skeleton'
 import type { Page } from '../page'
@@ -37,6 +38,7 @@ export default function ProjectPage() {
           <SourceLink slug={project.translation_of} />
         </p>
       )}
+      <VariantBanner project={project} />
       <SeriesBanner project={project} onChanged={setProject} />
       <BudgetBanner slug={slug} />
       <Routes>
