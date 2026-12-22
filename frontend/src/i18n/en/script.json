@@ -58,7 +58,7 @@
     "worldRules": "Rules of the world",
     "openQuestions": "Open gaps (filled in while writing)",
     "none": "Nothing found.",
-    "tip": "Claude analyses the script, extracts characters, places and terms and lists contradictions. Costs one Claude call; only what you accept goes into the story bible."
+    "tip": "Claude analyses the script, extracts characters, places and terms and lists contradictions. Costs one Claude call, for a very long script one per part; only what you accept goes into the story bible."
   },
   "errors": {
     "script": {

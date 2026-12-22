@@ -12,6 +12,6 @@
     "current": "Currently: {{value}}",
     "ready": "Claude is reading the book info from the script; the suggestions appear in the Book tab shortly.",
     "openBook": "Go to book info",
-    "tip": "Suggestions for book details such as imprint, acknowledgements and author text, read from the script or the imported book. Only what you accept is taken over."
+    "tip": "Suggestions for book details such as imprint, acknowledgements and author text, read from the script or the imported book (one small Claude call on upload). Only what you accept is taken over."
   }
 }

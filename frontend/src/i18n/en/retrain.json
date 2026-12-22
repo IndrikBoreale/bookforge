@@ -51,7 +51,7 @@
       "auc": "AUC old → new",
       "decision": "Decision",
       "log": "Log excerpt",
-      "tip": "Trains a new version of your style model locally and compares it with the active one. Costs no Claude calls; it is only activated if it is measurably better."
+      "tip": "Trains a new version of your style model locally and compares it with the active one. The training itself is free; missing neutral versions are first written by Claude, which costs a little. It is only activated if it is measurably better."
     },
     "hint": {
       "title": "Retraining recommended.",
