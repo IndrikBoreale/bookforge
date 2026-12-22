@@ -1,0 +1,60 @@
+{
+  "relations": {
+    "title": "Beziehungen",
+    "tip": "Wie die Figuren am Ende eines Kapitels zueinander stehen. Nach jeder Freigabe schlägt Claude neue und geänderte Beziehungen vor, im selben Aufruf wie die Zusammenfassung; du bestätigst sie. Der Graph selbst läuft lokal.",
+    "empty": "Der Graph zeigt bestätigte Beziehungen. Füge unten eine hinzu oder lass Claude welche vorschlagen und bestätige sie.",
+    "graphLabel": "Beziehungen am Ende von Kapitel {{n}}",
+    "graphHint": "Klicke auf eine Figur, um nur ihre Beziehungen zu sehen. Zeige auf eine Linie für Einzelheiten.",
+    "asOf": "Angezeigtes Kapitel",
+    "chapter": "Kapitel {{n}}",
+    "previous": "Vorheriges Kapitel",
+    "next": "Nächstes Kapitel",
+    "tone": { "bond": "nah oder verbündet", "conflict": "im Konflikt", "neutral": "Arbeit und andere" },
+    "kindLabel": "Art",
+    "kind": {
+      "family": "Familie",
+      "love": "Liebe",
+      "friendship": "Freundschaft",
+      "alliance": "Bündnis",
+      "work": "Arbeit",
+      "rivalry": "Rivalität",
+      "enmity": "Feindschaft",
+      "other": "andere",
+      "ended": "beendet"
+    },
+    "a": "Figur",
+    "b": "Andere Figur",
+    "choose": "Wählen …",
+    "label": "Beschreibung",
+    "labelPlaceholder": "z. B. ältere Schwester, misstraut ihm seit dem Brand",
+    "from": "Ab Kapitel",
+    "since": "Ab Kapitel {{n}}",
+    "suggest": "Aus den Zusammenfassungen vorschlagen",
+    "suggestHint": "Ein Claude-Aufruf über alle freigegebenen Kapitel, nützlich für ein schon geschriebenes Buch. Er ersetzt offene Vorschläge; bestätigte Beziehungen bleiben.",
+    "confirmAll_one": "{{count}} Vorschlag bestätigen",
+    "confirmAll_other": "Alle {{count}} Vorschläge bestätigen",
+    "none": "Noch keine Beziehungen festgehalten.",
+    "add": "Beziehung hinzufügen",
+    "confirmDelete": "Beziehung „{{name}}“ löschen?",
+    "places": {
+      "title": "Orte",
+      "tip": "Alle bestätigten Orte der Story Bible mit den Kapiteln, deren Text sie mit Name oder Alias nennt. Läuft lokal.",
+      "empty": "Die Story Bible hat noch keine bestätigten Orte.",
+      "place": "Ort",
+      "chapters": "Genannt in Kapitel",
+      "unnamed": "in keinem Kapitel genannt",
+      "mentions_one": "Kapitel {{n}}: {{count}}-mal genannt",
+      "mentions_other": "Kapitel {{n}}: {{count}}-mal genannt"
+    }
+  },
+  "costs": { "actions": { "relations_book": "Beziehungen des ganzen Buchs" } },
+  "errors": {
+    "relations": {
+      "not_found": "Diese Beziehung gibt es nicht mehr. Lade die Seite neu.",
+      "two_characters": "Eine Beziehung braucht zwei verschiedene Figuren der Story Bible.",
+      "exists": "Für diese beiden gibt es schon einen Eintrag ab Kapitel {{chapter}}. Bearbeite ihn oder wähle ein anderes Kapitel.",
+      "no_summaries": "Es gibt noch kein freigegebenes Kapitel mit Zusammenfassung.",
+      "translation": "Beziehungen werden im Originalbuch geführt, nicht in einer Übersetzung."
+    }
+  }
+}

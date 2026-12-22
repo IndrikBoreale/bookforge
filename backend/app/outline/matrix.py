@@ -75,7 +75,7 @@ def _genitive_suffix(name: str) -> str:
     return "['’]?" if name[-1].lower() in "sxzß" else "s?"
 
 
-def _pattern(names: list[str], german: bool) -> re.Pattern[str] | None:
+def name_pattern(names: list[str], german: bool) -> re.Pattern[str] | None:
     names = sorted({n.strip() for n in names if n.strip()}, key=len, reverse=True)
     if not names:
         return None
@@ -98,7 +98,7 @@ def build(slug: str) -> StoryMatrix:
     for entity in bible.list_entities(slug, "character"):
         if entity.status != "confirmed":
             continue
-        pattern = _pattern([entity.name, *entity.aliases], german)
+        pattern = name_pattern([entity.name, *entity.aliases], german)
         mentions = {}
         for number, text in texts.items():
             count = len(pattern.findall(text)) if pattern and text else 0

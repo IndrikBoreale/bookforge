@@ -15,6 +15,7 @@ from app.bible.models import Entity, EntityCreate
 from app.clock import now_iso
 from app.db import row_to_dict
 from app.errors import AppError, bad_request, conflict, not_found
+from app.relations import store as relations
 from app.series.db import connect
 from app.series.models import (
     EntityOverride,
@@ -276,6 +277,7 @@ def promote(slug: str, project_slug: str, entity_id: int) -> SeriesEntity:
         ),
         origin=project_slug,
     )
+    relations.remap(project_slug, entity_id, -created.id)
     volume_bible.delete_entity(project_slug, entity_id)
     return created
 
@@ -315,7 +317,7 @@ def copy_to_project(entities: list[VolumeEntity], project_slug: str) -> None:
     """When a volume leaves the series it keeps the entries it could see."""
     for e in entities:
         try:
-            volume_bible.create_entity(
+            created = volume_bible.create_entity(
                 project_slug,
                 EntityCreate(
                     type=e.type,
@@ -328,5 +330,7 @@ def copy_to_project(entities: list[VolumeEntity], project_slug: str) -> None:
                     voice=e.voice,
                 ),
             )
+            relations.remap(project_slug, -e.id, created.id)
         except AppError:
             log.info("Series entry %s already exists in %s", e.name, project_slug)
+    relations.forget_series(project_slug)

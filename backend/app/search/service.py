@@ -45,6 +45,7 @@ BOOK_FIELDS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
         ("location", "condition", "knowledge", "possessions", "relationships", "special"),
         (),
     ),
+    "relations": ("id", ("label",), ()),
     "entities": ("id", ("description",), ("attributes", "voice")),
 }
 
