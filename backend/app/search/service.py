@@ -16,6 +16,7 @@ from app.chapters import store as chapters
 from app.errors import bad_request
 from app.generation.pipeline import chapter_guard
 from app.projects.db import connect
+from app.search import own_texts
 from app.search.models import (
     RenameRequest,
     RenameResult,
@@ -76,9 +77,16 @@ def genitive_suffix(suffix: str, new_name: str) -> str:
 
 
 def _excerpt(text: str, start: int, end: int) -> tuple[str, str]:
-    """Up to CONTEXT characters around a hit, on one line."""
+    """Up to about CONTEXT characters around a hit, on one line."""
     before = text[max(0, start - CONTEXT) : start].rsplit("\n", 1)[-1]
     after = text[end : end + CONTEXT].split("\n", 1)[0]
+    # A cut line ends at a whole word, marked with an ellipsis
+    cut = start - len(before)
+    if cut > 0 and text[cut - 1] != "\n" and " " in before:
+        before = "… " + before.split(" ", 1)[1]
+    cut = end + len(after)
+    if cut < len(text) and text[cut] != "\n" and " " in after:
+        after = after.rsplit(" ", 1)[0] + " …"
     return before, after
 
 
@@ -212,6 +220,7 @@ def rename_entity(slug: str, entity_id: int, data: RenameRequest) -> RenameResul
 
     result = _replace_in_chapters(slug, regex, rename, f"{entity.name} → {new_name}")
     fields = _replace_book_fields(slug, regex, rename)
+    fields += own_texts.replace(slug, lambda value: _replace_json(value, regex, rename))
     return RenameResult(
         **result.model_dump(), entity=bible.get_entity(slug, updated.id), book_fields=fields
     )

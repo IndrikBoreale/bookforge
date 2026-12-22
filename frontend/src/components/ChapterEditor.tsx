@@ -90,6 +90,8 @@ export default function ChapterEditor({
   const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const quote = searchParams.get('q')
+  // Position of a search hit; without it (or after the text changed) the first match is used
+  const hitAt = Number(searchParams.get('at') ?? -1)
   const [selection, setSelection] = useState<{ start: number; end: number } | null>(null)
   const [passageActive, setPassageActive] = useState(false)
   // M28: findings drawn in the text; the one at the cursor shows its card
@@ -132,7 +134,7 @@ export default function ChapterEditor({
     if (!el) return
     const lower = chapter.content.toLowerCase()
     // Search for the quote exactly, otherwise by its first words
-    let idx = lower.indexOf(quote.toLowerCase())
+    let idx = hitAt >= 0 && chapter.content.startsWith(quote, hitAt) ? hitAt : lower.indexOf(quote.toLowerCase())
     let length = quote.length
     if (idx < 0) {
       const head = quote.split(/\s+/).slice(0, 4).join(' ').toLowerCase()
@@ -141,7 +143,7 @@ export default function ChapterEditor({
     }
     if (idx < 0) return
     selectInEditor(el, idx, length, lower.length)
-  }, [chapter, quote, editorRef])
+  }, [chapter, quote, hitAt, editorRef])
 
   return (
     <section className={`card stack${focus ? ' focus-mode' : ''}`}>

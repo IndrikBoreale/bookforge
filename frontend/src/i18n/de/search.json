@@ -25,7 +25,7 @@
     "replaced": "{{count}} Ersetzung(en) in {{chapters}} Kapitel(n).",
     "rename": {
       "action": "Umbenennen",
-      "hint": "Ersetzt den Namen in diesem Eintrag, in allen Kapiteltexten (auch im Genitiv, z. B. „Maras“), in Zusammenfassungen, Szenenplänen, der Gliederung, den Handlungssträngen, der Zeitleiste und den übrigen Bible-Einträgen. Aliasse bleiben. Freigegebene Kapitel verlieren ihre Freigabe.",
+      "hint": "Ersetzt den Namen in diesem Eintrag, in allen Kapiteltexten (auch im Genitiv, z. B. „Maras“), in Zusammenfassungen, Szenenplänen, der Gliederung, den Handlungssträngen, der Zeitleiste, den übrigen Bible-Einträgen, der Projektbeschreibung, den KDP-Texten sowie deinen Texten für Anhang und Inhaltshinweise. Aliasse bleiben. Freigegebene Kapitel verlieren ihre Freigabe.",
       "newName": "Neuer Name",
       "keepAlias": "Alten Namen als Alias behalten",
       "submit": "Überall umbenennen",
