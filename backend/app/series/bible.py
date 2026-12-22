@@ -11,8 +11,10 @@ import logging
 import sqlite3
 from pathlib import Path
 
+from app.appendix import service as appendix
 from app.bible import store as volume_bible
 from app.bible.models import Entity, EntityCreate
+from app.clarify import store as clarify
 from app.clock import now_iso
 from app.db import open_sqlite, row_to_dict
 from app.errors import AppError, bad_request, conflict, not_found
@@ -297,6 +299,13 @@ def series_names(project_slug: str) -> list[str]:
 # --- Promotion ----------------------------------------------------------------------
 
 
+def _remap(project_slug: str, old_id: int, new_id: int) -> None:
+    """What the volume stores for an entry follows it to the other Bible. The places are those
+    `app.backup.series_ids` lists."""
+    for feature in (relations, timeline, clarify, appendix):
+        feature.remap(project_slug, old_id, new_id)
+
+
 def promote(slug: str, project_slug: str, entity_id: int) -> SeriesEntity:
     """Move a confirmed entity of a volume's own Bible into the series Bible."""
     variants.refuse_series_write(project_slug)
@@ -319,8 +328,7 @@ def promote(slug: str, project_slug: str, entity_id: int) -> SeriesEntity:
         ),
         origin=project_slug,
     )
-    relations.remap(project_slug, entity_id, -created.id)
-    timeline.remap(project_slug, entity_id, -created.id)
+    _remap(project_slug, entity_id, -created.id)
     volume_bible.delete_entity(project_slug, entity_id)
     return created
 
@@ -377,7 +385,6 @@ def copy_to_project(entities: list[VolumeEntity], project_slug: str) -> None:
     for e in entities:
         try:
             created = volume_bible.create_entity(project_slug, as_own(e, project_slug))
-            relations.remap(project_slug, -e.id, created.id)
-            timeline.remap(project_slug, -e.id, created.id)
+            _remap(project_slug, -e.id, created.id)
         except AppError:
             log.info("Series entry %s already exists in %s", e.name, project_slug)

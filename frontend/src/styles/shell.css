@@ -84,4 +84,5 @@ a.button.ghost.active { color: var(--tx); background: var(--surf2); }
 }
 @media (max-width: 700px) {
   .hero-main { flex-wrap: wrap; }
+  .hero-actions { flex: 0 1 auto; flex-wrap: wrap; }
 }

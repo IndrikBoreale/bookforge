@@ -112,6 +112,18 @@ test('the project tabs fit without scrolling at common window widths', async ({ 
   }
 })
 
+test('the project header buttons stay inside a narrow window', async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 900 })
+  await page.goto(`/projects/${DEMO.project}/chapters`)
+  const buttons = page.locator('header.hero .hero-actions a')
+  await expect(buttons).toHaveCount(3)
+  for (const button of await buttons.all()) {
+    const box = (await button.boundingBox())!
+    expect(box.x, await button.innerText()).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width, await button.innerText()).toBeLessThanOrEqual(400)
+  }
+})
+
 test('the "book is finished" checkbox sits next to its label', async ({ page }) => {
   await page.goto(`/projects/${DEMO.project}/book`)
   const box = page.getByRole('checkbox', { name: t('book.finished') })
