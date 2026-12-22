@@ -5,7 +5,7 @@ Spec for the relationship graph and the list of places in the Timeline tab. Stat
 ## Relationships
 - An entry (table `relations` in `project.db`) says how two characters stand to each other from a chapter on: `kind` (family, love, friendship, alliance, work, rivalry, enmity, other, ended), a short `label` and `chapter`. At most one entry per pair and chapter, whichever character comes first (`relations.exists`).
 - The state at the end of chapter N is, per pair, the latest confirmed entry up to N; `ended` draws no line. A change is a new entry, so the history stays.
-- Characters come from the project's and the series Bible (series entries have negative IDs). Entries follow a character into the series Bible and back (`store.remap`); when a volume leaves its series, entries whose character it cannot take along are deleted; entries of deleted characters are hidden; a rename also changes names in labels. Each volume keeps its own relationships.
+- Characters come from the project's and the series Bible (series entries have negative IDs). Entries follow a character into the series Bible and back (`store.remap`); when a book joins a series, entries left over from a former series are deleted; entries of deleted characters are hidden; a rename also changes names in labels. Each volume keeps its own relationships.
 - The graph is information for the author. It does not go into prompts; there the character states of the timeline already carry relationships.
 
 ## Proposals

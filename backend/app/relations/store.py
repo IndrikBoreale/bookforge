@@ -15,9 +15,7 @@ _relations = Table(
 
 def entities(slug: str, type: EntityType) -> list[Entity]:
     """Entries of one type in the project's and the series Bible."""
-    from app.generation.context import series_entities
-
-    return [e for e in bible.list_entities(slug) + series_entities(slug) if e.type == type]
+    return bible.visible_entities(slug, type)
 
 
 def pair(a_id: int, b_id: int) -> tuple[int, int]:
@@ -80,8 +78,8 @@ def replace_proposals(slug: str, items: list[RelationInput], chapter: int | None
 
 
 def forget_series(slug: str) -> None:
-    """The volume left its series: entries that still point to the series Bible would show up
-    at the wrong character in a later series, which starts its IDs from 1 again."""
+    """Before a standalone book joins a series: entries still pointing at characters of a former
+    series would otherwise appear at whichever character has that ID in the new one."""
     with connect(slug) as conn:
         conn.execute("DELETE FROM relations WHERE a_id < 0 OR b_id < 0")
 

@@ -26,6 +26,7 @@ from app.series.models import (
     SeriesEntityUpdate,
     VolumeEntity,
 )
+from app.timeline import store as timeline
 
 log = logging.getLogger(__name__)
 
@@ -179,6 +180,29 @@ def delete_override(slug: str, entity_id: int, project_slug: str) -> SeriesEntit
     return get_entity(slug, entity_id)
 
 
+def add_note(project_slug: str, entity_id: int, note: str) -> None:
+    """Appends a line to an entry's description as of this volume. Earlier volumes keep
+    theirs: where they see the entry too, the volume gets its own override."""
+    from app.series.store import find_series_of
+
+    series = find_series_of(project_slug)
+    if series is None:
+        raise not_found("bible.entity_not_found", id=entity_id)
+    seen = next((e for e in volume_entities(series.slug, project_slug) if e.id == entity_id), None)
+    if seen is None:
+        raise not_found("bible.entity_not_found", id=entity_id)
+    description = f"{seen.description.rstrip()}\n{note}".strip()
+    volume = series.volumes.index(project_slug) + 1
+    if seen.override_from is None and seen.first_volume == volume:
+        update_entity(series.slug, entity_id, SeriesEntityUpdate(description=description))
+        return
+    applied = next((o for o in seen.overrides if o.volume == seen.override_from), None)
+    override = OverrideInput(
+        description=description, attributes=applied.attributes if applied else {}
+    )
+    set_override(series.slug, entity_id, project_slug, override)
+
+
 def forget_volume(slug: str, project_slug: str) -> None:
     with connect(slug) as conn:
         conn.execute("DELETE FROM entity_overrides WHERE volume = ?", (project_slug,))
@@ -278,6 +302,7 @@ def promote(slug: str, project_slug: str, entity_id: int) -> SeriesEntity:
         origin=project_slug,
     )
     relations.remap(project_slug, entity_id, -created.id)
+    timeline.remap(project_slug, entity_id, -created.id)
     volume_bible.delete_entity(project_slug, entity_id)
     return created
 
@@ -331,6 +356,6 @@ def copy_to_project(entities: list[VolumeEntity], project_slug: str) -> None:
                 ),
             )
             relations.remap(project_slug, -e.id, created.id)
+            timeline.remap(project_slug, -e.id, created.id)
         except AppError:
             log.info("Series entry %s already exists in %s", e.name, project_slug)
-    relations.forget_series(project_slug)

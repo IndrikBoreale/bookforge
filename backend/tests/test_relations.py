@@ -173,7 +173,7 @@ def test_relations_follow_a_character_into_the_series_and_a_rename(client, slug)
     assert back.a_id > 0 and back.label == "vertraut Ole"
 
 
-def test_leaving_a_series_keeps_no_entries_of_unknown_series_characters(client, slug):
+def test_leftovers_of_a_former_series_do_not_reach_a_new_one(client, slug):
     mara, jonas, _tove = _people(client, slug)
     _add(client, slug, mara, jonas)
     series = client.post("/api/series", json={"title": "Saga", "from_project": slug}).json()
@@ -185,6 +185,9 @@ def test_leaving_a_series_keeps_no_entries_of_unknown_series_characters(client, 
             " VALUES ('character', 'Mara', '2026-01-01', '2026-01-01')"
         )
     client.delete(f"/api/series/{series['slug']}/volumes/{slug}")
+    assert store.list_relations(slug) == []
+    response = client.post("/api/series", json={"title": "Neu", "from_project": slug})
+    assert response.status_code == 201, response.text
     with connect(slug) as conn:
         assert conn.execute("SELECT COUNT(*) FROM relations").fetchone()[0] == 0
 

@@ -9,6 +9,8 @@ Spec for M12. Status and decisions: [roadmap](../roadmap/index.md).
 - The state as of the previous chapter, the last time anchors and the author's time anchor for the new chapter are part of the chapter context for scene plan and draft.
 - Per-chapter check against that state (knowledge, location, travel time, injuries, possessions, timeline), in the chapter view and the Timeline tab.
 - Timeline tab: per-chapter view with the merged state at each chapter's end, and a per-entity view of all changes.
+- In a volume of a series the states also cover the series Bible entries the volume sees (`bible.visible_entities`, negative IDs). When an entry moves to the series Bible or back, `timeline.store.remap` gives its states the new ID, so they stay in the timeline, the story matrix, the briefing and the prompts. A state belongs to its volume's book; other volumes do not see it.
+- States recorded before this was in place kept the ID of the deleted volume entry. Nothing in the database says which series entry that was, so they are not reconnected; "Create proposal" writes a chapter's states anew.
 - Storage: tables `chapter_timeline` and `entity_states` in `project.db`, created by `backend/app/timeline/store.py`.
 
 ## Timeline from the script (extends M12)
