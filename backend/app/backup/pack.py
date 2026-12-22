@@ -8,12 +8,13 @@ import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 
-from app import __version__
+from app import __version__, jsonfile
 from app.backup.layout import (
     DB_FILE,
     MANIFEST,
     PREFIX,
     SERIES_DB,
+    SERIES_ENTRIES,
     SERIES_PREFIX,
     SKIP_SUFFIXES,
     SLUG_RE,
@@ -22,6 +23,7 @@ from app.backup.layout import (
 from app.backup.models import (
     ARCHIVE_FORMAT,
     FORMAT_VERSION,
+    ArchivedEntries,
     BackupReason,
     Manifest,
     ManifestFile,
@@ -154,6 +156,24 @@ def _series_entries(slug: str, work: Path) -> tuple[ManifestSeries | None, list[
     return manifest, entries
 
 
+def _variant_entries(slug: str, work: Path) -> list[tuple[str, Path]]:
+    """What a restore needs to map the series entries a plot variant (M31) refers to. A variant
+    that still waits for its original has this file in its folder, with the IDs it still uses."""
+    from app.series import bible, store
+    from app.variants import guards
+
+    series = store.find_series_of(slug)
+    waiting = projects.project_dir(slug) / SERIES_ENTRIES
+    if series is None or not projects.is_variant(slug) or waiting.is_file():
+        return []
+    entries = guards.seen_entries(slug, bible.list_entities(series.slug))
+    path = work / SERIES_ENTRIES
+    jsonfile.write_model(
+        path, ArchivedEntries(title=series.title, volumes=series.volumes, entries=entries)
+    )
+    return [(SERIES_ENTRIES, path)]
+
+
 def write_archive(slug: str, target: Path, reason: BackupReason = "manual") -> Manifest:
     """Write the project as an archive to `target` (written via a temp file)."""
     if not SLUG_RE.fullmatch(slug):
@@ -166,6 +186,7 @@ def write_archive(slug: str, target: Path, reason: BackupReason = "manual") -> M
     partial = target.with_name(target.name + ".part")
     try:
         entries = _folder_entries(folder, DB_FILE, work / "project")
+        entries += _variant_entries(slug, work / "project")
         tables, stats = _db_summary(work / "project" / DB_FILE)
         series, series_entries = _series_entries(slug, work / "series")
         manifest = Manifest(

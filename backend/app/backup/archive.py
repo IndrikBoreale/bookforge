@@ -5,6 +5,8 @@ Layout:
     project/project.yaml project settings, Bible-independent metadata, style profile, genre
     project/project.db   consistent snapshot of the project database (chapters with all
                          versions, Story Bible, checks, glossary, translation jobs, ...)
+    project/series_entries.json  only for a plot variant (M31) of a volume: the series entries
+                         its IDs refer to; removed once they are mapped on import
     project/...          every other file of data/projects/<slug>/ (script, chapters, export)
     series/...           only for a volume of a series (M18): the series folder
                          data/series/<slug>/ with series.yaml and a snapshot of series.db

@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.projects.models import Project
+from app.series.models import SeriesEntity
 
 ARCHIVE_FORMAT = "bookforge-project"
 # Raise when the archive layout changes in a way older versions cannot read.
@@ -54,6 +55,15 @@ class ManifestSeries(BaseModel):
     volumes: list[str] = Field(description="All volume slugs of the series, in order.")
     style_sources: list[ManifestSource] = Field(default_factory=list)
     files: list[ManifestFile] = Field(default_factory=list)
+
+
+class ArchivedEntries(BaseModel):
+    """The entries of a series as a project saw them when it was archived. For a plot variant
+    (M31) they are `series_entries.json`, because its archive holds no series folder."""
+
+    title: str
+    volumes: list[str]
+    entries: list[SeriesEntity]
 
 
 class Manifest(BaseModel):
