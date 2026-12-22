@@ -20,8 +20,11 @@ Series: imported with its original slug, a volume rejoins its series. If the ser
 not exist on this device, it is created from the archive with its full volume list, so
 volume numbers stay right; missing volumes keep their place until they are imported too.
 An existing series is never overwritten: it is shared with other volumes and usually
-newer. Imported under another slug, the project becomes a standalone book that keeps
-the series settings it had.
+newer. Its entries may have other IDs than in the archive, so what the volume stores for a
+series entry (timeline states, relationships, appendix texts) follows the entry to its ID here;
+an entry missing here is copied into the volume's own Bible (`app.backup.series_ids`).
+Imported under another slug, the project becomes a standalone book that keeps the series
+settings it had.
 """
 
 # Split into sub-modules: layout (names, limits), pack (export), unpack (import).

@@ -14,7 +14,7 @@ Spec for M18. Status and decisions: [roadmap](../roadmap/index.md).
 - Removing a volume or deleting the series turns volumes back into standalone books with their effective settings and the series entries they could see.
 - Kept generic: volume-scoped data is keyed by project slug, so later features (outline M11, timeline M12) can be scoped per volume the same way. Backups (M14) include the series folder of a volume, see [backup](backup.md).
 
-- IDs across the move: `bible.visible_entities(slug)` lists a volume's own entries plus the series entries it sees, the latter with negative IDs. Project data that stores such an ID (timeline states) is remapped in `promote` and `copy_to_project`. When a standalone book joins a series, states still pointing at entries of a former series are deleted, because the new series reuses the IDs.
+- IDs across the move: `bible.visible_entities(slug)` lists a volume's own entries plus the series entries it sees, the latter with negative IDs. Project data that stores such an ID (timeline states) is remapped in `promote` and `copy_to_project`. When a standalone book joins a series, states still pointing at entries of a former series are deleted, because the new series reuses the IDs. Restoring a volume into a series that already exists maps the IDs too, see [backup](backup.md); a new column that stores such an ID must be added to `backup/series_ids.py`.
 - A clarifying answer written into the Bible about a series character is appended to the series entry; if an earlier volume sees that entry too, it goes into the volume's own description (override) instead.
 
 ## Code map

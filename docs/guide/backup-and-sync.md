@@ -48,6 +48,7 @@ You write on a desktop PC at home and a laptop on the train. With the context sy
 
 - Projects are not part of the context sync; move them with export and import.
 - A backup folder on the same disk does not protect against a broken disk; use a cloud-synced or external folder, and back up the whole `data/` folder regularly.
+- A volume joins the series that is already on the computer, and the series Bible there stays as it is. If the volume has timeline states, relationships or appendix texts for a series entry that is missing there, the entry is added to the volume's own Story Bible and listed after the import.
 - A translation needs its original project on the same device; import both.
 - Style sources missing on the new device are removed from the style profile and listed after the import.
 - An archive from a newer BookForge version cannot be imported; update BookForge first.

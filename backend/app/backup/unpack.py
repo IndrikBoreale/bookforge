@@ -110,6 +110,12 @@ def _prepare_project(
     return project, missing
 
 
+def _exists_here(series: "Series") -> bool:
+    from app.series import store as series_store
+
+    return (series_store.series_root() / series.slug / SERIES_FILE).is_file()
+
+
 def _attach_series(
     series: "Series", folder: Path, manifest: ManifestSeries, slug: str
 ) -> list[Notice]:
@@ -118,7 +124,7 @@ def _attach_series(
 
     order = manifest.volumes
     target = series_store.series_root() / series.slug
-    if (target / SERIES_FILE).is_file():
+    if _exists_here(series):
         local = series_store.get_series(series.slug)
         if slug in local.volumes:
             return []
@@ -204,6 +210,11 @@ def restore(
                 warnings.append(
                     Notice(code="backup.series_not_joined", params={"series": series.title})
                 )
+
+            if joins and series is not None and _exists_here(series):
+                from app.backup import series_ids
+
+                warnings += series_ids.adopt(work, series_work, series, slug)
 
             (work / projects.SCRIPT_DIR).mkdir(exist_ok=True)
             safety = None

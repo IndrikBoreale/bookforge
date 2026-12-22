@@ -50,6 +50,7 @@
       "missing_sources": "Diese Stilquellen fehlen auf diesem Gerät und wurden aus dem Stilprofil entfernt: {{titles}}",
       "translation_source_missing": "Das ist eine Übersetzung von „{{slug}}“, das es auf diesem Gerät nicht gibt. Bitte auch das Originalprojekt importieren.",
       "series_volumes_missing": "Die Reihe „{{series}}“ wurde auf diesem Gerät aus dem Archiv angelegt. Ihre anderen Bände fehlen noch ({{volumes}}); importiere sie, um die Reihe zu vervollständigen.",
+      "series_entries_copied": "Diese Einträge der Reihen-Bible von „{{series}}“ gibt es auf diesem Gerät nicht. Sie stehen jetzt in der Story Bible dieses Bands, damit seine Zeitleiste, Beziehungen und Anhänge vollständig bleiben: {{names}}",
       "series_not_joined": "Unter anderem Namen importiert, daher ist das Buch kein Band der Reihe „{{series}}“ mehr. Es behält die Einstellungen der Reihe, aber nicht die Reihen-Bible. Unter dem ursprünglichen Namen importieren, um es in der Reihe zu halten."
     }
   }
