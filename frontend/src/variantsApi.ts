@@ -5,6 +5,9 @@ import { p, post, request, type Body, type Model, type Project } from './api'
 
 export type VariantInfo = Model<'VariantInfo'>
 export type VariantOverview = Model<'VariantOverview'>
+export type VariantComparison = Model<'VariantComparison'>
+export type ComparedChapter = Model<'ComparedChapter'>
+export type VersionChapter = Model<'VersionChapter'>
 export type VariantCreate = Body<'VariantCreate'>
 
 /** Whether a variant shares this chapter with its original and may not change it. */
@@ -12,5 +15,7 @@ export const isShared = (project: Project, number: number) => !!project.variant_
 
 export const variantsApi = {
   overview: (slug: string) => request<VariantOverview>(`${p(slug)}/variants`),
+  /** The variant next to its original; `variant` is the variant's slug. */
+  comparison: (variant: string) => request<VariantComparison>(`${p(variant)}/variants/comparison`),
   create: (slug: string, data: VariantCreate) => post<Project>(`${p(slug)}/variants`, data),
 }

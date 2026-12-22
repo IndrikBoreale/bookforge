@@ -1,7 +1,7 @@
 import { GitBranch } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import type { Project } from '../api'
 import { chaptersApi } from '../chaptersApi'
 import type { ProjectTab } from '../projectTab'
@@ -12,6 +12,7 @@ import { ErrorMessage } from './ErrorMessage'
 import EmptyState from './ui/EmptyState'
 import InfoTip from './ui/InfoTip'
 import Skeleton from './ui/Skeleton'
+import VariantComparison from './VariantComparison'
 import { useMoney } from './useCosts'
 
 function CreateForm({ slug, last }: { slug: string; last: number }) {
@@ -106,6 +107,7 @@ function Versions({ project, data }: { project: Project; data: VariantOverview }
                 <th>{t('variants.words')}</th>
                 <th>{t('variants.cost')}</th>
                 <th>{t('variants.created')}</th>
+                {data.original_title !== null && <th>{t('variants.compare.heading')}</th>}
               </tr>
             </thead>
             <tbody>
@@ -117,6 +119,16 @@ function Versions({ project, data }: { project: Project; data: VariantOverview }
                   <td>{fmt.number(v.words)}</td>
                   <td>{money(v.cost_usd)}</td>
                   <td>{fmt.date(v.branched_at, 'medium')}</td>
+                  {data.original_title !== null && (
+                    <td>
+                      <Link
+                        to={{ search: `?${new URLSearchParams({ compare: v.slug })}` }}
+                        aria-label={t('variants.compare.withNamed', { title: v.title })}
+                      >
+                        {t('variants.compare.with')}
+                      </Link>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -130,10 +142,12 @@ function Versions({ project, data }: { project: Project; data: VariantOverview }
 
 export default function VariantsTab({ project }: { project: Project }) {
   const { data, error } = useApiData(() => variantsApi.overview(project.slug), [project.slug])
+  const compare = useSearchParams()[0].get('compare')
   if (!data) return error ? <ErrorMessage error={error} /> : <Skeleton />
   return (
     <>
       <Versions project={project} data={data} />
+      {data.variants.some((v) => v.slug === compare) && <VariantComparison key={compare} variant={compare!} />}
       {!project.variant_of && <CreateForm key={project.slug} slug={project.slug} last={data.last_branch} />}
     </>
   )

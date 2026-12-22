@@ -1,0 +1,16 @@
+/* Plot variants (M31): the comparison of a variant with its original */
+.variant-comparison details { border-top: 1px solid var(--line); padding: 8px 0; }
+.variant-comparison summary { cursor: pointer; }
+.variant-comparison .badge.differs { color: var(--warn); border-color: var(--warn); }
+.variant-comparison .variant-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 8px 0; overflow-wrap: anywhere; }
+@media (max-width: 800px) { .variant-comparison .variant-sides { grid-template-columns: minmax(0, 1fr); } }
+.variant-comparison h5 { margin: 0 0 4px; }
+.variant-comparison dl { display: block; margin: 0; }
+.variant-comparison .check { margin-top: 8px; }
+.variant-comparison dl > div { padding: 4px 8px; border-left: 3px solid transparent; }
+.variant-comparison dl > .changed { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn) 8%, transparent); }
+.variant-comparison dt { color: var(--mu); font-family: var(--font-ui); font-size: 0.8rem; }
+.variant-comparison dd { margin: 0; white-space: pre-wrap; }
+/* Two versions, not a correction: the original's own words are not struck through */
+.variant-comparison .diff-text del { text-decoration: none; }
+.variant-reports { border-top: 1px solid var(--line); padding-top: 12px; }
