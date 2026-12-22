@@ -63,6 +63,13 @@ def usage_dict(usage: Any) -> dict[str, int]:
     }
 
 
+def _book(slug: str) -> str:
+    """The book whose budget a project spends: a plot variant (M31) that of its original."""
+    from app.projects.store import book_of
+
+    return book_of(slug)
+
+
 def record(
     model: str,
     usage: Any,
@@ -78,11 +85,12 @@ def record(
     cost = pricing.cost_usd(model, batch=batch, **tokens)
     with connect() as conn:
         conn.execute(
-            "INSERT INTO llm_usage (project, chapter, action, model, batch, input_tokens,"
+            "INSERT INTO llm_usage (project, book, chapter, action, model, batch, input_tokens,"
             " output_tokens, cache_read_tokens, cache_write_tokens, cost_usd, created_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 ctx.project,
+                _book(ctx.project) if ctx.project else None,
                 chapter if chapter is not None else ctx.chapter,
                 ctx.action,
                 model,
@@ -125,6 +133,7 @@ class ProjectUsage(BaseModel):
     by_action: list[UsageRow]
     by_model: list[UsageRow]
     chapters: list[ChapterUsage]
+    variants: list[UsageRow]
     budget: "Budget"
 
 
@@ -195,7 +204,10 @@ def last_call_at(
 
 
 def project_usage(slug: str) -> ProjectUsage:
-    where, params = "WHERE project = ?", (slug,)
+    """A book's totals include its plot variants, also discarded ones (`variants` has a row
+    for each); `chapters` are only its own. A variant's usage is its own, on the book's budget."""
+    book = _book(slug)
+    where, params = "WHERE book = ?" if book == slug else "WHERE project = ?", (slug,)
     with connect() as conn:
         total = _totals(conn, where, params)
         numbers = [
@@ -222,7 +234,8 @@ def project_usage(slug: str) -> ProjectUsage:
             by_action=_grouped(conn, "action", where, params),
             by_model=_grouped(conn, "model", where, params),
             chapters=chapter_rows,
-            budget=_budget(conn, slug, total.cost_usd),
+            variants=_grouped(conn, "project", "WHERE book = ? AND project != book", params),
+            budget=_budget(conn, book),
         )
 
 
@@ -239,7 +252,7 @@ def overall_usage(since: datetime | None = None) -> OverallUsage:
             total=_totals(conn, where, params),
             by_action=_grouped(conn, "action", where, params),
             by_model=_grouped(conn, "model", where, params),
-            by_project=_grouped(conn, "project", where, params),
+            by_project=_grouped(conn, "book", where, params),
         )
 
 
@@ -256,9 +269,10 @@ class Budget(BaseModel):
 ProjectUsage.model_rebuild()
 
 
-def _budget(conn, slug: str, spent: float) -> Budget:
+def _budget(conn, book: str) -> Budget:
+    spent = _totals(conn, "WHERE book = ?", (book,)).cost_usd
     row = conn.execute(
-        "SELECT limit_usd FROM project_budgets WHERE project = ?", (slug,)
+        "SELECT limit_usd FROM project_budgets WHERE project = ?", (book,)
     ).fetchone()
     limit = row["limit_usd"] if row else None
     if limit is None:
@@ -279,19 +293,20 @@ def _budget(conn, slug: str, spent: float) -> Budget:
 
 def get_budget(slug: str) -> Budget:
     with connect() as conn:
-        spent = _totals(conn, "WHERE project = ?", (slug,)).cost_usd
-        return _budget(conn, slug, spent)
+        return _budget(conn, _book(slug))
 
 
 def set_budget(slug: str, limit_usd: float | None) -> Budget:
+    """A plot variant shares its original's limit, so setting it there sets it for both."""
+    book = _book(slug)
     with connect() as conn:
         if limit_usd is None:
-            conn.execute("DELETE FROM project_budgets WHERE project = ?", (slug,))
+            conn.execute("DELETE FROM project_budgets WHERE project = ?", (book,))
         else:
             conn.execute(
                 "INSERT OR REPLACE INTO project_budgets (project, limit_usd, updated_at)"
                 " VALUES (?, ?, ?)",
-                (slug, limit_usd, datetime.now(UTC).isoformat()),
+                (book, limit_usd, datetime.now(UTC).isoformat()),
             )
     return get_budget(slug)
 

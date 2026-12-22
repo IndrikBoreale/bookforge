@@ -36,6 +36,7 @@ from app.translation.glossary import (
 )
 from app.translation.models import TranslationOverview
 from app.translation.projects import TARGET_LANGUAGE, find_translation, require_translation
+from app.variants import guards as variants
 
 __all__ = [
     "BOOK_SCHEMA",
@@ -74,6 +75,7 @@ __all__ = [
 def create_translation(source_slug: str) -> Project:
     source = projects.get_project(source_slug)
     projects.require_original(source, "translation.is_translation")
+    variants.refuse_variant(source, "variants.no_translation")
     if source.language != "de":
         raise bad_request("translation.only_german")
     if source.genre is None:

@@ -163,6 +163,8 @@ def restore(
     An existing project is only overwritten with `replace=True`; a safety backup of it
     is taken first."""
     from app.backup import auto
+    from app.series import store as series_store
+    from app.variants import guards as variants
 
     with _open(source) as zf:
         manifest = _manifest(zf)
@@ -186,6 +188,8 @@ def restore(
             if manifest.series:
                 series, missing = _prepare_series(series_work, manifest.series)
             joins = series is not None and slug == manifest.project.slug
+            if joins and exists and series_store.find_series_of(slug) is None:
+                variants.require_no_variants(slug)
             project, missing_own = _prepare_project(work, manifest, slug, None if joins else series)
 
             warnings: list[Notice] = []

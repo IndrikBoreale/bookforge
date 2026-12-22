@@ -1,0 +1,11 @@
+{
+  "errors": {
+    "variants": {
+      "exist": "“{{title}}” has plot variants. Adopt or discard them first.",
+      "series_read_only": "A plot variant only reads the series. Change the series in the original.",
+      "no_volume": "A plot variant cannot become a volume of a series.",
+      "no_translation": "A plot variant cannot be translated.",
+      "no_learning": "No rules are learned from a plot variant."
+    }
+  }
+}

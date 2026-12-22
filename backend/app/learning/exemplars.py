@@ -25,7 +25,7 @@ def item_for_project(slug: str) -> int | None:
 def refresh(slug: str) -> int | None:
     """Rebuild and index the library entry from all approved chapters."""
     project = projects.get_project(slug)
-    if project.translation_of:
+    if project.translation_of or project.variant_of:
         return None
     texts = [
         chapters.current_content(slug, c.number)

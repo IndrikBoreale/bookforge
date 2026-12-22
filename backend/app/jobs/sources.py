@@ -95,7 +95,7 @@ def collect() -> list[Job]:
     """Every registered kind's recent jobs; a failing source is logged and left out."""
     kinds = registry.kinds()
     found: list[Job] = []
-    for project in projects.list_projects():
+    for project in projects.list_projects(variants=True):
         for kind in kinds:
             if kind.scope == "project":
                 found += _from(kind, project)

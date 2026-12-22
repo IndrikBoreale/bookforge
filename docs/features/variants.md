@@ -25,14 +25,14 @@ The author branches a book from chapter N, writes another turn of the story with
 
 ## Series
 - A variant reads its series through the original: same volume number, shared settings, recap of the earlier volumes and series Bible, with the same negative IDs.
-- It never writes there. Approval does not promote entries, manual promotion, overrides and volume summaries are refused, and a clarifying answer about a series entry can only be kept as a chapter note.
+- It never writes there. Approval does not promote entries, manual promotion, overrides, volume summaries, and the series page's actions on a volume's own settings are refused (`variants.series_read_only`), and a clarifying answer about a series entry can only be kept as a chapter note.
 - Series entries the original promoted after the branch are hidden in the variant, which still has its own copy of them.
-- While a book has variants it cannot join or leave a series, and its series cannot be deleted (`variants.exist`): both would renumber the entries the variants refer to. A variant cannot become a volume.
+- While a book has variants it cannot join or leave a series, and its series cannot be deleted (`variants.exist`): both would renumber the entries the variants refer to. Restoring a backup cannot put such a book into a series either. A variant cannot become a volume. It can still override shared settings for itself in its own project settings.
 
 ## Costs, activity, learning, backup
-- `llm_usage` gets a column `book`: the original's slug for a variant, else the project itself. Budgets and totals sum by `book`, so a variant spends the original's budget, also after it was discarded. The original's costs show the variants as rows of their own. Cache estimates keep using `project`.
+- `llm_usage` gets a column `book`: the original's slug for a variant, else the project itself. Budgets and totals sum by `book`, so a variant spends the original's budget, also after it was discarded. There is one limit for both: setting it in the variant sets the original's. The original's costs show the variants as rows of their own (`variants` in the usage answer); its chapter rows are only its own chapters. Cache estimates keep using `project`.
 - Jobs and activity events carry the variant's name.
-- Approvals in a variant create no learned rules, no style examples and no training pairs. After adopting, the chapters belong to the original: style examples are rebuilt (local, free) and training sees them. Learned rules are not derived by themselves, because that calls Claude.
+- Approvals in a variant create no learned rules, no style examples and no training pairs; learning by hand is refused. After adopting, the chapters belong to the original: style examples are rebuilt (local, free) and training sees them. Learned rules are not derived by themselves, because that calls Claude.
 - A variant has its own backups in its own folder. Its archive holds no series folder. The context sync does not transfer projects, so not variants either.
 
 ## Comparing

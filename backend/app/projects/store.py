@@ -69,12 +69,19 @@ def _write(project: Project) -> None:
     jsonfile.write_yaml(path / PROJECT_FILE, project.model_dump(mode="json"))
 
 
-def _read(path: Path) -> Project:
-    project = Project.model_validate(yaml.safe_load((path / PROJECT_FILE).read_text("utf-8")))
+def _stored(path: Path) -> Project:
+    return Project.model_validate(yaml.safe_load((path / PROJECT_FILE).read_text("utf-8")))
+
+
+def _resolved(project: Project) -> Project:
     # M18: a volume takes the shared settings from its series.
     from app.series.store import resolve
 
     return resolve(project)
+
+
+def _read(path: Path) -> Project:
+    return _resolved(_stored(path))
 
 
 def replace_project(project: Project) -> None:
@@ -82,9 +89,39 @@ def replace_project(project: Project) -> None:
     _write(project)
 
 
-def list_projects() -> list[Project]:
-    projects = [_read(p) for p in projects_root().iterdir() if (p / PROJECT_FILE).is_file()]
-    return sorted(projects, key=lambda p: p.updated_at, reverse=True)
+def _all_stored() -> list[Project]:
+    return [_stored(p) for p in projects_root().iterdir() if (p / PROJECT_FILE).is_file()]
+
+
+def list_projects(variants: bool = False) -> list[Project]:
+    """All books, the latest first; plot variants (M31) only on request."""
+    found = [_resolved(p) for p in _all_stored() if variants or not p.variant_of]
+    return sorted(found, key=lambda p: p.updated_at, reverse=True)
+
+
+# --- Plot variants (M31) ----------------------------------------------------
+
+
+def variants_of(slug: str) -> list[Project]:
+    """The plot variants of a book, the oldest first."""
+    found = [_resolved(p) for p in _all_stored() if p.variant_of == slug]
+    return sorted(found, key=lambda p: p.created_at)
+
+
+def stored(slug: str) -> Project | None:
+    """The project as written, without its series settings; None if there is none."""
+    path = projects_root() / slug
+    return _stored(path) if (path / PROJECT_FILE).is_file() else None
+
+
+def book_of(slug: str) -> str:
+    """The original's slug for a plot variant, else the slug itself."""
+    project = stored(slug)
+    return project.variant_of if project and project.variant_of else slug
+
+
+def is_variant(slug: str) -> bool:
+    return book_of(slug) != slug
 
 
 def _validate_genre(project: Project) -> None:

@@ -135,11 +135,12 @@ def _file_list(entries: list[tuple[str, Path]]) -> list[ManifestFile]:
 
 
 def _series_entries(slug: str, work: Path) -> tuple[ManifestSeries | None, list[tuple[str, Path]]]:
-    """The series folder of a volume (M18), or nothing for a standalone book."""
+    """The series folder of a volume (M18), or nothing for a standalone book and for a plot
+    variant (M31), which is no volume itself."""
     from app.series import store as series_store
 
     series = series_store.find_series_of(slug)
-    if series is None:
+    if series is None or projects.is_variant(slug):
         return None, []
     entries = _folder_entries(series_store.series_dir(series.slug), SERIES_DB, work)
     manifest = ManifestSeries(

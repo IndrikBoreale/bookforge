@@ -21,6 +21,7 @@ from app.llm.typed import complete_model
 from app.projects import store as projects
 from app.prompts import load_prompts
 from app.table import Table
+from app.variants import guards as variants
 
 MAX_PAIRS = 40
 MIN_CHANGED_SENTENCES = 2
@@ -185,6 +186,7 @@ def _record_run(slug: str, number: int, status: str, **values) -> LearningRun:
 
 def learn_from_chapter(slug: str, number: int) -> LearningRun:
     project = projects.get_project(slug)
+    variants.refuse_variant(project, "variants.no_learning")
     lang = project.language
     pairs, feedback = _learning_material(slug, number)
     if len(pairs) < MIN_CHANGED_SENTENCES and not feedback:
@@ -256,7 +258,10 @@ def learn_from_chapter(slug: str, number: int) -> LearningRun:
 
 @on_chapter_approved
 def learn_safely(slug: str, number: int) -> None:
-    """For background tasks: log errors instead of disrupting the approval."""
+    """For background tasks: log errors instead of disrupting the approval. A plot variant
+    (M31) teaches nothing: its chapters may be discarded."""
+    if projects.is_variant(slug):
+        return
     run_safely(
         lambda: learn_from_chapter(slug, number),
         f"Learning from chapter {number} failed",
