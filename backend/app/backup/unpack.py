@@ -216,12 +216,13 @@ def restore(
                     Notice(code="backup.series_not_joined", params={"series": series.title})
                 )
 
+            # First the ID range: the mapping may add entries to the project's own Bible
+            variant_restore.renew_ids(work / DB_FILE, project)
             if joins and series is not None and _exists_here(series):
                 from app.backup import series_ids
 
                 warnings += series_ids.adopt(work, series_work, series, slug)
-
-            variant_restore.renew_ids(work / DB_FILE, project)
+            warnings += variant_restore.map_series(work, project)
             (work / projects.SCRIPT_DIR).mkdir(exist_ok=True)
             safety = None
             if exists:
@@ -239,6 +240,7 @@ def restore(
                 work.replace(destination)
             if joins and series is not None and manifest.series is not None:
                 warnings += _attach_series(series, series_work, manifest.series, slug)
+            warnings += variant_restore.map_waiting()
         finally:
             shutil.rmtree(staging, ignore_errors=True)
     return RestoreResult(
