@@ -40,7 +40,8 @@ DOCS = re.compile(
 # Backend code the end-to-end tests depend on beyond the frontend (same list as "e2e" in
 # .github/workflows/ci.yml).
 E2E = re.compile(
-    r"^backend/(app/api/.*|app/llm/fake\.py|scripts/seed_demo\.py|pyproject\.toml|uv\.lock)$"
+    r"^backend/(app/api/.*|app/llm/fake\.py|scripts/seed_demo\.py|tests/helpers/docx_edits\.py"
+    r"|pyproject\.toml|uv\.lock)$"
 )
 
 # Backend changes that may affect any test: they run the whole suite.

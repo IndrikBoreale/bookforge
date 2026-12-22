@@ -30,7 +30,7 @@
   },
   "autofix": { "source": { "editor": "Lektorat" } },
   "findingCategory": { "editor_comment": "Kommentar aus dem Lektorat" },
-  "chapters": { "versionKind": { "editor": "Lektorat" } },
+  "versionKind": { "editor": "Lektorat" },
   "errors": {
     "editor": {
       "not_docx": "Das ist keine Word-Datei (.docx).",
