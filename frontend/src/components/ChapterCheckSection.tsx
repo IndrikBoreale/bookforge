@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { type Issue } from '../checksApi'
 import CheckPanel from './CheckPanel'
 import StateCheckPanel from './StateCheckPanel'
+import VoiceCheck from './VoiceCheck'
 import { ErrorMessage } from './ErrorMessage'
 import type { useChapterCheck } from './useChapterCheck'
 
@@ -20,7 +21,7 @@ type Props = {
   onFixed: () => void
 }
 
-/** Per-chapter checks (M4) plus the character state check (M12) for chapters after the first. */
+/** Per-chapter checks (M4) plus the character state check (M12) for chapters after the first and the dialogue check. */
 export default function ChapterCheckSection({ slug, number, content, locked, isTranslation, busy, check, onShow, dirty, onFixed }: Props) {
   const { t } = useTranslation()
   const { report, checkError, stale, runCheck, applyReplacement, ignoreIssue, addWord } = check
@@ -46,6 +47,7 @@ export default function ChapterCheckSection({ slug, number, content, locked, isT
       )}
       <ErrorMessage error={checkError} />
       {!isTranslation && number > 1 && <StateCheckPanel slug={slug} number={number} fix={{ disabled: !!busy || dirty, onApplied: onFixed }} />}
+      {!isTranslation && <VoiceCheck />}
     </div>
   )
 }

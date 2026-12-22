@@ -5,6 +5,12 @@ readme:
   name: Story Bible
   text: One knowledge base for characters, places and terms. New names from approved chapters are
     suggested for it, so later chapters stay consistent.
+- section: plan
+  order: 45
+  name: Voice profiles
+  text: Describe how a character speaks, or let Claude suggest it from the approved chapters. Claude
+    writes dialogue with the profile, and a dialogue check marks lines that do not fit their speaker.
+  links: '[Spec](docs/features/voices.md)'
 ---
 
 # Story Bible
@@ -19,9 +25,12 @@ The Story Bible is the project's knowledge base: characters, places, organizatio
 - Feeds the spell check: every confirmed name is in the project dictionary.
 - Keeps chapter prompts short: once the Bible is longer than about 8,000 characters, a chapter prompt carries only the entries named in the chapter's title, notes, scene plan, outline, clarification answers or the end of the previous chapter, the entries new in that chapter, and the entries marked **Always include** (*Immer mitsenden*). The whole-book review and the name extraction still see the whole Bible.
 
+- Holds a **voice profile** (*Stimmprofil*) per character: **Word choice and tone** (*Wortwahl und Ton*), **Address** (*Anrede*), **Typical expressions** (*Typische Ausdrücke*), **Never says** (*Sagt nie*) and **Sample lines** (*Beispielzeilen*). Claude uses it when writing, and the [dialogue check](checks-and-review.md) compares lines with it.
+
 ## Where to find it
 
 - Project page → tab **Story Bible** in the group **Write** (*Schreiben*).
+- **Story Bible** tab → **Add voice profile** (*Stimmprofil anlegen*) below a confirmed character, also in the series entries of a volume.
 - Chapter view → tool **Story bible proposals** (*Vorschläge für die Story Bible*) in the rail right of the editor, after a draft; the tab shows how many names are waiting.
 - **Script** tab → **Names** (*Namen*) in the script review, to add names from the script.
 - In a series, the **Series Bible** (*Reihen-Bible*) on the series page; its entries have the same **Always include** checkbox. See [Series and book import](series.md).
@@ -34,16 +43,23 @@ The Story Bible is the project's knowledge base: characters, places, organizatio
 4. After each draft, check **Story bible proposals** in the chapter view: confirm or **Reject** (*Verwerfen*) each new name. When you approve the chapter, all remaining proposals are confirmed.
 5. If a name was missed, click **Search again** (*Erneut suchen*) in the proposals section.
 6. To change a name in the whole book, click **Rename** (*Umbenennen*) on the entry; see [Search, replace and rename](search.md).
+7. For characters who speak a lot, click **Add voice profile** (*Stimmprofil anlegen*). Fill it in yourself, or click **Suggest from approved chapters** (*Aus freigegebenen Kapiteln vorschlagen*, one Claude call), correct the result and **Save** (*Speichern*).
 
 ## Example
 
 Your protagonist "Jonas Brandt" is also called "the captain" and "JB". Enter both as aliases. When Claude writes "Jonass" in chapter 7, the chapter check flags it with "Did you mean 'Jonas'?". When a new tavern "Zum Grauen Hund" appears in chapter 3, it shows up as a proposal; you add the attribute "Owner: Hella" and confirm it, so every later chapter knows who runs the tavern.
 
+Jonas is dry and brief: under **Word choice and tone** you enter "short sentences, dry humour", under **Never says** "foreign words". When a later draft has him say "Ich würde das präferieren", the dialogue check marks the line.
+
 ## Tips and limits
 
+- A voice suggestion needs approved chapters with dialogue near the character. It replaces what is in the form, but nothing is saved until you click **Save**.
+- A voice profile applies to the whole series; the override for one volume covers only the description.
 - A chapter only gets entries its plan names: mention a returning character in the chapter notes or scene plan, or mark the entry **Always include**.
 - Write descriptions as facts Claude must respect ("blind in the left eye since childhood"), not as prose.
 - Changing an entry affects only chapters written afterwards; use the whole-book review to find older contradictions. Only **Rename** (*Umbenennen*) also changes the name in chapters already written.
 - A name that is already used as a name or alias of another entry is refused; rename one of them first.
 - Answers to clarifying questions can be saved straight into the Story Bible; see [Writing chapters](chapters.md).
 - Before export, open proposals are listed as a note in the preflight.
+
+Technical spec: [Voice profiles and dialogue check](../features/voices.md)

@@ -1,0 +1,39 @@
+{
+  "voices": {
+    "heading": "Voice",
+    "add": "Add voice profile",
+    "edit": "Edit voice profile",
+    "formLabel": "Voice profile of {{name}}",
+    "intro": "How this character speaks. Claude uses the profile when writing chapters, and the dialogue check compares lines with it.",
+    "suggest": "Suggest from approved chapters",
+    "suggestHint": "One Claude call. It fills the fields below; nothing is saved until you do.",
+    "style": "Word choice and tone",
+    "address": "Address",
+    "habits": "Typical expressions",
+    "avoid": "Never says",
+    "examples": "Sample lines",
+    "placeholder": {
+      "style": "e.g. Dry and brief, short sentences, dialect when angry",
+      "address": "e.g. First names only, never uses titles",
+      "habits": "One per line",
+      "avoid": "One per line",
+      "examples": "One per line"
+    },
+    "check": "Check dialogue",
+    "checkIntro": "Compares the dialogue with the voice profiles in the Story Bible (one Claude call).",
+    "found_one": "{{count}} line does not fit its speaker; it is listed with the open findings of this chapter.",
+    "found_other": "{{count}} lines do not fit their speakers; they are listed with the open findings of this chapter.",
+    "nothing": "No new findings. Checked: {{names}}."
+  },
+  "autofix": { "source": { "voice": "dialogue check" } },
+  "findingCategory": { "voice": "voice" },
+  "costs": { "actions": { "voice_suggest": "Voice profile", "voice_check": "Dialogue check" } },
+  "errors": {
+    "voices": {
+      "not_a_character": "Only confirmed characters can have a voice profile.",
+      "no_dialogue": "No approved chapter has dialogue near {{name}} yet. Fill in the profile yourself or approve a chapter first.",
+      "no_profiles": "No character named in chapter {{number}} has a voice profile yet. Add one in the Story Bible.",
+      "translation": "The dialogue check works on the original book, not on a translation."
+    }
+  }
+}

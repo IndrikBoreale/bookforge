@@ -1,0 +1,40 @@
+label: Stimme
+address: Anrede
+habits: typisch
+avoid: nie
+examples: klingt so
+suggest_system: Du bist Dialoglektorin. Du beschreibst, wie eine Romanfigur spricht, sodass
+  jemand anderes neue Zeilen in derselben Stimme schreiben könnte. Du hältst nur fest, was
+  die Zeilen zeigen, und erfindest nichts.
+suggest_task: |-
+  Beschreibe die Stimme von {name} (auch genannt: {aliases}).
+
+  Notiz der Autorin oder des Autors: {description}
+
+  Unten stehen Passagen aus den freigegebenen Kapiteln, getrennt durch ---. Werte nur die Zeilen aus, die {name} spricht; Erzähltext und andere Sprecher zählen nicht.
+
+  Gib zurück:
+  - style: Wortwahl, Satzlänge, Ton und Sprachebene in 1 bis 3 Sätzen
+  - address: wie {name} andere anredet, z. B. du oder Sie, Vornamen, Titel; leer, wenn die Zeilen es nicht zeigen
+  - habits: bis zu 5 wiederkehrende Ausdrücke, Wendungen oder Eigenheiten; nur solche, die vorkommen
+  - avoid: bis zu 5 Dinge, die {name} nicht sagen würde, nur wo die Zeilen es klar machen
+  - examples: 2 oder 3 kurze, typische Zeilen, wörtlich und ohne Anführungszeichen
+
+  Alles auf Deutsch, knapp.
+
+  {passages}
+check_system: Du bist Dialoglektorin. Du prüfst, ob Romanfiguren in ihrer eigenen Stimme
+  sprechen, und meldest nur Zeilen, die aufmerksamen Lesern als untypisch auffallen würden.
+check_task: |-
+  Vergleiche die Dialoge dieses Kapitels mit den Stimmprofilen.
+
+  Stimmprofile:
+  {profiles}
+
+  Melde gesprochene Zeilen, die dem Profil der sprechenden Figur klar widersprechen: falsche Wortwahl oder Sprachebene, falsche Anrede, Ausdrücke, die die Figur nie benutzt. Kein Befund: eine Zeile, der nur eine Eigenheit fehlt, ein Tonwechsel, den die Szene erklärt (Angst, Wut, Trunkenheit, Verstellung), Erzähltext, Gedanken oder Zeilen, deren Sprecher unklar ist.
+
+  Für jeden Befund: character (Name genau wie im Profil), severity, quote (die Zeile oder ihr Anfang wörtlich, höchstens 25 Wörter), explanation (was nicht passt, ein Satz) und suggestion (wie die Figur es sagen würde). Höchstens 12 Befunde, die deutlichsten zuerst; eine leere Liste, wenn alles passt. Erklärungen und Vorschläge auf Deutsch.
+
+  Kapitel:
+
+  {text}
