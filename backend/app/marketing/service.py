@@ -6,6 +6,8 @@ from datetime import UTC, datetime
 from pydantic import BaseModel, create_model
 
 from app.chapters import store as chapters
+from app.content_notes import rating
+from app.content_notes import service as content_notes
 from app.db import row_to_dict
 from app.errors import bad_request
 from app.export.book import SCENE_BREAK, paragraphs
@@ -18,6 +20,8 @@ from app.marketing import rules
 from app.marketing.models import (
     FIELDS,
     CategorySuggestion,
+    ContentLevel,
+    ContentRating,
     MarketingField,
     MarketingOverview,
     MarketingTexts,
@@ -35,6 +39,8 @@ GUIDELINE_MAX_CHARS = 4000
 
 P = load_prompts("marketing")
 CHAPTER_LABEL = load_prompts("export", "chapter")
+CATEGORY_LABEL = load_prompts("content_notes", "category")
+TONE_FIELDS = {"blurb", "tagline"}  # texts that promise a tone
 
 
 class _Category(BaseModel):
@@ -106,6 +112,25 @@ def _book_text(slug: str) -> list[tuple[int, str]]:
     return result
 
 
+def content_rating(slug: str) -> ContentRating | None:
+    """Age and strong categories from the stored content notes; None before any rating."""
+    notes = content_notes.overview(slug)
+    if notes.min_age is None:
+        return None
+    strong = [
+        ContentLevel(category=c, level=level)
+        for c, level in notes.book_levels.items()
+        if level >= rating.NOTE_LEVEL
+    ]
+    return ContentRating(
+        min_age=notes.min_age,
+        target_age=notes.target_age,
+        categories=sorted(strong, key=lambda item: -item.level),
+        adult=notes.book_levels.get("sexual", 0) >= rating.EXPLICIT_LEVEL,
+        unrated=len(notes.todo),
+    )
+
+
 def overview(slug: str) -> MarketingOverview:
     project = projects.get_project(slug)
     texts = get_texts(slug)
@@ -134,6 +159,7 @@ def overview(slug: str) -> MarketingOverview:
         blurb_length=len(texts.blurb),
         has_summaries=any(c.summary.strip() for c in chapters.list_chapters(slug)),
         has_text=bool(_book_text(slug)),
+        content_rating=content_rating(slug),
     )
 
 
@@ -174,6 +200,18 @@ def _book_section(project: Project) -> str:
     return "\n".join(lines)
 
 
+def _content_section(slug: str, language: str) -> str:
+    """How strong the book's content is, so the blurb promises the right tone."""
+    found = content_rating(slug)
+    if found is None:
+        return ""
+    p = P[language]
+    labels = CATEGORY_LABEL[language]
+    levels = [f"- {labels[c.category]}: {c.level}/3" for c in found.categories]
+    lines = [p["content_age"].format(age=found.min_age), *(levels or [p["content_mild"]])]
+    return f"## {p['content']}\n\n" + "\n".join(lines) + f"\n\n{p['content_rule']}"
+
+
 def _prompt(
     project: Project,
     fields: list[MarketingField],
@@ -200,6 +238,8 @@ def _prompt(
     if summaries:
         parts.append(f"## {p['summaries']}\n\n" + "\n\n".join(summaries))
     parts.append(f"## {p['bible']}\n\n{context.bible_text(slug, project.language)}")
+    if TONE_FIELDS & set(fields) and (content := _content_section(slug, project.language)):
+        parts.append(content)
     if "author_bio" in fields:
         parts.append(f"## {p['about']}\n\n{project.book.about_author.strip() or '-'}")
     if "excerpt" in fields:

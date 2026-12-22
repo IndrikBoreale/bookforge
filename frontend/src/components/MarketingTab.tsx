@@ -7,6 +7,7 @@ import { projectsApi } from '../projectsApi'
 import { useAction, useApiData } from '../useApi'
 import { APlusCard, CoverBriefCard } from './MarketingCreative'
 import { ErrorMessage } from './ErrorMessage'
+import MarketingContentRating from './MarketingContentRating'
 import type { ProjectTab } from '../projectTab'
 import Skeleton from './ui/Skeleton'
 import { useFormat } from '../useFormat'
@@ -208,6 +209,8 @@ export default function MarketingTab({ project, onSaved }: Props) {
         <p className="muted">{t('marketing.rulesHint')}</p>
         <ErrorMessage error={error} />
       </section>
+
+      <MarketingContentRating slug={slug} rating={overview.content_rating} />
 
       {section(
         'blurb',

@@ -10,6 +10,7 @@ Spec for the content notes card in the Book tab. Status and decisions: [roadmap]
 ## Age recommendation (local)
 - The highest level per category over all rated chapters gives a minimum age from a fixed table (`content_notes/rating.py`), loosely following the German youth protection steps 0, 6, 12, 16, 18, and the categories that set it. It is shown as a recommendation, not an official rating.
 - Children's and YA projects (genre or mixed-in genre `youth` with subgenre children 6+, middle grade 9+, young adult 13+) get a warning when the recommendation is above the target readers' age.
+- The KDP texts tab shows the recommendation next to the listing fields and passes it to the blurb prompt ([KDP listing texts](marketing.md)).
 
 ## Export page
 - Optional "Content notes" page before the first chapter (before the "Previously" appendix). Its text is the author's own, else "This book contains: …" built from the categories rated 2 or more, in the book language (`prompts/<lang>/content_notes.yaml`).

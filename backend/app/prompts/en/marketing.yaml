@@ -11,6 +11,11 @@ description: Author's project description
 style: Style guide of the book
 summaries: Chapter summaries
 bible: Story bible
+content: Content rating of the book (0 none to 3 strong)
+content_age: 'Recommended from {age} years'
+content_mild: '- no category is moderate or strong'
+content_rule: Match this rating in tone. Promise nothing harsher or more explicit, and do not play
+  down strong content. Do not mention levels or the age, and do not list the categories.
 about: Current “About the author” text
 current: Current version
 feedback: Author's feedback (must be applied)

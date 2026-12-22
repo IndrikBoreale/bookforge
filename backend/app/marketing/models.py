@@ -3,6 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.content_notes.models import Category
 from app.marketing.rules import Issue
 
 MarketingField = Literal["blurb", "tagline", "keywords", "categories", "author_bio", "excerpt"]
@@ -86,6 +87,25 @@ class GenerateRequest(BaseModel):
     feedback: str = Field(default="", max_length=4000)
 
 
+class ContentLevel(BaseModel):
+    category: Category
+    level: int
+
+
+class ContentRating(BaseModel):
+    """The stored content notes, as far as the KDP listing needs them (local, no Claude)."""
+
+    min_age: int
+    # Youngest target reader of a children's or YA book, else None
+    target_age: int | None
+    # Categories rated 2 or more, strongest first
+    categories: list[ContentLevel]
+    # Sexual content is explicit (level 3): KDP asks for this in the listing
+    adult: bool
+    # Chapters with text whose rating is missing or stale
+    unrated: int
+
+
 class MarketingOverview(BaseModel):
     texts: MarketingTexts
     issues: dict[str, list[Issue]]
@@ -95,3 +115,5 @@ class MarketingOverview(BaseModel):
     blurb_length: int
     has_summaries: bool
     has_text: bool
+    # None before any chapter is rated
+    content_rating: ContentRating | None
