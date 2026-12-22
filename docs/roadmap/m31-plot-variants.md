@@ -1,6 +1,6 @@
 # M31: Plot variants
 
-- Status: planned
+- Status: in progress
 - Spec: [variants](../features/variants.md)
 
 Plot variants: branch a book from chapter N, write another turn of the story with the normal tools, compare both versions and take one over or discard it.

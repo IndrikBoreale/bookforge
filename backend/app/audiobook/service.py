@@ -70,7 +70,8 @@ def _other_volumes(slug: str) -> list[Pronunciation]:
     from app.series.store import find_series_of
 
     series = find_series_of(slug)
-    volumes = [v for v in series.volumes if v != slug] if series else []
+    # A plot variant (M31) leaves out its original, which is the same volume
+    volumes = [v for v in series.volumes if v != projects.book_of(slug)] if series else []
     return [entry for volume in volumes for entry in store.load(volume).lexicon]
 
 

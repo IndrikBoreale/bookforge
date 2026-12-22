@@ -16,6 +16,7 @@ from app.bible.models import Entity, EntityCreate
 from app.clock import now_iso
 from app.db import open_sqlite, row_to_dict
 from app.errors import AppError, bad_request, conflict, not_found
+from app.projects import store as projects
 from app.relations import store as relations
 from app.series.db import MIGRATIONS, connect
 from app.series.models import (
@@ -28,6 +29,7 @@ from app.series.models import (
     VolumeEntity,
 )
 from app.timeline import store as timeline
+from app.variants import guards as variants
 
 log = logging.getLogger(__name__)
 
@@ -162,6 +164,7 @@ def _require_volume(slug: str, project_slug: str) -> list[str]:
 
 
 def set_override(slug: str, entity_id: int, project_slug: str, data: OverrideInput) -> SeriesEntity:
+    variants.refuse_series_write(project_slug)
     _require_volume(slug, project_slug)
     get_entity(slug, entity_id)
     with connect(slug) as conn:
@@ -180,6 +183,7 @@ def set_override(slug: str, entity_id: int, project_slug: str, data: OverrideInp
 
 
 def delete_override(slug: str, entity_id: int, project_slug: str) -> SeriesEntity:
+    variants.refuse_series_write(project_slug)
     get_entity(slug, entity_id)
     with connect(slug) as conn:
         conn.execute(
@@ -194,6 +198,7 @@ def add_note(project_slug: str, entity_id: int, note: str) -> None:
     theirs: where they see the entry too, the volume gets its own override."""
     from app.series.store import find_series_of
 
+    variants.refuse_series_write(project_slug)
     series = find_series_of(project_slug)
     if series is None:
         raise not_found("bible.entity_not_found", id=entity_id)
@@ -237,10 +242,11 @@ def as_seen(entity: SeriesEntity, volumes: list[str], project_slug: str) -> Volu
 
 def volume_entities(slug: str, project_slug: str) -> list[VolumeEntity]:
     """Entities visible in a volume, with the override that applies at that volume."""
-    volumes = _require_volume(slug, project_slug)
-    number = volumes.index(project_slug) + 1
-    visible = [e for e in list_entities(slug) if e.first_volume <= number]
-    return [as_seen(e, volumes, project_slug) for e in visible]
+    book = projects.book_of(project_slug)
+    volumes = _require_volume(slug, book)
+    number = volumes.index(book) + 1
+    entries = variants.seen_entries(project_slug, list_entities(slug))
+    return [as_seen(e, volumes, book) for e in entries if e.first_volume <= number]
 
 
 def for_project(project_slug: str) -> list[VolumeEntity]:
@@ -283,7 +289,7 @@ def series_names(project_slug: str) -> list[str]:
     if series is None:
         return []
     names: list[str] = []
-    for entity in list_entities(series.slug):
+    for entity in variants.seen_entries(project_slug, list_entities(series.slug)):
         names.extend([entity.name, *entity.aliases])
     return names
 
@@ -293,6 +299,7 @@ def series_names(project_slug: str) -> list[str]:
 
 def promote(slug: str, project_slug: str, entity_id: int) -> SeriesEntity:
     """Move a confirmed entity of a volume's own Bible into the series Bible."""
+    variants.refuse_series_write(project_slug)
     volumes = _require_volume(slug, project_slug)
     entity = volume_bible.get_entity(project_slug, entity_id)
     if entity.status != "confirmed":
@@ -321,6 +328,7 @@ def promote(slug: str, project_slug: str, entity_id: int) -> SeriesEntity:
 def promote_all(slug: str, project_slug: str, chapter: int | None = None) -> PromoteResult:
     """Promote all confirmed entries of a volume (optionally only those of one chapter).
     Names that already exist in the series Bible stay in the volume."""
+    variants.refuse_series_write(project_slug)
     _require_volume(slug, project_slug)
     promoted: list[str] = []
     conflicts: list[str] = []
@@ -340,11 +348,12 @@ def promote_all(slug: str, project_slug: str, chapter: int | None = None) -> Pro
 
 
 def promote_chapter(project_slug: str, chapter: int) -> PromoteResult | None:
-    """Called on chapter approval: the chapter's confirmed additions join the series."""
+    """Called on chapter approval: the chapter's confirmed additions join the series.
+    Those of a plot variant (M31) stay in its own Bible."""
     from app.series.store import find_series_of
 
     series = find_series_of(project_slug)
-    if series is None:
+    if series is None or projects.is_variant(project_slug):
         return None
     return promote_all(series.slug, project_slug, chapter=chapter)
 

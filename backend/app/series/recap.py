@@ -11,6 +11,7 @@ from app.projects import store as projects
 from app.projects.models import Project
 from app.series.db import connect
 from app.series.prompts import S
+from app.variants import guards as variants
 
 # Without a volume summary the recap falls back to the chapter summaries, capped per volume.
 FALLBACK_WORDS = 800
@@ -40,6 +41,7 @@ def get_summary(slug: str, project_slug: str) -> VolumeSummary:
 def set_summary(slug: str, project_slug: str, summary: str, generated: bool = False) -> None:
     from app.series.store import get_series
 
+    variants.refuse_series_write(project_slug)
     if project_slug not in get_series(slug).volumes:
         from app.errors import not_found
 
@@ -79,6 +81,7 @@ def generate_summary(slug: str, project_slug: str) -> str:
     """Condense the approved chapters' summaries into a volume recap (Claude)."""
     from app.series.store import get_series
 
+    variants.refuse_series_write(project_slug)
     series = get_series(slug)
     project = projects.get_project(project_slug)
     if project_slug not in series.volumes:

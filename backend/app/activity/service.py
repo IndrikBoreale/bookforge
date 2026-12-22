@@ -33,7 +33,7 @@ def for_project(slug: str, limit: int) -> list[ActivityEvent]:
 def for_all(limit: int) -> list[ActivityEvent]:
     """The newest events across all projects; a project that fails to load is skipped."""
     events: list[ActivityEvent] = []
-    for project in projects.list_projects():
+    for project in projects.list_projects(variants=True):
         try:
             events.extend(_cached_latest(project.slug, project.title, limit))
         except Exception:

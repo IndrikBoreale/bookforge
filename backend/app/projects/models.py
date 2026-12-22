@@ -213,6 +213,10 @@ class ProjectUpdate(BaseModel):
 class Project(ProjectBase):
     slug: str
     translation_of: str | None = None
+    # M31: a plot variant knows its original, the chapter it branches at and since when.
+    variant_of: str | None = None
+    branch_from: int | None = None
+    branched_at: datetime | None = None
     # M18: series membership is resolved from data/series on every read.
     series: str | None = None
     volume: int | None = None

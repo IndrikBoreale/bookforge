@@ -27,6 +27,7 @@ from app.series.models import (
     VolumeInfo,
 )
 from app.timeline import store as timeline
+from app.variants import guards as variants
 
 log = logging.getLogger(__name__)
 
@@ -67,8 +68,14 @@ def get_series(slug: str) -> Series:
     return _read(series_dir(slug))
 
 
-def find_series_of(project_slug: str) -> Series | None:
+def _with_volume(project_slug: str) -> Series | None:
     return next((s for s in list_series() if project_slug in s.volumes), None)
+
+
+def find_series_of(project_slug: str) -> Series | None:
+    """The series a project reads; a plot variant (M31) reads its original's and is not in
+    `volumes` itself."""
+    return _with_volume(projects.book_of(project_slug))
 
 
 def _touch(series: Series, **update: object) -> Series:
@@ -86,15 +93,17 @@ def _shared_value(series: Series, field: SharedField) -> object:
 
 
 def resolve(project: Project) -> Project:
-    """Fill in series membership and the shared settings the volume doesn't override."""
-    series = find_series_of(project.slug)
+    """Fill in series membership and the shared settings the volume doesn't override. A plot
+    variant takes the place of its original."""
+    book = project.variant_of or project.slug
+    series = _with_volume(book)
     if series is None:
         if project.series is None and project.volume is None:
             return project
         return project.model_copy(update={"series": None, "volume": None})
     update: dict[str, object] = {
         "series": series.slug,
-        "volume": series.volumes.index(project.slug) + 1,
+        "volume": series.volumes.index(book) + 1,
         "language": series.language,
         "genre": series.genre,
     }
@@ -128,8 +137,10 @@ def track_overrides(before: Project, updated: Project, changes: dict) -> Project
 
 def _standalone(project: Project) -> None:
     projects.require_original(project, "series.translation_volume")
+    variants.refuse_variant(project, "variants.no_volume")
     if project.series:
         raise conflict("series.already_volume", series=project.series)
+    variants.require_no_variants(project.slug)
 
 
 def create_series(data: SeriesCreate) -> Series:
@@ -185,6 +196,8 @@ def delete_series(slug: str) -> None:
     """Volumes become standalone books again; they keep the settings and the Bible
     entries they see at this point."""
     series = get_series(slug)
+    for volume in series.volumes:
+        variants.require_no_variants(volume)
     for volume in list(series.volumes):
         remove_volume(slug, volume)
     shutil.rmtree(series_dir(slug), ignore_errors=True)
@@ -194,6 +207,7 @@ def delete_series(slug: str) -> None:
 
 
 def _volume(series: Series, project_slug: str) -> Project:
+    variants.refuse_series_write(project_slug)
     if project_slug not in series.volumes:
         raise not_found("series.volume_not_found", slug=project_slug)
     return projects.get_project(project_slug)
@@ -223,6 +237,7 @@ def remove_volume(slug: str, project_slug: str) -> Series:
 
     series = get_series(slug)
     project = _volume(series, project_slug)
+    variants.require_no_variants(project_slug)
     visible = series_bible.volume_entities(slug, project_slug)
     updated = _touch(series, volumes=[v for v in series.volumes if v != project_slug])
     # The project keeps the effective settings and the series entries it could see.

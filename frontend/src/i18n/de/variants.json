@@ -1,0 +1,11 @@
+{
+  "errors": {
+    "variants": {
+      "exist": "Zu „{{title}}“ gibt es Handlungsvarianten. Übernimm oder verwirf sie zuerst.",
+      "series_read_only": "Eine Handlungsvariante liest die Reihe nur mit. Ändere die Reihe im Original.",
+      "no_volume": "Eine Handlungsvariante kann kein Band einer Reihe werden.",
+      "no_translation": "Eine Handlungsvariante kann nicht übersetzt werden.",
+      "no_learning": "Aus einer Handlungsvariante werden keine Regeln gelernt."
+    }
+  }
+}
