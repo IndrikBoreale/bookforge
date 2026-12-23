@@ -6,6 +6,17 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.16.1 (2026-12-23)
+
+### Fixes
+
+- [R03] Keep marketing edits made while Claude writes (PR #386)
+- [R02] Delete all data of a chapter with the chapter (PR #387)
+- [R01] Keep unsaved chapter text when the chapter reloads (PR #393)
+- [R04] Never approve text that changed during the approval (PR #391)
+- [R19] Never delete safety backups automatically (PR #394)
+- [R22] Keep typed spaces at the end of the chapter text (PR #403)
+
 ## 1.16.0 (2026-12-22)
 
 ### Features
