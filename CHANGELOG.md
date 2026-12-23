@@ -6,6 +6,12 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.16.3 (2026-12-23)
+
+### Fixes
+
+- [R23] Read project files safely while they are saved (PR #410)
+
 ## 1.16.2 (2026-12-23)
 
 ### Fixes
