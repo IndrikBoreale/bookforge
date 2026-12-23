@@ -73,7 +73,7 @@ DOC_HINTS = [
     ),
     (r"^backend/app/main\.py$", "SECURITY.md", "app setup changed: CORS, host, ports"),
     (
-        r"^(\.github/workflows/close-external-prs\.yml|\.github/ISSUE_TEMPLATE/.*)$",
+        r"^\.github/ISSUE_TEMPLATE/.*$",
         "CONTRIBUTING.md",
         "contribution or issue process changed",
     ),

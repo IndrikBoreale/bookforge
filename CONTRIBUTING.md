@@ -4,7 +4,7 @@ BookForge is a personal project, maintained by one person in their spare time. T
 
 ## Pull requests
 
-**Pull requests are not accepted.** Pull requests from anyone other than the owner are closed automatically, whatever their content. This keeps the code under one copyright holder, so the license can stay as it is or be changed later.
+**Pull requests are not accepted.** Pull requests can only be opened by the owner. This keeps the code under one copyright holder, so the license can stay as it is or be changed later.
 
 ## Issues
 
