@@ -1,6 +1,7 @@
 import errno
 import io
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
@@ -140,3 +141,21 @@ def test_script_is_read_while_it_is_saved(client, project, monkeypatch):
     response = client.get(f"/api/projects/{project['slug']}/script/idee.md")
     assert response.json()["content"] == "The old idea"
     assert len(pauses) == 1
+
+
+@pytest.mark.parametrize(
+    ("content", "text"),
+    [
+        ("Ärger süß 🐉\nZeile zwei\n".encode(), "Ärger süß 🐉\nZeile zwei\n"),
+        (b"\xef\xbb\xbfone\r\ntwo\r\n", "one\ntwo\n"),
+        (b"", ""),
+    ],
+    ids=["utf8-lf", "bom-crlf", "empty"],
+)
+def test_script_bytes_and_line_ends(client, project, content, text):
+    """UTF-8 without BOM, with the line ends of the platform."""
+    assert _upload_script(client, project, content).status_code == 201
+    script = get_settings().bookforge_data / "projects" / project["slug"] / "script" / "idee.md"
+    assert script.read_bytes() == text.replace("\n", os.linesep).encode()
+    response = client.get(f"/api/projects/{project['slug']}/script/idee.md")
+    assert response.json()["content"] == text
