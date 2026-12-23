@@ -91,6 +91,33 @@ jobs:
               - *shared
               - finetune/**
 
+  scratch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          github-token: ""
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          token: ""
+      - name: Prepare the files of the release PR
+        env:
+          RELEASE: '["1.16.3", "## 1.16.3 (2026-12-23)\n\n### Fixes\n\n- Something (PR #410)\n"]'
+        run: |
+          git worktree add -q --detach ../tool HEAD
+          base=$(git rev-parse origin/main)
+          env | cut -d= -f1 | grep -i -E 'token|key|secret|askpass' || echo "no token or key in the environment"
+          git config --list --name-only | grep -i -E 'extraheader|credential|includeif' || echo "no git credentials"
+          python3 scripts/release.py draft "$base"
+          git status --short
+          git -c user.name=t -c user.email=t@example.com commit -qam scratch
+          python3 ../tool/scripts/release.py only-release "$base" "$(git rev-parse HEAD)"
+
   # The light check of a release PR, instead of all other jobs.
   release:
     needs: changes
