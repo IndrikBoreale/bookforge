@@ -6,6 +6,13 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.16.2 (2026-12-23)
+
+### Fixes
+
+- [R21] Remove findings of a deleted chapter (PR #398)
+- [R20] Never carry form input from one project to another (PR #399)
+
 ## 1.16.1 (2026-12-23)
 
 ### Fixes
