@@ -212,7 +212,7 @@ All changes go through pull requests that only the repository owner merges. Work
 
 ## Contributing
 
-BookForge is a spare-time project without support or guarantees. Bug reports and ideas are welcome as [issues](https://github.com/IndrikBoreale/bookforge/issues); pull requests are not accepted and are closed automatically. Details: [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: [SECURITY.md](SECURITY.md).
+BookForge is a spare-time project without support or guarantees. Bug reports and ideas are welcome as [issues](https://github.com/IndrikBoreale/bookforge/issues); pull requests are not accepted, only the owner can open them. Details: [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: [SECURITY.md](SECURITY.md).
 
 ## License
 
