@@ -4,6 +4,7 @@ import json
 
 from app.beta_readers.models import Reaction
 from app.clock import now_iso
+from app.hooks import on_chapter_deleted
 from app.projects.db import connect
 
 
@@ -106,3 +107,10 @@ def chapter_rows(slug: str, number: int) -> list[dict]:
         }
         for r in rows
     ]
+
+
+@on_chapter_deleted
+def delete_for_chapter(slug: str, number: int) -> None:
+    with connect(slug) as conn:
+        conn.execute("DELETE FROM beta_recaps WHERE chapter = ?", (number,))
+        conn.execute("DELETE FROM beta_reactions WHERE chapter = ?", (number,))

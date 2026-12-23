@@ -14,6 +14,7 @@ from app.chapters import store as chapters
 from app.clock import now_iso
 from app.db import row_to_dict
 from app.errors import conflict, not_found
+from app.hooks import on_chapter_deleted
 from app.projects.db import connect
 from app.table import Table
 from app.timeline.models import (
@@ -159,6 +160,14 @@ def forget_series_states(slug: str) -> None:
     series would otherwise appear at whichever entry has that ID in the new one."""
     with connect(slug) as conn:
         conn.execute("DELETE FROM entity_states WHERE entity_id < 0")
+
+
+@on_chapter_deleted
+def delete_for_chapter(slug: str, number: int) -> None:
+    """The time anchor and all states, confirmed ones too."""
+    with connect(slug) as conn:
+        conn.execute("DELETE FROM chapter_timeline WHERE chapter = ?", (number,))
+        conn.execute("DELETE FROM entity_states WHERE chapter = ?", (number,))
 
 
 def replace_proposals(
