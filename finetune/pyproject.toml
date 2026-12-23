@@ -1,6 +1,6 @@
 [project]
 name = "bookforge-finetune"
-version = "1.16.2"
+version = "1.16.3"
 description = "Local style model for BookForge: QLoRA training and server (WSL2 with NVIDIA GPU)"
 license = "PolyForm-Noncommercial-1.0.0"
 requires-python = ">=3.11,<3.13"
