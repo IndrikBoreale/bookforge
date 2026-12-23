@@ -190,7 +190,7 @@ Between updates the state is on GitHub: `gh pr list --state all --search "[R in:
 |---|---|
 | 0 | done: R00 (PR #382) |
 | 1 | done 2026-12-23: R01 to R06 and R18 to R22 finished, all PRs merged; v1.16.1 released with R01 to R04, R19 and R22 |
-| 2 | approved 2026-12-23. Starts when v1.16.2 and this update are merged. Order: R07 and R08, then R23, R09 with its check after the merge, R10 |
+| 2 | approved 2026-12-23. Merged: R07 (#407), R08 (#409), R23 (#410), R09 (#414). Open: the check of R09 after the merge, then R10 |
 
 ### Measured after phase 1
 
@@ -212,6 +212,20 @@ Phase 1 only fixed bugs and added tests, so no value was meant to get better yet
 - **Test amount:** phase 1 added 33 functions, 49 cases and 17 end-to-end tests; the plan expected about 15 functions. With the approved limit for removals (48 functions, 60 cases) the series ends near 790 functions and 1000 cases, not 770 and 970. The owner accepted that.
 - **Targets stay.** If R07 and R08 miss them narrowly, the values are reported and nothing more is added.
 - **CI runs per merge:** 44 runs for 12 merges, 3.7 each. 6 of the 10 PRs of this phase had to merge `main` first. Both go down only with R09 and the ruleset.
+
+### Measured in phase 2 so far
+
+Medians of three runs, `main` and the branch in turn.
+
+| Measure | Before | After | Target |
+|---|---|---|---|
+| R07: backend suite, local | 98.8 s | 51.1 s | 50 s or less, missed by 1.1 s |
+| R07: backend test step, CI | 157 s | 44 s | 60 s or less, met |
+| R08: end-to-end suite, local, both halves at once | 200 s (1 run) | 118 s with empty, 116 s with filled caches (1 run each) | 120 s or less, met |
+| R08: end-to-end job, CI, slower half | 227 s | 139 s | 120 s or less, missed |
+| R08: time to result with end-to-end tests, CI | 294 s | 228 s | 170 s or less, missed |
+
+Nothing was added for the missed targets. After R09 the time to result is measured again and split into: waiting for runners, job `changes`, job `api`, setup of the end-to-end job, the tests.
 
 ## 10. Rules for the series
 
@@ -267,9 +281,14 @@ Main session: coordinates, checks every diff and test result itself, keeps this 
 - #388: delete single backups in the app.
 - #395: a new project with the slug of a former one shares its backups.
 - #396: lock the chapter text during an approval and the scene plan during its generation. After R13.
-- #400: reading a project while it is saved can fail on Windows. R23.
 - #401: an auto-fix batch can store a proposal for a chapter deleted meanwhile.
-- #402: an interrupted write can leave a script file incomplete. R23, script files only.
+- #408: adopting a plot variant should name the approval steps that still run.
+- #411: write and read the remaining files safely (the rest of #402).
+- #412: live tests probably cannot start while BookForge is running.
+
+**Proposals for phase 4, not approved yet, in this order:**
+1. Move the browser's clock forward (Playwright `page.clock`) in `05-readers`, `10-craft-batch` and `12-content-notes`, where the tests only wait for the next poll of the page. Estimate: 20 to 25 s of about 160 s. Not tried yet.
+2. Merge five pairs of end-to-end tests with the same setup, 64 to 59 tests; every check stays a named step. In `20-unsaved-text`: dismissing an issue and rejecting a proposal; saving the title of a translation and translating again; another project and another chapter. In `21-project-change`: settings and style; saving keeps the form and changing the tab drops input. Estimate: 4 to 5 s. Tests about the order of loading and saving stay separate.
 
 **Visible differences that need a decision, not part of this series:** two ways of counting words (`chapters/store.py:32` against `export/preflight.py:72`), and different rules for when a character counts as named.
 
