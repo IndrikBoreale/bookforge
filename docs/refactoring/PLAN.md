@@ -54,7 +54,7 @@ Simulated on the last 60 PRs. R11 and R13 also shrink two often-read areas (`ser
 
 | # | Finding | Benefit | Effort | Risk | Package |
 |---|---|---|---|---|---|
-| 1 | Unsaved chapter text is lost after dismissing an issue or handling a Bible proposal (`ChapterView.tsx:62`) | very high | small | medium | R01 |
+| 1 | Unsaved chapter text is lost after dismissing an issue or handling a Bible proposal (`ChapterView.tsx:62`) | very high | small | medium | R01, with a chapter key per project |
 | 2 | Deleting a chapter leaves timeline, states and beta data behind (`chapters/store.py:334`) | high | small | low | R02 |
 | 3 | Marketing generation overwrites edits made meanwhile (`marketing/service.py:332`) | high | small | low | R03 |
 | 4 | Text saved during approval counts as approved (`generation/pipeline.py:254`) | high | small | medium | R04 |
@@ -233,7 +233,7 @@ Main session: coordinates, checks every diff and test result itself, keeps this 
 **To be reproduced in phase 1 (R18):** `backup/auto.py:79`, a backup made before a restore may be removed by a later automatic backup.
 
 **Filed as issues with this plan:**
-- `ProjectPage.tsx`: settings of one project could be saved to another after going back in the browser history.
+- `ProjectPage.tsx`: settings of one project could be saved to another after going back in the browser history (#383). Related to the chapter key in R01, but not fixed by it. Not to be worked on while R01 is open, because both change `ProjectPage.tsx`.
 - `BetaChapterPanel.tsx:25`, `DashboardOverview.tsx:27`: a failed load looks empty.
 - `book/review.py:333`: an unexpected error is not logged.
 
