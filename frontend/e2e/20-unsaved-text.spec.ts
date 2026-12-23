@@ -1,4 +1,5 @@
-// Unsaved text in the chapter view never moves to another chapter or project.
+// Unsaved text in the chapter view: it survives actions that only reload the chapter, gives way to
+// text that was really replaced, and never moves to another chapter or project.
 import type { Page } from '@playwright/test'
 import { type Api, expect, t, test } from './fixtures.ts'
 
@@ -41,13 +42,100 @@ async function typeText(page: Page, text = TYPED) {
   await expect(editor(page)).toHaveValue(new RegExp(`${text}$`))
 }
 
+/** Waits until the backend has stored `expected`: the save buttons are disabled while it still saves. */
+const expectStored = (api: Api, slug: string, number: number, expected: Partial<Chapter>) =>
+  expect.poll(() => load(api, slug, number)).toMatchObject(expected)
+
+/** The typed text is still there and counts as unsaved; saving stores it. */
+async function expectKeptAndSaved(page: Page, api: Api, slug: string, content: string) {
+  const expected = `${content} ${TYPED}`
+  await expect(editor(page)).toHaveValue(expected)
+  await expect(saveText(page)).toBeEnabled()
+  await saveText(page).click()
+  await expectStored(api, slug, 1, { content: expected })
+  await expect(saveText(page)).toBeDisabled()
+}
+
+test('typed text stays when an issue is dismissed', async ({ page, api }) => {
+  const slug = await api.newProject('Hinweis verwerfen')
+  await addChapter(api, slug, 1, 'Hinweis')
+  await api.call('POST', `/projects/${slug}/autofix/state-conflicts/1`, {
+    category: 'other',
+    severity: 'medium',
+    entity: 'Mara',
+    quote: 'Der erste Satz aus Hinweis.',
+    explanation: 'Widerspruch zum Zustand der Figur.',
+    suggestion: '',
+  })
+  await page.goto(`${url(slug, 1)}?panel=check`)
+  await typeText(page)
+  const dismiss = page.getByRole('button', { name: t('chapter.dismissIssue') })
+  await dismiss.click()
+  await expect(dismiss).toBeHidden()
+  await expectKeptAndSaved(page, api, slug, texts('Hinweis').content)
+})
+
+test('typed text stays when a Bible proposal is rejected', async ({ page, api }) => {
+  const slug = await api.newProject('Vorschlag ablehnen')
+  await addChapter(api, slug, 1, 'Vorschlag')
+  await api.call('POST', `/projects/${slug}/bible`, {
+    type: 'place',
+    name: 'Skarvik',
+    description: 'Ein Hafen.',
+    status: 'proposed',
+    first_chapter: 1,
+  })
+  await page.goto(`${url(slug, 1)}?panel=proposals`)
+  await typeText(page)
+  const reject = page.getByRole('button', { name: t('chapter.reject') })
+  await reject.click()
+  await expect(reject).toBeHidden()
+  await expectKeptAndSaved(page, api, slug, texts('Vorschlag').content)
+})
+
+test('typed text stays when the title of a translation is saved', async ({ page, api }) => {
+  const source = await api.newProject('Übersetzung')
+  await addChapter(api, source, 1, 'Original')
+  await api.approveChapter(source, 1)
+  const { slug } = await api.call<{ slug: string }>('POST', `/projects/${source}/translations`)
+  // The offline fake's batch ends at once, so one poll stores the translated chapter.
+  await api.call('POST', `/projects/${slug}/translation/start`)
+  await api.call('GET', `/projects/${slug}/translation/job`)
+  const { content } = await load(api, slug)
+
+  await page.goto(url(slug, 1))
+  await typeText(page)
+  await titleField(page, 1).fill('A new title')
+  const save = page.getByRole('button', { name: t('common.save'), exact: true })
+  await save.click()
+  await expect(save).toBeHidden()
+  await expect(titleField(page, 1)).toHaveValue('A new title')
+  await expectKeptAndSaved(page, api, slug, content)
+  expect((await load(api, slug)).title).toBe('A new title')
+})
+
+test('an accepted passage appears although the editor has unsaved text', async ({ page, api }) => {
+  const slug = await api.newProject('Passage')
+  await addChapter(api, slug, 1, 'Passage')
+  await page.goto(url(slug, 1))
+  await typeText(page)
+  await editor(page).press('Control+Home')
+  await editor(page).press('Shift+End')
+  await page.getByRole('button', { name: t('passage.rewrite') }).click()
+  await page.getByRole('button', { name: t('passage.accept'), exact: true }).click()
+  await expect(editor(page)).not.toHaveValue(/Der erste Satz aus Passage/)
+  await expect(editor(page)).toHaveValue(new RegExp(`${TYPED}$`))
+  await expect(saveText(page)).toBeDisabled()
+  await expect(editor(page)).toHaveValue((await load(api, slug)).content)
+})
+
 // Moving inside the app: page.goto would reload the page and hide text that is carried over.
 // Scripts as strings, because the specs are type-checked without the browser's types.
 const historyIndex = (page: Page) => page.evaluate<number>('window.history.state.idx')
 
 /** Goes to a chapter of another project through the sidebar and the chapter list. */
-async function followLinks(page: Page, project: string, chapterTitle: string) {
-  await page.locator('.side-recent').getByTitle(project, { exact: false }).click()
+async function followLinks(page: Page, slug: string, chapterTitle: string) {
+  await page.locator(`.side-recent a[href="/projects/${slug}"]`).click()
   await page.locator('main').getByRole('link', { name: chapterTitle, exact: true }).click()
 }
 
@@ -68,7 +156,7 @@ test('typed text never reaches the same chapter of another project', async ({ pa
   await page.goto(url(b, 1))
   await expect(editor(page)).toHaveValue(texts('Boje').content)
   const start = await historyIndex(page)
-  await followLinks(page, 'Projekt Anker', texts('Anker').title)
+  await followLinks(page, a, texts('Anker').title)
   await expect(editor(page)).toHaveValue(texts('Anker').content)
   await typeText(page, 'Nur für Anker.')
 
@@ -80,8 +168,7 @@ test('typed text never reaches the same chapter of another project', async ({ pa
 
   await typeText(page)
   await saveText(page).click()
-  await expect(saveText(page)).toBeDisabled()
-  expect(await load(api, b)).toMatchObject({
+  await expectStored(api, b, 1, {
     ...texts('Boje'),
     content: `${texts('Boje').content} ${TYPED}`,
   })
@@ -100,7 +187,7 @@ test('typed notes never reach the same planned chapter of another project', asyn
   await page.goto(url(b, 1))
   await expect(notes).toHaveValue(texts('Esche').brief)
   const start = await historyIndex(page)
-  await followLinks(page, 'Projekt Dorn', texts('Dorn').title)
+  await followLinks(page, a, texts('Dorn').title)
   await expect(notes).toHaveValue(texts('Dorn').brief)
   await notes.fill('Nur für Dorn.')
   await titleField(page, 1).fill('Titel nur für Dorn')
@@ -113,8 +200,7 @@ test('typed notes never reach the same planned chapter of another project', asyn
 
   await notes.fill('Neue Notizen für Esche.')
   await save.click()
-  await expect(save).toBeDisabled()
-  expect(await load(api, b)).toMatchObject({
+  await expectStored(api, b, 1, {
     ...texts('Esche'),
     brief: 'Neue Notizen für Esche.',
     content: '',
@@ -131,7 +217,7 @@ test('typed text never reaches another chapter of the same project', async ({ pa
   await page.goto(url(slug, 2))
   await expect(editor(page)).toHaveValue(texts('Zwei').content)
   const start = await historyIndex(page)
-  await followLinks(page, 'Zwei Kapitel', texts('Eins').title)
+  await followLinks(page, slug, texts('Eins').title)
   await expect(editor(page)).toHaveValue(texts('Eins').content)
   await typeText(page, 'Nur für Kapitel eins.')
 
@@ -141,7 +227,6 @@ test('typed text never reaches another chapter of the same project', async ({ pa
   await expect(saveText(page)).toBeDisabled()
   await typeText(page)
   await saveText(page).click()
-  await expect(saveText(page)).toBeDisabled()
-  expect((await load(api, slug, 2)).content).toBe(`${texts('Zwei').content} ${TYPED}`)
+  await expectStored(api, slug, 2, { content: `${texts('Zwei').content} ${TYPED}` })
   expect(await load(api, slug, 1)).toEqual(before)
 })

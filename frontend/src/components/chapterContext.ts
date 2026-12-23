@@ -61,13 +61,38 @@ type SaveState = {
   apply: (detail: ChapterDetail) => void
 }
 
+type Field = 'title' | 'brief' | 'beats' | 'content'
+
+/** The backend trims the editor text, so only its outer whitespace does not count as a change. */
+function isDirty(field: Field, value: string, chapter: ChapterDetail) {
+  return field === 'content' ? value.trim() !== chapter.content.trim() : value !== chapter[field]
+}
+
 /** Plan fields or editor text differ from the loaded chapter. */
-export function dirtyState({ chapter, title, brief, beats, content }: SaveState) {
+export function dirtyState({ chapter, title, brief, beats, content }: Omit<SaveState, 'slug' | 'number' | 'apply'>) {
   return {
     locked: chapter?.status === 'approved',
-    dirtyMeta: !!chapter && (title !== chapter.title || brief !== chapter.brief || beats !== chapter.beats),
-    dirtyContent: !!chapter && content.trim() !== chapter.content.trim(),
+    dirtyMeta:
+      !!chapter && (isDirty('title', title, chapter) || isDirty('brief', brief, chapter) || isDirty('beats', beats, chapter)),
+    dirtyContent: !!chapter && isDirty('content', content, chapter),
   }
+}
+
+/** The plan (title, notes, scene plan) is fixed once approved. Translations have no plan step. */
+export function isPlanEditable(chapter: ChapterDetail, isTranslation: boolean) {
+  return isTranslation ? chapter.status !== 'approved' : chapter.status === 'planned'
+}
+
+/**
+ * State update of one field when the chapter arrives again: unsaved input (compared with the
+ * chapter loaded `before`) stays, everything else shows the server's state. Input that `next` no
+ * longer lets the author save (approved text, fixed plan) gives way: it would only look stored,
+ * and `ensureSaved` would fail on it.
+ */
+export function keepUnsaved(field: Field, before: ChapterDetail | null, next: ChapterDetail, isTranslation: boolean) {
+  const editable = field === 'content' ? next.status !== 'approved' : isPlanEditable(next, isTranslation)
+  return (value: string) =>
+    before && editable && isDirty(field, value, before) && isDirty(field, value, next) ? value : next[field]
 }
 
 /**
