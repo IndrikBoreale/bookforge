@@ -36,6 +36,17 @@ async function addChapter(api: Api, slug: string, number: number, label: string,
   if (written) await api.call('PUT', `${url(slug, number)}/content`, { content })
 }
 
+/** A logic finding of chapter 1, shown in the check panel. */
+const addIssue = (api: Api, slug: string, quote: string) =>
+  api.call('POST', `/projects/${slug}/autofix/state-conflicts/1`, {
+    category: 'other',
+    severity: 'medium',
+    entity: 'Mara',
+    quote,
+    explanation: 'Widerspruch zum Zustand der Figur.',
+    suggestion: '',
+  })
+
 async function typeText(page: Page, text = TYPED) {
   await editor(page).press('Control+End')
   await editor(page).pressSequentially(` ${text}`)
@@ -59,14 +70,7 @@ async function expectKeptAndSaved(page: Page, api: Api, slug: string, content: s
 test('typed text stays when an issue is dismissed', async ({ page, api }) => {
   const slug = await api.newProject('Hinweis verwerfen')
   await addChapter(api, slug, 1, 'Hinweis')
-  await api.call('POST', `/projects/${slug}/autofix/state-conflicts/1`, {
-    category: 'other',
-    severity: 'medium',
-    entity: 'Mara',
-    quote: 'Der erste Satz aus Hinweis.',
-    explanation: 'Widerspruch zum Zustand der Figur.',
-    suggestion: '',
-  })
+  await addIssue(api, slug, 'Der erste Satz aus Hinweis.')
   await page.goto(`${url(slug, 1)}?panel=check`)
   await typeText(page)
   const dismiss = page.getByRole('button', { name: t('chapter.dismissIssue') })
@@ -93,14 +97,20 @@ test('typed text stays when a Bible proposal is rejected', async ({ page, api })
   await expectKeptAndSaved(page, api, slug, texts('Vorschlag').content)
 })
 
-test('typed text stays when the title of a translation is saved', async ({ page, api }) => {
-  const source = await api.newProject('Übersetzung')
+/** A translation of a one-chapter project, with the chapter translated. */
+async function translatedProject(api: Api, title: string) {
+  const source = await api.newProject(title)
   await addChapter(api, source, 1, 'Original')
   await api.approveChapter(source, 1)
   const { slug } = await api.call<{ slug: string }>('POST', `/projects/${source}/translations`)
   // The offline fake's batch ends at once, so one poll stores the translated chapter.
   await api.call('POST', `/projects/${slug}/translation/start`)
   await api.call('GET', `/projects/${slug}/translation/job`)
+  return slug
+}
+
+test('typed text stays when the title of a translation is saved', async ({ page, api }) => {
+  const slug = await translatedProject(api, 'Übersetzung')
   const { content } = await load(api, slug)
 
   await page.goto(url(slug, 1))
@@ -112,6 +122,65 @@ test('typed text stays when the title of a translation is saved', async ({ page,
   await expect(titleField(page, 1)).toHaveValue('A new title')
   await expectKeptAndSaved(page, api, slug, content)
   expect((await load(api, slug)).title).toBe('A new title')
+})
+
+test('a typed space stays when the chapter arrives a second time', async ({ page, api }) => {
+  const slug = await api.newProject('Spätes Nachladen')
+  await addChapter(api, slug, 1, 'Nachladen')
+  // The development server loads the chapter twice (StrictMode): the second answer waits.
+  let loads = 0
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(`**/api${url(slug, 1)}`, async (route) => {
+    if (route.request().method() === 'GET' && ++loads === 2) await held
+    await route.continue()
+  })
+  await page.goto(`${url(slug, 1)}?panel=check`)
+  await expect(editor(page)).toHaveValue(texts('Nachladen').content)
+  await expect.poll(() => loads).toBe(2)
+  await editor(page).press('Control+End')
+  await editor(page).press('Space')
+
+  // A finding added now is only part of the late answer: it shows once the view has taken that over.
+  await addIssue(api, slug, texts('Nachladen').content)
+  release()
+  await expect(page.getByRole('button', { name: t('chapter.dismissIssue') })).toBeVisible()
+  await editor(page).pressSequentially('Wort')
+  await expect(editor(page)).toHaveValue(`${texts('Nachladen').content} Wort`)
+})
+
+test('a new translation appears although a space was typed at the end', async ({ page, api }) => {
+  const slug = await translatedProject(api, 'Neu übersetzen')
+  // The offline fake answers alike each time, so the old text is one of our own.
+  const { content } = texts('Alt')
+  await api.call('PUT', `${url(slug, 1)}/content`, { content })
+  await page.goto(`${url(slug, 1)}?panel=revise`)
+  await expect(editor(page)).toHaveValue(content)
+  await editor(page).press('Control+End')
+  await editor(page).press('Space')
+  await page.getByRole('button', { name: t('translation.retranslateFresh') }).click()
+
+  await expect.poll(async () => (await load(api, slug)).content).not.toBe(content)
+  await expect(editor(page)).toHaveValue((await load(api, slug)).content)
+})
+
+test('the autopilot result appears although a space was typed at the end', async ({ page, api }) => {
+  const slug = await api.newProject('Autopilot und Leerzeichen')
+  await addChapter(api, slug, 1, 'Autopilot')
+  await api.prepareScript(slug)
+  // Three dots are a typography fix the autopilot applies itself, whatever the offline fake answers.
+  const content = `${texts('Autopilot').content} Und dann...`
+  await api.call('PUT', `${url(slug, 1)}/content`, { content })
+  await page.goto(`${url(slug, 1)}?panel=autopilot`)
+  await expect(editor(page)).toHaveValue(content)
+  await editor(page).press('Control+End')
+  await editor(page).press('Space')
+  await page.getByRole('button', { name: t('autopilot.startRevise') }).click()
+
+  await expect(page.getByText(t('autopilot.approveHint'))).toBeVisible({ timeout: 45_000 })
+  const revised = (await load(api, slug)).content
+  expect(revised).toBe(content.replace('...', '…'))
+  await expect(editor(page)).toHaveValue(revised)
 })
 
 test('an accepted passage appears although the editor has unsaved text', async ({ page, api }) => {
