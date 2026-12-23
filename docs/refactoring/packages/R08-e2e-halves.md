@@ -20,11 +20,12 @@ Shared with other packages (never at the same time):
 2. CI: a matrix of two for the job `e2e` with `--shard=N/2` and `fail-fast: false`; name the report artifact after the shard. The job `ci-ok` must fail if one half fails.
 3. `scripts/check.py`: start both halves at the same time with different ports and separate output folders (`--output`). On success print one line, on failure the end of the failed half's output. The lines of both halves must not mix.
 4. Make one test fail on purpose in a scratch commit to see that `CI` turns red and `scripts/check` names the test. Remove the commit before the review.
-5. Measure three CI runs and three local runs.
+5. Measure three CI runs and three local runs. Measuring: local runs are never timed at the same time as those of R07, nor next to other test runs; the main session gives the go-ahead. In CI, runs of `main` and of the branch alternate. Compare with the values measured again in PLAN.md section 9, not with the first baseline.
+6. Report the time of each half on its own. If they differ by more than 20 %, propose a simple way to divide them; do not build it.
 
 ## Acceptance
-- Both halves together run 47 tests plus those added in phase 1.
-- e2e job in CI: median 120 s or less. Local step: 120 s or less.
+- Both halves together run all 64 tests, each exactly once. Show it by comparing `--list` of both halves with the full list.
+- e2e job in CI: median 120 s or less. Local step: 120 s or less. If a target is narrowly missed, report the value and do not add further changes.
 - `cd backend && uv run pytest tests/test_docs.py -q`
 - `scripts/check` is green.
 

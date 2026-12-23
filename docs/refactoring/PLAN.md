@@ -133,7 +133,7 @@ Hotspots that still hurt: README (R10) and the forced update (R09). `ROADMAP.md`
 | | 2b | R09, then its check after the merge, then R10 | ruleset, new measurements, decision on R17, owner's OK |
 | 3 Structure (larger features pause) | 3a | R11, R12, R14 | |
 | | 3b | R13 | report, owner's OK |
-| 4 Fewer tests | 4 | R15, R16 | final report; the last PR deletes `docs/refactoring/` |
+| 4 Fewer tests | 4 | R15, R16; merging end-to-end tests only if the owner approves the proposal made after R08 | final report; the last PR deletes `docs/refactoring/` |
 
 Inside a wave no two packages share a file. A slot that becomes free is filled with the next package of the same phase if its files are free.
 
@@ -190,7 +190,7 @@ Between updates the state is on GitHub: `gh pr list --state all --search "[R in:
 |---|---|
 | 0 | done: R00 (PR #382) |
 | 1 | done 2026-12-23: R01 to R06 and R18 to R22 finished, all PRs merged; v1.16.1 released with R01 to R04, R19 and R22 |
-| 2 | waits for the owner's OK |
+| 2 | approved 2026-12-23. Starts when v1.16.2 and this update are merged. Order: R07 and R08, then R23, R09 with its check after the merge, R10 |
 
 ### Measured after phase 1
 
@@ -209,7 +209,8 @@ Phase 1 only fixed bugs and added tests, so no value was meant to get better yet
 
 - CI medians: 13 to 14 runs around v1.16.0, 9 to 10 runs after R22. Single runs of the same code differ a lot (backend step 105 to 179 s).
 - **The CI baseline was too low.** It was the median of a day on which the suite grew from 756 to 1003 cases. Locally that growth doubled the backend time (34 s to 68 s on the same computer), so the rise comes from the tests, not only from the runners. The column "measured again" is the fair comparison for phase 2.
-- **Test amount:** phase 1 added 33 functions, 49 cases and 17 end-to-end tests; the plan expected about 15 functions. With the approved limit for removals (48 functions, 60 cases) the series ends near 790 functions and 1000 cases, not 770 and 970.
+- **Test amount:** phase 1 added 33 functions, 49 cases and 17 end-to-end tests; the plan expected about 15 functions. With the approved limit for removals (48 functions, 60 cases) the series ends near 790 functions and 1000 cases, not 770 and 970. The owner accepted that.
+- **Targets stay.** If R07 and R08 miss them narrowly, the values are reported and nothing more is added.
 - **CI runs per merge:** 44 runs for 12 merges, 3.7 each. 6 of the 10 PRs of this phase had to merge `main` first. Both go down only with R09 and the ruleset.
 
 ## 10. Rules for the series
@@ -268,7 +269,7 @@ Main session: coordinates, checks every diff and test result itself, keeps this 
 - #396: lock the chapter text during an approval and the scene plan during its generation. After R13.
 - #400: reading a project while it is saved can fail on Windows. R23.
 - #401: an auto-fix batch can store a proposal for a chapter deleted meanwhile.
-- #402: an interrupted write can leave a script file incomplete. The owner decides after phase 1 where it goes.
+- #402: an interrupted write can leave a script file incomplete. R23, script files only.
 
 **Visible differences that need a decision, not part of this series:** two ways of counting words (`chapters/store.py:32` against `export/preflight.py:72`), and different rules for when a character counts as named.
 
