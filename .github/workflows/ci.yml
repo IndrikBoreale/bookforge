@@ -5,10 +5,11 @@ on:
   push:
     branches: [main]
 
-# A new push to the same branch or PR cancels the run still in progress.
+# A new push to a PR cancels the run still in progress. On main every commit has its own group
+# and always runs to the end: only a green commit can be released (docs/releasing.md).
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -19,6 +20,7 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     outputs:
+      release: ${{ steps.release.outputs.only }}
       backend: ${{ steps.filter.outputs.backend }}
       docs: ${{ steps.filter.outputs.docs }}
       frontend: ${{ steps.filter.outputs.frontend }}
@@ -26,12 +28,39 @@ jobs:
       finetune: ${{ steps.filter.outputs.finetune }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      # A release PR that changes nothing but the version and the changelog needs only the job
+      # "release"; the paths filter is then skipped, and with it every other job. The content is
+      # compared by the scripts of main (first parent of the PR's merge commit), never by those
+      # in the PR. Any other difference or any error here runs the full suite.
+      - id: release
+        if: >-
+          github.event_name == 'pull_request' && github.base_ref == 'main'
+          && github.head_ref == 'release/next'
+          && github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          only=false
+          if [ "$(git rev-parse HEAD^2)" = "$PR_HEAD" ] \
+            && git worktree add -q --detach ../base HEAD^1 \
+            && python3 ../base/scripts/release.py only-release \
+              "$(git rev-parse HEAD^1)" "$(git rev-parse HEAD)"; then
+            only=true
+          fi
+          echo "only=$only" >> "$GITHUB_OUTPUT"
       - uses: dorny/paths-filter@v4.0.3
         id: filter
+        if: steps.release.outputs.only != 'true'
         with:
           filters: |
             shared: &shared
               - .github/workflows/ci.yml
+              - .github/workflows/release.yml
+              - scripts/release.py
+              - scripts/release_base.py
               - frontend/scripts/check-size.mjs
               - scripts/check.py
             backend:
@@ -61,6 +90,25 @@ jobs:
             finetune:
               - *shared
               - finetune/**
+
+  # The light check of a release PR, instead of all other jobs.
+  release:
+    needs: changes
+    if: needs.changes.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: python3 ../scripts/release.py check
+      - run: uv lock --check
+      - run: uv sync --locked
+      - run: uv run pytest -q tests/test_version.py tests/test_docs.py
 
   backend:
     needs: changes
@@ -250,23 +298,34 @@ jobs:
       - run: $FT python -m pytest -q tests
       - run: $FT python -m py_compile train.py serve.py retrain.py
 
-  # The one required check of the main ruleset ("CI"). A job skipped by its paths filter is
-  # fine; any failed or cancelled job fails this one. Without it a skipped job would count as
-  # passed: a failing "api" skips "frontend", and "e2e" or "docs" would not block a merge.
+  # The one required check of the main ruleset ("CI"). It fails unless every job that should
+  # run succeeded, so a job skipped by mistake counts as a failure. The "should run" column
+  # repeats the job's own `if`. "docs" never runs on a push, where "backend" includes its test.
   ci-ok:
     name: CI
-    needs: [changes, backend, docs, api, frontend, e2e, finetune]
+    needs: [changes, release, backend, docs, api, frontend, e2e, finetune]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Every needed job passed or was skipped
+      - name: Every job that should run succeeded
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          JOBS: |
+            changes true ${{ needs.changes.result }}
+            release ${{ needs.changes.outputs.release == 'true' }} ${{ needs.release.result }}
+            backend ${{ github.event_name == 'push' || needs.changes.outputs.backend == 'true' }} ${{ needs.backend.result }}
+            docs ${{ github.event_name != 'push' && needs.changes.outputs.docs == 'true' && needs.changes.outputs.backend != 'true' }} ${{ needs.docs.result }}
+            api ${{ github.event_name == 'push' || needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true' }} ${{ needs.api.result }}
+            frontend ${{ github.event_name == 'push' || needs.changes.outputs.frontend == 'true' || needs.api.outputs.changed == 'true' }} ${{ needs.frontend.result }}
+            e2e ${{ github.event_name == 'push' || needs.changes.outputs.frontend == 'true' || needs.changes.outputs.e2e == 'true' || needs.api.outputs.changed == 'true' }} ${{ needs.e2e.result }}
+            finetune ${{ github.event_name == 'push' || needs.changes.outputs.finetune == 'true' }} ${{ needs.finetune.result }}
         run: |
-          echo "Job results: $RESULTS"
-          for result in $RESULTS; do
-            case "$result" in
-              success|skipped) ;;
-              *) echo "::error::A CI job ended with: $result"; exit 1 ;;
+          failed=0
+          while read -r job should_run result; do
+            [ -n "$job" ] || continue
+            echo "$job: should run: $should_run, result: $result"
+            case "$should_run $result" in
+              "true success" | "false skipped") ;;
+              *) echo "::error::Job $job: should run: $should_run, result: $result"; failed=1 ;;
             esac
-          done
+          done <<< "$JOBS"
+          exit "$failed"

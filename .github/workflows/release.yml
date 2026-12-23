@@ -1,111 +1,126 @@
 name: Release
 
-# After every merge into main:
-# 1. If main now holds a merged release PR (version files at an untagged version with a
-#    changelog section), tag it and publish a GitHub Release.
-# 2. Rebuild the release PR (branch release/next) from main: next version from the
-#    release:* labels of the PRs merged since the last tag, plus a changelog section.
-#    With nothing to release, an open release PR is closed.
+# After every complete green CI run of a push to main (docs/releasing.md):
+# 1. Tag a merged release PR whose version has no tag yet and publish a GitHub Release.
+# 2. Keep the release PR (branch release/next) up to date with main.
 # 3. Move branch stable (what users install) to the latest release tag.
-# Only the owner merges the release PR. Rules: docs/releasing.md.
+# What to do is decided in one place, `decide` in scripts/release.py; this file only runs it.
+# Run it by hand for a commit of main, by default as a dry run. That needs the same green CI
+# run. Only the owner merges the release PR.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit of main to release from (full or short id)
+        required: true
+        type: string
+      dry_run:
+        description: Dry run, only print what would happen
+        type: boolean
+        default: true
 
+# One run at a time. "queue: max" keeps every waiting run instead of only the newest one. Their
+# order is not guaranteed; `decide` gives the right result in any order.
 concurrency:
   group: release
   cancel-in-progress: false
+  queue: max
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
+
+env:
+  COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || inputs.commit }}
 
 jobs:
-  release:
+  # Read-only and without the deploy key: prints the decision and every command.
+  plan:
+    # "branches" above also matches a fork's branch called main and pull requests from it.
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_branch == 'main'
+      && github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      act: ${{ steps.decide.outputs.act }}
+      release: ${{ steps.decide.outputs.release }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-
-      # Pushes with the deploy key are normal push events, so CI runs on the release PR
-      # without "Approve and run", and they may move stable (docs/releasing.md, One-time
-      # setup). Sets GIT_SSH_COMMAND and DEPLOY_REMOTE for the later steps; without the
-      # secret, DEPLOY_REMOTE stays empty.
-      - name: Set up the deploy key
+          persist-credentials: false
+      - id: decide
         env:
-          STABLE_DEPLOY_KEY: ${{ secrets.STABLE_DEPLOY_KEY }}
-        run: |
-          if [ -z "$STABLE_DEPLOY_KEY" ]; then
-            echo "::warning::Secret STABLE_DEPLOY_KEY is missing: the release PR is pushed with the workflow's token (CI then needs \"Approve and run\") and stable is not moved. See docs/releasing.md (One-time setup)."
-            exit 0
-          fi
-          ssh_dir="$RUNNER_TEMP/ssh"
-          mkdir -m 700 "$ssh_dir"
-          printf '%s\n' "$STABLE_DEPLOY_KEY" > "$ssh_dir/key"
-          chmod 600 "$ssh_dir/key"
-          # github.com host key, from https://api.github.com/meta (ssh_keys).
-          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$ssh_dir/known_hosts"
-          echo "GIT_SSH_COMMAND=ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes" >> "$GITHUB_ENV"
-          echo "DEPLOY_REMOTE=git@github.com:$GITHUB_REPOSITORY.git" >> "$GITHUB_ENV"
+          GH_TOKEN: ${{ github.token }}
+          # For git over https: the token of this step, never stored on disk.
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: credential.https://github.com.helper
+          GIT_CONFIG_VALUE_0: "!gh auth git-credential"
+        run: python3 scripts/release.py decide "$COMMIT"
 
-      - name: Tag a merged release
-        run: |
-          status=$(python3 scripts/release.py status)
-          if [ "${status%% *}" = tag ]; then
-            version=${status#tag }
-            python3 scripts/release.py notes "$version" > "$RUNNER_TEMP/notes.md"
-            gh release create "v$version" --target "$GITHUB_SHA" --title "v$version" \
-              --notes-file "$RUNNER_TEMP/notes.md"
-          fi
-          git fetch --tags --force
-
+  # Never part of a dry run, and only from main. Only the last step gets the deploy key and the
+  # token.
+  release:
+    needs: plan
+    if: >-
+      needs.plan.outputs.act == 'true' && github.ref == 'refs/heads/main'
+      && (github.event_name == 'workflow_run' || inputs.dry_run == false)
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v7
+        with:
+          github-token: ""
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+          token: ""
 
-      - name: Open or update the release PR
+      - name: Prepare the files of the release PR
+        if: needs.plan.outputs.release != ''
+        env:
+          RELEASE: ${{ needs.plan.outputs.release }}
+        run: python3 scripts/release.py draft "$COMMIT"
+
+      # Decides again: it pushes the prepared files only if main and the plan are unchanged.
+      # Pushes with the deploy key are normal push events, so CI runs on the release PR
+      # without "Approve and run", and they may move stable (docs/releasing.md, One-time
+      # setup). Without the secret, the token pushes and stable stays where it is.
+      - name: Tag, release PR, stable
+        env:
+          STABLE_DEPLOY_KEY: ${{ secrets.STABLE_DEPLOY_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          # For git over https: the token of this step, never stored on disk.
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: credential.https://github.com.helper
+          GIT_CONFIG_VALUE_0: "!gh auth git-credential"
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -C release/next
-          version=$(python3 scripts/release.py prepare)
-          open=$(gh pr list --head release/next --state open --json number --jq '.[0].number // empty')
-          if [ "$version" = none ]; then
-            if [ -n "$open" ]; then
-              gh pr close "$open" --delete-branch --comment "Nothing left to release."
-            fi
-            exit 0
-          fi
-          (cd backend && uv lock)
-          (cd frontend && npm install --package-lock-only --ignore-scripts --no-audit --no-fund)
-          git commit -am "Release v$version"
-          git push --force "${DEPLOY_REMOTE:-origin}" release/next
-          body="$RUNNER_TEMP/body.md"
-          python3 scripts/release.py notes "$version" > "$body"
-          printf '\n\n---\nMerging this PR tags `v%s` and publishes a GitHub Release. Only the owner merges it.\n' "$version" >> "$body"
-          if [ -n "$open" ]; then
-            gh pr edit "$open" --title "Release v$version" --body-file "$body"
+          if [ -n "$STABLE_DEPLOY_KEY" ]; then
+            ssh_dir=$(mktemp -d)
+            trap 'rm -rf "$ssh_dir"' EXIT
+            (umask 077 && printf '%s\n' "$STABLE_DEPLOY_KEY" > "$ssh_dir/key")
+            # github.com host key, from https://api.github.com/meta (ssh_keys).
+            echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$ssh_dir/known_hosts"
+            export GIT_SSH_COMMAND="ssh -i $ssh_dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes"
+            export DEPLOY_REMOTE="git@github.com:$GITHUB_REPOSITORY.git"
           else
-            gh pr create --base main --head release/next --title "Release v$version" \
-              --body-file "$body" --label release:none
+            echo "::warning::Secret STABLE_DEPLOY_KEY is missing: the release PR is pushed with the workflow's token (CI then needs \"Approve and run\") and stable is not moved. See docs/releasing.md (One-time setup)."
           fi
-
-      # Users install and update from branch stable, so a merge into main reaches them only
-      # with the next release. GITHUB_TOKEN may not move a branch to a commit with changed
-      # workflow files, so this pushes with the deploy key (docs/releasing.md, One-time setup).
-      # Last step, so a missing key never blocks the release PR. No --force: if stable ever
-      # diverges from the tags, this fails loudly instead of overwriting it.
-      - name: Move stable to the latest release
-        run: |
-          latest=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
-          [ -n "$latest" ] || exit 0
-          if [ -z "$DEPLOY_REMOTE" ]; then
-            echo "::error::Secret STABLE_DEPLOY_KEY is missing, see docs/releasing.md (One-time setup)."
-            exit 1
-          fi
-          git push "$DEPLOY_REMOTE" "$(git rev-list -n 1 "$latest"):refs/heads/stable"
+          unset STABLE_DEPLOY_KEY
+          python3 scripts/release.py publish "$COMMIT"

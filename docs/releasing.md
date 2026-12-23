@@ -32,22 +32,59 @@ Dependabot PRs (`.github/dependabot.yml`: backend, frontend, GitHub Actions; wee
 with `release:none`. Before merging, switch to `release:patch` if the update fixes a security
 alert or changes something users notice.
 
-## The release PR
-`.github/workflows/release.yml` runs after every merge into `main`. It calls
-`scripts/release.py prepare`, which reads the labels of all PRs merged since the last `v*`
-tag, takes the highest one and bumps the version (major: `2.0.0`, minor: `1.3.0`, patch:
-`1.2.1`). It writes the version files, the lock files and a new `CHANGELOG.md` section, and
-keeps one open PR **"Release vX.Y.Z"** on branch `release/next` up to date. If only
-`release:none` PRs were merged, there is no release PR.
+## From a merge to a release
+1. **CI on `main`:** every push to `main` runs the full suite to the end. Runs on `main` are
+   never cancelled; only pull requests cancel their older runs.
+2. **Release run:** when that run is completely green, `.github/workflows/release.yml` starts
+   for its commit. After a red, cancelled or missing run it does nothing.
+3. **Tag:** if the commit holds a version that has no tag yet (a merged release PR), the run
+   tags it and publishes a GitHub Release with the changelog section as notes. If CI of the
+   release commit itself was red, the next green commit gets the tag.
+4. **Release PR:** if the commit is still the newest one on `main`, the run updates the PR
+   **"Release vX.Y.Z"** on branch `release/next`. It rebuilds the PR only if the version or
+   the changelog section changes, or if the PR no longer merges cleanly.
+5. **`stable`** moves to the latest tag.
 
-To release, the owner merges the release PR. The workflow then tags `vX.Y.Z` on `main`,
-publishes a GitHub Release with the changelog section as notes and moves branch `stable` to
-the tag. Like every PR, only the owner merges it; it is never merged automatically.
+The next version is the last `v*` tag, bumped by the highest label of the PRs merged since
+(major: `2.0.0`, minor: `1.3.0`, patch: `1.2.1`). A PR merged between the last update and the
+merge of a release PR is in the next release: the script leaves out only PRs that
+`CHANGELOG.md` already names as `(PR #n)`. If only `release:none` PRs were merged, there is
+no release PR.
+
+To release, the owner merges the release PR; like every PR it is never merged automatically.
+The tag and the GitHub Release follow about five minutes later, once CI on `main` is green.
+
+All decisions are in one function, `decide` in `scripts/release.py`; the workflow only
+carries them out. The result does not depend on the order in which release runs work: a tag or
+GitHub Release that exists is not made again, only a run for the newest commit updates the
+release PR, and `stable` only moves to a higher version.
+
+The files of the release PR are prepared before the workflow gets the deploy key and its write
+token. The last step gets both. It decides again and pushes the prepared files only if `main`
+and the plan are unchanged and the commit contains nothing but the release.
+
+### Checks of the release PR
+CI compares the release PR with `main` by content, using the scripts from `main`. If nothing
+but the version in the version and lock files and one new changelog section differs, only the
+small job `release` runs. Any other difference, or an error in the comparison, runs the full
+suite. After the merge, the full suite runs on `main` in any case.
+
+GitHub holds back the checks of a PR that was opened with the workflow's token until someone
+presses "Approve and run". The workflow therefore pushes a new release PR a second time with
+the deploy key, which should start the checks without the click. If a release PR still shows
+"Approve and run", press it, or press "Update branch" if the PR is behind `main`.
+
+### When `main` is red
+Merge nothing else until the cause is fixed or its PR is reverted. No release is made in the
+meantime. The fix or the revert is a normal PR; once CI on `main` is green again, the release
+run catches up with everything that was left out, including the tag of a merged release PR.
+If the failure was not caused by the code (e.g. a network error), re-run the failed jobs of
+that CI run instead.
 
 ## What users get
 Users install and update from releases only: `git clone -b stable` plus `git pull`, or the
 **Source code (zip)** of the latest GitHub Release ([setup.md](setup.md)). A merge into
-`main` reaches nobody until the next release PR is merged. So `main` may hold half of a
+`main` reaches nobody until the next release PR is merged and tagged. So `main` may hold half of a
 feature built in several PRs (`multi-pr` skill); merge the release PR only when no such series
 is half-merged.
 
@@ -67,9 +104,64 @@ There are no release branches; `main` is always the next release, and `stable` a
 last one. A hotfix therefore also ships everything else merged since the last release: if a
 series is half-merged, finish the series before merging the release PR.
 
+## If a release goes wrong
+First look at the plan. This changes nothing and needs `gh` signed in:
+```sh
+git fetch origin
+gh run list --branch main --workflow CI --event push --limit 5
+python scripts/release.py decide "$(git rev-parse origin/main)"
+```
+
+**Manual release.** Actions › Release › Run workflow, from `main`, or:
+```sh
+gh workflow run release.yml --ref main -f commit=<sha> -f dry_run=true    # shows the plan
+gh workflow run release.yml --ref main -f commit=<sha> -f dry_run=false   # carries it out
+```
+It follows the same rules as the automatic one: without a completely green CI run for the push
+of that commit to `main` it refuses, and no input skips this. `dry_run` is on by default.
+
+- **A tag is missing:** run the manual release for the release commit or any later green
+  commit. If CI of that commit was cancelled or failed for no fault of the code, re-run it
+  first: `gh run rerun <run id>`.
+- **The tag exists, but the GitHub Release does not:** every release run adds a missing GitHub
+  Release of the latest tag. Run the manual release for the newest commit of `main`.
+- **The release PR is not updated:** run the manual release for the newest commit of `main`
+  (`git rev-parse origin/main`). Do not repair `release/next` by hand.
+- **The run says "it would change more than the release":** `uv lock` or `npm install` changed
+  more in a lock file than our own version. Usually the lock file was written by another npm
+  version than the one of Node 22, which the workflow uses. Bring it up to date in a normal
+  PR; its merge starts the next release run:
+  ```sh
+  cd frontend && npx npm@10 install --package-lock-only --ignore-scripts
+  cd ../backend && uv lock
+  ```
+- **`stable` was not moved:** the manual release for the newest commit moves it too. If the run
+  reports the missing secret, see "One-time setup".
+- **A wrong release is out:** never delete or move its tag and never move `stable` back; users
+  who already updated could not follow. Undo the cause in a normal PR with `release:patch`
+  (`git revert <sha>`) and merge the next release PR.
+- **The new flow itself is broken** and you want the old one back, which released on every push
+  to `main` without waiting for CI:
+  1. Settings › Rules › Rulesets › `main-protection` › Require status checks to pass: tick
+     **Require branches to be up to date before merging**. This comes first, because the old
+     flow does not wait for a green `main`.
+  2. Revert the PR that introduced this flow and merge the revert:
+     ```sh
+     git fetch origin && git switch -c revert-green-releases origin/main
+     git revert "$(git log origin/main --format=%H --fixed-strings --grep='[R09] Test main completely' -n 1)"
+     git push -u origin revert-green-releases
+     gh pr create --title "Revert to releases on every push" --label release:none
+     ```
+  3. The merge starts the old workflow, which updates the release PR and `stable`.
+
 ## Commands
-- `python scripts/release.py prepare --dry-run`: shows the next version and its changelog
-  section without writing anything (needs `gh` signed in).
+- `python scripts/release.py decide <commit>`: shows what a release run would do for a commit
+  of `main`, with the next version, its changelog section and every command. Changes nothing
+  on GitHub (needs `gh` signed in).
+- `python scripts/release.py prepare --dry-run`: shows only the next version and its
+  changelog section (needs `gh` signed in).
+- `python scripts/release.py only-release <base> <head>`: checks that `<head>` adds nothing
+  but a release to `<base>`.
 - `python scripts/release.py check`: verifies that all version files agree.
 - `python scripts/release.py notes 1.0.0`: prints a version's changelog section.
 
@@ -81,18 +173,18 @@ series is half-merged, finish the series before merging the release PR.
 - Deploy key for `stable` and `release/next`. GitHub does not let the workflow's own token
   move a branch to a commit with changed `.github/workflows/` files, and a push with that
   token starts CI on the release PR only after a manual "Approve and run". So the workflow
-  pushes `stable` and `release/next` with a deploy key. Without it, the release PR is still
-  pushed with the workflow's token (a warning in the run), and the last step "Move stable
-  to the latest release" fails.
+  pushes `stable`, `release/next` and the version tags with a deploy key. Without it, the
+  tags and the release PR are still written with the workflow's token (a warning in the run),
+  and the run fails at the end, because it cannot move `stable`.
   1. Create a key pair without passphrase, in a folder outside the repository:
      `ssh-keygen -t ed25519 -N "" -C "bookforge stable" -f stable_deploy_key`
   2. Settings › Deploy keys › Add deploy key: title `stable`, paste `stable_deploy_key.pub`,
      tick **Allow write access**.
   3. Settings › Secrets and variables › Actions › New repository secret: name
      `STABLE_DEPLOY_KEY`, paste the whole content of `stable_deploy_key` (private key).
-  4. Delete both files. Actions › Release › Run workflow; the last step should be green.
+  4. Delete both files. The next release run should be green, without the warning about the
+     missing secret.
 - Branch `stable` has no branch protection or ruleset that blocks the deploy key.
 - Because `release/next` is pushed with the deploy key, CI and the "Release label" check
-  run on every update of the release PR without "Approve and run". A new release PR is
-  opened with the workflow's token after its first push, so the checks of that first
-  version may still wait for "Approve and run"; every later update runs them on its own.
+  run on every update of the release PR without "Approve and run". For a newly opened one see
+  "Checks of the release PR".

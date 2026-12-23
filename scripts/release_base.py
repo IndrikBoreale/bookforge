@@ -1,4 +1,5 @@
-"""Versions, tags, PR labels and the changelog for scripts/release.py."""
+"""Versions, tags, PRs, CI results and the changelog for scripts/release.py, which holds the
+rules and the commands."""
 
 from __future__ import annotations
 
@@ -6,10 +7,11 @@ import datetime as dt
 import json
 import re
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CHANGELOG = ROOT / "CHANGELOG.md"
+CHANGELOG = "CHANGELOG.md"
 RELEASE_BRANCH = "release/next"
 FIRST_RELEASE = (1, 0, 0)
 MARKER = "<!-- releases -->"
@@ -33,8 +35,54 @@ SECTIONS = [
 Version = tuple[int, int, int]
 
 
+@dataclass(frozen=True)
+class Tag:
+    version: Version
+    sha: str
+    when: str  # ISO time of the commit
+
+    @property
+    def name(self) -> str:
+        return f"v{fmt(self.version)}"
+
+
+@dataclass(frozen=True)
+class State:
+    """Everything `decide` looks at."""
+
+    commit: str
+    main: list[str]  # commits of main, newest first
+    ci: dict[str, str]  # commit -> "success", or what its CI runs show instead
+    tags: list[Tag]  # the last two, oldest first
+    untagged: list[Tag]  # commits up to `commit` that hold a version without a tag, oldest first
+    github_releases: set[str]
+    prs: list[dict]
+    changelog: str
+    open_pr: dict | None  # the release PR
+    branch: tuple[str, str]  # version and changelog on release/next
+    merges_cleanly: bool
+    stable: str
+
+
 def run(*cmd: str) -> str:
-    return subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    # Bytes, so that a changed line ending is not hidden from only-release.
+    return subprocess.run(cmd, cwd=ROOT, check=True, stdout=subprocess.PIPE).stdout.decode("utf-8")
+
+
+def succeeds(*cmd: str) -> bool:
+    return subprocess.run(cmd, cwd=ROOT, capture_output=True).returncode == 0
+
+
+def execute(cmd: tuple[str, ...], cwd: str) -> None:
+    subprocess.run(cmd, cwd=ROOT / cwd, check=True)
+
+
+def gh(*args: str) -> list[dict]:
+    return json.loads(run("gh", *args))
+
+
+def show(ref: str, path: str) -> str:
+    return run("git", "show", f"{ref}:{path}")
 
 
 def parse(text: str) -> Version:
@@ -74,36 +122,60 @@ def write_version(version: str) -> None:
         file.write_text(new, "utf-8", newline="\n")
 
 
-def last_tag() -> tuple[Version, str] | None:
-    """The highest `vX.Y.Z` tag and the ISO time of its commit, or None."""
-    tags = []
-    for line in run("git", "tag", "--list", "v*").split():
-        try:
-            tags.append((parse(line), line))
-        except ValueError:
-            continue
-    if not tags:
-        return None
-    version, name = max(tags)
-    when = run("git", "log", "-1", "--format=%cI", name).strip()
-    return version, when
+def version_at(ref: str) -> str:
+    path, pattern = VERSION_FILES[0]
+    match = re.search(pattern, show(ref, path), re.MULTILINE)
+    return match.group(2) if match else "0.0.0"
 
 
-def merged_prs(since: str | None) -> list[dict]:
-    """PRs merged into main after `since` (ISO time), oldest first, without release PRs."""
-    out = run(
-        "gh", "pr", "list", "--state", "merged", "--base", "main", "--limit", "1000",
+def tag_at(version: Version, ref: str) -> Tag:
+    return Tag(version, *run("git", "log", "-1", "--format=%H %cI", ref).split())
+
+
+def last_tags() -> list[Tag]:
+    """The two highest `vX.Y.Z` tags, oldest first."""
+    names = re.findall(r"^v\d+\.\d+\.\d+$", run("git", "tag", "--list", "v*"), re.MULTILINE)
+    return [tag_at(version, f"v{fmt(version)}") for version in sorted(map(parse, names))[-2:]]
+
+
+def merged_prs() -> list[dict]:
+    """PRs merged into main, oldest first, without release PRs."""
+    prs = gh(
+        "pr", "list", "--state", "merged", "--base", "main", "--limit", "1000",
         "--json", "number,title,labels,mergedAt,headRefName",
     )  # fmt: skip
-    cutoff = dt.datetime.fromisoformat(since) if since else None
-    prs = []
-    for pr in json.loads(out):
-        if pr["headRefName"] == RELEASE_BRANCH:
-            continue
-        if cutoff and dt.datetime.fromisoformat(pr["mergedAt"]) <= cutoff:
-            continue
-        prs.append(pr)
+    prs = [pr for pr in prs if pr["headRefName"] != RELEASE_BRANCH]
     return sorted(prs, key=lambda pr: pr["mergedAt"])
+
+
+def open_release_pr() -> dict | None:
+    fields = "number,title,isCrossRepository"
+    prs = gh("pr", "list", "--head", RELEASE_BRANCH, "--state", "open", "--json", fields)
+    # A fork can have a branch of the same name.
+    return next((pr for pr in prs if not pr["isCrossRepository"]), None)
+
+
+def github_releases() -> set[str]:
+    """The tag names of the newest GitHub Releases."""
+    query = "repos/{owner}/{repo}/releases?per_page=100"
+    return {item["name"] for item in gh("api", query, "--jq", "map({name: .tag_name})")}
+
+
+def ci_state(sha: str) -> str:
+    """The result "success" if every CI run for a push of this commit to main succeeded as a
+    whole. A re-run replaces the result of its run: while it is in progress, nothing is green."""
+    states = [
+        str(item["conclusion"] or item["status"])
+        for item in gh(
+            "api", "repos/{owner}/{repo}/actions/workflows/ci.yml/runs"
+            f"?head_sha={sha}&event=push&per_page=100", "--jq", ".workflow_runs",
+        )
+        if (item["head_sha"], item["event"], item["head_branch"]) == (sha, "push", "main")
+        and (item["head_repository"] or {}).get("full_name") == item["repository"]["full_name"]
+    ]  # fmt: skip
+    if not states:
+        return "missing"
+    return next((state for state in states if state != "success"), "success")
 
 
 def release_type(pr: dict) -> str:
@@ -142,18 +214,75 @@ def changelog_section(version: str, prs: list[dict], today: str) -> str:
     return "\n".join(lines)
 
 
-def add_section(section: str) -> None:
-    text = CHANGELOG.read_text("utf-8")
+def next_release(tags: list[Tag], prs: list[dict], changelog: str) -> tuple[str, str] | None:
+    """Version and changelog section of the release that is due after the last tag, or None."""
+    # Since the tag before the last one: a PR merged after the last rebuild of a release PR
+    # but before its merge is older than the last tag and still in no changelog.
+    since = dt.datetime.fromisoformat(tags[-2].when) if len(tags) > 1 else None
+    named = set(re.findall(r"\(PR #(\d+)\)$", changelog, re.MULTILINE))
+    due = [
+        pr
+        for pr in prs
+        if release_type(pr) != "none"
+        and str(pr["number"]) not in named
+        and (since is None or dt.datetime.fromisoformat(pr["mergedAt"]) > since)
+    ]
+    target = next_version(tags[-1].version if tags else None, [release_type(pr) for pr in due])
+    if target is None:
+        return None
+    version = fmt(target)
+    return version, changelog_section(version, due, dt.date.today().isoformat())
+
+
+def write_release(version: str, section: str) -> None:
+    write_version(version)
+    text = changelog()
     if MARKER not in text:
-        raise SystemExit(f"{CHANGELOG.name} lacks the {MARKER} line")
+        raise SystemExit(f"{CHANGELOG} lacks the {MARKER} line")
     text = text.replace(MARKER, f"{MARKER}\n\n{section.rstrip()}", 1)
-    CHANGELOG.write_text(text, "utf-8", newline="\n")
+    (ROOT / CHANGELOG).write_text(text, "utf-8", newline="\n")
 
 
-def notes(version: str) -> str:
-    """The body of a version's changelog section, without its heading."""
-    text = CHANGELOG.read_text("utf-8")
-    match = re.search(
-        rf"^## {re.escape(version)} \(.*?\)\n(.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL
-    )
+def changelog(ref: str = "") -> str:
+    """CHANGELOG.md of a commit, by default of the working tree."""
+    return show(ref, CHANGELOG) if ref else (ROOT / CHANGELOG).read_text("utf-8")
+
+
+def notes(version: str, changelog: str) -> str:
+    """The body of a version's changelog section, without its heading (which has the date)."""
+    pattern = rf"^## {re.escape(version)} \(.*?\)\n(.*?)(?=^## |\Z)"
+    match = re.search(pattern, changelog, re.MULTILINE | re.DOTALL)
     return match.group(1).strip() if match else ""
+
+
+def read_state(commit: str) -> State:
+    if not re.fullmatch(r"[0-9a-f]{7,40}", commit):
+        raise SystemExit(f"not a commit id: {commit!r}")
+    run("git", "fetch", "--quiet", "--tags", "origin", "+refs/heads/*:refs/remotes/origin/*")
+    commit = run("git", "rev-parse", "--verify", f"{commit}^{{commit}}").strip()
+    tags = last_tags()
+    last = tags[-1].version if tags else (0, 0, 0)
+    untagged = []
+    since = [f"^{tags[-1].sha}"] if tags else []
+    for sha in run("git", "rev-list", "--first-parent", "--reverse", commit, *since).split():
+        version = version_at(sha)
+        # Only a higher version, so stable never moves back.
+        if parse(version) > last and notes(version, changelog(sha)):
+            untagged.append(tag_at(parse(version), sha))
+    branch = f"origin/{RELEASE_BRANCH}"
+    exists = succeeds("git", "rev-parse", "--verify", branch)
+    stable = run("git", "for-each-ref", "--format=%(objectname)", "refs/remotes/origin/stable")
+    return State(
+        commit=commit,
+        main=run("git", "rev-list", "--first-parent", "origin/main").split(),
+        ci={sha: ci_state(sha) for sha in {commit, *(tag.sha for tag in untagged)}},
+        tags=tags,
+        untagged=untagged,
+        github_releases=github_releases(),
+        prs=merged_prs(),
+        changelog=changelog(commit),
+        open_pr=open_release_pr(),
+        branch=(version_at(branch), changelog(branch)) if exists else ("", ""),
+        merges_cleanly=succeeds("git", "merge-tree", "--write-tree", "origin/main", branch),
+        stable=stable.strip(),
+    )
