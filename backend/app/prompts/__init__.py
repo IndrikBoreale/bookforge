@@ -12,7 +12,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
-import yaml
+from app import jsonfile
 
 PROMPTS_DIR = Path(__file__).parent
 LANGUAGES = ("de", "en")
@@ -21,7 +21,7 @@ LANGUAGES = ("de", "en")
 @cache
 def _read(lang: str, feature: str) -> dict[str, Any]:
     path = PROMPTS_DIR / lang / f"{feature}.yaml"
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+    return jsonfile.load_yaml(path.read_text(encoding="utf-8"))
 
 
 def load_prompts(feature: str, section: str | None = None) -> dict[str, Any]:

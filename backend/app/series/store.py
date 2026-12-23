@@ -10,8 +10,6 @@ import shutil
 from datetime import UTC, datetime
 from pathlib import Path
 
-import yaml
-
 from app import jsonfile
 from app.appendix import service as appendix
 from app.clarify import store as clarify
@@ -59,7 +57,7 @@ def _write(series: Series) -> None:
 
 
 def _read(path: Path) -> Series:
-    return Series.model_validate(yaml.safe_load((path / SERIES_FILE).read_text("utf-8")))
+    return Series.model_validate(jsonfile.load_yaml((path / SERIES_FILE).read_text("utf-8")))
 
 
 def list_series() -> list[Series]:

@@ -61,7 +61,7 @@ def _read_yaml(path: Path, model):
     import yaml
 
     try:
-        return model.model_validate(yaml.safe_load(path.read_text("utf-8")))
+        return model.model_validate(jsonfile.load_yaml(path.read_text("utf-8")))
     except (OSError, ValueError, yaml.YAMLError):
         raise bad_request("backup.corrupt", path=path.name) from None
 

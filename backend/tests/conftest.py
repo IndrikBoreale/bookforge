@@ -1,3 +1,6 @@
+import sqlite3
+from functools import cache
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
@@ -28,6 +31,18 @@ def _refuse_dead_url(monkeypatch) -> None:
         monkeypatch.setattr(httpx, name, refuse)
 
 
+def _skip_disk_sync(monkeypatch) -> None:
+    """Test databases are thrown away, so SQLite need not wait for the disk on each commit."""
+    real = sqlite3.connect
+
+    def connect(*args, **kwargs):
+        conn = real(*args, **kwargs)
+        conn.execute("PRAGMA synchronous = OFF")
+        return conn
+
+    monkeypatch.setattr(sqlite3, "connect", connect)
+
+
 @pytest.fixture(autouse=True)
 def _isolate(tmp_path, monkeypatch):
     monkeypatch.setenv("BOOKFORGE_DATA", str(tmp_path / "data"))
@@ -37,6 +52,7 @@ def _isolate(tmp_path, monkeypatch):
     monkeypatch.setenv("LANGUAGETOOL_URL", DEAD_URL)
     monkeypatch.setenv("STYLE_MODEL_URL", DEAD_URL)
     _refuse_dead_url(monkeypatch)
+    _skip_disk_sync(monkeypatch)
     get_settings.cache_clear()
     passages.set_embedder(fake_embedder)
     # Fakes answer the approval's shared call as the separate calls it replaced
@@ -49,9 +65,22 @@ def _isolate(tmp_path, monkeypatch):
     llm.reset_llm()
 
 
+@cache
+def _shared_app():
+    """One app per test process: building it takes long. Built on the first use, so it
+    already sees the isolated environment."""
+    return create_app()
+
+
 @pytest.fixture
 def client():
-    return TestClient(create_app())
+    get_settings().bookforge_data.mkdir(parents=True, exist_ok=True)
+    app = _shared_app()
+    overrides, state = dict(app.dependency_overrides), dict(vars(app.state)["_state"])
+    yield TestClient(app)
+    # The next test gets the same app: nothing a test does to it may outlive the test
+    assert app.dependency_overrides == overrides, "the test left dependency_overrides changed"
+    assert vars(app.state)["_state"] == state, "the test left app.state changed"
 
 
 @pytest.fixture

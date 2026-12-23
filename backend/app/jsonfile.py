@@ -16,6 +16,9 @@ from pydantic import BaseModel
 
 log = logging.getLogger(__name__)
 
+# The C parser is many times faster; a PyYAML build without libyaml lacks it.
+YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 # Total wait of the retries: about 1.2 s
 REPLACE_ATTEMPTS = 15
 
@@ -59,6 +62,11 @@ def write_model(path: Path, model: BaseModel) -> None:
 
 def write_json(path: Path, data: Any) -> None:
     write_text(path, json.dumps(data, indent=2, ensure_ascii=False))
+
+
+def load_yaml(text: str) -> Any:
+    """Like `yaml.safe_load`, with the C parser where PyYAML has it."""
+    return yaml.load(text, Loader=YAML_LOADER)
 
 
 def write_yaml(path: Path, data: Any) -> None:
