@@ -252,25 +252,30 @@ def _stream_text(
 
 
 def approve(slug: str, number: int) -> Chapter:
+    # Read before the status: saving stays possible all the time, and a text saved from here
+    # on must not be approved with the status or the summary of the old one
+    versions = chapters.list_versions(slug, number)
     chapter = chapters.get_chapter(slug, number)
     if chapter.status == "approved":
         raise conflict("chapter.locked", number=number)
-    if chapter.version_count == 0:
+    if not versions:
         raise bad_request("chapter.no_draft", number=number)
+    version = versions[0].version
     project = projects.get_project(slug)
     # Order of the reviews: first the automatic check, then the author's own review
     if chapter.status != "auto_checked" and not project.translation_of:
         raise conflict("chapter.auto_check_missing", number=number)
     if project.translation_of:
         # Translations don't need a summary as memory
-        return chapters.mark_approved(slug, number, "")
+        return chapters.mark_approved(slug, number, "", version=version)
     with chapter_guard(slug, number):
         # One call for the summary and the approval hooks' analyses (approval.py)
         summary = approval.analyse(slug, number)
+    approved = chapters.mark_approved(slug, number, summary, version=version)
+    # Only for an accepted text, and before the series takes over the confirmed entries
     for entity in bible.list_entities(slug):
         if entity.status == "proposed" and entity.first_chapter == number:
             bible.update_entity(slug, entity.id, EntityUpdate(status="confirmed"))
-    approved = chapters.mark_approved(slug, number, summary)
     try:
         from app.series.bible import promote_chapter
 
