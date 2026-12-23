@@ -16,7 +16,9 @@ import type { Page } from '../page'
 
 function ChapterRoute({ project }: { project: Project }) {
   const { number = '1' } = useParams()
-  return <ChapterView key={number} project={project} number={Number(number)} />
+  // The loaded project, not the slug of the address: that one changes before the new project is here.
+  // Without the project in the key, unsaved text would move to the same chapter of the next project.
+  return <ChapterView key={`${project.slug}/${number}`} project={project} number={Number(number)} />
 }
 
 export const page: Page = { path: '/projects/:slug/*' }

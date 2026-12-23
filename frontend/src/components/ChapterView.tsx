@@ -21,7 +21,7 @@ import { ErrorMessage } from './ErrorMessage'
 import { selectInEditor } from './editorSelection'
 import { useChapterActions } from './useChapterActions'
 import { useChapterCheck } from './useChapterCheck'
-import { dirtyState, ensureSaved as saveIfDirty, type ChapterCtx } from './chapterContext'
+import { dirtyState, ensureSaved as saveIfDirty, isPlanEditable, keepUnsaved, type ChapterCtx } from './chapterContext'
 
 type Props = { project: Project; number: number }
 
@@ -38,6 +38,8 @@ export default function ChapterView({ project, number }: Props) {
     [isTranslation, slug, number],
   )
   const [chapter, setChapter] = useState<ChapterDetail | null>(null)
+  // The same chapter for `apply`, which also runs from actions started several renders ago
+  const loadedRef = useRef<ChapterDetail | null>(null)
   const [title, setTitle] = useState('')
   const [brief, setBrief] = useState('')
   const [beats, setBeats] = useState('')
@@ -59,16 +61,26 @@ export default function ChapterView({ project, number }: Props) {
   const context = useDraftContext(slug, number, exclude, canDraft)
   const confirmBudget = useBudgetConfirm()
 
-  const apply = useCallback((detail: ChapterDetail) => {
+  const showChapter = useCallback((detail: ChapterDetail) => {
+    loadedRef.current = detail
     setChapter(detail)
-    setTitle(detail.title)
-    setBrief(detail.brief)
-    setBeats(detail.beats)
-    setContent(detail.content)
   }, [])
 
-  const { locked, dirtyMeta, dirtyContent } = dirtyState({ slug, number, chapter, title, brief, beats, content, apply })
-  const ensureSaved = saveIfDirty({ slug, number, chapter, title, brief, beats, content, apply })
+  // Unsaved input stays; `replaceText` is for a new text that already contains it (draft, passage)
+  const apply = useCallback(
+    (detail: ChapterDetail, replaceText = false) => {
+      const before = loadedRef.current
+      showChapter(detail)
+      setTitle(keepUnsaved('title', before, detail, isTranslation))
+      setBrief(keepUnsaved('brief', before, detail, isTranslation))
+      setBeats(keepUnsaved('beats', before, detail, isTranslation))
+      setContent(replaceText ? detail.content : keepUnsaved('content', before, detail, isTranslation))
+    },
+    [isTranslation, showChapter],
+  )
+
+  const { locked, dirtyMeta, dirtyContent } = dirtyState({ chapter, title, brief, beats, content })
+  const ensureSaved = () => saveIfDirty({ slug, number, chapter, title, brief, beats, content, apply })()
 
   const check = useChapterCheck({
     slug,
@@ -78,7 +90,7 @@ export default function ChapterView({ project, number }: Props) {
     ensureSaved,
     setBusy,
     // Only the status changes; title, notes and editor text stay as they are
-    onChecked: () => void chaptersApi.getChapter(slug, number).then(setChapter).catch(setError),
+    onChecked: () => void chaptersApi.getChapter(slug, number).then(showChapter).catch(setError),
   })
   const { setReport } = check
 
@@ -105,11 +117,11 @@ export default function ChapterView({ project, number }: Props) {
     })
 
   const reloadChapter = useCallback(() => {
-    chaptersApi.getChapter(slug, number).then(apply).catch(setError)
+    chaptersApi.getChapter(slug, number).then((detail) => apply(detail)).catch(setError)
   }, [slug, number, apply])
 
   useEffect(() => {
-    chaptersApi.getChapter(slug, number).then(apply).catch(setError)
+    chaptersApi.getChapter(slug, number).then((detail) => apply(detail)).catch(setError)
     // Aborts the stream running at unmount; the controller is set by useChapterActions
     // eslint-disable-next-line react-hooks/exhaustive-deps
     return () => abortRef.current?.abort()
@@ -137,8 +149,7 @@ export default function ChapterView({ project, number }: Props) {
 
   if (!chapter) return <ErrorMessage error={error} />
 
-  // The plan (title, notes, scene plan) is fixed once approved. Translations have no plan step.
-  const planEditable = isTranslation ? !locked : chapter.status === 'planned'
+  const planEditable = isPlanEditable(chapter, isTranslation)
   const canApprove = isTranslation || chapter.status === 'auto_checked'
 
   const showInEditor = (offset: number, length: number) =>
@@ -287,7 +298,7 @@ ${chapter.beats}`}
           onExpand={() => void expand()}
           onSaveText={() => void run('content', () => chaptersApi.saveChapterContent(slug, number, content))}
           onAccepted={(detail) => {
-            apply(detail)
+            apply(detail, true)
             setReport(null)
           }}
           check={check}

@@ -22,7 +22,8 @@ type Options = {
   dirty: boolean
   /** The one "save if dirty" (`chapterContext.ts`). */
   ensureSaved: () => Promise<string>
-  apply: (detail: ChapterDetail) => void
+  /** Shows a chapter and keeps unsaved input; `replaceText` always shows its text. */
+  apply: (detail: ChapterDetail, replaceText?: boolean) => void
   check: Pick<ReturnType<typeof useChapterCheck>, 'report' | 'setReport' | 'stale'>
   rewriteCost: { confirmBudget: () => boolean }
   abortRef: RefObject<AbortController | null>
@@ -95,7 +96,7 @@ export function useChapterActions({
         else if (event.type === 'text') setStreamText((s) => (s ?? '') + event.text)
         else if (event.type === 'status') setNotice(t(`progress.${event.code}`))
         else if (event.type === 'done') {
-          apply(event.chapter)
+          apply(event.chapter, true)
           onDone?.()
           setReport(null)
           setNotice(
