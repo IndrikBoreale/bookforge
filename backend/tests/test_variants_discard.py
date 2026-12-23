@@ -3,6 +3,7 @@
 import shutil
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -120,10 +121,15 @@ def test_no_backup_inside_the_folder_to_delete(client, variant):
 def test_a_folder_in_use_stays_whole(client, variant, monkeypatch):
     before = (dump(variant), files(variant))
 
-    def fail(action):
-        raise PermissionError
+    folder, replace = projects.project_dir(variant), Path.replace
 
-    monkeypatch.setattr(jsonfile, "retry", fail)
+    def locked(self, target):
+        if self == folder:  # Only the move of this folder fails, other files work as usual
+            raise PermissionError
+        return replace(self, target)
+
+    monkeypatch.setattr(Path, "replace", locked)
+    monkeypatch.setattr(jsonfile, "time", SimpleNamespace(sleep=lambda _seconds: None))
     assert discard(client, variant, "variants.in_use") == {"title": "Mara flieht"}
     monkeypatch.undo()
     assert (dump(variant), files(variant)) == before

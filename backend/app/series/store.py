@@ -57,7 +57,7 @@ def _write(series: Series) -> None:
 
 
 def _read(path: Path) -> Series:
-    return Series.model_validate(jsonfile.load_yaml((path / SERIES_FILE).read_text("utf-8")))
+    return Series.model_validate(jsonfile.load_yaml(jsonfile.read_text(path / SERIES_FILE)))
 
 
 def list_series() -> list[Series]:

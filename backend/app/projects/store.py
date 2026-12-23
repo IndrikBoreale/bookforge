@@ -68,7 +68,7 @@ def _write(project: Project) -> None:
 
 
 def _stored(path: Path) -> Project:
-    return Project.model_validate(jsonfile.load_yaml((path / PROJECT_FILE).read_text("utf-8")))
+    return Project.model_validate(jsonfile.load_yaml(jsonfile.read_text(path / PROJECT_FILE)))
 
 
 def _resolved(project: Project) -> Project:
@@ -243,7 +243,7 @@ def save_script_file(slug: str, name: str, content: bytes) -> ScriptFile:
     if Path(filename).suffix in CONVERTED_SCRIPT_SUFFIXES:
         filename = f"{Path(filename).stem}.md"
     target = _script_dir(slug) / filename
-    target.write_text(text, "utf-8")
+    jsonfile.write_text(target, text)
     return next(f for f in list_script_files(slug) if f.name == filename)
 
 
@@ -251,7 +251,7 @@ def read_script_file(slug: str, name: str) -> str:
     path = _script_dir(slug) / safe_script_name(name)
     if not path.is_file():
         raise not_found("script.not_found", name=name)
-    return path.read_text("utf-8")
+    return jsonfile.read_text(path)
 
 
 def delete_script_file(slug: str, name: str) -> None:
