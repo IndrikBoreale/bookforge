@@ -80,6 +80,9 @@ Builds on the M3.1 logic issues (`chapter_issues`). Today "Fix error" rewrites t
 - A finding that is still open keeps its issue id across reviews (same fingerprint), so its proposals, including a rejected one, stay attached and "Propose all" does not propose it again.
 - Threads and setups: tracking (M11) marks a thread resolved or a setup paid off only when the chapter is approved again. Until then `sync_plan` does not re-create a thread or setup issue that was fixed in a chapter that is not approved; after re-approval, a thread that tracking still sees as open comes back as a new issue.
 
+### Deleted chapters (#390)
+Deleting a chapter also deletes, with their proposals, the findings that name only this chapter and the open review findings (`review`, `verify`) with only one chapter left; every other finding stays for its remaining chapters, and if it is open, its waiting proposals go and a running "Propose all" skips it. Review findings with two or more chapters left get the fingerprint of those chapters, so a dismissed one still counts for them but not for a chapter written again. Closed ones with one chapter left stay only as history: the fixed fingerprint `issues.OUTDATED` matches no new finding and keeps them off the ignore list.
+
 ### Token efficiency
 - Locating is local in most cases. The review already pays for the per-chapter quotes, and the embeddings run locally. Haiku is only asked when the result is ambiguous.
 - Compact proposal prompt instead of the whole chapter:
