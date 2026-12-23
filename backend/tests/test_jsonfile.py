@@ -1,3 +1,5 @@
+import errno
+import io
 import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -6,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from app import jsonfile
+from app.config import get_settings
 
 
 def test_concurrent_writers_and_readers_of_one_file(tmp_path):
@@ -93,3 +96,47 @@ def test_missing_project_is_reported_without_retries(client, monkeypatch):
     pauses = _lock_reads(monkeypatch, "project.yaml", times=0)
     assert client.get("/api/projects/nowhere").status_code == 404
     assert pauses == []
+
+
+def _break_off_writes(monkeypatch, marker: str) -> None:
+    """A write of a text containing `marker` stops halfway, as on a full disk. Patched below
+    Path.write_text and os.fdopen, which both open through io.open."""
+    real = io.open
+
+    def opener(*args, **kwargs):
+        file = real(*args, **kwargs)
+        write = file.write
+
+        def interrupted(data):
+            if isinstance(data, str) and marker in data:
+                write(data[: len(data) // 2])
+                raise OSError(errno.ENOSPC, "disk full")
+            return write(data)
+
+        file.write = interrupted
+        return file
+
+    monkeypatch.setattr(io, "open", opener)
+
+
+def _upload_script(client, project, content: bytes):
+    files = {"files": ("idee.md", content)}
+    return client.post(f"/api/projects/{project['slug']}/script", files=files)
+
+
+def test_interrupted_upload_keeps_the_old_script(client, project, monkeypatch):
+    _upload_script(client, project, b"The old idea")
+    folder = get_settings().bookforge_data / "projects" / project["slug"] / "script"
+    _break_off_writes(monkeypatch, "new idea")
+    with pytest.raises(OSError, match="disk full"):
+        _upload_script(client, project, b"The new idea, much longer than the old one")
+    assert (folder / "idee.md").read_bytes() == b"The old idea"
+    assert [p.name for p in folder.iterdir()] == ["idee.md"]
+
+
+def test_script_is_read_while_it_is_saved(client, project, monkeypatch):
+    _upload_script(client, project, b"The old idea")
+    pauses = _lock_reads(monkeypatch, "idee.md", times=1)
+    response = client.get(f"/api/projects/{project['slug']}/script/idee.md")
+    assert response.json()["content"] == "The old idea"
+    assert len(pauses) == 1
