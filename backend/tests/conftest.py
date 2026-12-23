@@ -1,3 +1,5 @@
+from functools import cache
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
@@ -49,9 +51,22 @@ def _isolate(tmp_path, monkeypatch):
     llm.reset_llm()
 
 
+@cache
+def _shared_app():
+    """One app per test process: building it takes long. Built on the first use, so it
+    already sees the isolated environment."""
+    return create_app()
+
+
 @pytest.fixture
 def client():
-    return TestClient(create_app())
+    get_settings().bookforge_data.mkdir(parents=True, exist_ok=True)
+    app = _shared_app()
+    overrides, state = dict(app.dependency_overrides), dict(vars(app.state)["_state"])
+    yield TestClient(app)
+    # The next test gets the same app: nothing a test does to it may outlive the test
+    assert app.dependency_overrides == overrides, "the test left dependency_overrides changed"
+    assert vars(app.state)["_state"] == state, "the test left app.state changed"
 
 
 @pytest.fixture
