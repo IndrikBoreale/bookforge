@@ -274,14 +274,19 @@ def _remove_chapter_files(slug: str, number: int) -> None:
                 path.unlink()
 
 
-def mark_approved(slug: str, number: int, summary: str) -> Chapter:
+def mark_approved(slug: str, number: int, summary: str, *, version: int | None = None) -> Chapter:
+    """Accepts the chapter. With `version` (the text the caller analysed) only while it is
+    still the latest one; compared in the same statement, so no save can slip in between."""
     with connect(slug) as conn:
         now = now_iso()
-        conn.execute(
-            "UPDATE chapters SET status = 'approved', summary = ?, approved_at = ?,"
-            " updated_at = ? WHERE number = ?",
-            (summary, now, now, number),
-        )
+        updated = conn.execute(
+            "UPDATE chapters SET status = 'approved', summary = :summary, approved_at = :now,"
+            " updated_at = :now WHERE number = :number AND (:version IS NULL OR :version ="
+            " (SELECT MAX(version) FROM chapter_versions WHERE chapter = :number))",
+            {"summary": summary, "now": now, "number": number, "version": version},
+        ).rowcount
+    if version is not None and not updated:
+        raise conflict("chapter.auto_check_missing", number=number)
     chapter = get_chapter(slug, number)
     _remove_chapter_files(slug, number)
     path = _chapter_file(slug, chapter)
