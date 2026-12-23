@@ -91,3 +91,31 @@ def test_text_saved_during_the_approval_of_a_translation_is_not_approved(
     assert (chapter["status"], chapter["content"]) == ("review_pending", "Mara put out the lamp.")
     # A translation needs no automatic check: approving again is enough
     assert client.post(f"/api/projects/{slug}/chapters/1/approve").status_code == 200
+
+
+def test_answers_for_the_replaced_text_are_not_used_for_the_new_one(client, project, claude):
+    """The shared call also answers for the timeline. After a refused approval that answer
+    must not reach the new text when the next answer happens to lack the timeline (#392)."""
+    slug = project["slug"]
+    client.post(f"/api/projects/{slug}/chapters", json={"title": "Das Licht"})
+    draft(client, slug, 1)
+
+    def timeline_of(anchor: str) -> dict:
+        return {"time_anchor": anchor, "duration": "", "events": [], "states": []}
+
+    def first_answer(call):
+        _save(client, slug)
+        return {"summary": "Alt.", "timeline": timeline_of("Zeit des alten Textes")}
+
+    fake = ApprovalClaude({"summary": first_answer}).install()
+    assert accept(client, slug, 1).status_code == 409
+
+    fake.answers = {
+        "summary": {"summary": "Neu."},
+        # The timeline's own call, which its hook makes when nothing is waiting for it
+        "time_anchor": timeline_of("Zeit des neuen Textes"),
+    }
+    assert accept(client, slug, 1).status_code == 200
+    stored = client.get(f"/api/projects/{slug}/timeline").json()["chapters"][0]["timeline"]
+    assert stored["time_anchor"] == "Zeit des neuen Textes"
+    assert NEW_TEXT in fake.calls_for("time_anchor")[0]["prompt"]
