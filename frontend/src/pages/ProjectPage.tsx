@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { type Project } from '../api'
@@ -26,13 +27,29 @@ export const page: Page = { path: '/projects/:slug/*' }
 export default function ProjectPage() {
   const { slug = '' } = useParams()
   const { t } = useTranslation()
-  const { data: project, setData: setProject, error } = useApiData(() => projectsApi.getProject(slug), [slug])
+  const { data: project, setData, error } = useApiData(() => projectsApi.getProject(slug), [slug])
+  const slugRef = useRef(slug)
+  useEffect(() => {
+    slugRef.current = slug
+  })
+
+  // A save may end after the address has changed to another project: its answer must neither replace
+  // that project nor drop the load of it (`setData` does both).
+  const setProject = useCallback(
+    (saved: Project) => {
+      if (saved.slug === slugRef.current) setData(saved)
+    },
+    [setData],
+  )
 
   if (error) return <ErrorMessage error={error} />
   if (!project) return <Skeleton />
 
+  // Until the project of the address is loaded, the page still shows the previous one. So the key and
+  // everything below use the slug of the loaded project: a new project starts with fresh form state,
+  // and input typed before that is saved to the project it was typed for.
   return (
-    <main>
+    <main key={project.slug}>
       <ProjectHero project={project} tabs={TABS} />
       {project.translation_of && (
         <p className="hint">
@@ -42,12 +59,12 @@ export default function ProjectPage() {
       )}
       <VariantBanner project={project} />
       <SeriesBanner project={project} onChanged={setProject} />
-      <BudgetBanner slug={slug} />
+      <BudgetBanner slug={project.slug} />
       <Routes>
         <Route index element={<Navigate to="chapters" replace />} />
         <Route path="chapters/:number" element={<ChapterRoute project={project} />} />
         {TABS.map((tab) => (
-          <Route key={tab.path} path={tab.path} element={tab.render({ project, slug, setProject })} />
+          <Route key={tab.path} path={tab.path} element={tab.render({ project, slug: project.slug, setProject })} />
         ))}
       </Routes>
     </main>
