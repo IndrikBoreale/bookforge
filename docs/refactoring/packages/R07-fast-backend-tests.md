@@ -22,11 +22,13 @@ Shared with other packages (never at the same time):
 3. `client` fixture: build the app once per test process and give every test a new `TestClient`. Create the data folder per test, as `create_app` does today. Tests that call `create_app` themselves stay unchanged.
 4. Turn off disk sync (`PRAGMA synchronous=OFF`) in `conftest.py` only, never in `backend/app`.
 5. Show that nothing leaks between tests: check that `dependency_overrides` and `app.state` are unchanged after each test, and run the full suite with three different random orders: `uv run --with pytest-randomly pytest -q -n auto --randomly-seed=N` with N = 1, 2 and 3. Do not add pytest-randomly as a dependency. If the order already matters on `main`, report which tests.
-6. Measure on Linux: open the PR as a draft, take the pytest step of three CI runs (re-run the job twice) and compare with three runs of `main`. Put both medians into the PR, then mark it ready.
+6. Measuring: local runs are never timed at the same time as those of R08, nor next to other test runs; the main session gives the go-ahead. In CI, runs of `main` and of the branch alternate. Compare with the values measured again in PLAN.md section 9, not with the first baseline.
+7. Measure on Linux: open the PR as a draft, take the pytest step of three CI runs of the branch and three of `main`, in turn (re-run the job). Put both medians into the PR, then mark it ready.
 
 ## Acceptance
 - `cd backend && uv run pytest -q -n auto`: median of three runs 50 s or less, before and after in the PR
-- pytest step in CI: 60 s or less; if it is more, report the value and do not add further changes
+- pytest step in CI: 60 s or less
+- If a target is narrowly missed, report the value and do not add further changes
 - `git grep -n "synchronous" -- backend/app` finds nothing
 - `scripts/check` is green.
 

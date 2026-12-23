@@ -101,7 +101,7 @@ Allowed direction: base (`errors`, `clock`, `config`, `db`, `table`, `jsonfile`,
 | Release, automatic or by hand | only from a commit on `main` whose full run is green |
 
 - PRs keep running all backend tests until phase 2 is measured. Then R17 is decided. Expectation: little gain, because the end-to-end job, not the backend, sets the waiting time.
-- Added: tests for bugs 1 to 4, five safety tests (R06), two rule tests (R11, R14).
+- Added: tests for the bugs, five safety tests (R06), two rule tests (R11, R14).
 - Removed: at most 48 functions and 60 cases in the whole series. Every removal and its replacement is listed in R15 and R16.
 
 ## 6. Parallel pull requests
@@ -127,12 +127,13 @@ Hotspots that still hurt: README (R10) and the forced update (R09). `ROADMAP.md`
 |---|---|---|---|
 | 0 Plan | – | R00: this folder (main session) | owner merges; only then R01 starts |
 | 1 Bugs and safety net | 1a | R01, R02, R03 | |
-| | 1b | R04, R05, R06, R18; R19 if approved | report, owner's OK |
-| 2 Fast feedback | 2a | R07, R08 | |
+| | 1b | R04, R05, R06, R18, R19 | |
+| | 1c, found during the phase | R20, R21, R22 | report, owner's OK |
+| 2 Fast feedback | 2a | R07, R08; R23 right after R07 | |
 | | 2b | R09, then its check after the merge, then R10 | ruleset, new measurements, decision on R17, owner's OK |
 | 3 Structure (larger features pause) | 3a | R11, R12, R14 | |
 | | 3b | R13 | report, owner's OK |
-| 4 Fewer tests | 4 | R15, R16 | final report; the last PR deletes `docs/refactoring/` |
+| 4 Fewer tests | 4 | R15, R16; merging end-to-end tests only if the owner approves the proposal made after R08 | final report; the last PR deletes `docs/refactoring/` |
 
 Inside a wave no two packages share a file. A slot that becomes free is filled with the next package of the same phase if its files are free.
 
@@ -144,9 +145,10 @@ Inside a wave no two packages share a file. A slot that becomes free is filled w
 | `.github/workflows/release.yml`, `docs/releasing.md`, `scripts/release.py` and its test | R09, R10 |
 | `scripts/check.py` | R05, R08 |
 | `CONTRIBUTING.md` | R05 |
-| `backend/app/timeline/store.py`, `beta_readers/reading_store.py`, `generation/recap.py`, `backend/tests/test_chapter_delete.py` | R02, R11 |
+| `backend/app/timeline/store.py`, `beta_readers/reading_store.py`, `generation/recap.py`, `backend/tests/test_chapter_delete.py` | R02, R11; the test file also R21 |
+| `backend/app/projects/store.py`, `backend/app/series/store.py` | R07, R23, R11 (`series/store.py` only) |
 | `backend/app/chapters/store.py` | R04, R11 |
-| `frontend/src/components/ChapterView.tsx`, `chapterContext.ts` | R01, R13 |
+| `frontend/src/components/ChapterView.tsx`, `chapterContext.ts` | R01, R22 (`chapterContext.ts` only), R13 |
 | `frontend/src/components/ChapterEditor.tsx`, `PassageRewrite.tsx` | R12, R13 |
 | `backend/app/generation/pipeline.py`, `backend/app/api/chapters.py` | R04, R14 (router only) |
 
@@ -164,7 +166,7 @@ Inside a wave no two packages share a file. A slot that becomes free is filled w
 | [R08](packages/R08-e2e-halves.md) | End-to-end tests in two halves | test time | Sonnet, medium | phase 1 |
 | [R09](packages/R09-green-main-release.md) | Always test `main`, release only when green | conflicts, CI amount | Opus, high | R08 |
 | [R10](packages/R10-readme-and-reading.md) | README features at release time, reading rules | tokens, conflicts | Sonnet, medium | R09 |
-| [R11](packages/R11-story-data.md) | One place for chapter and entry data | structure | Opus, high | R02, R06, R19 |
+| [R11](packages/R11-story-data.md) | One place for chapter and entry data | structure | Opus, high | R02, R06, R19, R21, R23 |
 | [R12](packages/R12-frontend-duplicates.md) | Frontend duplicates and dead code | structure, tokens | Sonnet, medium | phase 2 |
 | [R13](packages/R13-chapter-draft-hook.md) | Chapter editing state in one hook | structure, tokens | Opus, high | R01, R12 |
 | [R14](packages/R14-estimators-import-rules.md) | Estimators to their features, import and complexity rules | structure | Sonnet, medium | R04, R06 |
@@ -172,7 +174,11 @@ Inside a wave no two packages share a file. A slot that becomes free is filled w
 | [R16](packages/R16-tests-m-z.md) | Fewer backend tests, files m to z | test amount | Opus, high | phase 3 |
 | R17 | Affected backend tests per PR; the owner decides after the measurements of phase 2 | test amount | Sonnet, medium | decision |
 | [R18](packages/R18-backup-prune-check.md) | Reproduce the loss of a safety backup (no PR) | bug | Sonnet, medium | R00 |
-| R19 | Fix for R18, only if confirmed; own approval | bug | open | R18, before R11 |
+| [R19](packages/R19-keep-safety-backups.md) | Never delete safety backups automatically | bug | Opus, high | R18, before R11 |
+| [R20](packages/R20-project-page-key.md) | Never carry form input from one project to another | bug | Opus, high | R01 |
+| [R21](packages/R21-findings-of-deleted-chapter.md) | Remove findings of a deleted chapter | bug | Opus, high | R02, before R11 |
+| [R22](packages/R22-keep-outer-whitespace.md) | Keep typed spaces at the end of the chapter text | bug, follow-up of R01 | Sonnet, medium | R01 |
+| [R23](packages/R23-read-while-saving.md) | Read project files safely while they are saved | bug | Sonnet, medium | R07 |
 
 Haiku is not used: the search for broken links, stale names and commented-out code found nothing to fix.
 
@@ -182,7 +188,30 @@ Between updates the state is on GitHub: `gh pr list --state all --search "[R in:
 
 | Phase | State |
 |---|---|
-| 0 | plan approved 2026-12-23, R00 open |
+| 0 | done: R00 (PR #382) |
+| 1 | done 2026-12-23: R01 to R06 and R18 to R22 finished, all PRs merged; v1.16.1 released with R01 to R04, R19 and R22 |
+| 2 | approved 2026-12-23. Starts when v1.16.2 and this update are merged. Order: R07 and R08, then R23, R09 with its check after the merge, R10 |
+
+### Measured after phase 1
+
+Phase 1 only fixed bugs and added tests, so no value was meant to get better yet.
+
+| Measure | Baseline | v1.16.0 measured again | After phase 1 | Target |
+|---|---|---|---|---|
+| Backend suite, local (median of 3, taken in turn) | 89 s | 68 s | 74 s | 50 s or less |
+| End-to-end suite, local, one run after the other | 205 s | 186 s (1 run) | 216 s and 252 s (2 runs) | 120 s or less |
+| Backend test step, CI | 84 s | 128 s | 155 s | 60 s or less |
+| End-to-end job, CI | 174 s | 218 s | 239 s | 120 s or less |
+| Time to result with end-to-end tests, CI | 238 s | 285 s | 320 s | 170 s or less |
+| Runner minutes of such a run | 5.5 | 6.6 | 7.6 | – |
+| Backend test functions / cases | 799 / 1003 | same | 832 / 1052 | about 770 / 970 |
+| End-to-end tests | 47 | same | 64 | – |
+
+- CI medians: 13 to 14 runs around v1.16.0, 9 to 10 runs after R22. Single runs of the same code differ a lot (backend step 105 to 179 s).
+- **The CI baseline was too low.** It was the median of a day on which the suite grew from 756 to 1003 cases. Locally that growth doubled the backend time (34 s to 68 s on the same computer), so the rise comes from the tests, not only from the runners. The column "measured again" is the fair comparison for phase 2.
+- **Test amount:** phase 1 added 33 functions, 49 cases and 17 end-to-end tests; the plan expected about 15 functions. With the approved limit for removals (48 functions, 60 cases) the series ends near 790 functions and 1000 cases, not 770 and 970. The owner accepted that.
+- **Targets stay.** If R07 and R08 miss them narrowly, the values are reported and nothing more is added.
+- **CI runs per merge:** 44 runs for 12 merges, 3.7 each. 6 of the 10 PRs of this phase had to merge `main` first. Both go down only with R09 and the ruleset.
 
 ## 10. Rules for the series
 
@@ -226,16 +255,21 @@ Main session: coordinates, checks every diff and test result itself, keeps this 
 
 ## 14. Separate lists
 
-**Bugs:** 1 to 4 as R01 to R04, 5 as R05.
+**Bugs:** 1 to 4 as R01 to R04, 5 as R05. Found during phase 1: R19 to R23.
 
 **Data clean-up for bug 2:** decided: no clean-up and no migration.
 
-**To be reproduced in phase 1 (R18):** `backup/auto.py:79`, a backup made before a restore may be removed by a later automatic backup.
+**Confirmed in phase 1 (R18):** a backup made before a restore was removed by the tenth later backup. Fixed by R19.
 
-**Filed as issues with this plan:**
-- `ProjectPage.tsx`: settings of one project could be saved to another after going back in the browser history (#383). Related to the chapter key in R01, but not fixed by it. Not to be worked on while R01 is open, because both change `ProjectPage.tsx`.
-- `BetaChapterPanel.tsx:25`, `DashboardOverview.tsx:27`: a failed load looks empty.
-- `book/review.py:333`: an unexpected error is not logged.
+**Filed as issues, not part of this series unless a package is named:**
+- #384: a failed load looks empty in the beta panel and the dashboard.
+- #385: unexpected errors in the book review and series recap are not logged.
+- #388: delete single backups in the app.
+- #395: a new project with the slug of a former one shares its backups.
+- #396: lock the chapter text during an approval and the scene plan during its generation. After R13.
+- #400: reading a project while it is saved can fail on Windows. R23.
+- #401: an auto-fix batch can store a proposal for a chapter deleted meanwhile.
+- #402: an interrupted write can leave a script file incomplete. R23, script files only.
 
 **Visible differences that need a decision, not part of this series:** two ways of counting words (`chapters/store.py:32` against `export/preflight.py:72`), and different rules for when a character counts as named.
 

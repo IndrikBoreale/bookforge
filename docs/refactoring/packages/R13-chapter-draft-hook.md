@@ -11,6 +11,7 @@
 Only this package:
 - `frontend/src/components/useChapterDraft.ts` (new)
 - `frontend/src/components/ChapterToolRail.tsx` (the context is provided there today)
+- `frontend/src/components/VoiceCheck.tsx` (one comment)
 - `frontend/CLAUDE.md`
 
 Shared with other packages (never at the same time):
@@ -20,8 +21,8 @@ Shared with other packages (never at the same time):
 ## Steps
 1. First commit, moving only: `useChapterDraft` holds the loaded chapter, the editable fields, `apply`, the unsaved state and saving. `dirtyState` and `ensureSaved` move there.
 2. Second commit: provide `ChapterContext` in `ChapterView`, so the editor can use it too. `ChapterEditor` reads from the context what is already in it and keeps props only for what the editor alone needs. Do not add the state of a running stream to the context if every panel would then render with each piece of text.
-3. Keep the behaviour from R01 and the three existing exceptions from the hook rule, unless one becomes unnecessary by itself.
-4. `frontend/CLAUDE.md`: correct the sentence about `busy` state; `ChaptersTab` uses `useJob`.
+3. Keep the behaviour from R01 and R22 and the three existing exceptions from the hook rule, unless one becomes unnecessary by itself.
+4. `frontend/CLAUDE.md`: correct the sentence about `busy` state; `ChaptersTab` uses `useJob`. `VoiceCheck.tsx`: the comment that reloading replaces the editor text is outdated since R01.
 
 ## Acceptance
 - `cd frontend && npm run lint && npm run build`
