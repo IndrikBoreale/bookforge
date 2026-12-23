@@ -1,5 +1,7 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -42,3 +44,52 @@ def test_failed_write_leaves_the_old_file_and_no_temp_file(tmp_path, monkeypatch
         jsonfile.write_json(path, {"old": False})
     assert json.loads(path.read_text("utf-8")) == {"old": True}
     assert [p.name for p in tmp_path.iterdir()] == ["doc.json"]
+
+
+def _lock_reads(monkeypatch, name: str, times: float) -> list[float]:
+    """The first `times` reads of files called `name` fail like on Windows while the file is
+    replaced. Returns the pauses of the retries, which are recorded instead of waited for."""
+    pauses: list[float] = []
+    failures = 0
+    real = Path.read_text
+
+    def read_text(path, *args, **kwargs):
+        nonlocal failures
+        if path.name == name and failures < times:
+            failures += 1
+            raise PermissionError("locked")
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", read_text)
+    monkeypatch.setattr(jsonfile, "time", SimpleNamespace(sleep=pauses.append))
+    return pauses
+
+
+def test_project_is_read_while_it_is_saved(client, project, monkeypatch):
+    pauses = _lock_reads(monkeypatch, "project.yaml", times=1)
+    response = client.get(f"/api/projects/{project['slug']}")
+    assert response.json()["title"] == project["title"]
+    assert len(pauses) == 1
+
+
+def test_series_is_read_while_it_is_saved(client, monkeypatch):
+    series = client.post("/api/series", json={"title": "Gezeiten", "genre": "fantasy"}).json()
+    pauses = _lock_reads(monkeypatch, "series.yaml", times=1)
+    response = client.get(f"/api/series/{series['slug']}")
+    assert response.json()["title"] == "Gezeiten"
+    assert len(pauses) == 1
+
+
+@pytest.mark.parametrize("url", ["/api/projects", "/api/projects/{slug}"])
+def test_project_that_stays_unreadable_is_an_error(client, project, monkeypatch, url):
+    """Neither "not found" nor silently missing from the list."""
+    pauses = _lock_reads(monkeypatch, "project.yaml", times=float("inf"))
+    with pytest.raises(PermissionError):
+        client.get(url.format(slug=project["slug"]))
+    assert len(pauses) == jsonfile.REPLACE_ATTEMPTS - 1
+
+
+def test_missing_project_is_reported_without_retries(client, monkeypatch):
+    pauses = _lock_reads(monkeypatch, "project.yaml", times=0)
+    assert client.get("/api/projects/nowhere").status_code == 404
+    assert pauses == []

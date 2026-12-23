@@ -68,7 +68,7 @@ def _write(project: Project) -> None:
 
 
 def _stored(path: Path) -> Project:
-    return Project.model_validate(jsonfile.load_yaml((path / PROJECT_FILE).read_text("utf-8")))
+    return Project.model_validate(jsonfile.load_yaml(jsonfile.read_text(path / PROJECT_FILE)))
 
 
 def _resolved(project: Project) -> Project:
