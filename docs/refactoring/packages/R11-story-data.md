@@ -2,7 +2,7 @@
 
 - **Model:** Opus, high. Reason: several packages, user data.
 - **Branch:** `claude/refactor-r11-story-data` · **PR title:** `[R11] Declare chapter and entry data in one place` · **Label:** `release:none` · **PRs:** one
-- **Depends on:** R02, R06, and R19 if it exists
+- **Depends on:** R02, R06, R19, R21, R23
 
 ## Goal and reason
 Which tables belong to a chapter and which columns hold IDs of Bible entries is listed by hand in `variants/reset.py`, `variants/transfer.py`, `backup/series_ids.py`, in delete hooks and in the remap functions of `timeline`, `relations` and `clarify`. Bug R02 came from a forgotten place. One declaration and a test against the real schema prevent the next one.
