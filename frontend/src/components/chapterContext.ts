@@ -87,12 +87,17 @@ export function isPlanEditable(chapter: ChapterDetail, isTranslation: boolean) {
  * State update of one field when the chapter arrives again: unsaved input (compared with the
  * chapter loaded `before`) stays, everything else shows the server's state. Input that `next` no
  * longer lets the author save (approved text, fixed plan) gives way: it would only look stored,
- * and `ensureSaved` would fail on it.
+ * and `ensureSaved` would fail on it. Editor text that differs from `next` only in outer
+ * whitespace stays too, so a space typed at the end survives a second load. It still counts as
+ * unchanged, so it never hides a text that is really new (translation, autopilot).
  */
 export function keepUnsaved(field: Field, before: ChapterDetail | null, next: ChapterDetail, isTranslation: boolean) {
   const editable = field === 'content' ? next.status !== 'approved' : isPlanEditable(next, isTranslation)
-  return (value: string) =>
-    before && editable && isDirty(field, value, before) && isDirty(field, value, next) ? value : next[field]
+  return (value: string) => {
+    if (!before || !editable) return next[field]
+    if (field === 'content' && !isDirty(field, value, next)) return value
+    return isDirty(field, value, before) && isDirty(field, value, next) ? value : next[field]
+  }
 }
 
 /**
