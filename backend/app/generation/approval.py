@@ -55,8 +55,8 @@ def register(part: ApprovalPart) -> ApprovalPart:
     return part
 
 
-def _fingerprint(slug: str, number: int) -> str:
-    return hashlib.sha256(chapters.current_content(slug, number).encode()).hexdigest()
+def _fingerprint(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
 
 
 def _summary_part(lang: str, number: int) -> Prompt:
@@ -81,6 +81,8 @@ def answer_models(keys: list[str]) -> tuple[dict, type[BaseModel]]:
 
 def analyse(slug: str, number: int) -> str:
     """The chapter summary; the registered parts' answers wait for their hooks."""
+    # Read once: a text saved during the call must not get the answers for this one
+    text = chapters.current_content(slug, number)
     project = projects.get_project(slug)
     t = T[project.language]
     prompts = {"summary": _summary_part(project.language, number)}
@@ -92,7 +94,7 @@ def analyse(slug: str, number: int) -> str:
     schema, answer_model = answer_models(keys)
     chapter = chapters.get_chapter(slug, number)
     heading = t["chapter"].format(number=number) + (f": {chapter.title}" if chapter.title else "")
-    sections = [f"## {heading}\n\n{chapters.current_content(slug, number)}"]
+    sections = [f"## {heading}\n\n{text}"]
     for prompt in prompts.values():
         sections += [s for s in prompt.context if s]
     tasks = "\n\n".join(f"### {key}\n\n{prompt.task}" for key, prompt in prompts.items())
@@ -105,7 +107,7 @@ def analyse(slug: str, number: int) -> str:
         schema=schema,
         max_tokens=MAX_TOKENS,
     )
-    fingerprint = _fingerprint(slug, number)
+    fingerprint = _fingerprint(text)
     with _lock:
         for key in keys:
             if getattr(result, key) is not None:
@@ -117,6 +119,6 @@ def take(slug: str, number: int, key: str) -> BaseModel | None:
     """The answer `analyse` left for part `key`, once, if the chapter is still the same."""
     with _lock:
         found = _results.pop((slug, number, key), None)
-    if found is None or found[0] != _fingerprint(slug, number):
+    if found is None or found[0] != _fingerprint(chapters.current_content(slug, number)):
         return None
     return found[1]
