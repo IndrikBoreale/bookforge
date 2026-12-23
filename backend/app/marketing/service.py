@@ -339,7 +339,8 @@ def generate(slug: str, fields: list[MarketingField], feedback: str = "") -> Mar
         **profiles.kwargs("marketing"),
     )
 
-    texts = current.model_copy(deep=True)
+    # The author may have edited texts during the call: apply the answer to a fresh copy.
+    texts = get_texts(slug)
     now = datetime.now(UTC)
     for f in fields:
         value = result.get(f)
