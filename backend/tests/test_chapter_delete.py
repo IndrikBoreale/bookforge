@@ -1,7 +1,9 @@
 """Deleting a chapter removes its per-chapter data (`@on_chapter_deleted` hooks), so a new
 chapter with the same number does not inherit questions, time anchors, states, recaps, a craft
-review or an autopilot log. Everything else in the project and in other projects stays."""
+review, an autopilot log or findings. Everything else in the project and in other projects
+stays."""
 
+import json
 from datetime import UTC, datetime
 
 from app import hooks
@@ -87,6 +89,9 @@ def test_a_recreated_chapter_starts_clean(client, project):
 
 # --- Nothing else changes -----------------------------------------------------------------
 
+# The chapters of the open findings; more cases in test_deleted_chapter_findings.py
+FINDINGS = ([1], [2], [1, 2])
+
 
 def _fill(client, slug: str) -> None:
     """Two chapters with every kind of per-chapter data, partly about the same Bible entries,
@@ -114,10 +119,17 @@ def _fill(client, slug: str) -> None:
     add_rows(slug, "chapter_questions", *({"chapter": n, **about} for n in (1, 2)))
     pair = {"a_id": mara, "b_id": jonas, "kind": "love", "proposed": 1}
     add_rows(slug, "relations", *({"chapter": n, **pair} for n in (1, 2)))
+    # A confirmed relationship stays, also one that starts in the deleted chapter
+    confirmed = {"kind": "family", "proposed": 0}
+    add_rows(slug, "relations", *({"chapter": n, **pair, **confirmed} for n in (1, 2)))
     recap = {"fingerprint": "f", "text": "t"}
     add_rows(slug, "story_recaps", *({"through": n, **recap} for n in (1, 2, 4)))
     issue = {"category": "logic", "severity": "high"}
-    add_rows(slug, "chapter_issues", *({"chapters": c, **issue} for c in ("[1]", "[1, 2]")))
+    ids = add_rows(
+        slug, "chapter_issues", *({"chapters": json.dumps(c), **issue} for c in FINDINGS)
+    )
+    assert ids == [1, 2, 3]
+    add_rows(slug, "issue_fixes", *({"issue_id": i, "status": "ready"} for i in ids))
     _fill_empty_tables(slug)
 
 
@@ -149,12 +161,17 @@ def _belongs_to_chapter_two(table: str, row: dict) -> bool:
         return row["through"] >= 2
     if table == "entities":
         return row["status"] == "proposed" and row["first_chapter"] == 2
+    if table == "relations":
+        return row["proposed"] == 1 and row["chapter"] == 2
+    if table == "chapter_issues":
+        return 2 in json.loads(row["chapters"])
+    if table == "issue_fixes":
+        return 2 in FINDINGS[row["issue_id"] - 1]
     per_chapter = {
         "chapter_versions",
         "chapter_timeline",
         "entity_states",
         "chapter_questions",
-        "relations",
         "beta_recaps",
         "beta_reactions",
     }
@@ -194,4 +211,5 @@ def test_cleanup_hooks_are_registered(client):
         "app.timeline.store.delete_for_chapter",
         "app.beta_readers.reading_store.delete_for_chapter",
         "app.generation.recap.delete_for_chapter",
+        "app.autofix.store.clean_up_findings",
     } <= names

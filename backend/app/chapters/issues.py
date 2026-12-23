@@ -5,6 +5,7 @@ from there: Claude rewrites the chapter with the explanation as feedback."""
 import hashlib
 import json
 import re
+import sqlite3
 from collections import Counter
 
 from app.chapters.models import IssueStatus, LogicIssue
@@ -107,6 +108,41 @@ def require_open(slug: str, issue_id: int, number: int) -> LogicIssue:
 # after an accepted fix (M20)
 REVIEW_SOURCES = ("review", "verify")
 
+# Instead of the fingerprint of a closed finding whose other side was deleted with its
+# chapter: it stays as history but matches no new finding and is not listed for the next
+# review. An empty fingerprint has another meaning: findings from before the column existed.
+OUTDATED = "outdated"
+
+
+def remove_chapter(
+    conn: sqlite3.Connection, number: int
+) -> tuple[list[LogicIssue], list[LogicIssue]]:
+    """Takes the deleted chapter `number` out of every finding that names it; returns the
+    deleted findings and the changed ones. A finding without another chapter goes, and so
+    does an open one of the whole-book review with only one left: a contradiction needs two
+    sides. The others stay for their remaining chapters."""
+    deleted, changed = [], []
+    for issue in _issues.list(conn):
+        if number not in issue.chapters:
+            continue
+        remaining = sorted({n for n in issue.chapters if n != number})
+        reviewed = issue.source in REVIEW_SOURCES
+        if not remaining or (reviewed and issue.status == "open" and len(remaining) == 1):
+            _issues.delete(conn, issue.id)
+            deleted.append(issue)
+            continue
+        changes = {
+            "chapters": remaining,
+            "quotes": [q for q in issue.quotes if q.chapter != number],
+            "fixed_chapter": None if issue.fixed_chapter == number else issue.fixed_chapter,
+        }
+        if reviewed and len(remaining) == 1:
+            changes["fingerprint"] = OUTDATED
+        elif reviewed and issue.fingerprint:
+            changes["fingerprint"] = fingerprint(issue.category, remaining, issue.quote)
+        changed.append(_issues.update(conn, issue.id, changes))
+    return deleted, changed
+
 
 def replace_from_review(slug: str, findings, existing: set[int]) -> int:
     """Open problems of the previous whole-book check are replaced by the new findings.
@@ -185,13 +221,13 @@ def dismissed_findings(slug: str, limit: int = 30) -> list[LogicIssue]:
     """The latest findings the author dismissed (review, verification, state check), for
     the ignore list of the next review. Beta reader findings and voice
     findings are matters of taste and repetitions are counted locally, not errors the review
-    would report, so they stay out."""
+    would report, so they stay out, and so do findings whose other side was deleted."""
     with connect(slug) as conn:
         rows = conn.execute(
             "SELECT * FROM chapter_issues WHERE status = 'dismissed'"
             " AND source NOT IN ('thread', 'setup', 'beta_reader', 'repetition', 'voice')"
-            " ORDER BY resolved_at DESC, id DESC LIMIT ?",
-            (limit,),
+            " AND fingerprint != ? ORDER BY resolved_at DESC, id DESC LIMIT ?",
+            (OUTDATED, limit),
         ).fetchall()
     return [_issue(r) for r in rows]
 
