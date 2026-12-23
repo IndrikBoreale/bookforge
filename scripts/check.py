@@ -2,7 +2,7 @@
 (compared with origin/main, including uncommitted and untracked files). Backend changes run
 only the affected test files plus a smoke set; --all runs everything, like CI.
 Frontend changes also run the offline end-to-end tests, as CI does, in two halves at the
-same time (ports 8100/5180 and 8110/5190);
+same time (ports 8100/5180 and 8101/5181);
 --no-e2e skips them for a quick run in between, never before a push.
 Prints failures only, plus the PR size and docs hints.
 
@@ -49,7 +49,7 @@ E2E = re.compile(
 # frontend/playwright.config.ts, the second gets its own pair.
 E2E_HALF_ENVS = [
     {},
-    {"BOOKFORGE_E2E_API_PORT": "8110", "BOOKFORGE_E2E_UI_PORT": "5190"},
+    {"BOOKFORGE_E2E_API_PORT": "8101", "BOOKFORGE_E2E_UI_PORT": "5181"},
 ]
 
 # Backend changes that may affect any test: they run the whole suite.
