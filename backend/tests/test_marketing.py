@@ -9,7 +9,8 @@ from app.checks.runner import content_hash
 from app.content_notes import service as content_notes
 from app.content_notes.models import RatingAnswer
 from app.llm import client as llm
-from app.marketing import rules
+from app.marketing import rules, service
+from app.marketing.models import MarketingUpdate
 
 CH1 = (
     "Mara stieg zum alten Leuchtturm hinauf. Der Wind riss an ihrer Jacke.\n\n"
@@ -140,6 +141,25 @@ def test_regenerate_single_field_with_feedback(client, project):
     assert list(call["schema"]["properties"]) == ["tagline"]
     assert "Kürzer bitte" in call["prompt"]
     assert "Ein Leuchtturm. Ein Geheimnis." in call["prompt"]  # current version
+
+
+def test_generate_keeps_edits_made_while_claude_writes(client, project):
+    slug = project["slug"]
+    make_book(slug)
+    fake = FakeLLM({"tagline": "Neuer Pitch"})
+
+    def edit_during_call(**kwargs) -> str:
+        edit = MarketingUpdate(author_bio="Von Hand geschrieben.", tagline="Eigener Pitch")
+        service.update(slug, edit)
+        return fake(**kwargs)
+
+    llm.set_llm(edit_during_call)
+    response = client.post(f"/api/projects/{slug}/marketing/generate", json={"fields": ["tagline"]})
+
+    assert response.status_code == 200, response.text
+    texts = client.get(f"/api/projects/{slug}/marketing").json()["texts"]
+    assert texts["author_bio"] == "Von Hand geschrieben."
+    assert texts["tagline"] == "Neuer Pitch"  # the requested field takes the generated text
 
 
 def rate(slug: str, number: int, **levels: int) -> None:
