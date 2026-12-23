@@ -194,7 +194,11 @@ def test_a_waiting_proposal_of_a_closed_finding_cannot_be_accepted_later(client,
 
 
 def test_other_sources_keep_their_fingerprint(client, short):
-    ids = [_stored(short, [1, 3], "thread", status) for status in ("open", "fixed", "dismissed")]
+    ids = [
+        _stored(short, numbers, "thread", status)
+        for numbers in ([1, 3], [1, 2, 3])
+        for status in ("open", "fixed", "dismissed")
+    ]
     before = [_issue(short, i).fingerprint for i in ids]
     _delete(client, short, 3)
     assert [_issue(short, i).fingerprint for i in ids] == before
