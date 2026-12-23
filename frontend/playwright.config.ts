@@ -33,7 +33,9 @@ export default defineConfig({
     },
     {
       // `npm run dev` would regenerate api.gen.ts first; `npm run e2e` does that once.
-      command: `npx vite --port ${UI_PORT} --strictPort --host 127.0.0.1`,
+      // Vite refuses a second dev server per project (the other half, a running BookForge)
+      // unless its lock is bypassed.
+      command: `npx vite --port ${UI_PORT} --strictPort --host 127.0.0.1 --bypass-lock`,
       url: `http://127.0.0.1:${UI_PORT}`,
       env: { BOOKFORGE_API_PROXY: `http://127.0.0.1:${API_PORT}` },
       timeout: 60_000,
