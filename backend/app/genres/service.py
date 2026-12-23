@@ -19,9 +19,9 @@ of catalogue entries, e.g. erotica = romance (contemporary) with explicit spice.
 from functools import cache
 from pathlib import Path
 
-import yaml
 from pydantic import BaseModel
 
+from app import jsonfile
 from app.errors import bad_request
 from app.projects.models import (
     GENRES,
@@ -83,10 +83,10 @@ def load(genre: Genre, language: str) -> GenreInfo:
     path = GENRE_FILES.get((genre, language))
     if path is None:
         raise bad_request("genre.unknown_language", language=language)
-    data = yaml.safe_load(path.read_text("utf-8"))
+    data = jsonfile.load_yaml(path.read_text("utf-8"))
     part = SUBGENRE_FILES[(genre, language)]
     if part.exists():
-        extra = yaml.safe_load(part.read_text("utf-8"))
+        extra = jsonfile.load_yaml(part.read_text("utf-8"))
         if set(extra) != {"subgenres"}:
             raise ValueError(f"{part.name} may only contain the key 'subgenres'")
         data["subgenres"] = data["subgenres"] + extra["subgenres"]
@@ -121,7 +121,7 @@ def recipes(language: str) -> tuple[GenreRecipe, ...]:
     path = RECIPE_FILES.get(language)
     if path is None:
         raise bad_request("genre.unknown_language", language=language)
-    data = yaml.safe_load(path.read_text("utf-8"))
+    data = jsonfile.load_yaml(path.read_text("utf-8"))
     result = []
     for raw in data["recipes"]:
         r = GenreRecipe(**raw)

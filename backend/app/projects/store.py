@@ -6,8 +6,6 @@ import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
 
-import yaml
-
 from app import jsonfile
 from app.config import get_settings
 from app.errors import bad_request, conflict, not_found
@@ -70,7 +68,7 @@ def _write(project: Project) -> None:
 
 
 def _stored(path: Path) -> Project:
-    return Project.model_validate(yaml.safe_load((path / PROJECT_FILE).read_text("utf-8")))
+    return Project.model_validate(jsonfile.load_yaml((path / PROJECT_FILE).read_text("utf-8")))
 
 
 def _resolved(project: Project) -> Project:
