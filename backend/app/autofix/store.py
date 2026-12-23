@@ -89,13 +89,14 @@ def latest_by_issue(slug: str) -> dict[int, tuple[FixStatus, str]]:
 @on_chapter_deleted
 def clean_up_findings(slug: str, number: int) -> None:
     """Findings and their proposals after chapter `number` was deleted (#390). One hook and
-    one transaction for both: which proposals go depends on what happens to the finding."""
+    one transaction for both: which proposals go depends on what happens to the finding.
+    Closed findings lose their waiting proposals too, because they can be opened again."""
     with connect(slug) as conn:
         deleted, changed = chapter_issues.remove_chapter(conn, number)
         conn.executemany("DELETE FROM issue_fixes WHERE issue_id = ?", [(i.id,) for i in deleted])
         conn.executemany(
             f"DELETE FROM issue_fixes WHERE issue_id = ? AND status IN {PENDING}",
-            [(i.id,) for i in changed if i.status == "open"],
+            [(i.id,) for i in changed],
         )
         _skip_in_running_job(conn, {i.id for i in (*deleted, *changed)})
 
