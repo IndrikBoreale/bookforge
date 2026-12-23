@@ -52,7 +52,6 @@ jobs:
       pull-requests: read
     outputs:
       act: ${{ steps.decide.outputs.act }}
-      release: ${{ steps.decide.outputs.release }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -67,8 +66,8 @@ jobs:
           GIT_CONFIG_VALUE_0: "!gh auth git-credential"
         run: python3 scripts/release.py decide "$COMMIT"
 
-  # Never part of a dry run, and only from main. Only the last step gets the deploy key and the
-  # token.
+  # Never part of a dry run, and only from main. Decides again and carries it out in one step,
+  # the only one that gets the deploy key and the token.
   release:
     needs: plan
     if: >-
@@ -84,21 +83,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: astral-sh/setup-uv@v7
-        with:
-          github-token: ""
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          token: ""
 
-      - name: Prepare the files of the release PR
-        if: needs.plan.outputs.release != ''
-        env:
-          RELEASE: ${{ needs.plan.outputs.release }}
-        run: python3 scripts/release.py draft "$COMMIT"
-
-      # Decides again: it pushes the prepared files only if main and the plan are unchanged.
       # Pushes with the deploy key are normal push events, so CI runs on the release PR
       # without "Approve and run", and they may move stable (docs/releasing.md, One-time
       # setup). Without the secret, the token pushes and stable stays where it is.

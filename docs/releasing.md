@@ -38,11 +38,14 @@ alert or changes something users notice.
 2. **Release run:** when that run is completely green, `.github/workflows/release.yml` starts
    for its commit. After a red, cancelled or missing run it does nothing.
 3. **Tag:** if the commit holds a version that has no tag yet (a merged release PR), the run
-   tags it and publishes a GitHub Release with the changelog section as notes. If CI of the
-   release commit itself was red, the next green commit gets the tag.
-4. **Release PR:** if the commit is still the newest one on `main`, the run updates the PR
-   **"Release vX.Y.Z"** on branch `release/next`. It rebuilds the PR only if the version or
-   the changelog section changes, or if the PR no longer merges cleanly.
+   tags it and publishes a GitHub Release with the changelog section as notes. While CI of an
+   earlier commit with the same version is still running, it waits for that commit's own run.
+   If CI of the release commit ended red or cancelled, the next green commit gets the tag.
+4. **Release PR:** the run updates the PR **"Release vX.Y.Z"** on branch `release/next`,
+   always from the newest commit of `main` and only if that one is green. It rebuilds the PR
+   only if the version or the changelog section changes, or if the PR no longer merges
+   cleanly. While a version still waits for its tag, it leaves the PR alone, because the next
+   version depends on the last tag.
 5. **`stable`** moves to the latest tag.
 
 The next version is the last `v*` tag, bumped by the highest label of the PRs merged since
@@ -56,12 +59,12 @@ The tag and the GitHub Release follow about five minutes later, once CI on `main
 
 All decisions are in one function, `decide` in `scripts/release.py`; the workflow only
 carries them out. The result does not depend on the order in which release runs work: a tag or
-GitHub Release that exists is not made again, only a run for the newest commit updates the
-release PR, and `stable` only moves to a higher version.
+GitHub Release that exists is not made again, the release PR always comes from the newest
+commit, and `stable` only moves to a higher version.
 
-The files of the release PR are prepared before the workflow gets the deploy key and its write
-token. The last step gets both. It decides again and pushes the prepared files only if `main`
-and the plan are unchanged and the commit contains nothing but the release.
+The script writes the version into the version files and into both lock files itself. Before it
+pushes the release PR, it compares the commit with `main` and stops if it contains anything
+but the release.
 
 ### Checks of the release PR
 CI compares the release PR with `main` by content, using the scripts from `main`. If nothing
@@ -80,6 +83,10 @@ meantime. The fix or the revert is a normal PR; once CI on `main` is green again
 run catches up with everything that was left out, including the tag of a merged release PR.
 If the failure was not caused by the code (e.g. a network error), re-run the failed jobs of
 that CI run instead.
+
+If the release commit turns red only after a later commit was already green, no run is left to
+tag the version. The next green merge does it, or the manual release for the later commit
+(below).
 
 ## What users get
 Users install and update from releases only: `git clone -b stable` plus `git pull`, or the
@@ -127,19 +134,16 @@ of that commit to `main` it refuses, and no input skips this. `dry_run` is on by
   Release of the latest tag. Run the manual release for the newest commit of `main`.
 - **The release PR is not updated:** run the manual release for the newest commit of `main`
   (`git rev-parse origin/main`). Do not repair `release/next` by hand.
-- **The run says "it would change more than the release":** `uv lock` or `npm install` changed
-  more in a lock file than our own version. Usually the lock file was written by another npm
-  version than the one of Node 22, which the workflow uses. Bring it up to date in a normal
-  PR; its merge starts the next release run:
-  ```sh
-  cd frontend && npx npm@10 install --package-lock-only --ignore-scripts
-  cd ../backend && uv lock
-  ```
 - **`stable` was not moved:** the manual release for the newest commit moves it too. If the run
   reports the missing secret, see "One-time setup".
 - **A wrong release is out:** never delete or move its tag and never move `stable` back; users
-  who already updated could not follow. Undo the cause in a normal PR with `release:patch`
-  (`git revert <sha>`) and merge the next release PR.
+  who already updated could not follow. Undo the cause in a normal PR with `release:patch` and
+  merge the next release PR. `-m 1` is right for a merge commit and for a squashed one:
+  ```sh
+  git fetch origin && git switch -c revert-cause origin/main
+  git log --first-parent --oneline -20     # find the commit of the PR
+  git revert -m 1 <sha>
+  ```
 - **The new flow itself is broken** and you want the old one back, which released on every push
   to `main` without waiting for CI:
   1. Settings › Rules › Rulesets › `main-protection` › Require status checks to pass: tick
@@ -148,7 +152,7 @@ of that commit to `main` it refuses, and no input skips this. `dry_run` is on by
   2. Revert the PR that introduced this flow and merge the revert:
      ```sh
      git fetch origin && git switch -c revert-green-releases origin/main
-     git revert "$(git log origin/main --format=%H --fixed-strings --grep='[R09] Test main completely' -n 1)"
+     git revert -m 1 "$(git log origin/main --first-parent --format=%H --fixed-strings --grep='[R09] Test main completely' -n 1)"
      git push -u origin revert-green-releases
      gh pr create --title "Revert to releases on every push" --label release:none
      ```
@@ -162,7 +166,7 @@ of that commit to `main` it refuses, and no input skips this. `dry_run` is on by
   changelog section (needs `gh` signed in).
 - `python scripts/release.py only-release <base> <head>`: checks that `<head>` adds nothing
   but a release to `<base>`.
-- `python scripts/release.py check`: verifies that all version files agree.
+- `python scripts/release.py check`: verifies that all version files and lock files agree.
 - `python scripts/release.py notes 1.0.0`: prints a version's changelog section.
 
 ## One-time setup

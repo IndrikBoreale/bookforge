@@ -8,13 +8,12 @@ merged and CI on `main` is green, the workflow tags the version.
 
 Usage:
   release.py decide <commit>       print what a release run would do; changes nothing
-  release.py draft <commit>        prepare the release PR's files (release workflow only)
-  release.py publish <commit>      write to GitHub (release workflow only)
+  release.py publish <commit>      do it (release workflow only)
   release.py only-release <base> <head>
                                    fail unless head adds nothing but a release to base
   release.py prepare [--dry-run]   write (or print) the next version and changelog section
   release.py notes <version>       print the changelog section of a version
-  release.py check                 fail unless all version files agree
+  release.py check                 fail unless all version and lock files agree
 
 Needs `git` and, for `decide`, `publish` and `prepare`, an authenticated `gh` (GH_TOKEN in
 Actions). Stdlib only.
@@ -22,13 +21,11 @@ Actions). Stdlib only.
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import shlex
 import sys
 import tempfile
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -37,36 +34,26 @@ from release_base import (
     MARKER,
     RELEASE_BRANCH,
     SECTIONS,
+    UNFINISHED,
     VERSION_FILES,
     State,
     Tag,
     changelog,
-    current_version,
     execute,
-    file_versions,
     last_tags,
     merged_prs,
     next_release,
     notes,
     parse,
+    read_file,
     read_state,
     run,
     show,
     version_at,
+    versions_in,
+    with_version,
     write_release,
 )
-
-# The version of our own package in the lock files, same pattern form.
-LOCK_FILES = {
-    "backend/uv.lock": [
-        r'^(\[\[package\]\]\nname = "bookforge-backend"\nversion = ")([^"]+)'
-        r'("\nsource = \{ (?:virtual|editable) = "\." \})'
-    ],
-    "frontend/package-lock.json": [
-        r'^(  "version": ")([^"]+)(")',
-        r'^(    "": \{\n      "name": "[^"]+",\n      "version": ")([^"]+)(")',
-    ],
-}
 
 
 @dataclass
@@ -80,6 +67,22 @@ class Plan:
     stable: str = ""  # the commit stable moves to
 
 
+def next_tags(state: State) -> list[Tag]:
+    """The first green commit of every untagged version, up to the tested commit. Not just the
+    tested one: CI or the release run of the release commit itself may have failed or been
+    dropped. A commit whose CI is still running is not passed over: its own run comes later."""
+    reached = state.main[state.main.index(state.commit) :]
+    tags: list[Tag] = []
+    for tag in state.untagged:
+        if tag.version in [done.version for done in tags]:
+            continue
+        if tag.sha not in reached or state.ci[tag.sha] in UNFINISHED:
+            break
+        if state.ci[tag.sha] == "success":
+            tags.append(tag)
+    return tags
+
+
 def decide(state: State) -> Plan:
     """What a release run does. Every rule is here; it reads and changes nothing."""
     if state.commit not in state.main:
@@ -87,19 +90,21 @@ def decide(state: State) -> Plan:
     if state.ci[state.commit] != "success":
         return Plan(refused=f"CI for the push of this commit to main: {state.ci[state.commit]}")
     plan = Plan()
-    # The first green commit of every untagged version, not just the tested commit: the CI or
-    # the release run of the release commit itself may have failed or been dropped.
-    for tag in state.untagged:
-        if state.ci[tag.sha] == "success" and tag.version not in [t.version for t in plan.tags]:
-            plan.tags.append(tag)
+    plan.tags = next_tags(state)
     tags = [*state.tags, *plan.tags]
     # Also for a tag from an earlier run that failed before it created the GitHub Release.
     recent = [*state.tags[-1:], *plan.tags]
     plan.github_releases = [tag for tag in recent if tag.name not in state.github_releases]
     if tags and tags[-1].sha != state.stable:
         plan.stable = tags[-1].sha
-    if state.commit != state.main[0]:
-        plan.why = "main has a newer commit, whose own run looks after it"
+    # The release PR is always built from the newest commit, whichever commit started this run:
+    # the run of the newest one may have been too early, while a version waited for its tag.
+    waiting = [tag for tag in state.untagged if not tags or tag.version > tags[-1].version]
+    if waiting:
+        plan.why = f"{waiting[0].name} has no tag yet, so the next version is not known"
+        return plan
+    if state.ci[state.main[0]] != "success":
+        plan.why = f"CI of the newest commit on main: {state.ci[state.main[0]]}"
         return plan
     plan.release = next_release(tags, state.prs, state.changelog)
     if plan.release is None:
@@ -120,37 +125,17 @@ def decide(state: State) -> Plan:
     return plan
 
 
-def perform(dry_run: bool, *cmd: str, cwd: str = ".") -> None:
+def perform(dry_run: bool, *cmd: str) -> None:
     """Runs a command that changes something. A dry run only prints it."""
-    print(f"+ {shlex.join(cmd)}" + (f"  (in {cwd})" if cwd != "." else ""), flush=True)
+    print(f"+ {shlex.join(cmd)}", flush=True)
     if not dry_run:
-        execute(cmd, cwd)
+        execute(cmd)
 
 
 def text_file(name: str, text: str) -> str:
     path = Path(tempfile.gettempdir()) / name
     path.write_text(text, "utf-8", newline="\n")
     return path.as_posix()
-
-
-def draft(commit: str, version: str, section: str, dry_run: bool) -> None:
-    """Prepares the files of the release PR. Needs no token and no deploy key."""
-    perform(dry_run, "git", "switch", "--detach", commit)
-    print(f"  (write version {version} and its changelog section)", flush=True)
-    if not dry_run:
-        write_release(version, section)
-    perform(dry_run, "uv", "lock", cwd="backend")
-    npm = ["--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"]
-    perform(dry_run, "npm", "install", *npm, cwd="frontend")
-
-
-def is_drafted(commit: str, version: str, section: str) -> bool:
-    """Whether the working tree holds the draft of exactly this release on this commit."""
-    return (
-        run("git", "rev-parse", "HEAD").strip() == commit
-        and current_version() == version
-        and notes(version, changelog()) == notes(version, section)
-    )
 
 
 def push_release_pr(plan: Plan, state: State, key: str, dry_run: bool) -> bool:
@@ -160,16 +145,17 @@ def push_release_pr(plan: Plan, state: State, key: str, dry_run: bool) -> bool:
 
     def push() -> bool:
         print("  (check that the commit adds nothing but the release)", flush=True)
-        if not dry_run and cmd_only_release(state.commit, "HEAD") != 0:
+        if not dry_run and cmd_only_release(state.main[0], "HEAD") != 0:
             print("::error::Release PR not pushed: it would change more than the release.")
             return False
         target = f"HEAD:refs/heads/{RELEASE_BRANCH}"
         perform(dry_run, "git", "push", "--force", key or "origin", target)
         return True
 
-    if not dry_run and not is_drafted(state.commit, version, section):
-        print("::error::Release PR not pushed: the plan changed meanwhile. Run this again.")
-        return False
+    perform(dry_run, "git", "switch", "--detach", state.main[0])
+    print(f"  (write version {version} and its changelog section)", flush=True)
+    if not dry_run:
+        write_release(version, section)
     mail = "41898282+github-actions[bot]@users.noreply.github.com"
     bot = ["-c", "user.name=github-actions[bot]", "-c", f"user.email={mail}"]
     perform(dry_run, "git", *bot, "commit", "-m", title, "--", *RELEASE_FILES)
@@ -244,33 +230,19 @@ def cmd_release(commit: str, dry_run: bool) -> int:
         print(f"next version: {plan.release[0]}\n\n{plan.release[1]}")
     act = bool(plan.tags or plan.github_releases or plan.stable or plan.pr != "keep")
     print("Commands" + (" (dry run, not executed)" if dry_run else "") + ("" if act else ": none"))
-    rebuild = plan.release if plan.pr == "rebuild" else None
-    if dry_run and rebuild:
-        draft(state.commit, *rebuild, dry_run=True)
     done = carry_out(plan, state, dry_run)
     if dry_run and "GITHUB_OUTPUT" in os.environ:
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-            output.write(f"act={json.dumps(act)}\n")
-            output.write(f"release={json.dumps(rebuild) if rebuild else ''}\n")
+            output.write(f"act={str(act).lower()}\n")
     return 0 if done else 1
 
 
-def new_version_only(*patterns: str) -> Callable[[str, str, str], bool]:
-    """A check for RELEASE_FILES: head is base with the new version at every pattern."""
-
-    def check(base: str, head: str, version: str) -> bool:
-        for pattern in patterns:
-            base, count = re.subn(
-                pattern, rf"\g<1>{version}\g<3>", base, count=1, flags=re.MULTILINE
-            )
-            if not count:
-                return False
-        return base == head
-
-    return check
+def new_version_only(path: str, base: str, head: str, version: str) -> bool:
+    """A check for RELEASE_FILES: head is base with the new version."""
+    return with_version(path, base, version) == head
 
 
-def new_section_only(base: str, head: str, version: str) -> bool:
+def new_section_only(path: str, base: str, head: str, version: str) -> bool:
     """A check for RELEASE_FILES: head is base with one new section right after the marker."""
     before, marker, after = base.partition(MARKER)
     before += marker
@@ -283,32 +255,47 @@ def new_section_only(base: str, head: str, version: str) -> bool:
     return bool(re.fullmatch(title + lines, section))
 
 
-# What a release changes: path -> check(base text, head text, new version).
+# What a release changes: path -> check(path, base text, head text, new version).
 RELEASE_FILES = {
-    **{path: new_version_only(pattern) for path, pattern in VERSION_FILES},
-    **{path: new_version_only(*patterns) for path, patterns in LOCK_FILES.items()},
+    **dict.fromkeys(VERSION_FILES, new_version_only),
     CHANGELOG: new_section_only,
 }
+
+
+def release_problem(old: dict[str, str], new: dict[str, str]) -> str:
+    """What the new texts of RELEASE_FILES change besides adding a release, or ""."""
+    path = next(iter(VERSION_FILES))
+    before, version = (versions_in(path, texts[path])[0] for texts in (old, new))
+    if "missing" in (before, version) or parse(version) <= parse(before):
+        return "the version is not higher"
+    for path, check in RELEASE_FILES.items():
+        if not check(path, old[path], new[path], version):
+            return path
+    return ""
+
+
+def foreign_path(diff: str) -> str:
+    """The first path of `git diff --raw -z` that is no modified file of a release, or ""."""
+    fields = diff.split("\0")
+    # ":<old mode> <new mode> <old id> <new id> <status>", then the path.
+    for meta, path in zip(fields[::2], fields[1::2], strict=False):
+        if path not in RELEASE_FILES or not re.fullmatch(r":(\d+) \1 \S+ \S+ M", meta):
+            return path
+    return ""
 
 
 def cmd_only_release(base: str, head: str) -> int:
     # From the merge base: a release PR may be behind main or have main merged into it.
     base = run("git", "merge-base", base, head).strip()
-    raw = run("git", "diff", "--raw", "--no-renames", "-z", base, head).split("\0")
-    # ":<old mode> <new mode> <old id> <new id> <status>", then the path.
-    for meta, path in zip(raw[::2], raw[1::2], strict=False):
-        if path not in RELEASE_FILES or not re.fullmatch(r":(\d+) \1 \S+ \S+ M", meta):
-            print(f"not only a release: {path}")
-            return 1
-    version = version_at(head)
-    if parse(version) <= parse(version_at(base)):
-        print("not only a release: the version is not higher")
+    diff = run("git", "diff", "--raw", "--no-renames", "-z", base, head)
+    if path := foreign_path(diff):
+        print(f"not only a release: {path}")
         return 1
-    for path, check in RELEASE_FILES.items():
-        if not check(show(base, path), show(head, path), version):
-            print(f"not only a release: {path}")
-            return 1
-    print(f"only the release {version}")
+    old, new = ({path: show(ref, path) for path in RELEASE_FILES} for ref in (base, head))
+    if problem := release_problem(old, new):
+        print(f"not only a release: {problem}")
+        return 1
+    print(f"only the release {version_at(head)}")
     return 0
 
 
@@ -323,13 +310,15 @@ def cmd_prepare(dry_run: bool) -> int:
 
 
 def cmd_check() -> int:
-    found = file_versions()
-    if len(set(found.values())) != 1:
-        for path, version in found.items():
+    found = [
+        (version, path) for path in VERSION_FILES for version in versions_in(path, read_file(path))
+    ]
+    if len({version for version, _ in found}) != 1:
+        for version, path in found:
             print(f"{version:>10}  {path}")
         print("version files disagree")
         return 1
-    print(f"all version files at {current_version()}")
+    print(f"all version and lock files at {found[0][0]}")
     return 0
 
 
@@ -342,10 +331,6 @@ def main(argv: list[str]) -> int:
         return cmd_prepare(dry_run="--dry-run" in rest)
     if command in {"decide", "publish"} and len(rest) == 1:
         return cmd_release(rest[0], dry_run=command == "decide")
-    if command == "draft" and len(rest) == 1:
-        # [version, section] as `decide` printed them to GITHUB_OUTPUT.
-        draft(rest[0], *json.loads(os.environ["RELEASE"]), dry_run=False)
-        return 0
     if command == "only-release" and len(rest) == 2:
         return cmd_only_release(*rest)
     if command == "notes" and len(rest) == 1:

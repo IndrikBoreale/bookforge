@@ -16,13 +16,21 @@ RELEASE_BRANCH = "release/next"
 FIRST_RELEASE = (1, 0, 0)
 MARKER = "<!-- releases -->"
 
-# (path, pattern); the first match's group 2 is the version. backend/app/__init__.py reads
-# it from backend/pyproject.toml.
-VERSION_FILES = [
-    ("backend/pyproject.toml", r'^(version = ")([^"]+)(")'),
-    ("finetune/pyproject.toml", r'^(version = ")([^"]+)(")'),
-    ("frontend/package.json", r'^(  "version": ")([^"]+)(")'),
-]
+# Every place that holds our own version: path -> patterns. The first match's group 2 is the
+# version. backend/app/__init__.py reads it from backend/pyproject.toml.
+VERSION_FILES = {
+    "backend/pyproject.toml": [r'^(version = ")([^"]+)(")'],
+    "finetune/pyproject.toml": [r'^(version = ")([^"]+)(")'],
+    "frontend/package.json": [r'^(  "version": ")([^"]+)(")'],
+    "backend/uv.lock": [
+        r'^(\[\[package\]\]\r?\nname = "bookforge-backend"\r?\nversion = ")([^"]+)'
+        r'("\r?\nsource = \{ (?:virtual|editable) = "\." \})'
+    ],
+    "frontend/package-lock.json": [
+        r'^(  "version": ")([^"]+)(")',
+        r'^(    "": \{\r?\n      "name": "[^"]+",\r?\n      "version": ")([^"]+)(")',
+    ],
+}
 
 LEVELS = {"none": 0, "patch": 1, "minor": 2, "major": 3}
 SECTIONS = [
@@ -31,6 +39,9 @@ SECTIONS = [
     ("patch", "Fixes"),
     ("unlabeled", "Other changes"),
 ]
+
+# CI results that are not final yet.
+UNFINISHED = {"queued", "in_progress", "waiting", "pending", "requested"}
 
 Version = tuple[int, int, int]
 
@@ -52,12 +63,12 @@ class State:
 
     commit: str
     main: list[str]  # commits of main, newest first
-    ci: dict[str, str]  # commit -> "success", or what its CI runs show instead
+    ci: dict[str, str]  # commit -> the result of its CI (ci_state)
     tags: list[Tag]  # the last two, oldest first
-    untagged: list[Tag]  # commits up to `commit` that hold a version without a tag, oldest first
+    untagged: list[Tag]  # commits of main that hold a version without a tag, oldest first
     github_releases: set[str]
     prs: list[dict]
-    changelog: str
+    changelog: str  # of the newest commit
     open_pr: dict | None  # the release PR
     branch: tuple[str, str]  # version and changelog on release/next
     merges_cleanly: bool
@@ -73,8 +84,8 @@ def succeeds(*cmd: str) -> bool:
     return subprocess.run(cmd, cwd=ROOT, capture_output=True).returncode == 0
 
 
-def execute(cmd: tuple[str, ...], cwd: str) -> None:
-    subprocess.run(cmd, cwd=ROOT / cwd, check=True)
+def execute(cmd: tuple[str, ...]) -> None:
+    subprocess.run(cmd, cwd=ROOT, check=True)
 
 
 def gh(*args: str) -> list[dict]:
@@ -97,35 +108,34 @@ def fmt(version: Version) -> str:
     return ".".join(str(n) for n in version)
 
 
-def file_versions() -> dict[str, str]:
-    found = {}
-    for path, pattern in VERSION_FILES:
-        match = re.search(pattern, (ROOT / path).read_text("utf-8"), re.MULTILINE)
-        if not match:
-            raise SystemExit(f"no version found in {path}")
-        found[path] = match.group(2)
-    return found
+def versions_in(path: str, text: str) -> list[str]:
+    """Our own version at every place of a file."""
+    matches = [re.search(pattern, text, re.MULTILINE) for pattern in VERSION_FILES[path]]
+    return [match.group(2) if match else "missing" for match in matches]
 
 
-def current_version() -> str:
-    versions = set(file_versions().values())
-    if len(versions) != 1:
-        raise SystemExit(f"version files disagree: {file_versions()}")
-    return versions.pop()
+def with_version(path: str, text: str, version: str) -> str:
+    """The file with another version of our own; everything else stays as it is."""
+    for pattern in VERSION_FILES[path]:
+        text, count = re.subn(pattern, rf"\g<1>{version}\g<3>", text, count=1, flags=re.MULTILINE)
+        if not count:
+            raise ValueError(f"no version found in {path}")
+    return text
 
 
-def write_version(version: str) -> None:
-    for path, pattern in VERSION_FILES:
-        file = ROOT / path
-        text = file.read_text("utf-8")
-        new = re.sub(pattern, rf"\g<1>{version}\g<3>", text, count=1, flags=re.MULTILINE)
-        file.write_text(new, "utf-8", newline="\n")
+def read_file(path: str) -> str:
+    # Bytes, so that line endings stay as they are, also on Windows.
+    return (ROOT / path).read_bytes().decode("utf-8")
+
+
+def write_file(path: str, text: str) -> None:
+    (ROOT / path).write_bytes(text.encode("utf-8"))
 
 
 def version_at(ref: str) -> str:
-    path, pattern = VERSION_FILES[0]
-    match = re.search(pattern, show(ref, path), re.MULTILINE)
-    return match.group(2) if match else "0.0.0"
+    path = "backend/pyproject.toml"
+    version = versions_in(path, show(ref, path))[0]
+    return "0.0.0" if version == "missing" else version
 
 
 def tag_at(version: Version, ref: str) -> Tag:
@@ -162,8 +172,9 @@ def github_releases() -> set[str]:
 
 
 def ci_state(sha: str) -> str:
-    """The result "success" if every CI run for a push of this commit to main succeeded as a
-    whole. A re-run replaces the result of its run: while it is in progress, nothing is green."""
+    """The result of all CI runs for a push of this commit to main: "success" only if each of
+    them succeeded as a whole, one of UNFINISHED while one is running (also a re-run, which
+    replaces the result), otherwise what went wrong, or "missing"."""
     states = [
         str(item["conclusion"] or item["status"])
         for item in gh(
@@ -173,9 +184,8 @@ def ci_state(sha: str) -> str:
         if (item["head_sha"], item["event"], item["head_branch"]) == (sha, "push", "main")
         and (item["head_repository"] or {}).get("full_name") == item["repository"]["full_name"]
     ]  # fmt: skip
-    if not states:
-        return "missing"
-    return next((state for state in states if state != "success"), "success")
+    states.sort(key=lambda state: (state == "success", state not in UNFINISHED))
+    return states[0] if states else "missing"
 
 
 def release_type(pr: dict) -> str:
@@ -235,17 +245,21 @@ def next_release(tags: list[Tag], prs: list[dict], changelog: str) -> tuple[str,
 
 
 def write_release(version: str, section: str) -> None:
-    write_version(version)
+    """Writes the version to every file that holds it, and the changelog section."""
+    for path in VERSION_FILES:
+        write_file(path, with_version(path, read_file(path), version))
     text = changelog()
     if MARKER not in text:
         raise SystemExit(f"{CHANGELOG} lacks the {MARKER} line")
-    text = text.replace(MARKER, f"{MARKER}\n\n{section.rstrip()}", 1)
-    (ROOT / CHANGELOG).write_text(text, "utf-8", newline="\n")
+    added = f"{MARKER}\n\n{section.rstrip()}"
+    if "\r\n" in text:
+        added = added.replace("\n", "\r\n")
+    write_file(CHANGELOG, text.replace(MARKER, added, 1))
 
 
 def changelog(ref: str = "") -> str:
     """CHANGELOG.md of a commit, by default of the working tree."""
-    return show(ref, CHANGELOG) if ref else (ROOT / CHANGELOG).read_text("utf-8")
+    return show(ref, CHANGELOG) if ref else read_file(CHANGELOG)
 
 
 def notes(version: str, changelog: str) -> str:
@@ -264,7 +278,8 @@ def read_state(commit: str) -> State:
     last = tags[-1].version if tags else (0, 0, 0)
     untagged = []
     since = [f"^{tags[-1].sha}"] if tags else []
-    for sha in run("git", "rev-list", "--first-parent", "--reverse", commit, *since).split():
+    main = run("git", "rev-list", "--first-parent", "origin/main").split()
+    for sha in run("git", "rev-list", "--first-parent", "--reverse", main[0], *since).split():
         version = version_at(sha)
         # Only a higher version, so stable never moves back.
         if parse(version) > last and notes(version, changelog(sha)):
@@ -274,13 +289,13 @@ def read_state(commit: str) -> State:
     stable = run("git", "for-each-ref", "--format=%(objectname)", "refs/remotes/origin/stable")
     return State(
         commit=commit,
-        main=run("git", "rev-list", "--first-parent", "origin/main").split(),
-        ci={sha: ci_state(sha) for sha in {commit, *(tag.sha for tag in untagged)}},
+        main=main,
+        ci={sha: ci_state(sha) for sha in {commit, main[0], *(tag.sha for tag in untagged)}},
         tags=tags,
         untagged=untagged,
         github_releases=github_releases(),
         prs=merged_prs(),
-        changelog=changelog(commit),
+        changelog=changelog(main[0]),
         open_pr=open_release_pr(),
         branch=(version_at(branch), changelog(branch)) if exists else ("", ""),
         merges_cleanly=succeeds("git", "merge-tree", "--write-tree", "origin/main", branch),
