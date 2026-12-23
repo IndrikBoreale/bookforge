@@ -23,7 +23,7 @@
     "enabled": "Nach jeder Kapitelfreigabe sichern",
     "folder": "Sicherungsordner (vollständiger Pfad, leer = Standard)",
     "folderNow": "Sicherungen liegen in:",
-    "keep": "Neueste Sicherungen je Projekt behalten",
+    "keep": "Neueste Sicherungen je Projekt behalten (automatische und manuelle getrennt gezählt). Sicherungen vor dem Wiederherstellen, Übernehmen oder Verwerfen bleiben immer erhalten.",
     "importHeading": "Projekt importieren",
     "importIntro": "Ein Projektarchiv (.bookforge.zip) von einem anderen Gerät oder aus dem Sicherungsordner importieren.",
     "chooseFile": "Projektarchiv auswählen",
