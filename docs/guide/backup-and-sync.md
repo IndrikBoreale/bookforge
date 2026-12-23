@@ -20,7 +20,7 @@ Your books live in the `data/` folder on your computer. BookForge backs up each 
 
 ## What it does
 
-- **Automatic backup**: after every chapter approval the project is saved as an archive (`.bookforge.zip`) in a backup folder. The newest backups per project are kept.
+- **Automatic backup**: after every chapter approval the project is saved as an archive (`.bookforge.zip`) in a backup folder. The newest automatic and the newest manual backups of each project are kept.
 - **Manual backup and export**: back up now, or export the project as a single file.
 - **Restore**: replaces the project with a backup (the current state is backed up first), or restores it as a copy.
 - **Import**: brings a project archive from another computer or from the backup folder into BookForge, as a new project or replacing an existing one. Series volumes bring their series along.
@@ -34,7 +34,7 @@ Your books live in the `data/` folder on your computer. BookForge backs up each 
 
 ## How to use it
 
-1. Open a project, click **Settings** in the project header and scroll to **Backup**. Under **Automatic backups**, keep **Back up after every chapter approval** on, and set a **Backup folder** (full path), ideally a cloud-synced folder (OneDrive, Dropbox, iCloud Drive). Choose how many backups to keep. These settings apply to all projects.
+1. Open a project, click **Settings** in the project header and scroll to **Backup**. Under **Automatic backups**, keep **Back up after every chapter approval** on, and set a **Backup folder** (full path), ideally a cloud-synced folder (OneDrive, Dropbox, iCloud Drive). Choose how many backups to keep per project; the number applies separately to automatic and to manual backups. These settings apply to all projects.
 2. Click **Back up now** (*Jetzt sichern*) before a big change, or **Export project** (*Projekt exportieren*) to get a single file.
 3. To go back, pick a backup in the list and click **Restore** (*Wiederherstellen*) or **Restore as copy** (*Als Kopie wiederherstellen*).
 4. On another computer, open **Projects**, click **Choose project archive** (*Projektarchiv auswählen*) in **Import project**, check the shown content and click **Import** (*Importieren*). If the project exists, choose **Import as …** or **Replace existing project** (*Bestehendes Projekt ersetzen*).
@@ -52,6 +52,7 @@ You write on a desktop PC at home and a laptop on the train. With the context sy
 - A volume imported under another name becomes a book of its own, outside the series. The series entries it could see are copied into its Story Bible, so its timeline, relationships and appendices stay complete.
 - A translation needs its original project on the same device; import both, in any order. Its glossary keeps each name at the right entry of the series Bible.
 - Adopting a plot variant backs up both the variant and the original first, shown as **before adopting** (*vor dem Übernehmen*) in the list of backups. These backups never push out older ones.
+- Backups made before restoring, adopting or discarding (**before restore**, *vor Wiederherstellung*; **before adopting**; **before discarding**, *vor dem Verwerfen*) are never deleted automatically and do not count towards the number of backups to keep. To free space, delete the file yourself: the backup folder is shown in the **Backup** card under **Backups are saved in** (*Sicherungen liegen in*), with one subfolder per project. Without a folder of your own it is `data/backups/`.
 - Discarding a plot variant backs it up first. The backup stays in its own folder below the backup folder; bring the variant back with **Import project** on the **Projects** page.
 - A plot variant needs its original project on the same device too; see [Plot variants](variants.md).
 - Style sources missing on the new device are removed from the style profile and listed after the import.

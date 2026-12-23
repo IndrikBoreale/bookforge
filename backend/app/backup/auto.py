@@ -1,7 +1,8 @@
 """Automatic backups into a configurable folder (e.g. a cloud-synced one).
 
-Layout: <folder>/<slug>/<slug>_<timestamp>_<reason>.bookforge.zip. Per project only the
-newest `keep` backups are kept. Settings live in data/backup.json."""
+Layout: <folder>/<slug>/<slug>_<timestamp>_<reason>.bookforge.zip. Per project the newest
+`keep` automatic and the newest `keep` manual backups are kept; every other file in the folder
+stays. Settings live in data/backup.json."""
 
 import logging
 import re
@@ -23,6 +24,9 @@ SUFFIX = ".bookforge.zip"
 NAME_RE = re.compile(
     r"(?P<slug>[a-z0-9][a-z0-9-]{0,62})_(?P<stamp>\d{8}-\d{6}-\d{6})_(?P<reason>[a-z-]+)\.bookforge\.zip"
 )
+# The only backups ever deleted. The `pre-` ones are the way back from replacing or deleting a
+# book, and a reason unknown here may come from a newer version.
+PRUNED_REASONS: tuple[BackupReason, ...] = ("manual", "auto")
 _lock = threading.Lock()
 log = logging.getLogger(__name__)
 
@@ -76,16 +80,26 @@ def _files(slug: str) -> list[Path]:
     return sorted(files, key=lambda p: NAME_RE.fullmatch(p.name)["stamp"], reverse=True)
 
 
-def _prune(slug: str, keep: int) -> None:
-    for old in _files(slug)[keep:]:
+def _prune(slug: str, reason: BackupReason, keep: int) -> None:
+    """Delete all but the newest `keep` backups made for the same reason."""
+    if reason not in PRUNED_REASONS:
+        return
+    own = [p for p in _files(slug) if _made_for(p, slug, reason)]
+    for old in own[keep:]:
         try:
             old.unlink()
         except OSError:
             log.warning("Could not delete old backup %s", old)
 
 
+def _made_for(path: Path, slug: str, reason: BackupReason) -> bool:
+    match = NAME_RE.fullmatch(path.name)
+    return match is not None and (match["slug"], match["reason"]) == (slug, reason)
+
+
 def create_backup(slug: str, reason: BackupReason = "manual", prune: bool = True) -> BackupInfo:
-    """Write a backup; `prune=False` keeps all older ones (used before a restore or a deletion)."""
+    """Write a backup, then delete older ones of the same reason (see `PRUNED_REASONS`);
+    `prune=False` deletes nothing (used before a restore or a deletion)."""
     projects.get_project(slug)
     settings = load_settings()
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
@@ -96,7 +110,7 @@ def create_backup(slug: str, reason: BackupReason = "manual", prune: bool = True
         except OSError:
             raise bad_request("backup.folder_invalid", folder=str(target.parent)) from None
         if prune:
-            _prune(slug, settings.keep)
+            _prune(slug, reason, settings.keep)
     return _info(target)
 
 

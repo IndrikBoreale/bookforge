@@ -23,7 +23,7 @@
     "enabled": "Back up after every chapter approval",
     "folder": "Backup folder (full path, empty = default)",
     "folderNow": "Backups are saved in:",
-    "keep": "Newest backups kept per project",
+    "keep": "Newest backups kept per project (automatic and manual counted separately). Backups made before restoring, adopting or discarding are always kept.",
     "importHeading": "Import project",
     "importIntro": "Import a project archive (.bookforge.zip) from another device or from the backup folder.",
     "chooseFile": "Choose project archive",
