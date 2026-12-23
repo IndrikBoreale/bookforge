@@ -2,11 +2,29 @@
 // that the shared chapter is locked, the series is only read, both versions can be compared and the
 // original stays as it was. Then a shared chapter changes in the original and is taken over, and
 // both variants are discarded.
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, t, test } from './fixtures.ts'
 
 const NAME = 'Mara flieht'
 const steps = (page: Page) => page.getByRole('navigation', { name: t('workspace.steps.label') })
+
+// An approval answers before its backup and follow-up steps are done, and adopting is refused
+// while they still write files. Until the app names these steps (#408), the test does what a
+// user would: load the preview again and confirm once more, at most three times.
+async function confirmAdoption(page: Page, confirm: Locator) {
+  for (let further = 1; ; further++) {
+    const answered = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/variants/adopt'))
+    await confirm.click()
+    const response = await answered
+    if (response.ok()) return
+    const { detail } = (await response.json()) as { detail: { code: string } }
+    expect(detail.code, 'why adopting was refused').toBe('variants.changed_meanwhile')
+    expect(further, 'further attempts to adopt').toBeLessThanOrEqual(3)
+    test.info().annotations.push({ type: 'adopt-retry', description: `further attempt ${further}` })
+    console.log(`adoption refused, files still changing (#408): further attempt ${further}`)
+    await page.reload()
+  }
+}
 
 test('branch a book, write another turn and keep the original', async ({ page, api }) => {
   const title = 'Das Licht von Skarvik'
@@ -201,7 +219,7 @@ test('adopt a variant into its original', async ({ page, api }) => {
   await expect(replaced.getByText(t('variants.adopt.changedSince'))).toBeVisible()
   const box = await card.boundingBox()
   expect(box!.x + box!.width).toBeLessThanOrEqual(400)
-  await card.getByRole('button', { name: t('variants.adopt.confirm') }).click()
+  await confirmAdoption(page, card.getByRole('button', { name: t('variants.adopt.confirm') }))
   await expect(page).toHaveURL(new RegExp(`${slug}/variants$`))
   await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible()
   const notice = page.getByRole('status').filter({ hasText: t('variants.adopt.done', { title: NAME, original_title: title }) })
@@ -215,7 +233,7 @@ test('adopt a variant into its original', async ({ page, api }) => {
   const comparison = page.getByRole('region', { name: t('variants.compare.title', { variant: 'Mara bleibt', original: title }) })
   await expect(comparison).toBeVisible()
   await page.getByRole('link', { name: t('variants.adopt.named', { title: 'Mara bleibt' }) }).click()
-  await page.getByRole('button', { name: t('variants.adopt.confirm') }).click()
+  await confirmAdoption(page, page.getByRole('button', { name: t('variants.adopt.confirm') }))
   await expect(page.getByText(t('variants.empty'))).toBeVisible()
   await expect(comparison).toBeHidden()
   expect((await api.call<unknown[]>('GET', `${base}/chapters`)).length).toBe(3)

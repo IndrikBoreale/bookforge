@@ -2,8 +2,9 @@ import { defineConfig, devices } from '@playwright/test'
 
 // End-to-end tests against the offline fake of Claude (docs/setup.md, "End-to-end tests").
 // Ports differ from the normal 8000/5173 so a running BookForge is never touched.
-const API_PORT = 8100
-const UI_PORT = 5180
+// The variables let two runs work side by side (scripts/check runs the suite in two halves).
+const API_PORT = Number(process.env.BOOKFORGE_E2E_API_PORT || 8100)
+const UI_PORT = Number(process.env.BOOKFORGE_E2E_UI_PORT || 5180)
 
 export default defineConfig({
   testDir: './e2e',
@@ -34,7 +35,11 @@ export default defineConfig({
       // `npm run dev` would regenerate api.gen.ts first; `npm run e2e` does that once.
       command: `npx vite --port ${UI_PORT} --strictPort --host 127.0.0.1`,
       url: `http://127.0.0.1:${UI_PORT}`,
-      env: { BOOKFORGE_API_PROXY: `http://127.0.0.1:${API_PORT}` },
+      env: {
+        BOOKFORGE_API_PROXY: `http://127.0.0.1:${API_PORT}`,
+        // A cache and lock of its own, apart from the other half and a running `npm run dev`.
+        BOOKFORGE_VITE_CACHE: `node_modules/.vite-e2e-${UI_PORT}`,
+      },
       timeout: 60_000,
       reuseExistingServer: false,
     },
