@@ -180,6 +180,7 @@ jobs:
   # Playwright end-to-end tests (frontend/e2e) against the offline fake of Claude: a seeded
   # temporary data folder, never a real API call. scripts/check runs them too (--no-e2e skips).
   # A backend-only change runs them only if it changes the API schema or code listed in "e2e".
+  # Two halves (Playwright shards), each on its own runner with its own server and data folder.
   e2e:
     needs: [changes, api]
     if: >-
@@ -187,6 +188,11 @@ jobs:
       || needs.changes.outputs.e2e == 'true' || needs.api.outputs.changed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      # Both halves report, also when the other one failed.
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     defaults:
       run:
         working-directory: frontend
@@ -211,13 +217,13 @@ jobs:
           path: frontend/src
       - run: npx playwright install --with-deps chromium
       # Not `npm run e2e`, which would generate api.gen.ts again.
-      - run: npx playwright test
+      - run: npx playwright test --shard=${{ matrix.shard }}/2
         env:
           UV_NO_SYNC: "1"
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             frontend/playwright-report/
             frontend/test-results/

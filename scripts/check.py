@@ -1,7 +1,8 @@
 """Runs the CI checks locally, but only for the parts this branch changes
 (compared with origin/main, including uncommitted and untracked files). Backend changes run
 only the affected test files plus a smoke set; --all runs everything, like CI.
-Frontend changes also run the offline end-to-end tests (about two minutes), as CI does;
+Frontend changes also run the offline end-to-end tests, as CI does, in two halves at the
+same time (ports 8100/5180 and 8110/5190);
 --no-e2e skips them for a quick run in between, never before a push.
 Prints failures only, plus the PR size and docs hints.
 
@@ -17,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,6 +45,12 @@ E2E = re.compile(
     r"^backend/(app/api/.*|app/llm/fake\.py|scripts/seed_demo\.py|tests/helpers/docx_edits\.py"
     r"|pyproject\.toml|uv\.lock)$"
 )
+# The first half of the end-to-end tests keeps the default ports of
+# frontend/playwright.config.ts, the second gets its own pair.
+E2E_HALF_ENVS = [
+    {},
+    {"BOOKFORGE_E2E_API_PORT": "8110", "BOOKFORGE_E2E_UI_PORT": "5190"},
+]
 
 # Backend changes that may affect any test: they run the whole suite.
 BACKEND_FULL = re.compile(
@@ -123,27 +131,65 @@ class Runner:
 
     def step(self, name: str, folder: str, *cmd: str) -> None:
         """Runs a command quietly in a sub folder; prints its output only on failure."""
-        exe = shutil.which(cmd[0]) or cmd[0]  # finds npm.cmd and uv.exe on Windows
-        with tempfile.TemporaryFile() as log:
-            try:
-                code = subprocess.run(
-                    [exe, *cmd[1:]],
-                    cwd=ROOT / folder,
-                    stdout=log,
-                    stderr=subprocess.STDOUT,
-                ).returncode
-            except OSError as exc:
-                log.write(f"{exc}\n".encode())
-                code = 1
-            log.seek(0)
-            output = log.read().decode("utf-8", errors="replace")
+        code, output = run_quietly(folder, cmd)
         if code == 0:
             self.passed.append(f"{self.area}/{name}")
             return
-        print(paint(f"{self.area}/{name} FAILED", "31"), flush=True)
-        for line in output.splitlines()[-40:]:
-            print(f"      {line}")
+        show_failure(f"{self.area}/{name}", output)
         self.failed.append(f"{self.area}/{name}")
+
+    def e2e(self) -> None:
+        """Runs the end-to-end tests in two halves at the same time, each with its own
+        ports and output folder. The outputs are kept apart; a failed half prints its own."""
+        count = len(E2E_HALF_ENVS)
+
+        def half(number: int) -> tuple[int, str, float]:
+            began = time.monotonic()
+            cmd = ("npx", "playwright", "test", f"--shard={number}/{count}")
+            cmd += (f"--output=test-results/half-{number}",)
+            code, output = run_quietly("frontend", cmd, E2E_HALF_ENVS[number - 1])
+            return code, output, time.monotonic() - began
+
+        numbers = range(1, count + 1)
+        with ThreadPoolExecutor(count) as pool:
+            results = list(pool.map(half, numbers))
+        name = f"{self.area}/playwright"
+        for number, (code, output, _) in zip(numbers, results, strict=True):
+            if code != 0:
+                show_failure(f"{name} half {number}/{count}", output)
+        if any(code != 0 for code, _, _ in results):
+            self.failed.append(name)
+            return
+        times = ", ".join(f"{seconds:.0f} s" for _, _, seconds in results)
+        print(f"{self.area}: both halves passed ({times})", flush=True)
+        self.passed.append(name)
+
+
+def run_quietly(
+    folder: str, cmd: tuple[str, ...], env: dict[str, str] | None = None
+) -> tuple[int, str]:
+    """Runs a command in a sub folder; returns its exit code and combined output."""
+    exe = shutil.which(cmd[0]) or cmd[0]  # finds npm.cmd and uv.exe on Windows
+    with tempfile.TemporaryFile() as log:
+        try:
+            code = subprocess.run(
+                [exe, *cmd[1:]],
+                cwd=ROOT / folder,
+                env={**os.environ, **(env or {})},
+                stdout=log,
+                stderr=subprocess.STDOUT,
+            ).returncode
+        except OSError as exc:
+            log.write(f"{exc}\n".encode())
+            code = 1
+        log.seek(0)
+        return code, log.read().decode("utf-8", errors="replace")
+
+
+def show_failure(name: str, output: str) -> None:
+    print(paint(f"{name} FAILED", "31"), flush=True)
+    for line in output.splitlines()[-40:]:
+        print(f"      {line}")
 
 
 def renamed_to(path: str) -> str:
@@ -349,7 +395,7 @@ def main(argv: list[str]) -> int:
         else:
             # Every e2e trigger also runs the frontend build, which generated api.gen.ts, so
             # not `npm run e2e`. A missing browser fails with Playwright's install hint.
-            r.step("playwright", "frontend", "npx", "playwright", "test")
+            r.e2e()
     if areas["finetune"]:
         r.start("finetune")
         r.step("ruff check", "finetune", *FINETUNE, "ruff", "check", ".")

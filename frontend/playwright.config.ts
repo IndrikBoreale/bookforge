@@ -2,8 +2,9 @@ import { defineConfig, devices } from '@playwright/test'
 
 // End-to-end tests against the offline fake of Claude (docs/setup.md, "End-to-end tests").
 // Ports differ from the normal 8000/5173 so a running BookForge is never touched.
-const API_PORT = 8100
-const UI_PORT = 5180
+// The variables let two runs work side by side (scripts/check runs the suite in two halves).
+const API_PORT = Number(process.env.BOOKFORGE_E2E_API_PORT || 8100)
+const UI_PORT = Number(process.env.BOOKFORGE_E2E_UI_PORT || 5180)
 
 export default defineConfig({
   testDir: './e2e',
