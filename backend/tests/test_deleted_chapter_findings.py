@@ -273,8 +273,9 @@ def test_a_closed_finding_does_not_hide_the_same_one_in_the_new_chapter(
     _dismiss(client, novel, issue_id)
     _write(client, novel, LAST)
 
-    assert IGNORED not in _review(client, novel, same)
+    prompt = _review(client, novel, same)
     assert _open(novel) == [[1, LAST]]
+    assert IGNORED not in prompt
     assert _issue(novel, issue_id).status == "dismissed"
     # Dismissing the new finding works as for any other
     _dismiss(client, novel, issues.list_issues(novel, "open")[0].id)
