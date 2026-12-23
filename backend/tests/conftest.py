@@ -1,3 +1,4 @@
+import sqlite3
 from functools import cache
 
 import httpx
@@ -30,6 +31,18 @@ def _refuse_dead_url(monkeypatch) -> None:
         monkeypatch.setattr(httpx, name, refuse)
 
 
+def _skip_disk_sync(monkeypatch) -> None:
+    """Test databases are thrown away, so SQLite need not wait for the disk on each commit."""
+    real = sqlite3.connect
+
+    def connect(*args, **kwargs):
+        conn = real(*args, **kwargs)
+        conn.execute("PRAGMA synchronous = OFF")
+        return conn
+
+    monkeypatch.setattr(sqlite3, "connect", connect)
+
+
 @pytest.fixture(autouse=True)
 def _isolate(tmp_path, monkeypatch):
     monkeypatch.setenv("BOOKFORGE_DATA", str(tmp_path / "data"))
@@ -39,6 +52,7 @@ def _isolate(tmp_path, monkeypatch):
     monkeypatch.setenv("LANGUAGETOOL_URL", DEAD_URL)
     monkeypatch.setenv("STYLE_MODEL_URL", DEAD_URL)
     _refuse_dead_url(monkeypatch)
+    _skip_disk_sync(monkeypatch)
     get_settings.cache_clear()
     passages.set_embedder(fake_embedder)
     # Fakes answer the approval's shared call as the separate calls it replaced
