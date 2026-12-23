@@ -18,7 +18,7 @@ from app.chapters.models import Chapter
 from app.clock import now_iso
 from app.costs.context import usage_context
 from app.generation.prompts import T
-from app.hooks import on_chapter_approved
+from app.hooks import on_chapter_approved, on_chapter_deleted
 from app.llm import client as llm
 from app.llm import profiles
 from app.projects import store as projects
@@ -132,3 +132,10 @@ def refresh_after_approval(slug: str, number: int) -> None:
         return
     approved = [c.number for c in chapters.list_chapters(slug) if c.status == "approved"]
     refresh(slug, max([number, *approved]) + 1)
+
+
+@on_chapter_deleted
+def delete_for_chapter(slug: str, number: int) -> None:
+    """Every recap that covers the chapter: its own boundary and the later ones."""
+    with connect(slug) as conn:
+        conn.execute("DELETE FROM story_recaps WHERE through >= ?", (number,))
