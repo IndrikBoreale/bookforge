@@ -171,7 +171,9 @@ export const DEMO = {
 }
 
 export const test = base.extend<{ api: Api }>({
-  baseURL: async ({ baseURL }, provide, { parallelIndex }) => {
+  baseURL: async ({ baseURL }, provide, { config, parallelIndex }) => {
+    const { workers } = config.metadata as { workers: number }
+    if (parallelIndex >= workers) throw new Error(`Only ${workers} workers have servers: change WORKERS in playwright.config.ts`)
     const url = new URL(baseURL!)
     url.port = String(Number(url.port) + parallelIndex)
     await provide(url.origin)

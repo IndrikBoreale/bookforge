@@ -4,8 +4,9 @@
 // With --live (the opt-in live suite, e2e-live/): no seed and no fake; the backend calls the real
 // Claude with ANTHROPIC_API_KEY from the environment or the repository's .env.
 // Usage (Playwright's webServer runs it): node e2e/backend.mjs <port>... [--live]
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
+import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -43,11 +44,28 @@ function run(data, ...args) {
 
 /** Ends everything: without one of the servers the tests cannot go on. */
 function quit(code) {
-  for (const child of children) child.kill()
+  for (const child of children) {
+    // On Windows kill() ends only the shell, and the server behind it would go on
+    if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'])
+    else child.kill()
+  }
   for (const { data } of instances) rmSync(data, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   process.exit(code)
 }
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => quit(0))
+
+/** Playwright checks only the first port. On the others the tests would use a foreign server. */
+async function requireFree(port) {
+  const probe = createServer()
+  await new Promise((done, failed) => probe.once('error', failed).listen(Number(port), '127.0.0.1', done))
+  await new Promise((done) => probe.close(done))
+}
+try {
+  for (const port of ports) await requireFree(port)
+} catch (error) {
+  console.error(`The end-to-end tests need the ports ${ports.join(' and ')}: ${error.message}`)
+  quit(1)
+}
 
 for (const { port, data } of instances) {
   void (async () => {

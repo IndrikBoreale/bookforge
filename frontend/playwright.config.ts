@@ -2,7 +2,8 @@ import { defineConfig, devices } from '@playwright/test'
 
 // End-to-end tests against the offline fake of Claude (docs/setup.md, "End-to-end tests").
 // Ports differ from the normal 8000/5173 so a running BookForge is never touched.
-// The variables let a second run work side by side, e.g. in another worktree.
+// The variables let a second run work side by side, e.g. in another worktree: a run takes WORKERS
+// ports of each kind, so leave that distance.
 const API_PORT = Number(process.env.BOOKFORGE_E2E_API_PORT || 8100)
 const UI_PORT = Number(process.env.BOOKFORGE_E2E_UI_PORT || 5180)
 // Each worker has servers and a seeded data folder of its own, on the next ports up; fixtures.ts
@@ -19,6 +20,7 @@ const ports = (first: number) => Array.from({ length: WORKERS }, (_, n) => first
 export default defineConfig({
   testDir: './e2e',
   workers: WORKERS,
+  metadata: { workers: WORKERS }, // for fixtures.ts, as --workers changes the value above
   // Tests are handed out one by one, not file by file: a long file is split between the workers
   // and between the parts in CI. So no test may rely on another one, except in files marked
   // `serial`, which stay together. Those of one worker still run one after another, in file order,

@@ -93,6 +93,8 @@ test('draft a chapter live, revise it and review its craft', async ({ page, api 
   const expand = page.getByRole('button', { name: t('lengthLimits.expand') })
   await expand.click()
   await expect.poll(versions, { timeout: 30_000 }).toBe(before + 1)
+  // The page shows it too: otherwise the next save would bring the old text back
+  await expect(page.locator('.version-list').getByRole('listitem')).toHaveCount(before + 1)
   await expect(expand).toBeEnabled()
 
   // Craft review (TD-003).
