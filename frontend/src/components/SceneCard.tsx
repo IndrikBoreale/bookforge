@@ -8,6 +8,8 @@ type Props = {
   index: number
   count: number
   editable: boolean
+  /** Claude writes a new plan: the scene stays readable but cannot change. */
+  frozen: boolean
   editing: boolean
   onEdit: (editing: boolean) => void
   onChange: (scene: Scene) => void
@@ -16,9 +18,9 @@ type Props = {
 }
 
 /** M29: one scene of the scene board: read view, or a small form while it is edited. */
-export default function SceneCard({ scene, index, count, editable, editing, onEdit, onChange, onMove, onRemove }: Props) {
+export default function SceneCard({ scene, index, count, editable, frozen, editing, onEdit, onChange, onMove, onRemove }: Props) {
   const { t } = useTranslation()
-  if (editing) return <SceneForm scene={scene} index={index} count={count} onEdit={onEdit} onChange={onChange} onMove={onMove} onRemove={onRemove} />
+  if (editing) return <SceneForm scene={scene} index={index} count={count} frozen={frozen} onEdit={onEdit} onChange={onChange} onMove={onMove} onRemove={onRemove} />
 
   const meta = [
     { icon: Eye, label: t('storyOverview.scene.pov'), value: scene.pov },
@@ -32,7 +34,7 @@ export default function SceneCard({ scene, index, count, editable, editing, onEd
         <span className="scene-number">{index + 1}</span>
         <strong className="scene-title">{scene.title}</strong>
         {editable && (
-          <button type="button" className="small secondary icon-only" onClick={() => onEdit(true)} aria-label={t('storyOverview.board.edit', { n: index + 1 })} title={t('storyOverview.board.edit', { n: index + 1 })}>
+          <button type="button" className="small secondary icon-only" disabled={frozen} onClick={() => onEdit(true)} aria-label={t('storyOverview.board.edit', { n: index + 1 })} title={t('storyOverview.board.edit', { n: index + 1 })}>
             <Pencil size={13} aria-hidden />
           </button>
         )}
@@ -58,10 +60,10 @@ export default function SceneCard({ scene, index, count, editable, editing, onEd
   )
 }
 
-type FormProps = Pick<Props, 'scene' | 'index' | 'count' | 'onEdit' | 'onChange' | 'onMove' | 'onRemove'>
+type FormProps = Pick<Props, 'scene' | 'index' | 'count' | 'frozen' | 'onEdit' | 'onChange' | 'onMove' | 'onRemove'>
 
 /** The edit form keeps what is typed (the plan text normalises spaces and commas). */
-function SceneForm({ scene, index, count, onEdit, onChange, onMove, onRemove }: FormProps) {
+function SceneForm({ scene, index, count, frozen, onEdit, onChange, onMove, onRemove }: FormProps) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState(scene)
   const [cast, setCast] = useState(scene.characters.join(', '))
@@ -71,10 +73,10 @@ function SceneForm({ scene, index, count, onEdit, onChange, onMove, onRemove }: 
     onChange(next)
   }
   const field = (key: 'pov' | 'place' | 'time') => (
-    <input aria-label={t(`storyOverview.scene.${key}`)} placeholder={t(`storyOverview.scene.${key}`)} value={draft[key]} onChange={(e) => set({ [key]: e.target.value })} />
+    <input aria-label={t(`storyOverview.scene.${key}`)} placeholder={t(`storyOverview.scene.${key}`)} value={draft[key]} readOnly={frozen} onChange={(e) => set({ [key]: e.target.value })} />
   )
   const tool = (label: string, icon: ReactNode, onClick: () => void, disabled = false) => (
-    <button type="button" className="small secondary icon-only" disabled={disabled} onClick={onClick} aria-label={label} title={label}>
+    <button type="button" className="small secondary icon-only" disabled={disabled || frozen} onClick={onClick} aria-label={label} title={label}>
       {icon}
     </button>
   )
@@ -85,6 +87,7 @@ function SceneForm({ scene, index, count, onEdit, onChange, onMove, onRemove }: 
         aria-label={t('storyOverview.scene.title')}
         placeholder={t('storyOverview.scene.title')}
         value={draft.title}
+        readOnly={frozen}
         autoFocus
         onFocus={(e) => e.currentTarget.select()}
         onChange={(e) => set({ title: e.target.value })}
@@ -97,6 +100,7 @@ function SceneForm({ scene, index, count, onEdit, onChange, onMove, onRemove }: 
           aria-label={t('storyOverview.scene.characters')}
           placeholder={t('storyOverview.scene.charactersHint')}
           value={cast}
+          readOnly={frozen}
           onChange={(e) => {
             setCast(e.target.value)
             set({ characters: e.target.value.split(',').map((c) => c.trim()).filter(Boolean) })
@@ -108,6 +112,7 @@ function SceneForm({ scene, index, count, onEdit, onChange, onMove, onRemove }: 
         aria-label={t('storyOverview.scene.summary')}
         placeholder={t('storyOverview.scene.summary')}
         value={draft.summary}
+        readOnly={frozen}
         onChange={(e) => set({ summary: e.target.value })}
       />
       <div className="row spread">

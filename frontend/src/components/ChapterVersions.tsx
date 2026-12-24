@@ -12,12 +12,14 @@ type Props = {
   content: string
   dirtyContent: boolean
   locked: boolean
+  /** The approval runs: no version goes into the editor until it is done */
+  frozen: boolean
   onRestore: (content: string) => void
   onError: (error: unknown) => void
 }
 
 /** Version history of a chapter with preview, restore and diff. */
-export default function ChapterVersions({ slug, number, chapter, content, dirtyContent, locked, onRestore, onError }: Props) {
+export default function ChapterVersions({ slug, number, chapter, content, dirtyContent, locked, frozen, onRestore, onError }: Props) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const [viewVersion, setViewVersion] = useState<{ version: number; content: string } | null>(null)
@@ -48,7 +50,7 @@ export default function ChapterVersions({ slug, number, chapter, content, dirtyC
             <strong>{t('chapter.version', { v: viewVersion.version })}</strong>
             <div className="row">
               {!locked && (
-                <button className="small secondary" onClick={() => { onRestore(viewVersion.content); setViewVersion(null) }}>
+                <button className="small secondary" disabled={frozen} onClick={() => { onRestore(viewVersion.content); setViewVersion(null) }}>
                   {t('chapter.restore')}
                 </button>
               )}

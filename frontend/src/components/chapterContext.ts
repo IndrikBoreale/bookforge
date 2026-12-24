@@ -17,6 +17,8 @@ export type ChapterCtx = {
   /** A draft, fix or expansion is streaming into the editor. */
   streaming: boolean
   busy: string | null
+  /** The approval of this chapter runs: nothing may change its text until it is done. */
+  approving: boolean
   dirtyContent: boolean
   check: ReturnType<typeof useChapterCheck>
   autopilotRunning: boolean

@@ -37,8 +37,8 @@ export default function ChapterProposals({ chapter, locked, busy, onExtract, onC
                 </div>
                 {e.description && <p>{e.description}</p>}
                 <div className="row">
-                  <button className="small" onClick={() => onConfirm(e.id)}>{t('common.confirm')}</button>
-                  <button className="small danger" onClick={() => onReject(e.id)}>{t('chapter.reject')}</button>
+                  <button className="small" disabled={!!busy} onClick={() => onConfirm(e.id)}>{t('common.confirm')}</button>
+                  <button className="small danger" disabled={!!busy} onClick={() => onReject(e.id)}>{t('chapter.reject')}</button>
                 </div>
               </li>
             ))}

@@ -17,6 +17,8 @@ type Props = {
   content: string
   stale: boolean
   locked: boolean
+  /** The approval runs: no replacement until it is done */
+  frozen: boolean
   onShow: (issue: Issue) => void
   onApply: (issue: Issue, replacement: string) => void
   onIgnore: (issue: Issue) => void
@@ -32,7 +34,7 @@ function snippet(content: string, issue: Issue) {
   return { before: (start > 0 ? '…' : '') + before, match, after: after + (end < content.length ? '…' : '') }
 }
 
-export default function CheckPanel({ report, content, stale, locked, onShow, onApply, onIgnore, onAddWord }: Props) {
+export default function CheckPanel({ report, content, stale, locked, frozen, onShow, onApply, onIgnore, onAddWord }: Props) {
   const { t } = useTranslation()
   const [filter, setFilter] = useState<IssueKind | 'all'>('all')
   const visible = report.issues.filter((i) => filter === 'all' || i.kind === filter)
@@ -76,7 +78,7 @@ export default function CheckPanel({ report, content, stale, locked, onShow, onA
                   {!locked && !stale && (
                     <div className="row">
                       {issue.replacements.map((r) => (
-                        <button key={r} className="small" onClick={() => onApply(issue, r)}>
+                        <button key={r} className="small" disabled={frozen} onClick={() => onApply(issue, r)}>
                           {r === ' ' ? t('check.singleSpace') : r}
                         </button>
                       ))}

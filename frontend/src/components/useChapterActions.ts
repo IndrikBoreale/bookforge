@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../api'
 import { chaptersApi, type ChapterDetail, type ContextPart, type DraftEvent, type LogicIssue } from '../chaptersApi'
 import { translationApi } from '../translationApi'
+import { beginLockingRequest, isLockingRequest } from './lockingRequests'
 import type { useChapterCheck } from './useChapterCheck'
 import { useDraftProgress } from './useDraftProgress'
 import { useErrorText } from './useErrorText'
@@ -65,12 +66,18 @@ export function useChapterActions({
     setError(null)
     setNotice(null)
     setBusy(label)
+    const end = isLockingRequest(label) ? beginLockingRequest(slug, number, label) : null
+    let result: ChapterDetail | void = undefined
+    let failure: unknown = null
     try {
-      const result = await action()
+      result = await action()
       if (result) apply(result)
     } catch (err) {
+      failure = err
       setError(err)
     } finally {
+      // Before `setBusy`: this view knows the outcome already, only another one takes it over
+      end?.(result ?? null, failure)
       setBusy(null)
     }
   }

@@ -17,6 +17,7 @@ export const panel: ChapterPanel = {
       content={c.content}
       dirtyContent={c.dirtyContent}
       locked={c.locked}
+      frozen={c.approving}
       onRestore={c.setContent}
       onError={c.setError}
     />

@@ -15,6 +15,8 @@ type Props = {
   number: number
   content: string
   locked: boolean
+  /** The approval runs: no replacement until it is done */
+  frozen: boolean
   dirty: boolean
   onShow: (offset: number, length: number) => void
   onReplace: (original: string, replacement: string) => void
@@ -22,7 +24,7 @@ type Props = {
 
 const SHOW = 8
 
-export default function StylePanel({ slug, language, genre, number, content, locked, dirty, onShow, onReplace }: Props) {
+export default function StylePanel({ slug, language, genre, number, content, locked, frozen, dirty, onShow, onReplace }: Props) {
   const { t } = useTranslation()
   // A failed health check counts as "style model unavailable", not as an error.
   const health = useApiData(() => systemApi.health(), [])
@@ -92,7 +94,7 @@ export default function StylePanel({ slug, language, genre, number, content, loc
                   <div className="row">
                     {suggestions[p.index] ? (
                       <>
-                        <button className="small" onClick={() => onReplace(p.text, suggestions[p.index])}>
+                        <button className="small" disabled={frozen} onClick={() => onReplace(p.text, suggestions[p.index])}>
                           {t('styleModel.accept')}
                         </button>
                         <button className="small secondary" onClick={() => void rewrite(p)}>

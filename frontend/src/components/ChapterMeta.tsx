@@ -11,6 +11,10 @@ type Props = {
   /** The plan is approved and there is no text yet: it can be reopened */
   planApproved: boolean
   busy: string | null
+  /** The approval runs: a translation's title cannot change until it is done */
+  approving: boolean
+  /** Claude writes the scene plan */
+  generating: boolean
   dirtyMeta: boolean
   title: string
   setTitle: (value: string) => void
@@ -38,7 +42,7 @@ export default function ChapterMeta(props: Props) {
       <div className="stack">
         <label>
           {t('chapters.label', { number })} · {t('chapters.title')}
-          <input className="chapter-title" value={title} disabled={locked} onChange={(e) => setTitle(e.target.value)} />
+          <input className="chapter-title" value={title} disabled={locked} readOnly={props.approving} onChange={(e) => setTitle(e.target.value)} />
         </label>
         {!locked && dirtyMeta && (
           <div className="row">
@@ -70,7 +74,7 @@ export default function ChapterMeta(props: Props) {
         {t('chapters.brief')}
         <textarea rows={3} value={brief} disabled={!planEditable} onChange={(e) => setBrief(e.target.value)} placeholder={t('chapters.briefPlaceholder')} />
       </label>
-      <SceneBoard beats={beats} setBeats={setBeats} editable={planEditable} language={props.language} placeholder={t('chapter.beatsPlaceholder')} />
+      <SceneBoard beats={beats} setBeats={setBeats} editable={planEditable} generating={props.generating} language={props.language} placeholder={t('chapter.beatsPlaceholder')} />
       {props.planApproved && (
         <div className="row">
           <span className="muted">{t('chapter.planLocked')}</span>

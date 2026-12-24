@@ -13,6 +13,7 @@ type Props = {
   locked: boolean
   isTranslation: boolean
   busy: string | null
+  approving: boolean
   check: ReturnType<typeof useChapterCheck>
   onShow: (offset: number, length: number) => void
   /** The editor has unsaved changes: located fixes would overwrite them */
@@ -22,7 +23,7 @@ type Props = {
 }
 
 /** Per-chapter checks (M4) plus the character state check (M12) for chapters after the first and the dialogue check. */
-export default function ChapterCheckSection({ slug, number, content, locked, isTranslation, busy, check, onShow, dirty, onFixed }: Props) {
+export default function ChapterCheckSection({ slug, number, content, locked, isTranslation, busy, approving, check, onShow, dirty, onFixed }: Props) {
   const { t } = useTranslation()
   const { report, checkError, stale, runCheck, applyReplacement, ignoreIssue, addWord } = check
   return (
@@ -39,6 +40,7 @@ export default function ChapterCheckSection({ slug, number, content, locked, isT
           content={content}
           stale={stale}
           locked={locked}
+          frozen={approving}
           onShow={(issue: Issue) => onShow(issue.offset, issue.length)}
           onApply={applyReplacement}
           onIgnore={(i) => void ignoreIssue(i)}

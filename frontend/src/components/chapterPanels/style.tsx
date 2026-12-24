@@ -17,6 +17,7 @@ export const panel: ChapterPanel = {
       number={c.number}
       content={c.content}
       locked={c.locked}
+      frozen={c.approving}
       dirty={c.dirtyContent}
       onShow={c.showInEditor}
       onReplace={(original, replacement) => c.setContent((text) => text.replace(original, replacement))}
