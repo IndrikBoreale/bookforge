@@ -1,4 +1,4 @@
-"""Base packages import no features, and the import cycle does not grow.
+"""Base packages import no features, and the import cycle only gets shorter.
 
 A unit is a package or module directly below `app`. The files are read with `ast`: nothing is
 imported, and imports inside functions or under TYPE_CHECKING count too. Imports through
@@ -28,7 +28,7 @@ EXCEPTIONS = {
     ("projects/store.py", "series"): "a volume takes shared settings from its series",
 }
 TOP = {"api", "main"}  # they load everything, so their own imports are no part of a cycle
-# Units that depend on each other, directly or through others. This list only gets shorter.
+# Units in an import cycle, direct or through others. One that leaves it must leave this list too.
 CYCLE_NAMES = """\
     activity appendix audiobook autofix backup batch_jobs beta_readers bible book book_import
     chapters checks clarify content_notes costs craft editor_import export generation genres hooks
@@ -73,7 +73,7 @@ def test_base_packages_import_no_features():
     assert not stale, f"No longer needed, remove from EXCEPTIONS: {sorted(stale)}"
 
 
-def test_the_import_cycle_does_not_grow():
+def test_the_import_cycle_only_gets_shorter():
     graph = {}
     for _, _, source, target, _ in imports():
         if source not in TOP:
@@ -98,3 +98,5 @@ def test_the_import_cycle_does_not_grow():
         f"New in an import cycle: {sorted(new)}. Remove one direction, for example with a hook "
         "or registry, instead of extending CYCLE. The imports that close it:\n" + "\n".join(links)
     )
+    stale = CYCLE - cyclic
+    assert not stale, f"No longer in an import cycle, remove from CYCLE_NAMES: {sorted(stale)}"
