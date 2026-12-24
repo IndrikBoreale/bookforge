@@ -72,11 +72,15 @@ but the release.
 ### Checks of the release PR
 CI compares the release PR with `main` by content, using the scripts from `main`. If nothing
 but the version in the version and lock files, one new changelog section and the README's
-Features list differs, only the small job `release` runs. The list must be the one the
-script of `main` generates from the guide pages of the current `main`; a list from an older
-`main` runs the full suite until the release run has rebuilt the PR. So does any other
+Features list differs, only the small job `release` runs. A changed list must be the one the
+script of `main` generates from the guide pages of the current `main`; a changed list from an
+older `main` runs the full suite until the release run has rebuilt the PR. So does any other
 difference, or an error in the comparison. After the merge, the full suite runs on `main` in
 any case.
+
+A PR that leaves `README.md` alone passes the light check even if a `readme:` block changed on
+`main` after the PR was built. The next release run rebuilds it with the new list. If it is
+merged before that, the README keeps the old list until the next release.
 
 GitHub holds back the checks of a PR that was opened with the workflow's token until someone
 presses "Approve and run". The workflow therefore pushes a new release PR a second time with
