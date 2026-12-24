@@ -389,7 +389,8 @@ test('two quick steps back leave address and history intact', async ({ page, api
   await page.locator('main').getByRole('link', { name: 'Kapitel 2', exact: true }).click()
   await typeText(page)
   const index = await page.evaluate('history.state.idx')
-  await page.evaluate('history.back(); setTimeout(() => history.back(), 1)')
+  // The second step comes while the router takes the first one back
+  await page.evaluate(`addEventListener('popstate', () => setTimeout(() => history.back(), 1), { once: true }); history.back()`)
   await expect(question(page)).toBeVisible()
   await answer(page, 'stay').click()
   await expect(question(page)).toBeHidden()
@@ -724,7 +725,8 @@ async function openForRewrite(page: Page, api: Api, title: string) {
   return { slug, calls, aborted }
 }
 
-/** The usage of a rewrite is booked when Claude's stream has ended, completely or not. */
+/** The usage of a rewrite is booked when Claude's stream has ended, completely or not. A cancelled
+ * one ends only when Python collects its garbage (#438); the frequent calls bring that forward. */
 const rewriteEnded = (api: Api, slug: string) =>
   expect
     .poll(
@@ -732,7 +734,7 @@ const rewriteEnded = (api: Api, slug: string) =>
         const costs = await api.call<{ by_action: { key: string }[] }>('GET', `/projects/${slug}/costs`)
         return costs.by_action.some((a) => a.key === 'rewrite')
       },
-      { timeout: 40_000 },
+      { timeout: 40_000, intervals: [50] },
     )
     .toBe(true)
 
