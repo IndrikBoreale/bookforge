@@ -22,7 +22,7 @@ export default function VoiceCheck() {
     const checked = await run(async () => {
       await ensureSaved()
       const found = await voicesApi.check(slug, number)
-      // Reloading replaces the editor text, so keep what was typed meanwhile
+      // Saves what was typed while Claude checked; the reload below keeps newer input
       await save.current()
       return found
     })
