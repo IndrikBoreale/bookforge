@@ -201,6 +201,16 @@ for (const { name, type } of FIELDS) {
     await atBible(page, slug)
     expect((await load(api, slug))[name]).toContain(TYPED)
   })
+
+  test(`unsaved ${name} can be discarded`, async ({ page, api }) => {
+    const { slug } = await openChapter(page, api, 'Plan verwerfen', '')
+    const before = await load(api, slug)
+    await type(page)
+    await toBible(page, slug).click()
+    await answer(page, 'discard').click()
+    await atBible(page, slug)
+    expect(await load(api, slug)).toEqual(before)
+  })
 }
 
 test('nothing is asked after the input was saved', async ({ page, api }) => {
@@ -657,11 +667,18 @@ test('the text is locked while a located fix is stored, so nothing can overwrite
   await button(page, t('autofix.accept')).click()
   await accept.arrived
   await expect(editor(page)).not.toBeEditable()
+  await expect(page.getByText(t('chapter.textLocked'))).toBeVisible()
+  // Neither can a tool change the text, e.g. load an old version
+  await page.getByRole('tab', { name: t('chapter.versions') }).click()
+  await button(page, t('chapter.version', { v: 1 })).click()
+  await expect(button(page, t('chapter.restore'))).toBeDisabled()
+  await expect(button(page, t('passage.rewrite'))).toBeDisabled()
   await accept.release()
   await reloaded.arrived // the view still shows the old text
   await expect(editor(page)).not.toBeEditable()
   await reloaded.release()
   await expect(editor(page)).toBeEditable()
+  await expect(page.getByText(t('chapter.textLocked'))).toBeHidden()
   const { content } = await load(api, slug)
   expect(content).not.toContain(quote)
   await expect(editor(page)).toHaveValue(content)
@@ -669,7 +686,7 @@ test('the text is locked while a located fix is stored, so nothing can overwrite
   await atBible(page, slug)
 })
 
-test('the text is locked from the start of the autopilot on', async ({ page, api }) => {
+test('the text is locked from the start of the autopilot until its result is shown', async ({ page, api }) => {
   const { slug } = await openChapter(page, api, 'Autopilot startet')
   await api.prepareScript(slug)
   await api.approveChapter(slug, 1)
@@ -680,6 +697,16 @@ test('the text is locked from the start of the autopilot on', async ({ page, api
   await expect(editor(page)).not.toBeEditable()
   await start.fail()
   await expect(editor(page)).toBeEditable()
+
+  await button(page, t('autopilot.startRevise')).click()
+  await expect(button(page, t('autopilot.cancel'))).toBeVisible()
+  const result = await hold(page, 'GET', url(slug))
+  await result.arrived // the run has ended, the view still shows the old text
+  await expect(button(page, t('autopilot.cancel'))).toBeHidden()
+  await expect(editor(page)).not.toBeEditable()
+  await result.release()
+  await expect(editor(page)).toBeEditable()
+  await expect(editor(page)).toHaveValue((await load(api, slug)).content)
 })
 
 /** Chapter 2, ready to be rewritten; the fake writes slowly for this feedback (`app/llm/fake.py`). */

@@ -131,6 +131,7 @@ export default function ChapterEditor({
   const [focusMode, setFocusMode] = useState(false)
   const canFocus = hasDraft && streamText === null
   const focus = focusMode && canFocus
+  const lockNote = approving ? t('chapter.approving') : textLocked && t('chapter.textLocked')
   useEffect(() => {
     if (!focus) return
     document.body.classList.add('focus-lock')
@@ -162,7 +163,7 @@ export default function ChapterEditor({
           words={words}
           target={target}
           noteId={noteId}
-          note={approving && t('chapter.approving')}
+          note={lockNote}
           canSave={!locked && !busy && dirtyContent}
           onSave={onSaveText}
           onExit={() => setFocusMode(false)}
@@ -171,7 +172,7 @@ export default function ChapterEditor({
         <div className="row spread">
           <div className="row">
             <h3>{t('chapter.text')}</h3>
-            <span id={noteId} className="muted" role="status">{approving && t('chapter.approving')}</span>
+            <span id={noteId} className="muted" role="status">{lockNote}</span>
           </div>
           <div className="row">
             <span className="muted">{t('chapter.wordsOfTarget', { n: words, target })}</span>

@@ -60,13 +60,17 @@ export default function AutopilotPanel({ slug, number, hasDraft, ensureSaved, tr
   useEffect(() => onRunningChange(running), [running, onRunningChange])
 
   async function start() {
-    await state.start(
+    // The job is set inside `track`, so no gap opens before onRunningChange locks the text
+    await track(
       () =>
-        track(async () => {
-          await ensureSaved()
-          return autopilotApi.startAutopilot(slug, number)
-        }, true),
-      (started) => state.setJob({ run: started }),
+        state.start(
+          async () => {
+            await ensureSaved()
+            return autopilotApi.startAutopilot(slug, number)
+          },
+          (started) => state.setJob({ run: started }),
+        ),
+      true,
     )
   }
 
