@@ -190,7 +190,12 @@ Between updates the state is on GitHub: `gh pr list --state all --search "[R in:
 |---|---|
 | 0 | done: R00 (PR #382) |
 | 1 | done 2026-12-23: R01 to R06 and R18 to R22 finished, all PRs merged; v1.16.1 released with R01 to R04, R19 and R22 |
-| 2 | approved 2026-12-23. Merged: R07 (#407), R08 (#409), R23 (#410), R09 (#414). Open: the check of R09 after the merge, then R10 |
+| 2 | done 2026-12-24: R07 (#407), R08 (#409), R23 (#410), R09 (#414), R10 (#417). Check of R09 passed: automatic run, dry run, two merges 85 s apart, release v1.16.3 |
+| 3 | waits for the owner's OK; the cut below is a proposal |
+
+**Still open from phase 2:**
+- The next newly opened release PR: do its checks start without "Approve and run"?
+- The same PR: does the light check accept the README part that the release wrote (R10)?
 
 ### Measured after phase 1
 
@@ -213,19 +218,42 @@ Phase 1 only fixed bugs and added tests, so no value was meant to get better yet
 - **Targets stay.** If R07 and R08 miss them narrowly, the values are reported and nothing more is added.
 - **CI runs per merge:** 44 runs for 12 merges, 3.7 each. 6 of the 10 PRs of this phase had to merge `main` first. Both go down only with R09 and the ruleset.
 
-### Measured in phase 2 so far
+### Measured after phase 2
 
-Medians of three runs, `main` and the branch in turn.
+| Measure | Baseline | v1.16.0 measured again | After phase 2 | Target |
+|---|---|---|---|---|
+| Backend suite, local (median of 3) | 89 s | 68 s | 51 s; `main` before R07 on the same evening 99 s | 50 s or less, missed by 1 s |
+| End-to-end suite, local | 205 s | 186 s | 118 s with empty, 116 s with filled caches | 120 s or less, met |
+| Backend test step, CI | 84 s | 128 s | 54 s | 60 s or less, met |
+| End-to-end job, CI, slower half | 174 s | 218 s | 135 s | 120 s or less, missed |
+| Time to result with end-to-end tests, CI | 238 s | 285 s | 199 s | 170 s or less, missed |
+| Runner minutes of such a run | 5.5 | 6.6 | 6.2 | – |
+| Backend test functions / cases | 799 / 1003 | same | 868 / 1111 | near 790 / 1000 was accepted; now about 820 / 1050 |
+| End-to-end tests | 47 | same | 64 | – |
+| CI runs per merge | 3.1 | – | later | 2.6 or less |
+| Size of touched files per PR, median | 96 KB, 26 % docs | – | later; simulated 52 KB, 16 % docs | 70 KB or less, 17 % or less |
+| PRs that had to merge `main` first | 16 of 60 | – | later | 0 for this reason |
 
-| Measure | Before | After | Target |
-|---|---|---|---|
-| R07: backend suite, local | 98.8 s | 51.1 s | 50 s or less, missed by 1.1 s |
-| R07: backend test step, CI | 157 s | 44 s | 60 s or less, met |
-| R08: end-to-end suite, local, both halves at once | 200 s (1 run) | 118 s with empty, 116 s with filled caches (1 run each) | 120 s or less, met |
-| R08: end-to-end job, CI, slower half | 227 s | 139 s | 120 s or less, missed |
-| R08: time to result with end-to-end tests, CI | 294 s | 228 s | 170 s or less, missed |
+- CI values: medians of 14 complete runs since R08. Phase 2 added 36 functions and 59 cases, mostly for the release rules; the file with 38 of the tests takes 9 s.
+- **"Later"** means after about 20 normal PRs. The PRs since R09 are few, small and partly trials.
+- The simulation applies the rules of R10 to the last 60 PRs, among them the small ones of this series. It is no measurement.
 
-Nothing was added for the missed targets. After R09 the time to result is measured again and split into: waiting for runners, job `changes`, job `api`, setup of the end-to-end job, the tests.
+**Time to result in CI, 199 s:** waiting for runners 33 s, job `changes` 6 s, job `api` 24 s, setup of the end-to-end job 41 s (browser 21 s), tests of the slower half 89 s, `CI` 3 s (medians of each part).
+
+Two simple measures, not approved: three instead of two parts in CI only (about 25 s less, nearly one runner minute more); a lighter browser installation (about 10 s less).
+
+### R17: not recommended
+
+Simulated on 52 of the last 60 PRs with the current test times: 40 changed the backend, 16 of them need the whole suite anyway. The other 24 would run 26 % of the test time. That saves about 40 s of the backend job in those 24 PRs, but no waiting time as soon as end-to-end tests run, because these finish about a minute and a half later; a PR without them would be ready about 30 s sooner. Against it stands the risk that a PR turns `main` red. `scripts/check` selects the tests locally already.
+
+### Phase 3 checked against the current code (proposal)
+
+| Package | Proposal | Reason |
+|---|---|---|
+| R11 | keep, smaller | Six fixes in December come from this area (#361, #371, #380, #381, #387, #398). Keep the one declaration, the test against the schema, and a test that deletes a chapter and remaps an entry for every declared table. Drop the replacement of the features' own SQL: most of the risk, little of the benefit |
+| R12 | drop | about 40 lines, no measurable benefit; collected in one `tech-debt` issue |
+| R13 | keep, only the first step | `ChapterView.tsx` has grown to 12.5 KB of 15 KB and is the most changed component; the move into a hook is needed before the next feature anyway. Drop the change of the 28 props: new behaviour risk for the author's text |
+| R14 | keep, rules only | The estimators have not been touched since 2026-12-09, moving them pays nothing today. The import test and the complexity limit protect the structure |
 
 ## 10. Rules for the series
 
