@@ -66,8 +66,9 @@ jobs:
             backend:
               - *shared
               - backend/**
-            # Only tests/test_docs.py reads these: the README (.env table, generated Features
-            # list), the docs' links, and the tabs, pages and UI texts the user guide names.
+            # Only tests/test_docs.py reads these: the README (.env table, links, the markers of
+            # the Features list, which the release writes), the docs' links, and the guide pages
+            # with the tabs, pages and UI texts they name.
             docs:
               - README.md
               - CONTRIBUTING.md
@@ -263,7 +264,9 @@ jobs:
         with:
           name: api-types
           path: frontend/src
-      - run: npx playwright install --with-deps chromium
+      # The tests run headless only, so the small shell build is enough. --with-deps stays: the
+      # runner has the libraries, but not all the fonts Playwright lists.
+      - run: npx playwright install --with-deps --only-shell chromium
       # Not `npm run e2e`, which would generate api.gen.ts again.
       - run: npx playwright test --shard=${{ matrix.shard }}/2
         env:
