@@ -4,7 +4,7 @@ Request building lives in request.py, usage reporting in usage.py and the Batch 
 batch.py; their public names are re-exported here, so callers keep using `client`."""
 
 import json
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
 from typing import Any
 
 from app.config import get_settings
@@ -161,7 +161,7 @@ def stream(
     max_tokens: int = 64000,
     effort: Effort = "high",
     prefix: str | None = None,
-) -> Iterator[str]:
+) -> Generator[str]:
     _check_key(_stream_llm is anthropic_stream_llm)
     extra = {"prefix": prefix} if prefix else {}
     inner = _stream_llm(
@@ -175,7 +175,7 @@ def stream(
     return _with_context(inner, tracker.current())
 
 
-def _with_context(inner: Iterator[str], ctx: tracker.UsageContext) -> Iterator[str]:
+def _with_context(inner: Iterator[str], ctx: tracker.UsageContext) -> Generator[str]:
     """Each step of a streaming response may run in a fresh context copy (threadpool), so
     the usage context captured at call time is restored around every step, including the
     close of an aborted stream, which books its partial usage."""
