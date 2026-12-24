@@ -6,6 +6,15 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.16.4 (2026-12-24)
+
+### Fixes
+
+- Keep the backups of a former book apart from those of a new project (PR #431)
+- Lock the chapter text during an approval and the scene plan during its generation (PR #433)
+- Ask before a chapter with unsaved input is left (PR #436)
+- Reopen threads and setups when the chapter that closed them is deleted (PR #440)
+
 ## 1.16.3 (2026-12-23)
 
 ### Fixes
