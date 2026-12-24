@@ -2,32 +2,32 @@
 
 - **Model:** Opus, high. Reason: central component with state shared by many flows.
 - **Branch:** `claude/refactor-r13-chapter-draft-hook` · **PR title:** `[R13] Move the chapter editing state into one hook` · **Label:** `release:none` · **PRs:** one
-- **Depends on:** R01, R12
+- **Depends on:** R01, R22. Made smaller on 2026-12-24. The owner has the PR reviewed before the merge.
 
 ## Goal and reason
-`ChapterView.tsx` (11.9 KB, 12 state values) loads the chapter, keeps five copies of its fields, starts actions and lays out the page. It was changed in 31 commits, more than any other component. `ChapterEditor` takes 28 props although `ChapterContext` already offers most of them.
+`ChapterView.tsx` (12.5 of at most 15 KB, 12 state values) loads the chapter, keeps five copies of its fields, starts actions and lays out the page. It is the most changed component and would have to be split before the next feature. This package only moves code; the props of `ChapterEditor` stay as they are.
 
 ## Files
 Only this package:
 - `frontend/src/components/useChapterDraft.ts` (new)
-- `frontend/src/components/ChapterToolRail.tsx` (the context is provided there today)
+- `frontend/src/components/ChapterView.tsx`
+- `frontend/src/components/chapterContext.ts`
 - `frontend/src/components/VoiceCheck.tsx` (one comment)
 - `frontend/CLAUDE.md`
 
-Shared with other packages (never at the same time):
-- `frontend/src/components/ChapterView.tsx`, `frontend/src/components/chapterContext.ts` (R01)
-- `frontend/src/components/ChapterEditor.tsx` (R12)
+Shared with other packages: none.
 
 ## Steps
-1. First commit, moving only: `useChapterDraft` holds the loaded chapter, the editable fields, `apply`, the unsaved state and saving. `dirtyState` and `ensureSaved` move there.
-2. Second commit: provide `ChapterContext` in `ChapterView`, so the editor can use it too. `ChapterEditor` reads from the context what is already in it and keeps props only for what the editor alone needs. Do not add the state of a running stream to the context if every panel would then render with each piece of text.
-3. Keep the behaviour from R01 and R22 and the three existing exceptions from the hook rule, unless one becomes unnecessary by itself.
-4. `frontend/CLAUDE.md`: correct the sentence about `busy` state; `ChaptersTab` uses `useJob`. `VoiceCheck.tsx`: the comment that reloading replaces the editor text is outdated since R01.
+1. `useChapterDraft` holds the loaded chapter, the editable fields, `apply`, the unsaved state and saving. `dirtyState` and `ensureSaved` move there. Move the code as it is: same order of effects, same dependencies, same moment of every state update. No clean-up on the way; report what you would improve.
+2. Keep the behaviour from R01 and R22 and their comments, and the three existing exceptions from the hook rule.
+3. `frontend/CLAUDE.md`: name the hook in the section about the chapter view, and correct the sentence about `busy` state (`ChaptersTab` uses `useJob`). `VoiceCheck.tsx`: the comment that reloading replaces the editor text is outdated since R01.
+4. In the report, list every line that is not moved unchanged, with the reason.
 
 ## Acceptance
 - `cd frontend && npm run lint && npm run build`
-- `cd frontend && npx playwright test e2e/02-chapters.spec.ts e2e/03-book.spec.ts e2e/05-readers.spec.ts e2e/15-editor-import.spec.ts e2e/20-unsaved-text.spec.ts`
-- `ChapterView.tsx` is 9 KB or less and `ChapterEditor` has 14 props or fewer. If that needs artificial splitting, report instead.
+- `cd frontend && npx playwright test e2e/02-chapters.spec.ts e2e/03-book.spec.ts e2e/05-readers.spec.ts e2e/15-editor-import.spec.ts e2e/16-voices.spec.ts`
+- `cd frontend && npx playwright test e2e/20-unsaved-text.spec.ts e2e/21-project-change.spec.ts --repeat-each=5`: all green, no retry
+- `ChapterView.tsx` is clearly smaller, about 9 KB. If that needs artificial splitting, report instead.
 - `scripts/check` is green.
 
 ## Risks and way back
