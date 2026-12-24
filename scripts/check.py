@@ -28,6 +28,8 @@ USAGE = "Usage: scripts/check.sh [--all] [--no-e2e]  (Windows: scripts/check.ps1
 SHARED = re.compile(
     r"^(\.github/workflows/ci\.yml|frontend/scripts/check-size\.mjs|scripts/check\.(sh|ps1|py))$"
 )
+# The release scripts: their tests are in the backend, so they run too (as in CI).
+RELEASE = re.compile(r"^scripts/release[^/]*\.py$")
 FINETUNE = ["uv", "run", "--no-project", "--python", "3.12"]
 FINETUNE += ["--with", "pytest", "--with", "ruff", "--with", "pyyaml"]
 
@@ -283,6 +285,9 @@ def backend_tests(changed: list[str]) -> list[str] | None:
             script = re.compile(rf"\bscripts\b.*\b{match.group(1)}\b")
             picked |= {n for n, t in texts.items() if script.search(t)}
             continue
+        if RELEASE.match(path):
+            picked |= {name for name in texts if name.startswith("test_release")}
+            continue
         match = re.match(r"^backend/app/(?:api/|prompts/[^/]+/)?([a-z_]+)", path)
         if not match:
             if path.startswith(("backend/app/", "backend/tests/")):
@@ -316,7 +321,7 @@ def changed_areas() -> tuple[dict[str, bool], list[str]] | None:
     shared = any(SHARED.match(p) for p in changed)
     backend = shared or any(p.startswith("backend/") for p in changed)
     return {
-        "backend": backend,
+        "backend": backend or any(RELEASE.match(p) for p in changed),
         "docs": any(DOCS.match(p) for p in changed),
         # the build generates api.gen.ts from the backend
         "frontend": backend or any(p.startswith("frontend/") for p in changed),

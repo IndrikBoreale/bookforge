@@ -41,8 +41,12 @@ def markdown_files() -> list[Path]:
 
 def local_targets(path: Path) -> list[str]:
     targets = []
+    text = path.read_text("utf-8")
+    # The README's Features list is from the last release: its links are checked as generated.
+    if path == README:
+        text = text.replace(readme_features.current(), "")
     # Frontmatter links (README features of a guide page) are relative to the README.
-    for target in LINK.findall(readme_features.strip_frontmatter(path.read_text("utf-8"))):
+    for target in LINK.findall(readme_features.strip_frontmatter(text)):
         if re.match(r"^[a-z]+:", target) or target.startswith("#"):
             continue
         targets.append(target.split("#", 1)[0])
@@ -51,6 +55,12 @@ def local_targets(path: Path) -> list[str]:
 
 def linked_files(path: Path) -> set[Path]:
     return {(path.parent / target).resolve() for target in local_targets(path)}
+
+
+def readme_links() -> set[Path]:
+    """What the README links to once the next release has written its Features list."""
+    generated = LINK.findall(readme_features.render())
+    return linked_files(README) | {(ROOT / target.split("#")[0]).resolve() for target in generated}
 
 
 def guide_pages() -> list[Path]:
@@ -124,7 +134,7 @@ def test_relative_links_resolve():
 
 
 def test_every_top_level_guide_is_linked_from_the_readme():
-    linked = linked_files(README)
+    linked = readme_links()
     guides = {path.resolve() for path in (ROOT / "docs").glob("*.md")}
     missing = sorted(path.name for path in guides - linked)
     assert missing == [], "link these docs/ guides from the README"
@@ -169,13 +179,23 @@ def test_every_tab_and_sidebar_page_is_in_a_where_to_find_it_section():
 
 
 def test_every_readme_feature_links_its_guide_page():
-    features = README.read_text("utf-8").split("## Features", 1)[1].split("\n## ", 1)[0]
+    features = readme_features.render()
     bullets = [line for line in features.splitlines() if line.startswith("- **")]
-    assert bullets, "README Features section not found"
+    assert bullets, "no guide page has a readme: block"
     missing = [b.split("**")[1] for b in bullets if "](docs/guide/" not in b]
     assert missing == [], "add a [Guide](docs/guide/<page>.md) link to these README features"
 
 
-def test_readme_features_are_generated_from_the_guide():
-    command = "cd backend && uv run python scripts/readme_features.py"
-    assert readme_features.current() == readme_features.render(), f"README is stale: {command}"
+def test_the_links_of_the_generated_readme_features_resolve():
+    targets = LINK.findall(readme_features.render())
+    broken = [
+        target
+        for target in targets
+        if not re.match(r"^[a-z]+:|#", target) and not (ROOT / target.split("#")[0]).exists()
+    ]
+    assert broken == [], "fix these links in the readme: blocks of docs/guide/"
+
+
+def test_the_readme_has_the_markers_of_the_features_list():
+    # The release writes the list between them.
+    assert readme_features.current().startswith(readme_features.START)

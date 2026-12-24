@@ -25,6 +25,7 @@ START = {
     '    },\n    "node_modules/react": {\n      "version": "1.0.0"\n    }\n  }\n}\n',
     "CHANGELOG.md": "# Changelog\n\n<!-- releases -->\n\n"
     "## 1.0.0 (2026-01-01)\n\n### Features\n\n- Start (PR #1)\n",
+    "README.md": f"# BookForge\n\n{base.generator().START}\n{base.generator().END}\n",
 }
 
 
@@ -55,6 +56,8 @@ def make_state(*commits: tuple[str, str], tested: str = "", **change) -> base.St
         "branch": ("", ""),
         "merges_cleanly": True,
         "stable": "last",
+        "features": "",
+        "branch_features": "",
     }
     return base.State(**(facts | change))
 
@@ -77,7 +80,7 @@ def released_files() -> dict[str, str]:
     marker = base.MARKER
     new = {path: base.with_version(path, START[path], "1.0.1") for path in base.VERSION_FILES}
     text = START["CHANGELOG.md"].replace(marker, f"{marker}\n\n{section}")
-    return new | {"CHANGELOG.md": text}
+    return new | {"CHANGELOG.md": text, "README.md": START["README.md"]}
 
 
 class Project:

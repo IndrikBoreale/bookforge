@@ -4,14 +4,20 @@ rules and the commands."""
 from __future__ import annotations
 
 import datetime as dt
+import functools
+import importlib.util
 import json
 import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+from types import ModuleType
 
 ROOT = Path(__file__).resolve().parent.parent
 CHANGELOG = "CHANGELOG.md"
+README = "README.md"
+# Next to this script, not in the commit that is checked: the light check runs main's.
+GENERATOR = Path(__file__).resolve().parent.parent / "backend/scripts/readme_features.py"
 RELEASE_BRANCH = "release/next"
 FIRST_RELEASE = (1, 0, 0)
 MARKER = "<!-- releases -->"
@@ -73,6 +79,8 @@ class State:
     branch: tuple[str, str]  # version and changelog on release/next
     merges_cleanly: bool
     stable: str
+    features: str  # the README's Features list, generated for the newest commit
+    branch_features: str  # the list on release/next
 
 
 def run(*cmd: str) -> str:
@@ -244,8 +252,11 @@ def next_release(tags: list[Tag], prs: list[dict], changelog: str) -> tuple[str,
     return version, changelog_section(version, due, dt.date.today().isoformat())
 
 
-def write_release(version: str, section: str) -> None:
-    """Writes the version to every file that holds it, and the changelog section."""
+def write_release(version: str, section: str, features: str = "") -> None:
+    """Writes the version to every file that holds it, the changelog section and, if given, the
+    README's Features list."""
+    if features:
+        write_file(README, generator().insert(read_file(README), features))
     for path in VERSION_FILES:
         write_file(path, with_version(path, read_file(path), version))
     text = changelog()
@@ -269,6 +280,35 @@ def notes(version: str, changelog: str) -> str:
     return match.group(1).strip() if match else ""
 
 
+@functools.cache
+def generator() -> ModuleType:
+    """backend/scripts/readme_features.py. It needs PyYAML, so it is loaded only when used."""
+    spec = importlib.util.spec_from_file_location("readme_features", GENERATOR)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def features_at(ref: str) -> str:
+    """The README's Features list, generated from the guide pages of a commit."""
+    names = run("git", "ls-tree", "--name-only", "-z", ref, "docs/guide/").split("\0")
+    pages = {name.rsplit("/", 1)[1]: show(ref, name) for name in names if name.endswith(".md")}
+    return generator().render(pages)
+
+
+def listed_at(ref: str) -> str:
+    """The list that the README of a commit holds, or "" without the markers."""
+    try:
+        return generator().current(show(ref, README))
+    except ValueError:
+        return ""
+
+
+def generated_list_only(path: str, base: str, head: str, version: str, features: str) -> bool:
+    """A check for RELEASE_FILES: head is base, or base with `features` as its list."""
+    return head == base or head == generator().insert(base, features)
+
+
 def read_state(commit: str) -> State:
     if not re.fullmatch(r"[0-9a-f]{7,40}", commit):
         raise SystemExit(f"not a commit id: {commit!r}")
@@ -287,10 +327,13 @@ def read_state(commit: str) -> State:
     branch = f"origin/{RELEASE_BRANCH}"
     exists = succeeds("git", "rev-parse", "--verify", branch)
     stable = run("git", "for-each-ref", "--format=%(objectname)", "refs/remotes/origin/stable")
+    ci = {sha: ci_state(sha) for sha in {commit, main[0], *(tag.sha for tag in untagged)}}
+    # Only a green main is known to generate: a broken guide page must not stop the tags.
+    features = features_at(main[0]) if ci[main[0]] == "success" else ""
     return State(
         commit=commit,
         main=main,
-        ci={sha: ci_state(sha) for sha in {commit, main[0], *(tag.sha for tag in untagged)}},
+        ci=ci,
         tags=tags,
         untagged=untagged,
         github_releases=github_releases(),
@@ -300,4 +343,6 @@ def read_state(commit: str) -> State:
         branch=(version_at(branch), changelog(branch)) if exists else ("", ""),
         merges_cleanly=succeeds("git", "merge-tree", "--write-tree", "origin/main", branch),
         stable=stable.strip(),
+        features=features,
+        branch_features=listed_at(branch) if exists and features else "",
     )
