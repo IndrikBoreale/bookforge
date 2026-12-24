@@ -62,7 +62,7 @@ test('generate, rearrange and approve a scene plan, then answer clarifying quest
   await expect(page.getByText(t('clarify.allAnswered'))).toBeVisible()
 })
 
-test('draft a chapter live, revise it and review its craft', async ({ page }) => {
+test('draft a chapter live, revise it and review its craft', async ({ page, api }) => {
   await chapter(page, 2)
   const text = page.getByRole('textbox', { name: t('chapter.text') })
   await steps(page).getByRole('button', { name: t('chapter.write') }).click()
@@ -86,10 +86,16 @@ test('draft a chapter live, revise it and review its craft', async ({ page }) =>
   await expect(page.getByText(tPattern('chapter.version')).filter({ visible: true }).nth(1)).toBeVisible()
 
   // The chapter is far below its word target: "Expand" lengthens it (TD-019).
-  const words = page.getByText(tPattern('chapter.wordsOfTarget'))
-  const shortVersion = await words.textContent()
-  await page.getByRole('button', { name: t('lengthLimits.expand') }).click()
-  await expect(words).not.toHaveText(shortVersion ?? '', { timeout: 30_000 })
+  // The fake always writes the same text, so the new version shows it, not the word count.
+  const versions = async () =>
+    (await api.call<{ versions: unknown[] }>('GET', `/projects/${DEMO.project}/chapters/2`)).versions.length
+  const before = await versions()
+  const expand = page.getByRole('button', { name: t('lengthLimits.expand') })
+  await expand.click()
+  await expect.poll(versions, { timeout: 30_000 }).toBe(before + 1)
+  // The page shows it too: otherwise the next save would bring the old text back
+  await expect(page.locator('.version-list').getByRole('listitem')).toHaveCount(before + 1)
+  await expect(expand).toBeEnabled()
 
   // Craft review (TD-003).
   await tool(page, 'craft.heading')
@@ -97,13 +103,13 @@ test('draft a chapter live, revise it and review its craft', async ({ page }) =>
   await expect(page.getByRole('button', { name: t('craft.reviewAgain') })).toBeVisible()
 
   // Passage rewrite of a selected passage (TD-003): the variant replaces the selection.
-  const before = await text.inputValue()
+  const passage = await text.inputValue()
   await text.click()
   await page.keyboard.press('Control+Home')
   await page.keyboard.press('Shift+End')
   await page.getByRole('button', { name: t('passage.rewrite') }).click()
   await page.getByRole('button', { name: t('passage.accept'), exact: true }).click()
-  await expect(text).not.toHaveValue(before)
+  await expect(text).not.toHaveValue(passage)
 })
 
 test('let the autopilot write the next chapter', async ({ page, api }) => {

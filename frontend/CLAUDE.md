@@ -3,6 +3,7 @@
 ## Commands
 - In `frontend/`: `npm run lint && npm run build` (oxlint, i18n and file-size checks, type check). End-to-end: `npm run e2e` (offline, fake Claude, `e2e/`); `npm run e2e:live` costs money and only the owner runs it.
 - e2e locators: find controls by role and name (`getByRole('combobox', { name: t('...') })`) or inside their region (dialog, card, form, `header`), never by a page-wide `page.getByRole(...)` without a name or by `.nth()`: a page that gains a second control of that kind breaks the spec.
+- e2e tests are split one by one between workers and CI parts, so each must pass alone on the freshly seeded demo: arrange what it needs through `api`. Tests that build on each other need `test.describe.configure({ mode: 'serial' })` and then run as one block: keep it short.
 - Dev server: `npm run dev` (Vite on 5173, `/api` proxied), normally started by `start.cmd`/`start.ps1`/`start.sh`.
 
 ## Layout
