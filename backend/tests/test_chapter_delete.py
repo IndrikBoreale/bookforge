@@ -213,3 +213,5 @@ def test_cleanup_hooks_are_registered(client):
         "app.generation.recap.delete_for_chapter",
         "app.autofix.store.clean_up_findings",
     } <= names
+    after_approval = {f"{fn.__module__}.{fn.__name__}" for fn in hooks._approved_deleted}
+    assert "app.outline.tracking.forget_deleted" in after_approval

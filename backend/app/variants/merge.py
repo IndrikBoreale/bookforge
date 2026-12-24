@@ -131,7 +131,7 @@ def merge_bible(
 
 def merge_threads(ours: Rows, theirs: Rows, since: Since, start: int) -> Iterable[dict]:
     """The variant's threads. What happens in the chapters before `start` is the original's:
-    `ours` holds only that (`reset.trim_threads`)."""
+    `ours` holds only that (`trim.trim_threads`)."""
     result = dict(theirs)
     for i, row in ours.items():
         events = json.loads(row["events"])
@@ -154,7 +154,7 @@ def merge_setups(
     ours: Rows, theirs: Rows, since: Since, start: int, threads: set[int]
 ) -> Iterable[dict]:
     """The variant's setups, and those planted before `start` that only the original added or
-    changed; `ours` holds nothing that was paid off later (`reset.trim_setups`)."""
+    changed; `ours` holds nothing that was paid off later (`trim.trim_setups`)."""
     result = dict(theirs)
     for i, row in ours.items():
         if not row["planted_chapter"] or row["planted_chapter"] >= start:

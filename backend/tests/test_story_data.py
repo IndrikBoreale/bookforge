@@ -90,6 +90,7 @@ def test_variants_and_backups_follow_every_entry():
 # What the models need besides the declared places
 VALID = {
     "chapter_issues": lambda n: {"quotes": json.dumps([{"chapter": n, "quote": "x"}])},
+    "chapters": lambda n: {"summary": "Approved once"},
     "entities": lambda n: {"type": "character"},
     "glossary": lambda n: {"type": "character"},
     "plot_threads": lambda n: {"events": json.dumps([{"chapter": n, "kind": "opened"}])},
@@ -159,10 +160,6 @@ def _numbers(slug: str, name: str, place: str) -> set[int]:
 
 CHAPTER_TABLES = [n for n, t in TABLES.items() if t.row or t.chapters or t.planned]
 CHAPTER_TABLES.remove("marketing")  # has a single row, which `stays`
-# Forgotten today: the plan keeps what the deleted text did. A thread counts as developed or
-# resolved, a setup as paid off by a chapter that no longer exists. Remove a line when it is
-# fixed.
-KNOWN_GAPS = {("plot_threads", "events[].chapter"), ("setups", "resolved_chapter")}
 
 
 @pytest.fixture
@@ -185,7 +182,7 @@ def test_nothing_of_a_deleted_chapter_is_left(client, filled, caplog):
     assert caplog.messages == [], "A failing hook is only logged"
 
     must_go = [n for n in CHAPTER_TABLES if not (TABLES[n].history or TABLES[n].stays)]
-    assert _left(filled, must_go) == KNOWN_GAPS, "Left of chapter 2, or a gap that is fixed"
+    assert _left(filled, must_go) == set(), "Left of chapter 2"
     changed = [n for n, rows in before.items() if rows[0] not in _rows(filled, n)]
     assert changed == [], "Data of chapter 1"
 
