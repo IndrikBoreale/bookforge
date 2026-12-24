@@ -65,19 +65,18 @@ Simulated on the last 60 PRs. R11 and R13 also shrink two often-read areas (`ser
 | 9 | README is the most-read file and a conflict hotspot although its feature list is generated | high | small | low | R10 |
 | 10 | Which tables belong to a chapter or a Bible entry is listed by hand in at least five places | medium | medium | medium | R11 |
 | 11 | `ChapterView` mixes loading, editing and display; `ChapterEditor` takes 28 props | medium | medium | medium | R13 |
-| 12 | `costs/estimate.py` holds the estimators of four other features | medium | small | low | R14 |
-| 13 | Small frontend duplicates and dead API methods | low | small | low | R12 |
+| 12 | `costs/estimate.py` holds the estimators of four other features | medium | small | low | dropped, R14 keeps the rules only |
+| 13 | Small frontend duplicates and dead API methods | low | small | low | dropped, issue #419 |
 | 14 | 44 redundant test functions | low | small | medium | R15, R16 |
 
 ## 4. Target structure
 
-No new layers. Three changes:
+No new layers. Two changes; the third planned one, moving the cost estimators to their features, was dropped on 2026-12-24:
 
 | Area | Before | After |
 |---|---|---|
-| Per-chapter tables and entry IDs | lists in `variants/reset.py`, `variants/transfer.py`, `backup/series_ids.py`, delete hooks and remap functions of three features | `app/story_data.py` declares them once; a test compares it with the real schema |
-| Cost estimators | `costs/estimate.py` imports book, translation, generation, clarify | each feature registers its own, as autofix, craft and beta readers already do |
-| Chapter editing state | in `ChapterView` | hook `useChapterDraft`; editor reads the existing `ChapterContext` |
+| Per-chapter tables and entry IDs | lists in `variants/reset.py`, `variants/transfer.py`, `backup/series_ids.py`; delete hooks and remap functions of three features that nothing checks | `app/story_data.py` declares them once; tests compare it with the real schema and with what the hooks and functions do |
+| Chapter editing state | in `ChapterView` | hook `useChapterDraft` |
 
 Allowed direction: base (`errors`, `clock`, `config`, `db`, `table`, `jsonfile`, `text`, `prompts`, `hooks`, `busy`, `story_data`) → `llm`, `costs`, `jobs`, `projects` → features → `api`. An arrow means "may be imported by". Today's exceptions are listed in one test (R14). 26 packages depend on each other in a cycle, 36 when imports inside functions count; only the cost edges are removed, and the test stops new packages from joining the cycle.
 
@@ -85,8 +84,7 @@ Allowed direction: base (`errors`, `clock`, `config`, `db`, `table`, `jsonfile`,
 
 | Extension | Today | After |
 |---|---|---|
-| New per-chapter table that names Bible entries | migration, store, plus 5 lists that nothing checks | migration, store, one line in `story_data.py`; the test fails if it is missing |
-| New cost estimate for an existing feature | feature and `costs/estimate.py` with function and import | feature; only the action name in `costs/estimate.py` |
+| New per-chapter table that names Bible entries | migration, store, plus 5 places that nothing checks | migration, store, one entry in `story_data.py`; a test fails if it is missing or if a hook forgets the table |
 | New feature tab | about 9 files including the README | about 8, no shared file except the guide index |
 
 ## 5. Test strategy
@@ -100,7 +98,7 @@ Allowed direction: base (`errors`, `clock`, `config`, `db`, `table`, `jsonfile`,
 | Release PR | version and docs checks, only while nothing but version, changelog and the generated README part differs; this is checked by content. Anything else: everything |
 | Release, automatic or by hand | only from a commit on `main` whose full run is green |
 
-- PRs keep running all backend tests until phase 2 is measured. Then R17 is decided. Expectation: little gain, because the end-to-end job, not the backend, sets the waiting time.
+- PRs run all backend tests. R17 (only affected tests) was dropped after the measurement, see section 9.
 - Added: tests for the bugs, five safety tests (R06), two rule tests (R11, R14).
 - Removed: at most 48 functions and 60 cases in the whole series. Every removal and its replacement is listed in R15 and R16.
 
@@ -131,8 +129,7 @@ Hotspots that still hurt: README (R10) and the forced update (R09). `ROADMAP.md`
 | | 1c, found during the phase | R20, R21, R22 | report, owner's OK |
 | 2 Fast feedback | 2a | R07, R08; R23 right after R07 | |
 | | 2b | R09, then its check after the merge, then R10 | ruleset, new measurements, decision on R17, owner's OK |
-| 3 Structure (larger features pause) | 3a | R11, R12, R14 | |
-| | 3b | R13 | report, owner's OK |
+| 3 Structure (larger features pause) | 3 | R24, R11, R13; R14 as soon as a slot is free | R11 and R13 reviewed independently before the merge; report, owner's OK |
 | 4 Fewer tests | 4 | R15, R16; merging end-to-end tests only if the owner approves the proposal made after R08 | final report; the last PR deletes `docs/refactoring/` |
 
 Inside a wave no two packages share a file. A slot that becomes free is filled with the next package of the same phase if its files are free.
@@ -141,16 +138,13 @@ Inside a wave no two packages share a file. A slot that becomes free is filled w
 
 | File | Packages, in order |
 |---|---|
-| `.github/workflows/ci.yml` | R08, R09 |
+| `.github/workflows/ci.yml` | R08, R09, R24 |
 | `.github/workflows/release.yml`, `docs/releasing.md`, `scripts/release.py` and its test | R09, R10 |
 | `scripts/check.py` | R05, R08 |
 | `CONTRIBUTING.md` | R05 |
-| `backend/app/timeline/store.py`, `beta_readers/reading_store.py`, `generation/recap.py`, `backend/tests/test_chapter_delete.py` | R02, R11; the test file also R21 |
-| `backend/app/projects/store.py`, `backend/app/series/store.py` | R07, R23, R11 (`series/store.py` only) |
-| `backend/app/chapters/store.py` | R04, R11 |
+| `backend/tests/test_chapter_delete.py` | R02, R21 |
+| `backend/app/projects/store.py`, `backend/app/series/store.py` | R07, R23 |
 | `frontend/src/components/ChapterView.tsx`, `chapterContext.ts` | R01, R22 (`chapterContext.ts` only), R13 |
-| `frontend/src/components/ChapterEditor.tsx`, `PassageRewrite.tsx` | R12, R13 |
-| `backend/app/generation/pipeline.py`, `backend/app/api/chapters.py` | R04, R14 (router only) |
 
 ## 8. Packages
 
@@ -166,19 +160,20 @@ Inside a wave no two packages share a file. A slot that becomes free is filled w
 | [R08](packages/R08-e2e-halves.md) | End-to-end tests in two halves | test time | Sonnet, medium | phase 1 |
 | [R09](packages/R09-green-main-release.md) | Always test `main`, release only when green | conflicts, CI amount | Opus, high | R08 |
 | [R10](packages/R10-readme-and-reading.md) | README features at release time, reading rules | tokens, conflicts | Sonnet, medium | R09 |
-| [R11](packages/R11-story-data.md) | One place for chapter and entry data | structure | Opus, high | R02, R06, R19, R21, R23 |
-| [R12](packages/R12-frontend-duplicates.md) | Frontend duplicates and dead code | structure, tokens | Sonnet, medium | phase 2 |
-| [R13](packages/R13-chapter-draft-hook.md) | Chapter editing state in one hook | structure, tokens | Opus, high | R01, R12 |
-| [R14](packages/R14-estimators-import-rules.md) | Estimators to their features, import and complexity rules | structure | Sonnet, medium | R04, R06 |
+| [R11](packages/R11-story-data.md) | One declaration of chapter and entry data, checked by tests | structure | Opus, high | R02, R06, R19, R21, R23 |
+| R12 | Frontend duplicates and dead code: dropped 2026-12-24, issue #419 | – | – | – |
+| [R13](packages/R13-chapter-draft-hook.md) | Chapter editing state in one hook, moving only | structure, tokens | Opus, high | R01, R22 |
+| [R14](packages/R14-import-rules.md) | Import rules and complexity limit | structure | Sonnet, medium | phase 2 |
 | [R15](packages/R15-tests-a-l.md) | Fewer backend tests, files a to l | test amount | Opus, high | phase 3 |
 | [R16](packages/R16-tests-m-z.md) | Fewer backend tests, files m to z | test amount | Opus, high | phase 3 |
-| R17 | Affected backend tests per PR; the owner decides after the measurements of phase 2 | test amount | Sonnet, medium | decision |
+| R17 | Affected backend tests per PR: dropped 2026-12-24, see section 9 | – | – | – |
 | [R18](packages/R18-backup-prune-check.md) | Reproduce the loss of a safety backup (no PR) | bug | Sonnet, medium | R00 |
 | [R19](packages/R19-keep-safety-backups.md) | Never delete safety backups automatically | bug | Opus, high | R18, before R11 |
 | [R20](packages/R20-project-page-key.md) | Never carry form input from one project to another | bug | Opus, high | R01 |
 | [R21](packages/R21-findings-of-deleted-chapter.md) | Remove findings of a deleted chapter | bug | Opus, high | R02, before R11 |
 | [R22](packages/R22-keep-outer-whitespace.md) | Keep typed spaces at the end of the chapter text | bug, follow-up of R01 | Sonnet, medium | R01 |
 | [R23](packages/R23-read-while-saving.md) | Read project files safely while they are saved | bug | Sonnet, medium | R07 |
+| [R24](packages/R24-e2e-ci-wait.md) | Shorten the wait for end-to-end tests in CI | test time | Sonnet, medium | R08, R09 |
 
 Haiku is not used: the search for broken links, stale names and commented-out code found nothing to fix.
 
@@ -190,7 +185,12 @@ Between updates the state is on GitHub: `gh pr list --state all --search "[R in:
 |---|---|
 | 0 | done: R00 (PR #382) |
 | 1 | done 2026-12-23: R01 to R06 and R18 to R22 finished, all PRs merged; v1.16.1 released with R01 to R04, R19 and R22 |
-| 2 | approved 2026-12-23. Merged: R07 (#407), R08 (#409), R23 (#410), R09 (#414). Open: the check of R09 after the merge, then R10 |
+| 2 | done 2026-12-24: R07 (#407), R08 (#409), R23 (#410), R09 (#414), R10 (#417). Check of R09 passed: automatic run, dry run, two merges 85 s apart, release v1.16.3 |
+| 3 | approved 2026-12-24 with the smaller packages below. Starts when this update is merged and the ruleset no longer requires up-to-date branches |
+
+**Still open from phase 2:**
+- The next newly opened release PR: do its checks start without "Approve and run"?
+- The same PR: does the light check accept the README part that the release wrote (R10)?
 
 ### Measured after phase 1
 
@@ -213,19 +213,42 @@ Phase 1 only fixed bugs and added tests, so no value was meant to get better yet
 - **Targets stay.** If R07 and R08 miss them narrowly, the values are reported and nothing more is added.
 - **CI runs per merge:** 44 runs for 12 merges, 3.7 each. 6 of the 10 PRs of this phase had to merge `main` first. Both go down only with R09 and the ruleset.
 
-### Measured in phase 2 so far
+### Measured after phase 2
 
-Medians of three runs, `main` and the branch in turn.
+| Measure | Baseline | v1.16.0 measured again | After phase 2 | Target |
+|---|---|---|---|---|
+| Backend suite, local (median of 3) | 89 s | 68 s | 51 s; `main` before R07 on the same evening 99 s | 50 s or less, missed by 1 s |
+| End-to-end suite, local | 205 s | 186 s | 118 s with empty, 116 s with filled caches | 120 s or less, met |
+| Backend test step, CI | 84 s | 128 s | 54 s | 60 s or less, met |
+| End-to-end job, CI, slower half | 174 s | 218 s | 135 s | 120 s or less, missed |
+| Time to result with end-to-end tests, CI | 238 s | 285 s | 199 s | 170 s or less, missed |
+| Runner minutes of such a run | 5.5 | 6.6 | 6.2 | – |
+| Backend test functions / cases | 799 / 1003 | same | 868 / 1111 | about 820 / 1050 at the end, accepted by the owner |
+| End-to-end tests | 47 | same | 64 | – |
+| CI runs per merge | 3.1 | – | later | 2.6 or less |
+| Size of touched files per PR, median | 96 KB, 26 % docs | – | later; simulated 52 KB, 16 % docs | 70 KB or less, 17 % or less |
+| PRs that had to merge `main` first | 16 of 60 | – | later | 0 for this reason |
 
-| Measure | Before | After | Target |
-|---|---|---|---|
-| R07: backend suite, local | 98.8 s | 51.1 s | 50 s or less, missed by 1.1 s |
-| R07: backend test step, CI | 157 s | 44 s | 60 s or less, met |
-| R08: end-to-end suite, local, both halves at once | 200 s (1 run) | 118 s with empty, 116 s with filled caches (1 run each) | 120 s or less, met |
-| R08: end-to-end job, CI, slower half | 227 s | 139 s | 120 s or less, missed |
-| R08: time to result with end-to-end tests, CI | 294 s | 228 s | 170 s or less, missed |
+- CI values: medians of 14 complete runs since R08. Phase 2 added 36 functions and 59 cases, mostly for the release rules; the file with 38 of the tests takes 9 s.
+- **"Later"** means after about 20 normal PRs. The PRs since R09 are few, small and partly trials.
+- The simulation applies the rules of R10 to the last 60 PRs, among them the small ones of this series. It is no measurement.
 
-Nothing was added for the missed targets. After R09 the time to result is measured again and split into: waiting for runners, job `changes`, job `api`, setup of the end-to-end job, the tests.
+**Time to result in CI, 199 s:** waiting for runners 33 s, job `changes` 6 s, job `api` 24 s, setup of the end-to-end job 41 s (browser 21 s), tests of the slower half 89 s, `CI` 3 s (medians of each part).
+
+Two simple measures, approved as R24: three instead of two parts in CI only (about 25 s less, nearly one runner minute more); a lighter browser installation (about 10 s less).
+
+### R17: dropped
+
+Simulated on 52 of the last 60 PRs with the current test times: 40 changed the backend, 16 of them need the whole suite anyway. The other 24 would run 26 % of the test time. That saves about 40 s of the backend job in those 24 PRs, but no waiting time as soon as end-to-end tests run, because these finish about a minute and a half later; a PR without them would be ready about 30 s sooner. Against it stands the risk that a PR turns `main` red. `scripts/check` selects the tests locally already.
+
+### Phase 3 checked against the current code
+
+| Package | Decision | Reason |
+|---|---|---|
+| R11 | keep, smaller | Six fixes in December come from this area (#361, #371, #380, #381, #387, #398). Keep the one declaration, the test against the schema, and a test that deletes a chapter and remaps an entry for every declared table. Drop the replacement of the features' own SQL: most of the risk, little of the benefit |
+| R12 | drop | about 40 lines, no measurable benefit; collected in issue #419 |
+| R13 | keep, only the first step | `ChapterView.tsx` has grown to 12.5 KB of 15 KB and is the most changed component; the move into a hook is needed before the next feature anyway. Drop the change of the 28 props: new behaviour risk for the author's text |
+| R14 | keep, rules only | The estimators have not been touched since 2026-12-09, moving them pays nothing today. The import test and the complexity limit protect the structure |
 
 ## 10. Rules for the series
 
@@ -243,7 +266,7 @@ Main session: coordinates, checks every diff and test result itself, keeps this 
 
 ## 11. Protection against relapse
 
-- Complexity limit 15 in ruff (R14); today one function is above it.
+- Complexity limit 15 in ruff for `backend` (R14); today one function is above it.
 - Import rules and package cycle as one test (R14).
 - Schema against `story_data.py` as one test (R11).
 - The 15 KB limit stays.
