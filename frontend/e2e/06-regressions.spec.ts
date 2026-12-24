@@ -92,7 +92,8 @@ test('a translation names its source by title and carries its language (#255)', 
   const translation = await api.call<{ title: string }>('GET', `/projects/${DEMO.translation}`)
   await api.call('PATCH', `/projects/${DEMO.translation}`, { title: translation.title })
   await page.goto(`/projects/${DEMO.translation}/chapters`)
-  await expect(page.getByRole('link', { name: source.title, exact: true })).toBeVisible()
+  // Not the breadcrumb, which has the same name
+  await expect(page.locator(`main a[href="/projects/${DEMO.project}"]`)).toHaveText(source.title)
   await expect(page.getByRole('link', { name: `${translation.title} (EN)` })).toBeVisible()
 })
 
