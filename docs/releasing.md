@@ -43,8 +43,8 @@ alert or changes something users notice.
    If CI of the release commit ended red or cancelled, the next green commit gets the tag.
 4. **Release PR:** the run updates the PR **"Release vX.Y.Z"** on branch `release/next`,
    always from the newest commit of `main` and only if that one is green. It rebuilds the PR
-   only if the version or the changelog section changes, or if the PR no longer merges
-   cleanly. While a version still waits for its tag, it leaves the PR alone, because the next
+   only if the version, the changelog section or the README's Features list changes, or if
+   the PR no longer merges cleanly. While a version still waits for its tag, it leaves the PR alone, because the next
    version depends on the last tag.
 5. **`stable`** moves to the latest tag.
 
@@ -62,14 +62,19 @@ carries them out. The result does not depend on the order in which release runs 
 GitHub Release that exists is not made again, the release PR always comes from the newest
 commit, and `stable` only moves to a higher version.
 
-The script writes the version into the version files and into both lock files itself. Before it
+The script writes the version into the version files and into both lock files itself, and the
+README's Features list from the `readme:` blocks of the guide pages
+(`backend/scripts/readme_features.py`, needs PyYAML). So the list on `main` shows the features
+of the last release. A change of a guide page alone makes no release PR. Before it
 pushes the release PR, it compares the commit with `main` and stops if it contains anything
 but the release.
 
 ### Checks of the release PR
 CI compares the release PR with `main` by content, using the scripts from `main`. If nothing
-but the version in the version and lock files and one new changelog section differs, only the
-small job `release` runs. Any other difference, or an error in the comparison, runs the full
+but the version in the version and lock files, one new changelog section and the README's
+Features list differs, only the small job `release` runs. The list must be the one the script
+of `main` generates from guide pages of `main`: those of the current commit, or of the commit
+the PR was built on if `main` has moved since. Any other difference, or an error in the comparison, runs the full
 suite. After the merge, the full suite runs on `main` in any case.
 
 GitHub holds back the checks of a PR that was opened with the workflow's token until someone

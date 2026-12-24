@@ -40,11 +40,14 @@ from release_base import (
     Tag,
     changelog,
     execute,
+    features_at,
+    generated_list_only,
     last_tags,
     merged_prs,
     next_release,
     notes,
     parse,
+    possible_lists,
     read_file,
     read_state,
     run,
@@ -118,6 +121,8 @@ def decide(state: State) -> Plan:
         plan.why = "the version changes"
     elif notes(*state.branch) != notes(version, section):
         plan.why = "the changelog section changes"
+    elif state.branch_features != state.features:
+        plan.why = "the README Features list changes"
     elif not state.merges_cleanly:
         plan.why = "it no longer merges cleanly"
     else:
@@ -155,7 +160,7 @@ def push_release_pr(plan: Plan, state: State, key: str, dry_run: bool) -> bool:
     perform(dry_run, "git", "switch", "--detach", state.main[0])
     print(f"  (write version {version} and its changelog section)", flush=True)
     if not dry_run:
-        write_release(version, section)
+        write_release(version, section, state.features)
     mail = "41898282+github-actions[bot]@users.noreply.github.com"
     bot = ["-c", "user.name=github-actions[bot]", "-c", f"user.email={mail}"]
     perform(dry_run, "git", *bot, "commit", "-m", title, "--", *RELEASE_FILES)
@@ -237,12 +242,12 @@ def cmd_release(commit: str, dry_run: bool) -> int:
     return 0 if done else 1
 
 
-def new_version_only(path: str, base: str, head: str, version: str) -> bool:
+def new_version_only(path: str, base: str, head: str, version: str, *_: object) -> bool:
     """A check for RELEASE_FILES: head is base with the new version."""
     return with_version(path, base, version) == head
 
 
-def new_section_only(path: str, base: str, head: str, version: str) -> bool:
+def new_section_only(path: str, base: str, head: str, version: str, *_: object) -> bool:
     """A check for RELEASE_FILES: head is base with one new section right after the marker."""
     before, marker, after = base.partition(MARKER)
     before += marker
@@ -255,21 +260,22 @@ def new_section_only(path: str, base: str, head: str, version: str) -> bool:
     return bool(re.fullmatch(title + lines, section))
 
 
-# What a release changes: path -> check(path, base text, head text, new version).
+# What a release changes: path -> check(path, base text, head text, new version, README lists).
 RELEASE_FILES = {
     **dict.fromkeys(VERSION_FILES, new_version_only),
     CHANGELOG: new_section_only,
+    "README.md": generated_list_only,
 }
 
 
-def release_problem(old: dict[str, str], new: dict[str, str]) -> str:
+def release_problem(old: dict[str, str], new: dict[str, str], lists=()) -> str:
     """What the new texts of RELEASE_FILES change besides adding a release, or ""."""
     path = next(iter(VERSION_FILES))
     before, version = (versions_in(path, texts[path])[0] for texts in (old, new))
     if "missing" in (before, version) or parse(version) <= parse(before):
         return "the version is not higher"
     for path, check in RELEASE_FILES.items():
-        if not check(path, old[path], new[path], version):
+        if not check(path, old[path], new[path], version, lists):
             return path
     return ""
 
@@ -292,7 +298,7 @@ def cmd_only_release(base: str, head: str) -> int:
         print(f"not only a release: {path}")
         return 1
     old, new = ({path: show(ref, path) for path in RELEASE_FILES} for ref in (base, head))
-    if problem := release_problem(old, new):
+    if problem := release_problem(old, new, possible_lists(base, head)):
         print(f"not only a release: {problem}")
         return 1
     print(f"only the release {version_at(head)}")
@@ -305,7 +311,7 @@ def cmd_prepare(dry_run: bool) -> int:
     if release and dry_run:
         print(f"\n{release[1]}")
     elif release:
-        write_release(*release)
+        write_release(*release, features_at("HEAD"))
     return 0
 
 
