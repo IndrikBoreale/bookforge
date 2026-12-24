@@ -19,6 +19,7 @@ Details and examples for storage, background work and test fakes: `backend-patte
 
 ## Errors
 - Raise `not_found`/`conflict`/`bad_request`/`AppError(status, code, **params)` from `app/errors.py`; the response is `{"detail": {"code", "params"}}`. Codes are dotted `<area>.<reason>`; their texts live in the frontend i18n (frontend side rules). A code built from a variable needs a `# i18n-codes: a.b c.d` comment so lint finds it.
+- New or changed `except Exception` logs with context, re-raises or says in a comment why not.
 
 ## Claude calls (`app/llm/client.py`)
 - `llm.complete` (text), `llm.complete_json(schema=...)`, `llm.stream`, `batch_*` (Batch API). API errors become `llm.*` codes in the client; services do not catch them.
