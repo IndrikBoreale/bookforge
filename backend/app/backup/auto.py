@@ -2,7 +2,8 @@
 
 Layout: <folder>/<slug>/<slug>_<timestamp>_<reason>.bookforge.zip. Per project the newest
 `keep` automatic and the newest `keep` manual backups are kept; every other file in the folder
-stays. Settings live in data/backup.json."""
+stays, also backups of a former book with the same slug (`BackupInfo.other_book`). Settings live
+in data/backup.json."""
 
 import logging
 import re
@@ -14,10 +15,13 @@ from pathlib import Path
 from app import jsonfile
 from app.backup import archive
 from app.backup.models import BackupInfo, BackupReason, BackupSettings, BackupSettingsOut
+from app.backup.read import read_book
 from app.config import get_settings
-from app.errors import bad_request, not_found
+from app.errors import bad_request, conflict, not_found
+from app.hooks import keeps_slug
 from app.llm.tasks import run_safely
 from app.projects import store as projects
+from app.projects.models import Project
 
 SETTINGS_FILE = "backup.json"
 SUFFIX = ".bookforge.zip"
@@ -71,6 +75,11 @@ def _project_folder(slug: str) -> Path:
     return backup_root() / slug
 
 
+@keeps_slug
+def has_folder(slug: str) -> bool:
+    return _project_folder(slug).exists()
+
+
 def _files(slug: str) -> list[Path]:
     folder = _project_folder(slug)
     if not folder.is_dir():
@@ -80,11 +89,14 @@ def _files(slug: str) -> list[Path]:
     return sorted(files, key=lambda p: NAME_RE.fullmatch(p.name)["stamp"], reverse=True)
 
 
-def _prune(slug: str, reason: BackupReason, keep: int) -> None:
-    """Delete all but the newest `keep` backups made for the same reason."""
+def _prune(project: Project, reason: BackupReason, keep: int) -> None:
+    """Delete all but the newest `keep` backups of this book made for the same reason."""
     if reason not in PRUNED_REASONS:
         return
-    own = [p for p in _files(slug) if _made_for(p, slug, reason)]
+    own = [p for p in _files(project.slug) if _made_for(p, project.slug, reason)]
+    if len(own) <= keep:
+        return  # nothing to delete, so no need to open them
+    own = [p for p in own if _is_of(p, project)]
     for old in own[keep:]:
         try:
             old.unlink()
@@ -97,10 +109,19 @@ def _made_for(path: Path, slug: str, reason: BackupReason) -> bool:
     return match is not None and (match["slug"], match["reason"]) == (slug, reason)
 
 
+def _is_of(path: Path, project: Project) -> bool:
+    """Surely a backup of this book: not of another one, and readable."""
+    try:
+        return not _info(path, project).other_book
+    except Exception:
+        log.warning("Keeping unreadable backup %s", path)
+        return False
+
+
 def create_backup(slug: str, reason: BackupReason = "manual", prune: bool = True) -> BackupInfo:
     """Write a backup, then delete older ones of the same reason (see `PRUNED_REASONS`);
     `prune=False` deletes nothing (used before a restore or a deletion)."""
-    projects.get_project(slug)
+    project = projects.get_project(slug)
     settings = load_settings()
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
     target = backup_root(settings) / slug / f"{slug}_{stamp}_{reason}{SUFFIX}"
@@ -110,8 +131,8 @@ def create_backup(slug: str, reason: BackupReason = "manual", prune: bool = True
         except OSError:
             raise bad_request("backup.folder_invalid", folder=str(target.parent)) from None
         if prune:
-            _prune(slug, reason, settings.keep)
-    return _info(target)
+            _prune(project, reason, settings.keep)
+    return _info(target, project)
 
 
 def auto_backup_safely(slug: str) -> None:
@@ -121,8 +142,8 @@ def auto_backup_safely(slug: str) -> None:
     run_safely(lambda: create_backup(slug, "auto"), f"Automatic backup of {slug} failed")
 
 
-def _info(path: Path) -> BackupInfo:
-    manifest = archive.read_manifest(path)
+def _info(path: Path, project: Project) -> BackupInfo:
+    manifest, book_created_at = read_book(path)
     return BackupInfo(
         name=path.name,
         created_at=manifest.created_at,
@@ -131,14 +152,18 @@ def _info(path: Path) -> BackupInfo:
         chapters=manifest.stats.chapters,
         approved=manifest.stats.approved,
         words=manifest.stats.words,
+        title=manifest.project.title,
+        book_created_at=book_created_at,
+        other_book=book_created_at != project.created_at,
     )
 
 
 def list_backups(slug: str) -> list[BackupInfo]:
+    project = projects.get_project(slug)
     result = []
     for path in _files(slug):
         try:
-            result.append(_info(path))
+            result.append(_info(path, project))
         except (Exception, zipfile.BadZipFile):
             log.warning("Skipping unreadable backup %s", path)
     return result
@@ -152,3 +177,11 @@ def backup_path(slug: str, name: str) -> Path:
     if not path.is_file():
         raise not_found("backup.not_found", name=name)
     return path
+
+
+def require_same_book(slug: str, name: str) -> None:
+    """Refuses to replace a project with another book that nobody confirmed."""
+    project = projects.get_project(slug)
+    info = _info(backup_path(slug, name), project)
+    if info.other_book:
+        raise conflict("backup.other_book", title=project.title, other=info.title)

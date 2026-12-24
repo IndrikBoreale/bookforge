@@ -124,7 +124,18 @@ class BackupInfo(BaseModel):
     chapters: int
     approved: int
     words: int
+    title: str = Field(description="Title of the book when it was backed up.")
+    book_created_at: datetime | None = Field(
+        description="When the project in the backup was created; None if unknown."
+    )
+    other_book: bool = Field(
+        description="Not a backup of this project, but of another one with the same slug, or "
+        "unknown which. Told by the creation time, since a title can change."
+    )
 
 
 class RestoreRequest(BaseModel):
     mode: Literal["replace", "copy"] = "replace"
+    other_book: bool = Field(
+        default=False, description="Confirms replacing the project with another book."
+    )

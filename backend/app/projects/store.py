@@ -6,7 +6,7 @@ import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
 
-from app import jsonfile
+from app import hooks, jsonfile
 from app.config import get_settings
 from app.errors import bad_request, conflict, not_found
 from app.ingest import Extracted
@@ -129,10 +129,26 @@ def _validate_genre(project: Project) -> None:
     validate_settings(project.genre, project.genre_settings, project.language, project.extra_genres)
 
 
+def slug_used(slug: str) -> bool:
+    """A project has this slug, or a former one left its backups under it."""
+    return (projects_root() / slug).exists() or hooks.slug_kept(slug)
+
+
+def next_slug(base: str) -> str:
+    """The first unused one of `<base>-2`, `<base>-3`, ..."""
+    stem = base[:58]
+    n = 2
+    while slug_used(f"{stem}-{n}"):
+        n += 1
+    return f"{stem}-{n}"
+
+
 def create_project(data: ProjectCreate) -> Project:
     slug = data.slug or slugify(data.title)
     if (projects_root() / slug).exists():
         raise conflict("project.slug_taken", slug=slug)
+    if hooks.slug_kept(slug):
+        slug = next_slug(slug)
     project = Project(slug=slug, **data.model_dump(exclude={"slug", "template_id"}))
     _validate_genre(project)
     _write(project)

@@ -2,11 +2,16 @@
 
 import hashlib
 import json
+import logging
 import sqlite3
 import zipfile
+from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO
 
+from pydantic import TypeAdapter
+
+from app import jsonfile
 from app.backup.layout import (
     MANIFEST,
     MAX_UNPACKED_BYTES,
@@ -24,6 +29,8 @@ from app.backup.models import (
 from app.errors import bad_request
 from app.migrations import Step, migrate
 from app.projects import store as projects
+
+log = logging.getLogger(__name__)
 
 
 def _open(source: BinaryIO | Path) -> zipfile.ZipFile:
@@ -61,15 +68,27 @@ def read_manifest(source: BinaryIO | Path) -> Manifest:
         return _manifest(zf)
 
 
+def read_book(source: Path) -> tuple[Manifest, datetime | None]:
+    """The manifest, and when the archived project was created. That tells books apart: every
+    archive has it in its project.yaml, and neither a new title nor a restore changes it. None
+    if it cannot be read."""
+    with _open(source) as zf:
+        manifest = _manifest(zf)
+        try:
+            data = jsonfile.load_yaml(zf.read(PREFIX + projects.PROJECT_FILE).decode("utf-8"))
+            created = TypeAdapter(datetime).validate_python(data["created_at"])
+        except Exception:  # whatever is wrong with the file, the book is unknown
+            log.warning("No creation time in backup %s", source, exc_info=True)
+            created = None
+    return manifest, created
+
+
 def free_slug(base: str) -> str:
-    root = projects.projects_root()
-    if not (root / base).exists():
+    """`base` itself unless a project has it: its backup folder may well be that of the archive
+    to import, e.g. in a cloud-synced folder on a new computer."""
+    if not (projects.projects_root() / base).exists():
         return base
-    stem = base[:58]
-    n = 2
-    while (root / f"{stem}-{n}").exists():
-        n += 1
-    return f"{stem}-{n}"
+    return projects.next_slug(base)
 
 
 def inspect(source: BinaryIO | Path) -> ArchiveInfo:

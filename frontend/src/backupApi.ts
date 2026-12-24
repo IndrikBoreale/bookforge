@@ -19,7 +19,11 @@ export const backupApi = {
     upload<RestoreResult>('/api/backup/import', { file, slug, replace: String(replace) }),
   listBackups: (slug: string) => request<BackupInfo[]>(`${p(slug)}/backups`),
   createBackup: (slug: string) => post<BackupInfo>(`${p(slug)}/backups`),
-  restoreBackup: (slug: string, name: string, mode: 'replace' | 'copy') =>
-    request<RestoreResult>(`${p(slug)}/backups/${encodeURIComponent(name)}/restore`, json('POST', { mode })),
+  /** `otherBook` confirms that the project may be replaced with another book. */
+  restoreBackup: (slug: string, name: string, mode: 'replace' | 'copy', otherBook: boolean) =>
+    request<RestoreResult>(
+      `${p(slug)}/backups/${encodeURIComponent(name)}/restore`,
+      json('POST', { mode, other_book: otherBook }),
+    ),
   exportProject: (slug: string) => download(`${p(slug)}/backup/export`, `${slug}.bookforge.zip`),
 }

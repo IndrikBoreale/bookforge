@@ -43,11 +43,22 @@ export default function BackupCard({ project }: { project: Project }) {
       setMessage(t('backup.createdNow'))
     })
 
+  // Both books may have the same title, so the question also says when each was created.
+  const question = (backup: BackupInfo) =>
+    backup.other_book
+      ? t('backup.confirmRestoreOther', {
+          date: when(backup.created_at),
+          other: backup.title,
+          otherCreated: backup.book_created_at ? when(backup.book_created_at) : '?',
+          title: project.title,
+          titleCreated: when(project.created_at),
+        })
+      : t('backup.confirmRestore', { date: when(backup.created_at) })
+
   const restore = (backup: BackupInfo, mode: 'replace' | 'copy') => {
-    if (mode === 'replace' && !window.confirm(t('backup.confirmRestore', { date: when(backup.created_at) })))
-      return
+    if (mode === 'replace' && !window.confirm(question(backup))) return
     void act(async () => {
-      const result = await backupApi.restoreBackup(slug, backup.name, mode)
+      const result = await backupApi.restoreBackup(slug, backup.name, mode, backup.other_book)
       if (mode === 'replace') {
         // Every tab holds project data; reload everything from the restored state.
         window.location.reload()
@@ -90,6 +101,9 @@ export default function BackupCard({ project }: { project: Project }) {
             <li key={b.name}>
               <span>
                 {when(b.created_at)} · {t(`backup.reason.${b.reason}`)}
+              </span>
+              <span>
+                {b.title} {b.other_book && <span className="badge warn">{t('backup.otherBook')}</span>}
               </span>
               <span className="muted">
                 {t('backup.listStats', { approved: b.approved, chapters: b.chapters, words: b.words })} ·{' '}

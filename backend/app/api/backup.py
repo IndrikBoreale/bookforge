@@ -63,7 +63,6 @@ def export_project(slug: str, background: BackgroundTasks) -> FileResponse:
 
 @router.get("/api/projects/{slug}/backups")
 def list_backups(slug: str) -> list[BackupInfo]:
-    projects.get_project(slug)
     return auto.list_backups(slug)
 
 
@@ -79,6 +78,8 @@ def restore_backup(
     projects.get_project(slug)
     path = auto.backup_path(slug, name)
     if data.mode == "replace":
+        if not data.other_book:
+            auto.require_same_book(slug, name)
         result = archive.restore(path, slug=slug, replace=True)
     else:
         result = archive.restore(path, slug=archive.free_slug(slug))

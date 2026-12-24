@@ -12,7 +12,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from app import jsonfile
-from app.backup import auto
 from app.backup.layout import DB_FILE, _staging_root
 from app.backup.pack import _snapshot_db
 from app.chapters import store as chapters
@@ -88,8 +87,7 @@ def _free_slug(original: str) -> str:
     number = 1
     while True:
         slug = f"{original[:55]}-v{number}"
-        taken = (projects.projects_root() / slug).exists() or (auto.backup_root() / slug).exists()
-        if slug not in used and not taken:
+        if slug not in used and not projects.slug_used(slug):
             return slug
         number += 1
 
