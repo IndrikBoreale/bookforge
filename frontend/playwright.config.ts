@@ -34,7 +34,9 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${UI_PORT}`,
     locale: 'de-DE',
-    trace: 'retain-on-failure',
+    // Recording takes about a seventh of the time. In CI a test that fails runs again: that one
+    // is recorded, so only a failure that does not come back leaves no trace.
+    trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
