@@ -220,9 +220,10 @@ def _check_setup(slug: str, data: SetupInput) -> None:
         raise bad_request("outline.payoff_before_planted")
 
 
-def create_setup(slug: str, data: SetupInput) -> Setup:
+def create_setup(slug: str, data: SetupInput, *, tracked: bool = False) -> Setup:
+    """`tracked`: read from the text of its chapter, not planned (outline/trim.py)."""
     _check_setup(slug, data)
-    return setups.insert(slug, _setup_values(data))
+    return setups.insert(slug, {**_setup_values(data), "tracked": int(tracked)})
 
 
 def update_setup(slug: str, setup_id: int, data: SetupUpdate) -> Setup:

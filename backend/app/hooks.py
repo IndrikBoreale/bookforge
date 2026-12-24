@@ -9,7 +9,8 @@ not depend on each other. A failing hook is logged and never stops the others or
 
 `@on_chapter_deleted` hooks remove a feature's per-chapter data when a chapter is deleted, so
 a new chapter with the same number starts clean. They run right away, before the delete
-returns, with the same rules.
+returns, with the same rules. `@on_approved_chapter_deleted` hooks run then too, but only if the
+chapter had been approved: they take back what its approval hooks recorded about the book.
 
 `@keeps_slug` registers a check whether a feature still has something under the slug of a project
 that is gone or not on this device, so that no new project takes it over."""
@@ -26,6 +27,7 @@ log = logging.getLogger(__name__)
 
 _approved: list[ChapterHook] = []
 _deleted: list[ChapterHook] = []
+_approved_deleted: list[ChapterHook] = []
 _slug_checks: list[SlugCheck] = []
 
 
@@ -49,8 +51,14 @@ def on_chapter_deleted(fn: ChapterHook) -> ChapterHook:
     return fn
 
 
-def chapter_deleted(slug: str, number: int) -> None:
-    for fn in list(_deleted):
+def on_approved_chapter_deleted(fn: ChapterHook) -> ChapterHook:
+    if fn not in _approved_deleted:
+        _approved_deleted.append(fn)
+    return fn
+
+
+def chapter_deleted(slug: str, number: int, *, was_approved: bool) -> None:
+    for fn in [*_deleted, *(_approved_deleted if was_approved else [])]:
         run_safely(
             lambda fn=fn: fn(slug, number),
             f"{fn.__module__}.{fn.__name__} failed after deleting chapter {number}",

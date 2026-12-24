@@ -337,7 +337,7 @@ def unlock_for_fix(slug: str, number: int) -> Chapter:
 
 
 def delete_chapter(slug: str, number: int) -> None:
-    require_editable(slug, number)
+    chapter = require_editable(slug, number)
     if any(c.number > number for c in list_chapters(slug)):
         raise conflict("chapter.has_later", number=number)
     with connect(slug) as conn:
@@ -345,4 +345,5 @@ def delete_chapter(slug: str, number: int) -> None:
     for entity in bible.list_entities(slug):
         if entity.status == "proposed" and entity.first_chapter == number:
             bible.delete_entity(slug, entity.id)
-    hooks.chapter_deleted(slug, number)
+    # The approval writes the summary, and reopening keeps it
+    hooks.chapter_deleted(slug, number, was_approved=bool(chapter.summary))

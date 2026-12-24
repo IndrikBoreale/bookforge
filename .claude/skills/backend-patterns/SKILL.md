@@ -22,7 +22,7 @@ The rules are in `backend/CLAUDE.md`; this is the detail behind them.
 
 ## Background work
 - Approval hook: decorate a `*_safely(slug, number)` function with `@on_chapter_approved`; its module must be imported by its router. Hooks skip translation projects and run through `run_safely(...)` from `app/llm/tasks.py`.
-- Delete hook: a cleanup `(slug, number)` decorated with `@on_chapter_deleted` removes per-chapter rows and `chapter-N.json` files.
+- Delete hook: a cleanup `(slug, number)` decorated with `@on_chapter_deleted` removes per-chapter rows and `chapter-N.json` files. `@on_approved_chapter_deleted` runs only if the chapter had been approved, to take back what approval hooks recorded elsewhere (`outline/tracking.py`).
 - Job list: `register_kind(kind, collect, link, cancel)` in the job's own module, plus its name in `JobKind` and a `ui.job.kind.<kind>` label in the feature's own i18n file (files merge recursively, like `costs.actions.<action>`). `BatchJob`: `latest`, `insert`, `update`, `close`, `poll` with the row claim. `tests/test_jobs_registry.py` checks kinds, estimators and `costs.actions` labels.
 
 ## Tests

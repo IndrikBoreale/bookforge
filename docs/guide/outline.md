@@ -65,6 +65,7 @@ A publisher asks for 80,000 to 90,000 words in 24 to 30 chapters of at most 4,00
 
 - **Propose outline** replaces the current outline and its unconfirmed planned threads and setups; confirmed ones are kept. **Derive from the script** never changes the outline itself.
 - The resolution of a thread cannot come before it opens, and a payoff cannot come before its setup is planted.
+- If you delete a chapter that was already approved (**Delete chapter**, *Kapitel löschen*), the threads it resolved and the setups it paid off are open again, and its unconfirmed proposals go. Threads and setups you added or confirmed stay. So does a status you set yourself, unless the deleted chapter did the same: if you marked a thread as resolved and the chapter resolved it too, it is open again.
 - Each outline entry becomes a chapter with **Create chapters from the outline** in the **Chapters** tab; see [Writing chapters](chapters.md).
 - Translation projects have no outline of their own.
 
