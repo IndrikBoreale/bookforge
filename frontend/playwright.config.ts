@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+import { createRunFolder } from './e2e/runFolder.ts'
 
 // End-to-end tests against the offline fake of Claude (docs/setup.md, "End-to-end tests").
 // Ports differ from the normal 8000/5173 so a running BookForge is never touched.
@@ -16,6 +17,8 @@ const WORKERS = 2
 const BUNDLE = `node_modules/.e2e-app-${UI_PORT}`
 const build = `npx vite build --mode development --logLevel error --outDir ${BUNDLE} --emptyOutDir`
 const ports = (first: number) => Array.from({ length: WORKERS }, (_, n) => first + n)
+
+createRunFolder()
 
 export default defineConfig({
   testDir: './e2e',
