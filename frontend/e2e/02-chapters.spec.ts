@@ -1,11 +1,13 @@
-// The chapter workflow on the seeded demo: scene plan and clarifying questions (chapter 3),
+// The chapter workflow on a book of its own: scene plan and clarifying questions (chapter 3),
 // streamed draft, revision, craft review and passage rewrite (chapter 2), check and approval
 // (chapter 1). Covers TD-003, TD-006, TD-023, TD-024 and TD-034 as far as the fake allows.
 import type { Page } from '@playwright/test'
-import { DEMO, expect, t, tPattern, test } from './fixtures.ts'
+import { type Api, expect, t, tPattern, test } from './fixtures.ts'
 
-const chapter = (page: Page, number: number) =>
-  page.goto(`/projects/${DEMO.project}/chapters/${number}`)
+// Set by the first test. A retry runs the whole block again and so writes a new book: the old one
+// has its chapters approved already.
+let slug: string
+const chapter = (page: Page, number: number) => page.goto(`/projects/${slug}/chapters/${number}`)
 // The step bar above the chapter carries the current step's main action (M30)
 const steps = (page: Page) => page.getByRole('navigation', { name: t('workspace.steps.label') })
 // Tools open as tabs of the rail next to the editor, one at a time (M30)
@@ -15,7 +17,30 @@ const tool = (page: Page, key: string) => page.getByRole('tab', { name: t(key) }
 // each other.
 test.describe.configure({ mode: 'serial' })
 
-test('check a drafted chapter and approve it', async ({ page }) => {
+/** Chapter 1 drafted, the scene plan of chapter 2 approved, chapter 3 planned. */
+async function newBook(api: Api): Promise<string> {
+  const slug = await api.newProject('Kapitelfolge')
+  await api.prepareScript(slug)
+  const base = `/projects/${slug}`
+  const entries = ['Das Feuer', 'Fremde Segel', 'Die Graue Laterne'].map((title) => ({
+    title,
+    goal: title,
+    events: title,
+    pov: 'Mara',
+  }))
+  await api.call('PUT', `${base}/outline`, { entries, target_chapters: entries.length })
+  await api.call('POST', `${base}/chapters/planning`)
+  for (const n of [1, 2]) {
+    await api.call('POST', `${base}/chapters/${n}/beats`)
+    await api.call('POST', `${base}/chapters/${n}/plan/approve`)
+  }
+  const content = 'Mara Lindqvist hält das Licht allein.'
+  await api.call('PUT', `${base}/chapters/1/content`, { content })
+  return slug
+}
+
+test('check a drafted chapter and approve it', async ({ page, api }) => {
+  slug = await newBook(api)
   await chapter(page, 1)
   const approve = steps(page).getByRole('button', { name: t('chapter.approve') })
   await expect(approve).toBeHidden()
@@ -88,7 +113,7 @@ test('draft a chapter live, revise it and review its craft', async ({ page, api 
   // The chapter is far below its word target: "Expand" lengthens it (TD-019).
   // The fake always writes the same text, so the new version shows it, not the word count.
   const versions = async () =>
-    (await api.call<{ versions: unknown[] }>('GET', `/projects/${DEMO.project}/chapters/2`)).versions.length
+    (await api.call<{ versions: unknown[] }>('GET', `/projects/${slug}/chapters/2`)).versions.length
   const before = await versions()
   const expand = page.getByRole('button', { name: t('lengthLimits.expand') })
   await expand.click()
@@ -114,7 +139,7 @@ test('draft a chapter live, revise it and review its craft', async ({ page, api 
 
 test('let the autopilot write the next chapter', async ({ page, api }) => {
   // Chapter 3 (plan approved above) can be written once chapter 2 is accepted.
-  await api.approveChapter(DEMO.project, 2)
+  await api.approveChapter(slug, 2)
   await chapter(page, 3)
   await tool(page, 'autopilot.heading')
   await page.getByRole('button', { name: t('autopilot.startDraft') }).click()
