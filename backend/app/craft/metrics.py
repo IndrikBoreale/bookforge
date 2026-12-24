@@ -132,7 +132,7 @@ def _block_stats(paragraphs: list[tuple[int, str]]) -> tuple[int, float, float, 
     )
 
 
-def compute(text: str, language: Language, names: list[str] | None = None) -> CraftMetrics:
+def compute(text: str, language: Language, names: list[str] | None = None) -> CraftMetrics:  # noqa: C901 - the metrics share tokens, dialogue ranges and markers
     names = names or []
     stop = BY_LANGUAGE[language]
     base = compute_metrics(text, language)
