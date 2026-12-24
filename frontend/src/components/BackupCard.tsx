@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { saveBlob, type Project } from '../api'
 import { backupApi, type BackupInfo } from '../backupApi'
+import { otherBookQuestion } from './otherBookQuestion'
 import { ErrorMessage } from './ErrorMessage'
 import { useAction, useApiData } from '../useApi'
 import { useFormat } from '../useFormat'
@@ -43,11 +44,15 @@ export default function BackupCard({ project }: { project: Project }) {
       setMessage(t('backup.createdNow'))
     })
 
+  const question = (backup: BackupInfo) =>
+    backup.other_book
+      ? otherBookQuestion(t, when, project, backup)
+      : t('backup.confirmRestore', { date: when(backup.created_at) })
+
   const restore = (backup: BackupInfo, mode: 'replace' | 'copy') => {
-    if (mode === 'replace' && !window.confirm(t('backup.confirmRestore', { date: when(backup.created_at) })))
-      return
+    if (mode === 'replace' && !window.confirm(question(backup))) return
     void act(async () => {
-      const result = await backupApi.restoreBackup(slug, backup.name, mode)
+      const result = await backupApi.restoreBackup(slug, backup.name, mode, backup.other_book)
       if (mode === 'replace') {
         // Every tab holds project data; reload everything from the restored state.
         window.location.reload()
@@ -90,6 +95,9 @@ export default function BackupCard({ project }: { project: Project }) {
             <li key={b.name}>
               <span>
                 {when(b.created_at)} · {t(`backup.reason.${b.reason}`)}
+              </span>
+              <span>
+                {b.title} {b.other_book && <span className="badge warn">{t('backup.otherBook')}</span>}
               </span>
               <span className="muted">
                 {t('backup.listStats', { approved: b.approved, chapters: b.chapters, words: b.words })} ·{' '}

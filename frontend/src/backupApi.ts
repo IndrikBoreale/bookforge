@@ -15,11 +15,21 @@ export const backupApi = {
   saveBackupSettings: (data: Omit<BackupSettings, 'resolved_folder'>) =>
     request<BackupSettings>('/api/backup/settings', json('PUT', data)),
   inspectArchive: (file: File) => upload<ArchiveInfo>('/api/backup/inspect', { file }),
-  importArchive: (file: File, slug: string, replace: boolean) =>
-    upload<RestoreResult>('/api/backup/import', { file, slug, replace: String(replace) }),
+  /** `otherBook` confirms that the project may be replaced with another book. */
+  importArchive: (file: File, slug: string, replace: boolean, otherBook: boolean) =>
+    upload<RestoreResult>('/api/backup/import', {
+      file,
+      slug,
+      replace: String(replace),
+      other_book: String(otherBook),
+    }),
   listBackups: (slug: string) => request<BackupInfo[]>(`${p(slug)}/backups`),
   createBackup: (slug: string) => post<BackupInfo>(`${p(slug)}/backups`),
-  restoreBackup: (slug: string, name: string, mode: 'replace' | 'copy') =>
-    request<RestoreResult>(`${p(slug)}/backups/${encodeURIComponent(name)}/restore`, json('POST', { mode })),
+  /** `otherBook` as above. */
+  restoreBackup: (slug: string, name: string, mode: 'replace' | 'copy', otherBook: boolean) =>
+    request<RestoreResult>(
+      `${p(slug)}/backups/${encodeURIComponent(name)}/restore`,
+      json('POST', { mode, other_book: otherBook }),
+    ),
   exportProject: (slug: string) => download(`${p(slug)}/backup/export`, `${slug}.bookforge.zip`),
 }

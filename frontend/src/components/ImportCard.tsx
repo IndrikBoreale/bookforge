@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../api'
 import { backupApi, type ArchiveInfo, type RestoreResult } from '../backupApi'
+import { otherBookQuestion } from './otherBookQuestion'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
 import { useAction } from '../useApi'
@@ -28,10 +29,20 @@ export default function ImportCard({ onImported }: { onImported?: () => void }) 
     if (inspected) setInfo(inspected)
   }
 
+  const question = ({ manifest, existing, book_created_at }: ArchiveInfo) =>
+    existing?.other_book
+      ? otherBookQuestion(t, (value) => fmt.date(value, 'medium'), existing, {
+          title: manifest.project.title,
+          created_at: manifest.created_at,
+          book_created_at,
+        })
+      : t('backup.confirmReplace', { title: existing?.title ?? '' })
+
   async function run(slug: string, replace: boolean) {
     if (!file || !info) return
-    if (replace && !window.confirm(t('backup.confirmReplace', { title: info.manifest.project.title }))) return
-    const imported = await act(() => backupApi.importArchive(file, slug, replace))
+    const otherBook = info.existing?.other_book ?? false
+    if (replace && !window.confirm(question(info))) return
+    const imported = await act(() => backupApi.importArchive(file, slug, replace, replace && otherBook))
     if (!imported) return
     setResult(imported)
     setInfo(null)

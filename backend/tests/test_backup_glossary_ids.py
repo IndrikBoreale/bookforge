@@ -206,5 +206,5 @@ def test_failed_mapping_is_done_later(client, pair, archives, other_device, monk
         with pytest.raises(OSError):
             glossary_ids.map_waiting()
     assert rows(translation) == before and is_waiting(translation)
-    import_archive(client, archives[0], replace=True)
+    import_archive(client, archives[0], replace=True, other_book=True)
     assert is_right(translation, ids)

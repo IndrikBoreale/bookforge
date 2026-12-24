@@ -39,8 +39,9 @@ def import_archive(
     background: BackgroundTasks,
     slug: str | None = Form(default=None),
     replace: bool = Form(default=False),
+    other_book: bool = Form(default=False),
 ) -> RestoreResult:
-    result = archive.restore(file.file, slug=slug or None, replace=replace)
+    result = archive.restore(file.file, slug=slug or None, replace=replace, other_book=other_book)
     background.add_task(archive.after_restore, result.project.slug)
     return result
 
@@ -63,7 +64,6 @@ def export_project(slug: str, background: BackgroundTasks) -> FileResponse:
 
 @router.get("/api/projects/{slug}/backups")
 def list_backups(slug: str) -> list[BackupInfo]:
-    projects.get_project(slug)
     return auto.list_backups(slug)
 
 
@@ -79,7 +79,7 @@ def restore_backup(
     projects.get_project(slug)
     path = auto.backup_path(slug, name)
     if data.mode == "replace":
-        result = archive.restore(path, slug=slug, replace=True)
+        result = archive.restore(path, slug=slug, replace=True, other_book=data.other_book)
     else:
         result = archive.restore(path, slug=archive.free_slug(slug))
     background.add_task(archive.after_restore, result.project.slug)

@@ -10,6 +10,7 @@ from app.backup import auto
 from app.backup.models import BackupSettings
 from app.chapters import store as chapters
 from app.projects import store as projects
+from tests.helpers.former_book import discard, take_over
 from tests.helpers.series import write_book
 from tests.helpers.variants import adopt, branch
 
@@ -110,12 +111,8 @@ def test_both_backups_before_an_adoption_stay(client, book, variant):
 
 
 def test_the_backup_before_a_discard_stays(client, book, variant):
-    response = client.post(f"/api/projects/{variant}/variants/discard")
-    assert response.status_code == 200, response.text
-    backup = Path(response.json()["backup"])
-
-    data = {"title": "Anderes Buch", "genre": "fantasy", "slug": variant}
-    assert client.post("/api/projects", json=data).status_code == 201
+    backup = discard(client, variant)
+    take_over(client, variant)
     three_of_each(client, variant)
     assert backup.name in names(variant)
     copy = restore(client, variant, backup.name, "copy")["project"]
