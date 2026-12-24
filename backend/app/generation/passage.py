@@ -8,7 +8,7 @@ of kind "passage", so learning can tell it apart from the author's own edits.
 import logging
 import queue
 import threading
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
 
 from app.chapters import store as chapters
 from app.chapters.models import ChapterDetail, PassageAccept, PassageRequest
@@ -167,7 +167,7 @@ def _merge(streams: list[Iterator[str]]) -> Iterator[tuple[int, str]]:
         stop.set()
 
 
-def stream_passage(slug: str, number: int, data: PassageRequest) -> Iterator[str]:
+def stream_passage(slug: str, number: int, data: PassageRequest) -> Generator[str]:
     """Server-sent events: text chunks (with their `variant` index), at the end done (with
     the full replacement in `text` and all variants in `variants`) or error. Several
     variants are written in parallel (M26). Nothing is stored; the author accepts one or

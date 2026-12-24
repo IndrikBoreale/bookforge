@@ -70,7 +70,6 @@ try {
 for (const { port, data } of instances) {
   void (async () => {
     const seeded = live ? 0 : await run(data, 'python', 'scripts/seed_demo.py', data)
-    const server = live ? ['uvicorn', 'app.main:app', '--port', port] : ['python', '../frontend/e2e/server.py', port]
-    quit(seeded || (await run(data, ...server)))
+    quit(seeded || (await run(data, 'uvicorn', 'app.main:app', '--port', port)))
   })()
 }
