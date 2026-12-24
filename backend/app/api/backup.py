@@ -39,8 +39,9 @@ def import_archive(
     background: BackgroundTasks,
     slug: str | None = Form(default=None),
     replace: bool = Form(default=False),
+    other_book: bool = Form(default=False),
 ) -> RestoreResult:
-    result = archive.restore(file.file, slug=slug or None, replace=replace)
+    result = archive.restore(file.file, slug=slug or None, replace=replace, other_book=other_book)
     background.add_task(archive.after_restore, result.project.slug)
     return result
 
@@ -78,9 +79,7 @@ def restore_backup(
     projects.get_project(slug)
     path = auto.backup_path(slug, name)
     if data.mode == "replace":
-        if not data.other_book:
-            auto.require_same_book(slug, name)
-        result = archive.restore(path, slug=slug, replace=True)
+        result = archive.restore(path, slug=slug, replace=True, other_book=data.other_book)
     else:
         result = archive.restore(path, slug=archive.free_slug(slug))
     background.add_task(archive.after_restore, result.project.slug)

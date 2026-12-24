@@ -18,11 +18,13 @@ from app.backup.layout import (
     PREFIX,
     SERIES_FILE,
     SERIES_PREFIX,
+    SLUG_RE,
 )
 from app.backup.models import (
     ARCHIVE_FORMAT,
     FORMAT_VERSION,
     ArchiveInfo,
+    ExistingProject,
     Manifest,
     ManifestFile,
 )
@@ -68,7 +70,7 @@ def read_manifest(source: BinaryIO | Path) -> Manifest:
         return _manifest(zf)
 
 
-def read_book(source: Path) -> tuple[Manifest, datetime | None]:
+def read_book(source: BinaryIO | Path) -> tuple[Manifest, datetime | None]:
     """The manifest, and when the archived project was created. That tells books apart: every
     archive has it in its project.yaml, and neither a new title nor a restore changes it. None
     if it cannot be read."""
@@ -92,10 +94,19 @@ def free_slug(base: str) -> str:
 
 
 def inspect(source: BinaryIO | Path) -> ArchiveInfo:
-    manifest = read_manifest(source)
+    manifest, created = read_book(source)
     slug = manifest.project.slug
-    exists = (projects.projects_root() / slug / projects.PROJECT_FILE).is_file()
-    return ArchiveInfo(manifest=manifest, exists=exists, suggested_slug=free_slug(slug))
+    here = projects.stored(slug) if SLUG_RE.fullmatch(slug) else None
+    return ArchiveInfo(
+        manifest=manifest,
+        exists=here is not None,
+        suggested_slug=free_slug(slug),
+        book_created_at=created,
+        existing=here
+        and ExistingProject(
+            title=here.title, created_at=here.created_at, other_book=here.created_at != created
+        ),
+    )
 
 
 def _safe_member(name: str) -> tuple[str, str]:

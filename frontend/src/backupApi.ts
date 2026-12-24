@@ -15,11 +15,17 @@ export const backupApi = {
   saveBackupSettings: (data: Omit<BackupSettings, 'resolved_folder'>) =>
     request<BackupSettings>('/api/backup/settings', json('PUT', data)),
   inspectArchive: (file: File) => upload<ArchiveInfo>('/api/backup/inspect', { file }),
-  importArchive: (file: File, slug: string, replace: boolean) =>
-    upload<RestoreResult>('/api/backup/import', { file, slug, replace: String(replace) }),
+  /** `otherBook` confirms that the project may be replaced with another book. */
+  importArchive: (file: File, slug: string, replace: boolean, otherBook: boolean) =>
+    upload<RestoreResult>('/api/backup/import', {
+      file,
+      slug,
+      replace: String(replace),
+      other_book: String(otherBook),
+    }),
   listBackups: (slug: string) => request<BackupInfo[]>(`${p(slug)}/backups`),
   createBackup: (slug: string) => post<BackupInfo>(`${p(slug)}/backups`),
-  /** `otherBook` confirms that the project may be replaced with another book. */
+  /** `otherBook` as above. */
   restoreBackup: (slug: string, name: string, mode: 'replace' | 'copy', otherBook: boolean) =>
     request<RestoreResult>(
       `${p(slug)}/backups/${encodeURIComponent(name)}/restore`,

@@ -95,7 +95,7 @@ def test_replacing_a_volume_uses_the_entries_of_its_series(client, volume, other
     data = _export(client, volume)
     ids = other_device("Jonas", "Runa", "Mara")
     second = client.post(f"/api/series/{SERIES}/volumes/next", json={"title": "Zwei"}).json()
-    import_archive(client, data, slug=second["slug"], replace=True)
+    import_archive(client, data, slug=second["slug"], replace=True, other_book=True)
     assert bible.list_entities(second["slug"]) == []
     assert places(second["slug"]) == PLACES
     assert appendix.store.load(second["slug"]).excluded == [ids["Jonas"]]

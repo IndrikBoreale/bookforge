@@ -15,6 +15,7 @@ from app.appendix import service as appendix
 from app.clarify import store as clarify
 from app.config import get_settings
 from app.errors import bad_request, conflict, not_found
+from app.hooks import keeps_slug
 from app.projects import store as projects
 from app.projects.models import SHARED_FIELDS, BookInfo, Project, ProjectCreate, SharedField
 from app.relations import store as relations
@@ -72,6 +73,12 @@ def get_series(slug: str) -> Series:
 def series_of_volume(project_slug: str) -> Series | None:
     """The series that lists the project itself as a volume."""
     return next((s for s in list_series() if project_slug in s.volumes), None)
+
+
+@keeps_slug
+def is_volume(project_slug: str) -> bool:
+    """Also a volume that is not on this device yet: a new project would take its place."""
+    return series_of_volume(project_slug) is not None
 
 
 def find_series_of(project_slug: str) -> Series | None:

@@ -2,6 +2,7 @@
 
 import re
 import tempfile
+import threading
 import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
@@ -20,6 +21,7 @@ CONVERTED_SCRIPT_SUFFIXES = {".epub", ".pdf"}
 UPLOAD_SCRIPT_SUFFIXES = ALLOWED_SCRIPT_SUFFIXES | CONVERTED_SCRIPT_SUFFIXES
 MAX_SCRIPT_BYTES = 5 * 1024 * 1024
 MAX_CONVERTED_SCRIPT_BYTES = 50 * 1024 * 1024
+_create_lock = threading.Lock()
 
 
 def projects_root() -> Path:
@@ -130,28 +132,31 @@ def _validate_genre(project: Project) -> None:
 
 
 def slug_used(slug: str) -> bool:
-    """A project has this slug, or a former one left its backups under it."""
+    """A project has this slug, or something is kept under it (see `hooks.keeps_slug`)."""
     return (projects_root() / slug).exists() or hooks.slug_kept(slug)
 
 
-def next_slug(base: str) -> str:
-    """The first unused one of `<base>-2`, `<base>-3`, ..."""
-    stem = base[:58]
+def next_slug(base: str, title: str | None = None) -> str:
+    """The first unused one of `<base>-2`, `<base>-3`, ... A project found on the way that has
+    `title` is a conflict: the same new project was sent twice."""
     n = 2
-    while slug_used(f"{stem}-{n}"):
+    while slug_used(slug := f"{base[:58]}-{n}"):
+        if title is not None and (found := stored(slug)) and found.title == title:
+            raise conflict("project.slug_taken", slug=slug)
         n += 1
-    return f"{stem}-{n}"
+    return slug
 
 
 def create_project(data: ProjectCreate) -> Project:
     slug = data.slug or slugify(data.title)
-    if (projects_root() / slug).exists():
-        raise conflict("project.slug_taken", slug=slug)
-    if hooks.slug_kept(slug):
-        slug = next_slug(slug)
-    project = Project(slug=slug, **data.model_dump(exclude={"slug", "template_id"}))
-    _validate_genre(project)
-    _write(project)
+    with _create_lock:
+        if (projects_root() / slug).exists():
+            raise conflict("project.slug_taken", slug=slug)
+        if hooks.slug_kept(slug):
+            slug = next_slug(slug, data.title)
+        project = Project(slug=slug, **data.model_dump(exclude={"slug", "template_id"}))
+        _validate_genre(project)
+        _write(project)
     (projects_root() / slug / SCRIPT_DIR).mkdir(exist_ok=True)
     return project
 

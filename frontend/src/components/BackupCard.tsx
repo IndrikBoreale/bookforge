@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { saveBlob, type Project } from '../api'
 import { backupApi, type BackupInfo } from '../backupApi'
+import { otherBookQuestion } from './otherBookQuestion'
 import { ErrorMessage } from './ErrorMessage'
 import { useAction, useApiData } from '../useApi'
 import { useFormat } from '../useFormat'
@@ -43,16 +44,9 @@ export default function BackupCard({ project }: { project: Project }) {
       setMessage(t('backup.createdNow'))
     })
 
-  // Both books may have the same title, so the question also says when each was created.
   const question = (backup: BackupInfo) =>
     backup.other_book
-      ? t('backup.confirmRestoreOther', {
-          date: when(backup.created_at),
-          other: backup.title,
-          otherCreated: backup.book_created_at ? when(backup.book_created_at) : '?',
-          title: project.title,
-          titleCreated: when(project.created_at),
-        })
+      ? otherBookQuestion(t, when, project, backup)
       : t('backup.confirmRestore', { date: when(backup.created_at) })
 
   const restore = (backup: BackupInfo, mode: 'replace' | 'copy') => {

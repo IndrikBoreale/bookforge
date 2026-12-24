@@ -89,12 +89,24 @@ class Notice(BaseModel):
     params: dict = Field(default_factory=dict)
 
 
+class ExistingProject(BaseModel):
+    """The project an import would replace."""
+
+    title: str
+    created_at: datetime
+    other_book: bool = Field(description="Not the book in the archive, see `BackupInfo`.")
+
+
 class ArchiveInfo(BaseModel):
     """Result of inspecting an uploaded archive before importing it."""
 
     manifest: Manifest
     exists: bool
     suggested_slug: str
+    book_created_at: datetime | None = Field(
+        description="When the project in the archive was created; None if unknown."
+    )
+    existing: ExistingProject | None = None
 
 
 class RestoreResult(BaseModel):

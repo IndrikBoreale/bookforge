@@ -2,6 +2,7 @@
 a slug, and where the folder is shared already, no book deletes or replaces the other unasked."""
 
 import shutil
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -11,11 +12,13 @@ from app.backup.layout import PREFIX
 from app.backup.models import BackupSettings
 from app.chapters import store as chapters
 from app.projects import store as projects
+from tests.helpers import series as series_helpers
 from tests.helpers.backup import _export, _replace_file, _rewrite, _upload
 from tests.helpers.former_book import discard, take_over
 from tests.helpers.series import write_book
 from tests.helpers.variants import branch
 
+series = series_helpers.series
 KEEP = 2
 OLD, NEW = "Mara flieht", "Anderes Buch"
 
@@ -94,6 +97,30 @@ def test_a_new_project_avoids_the_slug_of_a_removed_book(client, project):
     (auto.backup_root() / f"{slug}-2").mkdir()
     shutil.rmtree(projects.project_dir(slug))
     assert create(client, title=project["title"]) == f"{slug}-3"
+
+
+def test_the_same_new_project_twice_is_refused(client):
+    (auto.backup_root() / "dritter").mkdir(parents=True)
+    data = {"title": "Dritter", "genre": "fantasy"}
+    with ThreadPoolExecutor() as pool:
+        made = list(pool.map(lambda _: client.post("/api/projects", json=data), range(4)))
+    assert sorted(r.status_code for r in made) == [201, 409, 409, 409]
+    assert [p.slug for p in projects.list_projects()] == ["dritter-2"]
+    refused = next(r for r in made if r.status_code == 409).json()["detail"]
+    assert refused == {"code": "project.slug_taken", "params": {"slug": "dritter-2"}}
+    # Another title with the same slug is another book
+    assert create(client, title="Dritter!") == "dritter-3"
+
+
+def test_a_new_project_never_becomes_a_missing_volume(client, series):
+    first, slug = series["volumes"][0], series["slug"]
+    second = client.post(f"/api/series/{slug}/volumes/next", json={"title": "Nebel 2"}).json()
+    shutil.rmtree(projects.project_dir(second["slug"]))
+    (auto.backup_root() / "nebel").mkdir(parents=True)
+    # Neither by its number nor by its title
+    made = [create(client, title="Nebel"), create(client, title="Nebel 2")]
+    assert made == ["nebel-3", "nebel-2-2"]
+    assert [projects.get_project(s).series for s in [first, *made]] == [slug, None, None]
 
 
 def test_a_slug_at_full_length_stays_valid(client):
@@ -184,12 +211,51 @@ def test_a_book_replaced_by_an_import_keeps_its_backups(client, project):
     back_up(client, slug, KEEP)
     former = names(slug)
     archive = _export(client, create(client, title=NEW))
-    response = _upload(client, "/api/backup/import", archive, slug=slug, replace=True)
+    response = _upload(
+        client, "/api/backup/import", archive, slug=slug, replace=True, other_book=True
+    )
     assert response.status_code == 201, response.text
     back_up(client, slug, KEEP + 1)
     assert former < names(slug)
     others = {b["name"] for b in listed(client, slug) if b["other_book"]}
     assert others == former | {response.json()["safety_backup"]}
+
+
+def test_an_import_over_another_book_needs_a_confirmation(client, project, variant):
+    archive = discard(client, variant).read_bytes()
+    take_over(client, variant, NEW)
+    info = _upload(client, "/api/backup/inspect", archive).json()
+    assert info["exists"] is True
+    assert (info["existing"]["title"], info["existing"]["other_book"]) == (NEW, True)
+
+    form = {"slug": variant, "replace": True}
+    refused = _upload(client, "/api/backup/import", archive, **form)
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["detail"] == {
+        "code": "backup.other_book",
+        "params": {"title": NEW, "other": OLD},
+    }
+    assert projects.get_project(variant).title == NEW
+    replaced = _upload(client, "/api/backup/import", archive, **form, other_book=True)
+    assert replaced.status_code == 201, replaced.text
+    assert projects.get_project(variant).title == OLD
+
+    # The same book: the question names it by the title it has here
+    client.patch(f"/api/projects/{variant}", json={"title": "Neuer Titel"})
+    info = _upload(client, "/api/backup/inspect", archive).json()
+    assert (info["existing"]["title"], info["existing"]["other_book"]) == ("Neuer Titel", False)
+    assert _upload(client, "/api/backup/import", archive, **form).status_code == 201
+
+
+def test_a_project_folder_copied_by_hand_has_its_own_backups(client, project):
+    slug = project["slug"]
+    back_up(client, slug, KEEP)
+    before = names(slug)
+    # Its project.yaml still has the slug and the creation time of the original
+    shutil.copytree(projects.project_dir(slug), projects.projects_root() / "kopie")
+    back_up(client, "kopie", KEEP + 1)
+    assert names(slug) == before
+    assert len(names("kopie")) == 2 * KEEP
 
 
 # --- What makes it the same book ----------------------------------------------------------

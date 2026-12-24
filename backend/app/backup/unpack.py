@@ -152,16 +152,27 @@ def _attach_series(
     ]
 
 
+def _require_same_book(slug: str, archived: Project, confirmed: bool) -> None:
+    """Refuses to replace a project with another book (see `read_book`) that nobody confirmed."""
+    if confirmed:
+        return
+    current = projects.stored(slug)
+    if current and current.created_at != archived.created_at:
+        raise conflict("backup.other_book", title=current.title, other=archived.title)
+
+
 def restore(
     source: BinaryIO | Path,
     *,
     slug: str | None = None,
     replace: bool = False,
+    other_book: bool = False,
 ) -> RestoreResult:
     """Import an archive as project `slug` (default: the slug in the archive).
 
-    An existing project is only overwritten with `replace=True`; a safety backup of it
-    is taken first."""
+    An existing project is only overwritten with `replace=True`, and with another book (see
+    `read_book`) only if `other_book=True` confirms that; a safety backup of it is taken
+    first."""
     from app.backup import auto, glossary_ids, series_ids
     from app.series import store as series_store
     from app.variants import guards as variants
@@ -194,6 +205,7 @@ def restore(
             project, missing_own = _prepare_project(work, manifest, slug, None if joins else series)
 
             warnings = variant_restore.check(project)
+            _require_same_book(slug, project, other_book)
             missing = list(dict.fromkeys([*missing_own, *missing]))
             if missing:
                 warnings.append(

@@ -11,8 +11,8 @@ not depend on each other. A failing hook is logged and never stops the others or
 a new chapter with the same number starts clean. They run right away, before the delete
 returns, with the same rules.
 
-`@keeps_slug` registers a check whether a feature still has data under the slug of a project
-that is gone, so that no new project takes it over."""
+`@keeps_slug` registers a check whether a feature still has something under the slug of a project
+that is gone or not on this device, so that no new project takes it over."""
 
 import logging
 from collections.abc import Callable
@@ -64,8 +64,8 @@ def keeps_slug(fn: SlugCheck) -> SlugCheck:
 
 
 def slug_kept(slug: str) -> bool:
-    """Whether data of a former project is kept under `slug`. A failing check is logged and
-    counts as no: it must not stop a new project."""
+    """Whether a feature keeps something under `slug`, which no project may have. A failing
+    check is logged and counts as no: it must not stop a new project."""
     for fn in list(_slug_checks):
         try:
             if fn(slug):

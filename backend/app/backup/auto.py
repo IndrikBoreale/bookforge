@@ -17,7 +17,7 @@ from app.backup import archive
 from app.backup.models import BackupInfo, BackupReason, BackupSettings, BackupSettingsOut
 from app.backup.read import read_book
 from app.config import get_settings
-from app.errors import bad_request, conflict, not_found
+from app.errors import bad_request, not_found
 from app.hooks import keeps_slug
 from app.llm.tasks import run_safely
 from app.projects import store as projects
@@ -89,11 +89,11 @@ def _files(slug: str) -> list[Path]:
     return sorted(files, key=lambda p: NAME_RE.fullmatch(p.name)["stamp"], reverse=True)
 
 
-def _prune(project: Project, reason: BackupReason, keep: int) -> None:
+def _prune(slug: str, project: Project, reason: BackupReason, keep: int) -> None:
     """Delete all but the newest `keep` backups of this book made for the same reason."""
     if reason not in PRUNED_REASONS:
         return
-    own = [p for p in _files(project.slug) if _made_for(p, project.slug, reason)]
+    own = [p for p in _files(slug) if _made_for(p, slug, reason)]
     if len(own) <= keep:
         return  # nothing to delete, so no need to open them
     own = [p for p in own if _is_of(p, project)]
@@ -131,7 +131,7 @@ def create_backup(slug: str, reason: BackupReason = "manual", prune: bool = True
         except OSError:
             raise bad_request("backup.folder_invalid", folder=str(target.parent)) from None
         if prune:
-            _prune(project, reason, settings.keep)
+            _prune(slug, project, reason, settings.keep)
     return _info(target, project)
 
 
@@ -177,11 +177,3 @@ def backup_path(slug: str, name: str) -> Path:
     if not path.is_file():
         raise not_found("backup.not_found", name=name)
     return path
-
-
-def require_same_book(slug: str, name: str) -> None:
-    """Refuses to replace a project with another book that nobody confirmed."""
-    project = projects.get_project(slug)
-    info = _info(backup_path(slug, name), project)
-    if info.other_book:
-        raise conflict("backup.other_book", title=project.title, other=info.title)
