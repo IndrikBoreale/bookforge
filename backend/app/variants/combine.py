@@ -11,6 +11,7 @@ from app.appendix.models import StoredAppendix
 from app.audiobook.models import StoredAudiobook
 from app.backup.series_ids import APPENDIX_FILE
 from app.beta_readers.report import REPORT_FILE
+from app.outline import trim
 from app.projects.models import Project
 from app.series import bible as series_bible
 from app.series import store as series_store
@@ -73,8 +74,8 @@ def database(
 ) -> None:
     start, branch = variant.branch_from or 1, since(variant)
     # First what refers to the chapters that go
-    reset.trim_threads(target, start)
-    reset.trim_setups(target, start, reset.last_written(target))
+    trim.trim_threads(target, start)
+    trim.trim_setups(target, start, reset.last_written(target))
     threads = list(
         merge.merge_threads(
             merge.read(target, "plot_threads"), merge.read(source, "plot_threads"), branch, start
