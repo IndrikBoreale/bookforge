@@ -9,6 +9,8 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
+// Refused at once: a closed port of 127.0.0.1 takes Windows two seconds, for every single check.
+const NOWHERE = 'http://0.0.0.0:9'
 const live = process.argv.includes('--live')
 const ports = process.argv.slice(2).filter((arg) => arg !== '--live')
 const backend = resolve(import.meta.dirname, '..', '..', 'backend')
@@ -26,8 +28,8 @@ function run(data, ...args) {
       // No real Claude (unless live), sync, spell check or style model in the tests.
       ...(live ? {} : { ANTHROPIC_API_KEY: '' }),
       BOOKFORGE_SYNC_REPO: '',
-      LANGUAGETOOL_URL: 'http://127.0.0.1:9',
-      STYLE_MODEL_URL: 'http://127.0.0.1:9',
+      LANGUAGETOOL_URL: NOWHERE,
+      STYLE_MODEL_URL: NOWHERE,
     },
     stdio: 'inherit',
     shell: process.platform === 'win32',

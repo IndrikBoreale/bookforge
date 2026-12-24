@@ -266,9 +266,10 @@ jobs:
         with:
           name: api-types
           path: frontend/src
-      # The tests run headless only, so the small shell build is enough. --with-deps stays: the
-      # runner has the libraries, but not all the fonts Playwright lists.
-      - run: npx playwright install --with-deps --only-shell chromium
+      # The tests run headless only, so the small shell build is enough. Without --with-deps: the
+      # runner has the libraries. Only fonts are missing (Thai, Japanese, ...), which no test needs,
+      # and apt took 10 to 25 seconds in every part.
+      - run: npx playwright install --only-shell chromium
       # Not `npm run e2e`, which would generate api.gen.ts again.
       - run: npx playwright test --shard=${{ matrix.shard }}/3
         env:
