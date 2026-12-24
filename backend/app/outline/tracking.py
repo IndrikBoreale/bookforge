@@ -8,11 +8,11 @@ from app.chapters import store as chapters
 from app.costs import tracker
 from app.errors import conflict
 from app.generation import approval
-from app.hooks import on_chapter_approved
+from app.hooks import on_chapter_approved, on_chapter_deleted
 from app.llm.schema import strict_schema
 from app.llm.tasks import run_safely
 from app.llm.typed import complete_model
-from app.outline import store
+from app.outline import store, trim
 from app.outline.models import (
     THREAD_ORDER,
     PlotThread,
@@ -85,7 +85,9 @@ def _forget_tracking(slug: str, number: int) -> None:
             store.delete_thread(slug, thread.id)
             continue
         rest = [e for e in thread.events if not (e.auto and e.chapter == number)]
-        store.update_thread(slug, thread.id, ThreadUpdate(events=rest))
+        store.update_thread(
+            slug, thread.id, ThreadUpdate(events=rest, status=trim.status_with(thread, rest))
+        )
     for setup in store.list_setups(slug):
         if setup.proposed and setup.planted_chapter == number:
             store.delete_setup(slug, setup.id)
@@ -100,7 +102,8 @@ def _without_tracking(threads: list[PlotThread], number: int) -> list[PlotThread
             kept.append(thread)
         elif not (thread.proposed and thread.events[0].chapter == number and thread.events[0].auto):
             rest = [e for e in thread.events if not (e.auto and e.chapter == number)]
-            kept.append(thread.model_copy(update={"events": rest}))
+            changes = {"events": rest, "status": trim.status_with(thread, rest)}
+            kept.append(thread.model_copy(update=changes))
     return kept
 
 
@@ -233,6 +236,7 @@ def _apply_tracking(
                 else None,
                 proposed=True,
             ),
+            tracked=True,
         )
         summary.new_setups += 1
 
@@ -257,3 +261,9 @@ def track_safely(slug: str, number: int) -> None:
         track_chapter(slug, number, answer if isinstance(answer, _Tracking) else None)
 
     run_safely(task, f"Tracking plot threads failed for chapter {number}")
+
+
+@on_chapter_deleted
+def forget_deleted(slug: str, number: int) -> None:
+    with store.connect(slug) as conn:
+        trim.forget_chapter(conn, number)

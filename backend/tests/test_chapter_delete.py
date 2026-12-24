@@ -212,4 +212,5 @@ def test_cleanup_hooks_are_registered(client):
         "app.beta_readers.reading_store.delete_for_chapter",
         "app.generation.recap.delete_for_chapter",
         "app.autofix.store.clean_up_findings",
+        "app.outline.tracking.forget_deleted",
     } <= names
