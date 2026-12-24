@@ -6,7 +6,7 @@
 //   offers `api` for arranging data through the backend.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { test as base, expect, type APIRequestContext } from '@playwright/test'
+import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test'
 
 type Messages = { [key: string]: string | Messages }
 const I18N_DIR = join(import.meta.dirname, '..', 'src', 'i18n', 'de')
@@ -53,6 +53,16 @@ export function tPattern(key: string, plural?: 'one' | 'other'): RegExp {
   if (text === undefined) throw new Error(`Unknown i18n key: ${key}`)
   const escaped = text.replace(/[.*+?^$()|[\]\\]/g, '\\$&')
   return new RegExp(escaped.replace(/\{\{\w+\}\}/g, '.*'))
+}
+
+/** Waits for a background job without sitting out the 5 s between two polls of the page: moves
+ * the browser's clock one poll ahead until `done` passes (a job may need several polls).
+ * Needs `page.clock.install()` before the page loads, which leaves time running as usual. */
+export async function pollUntil(page: Page, done: () => Promise<void>): Promise<void> {
+  await expect(async () => {
+    await page.clock.fastForward(5_000)
+    await done()
+  }).toPass({ timeout: 30_000 })
 }
 
 let counter = 0
