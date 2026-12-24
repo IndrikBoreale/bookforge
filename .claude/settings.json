@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "git config rerere.enabled true 2>/dev/null; GIT_TERMINAL_PROMPT=0 git fetch -q origin main 2>/dev/null; n=$(git rev-list --count HEAD..origin/main 2>/dev/null); [ \"${n:-0}\" -gt 0 ] 2>/dev/null && echo \"Warning: this branch is $n commit(s) behind origin/main. Rebase onto origin/main before the final push.\"; exit 0",
+            "command": "git config rerere.enabled true 2>/dev/null; GIT_TERMINAL_PROMPT=0 git fetch -q origin main 2>/dev/null; n=$(git rev-list --count HEAD..origin/main 2>/dev/null); [ \"${n:-0}\" -gt 0 ] 2>/dev/null && echo \"Warning: this branch is $n commit(s) behind origin/main. Rebase only on conflicts or if code you build on changed there.\"; exit 0",
             "timeout": 20
           }
         ]

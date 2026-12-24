@@ -38,5 +38,5 @@ New milestone: add a file here and a spec under `docs/features/` (see the `new-f
 
 ## Notes for parallel sessions
 
-- Code is written sequentially. Work that needs several PRs follows the `multi-pr` skill in `.claude/skills/` (slices, merge order, migrations).
+- Work that needs several PRs follows the `multi-pr` skill in `.claude/skills/` (slices, merge order, migrations).
 - Research and planning for independent topics (export, fine-tuning) can run in parallel. Submit results as a file under `docs/` via PR.

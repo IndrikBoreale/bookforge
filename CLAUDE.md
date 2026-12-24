@@ -6,12 +6,13 @@ Each rule lives in one place. Side rules: [backend/CLAUDE.md](backend/CLAUDE.md)
 - Everything in the repository and on GitHub is in English. Exceptions: German UI texts in `frontend/src/i18n/de/*.json` and German book content.
 
 ## Git and pull requests
-- Never commit or push to `main`; every change goes through its own branch, from the latest `origin/main`. If `main` moved, rebase once before the final push.
+- Never commit or push to `main`; every change goes through its own branch, from the latest `origin/main`. Update the branch from `main` only on conflicts or if code it builds on changed there.
 - **Never open a pull request automatically**: only when the owner approves it in chat or uses the "Create PR" button. Exception: a slice table approved in chat (`multi-pr` skill) lets each of its slices open its PR. Auto-fix only works on an existing PR.
-- **Never merge pull requests**, even if GitHub allows it. Only the owner merges.
+- **Never merge pull requests**, even if GitHub allows it: only the owner does, and on a red `main` only the fix or the revert.
 - Only the owner contributes code (`CONTRIBUTING.md`): never review, fix, rebase or reuse a pull request by anyone else. Issues by others are normal input.
 - Run `scripts/check` before every push; a red CI run wakes Auto-fix and costs a session.
 - Merge conflicts: `resolve-conflicts` skill.
+- A PR touching migrations, deleting, backup/restore, unsaved text, approval, the release flow or keys needs an independent review before it is ready (`multi-pr`, section 5).
 - PR body: `.github/pull_request_template.md` (three-sentence summary, Risks, Follow-ups, Docs). Anything that needs a later action becomes a GitHub issue via the `follow-ups` skill, never a Risks bullet. Before working in an area, check its open `bug`/`tech-debt` issues.
 - Every PR gets exactly one `release:major|minor|patch|none` label (CI checks it); never edit version numbers or `CHANGELOG.md` ([docs/releasing.md](docs/releasing.md)).
 
@@ -27,10 +28,11 @@ Each rule lives in one place. Side rules: [backend/CLAUDE.md](backend/CLAUDE.md)
 
 ## Code
 - Docs, guides, i18n files: Grep the heading or key, read only that part.
+- Test at the cheapest level that finds the error (function, then API, then end-to-end); a removed test names the test that still protects the behaviour. Every bug fix starts with a test that fails for the right reason.
 - While working run only the affected test file (`cd backend && uv run pytest tests/test_<feature>.py -q`) and `uv run ruff format .`; `scripts/check` (`--all` for everything, `--no-e2e` for a quick run in between) runs what CI runs for the branch, end-to-end tests included.
 - `frontend/src/api.gen.ts` is generated and not committed: never read or edit it; after backend model or route changes during dev run `cd frontend && npm run gen:api`.
 - UI texts only via i18n keys, backend errors as `{code, params}`, prompt texts in YAML: details in the side rules. New feature: `new-feature` skill.
-- Source files stay under 15 KB (`npm run lint` checks it); split an oversized file first, in its own mechanical PR.
+- Source files stay under 15 KB (`npm run lint`); split an oversized one first.
 - Specs: `docs/features/<area>.md`, open only the one you need. `docs/roadmap/` (index plus one file per milestone): only when planning a milestone or changing its status.
 
 ## Docs that must follow the code
@@ -38,4 +40,4 @@ Each rule lives in one place. Side rules: [backend/CLAUDE.md](backend/CLAUDE.md)
 - `README.md` by hand, in the same PR, for a new `.env` variable, requirement, start-script step or guide in `docs/`. Not for internal refactors or per slice.
 - `docs/guide/<page>.md` (user guide), in the same PR, when a change adds, removes or changes a user-visible feature, tab, page, panel, button label or workflow step. Each page keeps the sections What it does, Where to find it (English and German labels), How to use it, Example, Tips and limits, and links the specs it covers; a new page goes into `docs/guide/index.md`.
 - `docs/setup.md` when setup steps, start scripts or requirements change; `SECURITY.md` when reachability (host, ports, CORS, login), secret storage or supported versions change; `CONTRIBUTING.md` when the issue or PR process changes.
-- `backend/tests/test_docs.py` checks the README `.env` table, relative links, that every `docs/*.md` guide is linked from the README, and the user guide: its sections, a guide page for every spec in `docs/features/`, every project tab and sidebar page named in a "Where to find it" section, and the generated Features list. `scripts/check` prints "Docs to check"; answer it in the PR's `Docs` section.
+- `backend/tests/test_docs.py` checks the README `.env` table, links and the user guide (sections, a page per spec, every tab and sidebar page, the Features list). `scripts/check` prints "Docs to check"; answer it in the PR's `Docs` section.
