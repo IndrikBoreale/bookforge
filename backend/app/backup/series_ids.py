@@ -9,7 +9,7 @@ A volume imported under another name takes its entries along (`detach`)."""
 import sqlite3
 from pathlib import Path
 
-from app import jsonfile
+from app import jsonfile, story_data
 from app.appendix.models import StoredAppendix
 from app.backup.layout import DB_FILE, SERIES_DB, SERIES_ENTRIES
 from app.backup.models import ArchivedEntries, Notice
@@ -23,8 +23,13 @@ from app.series.models import Series, SeriesEntity
 # Every column of project.db that holds IDs of series entries. A row whose entry the archive
 # no longer knows either (the author deleted it) is dropped; an answered question is kept.
 # The glossary of a translation holds such IDs too, see `app.backup.glossary_ids`.
-COLUMNS = [("entity_states", "entity_id"), ("relations", "a_id"), ("relations", "b_id")]
 QUESTIONS = ("chapter_questions", "entity_id")
+COLUMNS = [
+    (table, column)
+    for table, columns in story_data.ENTRIES.items()
+    if table not in (QUESTIONS[0], "glossary")
+    for column in columns
+]
 APPENDIX_FILE = "appendix.json"
 # Far below every real ID: the IDs pass through this range, so swapped ones never meet
 _OFFSET = 10**12
