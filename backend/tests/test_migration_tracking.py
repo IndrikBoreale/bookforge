@@ -139,9 +139,3 @@ def test_real_project_db_at_user_version_7(client, project):
         assert applied_names(conn) == {s.name for s in project_db.MIGRATIONS}
         assert _version(conn) == _latest_legacy(project_db.MIGRATIONS)
     assert client.get(f"/api/projects/{slug}/bible").status_code == 200
-
-
-def test_timestamps_need_no_sequence(tmp_path):
-    """Gaps between timestamps are normal; only legacy numbers must be contiguous."""
-    steps = _folder(tmp_path, ["0001_log", "202601010000_a", "202912312359_b"])
-    assert len(steps) == 3

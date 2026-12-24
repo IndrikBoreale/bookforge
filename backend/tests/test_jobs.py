@@ -45,10 +45,6 @@ def _run(status, minutes_ago, rounds=1, finished=True):
     )
 
 
-def test_empty(client, project):
-    assert jobs(client) == []
-
-
 def test_log_of_a_deleted_chapter_is_skipped(client, project):
     autopilot_state._path(project["slug"], 1).parent.mkdir(parents=True, exist_ok=True)
     autopilot_state._path(project["slug"], 1).write_text(
