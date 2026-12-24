@@ -6,7 +6,7 @@ type Options = {
   number: number
   content: string
   setContent: (content: string) => void
-  /** Saves unsaved edits first (`chapterContext.ts`); returns the saved text. */
+  /** Saves unsaved edits first (`useChapterDraft.ts`); returns the saved text. */
   ensureSaved: () => Promise<string>
   setBusy: (label: string | null) => void
   /** Called after a successful check: the chapter status changes to auto_checked (M3.1) */

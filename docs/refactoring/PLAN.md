@@ -186,7 +186,8 @@ Between updates the state is on GitHub: `gh pr list --state all --search "[R in:
 | 0 | done: R00 (PR #382) |
 | 1 | done 2026-12-23: R01 to R06 and R18 to R22 finished, all PRs merged; v1.16.1 released with R01 to R04, R19 and R22 |
 | 2 | done 2026-12-24: R07 (#407), R08 (#409), R23 (#410), R09 (#414), R10 (#417). Check of R09 passed: automatic run, dry run, two merges 85 s apart, release v1.16.3 |
-| 3 | approved 2026-12-24 with the smaller packages below. Starts when this update is merged and the ruleset no longer requires up-to-date branches |
+| 3 | done 2026-12-24: R11 (#422), R13 (#421), R14 (#424), R24 (#420). The ruleset no longer requires up-to-date branches since 2026-12-24 02:15 |
+| 4 | waits for the owner's OK; the smaller scope below is a proposal |
 
 **Still open from phase 2:**
 - The next newly opened release PR: do its checks start without "Approve and run"?
@@ -250,6 +251,35 @@ Simulated on 52 of the last 60 PRs with the current test times: 40 changed the b
 | R13 | keep, only the first step | `ChapterView.tsx` has grown to 12.5 KB of 15 KB and is the most changed component; the move into a hook is needed before the next feature anyway. Drop the change of the 28 props: new behaviour risk for the author's text |
 | R14 | keep, rules only | The estimators have not been touched since 2026-12-09, moving them pays nothing today. The import test and the complexity limit protect the structure |
 
+### After phase 3
+
+| Measure | Baseline | v1.16.0 measured again | After phase 3 | Target |
+|---|---|---|---|---|
+| Time to result with end-to-end tests, CI | 238 s | 285 s | 170 s (four runs, 165 to 187 s); `main` with two parts 208 s (eight runs) | 170 s or less, just met |
+| Longest end-to-end job, CI | 174 s | 218 s | 112 s | 120 s or less, met |
+| Runner minutes of such a run | 5.5 | 6.6 | 6.6 | – |
+| Backend test functions / cases | 799 / 1003 | same | 877 / 1146 | about 820 / 1050 |
+
+The other values did not change; what needs about 20 normal PRs still does.
+
+- **R24:** the third part stays. The lighter browser saves about 5 s of download, which cannot be seen in the time to result. The parts are uneven (26, 17 and 21 tests), the first one sets the pace.
+- **R11:** all 27 tables are classified. The tests found one place that is forgotten today: deleting a chapter leaves its plot threads and setups closed (#423). It is listed in `KNOWN_GAPS` of `backend/tests/test_story_data.py`; the test fails once it is fixed and still listed.
+- **R13:** `ChapterView.tsx` went from 12.5 to 11.3 KB; the aim of 9 KB was dropped by the owner. **Loading the chapter stays in `ChapterView`:** inside the hook its effect would run before those of the word target, the rewrite cost and the draft context. A changed order of effects is changed behaviour, and the package was for moving only.
+- **R14:** 12 exceptions in four files, 38 units in an import cycle. Both lists may only get shorter.
+
+### Phase 4 checked against the current tests (proposal)
+
+Since R07 the tests that R15 and R16 remove or merge cost about 14 of 363 s of computing time, spread over all cores. The reason left for them is less to read and to maintain.
+
+| Part | Proposal | Reason |
+|---|---|---|
+| Browser clock in three end-to-end tests | do it, as R25 | estimate 20 to 25 s of 160 s of tests; `05-readers` lies in the slowest part |
+| R15 and R16: remove 18 tests that others repeat | do it, as one package | clear cases, each with the test that still protects the behaviour |
+| R15 and R16: merge 25 tests into others | drop | no measurable gain, but every merge has to be proven and reviewed |
+| Merge five pairs of end-to-end tests | drop | 4 to 5 s; a failure is easier to read in small tests |
+
+The series then ends near 860 functions instead of 820.
+
 ## 10. Rules for the series
 
 Exceptions from the PR guidelines, approved by the owner for this series only:
@@ -276,7 +306,7 @@ Main session: coordinates, checks every diff and test result itself, keeps this 
 
 - `CLAUDE.md`: README features rule becomes shorter; new rule for reading docs and i18n by section (R10).
 - `backend/CLAUDE.md`: per-chapter data goes into `story_data.py` (R11).
-- `frontend/CLAUDE.md`: outdated sentence that `ChaptersTab` owns `busy` state (R13).
+- `frontend/CLAUDE.md`: hook `useChapterDraft`, and the outdated sentence that `ChaptersTab` owns `busy` state (R13).
 - `docs/releasing.md`: release only from a green commit (R09), README step (R10).
 - `CONTRIBUTING.md`: how external PRs are prevented (R05).
 
@@ -308,6 +338,8 @@ Main session: coordinates, checks every diff and test result itself, keeps this 
 - #408: adopting a plot variant should name the approval steps that still run.
 - #411: write and read the remaining files safely (the rest of #402).
 - #412: live tests probably cannot start while BookForge is running.
+- #419: small frontend duplicates and unused code (from R12).
+- #423: deleting a chapter leaves its plot threads and setups closed.
 
 **Proposals for phase 4, not approved yet, in this order:**
 1. Move the browser's clock forward (Playwright `page.clock`) in `05-readers`, `10-craft-batch` and `12-content-notes`, where the tests only wait for the next poll of the page. Estimate: 20 to 25 s of about 160 s. Not tried yet.
