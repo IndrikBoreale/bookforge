@@ -37,6 +37,8 @@ test('settings and costs are labelled buttons in the project header', async ({ p
 
 test('palette actions open a chapter panel and the export card', async ({ page }) => {
   await page.goto(`/projects/${DEMO.project}/chapters/1`)
+  // Before that the page may not listen for the shortcut yet
+  await expect(page.getByRole('textbox', { name: t('chapter.text') })).not.toBeEmpty()
   await runAction(page, 'check.action')
   await expect(page).toHaveURL(/panel=check/)
   await expect(page.getByRole('tab', { name: new RegExp(t('check.heading')) })).toHaveAttribute('aria-selected', 'true')
