@@ -1,8 +1,9 @@
 """Whether a setup was read from the text of its chapter (tracking after approval) or planned
 from the script: only the first kind goes with a deleted chapter while it is a proposal (#423).
 
-Approval replaces the planned proposals of its chapter, so those of an approved chapter were
-read from its text. The others count as planned: they stay, and the next approval replaces them."""
+The tracking replaces the planned proposals of its chapter, so those of an approved chapter were
+read from its text (unless the tracking failed, which only a log told). The others count as
+planned: they stay, and the next approval replaces them."""
 
 from app.migrations import add_column
 

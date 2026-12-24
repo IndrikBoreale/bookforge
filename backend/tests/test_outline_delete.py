@@ -8,11 +8,11 @@ import pytest
 
 from app.chapters import store as chapters
 from app.outline import store
-from app.outline.models import SetupInput, SetupUpdate, ThreadInput, ThreadUpdate
+from app.outline.models import OutlineEntryInput, SetupInput, SetupUpdate, ThreadInput, ThreadUpdate
 from app.projects.db import connect
 from tests.helpers import outline
 from tests.helpers.outline import approve_chapter
-from tests.helpers.variants import add_rows, rows
+from tests.helpers.variants import add_rows, adopt, branch, rows
 from tests.workflow import accept
 
 claude = outline.claude
@@ -127,9 +127,11 @@ def test_the_plan_from_the_script_stays(client, claude, book):
     planned = thread(book, "Geplant", proposed=True, planned_open_chapter=2)
     setup(book, "Für Kapitel 3", planted_chapter=3, proposed=True)
     setup(book, "Flexibel", proposed=True)
+    by_hand = {"chapter": 2, "kind": "opened"}  # An event without `auto`, from the API
+    thread(book, "Mit Ereignis", by_hand, proposed=True)
     write(client, claude, book, thread_events=[happens(planned, "developed")])
     delete(client, book)
-    assert threads(book) == {"Geplant": ("opened", [])}
+    assert threads(book) == {"Geplant": ("opened", []), "Mit Ereignis": ("opened", [])}
     assert set(setups(book)) == {"Für Kapitel 3", "Flexibel"}
 
 
@@ -143,6 +145,41 @@ def test_a_chapter_that_was_never_approved_leaves_the_plan_alone(client, book, w
     before = store.list_threads(book), store.list_setups(book)
     delete(client, book)
     assert (store.list_threads(book), store.list_setups(book)) == before
+
+
+def test_an_empty_chapter_takes_nothing_of_another_one(client, claude, project):
+    """A new outline entry before a written chapter moves the numbers of threads and setups,
+    but not the chapter: what chapter 1 did now stands at 2."""
+    slug = project["slug"]
+    store.save_outline(slug, [OutlineEntryInput(title="Eins")])
+    signal = thread(slug, "Signal")
+    track = {"new_setups": [{"description": "Narbe", "payoff": "", "payoff_chapter": 0}]}
+    write(client, claude, slug, 1, thread_events=[happens(signal, "resolved")], **track)
+    entries = [{"title": "Neu"}, {"title": "Eins", "source": 1}]
+    client.put(f"/api/projects/{slug}/outline", json={"entries": entries})
+    client.post(f"/api/projects/{slug}/chapters", json={"title": "Leer"})
+    before = store.list_threads(slug), store.list_setups(slug)
+    assert before[0][0].events[0].chapter == before[1][0].planted_chapter == 2
+    delete(client, slug)
+    assert (store.list_threads(slug), store.list_setups(slug)) == before
+
+
+def test_a_proposal_moved_to_a_later_chapter_stays(client, claude, book):
+    write(client, claude, book, new_setups=[{"description": "Narbe", "payoff": ""}])
+    store.update_setup(book, store.list_setups(book)[0].id, SetupUpdate(planted_chapter=3))
+    delete(client, book)
+    assert set(setups(book)) == {"Narbe"}
+
+
+def test_adopting_a_variant_does_not_close_the_setup_again(client, claude, book):
+    """Adoption sees by `updated_at` what the original changed since the branch."""
+    key = setup(book, "Schlüssel", planted_chapter=1)
+    write(client, claude, book, payoffs=[{"setup_id": key, "note": ""}])
+    variant = branch(client, book, 3)
+    delete(client, book)
+    write(client, claude, book)
+    adopt(client, variant)
+    assert setups(book) == {"Schlüssel": ("planted", None)}
 
 
 def test_a_plan_made_after_reopening_stays(client, claude, book):

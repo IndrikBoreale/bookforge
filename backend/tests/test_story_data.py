@@ -90,6 +90,7 @@ def test_variants_and_backups_follow_every_entry():
 # What the models need besides the declared places
 VALID = {
     "chapter_issues": lambda n: {"quotes": json.dumps([{"chapter": n, "quote": "x"}])},
+    "chapters": lambda n: {"summary": "Approved once"},
     "entities": lambda n: {"type": "character"},
     "glossary": lambda n: {"type": "character"},
     "plot_threads": lambda n: {"events": json.dumps([{"chapter": n, "kind": "opened"}])},

@@ -8,7 +8,7 @@ from app.chapters import store as chapters
 from app.costs import tracker
 from app.errors import conflict
 from app.generation import approval
-from app.hooks import on_chapter_approved, on_chapter_deleted
+from app.hooks import on_approved_chapter_deleted, on_chapter_approved
 from app.llm.schema import strict_schema
 from app.llm.tasks import run_safely
 from app.llm.typed import complete_model
@@ -263,7 +263,7 @@ def track_safely(slug: str, number: int) -> None:
     run_safely(task, f"Tracking plot threads failed for chapter {number}")
 
 
-@on_chapter_deleted
+@on_approved_chapter_deleted
 def forget_deleted(slug: str, number: int) -> None:
     with store.connect(slug) as conn:
         trim.forget_chapter(conn, number)
