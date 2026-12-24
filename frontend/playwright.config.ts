@@ -8,6 +8,12 @@ const UI_PORT = Number(process.env.BOOKFORGE_E2E_UI_PORT || 5180)
 // Each worker has servers and a seeded data folder of its own, on the next ports up; fixtures.ts
 // sends worker n to UI_PORT + n. In CI every part of the suite runs this many workers, too.
 const WORKERS = 2
+// The app is bundled once instead of being served file by file: every test starts with an empty
+// browser cache, and loading some hundred files each time took a quarter of the run. It stays
+// React's development build with StrictMode, as authors run it; 25-dev-server.spec.ts covers the
+// dev server itself.
+const BUNDLE = `node_modules/.e2e-app-${UI_PORT}`
+const build = `npx vite build --mode development --logLevel error --outDir ${BUNDLE} --emptyOutDir`
 const ports = (first: number) => Array.from({ length: WORKERS }, (_, n) => first + n)
 
 export default defineConfig({
@@ -40,14 +46,17 @@ export default defineConfig({
       stderr: 'pipe',
     },
     ...ports(UI_PORT).map((port, n) => ({
-      // `npm run dev` would regenerate api.gen.ts first; `npm run e2e` does that once.
-      command: `npx vite --port ${port} --strictPort --host 127.0.0.1`,
+      // The first one builds; it is up before the next one starts. `npm run build` would
+      // regenerate api.gen.ts first; `npm run e2e` does that once.
+      command: `${n ? '' : `${build} && `}npx vite preview --outDir ${BUNDLE} --port ${port} --strictPort --host 127.0.0.1`,
       // Through the proxy, so this also waits for the worker's backend.
       url: `http://127.0.0.1:${port}/api/health`,
       env: {
         BOOKFORGE_API_PROXY: `http://127.0.0.1:${API_PORT + n}`,
         // A cache and lock of its own, apart from the other worker and a running `npm run dev`.
         BOOKFORGE_VITE_CACHE: `node_modules/.vite-e2e-${port}`,
+        // Otherwise `vite build` takes React's production build, whatever the mode.
+        NODE_ENV: 'development',
       },
       timeout: 60_000,
       reuseExistingServer: false,
