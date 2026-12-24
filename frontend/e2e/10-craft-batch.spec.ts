@@ -1,12 +1,15 @@
 // Editorial comments for all chapters over the Batch API (#304), on the seeded demo.
-import { DEMO, expect, t, tPattern, test } from './fixtures.ts'
+import { DEMO, expect, pollUntil, t, tPattern, test } from './fixtures.ts'
 
 test('review all chapters as a batch and read the comment in the chapter', async ({ page }) => {
+  await page.clock.install()
   await page.goto(`/projects/${DEMO.project}/book`)
   const run = page.getByRole('button', { name: t('craft.batch.run') })
   await run.click()
   // The offline fake ends every batch on the first poll; the job stores the comments
-  await expect(page.getByText(tPattern('craft.batch.done'))).toBeVisible({ timeout: 60_000 })
+  await pollUntil(page, () =>
+    expect(page.getByText(tPattern('craft.batch.done'))).toBeVisible({ timeout: 1_000 }),
+  )
   await expect(run).toBeEnabled()
 
   // Every chapter has a current comment now: a second run has nothing to do

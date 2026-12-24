@@ -1,6 +1,6 @@
 // Content notes: rate the chapters over the Batch API (offline fake), read the age
 // recommendation and switch the export page on and off; on the seeded demo.
-import { DEMO, expect, t, tPattern, test } from './fixtures.ts'
+import { DEMO, expect, pollUntil, t, tPattern, test } from './fixtures.ts'
 
 const notes = `/projects/${DEMO.project}/content-notes`
 
@@ -10,6 +10,7 @@ test.afterEach(async ({ api }) => {
 })
 
 test('rate all chapters and add the content notes page', async ({ page }) => {
+  await page.clock.install()
   await page.goto(`/projects/${DEMO.project}/book`)
   const card = page.locator('.content-notes')
   if (!(await card.isVisible())) await page.getByRole('button', { name: t('contentNotes.title') }).click()
@@ -19,7 +20,9 @@ test('rate all chapters and add the content notes page', async ({ page }) => {
   await expect(run).toBeEnabled()
   await run.click()
   // The offline fake ends every batch on the first poll
-  await expect(card.getByText(tPattern('contentNotes.minAge'))).toBeVisible({ timeout: 60_000 })
+  await pollUntil(page, () =>
+    expect(card.getByText(tPattern('contentNotes.minAge'))).toBeVisible({ timeout: 1_000 }),
+  )
   // Nothing left to rate
   await expect(run).toBeDisabled()
   await expect(card.getByRole('columnheader', { name: t('contentNotes.short.violence') })).toBeVisible()
