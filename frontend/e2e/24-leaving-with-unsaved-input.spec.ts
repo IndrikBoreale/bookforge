@@ -726,8 +726,7 @@ async function openForRewrite(page: Page, api: Api, title: string) {
 }
 
 /** Waits until nothing of a cancelled rewrite runs any more. Until then the chapter is taken, so no
- * passage can be rewritten; the answer to that is stored nowhere. A cancelled rewrite ends only when
- * Python collects its garbage (#438), which server.py does every second. */
+ * passage can be rewritten; the answer to that is stored nowhere. */
 const rewriteEnded = (request: APIRequestContext, slug: string) =>
   expect
     .poll(async () => {

@@ -1,10 +1,10 @@
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Query, Response
-from fastapi.responses import StreamingResponse
 
 from app import hooks
 from app.activity import service as activity
+from app.api._stream import EventStream
 from app.backup.auto import auto_backup_safely
 from app.chapters import briefing, diff, issues, planning, store
 from app.chapters.models import (
@@ -136,23 +136,15 @@ def reopen_plan(slug: str, number: int) -> ChapterDetail:
 @router.post("/{number}/issues/{issue_id}/fix")
 def stream_fix(
     slug: str, number: int, issue_id: int, data: FixRequest | None = None
-) -> StreamingResponse:
+) -> EventStream:
     store.get_chapter(slug, number)  # 404 before streaming
-    return StreamingResponse(
-        pipeline.stream_fix(slug, number, issue_id, data.choice if data else ""),
-        media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
-    )
+    return EventStream(pipeline.stream_fix(slug, number, issue_id, data.choice if data else ""))
 
 
 @router.post("/{number}/expand")
-def stream_expand(slug: str, number: int) -> StreamingResponse:
+def stream_expand(slug: str, number: int) -> EventStream:
     store.get_chapter(slug, number)  # 404 before streaming
-    return StreamingResponse(
-        pipeline.stream_expand(slug, number),
-        media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
-    )
+    return EventStream(pipeline.stream_expand(slug, number))
 
 
 @router.get("/{number}/context")
@@ -164,13 +156,9 @@ def draft_context(
 
 
 @router.post("/{number}/draft")
-def stream_draft(slug: str, number: int, data: DraftRequest) -> StreamingResponse:
+def stream_draft(slug: str, number: int, data: DraftRequest) -> EventStream:
     store.get_chapter(slug, number)  # 404 before streaming
-    return StreamingResponse(
-        pipeline.stream_draft(slug, number, data.feedback, data.exclude),
-        media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
-    )
+    return EventStream(pipeline.stream_draft(slug, number, data.feedback, data.exclude))
 
 
 @router.put("/{number}/content")
@@ -192,13 +180,9 @@ def diff_versions(slug: str, number: int, data: DiffRequest) -> DiffResult:
 
 
 @router.post("/{number}/passage")
-def stream_passage(slug: str, number: int, data: PassageRequest) -> StreamingResponse:
+def stream_passage(slug: str, number: int, data: PassageRequest) -> EventStream:
     store.get_chapter(slug, number)  # 404 before streaming
-    return StreamingResponse(
-        passage.stream_passage(slug, number, data),
-        media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
-    )
+    return EventStream(passage.stream_passage(slug, number, data))
 
 
 @router.post("/{number}/passage/accept")

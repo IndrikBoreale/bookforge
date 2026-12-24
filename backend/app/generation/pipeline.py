@@ -2,7 +2,8 @@
 
 import json
 import logging
-from collections.abc import Collection, Iterator
+from collections.abc import Collection, Generator
+from contextlib import closing
 from datetime import UTC, datetime
 
 from app.activity import service as activity
@@ -129,13 +130,13 @@ class SceneCounter:
 
 def stream_draft(
     slug: str, number: int, feedback: str = "", exclude: Collection[str] = ()
-) -> Iterator[str]:
+) -> Generator[str]:
     """Server-sent events: text chunks, at the end done (with chapter) or error.
     `exclude` leaves per-chapter context parts out (M25)."""
     yield from _stream_text(slug, number, feedback, exclude=exclude)
 
 
-def stream_fix(slug: str, number: int, issue_id: int, choice: str = "") -> Iterator[str]:
+def stream_fix(slug: str, number: int, issue_id: int, choice: str = "") -> Generator[str]:
     """Fixes a logic problem from the whole-book check: Claude rewrites the chapter with
     the problem's explanation as feedback. An accepted chapter is unlocked for this and
     has to pass both checks again. `choice` is the resolution the author picked (M26)."""
@@ -159,7 +160,7 @@ def _expand_feedback(project: Project, number: int) -> str:
     return T[project.language]["task_expand"].format(words=words, target=target)
 
 
-def stream_expand(slug: str, number: int) -> Iterator[str]:
+def stream_expand(slug: str, number: int) -> Generator[str]:
     """Lengthens a chapter below its word target (or the chapter minimum): Claude deepens
     the existing scenes. Like a fix, an accepted chapter is unlocked for this and has to
     pass both checks again."""
@@ -173,7 +174,7 @@ def _stream_text(
     issue_id: int | None = None,
     expand: bool = False,
     exclude: Collection[str] = (),
-) -> Iterator[str]:
+) -> Generator[str]:
     # A fix or an expansion may change an accepted chapter
     unlock = issue_id is not None or expand
     try:
@@ -208,12 +209,13 @@ def _stream_text(
             pieces = llm.stream(system=system, prefix=base, prompt=task, **profiles.kwargs("draft"))
         yield _phase("writing")
         scenes = SceneCounter()
-        for piece in pieces:
-            parts.append(piece)
-            yield _event({"type": "text", "text": piece})
-            scene = scenes.feed(piece)
-            if scene is not None:
-                yield _event({"type": "scene", "index": scene})
+        with closing(pieces):  # an ended call is booked before the chapter is free again
+            for piece in pieces:
+                parts.append(piece)
+                yield _event({"type": "text", "text": piece})
+                scene = scenes.feed(piece)
+                if scene is not None:
+                    yield _event({"type": "scene", "index": scene})
         text = "".join(parts).strip()
         if not text:
             raise AppError(502, "llm.empty")

@@ -30,7 +30,7 @@ Details and examples for storage, background work and test fakes: `backend-patte
 - Structured answers: `complete_model(Model, profile=, system=, prompt=, **kw)` and Batch API results `batch_result(outcome, Model)` from `app/llm/typed.py` (schema, profile and lenient validation built in). Prefer them to `complete_json` plus `.get(...)`/`valid_items(...)` by hand.
 
 ## Streaming
-- `StreamingResponse(..., media_type="text/event-stream")` yielding `data: <json>\n\n` events with `type` `text`/`status`/`done`/`error`; errors in the stream are `{"type": "error", "code", "params"}` (see `app/generation/pipeline.py`).
+- `EventStream(generator)` from `app/api/_stream.py`, never a bare `StreamingResponse`: it closes the generator when the client goes away, so its `finally` blocks run at once. The generator yields `data: <json>\n\n` events with `type` `text`/`status`/`done`/`error`; errors in the stream are `{"type": "error", "code", "params"}` (see `app/generation/pipeline.py`).
 
 ## Background work
 - After chapter approval: `@on_chapter_approved` from `app/hooks.py`; per-chapter cleanup on delete: `@on_chapter_deleted`. Hooks never affect the approval and must not depend on each other's order.
