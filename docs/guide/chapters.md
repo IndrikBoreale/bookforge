@@ -121,6 +121,7 @@ Chapter 9 should be the first kiss, but your scene plan only says "they talk at 
 
 - A chapter can only be drafted when its plan is approved, all earlier chapters are accepted and the script review has no open contradictions.
 - The question about unsaved changes means **Stay** when you press Escape or click beside it. While BookForge is still saving or writing something for this chapter, you cannot save from the question; once that is done and nothing is left to save, you leave automatically. When you reload or close the page, the browser asks in its own words and cannot save for you.
+- Leaving, reloading or closing the chapter while Claude writes its text stops the writing: the last saved version stays, the new text so far is lost, and its cost is still charged. Approval, scene plan and autopilot go on without you.
 - Saving a changed chapter text sets the chapter back to **review needed**, also from that question. Spaces or empty lines at the end of the text do not count as a change.
 - The automatic check must run before you can accept a chapter.
 - The book context (script, style) stays in Claude's prompt cache for an hour, so several drafts in one sitting are cheaper.

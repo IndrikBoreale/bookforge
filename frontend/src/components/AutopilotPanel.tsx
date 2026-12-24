@@ -13,6 +13,7 @@ import RoundView from './AutopilotRoundView'
 import ResultDiff from './AutopilotResultDiff'
 import AutopilotTimeline from './AutopilotTimeline'
 import AutopilotGateChart from './AutopilotGateChart'
+import type { ChapterCtx } from './chapterContext'
 import AutopilotRoundDiff from './AutopilotRoundDiff'
 import Popover from './ui/Popover'
 import '../styles/autopilot.css'
@@ -23,6 +24,8 @@ type Props = {
   hasDraft: boolean
   // Saves unsaved editor text and notes first, so the autopilot starts from what the author sees.
   ensureSaved: () => Promise<unknown>
+  // Locks the text while the run starts; afterwards onRunningChange does.
+  track: ChapterCtx['track']
   onRunningChange: (running: boolean) => void
   // Called when a run ends, so the chapter view reloads the new text and versions.
   onFinished: () => void
@@ -31,7 +34,7 @@ type Props = {
 
 const POLL_MS = 2000
 
-export default function AutopilotPanel({ slug, number, hasDraft, ensureSaved, onRunningChange, onFinished, onShow }: Props) {
+export default function AutopilotPanel({ slug, number, hasDraft, ensureSaved, track, onRunningChange, onFinished, onShow }: Props) {
   const { t } = useTranslation()
   const money = useMoney()
   const errorText = useErrorText()
@@ -58,10 +61,11 @@ export default function AutopilotPanel({ slug, number, hasDraft, ensureSaved, on
 
   async function start() {
     await state.start(
-      async () => {
-        await ensureSaved()
-        return autopilotApi.startAutopilot(slug, number)
-      },
+      () =>
+        track(async () => {
+          await ensureSaved()
+          return autopilotApi.startAutopilot(slug, number)
+        }, true),
       (started) => state.setJob({ run: started }),
     )
   }

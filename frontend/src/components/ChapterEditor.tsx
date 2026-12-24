@@ -38,6 +38,8 @@ type Props = {
   busy: string | null
   /** The approval runs: the text stays readable but cannot change. */
   approving: boolean
+  /** A request replaces the text, e.g. an accepted fix: input typed now would undo it. */
+  textLocked: boolean
   notice: string | null
   error: unknown
   onStop: () => void
@@ -79,6 +81,7 @@ export default function ChapterEditor({
   dirtyContent,
   busy,
   approving,
+  textLocked,
   notice,
   error,
   onStop,
@@ -115,7 +118,7 @@ export default function ChapterEditor({
   const driftParagraph = (driftAt === null ? null : drift?.paragraphs.find((p) => p.start <= driftAt && driftAt <= p.end)) ?? null
   const markActions: MarkActions = {
     canReplace: !locked && !check.stale,
-    disabled: !!busy || passageActive || autopilotRunning,
+    disabled: !!busy || textLocked || passageActive || autopilotRunning,
     onApply: (issue, r) => check.applyReplacement(issue, r),
     onIgnore: (issue) => void check.ignoreIssue(issue),
     onAddWord: (issue) => void check.addWord(issue),
@@ -215,7 +218,7 @@ export default function ChapterEditor({
             aria-describedby={noteId}
             rows={24}
             value={content}
-            readOnly={locked || approving || passageActive || autopilotRunning}
+            readOnly={locked || approving || textLocked || passageActive || autopilotRunning}
             onChange={(e) => setContent(e.target.value)}
             onSelect={(e) => {
               const el = e.currentTarget
@@ -271,8 +274,8 @@ export default function ChapterEditor({
           number={number}
           content={content}
           selection={selection}
-          disabled={!!busy}
-          frozen={approving}
+          disabled={!!busy || textLocked}
+          frozen={approving || textLocked}
           onActiveChange={setPassageActive}
           onBusyChange={onPassageBusy}
           onAccepted={(detail) => {

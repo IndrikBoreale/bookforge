@@ -11,6 +11,7 @@ import hashlib
 import json
 import logging
 import re
+import time
 from collections.abc import Iterator, Sequence
 from itertools import count
 from typing import Any
@@ -45,6 +46,8 @@ SENTENCES = [
     "Irgendwo jenseits des Nebels antwortete ein Horn, tief und fremd.",
 ]
 SCENE_BREAK = "* * *"
+# In the author's feedback: the stream takes a few seconds, so a test can act while Claude writes.
+SLOW_MARK = "[langsam]"
 # Fields that quote the text Claude was given. The fake fills them with a sentence of its own
 # prose that occurs in the prompt, so reviews quote real passages that auto-fix can locate.
 QUOTE_FIELDS = ("quote", "stop_quote")
@@ -176,12 +179,14 @@ def fake_stream_llm(
     prefix: str | None = None,
 ) -> Iterator[str]:
     text = prose()
+    pause = 0.1 if SLOW_MARK in prompt else 0.0
     sent = 0
     try:
         for i in range(0, len(text), 40):
             piece = text[i : i + 40]
             sent += len(piece)
             yield piece
+            time.sleep(pause)
     finally:
         # Also books an aborted stream, with the text sent so far.
         client.report_usage(model, _usage(system, prompt, prefix, text[:sent]))

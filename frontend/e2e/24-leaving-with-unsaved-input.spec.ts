@@ -245,31 +245,94 @@ test('nothing is asked when a chapter with unsaved text is deleted', async ({ pa
   await expect(question(page)).toBeHidden()
 })
 
-test('Escape and a click beside the dialog mean "stay", and "discard" is marked as risky', async ({ page, api }) => {
+test('after "stay" the author types on where they were, and "discard" is marked as risky', async ({ page, api }) => {
   const { slug } = await openChapter(page, api, 'Bleiben')
-  await typeText(page)
-  const close: (() => Promise<unknown>)[] = [
+  let expected = TEXT
+  await editor(page).press('Control+Home')
+  for (let i = 0; i < 4; i++) await editor(page).press('ArrowRight') // behind "Mara"
+  const type = async (key: string) => {
+    await page.keyboard.type(key)
+    const at = 'Mara'.length + expected.length - TEXT.length
+    expected = expected.slice(0, at) + key + expected.slice(at)
+    await expect(editor(page)).toHaveValue(expected)
+  }
+  await type('0')
+  const stay: (() => Promise<unknown>)[] = [
     () => page.keyboard.press('Escape'),
     () => page.mouse.click(5, 5),
     () => page.keyboard.press('Enter'), // "stay" has the focus
+    () => answer(page, 'stay').click(),
   ]
-  for (const act of close) {
+  for (const [i, act] of stay.entries()) {
     await toBible(page, slug).click()
     await expect(answer(page, 'stay')).toBeFocused()
     await expect(answer(page, 'discard')).toHaveClass(/danger/)
     await act()
     await expect(question(page)).toBeHidden()
     await expect(page).toHaveURL(url(slug))
-    // The author goes on typing where they were, not at the link they clicked
-    await expect(editor(page)).toBeFocused()
+    await type(String(i + 1))
   }
+})
+
+test('after "stay" a scene title is not replaced by the next key', async ({ page, api }) => {
+  const { slug } = await openChapter(page, api, 'Szenentitel', '')
+  await button(page, t('storyOverview.board.edit', { n: 1 })).click()
+  const title = field(page, t('storyOverview.scene.title'))
+  await title.press('End')
+  await title.pressSequentially('!')
+  await toBible(page, slug).click()
+  await answer(page, 'stay').click()
+  await expect(question(page)).toBeHidden()
+  await page.keyboard.type('?')
+  await expect(title).toHaveValue('Der Turm!?')
+})
+
+test('no shortcut works behind the question, and it comes back after the palette', async ({ page, api }) => {
+  await openChapter(page, api, 'Palette')
+  await typeText(page)
+  await page.keyboard.press('Control+k')
+  const palette = page.getByRole('dialog', { name: t('palette.open') })
+  await palette.getByRole('combobox').fill(t('nav.library'))
+  await palette.getByRole('option', { name: t('nav.library') }).first().click()
+  await expect(question(page)).toBeVisible()
+  await page.keyboard.press('Control+k')
+  await page.keyboard.press('Escape')
+  await expect(question(page)).toBeHidden()
+  await expect(palette).toBeHidden()
+  await page.keyboard.type('!')
+  await expect(editor(page)).toHaveValue(`${TEXT} ${TYPED}!`)
+})
+
+test('the second click of a double click never answers the question', async ({ page, api }) => {
+  const { slug } = await openChapter(page, api, 'Doppelklick')
+  await typeText(page)
+  await toBible(page, slug).dblclick({ delay: 40 })
+  await expect(question(page)).toBeVisible()
+  await answer(page, 'stay').click()
+  await expect(question(page)).toBeHidden()
+
+  // The same with a link exactly where "discard" appears
+  await toBible(page, slug).click()
+  const { x, y } = (await answer(page, 'discard').boundingBox())!
+  await answer(page, 'stay').click()
+  await expect(question(page)).toBeHidden()
+  await page.evaluate(
+    `document.querySelector('.tabs a[href$="/bible"]').style.cssText = 'position: fixed; left: ${x}px; top: ${y}px; z-index: 99'`,
+  )
+  await page.mouse.dblclick(x + 20, y + 15, { delay: 40 })
+  await expect(question(page)).toBeVisible()
+  await expect(page).toHaveURL(url(slug))
   await expect(editor(page)).toHaveValue(`${TEXT} ${TYPED}`)
 })
 
-test('a double click on a link does not close the question again', async ({ page, api }) => {
-  const { slug } = await openChapter(page, api, 'Doppelklick')
+test('the question can come again after the browser closed the dialog on its own', async ({ page, api }) => {
+  const { slug } = await openChapter(page, api, 'Dialog zu')
   await typeText(page)
-  await toBible(page, slug).dblclick()
+  await toBible(page, slug).click()
+  await expect(question(page)).toBeVisible()
+  await page.evaluate(`document.querySelector('.leave-dialog').close()`)
+  await expect(question(page)).toBeHidden()
+  await toBible(page, slug).click()
   await expect(question(page)).toBeVisible()
   await expect(page).toHaveURL(url(slug))
 })
@@ -325,7 +388,8 @@ test('two quick steps back leave address and history intact', async ({ page, api
   await expect(editor(page)).toHaveValue(`${TEXT} ${TYPED}`)
 })
 
-test('the browser does not ask again while the next project still loads', async ({ page, api }) => {
+/** Discards the text of a chapter for another project that has not loaded yet: the old view is still shown. */
+async function discardForSlowProject(page: Page, api: Api, withCheck = false) {
   // From chapter 2 back to chapter 2 of another project: the old view stays until that one has loaded
   const other = await api.newProject('Langsames Laden (anderes)')
   await addChapter(api, other, 1, TEXT)
@@ -340,6 +404,7 @@ test('the browser does not ask again while the next project still loads', async 
   await page.locator('main').getByRole('link', { name: 'Kapitel 2', exact: true }).click()
   await expect(page).toHaveURL(url(slug))
   const asked = browserQuestions(page)
+  const finish = withCheck ? await holdVoiceCheck(page, slug) : () => {}
   await typeText(page)
   const project = await hold(page, 'GET', `/projects/${other}`)
   await page.evaluate(`history.go(${start} - history.state.idx)`)
@@ -347,7 +412,20 @@ test('the browser does not ask again while the next project still loads', async 
   await project.arrived
   await expect(page).toHaveURL(url(other))
   await expect(question(page)).toBeHidden()
-  await expect(editor(page)).toHaveValue(`${TEXT} ${TYPED}`)
+  await expect(editor(page)).toHaveValue(TEXT) // discarded, although it is still on the screen
+  return { slug, asked, project, finish }
+}
+
+test('a second link is followed without a question while the next project still loads', async ({ page, api }) => {
+  const { project } = await discardForSlowProject(page, api)
+  await page.locator('.side-nav').getByRole('link', { name: t('nav.library') }).click()
+  await expect(page).toHaveURL('/library')
+  await expect(question(page)).toBeHidden()
+  await project.release()
+})
+
+test('the browser does not ask again while the next project still loads', async ({ page, api }) => {
+  const { slug, asked, project } = await discardForSlowProject(page, api)
   await reload(page)
   await expect.poll(() => OUTSIDE['by reloading the page'].left(page)).toBe(true)
   expect(asked).toEqual([])
@@ -374,6 +452,7 @@ test('a failed part keeps the author in the chapter with the rest of the input',
   await text.arrived
   await text.fail()
 
+  await expect(answer(page, 'stay')).toBeFocused()
   await expect(question(page).getByText(t('errors.llm.empty'))).toBeVisible()
   expect(await load(api, slug, 1)).toMatchObject({ title: 'A new title', content })
   await answer(page, 'stay').click()
@@ -500,4 +579,201 @@ test('text that can no longer be saved is not dropped by "save and leave"', asyn
   await expect(question(page).getByText(t('errors.chapter.locked', { number: 2 }))).toBeVisible()
   await expect(page).toHaveURL(`${url(slug)}?panel=check`)
   await expect(editor(page)).toHaveValue(`${TEXT} ${TYPED}`)
+})
+
+test('notes cannot be typed into a plan that is just being approved', async ({ page, api }) => {
+  const { slug } = await openChapter(page, api, 'Plan wird fix', '')
+  const notes = field(page, t('chapters.brief'))
+  await notes.fill('Neue Notizen')
+  const approval = await hold(page, 'POST', `${url(slug)}/plan/approve`)
+  await button(page, t('chapter.approvePlan')).click()
+  await approval.arrived
+  await expect(notes).not.toBeEditable()
+  await expect(titleField(page)).not.toBeEditable()
+  await expect(button(page, t('storyOverview.board.edit', { n: 1 }))).toBeHidden()
+  await approval.fail()
+  await expect(notes).toBeEditable()
+  await expect(titleField(page)).toBeEditable()
+  await expect(notes).toHaveValue('Neue Notizen')
+})
+
+/** Holds the dialogue check and answers it without findings; the fake has no voice profiles. */
+async function holdVoiceCheck(page: Page, slug: string) {
+  let finish = () => {}
+  const finished = new Promise<void>((resolve) => (finish = resolve))
+  let arrive = () => {}
+  const arrived = new Promise<void>((resolve) => (arrive = resolve))
+  await page.route(`**/api${url(slug)}/voices/check`, async (route) => {
+    arrive()
+    await finished
+    await route.fulfill({ json: { characters: ['Mara'], findings: 0 } })
+  })
+  await page.getByRole('tab', { name: t('check.heading') }).click()
+  await button(page, t('voices.check')).click()
+  await arrived
+  return finish
+}
+
+test('discarded text is not saved later by a dialogue check', async ({ page, api }) => {
+  const { slug } = await openChapter(page, api, 'Dialogprüfung verwerfen')
+  const saves = countSaves(page, slug)
+  const finish = await holdVoiceCheck(page, slug)
+  await typeText(page)
+  await toBible(page, slug).click()
+  await answer(page, 'discard').click()
+  await atBible(page, slug)
+  // The panel reloads the chapter at the end of the check: after that no save can follow any more
+  const reloaded = page.waitForResponse((res) => res.url().endsWith(`/api${url(slug)}`) && res.request().method() === 'GET')
+  finish()
+  await reloaded
+  expect(saves).toEqual([])
+  expect((await load(api, slug)).content).toBe(TEXT)
+})
+
+test('leaving during a dialogue check stores the text once', async ({ page, api }) => {
+  const { slug } = await openChapter(page, api, 'Dialogprüfung warten')
+  const saves = countSaves(page, slug)
+  const finish = await holdVoiceCheck(page, slug)
+  await typeText(page)
+  await toBible(page, slug).click()
+  await expect(answer(page, 'save')).toBeDisabled()
+  finish()
+  await atBible(page, slug)
+  expect(saves).toHaveLength(1)
+  expect((await load(api, slug)).content).toBe(`${TEXT} ${TYPED}`)
+})
+
+test('the text is locked while a located fix is stored, so nothing can overwrite the fix', async ({ page, api }) => {
+  const quote = 'Der Wind trug den Geruch von Salz und Tang über die Klippen.' // the fake finds its own sentences
+  const { slug } = await openChapter(page, api, 'Fix übernehmen', `${TEXT}\n\n${quote}`)
+  const issue = await api.call<{ id: number }>('POST', `/projects/${slug}/autofix/state-conflicts/2`, {
+    category: 'other', severity: 'medium', entity: 'Mara', quote, explanation: 'Widerspruch.', suggestion: '',
+  })
+  const fix = await api.call<{ id: number }>('POST', `/projects/${slug}/autofix/issues/${issue.id}/propose`, { instruction: '' })
+  await page.goto(`${url(slug)}?panel=check`)
+  await expect(button(page, t('autofix.accept'))).toBeEnabled()
+  const accept = await hold(page, 'POST', `/projects/${slug}/autofix/fixes/${fix.id}/accept`)
+  const reloaded = await hold(page, 'GET', url(slug))
+  await button(page, t('autofix.accept')).click()
+  await accept.arrived
+  await expect(editor(page)).not.toBeEditable()
+  await accept.release()
+  await reloaded.arrived // the view still shows the old text
+  await expect(editor(page)).not.toBeEditable()
+  await reloaded.release()
+  await expect(editor(page)).toBeEditable()
+  const { content } = await load(api, slug)
+  expect(content).not.toContain(quote)
+  await expect(editor(page)).toHaveValue(content)
+  await toBible(page, slug).click()
+  await atBible(page, slug)
+})
+
+test('the text is locked from the start of the autopilot on', async ({ page, api }) => {
+  const { slug } = await openChapter(page, api, 'Autopilot startet')
+  await api.prepareScript(slug)
+  await api.approveChapter(slug, 1)
+  await page.goto(`${url(slug)}?panel=autopilot`)
+  const start = await hold(page, 'POST', `${url(slug)}/autopilot`)
+  await button(page, t('autopilot.startRevise')).click()
+  await start.arrived
+  await expect(editor(page)).not.toBeEditable()
+  await start.fail()
+  await expect(editor(page)).toBeEditable()
+})
+
+/** Chapter 2, ready to be rewritten; the fake writes slowly for this feedback (`app/llm/fake.py`). */
+async function openForRewrite(page: Page, api: Api, title: string) {
+  const { slug } = await openChapter(page, api, title)
+  await api.prepareScript(slug)
+  await api.approveChapter(slug, 1)
+  await page.goto(`${url(slug)}?panel=revise`)
+  const calls: string[] = []
+  const aborted: string[] = []
+  const isDraft = (u: string) => u.endsWith(`${url(slug)}/draft`)
+  page.on('request', (r) => void (isDraft(r.url()) && calls.push(r.url())))
+  page.on('requestfailed', (r) => void (isDraft(r.url()) && aborted.push(r.url())))
+  await page.getByPlaceholder(t('chapter.feedbackPlaceholder')).fill('Mehr Spannung. [langsam]')
+  return { slug, calls, aborted }
+}
+
+/** The usage of a rewrite is booked when Claude's stream has ended, completely or not. */
+const rewriteEnded = (api: Api, slug: string) =>
+  expect
+    .poll(
+      async () => {
+        const costs = await api.call<{ by_action: { key: string }[] }>('GET', `/projects/${slug}/costs`)
+        return costs.by_action.some((a) => a.key === 'rewrite')
+      },
+      { timeout: 40_000 },
+    )
+    .toBe(true)
+
+test('leaving while the text is saved before a rewrite keeps the text and stops the rewrite', async ({ page, api }) => {
+  const { slug, calls, aborted } = await openForRewrite(page, api, 'Neuschreiben verlassen')
+  const saves = countSaves(page, slug)
+  await typeText(page)
+  const text = await hold(page, 'PUT', `${url(slug)}/content`)
+  await hold(page, 'POST', `${url(slug)}/draft`)
+  await button(page, t('chapter.rewrite')).click()
+  await text.arrived
+  await toBible(page, slug).click()
+  await expect(question(page).getByText(t('leave.busy'))).toBeVisible()
+  await expect(answer(page, 'save')).toBeDisabled()
+  await text.release()
+  await atBible(page, slug)
+
+  // Never sent, or sent and cancelled by the page; held back, so the backend never saw it
+  await expect.poll(() => aborted.length).toBe(calls.length)
+  expect(saves).toHaveLength(1)
+  const { content, versions } = await load(api, slug)
+  expect(content).toBe(`${TEXT} ${TYPED}`)
+  expect(versions).toHaveLength(2)
+})
+
+test('leaving while Claude writes asks nothing and keeps the last saved version', async ({ page, api }) => {
+  const { slug, calls, aborted } = await openForRewrite(page, api, 'Schreiben verlassen')
+  const asked = browserQuestions(page)
+  const before = await load(api, slug)
+  await button(page, t('chapter.rewrite')).click()
+  await expect(page.locator('.live-text')).toContainText('Der Wind trug den Geruch')
+  await toBible(page, slug).click()
+  await atBible(page, slug)
+  await expect(question(page)).toBeHidden()
+  expect(asked).toEqual([])
+
+  await expect.poll(() => aborted.length).toBe(1)
+  expect(calls).toHaveLength(1)
+  await rewriteEnded(api, slug)
+  expect(await load(api, slug)).toEqual(before)
+})
+
+test('discarded text is not saved by a dialogue check that ends while the next project loads', async ({ page, api }) => {
+  const { slug, project, finish } = await discardForSlowProject(page, api, true)
+  const saves = countSaves(page, slug)
+  const reloaded = page.waitForResponse((res) => res.url().endsWith(`/api${url(slug)}`) && res.request().method() === 'GET')
+  finish()
+  await reloaded
+  expect(saves).toEqual([])
+  expect((await load(api, slug)).content).toBe(TEXT)
+  await project.release()
+})
+
+test('a dialogue check that ends after a rewrite does not bring the old text back', async ({ page, api }) => {
+  const { slug } = await openForRewrite(page, api, 'Prüfung nach Neuschreiben')
+  await page.getByPlaceholder(t('chapter.feedbackPlaceholder')).fill('Mehr Spannung.')
+  const saves = countSaves(page, slug)
+  const finish = await holdVoiceCheck(page, slug)
+  await typeText(page)
+  await page.getByRole('tab', { name: t('chapter.revise') }).click()
+  await button(page, t('chapter.rewrite')).click()
+  await expect.poll(async () => (await load(api, slug)).versions).toHaveLength(3)
+  await expect(editor(page)).toBeEditable()
+  const { content } = await load(api, slug)
+  const reloaded = page.waitForResponse((res) => res.url().endsWith(`/api${url(slug)}`) && res.request().method() === 'GET')
+  finish()
+  await reloaded
+  expect(saves).toHaveLength(1) // before the rewrite
+  expect((await load(api, slug)).content).toBe(content)
+  await expect(editor(page)).toHaveValue(content)
 })

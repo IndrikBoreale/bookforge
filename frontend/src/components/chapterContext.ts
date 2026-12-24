@@ -17,7 +17,7 @@ export type ChapterCtx = {
   /** A draft, fix or expansion is streaming into the editor. */
   streaming: boolean
   busy: string | null
-  /** The approval of this chapter runs: nothing may change its text until it is done. */
+  /** The approval of this chapter runs, or a request of `track` with `lockText`: nothing may change its text until it is done. */
   approving: boolean
   dirtyContent: boolean
   check: ReturnType<typeof useChapterCheck>
@@ -25,7 +25,10 @@ export type ChapterCtx = {
   setAutopilotRunning: (running: boolean) => void
   /** Saves unsaved plan fields and editor text; returns the saved text. */
   ensureSaved: () => Promise<string>
-  reloadChapter: () => void
+  reloadChapter: () => Promise<void>
+  /** Reports a request that stores or replaces the text: until it ends, leaving the chapter cannot
+   * save. `lockText` also keeps the editor from changing, when newer input would undo the result. */
+  track: <T>(request: () => Promise<T>, lockText?: boolean) => Promise<T>
   showInEditor: (offset: number, length: number) => void
   feedback: string
   setFeedback: Dispatch<SetStateAction<string>>

@@ -45,8 +45,8 @@ export default function ChapterView({ project, number }: Props) {
   const [feedback, setFeedback] = useState('')
   const [streamText, setStreamText] = useState<string | null>(null)
   const [ownBusy, setBusy] = useState<string | null>(null)
-  // Requests that store the text without `busy`: a save before a panel's action, a passage
-  const [saving, setSaving] = useState(0)
+  // Running requests that store or replace the text without `busy` (`track`), and a passage
+  const [requests, setRequests] = useState({ all: 0, locking: 0 })
   const [passageBusy, setPassageBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<unknown>(null)
@@ -62,14 +62,16 @@ export default function ChapterView({ project, number }: Props) {
   const context = useDraftContext(slug, number, exclude, canDraft)
   const confirmBudget = useBudgetConfirm()
 
-  async function ensureSaved() {
-    setSaving((n) => n + 1)
+  const track = useCallback<ChapterCtx['track']>(async (request, lockText = false) => {
+    const count = (by: number) => setRequests((r) => ({ all: r.all + by, locking: r.locking + (lockText ? by : 0) }))
+    count(1)
     try {
-      return await saveDraft()
+      return await request()
     } finally {
-      setSaving((n) => n - 1)
+      count(-1)
     }
-  }
+  }, [])
+  const ensureSaved = () => track(saveDraft)
 
   const check = useChapterCheck({
     slug,
@@ -105,9 +107,10 @@ export default function ChapterView({ project, number }: Props) {
       setError,
     })
 
-  const reloadChapter = useCallback(() => {
-    chaptersApi.getChapter(slug, number).then((detail) => apply(detail)).catch(setError)
-  }, [slug, number, apply])
+  const reloadChapter = useCallback(
+    () => chaptersApi.getChapter(slug, number).then((detail) => apply(detail)).catch(setError),
+    [slug, number, apply],
+  )
 
   // Also a request of an earlier view of this chapter (the author left and came back) keeps this one busy.
   // Its outcome belongs here too; the reload follows a first load that may still be under way.
@@ -115,7 +118,7 @@ export default function ChapterView({ project, number }: Props) {
     if (ownBusy !== null) return
     if (result) apply(result)
     else setError(failure)
-    reloadChapter()
+    void reloadChapter()
   })
   const busy = ownBusy ?? lockingRequest
 
@@ -166,6 +169,7 @@ export default function ChapterView({ project, number }: Props) {
 
   const planEditable = isPlanEditable(chapter, isTranslation)
   const approving = lockingRequest === 'approve'
+  const textLocked = requests.locking > 0
   const canApprove = isTranslation || chapter.status === 'auto_checked'
 
   const showInEditor = (offset: number, length: number) =>
@@ -204,13 +208,14 @@ export default function ChapterView({ project, number }: Props) {
     hasDraft,
     streaming: streamText !== null,
     busy,
-    approving,
+    approving: approving || textLocked,
     dirtyContent,
     check,
     autopilotRunning,
     setAutopilotRunning,
     ensureSaved,
     reloadChapter,
+    track,
     showInEditor,
     feedback,
     setFeedback,
@@ -268,6 +273,7 @@ ${chapter.beats}`}
             planApproved={chapter.status === 'plan_approved' && !hasDraft}
             busy={busy}
             approving={approving}
+            approvingPlan={ownBusy === 'plan'}
             generating={lockingRequest === 'beats'}
             dirtyMeta={dirtyMeta}
             title={title}
@@ -309,6 +315,7 @@ ${chapter.beats}`}
           dirtyContent={dirtyContent}
           busy={busy}
           approving={approving}
+          textLocked={textLocked}
           notice={notice}
           error={error}
           onStop={stop}
@@ -332,8 +339,14 @@ ${chapter.beats}`}
           <LeaveGuard
             // The author has confirmed that a deleted chapter goes with its input
             dirty={(dirtyMeta || dirtyContent) && ownBusy !== 'delete'}
-            busy={!!busy || saving > 0 || passageBusy || autopilotRunning}
+            busy={!!busy || requests.all > 0 || passageBusy || autopilotRunning}
             onSave={saveToLeave}
+            onDiscard={() => {
+              setTitle(chapter.title)
+              setBrief(chapter.brief)
+              setBeats(chapter.beats)
+              setContent(chapter.content)
+            }}
           />
           <ChapterApproval
             locked={locked}
