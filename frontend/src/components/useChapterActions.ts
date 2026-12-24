@@ -20,7 +20,7 @@ type Options = {
   setFeedback: Dispatch<SetStateAction<string>>
   /** Plan fields or editor text are unsaved (approve asks first). */
   dirty: boolean
-  /** The one "save if dirty" (`chapterContext.ts`). */
+  /** The one "save if dirty" (`useChapterDraft.ts`). */
   ensureSaved: () => Promise<string>
   /** Shows a chapter and keeps unsaved input; `replaceText` always shows its text. */
   apply: (detail: ChapterDetail, replaceText?: boolean) => void
