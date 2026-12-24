@@ -229,7 +229,9 @@ jobs:
   # Playwright end-to-end tests (frontend/e2e) against the offline fake of Claude: a seeded
   # temporary data folder, never a real API call. scripts/check runs them too (--no-e2e skips).
   # A backend-only change runs them only if it changes the API schema or code listed in "e2e".
-  # Three parts (Playwright shards), each on its own runner with its own server and data folder.
+  # Three parts (Playwright shards), each on its own runner. A runner runs two workers with their
+  # own servers and data folders (playwright.config.ts). The tests are split one by one, so the
+  # parts stay even when a spec file grows.
   e2e:
     needs: [changes, api]
     if: >-

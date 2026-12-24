@@ -1,8 +1,8 @@
 """Runs the CI checks locally, but only for the parts this branch changes
 (compared with origin/main, including uncommitted and untracked files). Backend changes run
 only the affected test files plus a smoke set; --all runs everything, like CI.
-Frontend changes also run the offline end-to-end tests, in two halves at the same time
-(ports 8100/5180 and 8101/5181); CI runs all of them too, but in three parts.
+Frontend changes also run the offline end-to-end tests, with two workers at the same time
+(ports 8100/5180 and 8101/5181); CI runs all of them too, but split over three runners.
 --no-e2e skips them for a quick run in between, never before a push.
 Prints failures only, plus the PR size and docs hints.
 
@@ -18,7 +18,6 @@ import subprocess
 import sys
 import tempfile
 import time
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -47,12 +46,6 @@ E2E = re.compile(
     r"^backend/(app/api/.*|app/llm/fake\.py|scripts/seed_demo\.py|tests/helpers/docx_edits\.py"
     r"|pyproject\.toml|uv\.lock)$"
 )
-# The first half of the end-to-end tests keeps the default ports of
-# frontend/playwright.config.ts, the second gets its own pair.
-E2E_HALF_ENVS = [
-    {},
-    {"BOOKFORGE_E2E_API_PORT": "8101", "BOOKFORGE_E2E_UI_PORT": "5181"},
-]
 
 # Backend changes that may affect any test: they run the whole suite.
 BACKEND_FULL = re.compile(
@@ -140,36 +133,8 @@ class Runner:
         show_failure(f"{self.area}/{name}", output)
         self.failed.append(f"{self.area}/{name}")
 
-    def e2e(self) -> None:
-        """Runs the end-to-end tests in two halves at the same time, each with its own
-        ports and output folder. The outputs are kept apart; a failed half prints its own."""
-        count = len(E2E_HALF_ENVS)
 
-        def half(number: int) -> tuple[int, str, float]:
-            began = time.monotonic()
-            cmd = ("npx", "playwright", "test", f"--shard={number}/{count}")
-            cmd += (f"--output=test-results/half-{number}",)
-            code, output = run_quietly("frontend", cmd, E2E_HALF_ENVS[number - 1])
-            return code, output, time.monotonic() - began
-
-        numbers = range(1, count + 1)
-        with ThreadPoolExecutor(count) as pool:
-            results = list(pool.map(half, numbers))
-        name = f"{self.area}/playwright"
-        for number, (code, output, _) in zip(numbers, results, strict=True):
-            if code != 0:
-                show_failure(f"{name} half {number}/{count}", output)
-        if any(code != 0 for code, _, _ in results):
-            self.failed.append(name)
-            return
-        times = ", ".join(f"{seconds:.0f} s" for _, _, seconds in results)
-        print(f"{self.area}: both halves passed ({times})", flush=True)
-        self.passed.append(name)
-
-
-def run_quietly(
-    folder: str, cmd: tuple[str, ...], env: dict[str, str] | None = None
-) -> tuple[int, str]:
+def run_quietly(folder: str, cmd: tuple[str, ...]) -> tuple[int, str]:
     """Runs a command in a sub folder; returns its exit code and combined output."""
     exe = shutil.which(cmd[0]) or cmd[0]  # finds npm.cmd and uv.exe on Windows
     with tempfile.TemporaryFile() as log:
@@ -177,7 +142,6 @@ def run_quietly(
             code = subprocess.run(
                 [exe, *cmd[1:]],
                 cwd=ROOT / folder,
-                env={**os.environ, **(env or {})},
                 stdout=log,
                 stderr=subprocess.STDOUT,
             ).returncode
@@ -400,7 +364,9 @@ def main(argv: list[str]) -> int:
         else:
             # Every e2e trigger also runs the frontend build, which generated api.gen.ts, so
             # not `npm run e2e`. A missing browser fails with Playwright's install hint.
-            r.e2e()
+            began = time.monotonic()
+            r.step("playwright", "frontend", "npx", "playwright", "test")
+            print(f"e2e: {time.monotonic() - began:.0f} s", flush=True)
     if areas["finetune"]:
         r.start("finetune")
         r.step("ruff check", "finetune", *FINETUNE, "ruff", "check", ".")

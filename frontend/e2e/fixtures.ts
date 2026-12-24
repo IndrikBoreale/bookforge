@@ -4,6 +4,7 @@
 //   asserted on; only UI state is.
 // - `test` accepts every confirm() dialog (BookForge asks before costly or locking steps) and
 //   offers `api` for arranging data through the backend.
+// - Every worker has its own servers and data folder (playwright.config.ts): `baseURL` leads there.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test'
@@ -170,6 +171,11 @@ export const DEMO = {
 }
 
 export const test = base.extend<{ api: Api }>({
+  baseURL: async ({ baseURL }, provide, { parallelIndex }) => {
+    const url = new URL(baseURL!)
+    url.port = String(Number(url.port) + parallelIndex)
+    await provide(url.origin)
+  },
   // `provide` is Playwright's `use`, renamed so the React hooks lint rule does not apply.
   page: async ({ page }, provide) => {
     page.on('dialog', (dialog) => void dialog.accept())
