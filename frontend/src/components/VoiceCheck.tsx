@@ -8,27 +8,33 @@ import { ErrorMessage } from './ErrorMessage'
 /** Compares the chapter's dialogue with the voice profiles; findings join the open issues. */
 export default function VoiceCheck() {
   const { t } = useTranslation()
-  const { slug, number, busy: chapterBusy, ensureSaved, reloadChapter } = useChapter()
+  const { slug, number, busy: chapterBusy, ensureSaved, reloadChapter, track } = useChapter()
   const { run, busy, error } = useAction()
-  // The latest one: the author may keep typing while Claude checks
-  const save = useRef(ensureSaved)
+  // The latest one: the author may keep typing while Claude checks. None once the panel is
+  // gone, e.g. because Claude rewrites the chapter: it would store the old text over the new one.
+  const save = useRef<typeof ensureSaved | null>(null)
   useEffect(() => {
     save.current = ensureSaved
+    return () => {
+      save.current = null
+    }
   })
   const [result, setResult] = useState<VoiceCheckResult | null>(null)
 
   async function check() {
     setResult(null)
-    const checked = await run(async () => {
-      await ensureSaved()
-      const found = await voicesApi.check(slug, number)
-      // Saves what was typed while Claude checked; the reload below keeps newer input
-      await save.current()
-      return found
-    })
+    const checked = await track(() =>
+      run(async () => {
+        await ensureSaved()
+        const found = await voicesApi.check(slug, number)
+        // Saves what was typed while Claude checked; the reload below keeps newer input
+        await save.current?.()
+        return found
+      }),
+    )
     if (!checked) return
     setResult(checked)
-    reloadChapter()
+    void reloadChapter()
   }
 
   return (

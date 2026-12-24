@@ -1,0 +1,10 @@
+{
+  "leave": {
+    "title": "Unsaved changes",
+    "text": "You changed something here and have not saved it yet.",
+    "busy": "BookForge is still working on this, for example saving it. You can save once that is done. If nothing is left to save then, you leave automatically.",
+    "save": "Save and leave",
+    "discard": "Discard",
+    "stay": "Stay"
+  }
+}

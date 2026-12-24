@@ -75,6 +75,14 @@ kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font-fa
 .palette li .kind { flex: none; margin-left: auto; white-space: nowrap; font-size: 0.75rem; color: var(--mu); }
 .palette .empty { padding: 12px 10px; color: var(--mu); cursor: default; }
 
+/* Question before unsaved input is lost (ui/LeaveGuard.tsx) */
+.leave-dialog {
+  width: min(480px, calc(100vw - 32px)); margin: auto; padding: 0;
+  border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surf); color: var(--tx); box-shadow: var(--shadow-3);
+}
+.leave-dialog::backdrop { background: color-mix(in srgb, var(--side) 60%, transparent); }
+.leave-dialog > .stack { margin: 0; padding: var(--sp-5); }
+
 /* Collapsible card (chapter view side panels) */
 .collapsible-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .collapsible-title { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; }

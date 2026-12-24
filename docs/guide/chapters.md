@@ -82,6 +82,7 @@ Chapters are written one after another. Each chapter moves through the same step
 - **Draft, revise, rewrite**: the draft streams live into the editor. Revise it with feedback, rewrite it from scratch, or edit it by hand.
 - **Passage rewrite**: rewrites only a selected passage, optionally in up to three variants side by side.
 - **Versions and diff**: every version is kept; compare any two inline or side by side and load an old one back into the editor.
+- **Unsaved changes**: BookForge asks before you leave a chapter with changes to its title, notes, scene plan or text that are not saved yet.
 - **Focus mode**: a full-screen writing column without panels; the current line stays in the middle and a faint bar shows progress to the word target.
 
 ## Where to find it
@@ -104,6 +105,7 @@ Chapters are written one after another. Each chapter moves through the same step
 5. **Look at the context (optional).** Open **What Claude sees** to see the parts, tokens and estimated cost; untick parts you do not need for this draft, such as style examples.
 6. **Draft.** Click **Write chapter with Claude** (*Kapitel mit Claude schreiben*) in the step bar. The text streams into the editor; **Cancel** (*Abbrechen*) stops it.
 7. **Revise.** Edit by hand and **Save changes** (*Änderungen speichern*). Or open the **Revise** tool in the rail, write feedback ("more tension in scene 2, less dialogue") and click **Rewrite with this feedback** (*Mit dieser Rückmeldung neu schreiben*), or **Rewrite from scratch** (*Komplett neu schreiben*).
+   If you leave the chapter before saving, a question appears: **Save and leave** (*Speichern und verlassen*), **Stay** (*Bleiben*) or **Discard** (*Verwerfen*).
 8. **Rewrite a passage.** Select text in the editor, optionally write an instruction and choose the **Number of variants** (*Anzahl der Varianten*), then **Rewrite selected passage** (*Markierte Passage neu schreiben*). **Accept** (*Übernehmen*), **Use this one** (*Diese übernehmen*) for a variant, or **Discard** (*Verwerfen*).
 9. **Compare versions.** In the **Versions** tool, open **Compare versions** (*Versionen vergleichen*), choose **From** and **To**, and switch between **Inline** (*Im Text*) and **Side by side** (*Nebeneinander*). **Load into editor** (*In den Editor übernehmen*) restores an old version.
 10. **Check.** Click **Run automatic check** (*Automatische Prüfung starten*) in the step bar: the **Check** tool opens and lists the findings; **Check again** (*Erneut prüfen*) there after edits. See [Checks and review](checks-and-review.md). Confirm or reject names in **Story bible proposals**.
@@ -118,6 +120,9 @@ Chapter 9 should be the first kiss, but your scene plan only says "they talk at 
 - In the rail, the arrow keys move between tools, Enter opens one, and Escape or a second click closes it. Below 1280 px wide the rail shows icons only (hover for the name); below 900 px it becomes a bar at the bottom and tools open as a sheet over the text.
 
 - A chapter can only be drafted when its plan is approved, all earlier chapters are accepted and the script review has no open contradictions.
+- The question about unsaved changes means **Stay** when you press Escape or click beside it. While BookForge is still saving or writing something for this chapter, you cannot save from the question; once that is done and nothing is left to save, you leave automatically. **Discard** does not stop a save that is already under way: that text is still stored. When you reload or close the page, the browser asks in its own words and cannot save for you.
+- Leaving, reloading or closing the chapter while Claude writes its text stops the writing: the last saved version stays, the new text so far is lost, and its cost is still charged. Approval, scene plan and autopilot go on without you.
+- Saving a changed chapter text sets the chapter back to **review needed**, also from that question. Spaces or empty lines at the end of the text do not count as a change.
 - The automatic check must run before you can accept a chapter.
 - The book context (script, style) stays in Claude's prompt cache for an hour, so several drafts in one sitting are cheaper.
 - To get the editorial comment for many chapters at once at half the price, use **Review all chapters** (*Alle Kapitel lektorieren*) on the **Book** (*Buch*) tab; see [Checks and review](checks-and-review.md).

@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { autofixApi, type IssueFix } from '../autofixApi'
 import type { LogicIssue } from '../chaptersApi'
 import { useAction, useApiData } from '../useApi'
+import { ChapterContext } from './chapterContext'
 import { DiffText } from './DiffView'
 import { ErrorMessage } from './ErrorMessage'
 import '../styles/autofix.css'
@@ -13,7 +14,7 @@ type Props = {
   /** Another action runs or the editor has unsaved changes */
   disabled: boolean
   /** The fix was applied (or verified again): the chapter must be reloaded */
-  onApplied: () => void
+  onApplied: () => unknown
   /** The issue is already fixed: shows the accepted fix and its verification only */
   readOnly?: boolean
 }
@@ -25,6 +26,8 @@ export default function IssueFixCard({ slug, issue, disabled, onApplied, readOnl
   const { t } = useTranslation()
   const { data: fix, setData, error: loadError } = useApiData(() => autofixApi.get(slug, issue.id), [slug, issue.id])
   const { run, busy, busyKey, error } = useAction<Key>()
+  // Inside the chapter view its text is locked until the fixed one is shown
+  const track = useContext(ChapterContext)?.track
   const [instruction, setInstruction] = useState('')
   const [edited, setEdited] = useState<Record<string, string>>({})
 
@@ -37,12 +40,13 @@ export default function IssueFixCard({ slug, issue, disabled, onApplied, readOnl
     show(await run(() => autofixApi.propose(slug, issue.id, instruction), 'propose'))
     setInstruction('')
   }
-  const accept = async (current: IssueFix) => {
+  const accept = (current: IssueFix) => (track ? track(() => store(current), true) : store(current))
+  const store = async (current: IssueFix) => {
     const result = await run(() => autofixApi.accept(slug, current.id, edited), 'accept')
     if (result) {
       // Shows the verification; an unresolved finding stays open in the list (M20)
       setData(result)
-      onApplied()
+      await onApplied()
     } else void autofixApi.get(slug, issue.id).then((latest) => latest && setData(latest))
   }
   const reject = async (current: IssueFix) => show(await run(() => autofixApi.reject(slug, current.id), 'reject'))

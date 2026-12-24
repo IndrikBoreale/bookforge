@@ -144,6 +144,15 @@ def test_setting_installs_the_fake(fake_client):
     assert "".join(llm.stream(system="s", prompt="p")) == fake.prose()
 
 
+def test_slow_mark_only_slows_the_stream(fake_client, monkeypatch):
+    pauses = []
+    monkeypatch.setattr(fake.time, "sleep", pauses.append)
+    list(llm.stream(system="s", prompt="p"))
+    assert not any(pauses)
+    assert "".join(llm.stream(system="s", prompt=f"p {fake.SLOW_MARK}")) == fake.prose()
+    assert sum(pauses) > 2
+
+
 def test_calls_book_usage(fake_client):
     project = fake_client.post("/api/projects", json={"title": "Demo", "genre": "fantasy"}).json()
     with tracker.usage_context(project=project["slug"], action="draft"):

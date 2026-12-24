@@ -38,6 +38,8 @@ type Props = {
   busy: string | null
   /** The approval runs: the text stays readable but cannot change. */
   approving: boolean
+  /** A request replaces the text, e.g. an accepted fix: input typed now would undo it. */
+  textLocked: boolean
   notice: string | null
   error: unknown
   onStop: () => void
@@ -52,6 +54,8 @@ type Props = {
   check: ReturnType<typeof useChapterCheck>
   onFixIssue: (issue: LogicIssue) => void
   onDismissIssue: (issue: LogicIssue) => void
+  /** Claude rewrites a passage, or an accepted one is being stored with the text. */
+  onPassageBusy: (busy: boolean) => void
 }
 
 function countWords(text: string) {
@@ -77,6 +81,7 @@ export default function ChapterEditor({
   dirtyContent,
   busy,
   approving,
+  textLocked,
   notice,
   error,
   onStop,
@@ -89,6 +94,7 @@ export default function ChapterEditor({
   check,
   onFixIssue,
   onDismissIssue,
+  onPassageBusy,
 }: Props) {
   const { t } = useTranslation()
   const [searchParams] = useSearchParams()
@@ -112,7 +118,7 @@ export default function ChapterEditor({
   const driftParagraph = (driftAt === null ? null : drift?.paragraphs.find((p) => p.start <= driftAt && driftAt <= p.end)) ?? null
   const markActions: MarkActions = {
     canReplace: !locked && !check.stale,
-    disabled: !!busy || passageActive || autopilotRunning,
+    disabled: !!busy || textLocked || passageActive || autopilotRunning,
     onApply: (issue, r) => check.applyReplacement(issue, r),
     onIgnore: (issue) => void check.ignoreIssue(issue),
     onAddWord: (issue) => void check.addWord(issue),
@@ -125,6 +131,7 @@ export default function ChapterEditor({
   const [focusMode, setFocusMode] = useState(false)
   const canFocus = hasDraft && streamText === null
   const focus = focusMode && canFocus
+  const lockNote = approving ? t('chapter.approving') : textLocked && t('chapter.textLocked')
   useEffect(() => {
     if (!focus) return
     document.body.classList.add('focus-lock')
@@ -156,7 +163,7 @@ export default function ChapterEditor({
           words={words}
           target={target}
           noteId={noteId}
-          note={approving && t('chapter.approving')}
+          note={lockNote}
           canSave={!locked && !busy && dirtyContent}
           onSave={onSaveText}
           onExit={() => setFocusMode(false)}
@@ -165,7 +172,7 @@ export default function ChapterEditor({
         <div className="row spread">
           <div className="row">
             <h3>{t('chapter.text')}</h3>
-            <span id={noteId} className="muted" role="status">{approving && t('chapter.approving')}</span>
+            <span id={noteId} className="muted" role="status">{lockNote}</span>
           </div>
           <div className="row">
             <span className="muted">{t('chapter.wordsOfTarget', { n: words, target })}</span>
@@ -212,7 +219,7 @@ export default function ChapterEditor({
             aria-describedby={noteId}
             rows={24}
             value={content}
-            readOnly={locked || approving || passageActive || autopilotRunning}
+            readOnly={locked || approving || textLocked || passageActive || autopilotRunning}
             onChange={(e) => setContent(e.target.value)}
             onSelect={(e) => {
               const el = e.currentTarget
@@ -268,9 +275,10 @@ export default function ChapterEditor({
           number={number}
           content={content}
           selection={selection}
-          disabled={!!busy}
-          frozen={approving}
+          disabled={!!busy || textLocked}
+          frozen={approving || textLocked}
           onActiveChange={setPassageActive}
+          onBusyChange={onPassageBusy}
           onAccepted={(detail) => {
             onAccepted(detail)
             setSelection(null)

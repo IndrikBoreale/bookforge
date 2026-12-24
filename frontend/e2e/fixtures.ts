@@ -65,6 +65,40 @@ export async function pollUntil(page: Page, done: () => Promise<void>): Promise<
   }).toPass({ timeout: 30_000 })
 }
 
+/** Keeps `method` calls of `path` from the backend until one of the returned functions lets them
+ * through or answers them with an error; `arrived` waits for the first call. */
+export async function hold(page: Page, method: string, path: string) {
+  let open = (_fail: boolean) => {}
+  const opened = new Promise<boolean>((resolve) => (open = resolve))
+  let arrive = () => {}
+  const arrived = new Promise<void>((resolve) => (arrive = resolve))
+  let answer = () => {}
+  const answered = new Promise<void>((resolve) => (answer = resolve))
+  const pattern = `**/api${path}`
+  await page.route(pattern, async (route) => {
+    if (route.request().method() !== method) return route.fallback()
+    arrive()
+    if (!(await opened)) return route.continue()
+    await route.fulfill({ status: 502, json: { detail: { code: 'llm.empty', params: {} } } })
+    answer()
+  })
+  return {
+    arrived,
+    /** Lets the calls through; resolves once the page has the backend's answer. */
+    release: async () => {
+      const response = page.waitForResponse((r) => r.url().endsWith(`/api${path}`) && r.request().method() === method)
+      open(false)
+      await response
+    },
+    /** Answers with an error; later calls reach the backend again. */
+    fail: async () => {
+      open(true)
+      await answered
+      await page.unroute(pattern)
+    },
+  }
+}
+
 let counter = 0
 
 /** Calls of the backend used to arrange data, so each spec starts from a known state. */

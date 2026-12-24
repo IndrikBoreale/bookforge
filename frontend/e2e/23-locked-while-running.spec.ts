@@ -2,7 +2,7 @@
 // could keep new input, so both are locked exactly as long as the request runs, readable and with
 // the cursor where it is. No other chapter or project is ever locked by it.
 import type { Locator, Page } from '@playwright/test'
-import { type Api, expect, t, test } from './fixtures.ts'
+import { type Api, expect, hold, t, test } from './fixtures.ts'
 
 type Chapter = { title: string; brief: string; beats: string; content: string; status: string }
 
@@ -42,40 +42,6 @@ async function plannedProject(api: Api, title: string) {
   await api.prepareScript(slug)
   await addPlanned(api, slug, 1)
   return slug
-}
-
-/** Keeps `method` calls of `path` from the backend until one of the returned functions lets them
- * through or answers them with an error; `arrived` waits for the first call. */
-async function hold(page: Page, method: string, path: string) {
-  let open = (_fail: boolean) => {}
-  const opened = new Promise<boolean>((resolve) => (open = resolve))
-  let arrive = () => {}
-  const arrived = new Promise<void>((resolve) => (arrive = resolve))
-  let answer = () => {}
-  const answered = new Promise<void>((resolve) => (answer = resolve))
-  const pattern = `**/api${path}`
-  await page.route(pattern, async (route) => {
-    if (route.request().method() !== method) return route.fallback()
-    arrive()
-    if (!(await opened)) return route.continue()
-    await route.fulfill({ status: 502, json: { detail: { code: 'llm.empty', params: {} } } })
-    answer()
-  })
-  return {
-    arrived,
-    /** Lets the calls through; resolves once the page has the backend's answer. */
-    release: async () => {
-      const response = page.waitForResponse((r) => r.url().endsWith(`/api${path}`) && r.request().method() === method)
-      open(false)
-      await response
-    },
-    /** Answers with an error; later calls reach the backend again. */
-    fail: async () => {
-      open(true)
-      await answered
-      await page.unroute(pattern)
-    },
-  }
 }
 
 const cursor = (field: Locator) => field.evaluate((el) => (el as unknown as { selectionStart: number }).selectionStart)
