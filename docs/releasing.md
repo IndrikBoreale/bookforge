@@ -62,20 +62,21 @@ carries them out. The result does not depend on the order in which release runs 
 GitHub Release that exists is not made again, the release PR always comes from the newest
 commit, and `stable` only moves to a higher version.
 
-The script writes the version into the version files and into both lock files itself, and the
-README's Features list from the `readme:` blocks of the guide pages
-(`backend/scripts/readme_features.py`, needs PyYAML). So the list on `main` shows the features
-of the last release. A change of a guide page alone makes no release PR. Before it
+The script writes the version into the version files and into both lock files itself, and
+the README's Features list from the `readme:` blocks of the guide pages
+(`backend/scripts/readme_features.py`, needs PyYAML). So the list on `main` shows the
+features of the last release. A change of a guide page alone makes no release PR. Before it
 pushes the release PR, it compares the commit with `main` and stops if it contains anything
 but the release.
 
 ### Checks of the release PR
 CI compares the release PR with `main` by content, using the scripts from `main`. If nothing
 but the version in the version and lock files, one new changelog section and the README's
-Features list differs, only the small job `release` runs. The list must be the one the script
-of `main` generates from guide pages of `main`: those of the current commit, or of the commit
-the PR was built on if `main` has moved since. Any other difference, or an error in the comparison, runs the full
-suite. After the merge, the full suite runs on `main` in any case.
+Features list differs, only the small job `release` runs. The list must be the one the
+script of `main` generates from the guide pages of the current `main`; a list from an older
+`main` runs the full suite until the release run has rebuilt the PR. So does any other
+difference, or an error in the comparison. After the merge, the full suite runs on `main` in
+any case.
 
 GitHub holds back the checks of a PR that was opened with the workflow's token until someone
 presses "Approve and run". The workflow therefore pushes a new release PR a second time with
@@ -135,6 +136,9 @@ of that commit to `main` it refuses, and no input skips this. `dry_run` is on by
 - **A tag is missing:** run the manual release for the release commit or any later green
   commit. If CI of that commit was cancelled or failed for no fault of the code, re-run it
   first: `gh run rerun <run id>`.
+- **The run fails because the Features list cannot be generated** (for example PyYAML is
+  missing on the runner): nothing was written, so fix the generator or the guide page in a
+  normal PR, and the run for the next green `main` catches up with the tag and the release PR.
 - **The tag exists, but the GitHub Release does not:** every release run adds a missing GitHub
   Release of the latest tag. Run the manual release for the newest commit of `main`.
 - **The release PR is not updated:** run the manual release for the newest commit of `main`

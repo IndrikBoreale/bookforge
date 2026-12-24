@@ -9,7 +9,6 @@ import importlib.util
 import json
 import re
 import subprocess
-from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
@@ -305,24 +304,9 @@ def listed_at(ref: str) -> str:
         return ""
 
 
-def possible_lists(base: str, head: str) -> Iterator[str]:
-    """The lists a release from `base` to `head` may hold: generated for `base`, or for the
-    commit of main that one of its own commits was built on (a release PR that is behind main,
-    or has main merged into it)."""
-    yield features_at(base)
-    if run("git", "rev-parse", "--is-shallow-repository").strip() == "true":
-        # CI checks out only the merge commit and its parents.
-        execute(("git", "fetch", "--quiet", "--unshallow", "origin"))
-    main = set(run("git", "rev-list", "--first-parent", base).split())
-    for line in run("git", "rev-list", "--no-merges", "--parents", f"{base}..{head}").splitlines():
-        yield from (features_at(parent) for parent in line.split()[1:] if parent in main)
-
-
-def generated_list_only(
-    path: str, base: str, head: str, version: str, lists: Iterable[str]
-) -> bool:
-    """A check for RELEASE_FILES: head is base, or base with a generated Features list."""
-    return head == base or any(generator().insert(base, part) == head for part in lists)
+def generated_list_only(path: str, base: str, head: str, version: str, features: str) -> bool:
+    """A check for RELEASE_FILES: head is base, or base with `features` as its list."""
+    return head == base or head == generator().insert(base, features)
 
 
 def read_state(commit: str) -> State:

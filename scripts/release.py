@@ -47,7 +47,6 @@ from release_base import (
     next_release,
     notes,
     parse,
-    possible_lists,
     read_file,
     read_state,
     run,
@@ -260,7 +259,7 @@ def new_section_only(path: str, base: str, head: str, version: str, *_: object) 
     return bool(re.fullmatch(title + lines, section))
 
 
-# What a release changes: path -> check(path, base text, head text, new version, README lists).
+# What a release changes: path -> check(path, base text, head text, new version, Features list).
 RELEASE_FILES = {
     **dict.fromkeys(VERSION_FILES, new_version_only),
     CHANGELOG: new_section_only,
@@ -268,14 +267,14 @@ RELEASE_FILES = {
 }
 
 
-def release_problem(old: dict[str, str], new: dict[str, str], lists=()) -> str:
+def release_problem(old: dict[str, str], new: dict[str, str], features: str = "") -> str:
     """What the new texts of RELEASE_FILES change besides adding a release, or ""."""
     path = next(iter(VERSION_FILES))
     before, version = (versions_in(path, texts[path])[0] for texts in (old, new))
     if "missing" in (before, version) or parse(version) <= parse(before):
         return "the version is not higher"
     for path, check in RELEASE_FILES.items():
-        if not check(path, old[path], new[path], version, lists):
+        if not check(path, old[path], new[path], version, features):
             return path
     return ""
 
@@ -292,13 +291,15 @@ def foreign_path(diff: str) -> str:
 
 def cmd_only_release(base: str, head: str) -> int:
     # From the merge base: a release PR may be behind main or have main merged into it.
+    # The Features list, though, is that of `base` itself: CI passes the commit of main.
+    features = features_at(base)
     base = run("git", "merge-base", base, head).strip()
     diff = run("git", "diff", "--raw", "--no-renames", "-z", base, head)
     if path := foreign_path(diff):
         print(f"not only a release: {path}")
         return 1
     old, new = ({path: show(ref, path) for path in RELEASE_FILES} for ref in (base, head))
-    if problem := release_problem(old, new, possible_lists(base, head)):
+    if problem := release_problem(old, new, features):
         print(f"not only a release: {problem}")
         return 1
     print(f"only the release {version_at(head)}")

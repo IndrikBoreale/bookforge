@@ -42,7 +42,7 @@ def test_only_the_generated_list_may_change_in_the_readme(newline):
     built = features.insert(readme, part)
 
     def accepted(head: str) -> bool:
-        return base.generated_list_only("README.md", readme, head, "1.0.1", [part])
+        return base.generated_list_only("README.md", readme, head, "1.0.1", part)
 
     assert features.current(built) == part
     assert built.count(newline) == built.count("\n")
@@ -74,8 +74,8 @@ def test_a_broken_readme_block_fails(broken):
         features.render({"x.md": broken})
 
 
-def test_the_light_check_takes_the_list_from_main(tmp_path, monkeypatch):
-    repo, clone = tmp_path / "repo", tmp_path / "ci"
+def test_the_light_check_refuses_a_list_from_an_older_main(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
     repo.mkdir()
     for name in ("GIT_AUTHOR", "GIT_COMMITTER"):
         monkeypatch.setenv(f"{name}_NAME", "Test")
@@ -101,21 +101,11 @@ def test_the_light_check_takes_the_list_from_main(tmp_path, monkeypatch):
     section = "## 1.0.1 (2026-01-03)\n\n### Fixes\n\n- Change 2 (PR #2)"
     base.write_release("1.0.1", section, base.features_at("HEAD"))
     git("commit", "-q", "-a", "-m", "Release v1.0.1")
-    assert "**first**" in base.listed_at("release/next")
+    assert release.main(["only-release", "main", "HEAD"]) == 0
 
-    # main moves on and changes a guide page: the PR still holds the list it was built with.
+    # main changes a guide page; CI checks the merge of the PR into it.
     git("switch", "-q", "main")
     commit({"docs/guide/a.md": page("second")})
-
-    # As CI checks it: a shallow clone of the merge of the PR into main.
     git("switch", "-q", "-c", "merged")
     git("merge", "-q", "--no-edit", "release/next")
-    git("clone", "-q", "--depth=2", "-b", "merged", repo.as_uri(), str(clone))
-    monkeypatch.setattr(base, "ROOT", clone)
-    assert release.main(["only-release", "HEAD^1", "HEAD"]) == 0
-
-    # "Update branch": main merged into the PR.
-    monkeypatch.setattr(base, "ROOT", repo)
-    git("switch", "-q", "release/next")
-    git("merge", "-q", "--no-edit", "main")
-    assert release.main(["only-release", "main", "HEAD"]) == 0
+    assert release.main(["only-release", "main", "HEAD"]) == 1
