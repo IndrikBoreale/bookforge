@@ -97,7 +97,7 @@ export default function ChapterView({ project, number }: Props) {
   }, [slug, number, apply])
 
   // Also a request of an earlier view of this chapter (the author left and came back) keeps this one busy.
-  // Its outcome belongs here too; the reload replaces an answer that may still be under way.
+  // Its outcome belongs here too; the reload follows a first load that may still be under way.
   const lockingRequest = useLockingRequest(slug, number, (result, failure) => {
     if (ownBusy !== null) return
     if (result) apply(result)
