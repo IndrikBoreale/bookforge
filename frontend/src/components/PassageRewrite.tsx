@@ -22,13 +22,15 @@ type Props = {
   content: string
   selection: { start: number; end: number } | null
   disabled: boolean
+  /** The approval runs: a finished rewrite can be accepted only after it. */
+  frozen: boolean
   /** True while a rewrite is streaming or waiting for accept/reject: the editor must not change. */
   onActiveChange: (active: boolean) => void
   onAccepted: (detail: ChapterDetail) => void
 }
 
 /** Select a passage in the editor and let Claude rewrite only that passage, in up to three variants (M26). */
-export default function PassageRewrite({ slug, number, content, selection, disabled, onActiveChange, onAccepted }: Props) {
+export default function PassageRewrite({ slug, number, content, selection, disabled, frozen, onActiveChange, onAccepted }: Props) {
   const { t } = useTranslation()
   const [instruction, setInstruction] = useState('')
   const [count, setCount] = useState(1)
@@ -159,7 +161,7 @@ export default function PassageRewrite({ slug, number, content, selection, disab
         </>
       )}
       {active && several && (streams || proposals) && (
-        <PassageVariants streams={streams} proposals={proposals ?? []} busy={busy} onAccept={(i) => void accept(i)} />
+        <PassageVariants streams={streams} proposals={proposals ?? []} busy={busy || frozen} onAccept={(i) => void accept(i)} />
       )}
       {active && !several && streams !== null && (
         <div className="live-text passage-live" aria-live="polite">
@@ -180,9 +182,9 @@ export default function PassageRewrite({ slug, number, content, selection, disab
       {active && proposals !== null && (
         <div className="row">
           {!several && (
-            <button disabled={busy} onClick={() => void accept(0)}>{t('passage.accept')}</button>
+            <button disabled={busy || frozen} onClick={() => void accept(0)}>{t('passage.accept')}</button>
           )}
-          <button className="secondary" disabled={busy} onClick={() => request && void rewrite(request)}>{t('passage.again')}</button>
+          <button className="secondary" disabled={busy || frozen} onClick={() => request && void rewrite(request)}>{t('passage.again')}</button>
           <button className="danger" disabled={busy} onClick={reject}>{t('passage.reject')}</button>
         </div>
       )}

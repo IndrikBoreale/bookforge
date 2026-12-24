@@ -36,6 +36,7 @@ export const panel: ChapterPanel = {
           locked={c.locked}
           isTranslation={c.isTranslation}
           busy={c.busy}
+          approving={c.approving}
           check={c.check}
           onShow={c.showInEditor}
           dirty={c.dirtyContent}

@@ -125,6 +125,7 @@ export default function ChapterView({ project, number }: Props) {
   if (!chapter) return <ErrorMessage error={error} />
 
   const planEditable = isPlanEditable(chapter, isTranslation)
+  const approving = busy === 'approve'
   const canApprove = isTranslation || chapter.status === 'auto_checked'
 
   const showInEditor = (offset: number, length: number) =>
@@ -163,6 +164,7 @@ export default function ChapterView({ project, number }: Props) {
     hasDraft,
     streaming: streamText !== null,
     busy,
+    approving,
     dirtyContent,
     check,
     autopilotRunning,
@@ -264,6 +266,7 @@ ${chapter.beats}`}
           autopilotRunning={autopilotRunning}
           dirtyContent={dirtyContent}
           busy={busy}
+          approving={approving}
           notice={notice}
           error={error}
           onStop={stop}

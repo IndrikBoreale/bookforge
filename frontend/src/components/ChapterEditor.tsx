@@ -36,6 +36,8 @@ type Props = {
   autopilotRunning: boolean
   dirtyContent: boolean
   busy: string | null
+  /** The approval runs: the text stays readable but cannot change. */
+  approving: boolean
   notice: string | null
   error: unknown
   onStop: () => void
@@ -74,6 +76,7 @@ export default function ChapterEditor({
   autopilotRunning,
   dirtyContent,
   busy,
+  approving,
   notice,
   error,
   onStop,
@@ -151,6 +154,7 @@ export default function ChapterEditor({
         <FocusBar
           words={words}
           target={target}
+          note={approving ? t('chapter.approving') : null}
           canSave={!locked && !busy && dirtyContent}
           onSave={onSaveText}
           onExit={() => setFocusMode(false)}
@@ -202,7 +206,7 @@ export default function ChapterEditor({
             aria-label={t('chapter.text')}
             rows={24}
             value={content}
-            readOnly={locked || passageActive || autopilotRunning}
+            readOnly={locked || approving || passageActive || autopilotRunning}
             onChange={(e) => setContent(e.target.value)}
             onSelect={(e) => {
               const el = e.currentTarget
@@ -221,6 +225,7 @@ export default function ChapterEditor({
       ) : (
         <p className="muted">{t('chapter.noText')}</p>
       )}
+      {approving && !focus && <p className="hint" role="status">{t('chapter.approving')}</p>}
       {drift && streamText === null && <StyleDriftPanel paragraph={driftParagraph} />}
       {context && streamText === null && <ContextInspector report={context} exclude={exclude} onExcludeChange={setExclude} />}
 
@@ -259,6 +264,7 @@ export default function ChapterEditor({
           content={content}
           selection={selection}
           disabled={!!busy}
+          frozen={approving}
           onActiveChange={setPassageActive}
           onAccepted={(detail) => {
             onAccepted(detail)
