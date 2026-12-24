@@ -66,8 +66,9 @@ jobs:
             backend:
               - *shared
               - backend/**
-            # Only tests/test_docs.py reads these: the README (.env table, generated Features
-            # list), the docs' links, and the tabs, pages and UI texts the user guide names.
+            # Only tests/test_docs.py reads these: the README (.env table, links, the markers of
+            # the Features list, which the release writes), the docs' links, and the guide pages
+            # with the tabs, pages and UI texts they name.
             docs:
               - README.md
               - CONTRIBUTING.md
@@ -228,7 +229,7 @@ jobs:
   # Playwright end-to-end tests (frontend/e2e) against the offline fake of Claude: a seeded
   # temporary data folder, never a real API call. scripts/check runs them too (--no-e2e skips).
   # A backend-only change runs them only if it changes the API schema or code listed in "e2e".
-  # Two halves (Playwright shards), each on its own runner with its own server and data folder.
+  # Three parts (Playwright shards), each on its own runner with its own server and data folder.
   e2e:
     needs: [changes, api]
     if: >-
@@ -237,10 +238,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
-      # Both halves report, also when the other one failed.
+      # Every part reports, also when another one failed.
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     defaults:
       run:
         working-directory: frontend
@@ -263,9 +264,11 @@ jobs:
         with:
           name: api-types
           path: frontend/src
-      - run: npx playwright install --with-deps chromium
+      # The tests run headless only, so the small shell build is enough. --with-deps stays: the
+      # runner has the libraries, but not all the fonts Playwright lists.
+      - run: npx playwright install --with-deps --only-shell chromium
       # Not `npm run e2e`, which would generate api.gen.ts again.
-      - run: npx playwright test --shard=${{ matrix.shard }}/2
+      - run: npx playwright test --shard=${{ matrix.shard }}/3
         env:
           UV_NO_SYNC: "1"
       - uses: actions/upload-artifact@v7
