@@ -30,7 +30,8 @@ test('branch a book, write another turn and keep the original', async ({ page, a
   const title = 'Das Licht von Skarvik'
   const slug = await api.newProject(title)
   await api.prepareScript(slug)
-  await api.call('POST', '/series', { title: 'Skarvik-Reihe', from_project: slug })
+  // A name of its own: a retry runs on the same data
+  await api.call('POST', '/series', { title: `Skarvik-Reihe ${slug}`, from_project: slug })
   const base = `/projects/${slug}`
   for (const [i, name] of ['Der Turm', 'Der Verrat'].entries()) {
     const number = i + 1

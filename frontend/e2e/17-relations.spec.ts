@@ -1,31 +1,35 @@
 // Relationship graph and places in the Timeline tab: add a relationship, step through the
-// chapters, let the offline fake propose more and confirm them; on the seeded demo.
-import { DEMO, expect, t, tPattern, test } from './fixtures.ts'
+// chapters, let the offline fake propose more and confirm them.
+import { type Api, expect, t, tPattern, test } from './fixtures.ts'
 import type { Page } from '@playwright/test'
 
-const base = `/projects/${DEMO.project}`
 const openCard = async (page: Page, title: string) => {
   const toggle = page.getByRole('button', { name: title, exact: true })
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
 }
-const removeAll = async (api: { call: <T>(method: string, path: string) => Promise<T> }) => {
-  const { relations } = await api.call<{ relations: { id: number }[] }>('GET', `${base}/relations`)
-  for (const { id } of relations) await api.call('DELETE', `${base}/relations/${id}`)
+type Relations = { relations: { id: number }[] }
+
+/** A project of its own with three chapters, the first one approved, and no relationships yet. In the
+ * demo the approval of another spec could still propose some in the background. */
+async function newProject(api: Api): Promise<string> {
+  const base = `/projects/${await api.newProject('Beziehungen')}`
+  for (const [type, name] of [['character', 'Mara Lindqvist'], ['character', 'Jonas Brekke'], ['place', 'Skarvik']]) {
+    await api.call('POST', `${base}/bible`, { type, name, description: name })
+  }
+  for (const n of [1, 2, 3]) await api.call('POST', `${base}/chapters`, { title: `Kapitel ${n}`, brief: '' })
+  const content = 'Mara Lindqvist wartet in Skarvik auf Jonas Brekke.'
+  await api.call('PUT', `${base}/chapters/1/content`, { content })
+  await api.call('POST', `${base}/chapters/1/check`)
+  await api.call('POST', `${base}/chapters/1/approve`)
+  // The approval proposes relationships in the background; wait before cleaning up
+  const list = async () => (await api.call<Relations>('GET', `${base}/relations`)).relations
+  await expect.poll(async () => (await list()).length).toBeGreaterThan(0)
+  for (const { id } of await list()) await api.call('DELETE', `${base}/relations/${id}`)
+  return base
 }
 
-test.beforeEach(async ({ api }) => {
-  const { status } = await api.call<{ status: string }>('GET', `${base}/chapters/1`)
-  await api.approveChapter(DEMO.project, 1)
-  if (status !== 'approved') {
-    // The approval proposes relationships in the background; wait before cleaning up
-    const count = async () => (await api.call<{ relations: unknown[] }>('GET', `${base}/relations`)).relations.length
-    await expect.poll(count).toBeGreaterThan(0)
-  }
-  await removeAll(api)
-})
-test.afterEach(({ api }) => removeAll(api))
-
-test('follow a relationship through the chapters and confirm proposals', async ({ page }) => {
+test('follow a relationship through the chapters and confirm proposals', async ({ page, api }) => {
+  const base = await newProject(api)
   await page.goto(`${base}/timeline`)
   await openCard(page, t('relations.title'))
   const form = page.locator('.relation-list form').last()
