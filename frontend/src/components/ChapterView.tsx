@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { Project } from '../api'
-import { chaptersApi, type ChapterDetail, type ContextPart } from '../chaptersApi'
+import { chaptersApi, type ContextPart } from '../chaptersApi'
 import { outlineApi } from '../outlineApi'
 import { translationApi } from '../translationApi'
 import { isShared } from '../variantsApi'
@@ -21,7 +21,8 @@ import { ErrorMessage } from './ErrorMessage'
 import { selectInEditor } from './editorSelection'
 import { useChapterActions } from './useChapterActions'
 import { useChapterCheck } from './useChapterCheck'
-import { dirtyState, ensureSaved as saveIfDirty, isPlanEditable, keepUnsaved, type ChapterCtx } from './chapterContext'
+import { useChapterDraft } from './useChapterDraft'
+import { isPlanEditable, type ChapterCtx } from './chapterContext'
 
 type Props = { project: Project; number: number }
 
@@ -37,13 +38,8 @@ export default function ChapterView({ project, number }: Props) {
     () => (isTranslation ? translationApi.sourceText(slug, number).catch(() => null) : Promise.resolve(null)),
     [isTranslation, slug, number],
   )
-  const [chapter, setChapter] = useState<ChapterDetail | null>(null)
-  // The same chapter for `apply`, which also runs from actions started several renders ago
-  const loadedRef = useRef<ChapterDetail | null>(null)
-  const [title, setTitle] = useState('')
-  const [brief, setBrief] = useState('')
-  const [beats, setBeats] = useState('')
-  const [content, setContent] = useState('')
+  const { chapter, title, setTitle, brief, setBrief, beats, setBeats, content, setContent, showChapter, apply, locked, dirtyMeta, dirtyContent, ensureSaved } =
+    useChapterDraft(slug, number, isTranslation)
   const [feedback, setFeedback] = useState('')
   const [streamText, setStreamText] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -60,27 +56,6 @@ export default function ChapterView({ project, number }: Props) {
   const canDraft = !!chapter && chapter.status !== 'approved' && chapter.version_count === 0 && !isTranslation && chapter.status !== 'planned'
   const context = useDraftContext(slug, number, exclude, canDraft)
   const confirmBudget = useBudgetConfirm()
-
-  const showChapter = useCallback((detail: ChapterDetail) => {
-    loadedRef.current = detail
-    setChapter(detail)
-  }, [])
-
-  // Unsaved input stays; `replaceText` is for a new text that already contains it (draft, passage)
-  const apply = useCallback(
-    (detail: ChapterDetail, replaceText = false) => {
-      const before = loadedRef.current
-      showChapter(detail)
-      setTitle(keepUnsaved('title', before, detail, isTranslation))
-      setBrief(keepUnsaved('brief', before, detail, isTranslation))
-      setBeats(keepUnsaved('beats', before, detail, isTranslation))
-      setContent(replaceText ? detail.content : keepUnsaved('content', before, detail, isTranslation))
-    },
-    [isTranslation, showChapter],
-  )
-
-  const { locked, dirtyMeta, dirtyContent } = dirtyState({ chapter, title, brief, beats, content })
-  const ensureSaved = () => saveIfDirty({ slug, number, chapter, title, brief, beats, content, apply })()
 
   const check = useChapterCheck({
     slug,
