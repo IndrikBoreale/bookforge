@@ -11,7 +11,7 @@ from collections.abc import Collection, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
 
-from app import jsonfile
+from app import jsonfile, story_data
 from app.content_notes.models import StoredNotes
 from app.variants.reset import CHAPTER_ROWS
 
@@ -22,9 +22,7 @@ QUESTIONS = "chapter_questions"
 # Columns with IDs of Story Bible entries. A row that needs an entry the target does not have
 # is left out; an answered question stays without its entry.
 ENTRY_COLUMNS = {
-    "entity_states": ("entity_id",),
-    "relations": ("a_id", "b_id"),
-    QUESTIONS: ("entity_id",),
+    table: columns for table, columns in story_data.ENTRIES.items() if table in CHAPTER_ROWS
 }
 
 type EntryIds = Mapping[int, int | None]

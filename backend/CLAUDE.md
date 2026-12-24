@@ -14,6 +14,7 @@ Details and examples for storage, background work and test fakes: `backend-patte
 ## Storage
 - Project data via `app/projects/store.py` and `app/projects/db.py` `connect(slug)`; global data `app/db.py`; series `app/series/db.py`.
 - Migrations: a new step is a new file `app/migrations/<db>_db/YYYYMMDDHHMM_<name>.py` (current UTC). Never edit, rename or delete an existing file, never add `NNNN_` files.
+- A new table in `project.db`, or a column with chapter numbers or Story Bible entry IDs, is declared in `app/story_data.py`; `tests/test_story_data.py` checks it.
 - Tables go through `Table` from `app/table.py`, JSON columns through `row_to_dict`, per-chapter JSON files through `app/jsonfile.py` (`write_model`, `read_model`, `JsonDoc`); joins and bulk statements stay raw SQL. Timestamps: `app/clock.py` `now_iso()`.
 
 ## Errors

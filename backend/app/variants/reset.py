@@ -4,28 +4,14 @@ the planned chapters stay, everything the replaced turn of the story left behind
 import json
 import sqlite3
 
+from app import story_data
 from app.outline.models import THREAD_ORDER
 from app.outline.store import threads
 
 # Jobs, reports and events belong to the original
-EMPTIED = (
-    "translation_jobs",
-    "autofix_jobs",
-    "beta_jobs",
-    "book_reports",
-    "activity_events",
-)
-# Rows of a chapter: table -> chapter column
-CHAPTER_ROWS = {
-    "chapter_versions": "chapter",
-    "chapter_timeline": "chapter",
-    "entity_states": "chapter",
-    "relations": "chapter",
-    "chapter_questions": "chapter",
-    "beta_recaps": "chapter",
-    "beta_reactions": "chapter",
-    "story_recaps": "through",
-}
+EMPTIED = tuple(name for name, table in story_data.TABLES.items() if table.history)
+# Rows of a chapter: table -> chapter column. The chapters themselves stay as the plan.
+CHAPTER_ROWS = {name: row for name, row in story_data.ROWS.items() if name != "chapters"}
 
 
 def last_written(conn: sqlite3.Connection) -> int:
