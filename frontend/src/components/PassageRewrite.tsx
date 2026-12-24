@@ -26,11 +26,13 @@ type Props = {
   frozen: boolean
   /** True while a rewrite is streaming or waiting for accept/reject: the editor must not change. */
   onActiveChange: (active: boolean) => void
+  /** True while a request runs: the rewrite, or storing the accepted passage. */
+  onBusyChange: (busy: boolean) => void
   onAccepted: (detail: ChapterDetail) => void
 }
 
 /** Select a passage in the editor and let Claude rewrite only that passage, in up to three variants (M26). */
-export default function PassageRewrite({ slug, number, content, selection, disabled, frozen, onActiveChange, onAccepted }: Props) {
+export default function PassageRewrite({ slug, number, content, selection, disabled, frozen, onActiveChange, onBusyChange, onAccepted }: Props) {
   const { t } = useTranslation()
   const [instruction, setInstruction] = useState('')
   const [count, setCount] = useState(1)
@@ -44,6 +46,10 @@ export default function PassageRewrite({ slug, number, content, selection, disab
 
   const active = request !== null
   useEffect(() => onActiveChange(active), [active, onActiveChange])
+  useEffect(() => {
+    onBusyChange(busy)
+    return () => onBusyChange(false)
+  }, [busy, onBusyChange])
   useEffect(() => () => abortRef.current?.abort(), [])
 
   const selected = selection ? content.slice(selection.start, selection.end) : ''

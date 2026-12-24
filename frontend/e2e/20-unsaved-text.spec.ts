@@ -208,11 +208,14 @@ async function followLinks(page: Page, slug: string, chapterTitle: string) {
   await page.locator('main').getByRole('link', { name: chapterTitle, exact: true }).click()
 }
 
-/** Back to the page with history index `target` in one step, so no other page shows in between. */
+/** Back to the page with history index `target` in one step, so no other page shows in between;
+ * discards the unsaved text. */
 async function jumpBack(page: Page, target: number) {
   const current = await historyIndex(page)
   expect(current).toBeGreaterThan(target)
   await page.evaluate(`window.history.go(${target - current})`)
+  // The typed text is given up on purpose: these tests are about where it must not turn up.
+  await page.getByRole('alertdialog').getByRole('button', { name: t('leave.discard') }).click()
 }
 
 test('typed text never reaches the same chapter of another project', async ({ page, api }) => {

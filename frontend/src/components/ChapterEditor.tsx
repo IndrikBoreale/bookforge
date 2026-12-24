@@ -52,6 +52,8 @@ type Props = {
   check: ReturnType<typeof useChapterCheck>
   onFixIssue: (issue: LogicIssue) => void
   onDismissIssue: (issue: LogicIssue) => void
+  /** Claude rewrites a passage, or an accepted one is being stored with the text. */
+  onPassageBusy: (busy: boolean) => void
 }
 
 function countWords(text: string) {
@@ -89,6 +91,7 @@ export default function ChapterEditor({
   check,
   onFixIssue,
   onDismissIssue,
+  onPassageBusy,
 }: Props) {
   const { t } = useTranslation()
   const [searchParams] = useSearchParams()
@@ -271,6 +274,7 @@ export default function ChapterEditor({
           disabled={!!busy}
           frozen={approving}
           onActiveChange={setPassageActive}
+          onBusyChange={onPassageBusy}
           onAccepted={(detail) => {
             onAccepted(detail)
             setSelection(null)

@@ -1,0 +1,10 @@
+{
+  "leave": {
+    "title": "Ungespeicherte Änderungen",
+    "text": "Du hast hier etwas geändert und noch nicht gespeichert.",
+    "busy": "BookForge arbeitet gerade noch daran, zum Beispiel am Speichern. Speichern kannst du erst danach. Ist dann nichts mehr offen, geht es von selbst weiter.",
+    "save": "Speichern und verlassen",
+    "discard": "Verwerfen",
+    "stay": "Bleiben"
+  }
+}

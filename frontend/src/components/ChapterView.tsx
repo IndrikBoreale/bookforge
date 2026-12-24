@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import type { Project } from '../api'
+import { ApiError, type Project } from '../api'
 import { chaptersApi, type ContextPart } from '../chaptersApi'
 import { outlineApi } from '../outlineApi'
 import { translationApi } from '../translationApi'
@@ -24,6 +24,7 @@ import { useChapterCheck } from './useChapterCheck'
 import { useChapterDraft } from './useChapterDraft'
 import { useLockingRequest } from './lockingRequests'
 import { isPlanEditable, type ChapterCtx } from './chapterContext'
+import LeaveGuard from './ui/LeaveGuard'
 
 type Props = { project: Project; number: number }
 
@@ -39,11 +40,14 @@ export default function ChapterView({ project, number }: Props) {
     () => (isTranslation ? translationApi.sourceText(slug, number).catch(() => null) : Promise.resolve(null)),
     [isTranslation, slug, number],
   )
-  const { chapter, title, setTitle, brief, setBrief, beats, setBeats, content, setContent, showChapter, apply, locked, dirtyMeta, dirtyContent, ensureSaved } =
+  const { chapter, title, setTitle, brief, setBrief, beats, setBeats, content, setContent, showChapter, apply, locked, dirtyMeta, dirtyContent, ensureSaved: saveDraft } =
     useChapterDraft(slug, number, isTranslation)
   const [feedback, setFeedback] = useState('')
   const [streamText, setStreamText] = useState<string | null>(null)
   const [ownBusy, setBusy] = useState<string | null>(null)
+  // Requests that store the text without `busy`: a save before a panel's action, a passage
+  const [saving, setSaving] = useState(0)
+  const [passageBusy, setPassageBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<unknown>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -57,6 +61,15 @@ export default function ChapterView({ project, number }: Props) {
   const canDraft = !!chapter && chapter.status !== 'approved' && chapter.version_count === 0 && !isTranslation && chapter.status !== 'planned'
   const context = useDraftContext(slug, number, exclude, canDraft)
   const confirmBudget = useBudgetConfirm()
+
+  async function ensureSaved() {
+    setSaving((n) => n + 1)
+    try {
+      return await saveDraft()
+    } finally {
+      setSaving((n) => n - 1)
+    }
+  }
 
   const check = useChapterCheck({
     slug,
@@ -134,6 +147,22 @@ export default function ChapterView({ project, number }: Props) {
   }, [chapter, expandParam])
 
   if (!chapter) return <ErrorMessage error={error} />
+
+  /** Save and leave: an error is shown in the chapter too, where the author may stay. */
+  async function saveToLeave() {
+    let failure: unknown = null
+    await run('content', async () => {
+      try {
+        // `ensureSaved` skips a chapter that was approved elsewhere meanwhile
+        if (locked) throw new ApiError('chapter.locked', { number })
+        await ensureSaved()
+      } catch (err) {
+        failure = err
+        throw err
+      }
+    })
+    if (failure) throw failure
+  }
 
   const planEditable = isPlanEditable(chapter, isTranslation)
   const approving = lockingRequest === 'approve'
@@ -295,20 +324,29 @@ ${chapter.beats}`}
           check={check}
           onFixIssue={(issue) => void fixIssue(issue)}
           onDismissIssue={(issue) => void dismissIssue(issue)}
+          onPassageBusy={setPassageBusy}
         />
       }
       footer={
-        <ChapterApproval
-          locked={locked}
-          shared={isShared(project, number)}
-          isTranslation={isTranslation}
-          summary={chapter.summary}
-          hasDraft={hasDraft}
-          canApprove={canApprove}
-          busy={busy}
-          onReopen={() => void run('reopen', () => chaptersApi.reopenChapter(slug, number))}
-          onDelete={() => void removeChapter()}
-        />
+        <>
+          <LeaveGuard
+            // The author has confirmed that a deleted chapter goes with its input
+            dirty={(dirtyMeta || dirtyContent) && ownBusy !== 'delete'}
+            busy={!!busy || saving > 0 || passageBusy || autopilotRunning}
+            onSave={saveToLeave}
+          />
+          <ChapterApproval
+            locked={locked}
+            shared={isShared(project, number)}
+            isTranslation={isTranslation}
+            summary={chapter.summary}
+            hasDraft={hasDraft}
+            canApprove={canApprove}
+            busy={busy}
+            onReopen={() => void run('reopen', () => chaptersApi.reopenChapter(slug, number))}
+            onDelete={() => void removeChapter()}
+          />
+        </>
       }
       rail={<ChapterToolRail ctx={ctx} requested={panelParam} onOpen={openPanel} />}
     />
