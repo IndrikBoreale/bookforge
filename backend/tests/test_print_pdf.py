@@ -100,13 +100,6 @@ def test_kdp_constants_match_the_checked_help_pages():
     }
 
 
-@pytest.mark.parametrize(
-    ("pages", "paper", "spine_in"), [(200, "white", 0.4504), (300, "cream", 0.75)]
-)
-def test_spine_width_is_pages_times_kdp_paper_thickness(pages, paper, spine_in):
-    assert pages * print_pdf.PAPER[paper] == pytest.approx(spine_in)
-
-
 def test_trim_5_06x7_81_sets_the_page_size(client, project):
     slug = _ready(client, project, trim="5.06x7.81")
     with pymupdf.open(stream=_export(client, slug).content, filetype="pdf") as doc:

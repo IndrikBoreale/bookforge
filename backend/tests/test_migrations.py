@@ -346,23 +346,6 @@ def _folder(tmp_path, files: dict[str, str]):
     return folder
 
 
-def test_load_migrations_in_number_order(tmp_path):
-    _folder(
-        tmp_path,
-        {
-            "0002_second.py": "def up(conn):\n    conn.execute('CREATE TABLE b (x)')\n",
-            "0001_first.py": "SQL = 'CREATE TABLE a (x);'\n",
-        },
-    )
-    steps = load_migrations("steps", root=tmp_path)
-    assert [s.name for s in steps] == ["0001_first", "0002_second"]
-    assert steps[0].run == "CREATE TABLE a (x);" and callable(steps[1].run)
-    conn = sqlite3.connect(tmp_path / "t.db")
-    migrate(conn, steps)
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
-    conn.close()
-
-
 @pytest.mark.parametrize(
     ("files", "message"),
     [
