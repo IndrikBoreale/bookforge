@@ -2,73 +2,7 @@
 // and close. Nothing is asked without unsaved input, and never twice.
 import type { Page } from '@playwright/test'
 import { type Api, expect, hold, t, test } from './fixtures.ts'
-
-type Chapter = { title: string; brief: string; beats: string; content: string; status: string; versions: unknown[] }
-type Projects = { slug: string; other: string }
-
-const TYPED = 'Ungespeicherter Satz der Autorin.'
-const TEXT = 'Mara steht am Turm.\n\nJonas wartet am Hafen.'
-const PLAN = '1. **Der Turm**\n   POV: Mara | Ort: Leuchtturm\n   Mara sieht das Schiff.'
-
-const url = (slug: string, number = 2) => `/projects/${slug}/chapters/${number}`
-const load = (api: Api, slug: string, number = 2) => api.call<Chapter>('GET', url(slug, number))
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
-const field = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true })
-const editor = (page: Page) => field(page, t('chapter.text'))
-const titleField = (page: Page, number = 2) => field(page, `${t('chapters.label', { number })} · ${t('chapters.title')}`)
-const saveText = (page: Page) => button(page, t('chapter.saveText'))
-
-const question = (page: Page) => page.getByRole('alertdialog', { name: t('leave.title') })
-const answer = (page: Page, key: 'save' | 'discard' | 'stay') =>
-  question(page).getByRole('button', { name: t(`leave.${key}`), exact: true })
-
-async function addChapter(api: Api, slug: string, number: number, content = '') {
-  await api.call('POST', `/projects/${slug}/chapters`, { title: `Kapitel ${number}`, brief: 'Notizen' })
-  await api.call('PATCH', url(slug, number), { beats: PLAN })
-  if (content) await api.call('PUT', `${url(slug, number)}/content`, { content })
-}
-
-/** Opens chapter 2 of a new project from the chapter list, so "back" stays inside the app. */
-async function openChapter(page: Page, api: Api, title: string, content = TEXT): Promise<Projects> {
-  const other = await api.newProject(`${title} (anderes)`)
-  const slug = await api.newProject(title)
-  await addChapter(api, slug, 1, TEXT)
-  await addChapter(api, slug, 2, content)
-  await page.goto(`/projects/${slug}/chapters`)
-  await page.locator('main').getByRole('link', { name: 'Kapitel 2', exact: true }).click()
-  await expect(page.locator('.chapter-plan-name')).toHaveText('Kapitel 2')
-  return { slug, other }
-}
-
-async function typeText(page: Page) {
-  await editor(page).press('Control+End')
-  await editor(page).pressSequentially(` ${TYPED}`)
-  await expect(saveText(page)).toBeEnabled()
-}
-
-/** Questions of the browser itself, answered with "stay" (the shared fixture would leave). */
-function browserQuestions(page: Page) {
-  const asked: string[] = []
-  page.removeAllListeners('dialog')
-  page.on('dialog', (dialog) => {
-    if (dialog.type() !== 'beforeunload') return void dialog.accept()
-    asked.push(dialog.type())
-    void dialog.dismiss()
-  })
-  return asked
-}
-
-/** Counts how often the text of chapter `number` is sent. */
-function countSaves(page: Page, slug: string, number = 2) {
-  const saves: string[] = []
-  page.on('request', (r) => {
-    if (r.method() === 'PUT' && r.url().endsWith(`${url(slug, number)}/content`)) saves.push(r.url())
-  })
-  return saves
-}
-
-const toBible = (page: Page, slug: string) => page.locator(`.tabs a[href="/projects/${slug}/bible"]`)
-const atBible = (page: Page, slug: string) => expect(page).toHaveURL(`/projects/${slug}/bible`)
+import { addChapter, answer, atBible, browserQuestions, button, countSaves, editor, field, load, openChapter, openForRewrite, PLAN, type Projects, question, saveText, TEXT, titleField, toBible, TYPED, typeText, url } from './leaving.ts'
 
 // Scripts as strings, because the specs are type-checked without the browser's types.
 const INSIDE: Record<string, { leave: (page: Page, projects: Projects) => Promise<unknown>; target: (projects: Projects) => string }> = {
@@ -710,34 +644,6 @@ test('the text is locked from the start of the autopilot until its result is sho
   await expect(editor(page)).toHaveValue((await load(api, slug)).content)
 })
 
-/** Chapter 2, ready to be rewritten; the fake writes slowly for this feedback (`app/llm/fake.py`). */
-async function openForRewrite(page: Page, api: Api, title: string) {
-  const { slug } = await openChapter(page, api, title)
-  await api.prepareScript(slug)
-  await api.approveChapter(slug, 1)
-  await page.goto(`${url(slug)}?panel=revise`)
-  const calls: string[] = []
-  const aborted: string[] = []
-  const isDraft = (u: string) => u.endsWith(`${url(slug)}/draft`)
-  page.on('request', (r) => void (isDraft(r.url()) && calls.push(r.url())))
-  page.on('requestfailed', (r) => void (isDraft(r.url()) && aborted.push(r.url())))
-  await page.getByPlaceholder(t('chapter.feedbackPlaceholder')).fill('Mehr Spannung. [langsam]')
-  return { slug, calls, aborted }
-}
-
-/** The usage of a rewrite is booked when Claude's stream has ended, completely or not. A cancelled
- * one ends only when Python collects its garbage (#438); the frequent calls bring that forward. */
-const rewriteEnded = (api: Api, slug: string) =>
-  expect
-    .poll(
-      async () => {
-        const costs = await api.call<{ by_action: { key: string }[] }>('GET', `/projects/${slug}/costs`)
-        return costs.by_action.some((a) => a.key === 'rewrite')
-      },
-      { timeout: 40_000, intervals: [50] },
-    )
-    .toBe(true)
-
 test('leaving while the text is saved before a rewrite keeps the text and stops the rewrite', async ({ page, api }) => {
   const { slug, calls, aborted } = await openForRewrite(page, api, 'Neuschreiben verlassen')
   const saves = countSaves(page, slug)
@@ -758,23 +664,6 @@ test('leaving while the text is saved before a rewrite keeps the text and stops 
   const { content, versions } = await load(api, slug)
   expect(content).toBe(`${TEXT} ${TYPED}`)
   expect(versions).toHaveLength(2)
-})
-
-test('leaving while Claude writes asks nothing and keeps the last saved version', async ({ page, api }) => {
-  const { slug, calls, aborted } = await openForRewrite(page, api, 'Schreiben verlassen')
-  const asked = browserQuestions(page)
-  const before = await load(api, slug)
-  await button(page, t('chapter.rewrite')).click()
-  await expect(page.locator('.live-text')).toContainText('Der Wind trug den Geruch')
-  await toBible(page, slug).click()
-  await atBible(page, slug)
-  await expect(question(page)).toBeHidden()
-  expect(asked).toEqual([])
-
-  await expect.poll(() => aborted.length).toBe(1)
-  expect(calls).toHaveLength(1)
-  await rewriteEnded(api, slug)
-  expect(await load(api, slug)).toEqual(before)
 })
 
 test('discarded text is not saved by a dialogue check that ends while the next project loads', async ({ page, api }) => {
