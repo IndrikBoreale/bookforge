@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+import { createRunFolder } from './e2e/runFolder.ts'
 
 // Opt-in live suite (e2e-live/): a few flows against the real Claude, to judge output quality that
 // the offline fake cannot show. Costs real money, so it runs only with BOOKFORGE_LIVE_CLAUDE=1 and
@@ -8,6 +9,8 @@ import { defineConfig, devices } from '@playwright/test'
 const API_PORT = 8200
 const UI_PORT = 5190
 const LIVE = process.env.BOOKFORGE_LIVE_CLAUDE === '1'
+
+if (LIVE) createRunFolder()
 
 export default defineConfig({
   testDir: './e2e-live',
