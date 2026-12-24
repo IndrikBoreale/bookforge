@@ -52,6 +52,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => quit(0))
 for (const { port, data } of instances) {
   void (async () => {
     const seeded = live ? 0 : await run(data, 'python', 'scripts/seed_demo.py', data)
-    quit(seeded || (await run(data, 'uvicorn', 'app.main:app', '--port', port)))
+    const server = live ? ['uvicorn', 'app.main:app', '--port', port] : ['python', '../frontend/e2e/server.py', port]
+    quit(seeded || (await run(data, ...server)))
   })()
 }

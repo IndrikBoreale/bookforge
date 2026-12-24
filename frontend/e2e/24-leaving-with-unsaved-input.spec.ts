@@ -1,6 +1,6 @@
 // Leaving a chapter with unsaved input: BookForge asks inside the app, the browser asks on reload
 // and close. Nothing is asked without unsaved input, and never twice.
-import type { Page } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 import { type Api, expect, hold, t, test } from './fixtures.ts'
 
 type Chapter = { title: string; brief: string; beats: string; content: string; status: string; versions: unknown[] }
@@ -725,18 +725,17 @@ async function openForRewrite(page: Page, api: Api, title: string) {
   return { slug, calls, aborted }
 }
 
-/** The usage of a rewrite is booked when Claude's stream has ended, completely or not. A cancelled
- * one ends only when Python collects its garbage (#438); the frequent calls bring that forward. */
-const rewriteEnded = (api: Api, slug: string) =>
+/** Waits until nothing of a cancelled rewrite runs any more. Until then the chapter is taken, so no
+ * passage can be rewritten; the answer to that is stored nowhere. A cancelled rewrite ends only when
+ * Python collects its garbage (#438), which server.py does every second. */
+const rewriteEnded = (request: APIRequestContext, slug: string) =>
   expect
-    .poll(
-      async () => {
-        const costs = await api.call<{ by_action: { key: string }[] }>('GET', `/projects/${slug}/costs`)
-        return costs.by_action.some((a) => a.key === 'rewrite')
-      },
-      { timeout: 40_000, intervals: [50] },
-    )
-    .toBe(true)
+    .poll(async () => {
+      const [selection] = TEXT.split('\n')
+      const data = { content: TEXT, start: 0, end: selection.length }
+      return (await request.post(`/api${url(slug)}/passage`, { data })).text()
+    })
+    .toContain('"type": "done"')
 
 test('leaving while the text is saved before a rewrite keeps the text and stops the rewrite', async ({ page, api }) => {
   const { slug, calls, aborted } = await openForRewrite(page, api, 'Neuschreiben verlassen')
@@ -760,7 +759,7 @@ test('leaving while the text is saved before a rewrite keeps the text and stops 
   expect(versions).toHaveLength(2)
 })
 
-test('leaving while Claude writes asks nothing and keeps the last saved version', async ({ page, api }) => {
+test('leaving while Claude writes asks nothing and keeps the last saved version', async ({ page, api, request }) => {
   const { slug, calls, aborted } = await openForRewrite(page, api, 'Schreiben verlassen')
   const asked = browserQuestions(page)
   const before = await load(api, slug)
@@ -773,7 +772,7 @@ test('leaving while Claude writes asks nothing and keeps the last saved version'
 
   await expect.poll(() => aborted.length).toBe(1)
   expect(calls).toHaveLength(1)
-  await rewriteEnded(api, slug)
+  await rewriteEnded(request, slug)
   expect(await load(api, slug)).toEqual(before)
 })
 
