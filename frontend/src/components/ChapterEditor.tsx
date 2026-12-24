@@ -1,5 +1,5 @@
 import { Maximize2 } from 'lucide-react'
-import { useEffect, useMemo, useState, type RefObject } from 'react'
+import { useEffect, useId, useMemo, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import type { ChapterDetail, ContextPart, LogicIssue } from '../chaptersApi'
@@ -92,6 +92,7 @@ export default function ChapterEditor({
 }: Props) {
   const { t } = useTranslation()
   const [searchParams] = useSearchParams()
+  const noteId = useId()
   const quote = searchParams.get('q')
   // Position of a search hit; without it (or after the text changed) the first match is used
   const hitAt = Number(searchParams.get('at') ?? -1)
@@ -154,14 +155,18 @@ export default function ChapterEditor({
         <FocusBar
           words={words}
           target={target}
-          note={approving ? t('chapter.approving') : null}
+          noteId={noteId}
+          note={approving && t('chapter.approving')}
           canSave={!locked && !busy && dirtyContent}
           onSave={onSaveText}
           onExit={() => setFocusMode(false)}
         />
       ) : (
         <div className="row spread">
-          <h3>{t('chapter.text')}</h3>
+          <div className="row">
+            <h3>{t('chapter.text')}</h3>
+            <span id={noteId} className="muted" role="status">{approving && t('chapter.approving')}</span>
+          </div>
           <div className="row">
             <span className="muted">{t('chapter.wordsOfTarget', { n: words, target })}</span>
             {canFocus && (
@@ -204,6 +209,7 @@ export default function ChapterEditor({
             ref={editorRef}
             className="editor overlaid"
             aria-label={t('chapter.text')}
+            aria-describedby={noteId}
             rows={24}
             value={content}
             readOnly={locked || approving || passageActive || autopilotRunning}
@@ -225,7 +231,6 @@ export default function ChapterEditor({
       ) : (
         <p className="muted">{t('chapter.noText')}</p>
       )}
-      {approving && !focus && <p className="hint" role="status">{t('chapter.approving')}</p>}
       {drift && streamText === null && <StyleDriftPanel paragraph={driftParagraph} />}
       {context && streamText === null && <ContextInspector report={context} exclude={exclude} onExcludeChange={setExclude} />}
 

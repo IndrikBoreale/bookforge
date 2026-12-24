@@ -44,7 +44,7 @@
     "restore": "In den Editor übernehmen",
     "approveIntro": "Deine eigene Prüfung schließt das Kapitel ab. Claude erstellt eine Zusammenfassung als Gedächtnis für die folgenden Kapitel, und BookForge lernt aus deinen Korrekturen (Seite „Lernen“). Danach ist das Kapitel akzeptiert und gesperrt.",
     "approve": "Menschliche Prüfung abschließen und akzeptieren",
-    "approving": "Das Kapitel wird gerade akzeptiert. So lange lässt sich der Text nicht ändern.",
+    "approving": "Abnahme läuft, der Text ist so lange gesperrt.",
     "confirmApprove": "Menschliche Prüfung von Kapitel {{number}} abschließen und das Kapitel akzeptieren? Danach ist es gesperrt.",
     "saveBeforeApprove": "Es gibt ungespeicherte Änderungen. Speichern und freigeben?",
     "delete": "Kapitel löschen",

@@ -22,6 +22,7 @@ import { selectInEditor } from './editorSelection'
 import { useChapterActions } from './useChapterActions'
 import { useChapterCheck } from './useChapterCheck'
 import { useChapterDraft } from './useChapterDraft'
+import { useLockingRequest } from './lockingRequests'
 import { isPlanEditable, type ChapterCtx } from './chapterContext'
 
 type Props = { project: Project; number: number }
@@ -42,7 +43,7 @@ export default function ChapterView({ project, number }: Props) {
     useChapterDraft(slug, number, isTranslation)
   const [feedback, setFeedback] = useState('')
   const [streamText, setStreamText] = useState<string | null>(null)
-  const [busy, setBusy] = useState<string | null>(null)
+  const [ownBusy, setBusy] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<unknown>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -95,6 +96,16 @@ export default function ChapterView({ project, number }: Props) {
     chaptersApi.getChapter(slug, number).then((detail) => apply(detail)).catch(setError)
   }, [slug, number, apply])
 
+  // Also a request of an earlier view of this chapter (the author left and came back) keeps this one busy.
+  // Its outcome belongs here too; the reload replaces an answer that may still be under way.
+  const lockingRequest = useLockingRequest(slug, number, (result, failure) => {
+    if (ownBusy !== null) return
+    if (result) apply(result)
+    else setError(failure)
+    reloadChapter()
+  })
+  const busy = ownBusy ?? lockingRequest
+
   useEffect(() => {
     chaptersApi.getChapter(slug, number).then((detail) => apply(detail)).catch(setError)
     // Aborts the stream running at unmount; the controller is set by useChapterActions
@@ -125,7 +136,7 @@ export default function ChapterView({ project, number }: Props) {
   if (!chapter) return <ErrorMessage error={error} />
 
   const planEditable = isPlanEditable(chapter, isTranslation)
-  const approving = busy === 'approve'
+  const approving = lockingRequest === 'approve'
   const canApprove = isTranslation || chapter.status === 'auto_checked'
 
   const showInEditor = (offset: number, length: number) =>
@@ -227,6 +238,8 @@ ${chapter.beats}`}
             planEditable={planEditable}
             planApproved={chapter.status === 'plan_approved' && !hasDraft}
             busy={busy}
+            approving={approving}
+            generating={lockingRequest === 'beats'}
             dirtyMeta={dirtyMeta}
             title={title}
             setTitle={setTitle}

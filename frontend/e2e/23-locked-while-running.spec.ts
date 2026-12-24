@@ -63,7 +63,12 @@ async function hold(page: Page, method: string, path: string) {
   })
   return {
     arrived,
-    release: () => open(false),
+    /** Lets the calls through; resolves once the page has the backend's answer. */
+    release: async () => {
+      const response = page.waitForResponse((r) => r.url().endsWith(`/api${path}`) && r.request().method() === method)
+      open(false)
+      await response
+    },
     /** Answers with an error; later calls reach the backend again. */
     fail: async () => {
       open(true)
@@ -131,7 +136,7 @@ test('the chapter text is editable again once an approved chapter is reopened', 
   await request.arrived
   await expect(editor(page)).not.toBeEditable()
 
-  request.release()
+  await request.release()
   await button(page, t('chapter.reopen')).click()
   await expect(approving(page)).toBeHidden()
   await expect(editor(page)).toBeEditable()
@@ -184,10 +189,10 @@ test('text typed before the approval is saved and approved', async ({ page, api 
   const title = page.getByRole('textbox', { name: `${t('chapters.label', { number: 1 })} · ${t('chapters.title')}` })
   await expect(title).toBeEnabled()
   await expect(title).not.toBeEditable()
-  save.release()
+  await save.release()
   await request.arrived
   await expectLocked(editor(page), typed)
-  request.release()
+  await request.release()
 
   await expect(button(page, t('chapter.reopen'))).toBeVisible()
   await expect(editor(page)).toHaveValue(typed)
@@ -257,6 +262,66 @@ async function openByLinks(page: Page, slug: string, number: number) {
   await expect(page).toHaveURL(url(slug, number))
 }
 
+test('a Bible proposal cannot end the lock of a running approval', async ({ page, api }) => {
+  const slug = await api.newProject('Vorschlag während der Abnahme')
+  await addChecked(api, slug, 1)
+  const entry = { type: 'place', name: 'Skarvik', description: 'Ein Hafen.', status: 'proposed', first_chapter: 1 }
+  await api.call('POST', `/projects/${slug}/bible`, entry)
+  await page.goto(`${url(slug, 1)}?panel=proposals`)
+  const confirmEntry = button(page, t('common.confirm'))
+  const rejectEntry = button(page, t('chapter.reject'))
+  await expect(confirmEntry).toBeEnabled()
+
+  const request = await hold(page, 'POST', `${url(slug, 1)}/approve`)
+  await approve(page).click()
+  await request.arrived
+  await expect(confirmEntry).toBeDisabled()
+  await expect(rejectEntry).toBeDisabled()
+  await request.fail()
+  await expect(confirmEntry).toBeEnabled()
+  await expect(rejectEntry).toBeEnabled()
+})
+
+test('neither a passage variant nor the style model changes the text while the approval runs', async ({ page, api }) => {
+  const slug = await api.newProject('Varianten während der Abnahme')
+  await addChecked(api, slug, 1)
+  // The style model is off in these tests, so its answers are ours.
+  await page.route('**/api/health', async (route) => {
+    const response = await route.fetch()
+    const health = (await response.json()) as { style_models: Record<string, string> }
+    const style_models = Object.fromEntries(Object.keys(health.style_models).map((family) => [family, 'ok']))
+    await route.fulfill({ response, json: { ...health, style_models } })
+  })
+  const paragraph = 'Jonas wartet am Hafen.'
+  await page.route('**/style-score', (route) =>
+    route.fulfill({ json: [{ index: 0, offset: TEXT.indexOf(paragraph), length: paragraph.length, text: paragraph, score: 20 }] }),
+  )
+  await page.route('**/style-rewrite', (route) => route.fulfill({ json: { original: paragraph, text: 'Jonas harrt aus.' } }))
+  await page.goto(`${url(slug, 1)}?panel=style`)
+  await button(page, t('styleModel.score')).click()
+  await button(page, t('styleModel.rewrite')).click()
+  const replace = button(page, t('styleModel.accept'))
+  await expect(replace).toBeEnabled()
+
+  await placeCursor(editor(page))
+  await editor(page).press('Shift+End')
+  await page.getByRole('radio', { name: t('passage.variantCount', { count: 2 }) }).click()
+  await button(page, t('passage.rewrite')).click()
+  const variants = page.getByRole('button', { name: t('passage.acceptVariant'), exact: true })
+  await expect(variants).toHaveCount(2)
+
+  const request = await hold(page, 'POST', `${url(slug, 1)}/approve`)
+  await approve(page).click()
+  await request.arrived
+  await expect(replace).toBeDisabled()
+  await expect(variants.first()).toBeDisabled()
+  await expect(variants.last()).toBeDisabled()
+  await request.fail()
+  await expect(variants.first()).toBeEnabled()
+  await replace.click()
+  await expect(editor(page)).toHaveValue(TEXT.replace(paragraph, 'Jonas harrt aus.'))
+})
+
 test('a running approval never locks another chapter or project', async ({ page, api }) => {
   const slug = await api.newProject('Abnahme und Wechsel')
   const other = await api.newProject('Anderes Projekt')
@@ -276,7 +341,7 @@ test('a running approval never locks another chapter or project', async ({ page,
   await editor(page).press('Control+End')
   await editor(page).pressSequentially(' Ende.')
 
-  request.release()
+  await request.release()
   await expect.poll(async () => (await load(api, slug)).status).toBe('approved')
   await expect(editor(page)).toBeEditable()
   await expect(editor(page)).toHaveValue(`${TEXT} Ende.`)
@@ -310,7 +375,7 @@ test('the scene plan is locked as text while Claude generates it', async ({ page
   await expect(plan(page)).not.toBeEditable()
   const notes = page.getByRole('textbox', { name: t('chapters.brief'), exact: true })
   await notes.fill('Neue Notizen')
-  request.release()
+  await request.release()
   await expect(plan(page)).toBeEditable()
   const generated = (await load(api, slug)).beats
   expect(generated).not.toBe(edited)
@@ -382,8 +447,77 @@ test('a running scene plan never locks another chapter', async ({ page, api }) =
   await expect(plan(page)).toBeEditable()
   await expect(generating(page)).toBeHidden()
   await plan(page).fill('Mein eigener Plan')
-  request.release()
+  await request.release()
   await expect.poll(async () => (await load(api, slug)).beats).not.toBe(PLAN)
   await expect(plan(page)).toBeEditable()
   await expect(plan(page)).toHaveValue('Mein eigener Plan')
+})
+
+test('a chapter opened again while its approval runs is still locked', async ({ page, api }) => {
+  const slug = await api.newProject('Rückkehr zur Abnahme')
+  await addChecked(api, slug, 1)
+  await addChecked(api, slug, 2)
+  await page.goto(url(slug, 1))
+  const failing = await hold(page, 'POST', `${url(slug, 1)}/approve`)
+  await approve(page).click()
+  await failing.arrived
+  await openByLinks(page, slug, 2)
+  await openByLinks(page, slug, 1)
+  await expect(approving(page)).toBeVisible()
+  await expect(editor(page)).not.toBeEditable()
+  await expect(button(page, t('chapter.delete'))).toBeDisabled()
+  await failing.fail()
+  await expect(failed(page)).toBeVisible()
+  await expect(approving(page)).toBeHidden()
+  await expect(editor(page)).toBeEditable()
+
+  const request = await hold(page, 'POST', `${url(slug, 1)}/approve`)
+  await approve(page).click()
+  await request.arrived
+  await openByLinks(page, slug, 2)
+  await openByLinks(page, slug, 1)
+  await expect(approving(page)).toBeVisible()
+  await request.release()
+  // The view shows the approved chapter without being opened once more.
+  await expect(button(page, t('chapter.reopen'))).toBeEnabled()
+  await expect(approving(page)).toBeHidden()
+  await expect(editor(page)).toHaveValue(TEXT)
+})
+
+test('a chapter opened again while its scene plan is generated is still locked', async ({ page, api }) => {
+  const slug = await plannedProject(api, 'Rückkehr zum Szenenplan')
+  await addPlanned(api, slug, 2)
+  await page.goto(url(slug, 1))
+  await button(page, t('storyOverview.board.text')).click()
+  const request = await hold(page, 'POST', `${url(slug, 1)}/beats`)
+  await generate(page).click()
+  await request.arrived
+  await openByLinks(page, slug, 2)
+  await openByLinks(page, slug, 1)
+  await button(page, t('storyOverview.board.text')).click()
+  await expect(generating(page)).toBeVisible()
+  await expect(plan(page)).not.toBeEditable()
+  const notes = page.getByRole('textbox', { name: t('chapters.brief'), exact: true })
+  await notes.fill('Neue Notizen')
+
+  await request.release()
+  await expect(plan(page)).toBeEditable()
+  const { beats } = await load(api, slug)
+  expect(beats).not.toBe(PLAN)
+  await expect(plan(page)).toHaveValue(beats)
+  // Saving the notes keeps the generated plan.
+  await expect(notes).toHaveValue('Neue Notizen')
+  await button(page, t('common.save')).click()
+  await expect.poll(() => load(api, slug)).toMatchObject({ brief: 'Neue Notizen', beats })
+})
+
+test('approving the plan closes a scene card that is being edited', async ({ page, api }) => {
+  const slug = await plannedProject(api, 'Offene Karte')
+  await page.goto(url(slug, 1))
+  const title = page.locator('.scene-cards').getByRole('textbox', { name: t('storyOverview.scene.title') })
+  await button(page, t('storyOverview.board.edit', { n: 1 })).click()
+  await expect(title).toBeEditable()
+  await button(page, t('chapter.approvePlan')).click()
+  await expect(button(page, t('chapter.reopenPlan'))).toBeVisible()
+  await expect(title).toBeHidden()
 })

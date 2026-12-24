@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { BookLanguage } from '../api'
 import SceneCard from './SceneCard'
@@ -25,18 +25,20 @@ type Props = {
  */
 export default function SceneBoard({ beats, setBeats, editable, generating, language, placeholder }: Props) {
   const { t } = useTranslation()
+  const noteId = useId()
   const scenes = parseScenes(beats)
   const [asText, setAsText] = useState(false)
   const [editing, setEditing] = useState<number | null>(null)
   const [dragged, setDragged] = useState<number | null>(null)
   const [over, setOver] = useState<number | null>(null)
   // The plan as the board wrote it last. Another one (generated, reloaded) closes the open card:
-  // its form keeps its own input and would write that into the new plan.
+  // its form keeps its own input and would write that into the new plan. So does the plan's approval.
   const [known, setKnown] = useState(beats)
   if (beats !== known) {
     setKnown(beats)
     setEditing(null)
   }
+  if (!editable && editing !== null) setEditing(null)
   const board = scenes !== null && !asText
 
   const change = (next: string) => {
@@ -57,7 +59,10 @@ export default function SceneBoard({ beats, setBeats, editable, generating, lang
   return (
     <div className="scene-board stack">
       <div className="row spread">
-        <span>{t('chapter.beats')}</span>
+        <span className="row">
+          {t('chapter.beats')}
+          <span id={noteId} className="muted" role="status">{generating && t('chapter.generatingBeats')}</span>
+        </span>
         <div className="chips" role="group" aria-label={t('storyOverview.board.view')}>
           <button type="button" className={`chip${board ? ' active' : ''}`} disabled={scenes === null} aria-pressed={board} onClick={() => setAsText(false)}>
             {t('storyOverview.board.cards')}
@@ -69,7 +74,7 @@ export default function SceneBoard({ beats, setBeats, editable, generating, lang
       </div>
       {!board ? (
         <>
-          <textarea rows={8} value={beats} disabled={!editable} readOnly={generating} onChange={(e) => change(e.target.value)} placeholder={placeholder} aria-label={t('chapter.beats')} />
+          <textarea rows={8} value={beats} disabled={!editable} readOnly={generating} aria-describedby={noteId} onChange={(e) => change(e.target.value)} placeholder={placeholder} aria-label={t('chapter.beats')} />
           {scenes === null && editable && beats.trim() && <span className="muted">{t('storyOverview.board.freeText')}</span>}
         </>
       ) : (
@@ -135,7 +140,6 @@ export default function SceneBoard({ beats, setBeats, editable, generating, lang
           {scenes.length === 0 && <li className="muted scene-empty">{editable ? placeholder : t('storyOverview.board.empty')}</li>}
         </ol>
       )}
-      {generating && <p className="hint" role="status">{t('chapter.generatingBeats')}</p>}
     </div>
   )
 }

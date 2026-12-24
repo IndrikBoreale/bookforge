@@ -18,7 +18,7 @@ The structure of the book lives in text today: a scene plan is a numbered list, 
   Scenes are separated by a blank line. The labels are book content in the book's language (`prompts/<lang>/generation.yaml`, section `scenes`), and the frontend reads both languages. The draft prompt receives this text as before.
 - The board parses the text and writes it back in the same form on every change. Plans in another form (hand-written, or older than M29) stay text, with a note that regenerating them gives cards. The author can switch to the text view at any time.
 - The board only edits while the plan is open (status `planned`). After plan approval it is read-only, like the text field before.
-- While Claude generates the scene plan of the open chapter, cards and text view are readable but locked, until the answer or an error arrives. A generated plan closes a card that is being edited, because its form would write its old input into the new plan.
+- While Claude generates the scene plan of the open chapter, cards and text view are readable but locked, until the answer or an error arrives, also when the chapter is left and opened again meanwhile (same mechanism as the approval, [chapters](chapters.md)). A generated plan closes a card that is being edited, because its form would write its old input into the new plan.
 - Saving stays with the chapter's save button: the board changes the plan like typing in the text field did.
 - Drag and drop uses HTML5 drag events without a library. The edit form of a card also has earlier/later buttons, so reordering works from the keyboard.
 - The edit form keeps its own state while typing, because the canonical text collapses spaces and drops empty character names.
