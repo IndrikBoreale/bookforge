@@ -98,7 +98,6 @@ class Run:
             )
             if self.record.status == "failed":
                 self.record.error = {"code": end["code"], "params": end["params"]}
-                self.record.stored = self.record.phase == "extracting"
             self.record.finished_at = datetime.now(UTC)
             return end
 
@@ -210,7 +209,7 @@ def _work(run: Run, order: Order, ctx: tracker.UsageContext) -> None:
         log.exception("Writing chapter %s of %s failed", run.number, run.slug)
     finally:
         end = run.settle(end)
-        record(run)
+        record(run)  # Before the chapter is free: its next page load says how it ended
         pipeline.release_chapter(run.slug, run.number)
         # Last: who hears of the end may start again at once
         run.close(end)
@@ -250,6 +249,13 @@ _doc = JsonDoc(lambda slug: projects.project_dir(slug) / "jobs" / "writing.json"
 _lock = threading.Lock()
 
 
+def _stored(slug: str, entry: Record) -> bool:
+    return any(
+        v.kind in ("generated", "regenerated") and v.created_at >= entry.started_at
+        for v in chapters.list_versions(slug, entry.chapter)
+    )
+
+
 def record(run: Run) -> None:
     """Keeps a running or failed run on disk; a failed write never stops it."""
     try:
@@ -257,6 +263,7 @@ def record(run: Run) -> None:
             stored = _doc.load(run.slug)
             stored.runs.pop(run.number, None)
             if run.record.status in ("running", "failed"):
+                run.record.stored = _stored(run.slug, run.record)
                 stored.runs[run.number] = run.record
             _doc.save(run.slug, stored)
     except Exception:
@@ -272,10 +279,7 @@ def _load(slug: str) -> dict[int, Record]:
             run = RUNS.get((slug, number))
             if entry.status == "running" and (run is None or run.closed):
                 entry.status, entry.finished_at = "interrupted", datetime.now(UTC)
-                entry.stored = any(
-                    v.kind in ("generated", "regenerated") and v.created_at >= entry.started_at
-                    for v in chapters.list_versions(slug, number)
-                )
+                entry.stored = _stored(slug, entry)
                 ended.append(number)
         if ended:
             try:

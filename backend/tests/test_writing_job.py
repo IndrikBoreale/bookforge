@@ -245,6 +245,16 @@ def test_a_failure_waits_for_the_author(client, book, chapter, monkeypatch):
     assert client.get(chapter).json()["unfinished"] is None
 
 
+def test_a_failure_after_the_text_was_stored_says_so(client, book, chapter, claude, monkeypatch):
+    def fail(*args, **kwargs):
+        raise RuntimeError("unexpected")
+
+    monkeypatch.setattr(pipeline.activity, "record", fail)
+    until(events(writing.stream_draft(book, 1)), "error")
+    detail = client.get(chapter).json()
+    assert (detail["version_count"], detail["unfinished"]["stored"]) == (1, True)
+
+
 def restart(slug: str, phase: str) -> None:
     """What a restart in this phase leaves behind: the record of a run that nobody works on."""
     run = writing.Run(slug, 1)
