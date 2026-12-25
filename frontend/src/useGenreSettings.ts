@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type BookLanguage, type Genre, type Project } from './api'
-import { recipeExtras, recipeSettings } from './genreRecipes'
-import { projectsApi, type GenreInfo, type GenreRecipe, type Subgenre } from './projectsApi'
+import { applyRules, recipeExtras, recipeSettings } from './genreRecipes'
+import { projectsApi, type GenreInfo, type GenreItem, type GenreRecipe, type Subgenre } from './projectsApi'
 import { useApiData } from './useApi'
 import { useEdits } from './useEdits'
 
@@ -24,6 +24,8 @@ const toFields = ({ genre, extra_genres, genre_settings: gs }: Project) => ({
   custom: gs.custom.join('\n'),
   extraGenres: extra_genres ?? [],
   extraSubgenres: (gs.extra_subgenres ?? {}) as Record<string, string>,
+  // Not saved: from then on these are the author's
+  fromRecipe: { disabled: [] as string[], custom: [] as string[] },
 })
 type Fields = ReturnType<typeof toFields>
 
@@ -64,7 +66,7 @@ export function useGenreSettings(project: Project, language: BookLanguage) {
   // Without a genre nothing is sent, but a change is still input
   const form = useEdits(saved, (v) => (v.genre ? toPayload(v) : v))
   const { values, edit } = form
-  const { genre, subgenre, infoDump, spice, disabled, extraGenres, extraSubgenres } = values
+  const { genre, subgenre, infoDump, spice, disabled, extraGenres, extraSubgenres, fromRecipe } = values
   const infoData = useApiData(
     () => (genre ? projectsApi.getGenre(genre, language) : Promise.resolve(null)),
     [genre, language],
@@ -103,14 +105,17 @@ export function useGenreSettings(project: Project, language: BookLanguage) {
       subgenre: r.subgenre ?? '',
       extraGenres: extras,
       extraSubgenres: settings.extra_subgenres ?? {},
-      // Deselections stay only where their genre is still in the mix
-      disabled: disabled.filter((x) => (x.includes(':') ? extras.includes(x.split(':')[0] as Genre) : r.genre === genre)),
+      ...applyRules(r, genre, values),
       ...(settings.spice && { spice: settings.spice }),
     })
   }
 
   function toggleGuideline(id: string, on: boolean) {
-    edit({ disabled: on ? disabled.filter((x) => x !== id) : [...disabled, id].sort() })
+    edit({
+      disabled: on ? disabled.filter((x) => x !== id) : [...disabled, id].sort(),
+      // Now the author's own choice, which the next recipe keeps
+      fromRecipe: { ...fromRecipe, disabled: fromRecipe.disabled.filter((x) => x !== id) },
+    })
   }
 
   const fill = (text: string) =>
@@ -125,16 +130,25 @@ export function useGenreSettings(project: Project, language: BookLanguage) {
   const keyOf = (g: Genre, id: string) => (g === genre ? id : `${g}:${id}`)
   /** The selected subgenre of one of the project's genres, if any. */
   const subOf = (i: GenreInfo) => i.subgenres.find((s) => s.id === (i.genre === genre ? subgenre : extraSubgenres[i.genre]))
-  // A subgenre's own items follow the genre's items as "<subgenre>.<id>", as in the backend.
-  function merged(pick: (i: GenreInfo | Subgenre) => { id: string; text: string }[]) {
+  // A subgenre's own items follow the genre's items as "<subgenre>.<id>" or replace the genre's item
+  // with the same ID, as in the backend. With `rules`, criteria that check another rule are left out.
+  function merged(pick: (i: GenreInfo | Subgenre) => GenreItem[], rules?: Set<string>) {
     const seen = new Set<string>()
     return genreInfos.flatMap((i) => {
       const sub = subOf(i)
-      const own = pick(i).map((item) => ({ ...item, sub: undefined as Subgenre | undefined }))
-      const extra = sub ? pick(sub).map((item) => ({ ...item, id: `${sub.id}.${item.id}`, sub })) : []
+      const subItems = sub ? pick(sub) : []
+      const own = pick(i).map((item) => {
+        const replacing = subItems.find((x) => x.replaces && x.id === item.id)
+        return { ...(replacing ?? item), sub: undefined as Subgenre | undefined, replacedBy: replacing && sub }
+      })
+      const extra = subItems
+        .filter((item) => !item.replaces)
+        .map((item) => ({
+          ...item, id: `${sub!.id}.${item.id}`, rule: item.rule && `${sub!.id}.${item.rule}`, sub, replacedBy: undefined,
+        }))
       return [...own, ...extra]
         .filter((item) => {
-          if (seen.has(item.id)) return false
+          if (seen.has(item.id) || (rules && item.rule && !rules.has(item.rule))) return false
           seen.add(item.id)
           return true
         })
@@ -146,7 +160,8 @@ export function useGenreSettings(project: Project, language: BookLanguage) {
     return [...new Set(genreInfos.flatMap((i) => [i, ...(subOf(i) ? [subOf(i)!] : [])]).flatMap(pick))]
   }
   const guidelines = merged((i) => i.guidelines)
-  const criteria = merged((i) => i.review_criteria)
+  const activeRules = guidelines.filter((g) => !disabled.includes(g.key)).map((g) => g.id)
+  const criteria = merged((i) => i.review_criteria, new Set(activeRules))
   // The spice level only matters where a guideline uses it (romance, romantasy)
   const usesSpice = [...guidelines, ...criteria].some((g) => g.text.includes('{spice}'))
 

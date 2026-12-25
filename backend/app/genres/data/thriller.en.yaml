@@ -35,7 +35,7 @@ subgenres:
     label: Techno / Science Thriller
     tone: >-
       Techno and science thriller: believable technology or science as the threat, an expert
-      as the hero. Research-heavy but readable, with the fascination of the subject.
+      as the protagonist. Research-heavy but readable, with the fascination of the subject.
     guidelines:
       - id: tech_plausible
         text: "The technology or science is plausible and explained through action and conflict; experts talk like experts but stay understandable."
@@ -77,16 +77,19 @@ guidelines:
     text: "Deliver background in motion, never in exposition paragraphs over {info_dump_words} words."
 review_criteria:
   - id: chapter_hooks
+    rule: chapter_hooks
     text: "Hooks: does the chapter end with a reason to keep reading?"
   - id: tension_drop
     text: "Tension: are there passages where pressure and danger disappear without a deliberate pause?"
   - id: plot_holes
+    rule: plausible_logic
     text: "Logic: do the characters act plausibly, or does the plot rely on coincidence or foolishness?"
   - id: antagonist_presence
     text: "Antagonist: is the opposing force present and active, directly or through its effects?"
   - id: twist_fair
     text: "Twists: is every surprise prepared and consistent with earlier scenes?"
   - id: info_dump
+    rule: info_dosing
     text: "Info dump: are there exposition paragraphs over {info_dump_words} words that stop the action?"
 bible_hints:
   - "The antagonist's plan: goal, steps, timeline and what they know about the protagonist at each point"

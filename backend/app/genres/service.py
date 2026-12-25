@@ -10,16 +10,24 @@ mixed-in genres are stored as "<genre>:<id>", those of the main genre as plain "
 
 Subgenres can bring their own guidelines, review criteria, bible hints and language notes
 (M9.2). They follow the genre's items when that subgenre is selected, with the ID
-"<subgenre>.<id>", so deselection works the same way.
+"<subgenre>.<id>", so deselection works the same way. An item with `replaces: true` takes the
+place of the genre's item with the same ID instead, e.g. a softer price of magic, and keeps
+that ID, so the same key deselects it.
+
+A review criterion with `rule: <id>` checks that guideline of the same genre (or subgenre) and
+only counts while the guideline is on.
 
 Recipes (recipes.<lang>.yaml) describe styles without a genre of their own as a combination
-of catalogue entries, e.g. erotica = romance (contemporary) with explicit spice.
+of catalogue entries, e.g. erotica = romance (contemporary) with explicit spice. They can also
+deselect guidelines and bring custom ones; both end up in the project's genre settings, where
+the author can change them.
 """
 
+from collections.abc import Container
 from functools import cache
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app import jsonfile
 from app.errors import bad_request
@@ -49,6 +57,12 @@ RECIPE_FILES = {lang: DATA_DIR / f"recipes.{lang}.yaml" for lang in LANGUAGES}
 class Item(BaseModel):
     id: str
     text: str
+    rule: str | None = Field(
+        default=None, description="Review criteria only: ID of the guideline it checks."
+    )
+    replaces: bool = Field(
+        default=False, description="Subgenres only: replaces the genre's item with this ID."
+    )
 
 
 class Subgenre(BaseModel):
@@ -95,6 +109,10 @@ def load(genre: Genre, language: str) -> GenreInfo:
 
 class RecipeSettings(BaseModel):
     spice: Spice | None = None
+    disabled: list[str] = Field(
+        default=[], description="Deselected guidelines, with the keys of `disabled_key`."
+    )
+    custom: list[str] = Field(default=[], description="Custom guidelines, in the book language.")
 
 
 class GenreRecipe(BaseModel):
@@ -177,11 +195,19 @@ def _subgenre(project: Project, genre: Genre, info: GenreInfo) -> Subgenre | Non
 
 
 def _items(project: Project, genre: Genre, attr: str) -> list[Item]:
-    """The genre's items, then those of its selected subgenre as "<subgenre>.<id>"."""
+    """The genre's items, then those of its selected subgenre as "<subgenre>.<id>".
+
+    A subgenre item that replaces one of the genre takes its place and its ID."""
     info = load(genre, project.language)
-    items = list(getattr(info, attr))
+    items: list[Item] = list(getattr(info, attr))
     if sub := _subgenre(project, genre, info):
-        items += [Item(id=f"{sub.id}.{i.id}", text=i.text) for i in getattr(sub, attr)]
+        own: list[Item] = getattr(sub, attr)
+        replaced = {i.id: i for i in own if i.replaces}
+        items = [replaced.get(i.id, i) for i in items]
+        for i in own:
+            if not i.replaces:
+                rule = f"{sub.id}.{i.rule}" if i.rule else None
+                items.append(Item(id=f"{sub.id}.{i.id}", text=i.text, rule=rule))
     return items
 
 
@@ -196,28 +222,48 @@ def _texts(project: Project, attr: str) -> list[str]:
     return _unique(result)
 
 
-def _merged(project: Project, attr: str) -> list[tuple[Genre, Item]]:
-    """Items of all project genres, main genre first; repeated IDs only once."""
+def _merged(
+    project: Project, attr: str, rules: Container[str] | None = None
+) -> list[tuple[Genre, Item]]:
+    """Items of all project genres, main genre first; repeated IDs only once.
+
+    With `rules`, items that check another rule are left out before repeated IDs are, so the
+    same criterion of the next genre can take their place."""
     seen: set[str] = set()
     result = []
     for genre in project.genres:
         for item in _items(project, genre, attr):
-            if item.id not in seen:
+            unchecked = rules is not None and item.rule is not None and item.rule not in rules
+            if item.id not in seen and not unchecked:
                 seen.add(item.id)
                 result.append((genre, item))
     return result
+
+
+def _guidelines(project: Project) -> list[Item]:
+    """The default guidelines the author has not deselected."""
+    disabled = project.genre_settings.disabled
+    return [
+        g
+        for genre, g in _merged(project, "guidelines")
+        if disabled_key(project, genre, g.id) not in disabled
+    ]
 
 
 def active_guidelines(project: Project) -> list[str]:
     if project.genre is None:
         return []
     s = project.genre_settings
-    items = [
-        _fill(g.text, s, project.language)
-        for genre, g in _merged(project, "guidelines")
-        if disabled_key(project, genre, g.id) not in s.disabled
-    ]
+    items = [_fill(g.text, s, project.language) for g in _guidelines(project)]
     return items + [c for c in s.custom if c.strip()]
+
+
+def active_criteria(project: Project) -> list[str]:
+    """Review criteria of all genres, without those whose guideline is deselected."""
+    rules = {g.id for g in _guidelines(project)}
+    s = project.genre_settings
+    criteria = _merged(project, "review_criteria", rules)
+    return [_fill(c.text, s, project.language) for _, c in criteria]
 
 
 def _bullets(items: list[str]) -> str:
@@ -263,8 +309,9 @@ def review_section(project: Project) -> str:
     """Review criteria of the genre(s) for revision and the whole-book check."""
     if project.genre is None:
         return ""
-    s = project.genre_settings
-    criteria = [_fill(c.text, s, project.language) for _, c in _merged(project, "review_criteria")]
+    criteria = active_criteria(project)
+    if not criteria:
+        return ""
     return f"## {LABELS[project.language]['review']}\n\n{_bullets(criteria)}"
 
 

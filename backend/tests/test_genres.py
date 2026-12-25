@@ -285,10 +285,16 @@ def test_recipes_reference_existing_genres_and_subgenres(language):
 
 def test_recipes_match_between_languages():
     de, en = service.recipes("de"), service.recipes("en")
-    shape = ("id", "genre", "subgenre", "extras", "settings")
-    assert [r.model_dump(include=set(shape)) for r in de] == [
-        r.model_dump(include=set(shape)) for r in en
-    ]
+    shape = {"id", "genre", "subgenre", "extras", "settings"}
+
+    def shapes(recipes):
+        # Custom rules are texts, so only their number is the same in both languages
+        texts = {"settings": {"custom"}}
+        return [
+            (r.model_dump(include=shape, exclude=texts), len(r.settings.custom)) for r in recipes
+        ]
+
+    assert shapes(de) == shapes(en)
 
 
 def test_recipe_api_and_applying_a_recipe(client):

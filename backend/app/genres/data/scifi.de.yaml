@@ -199,19 +199,24 @@ review_criteria:
       Novum-Kohärenz: Lassen sich die neuartigen Elemente der Szene logisch begründen und auf
       das etablierte Novum oder die Regeln zurückführen?
   - id: info_dump
+    rule: no_lectures
     text: >-
       Info-Dump: Gibt es Erklärpassagen über {info_dump_words} Wörter ohne Handlung?
   - id: as_you_know_bob
+    rule: as_you_know_bob
     text: >-
       Lexikondialog: Erklären sich Figuren gegenseitig etwas, das beide längst wissen?
   - id: technobabble
+    rule: no_fuzz
     text: >-
       Technobabble: Gibt es vage oder pseudowissenschaftliche Erklärungen ohne Gehalt?
   - id: rule_consistency
+    rule: rules_consistent
     text: >-
       Regelkonsistenz: Widerspricht die Szene den Technik-, Überlicht- oder Physikregeln aus
       der Story Bible?
   - id: extrapolation_depth
+    rule: extrapolation
     text: >-
       Extrapolation: Zeigt die Szene soziale oder alltägliche Folgen der Technik?
   - id: term_introduction
@@ -219,6 +224,7 @@ review_criteria:
       Begriffseinführung: Sind neue Fachbegriffe aus dem Kontext verständlich und konsistent
       geschrieben?
   - id: white_room
+    rule: grounding
     text: >-
       Räumliche Verankerung: Ist die Szene konkret verortet, oder spielt sie in einem leeren
       Raum?
