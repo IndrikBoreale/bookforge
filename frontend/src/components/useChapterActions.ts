@@ -32,7 +32,12 @@ type Options = {
   setBusy: Dispatch<SetStateAction<string | null>>
   setNotice: Dispatch<SetStateAction<string | null>>
   setError: Dispatch<SetStateAction<unknown>>
+  /** Loads the chapter again (`useChapterLock`). */
+  refresh: () => void
 }
+
+/** Errors of a page that does not know what happened to the chapter: in another tab, or after the connection broke. */
+const OUT_OF_DATE = ['chapter.busy', 'chapter.locked', 'network']
 
 /** The chapter view's async actions: draft stream, logic fixes, expansion, plan and chapter approval, delete. */
 export function useChapterActions({
@@ -54,6 +59,7 @@ export function useChapterActions({
   setBusy,
   setNotice,
   setError,
+  refresh,
 }: Options) {
   const { t } = useTranslation()
   const errorText = useErrorText()
@@ -61,6 +67,11 @@ export function useChapterActions({
   const { report, setReport, stale } = check
   const progress = useDraftProgress()
   const fmt = useFormat()
+
+  function fail(err: unknown) {
+    setError(err)
+    if (err instanceof ApiError && OUT_OF_DATE.includes(err.code)) refresh()
+  }
 
   async function run(label: string, action: () => Promise<ChapterDetail | void>) {
     setError(null)
@@ -74,7 +85,7 @@ export function useChapterActions({
       if (result) apply(result)
     } catch (err) {
       failure = err
-      setError(err)
+      fail(err)
     } finally {
       // Before `setBusy`: this view knows the outcome already, only another one takes it over
       end?.(result ?? null, failure)
@@ -117,10 +128,10 @@ export function useChapterActions({
                   })
                 : null,
           )
-        } else if (event.type === 'error') setError(new ApiError(event.code, event.params))
+        } else if (event.type === 'error') fail(new ApiError(event.code, event.params))
       }, controller.signal)
     } catch (err) {
-      if (!controller.signal.aborted) setError(err)
+      if (!controller.signal.aborted) fail(err)
     } finally {
       setStreamText(null)
       setBusy(null)

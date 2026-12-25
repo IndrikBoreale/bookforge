@@ -104,3 +104,41 @@ test('text that was unsaved when another tab had the chapter accepted is still t
   await button(page, t('chapter.saveText')).click()
   await expect.poll(() => load(api, slug)).toMatchObject({ content: typed })
 })
+
+test('a page that was open before learns of the approval when the backend refuses its own', async ({ page, api }) => {
+  const slug = await checkedProject(api, 'Abnahme schon offen')
+  await page.goto(url(slug))
+  await expect(editor(page)).toBeEditable()
+  const approval = api.call('POST', `${url(slug)}/approve`)
+  await runs(api, slug, 'approve')
+  await expect(editor(page)).toBeEditable()
+
+  await button(page, t('chapter.approve')).click()
+  await expect(approving(page)).toBeVisible()
+  await expect(editor(page)).not.toBeEditable()
+  await approval
+  await expect(button(page, t('chapter.reopen'))).toBeEnabled()
+  await expect(page.getByText(t('errors.chapter.busy', { number: 1 }))).toBeHidden()
+})
+
+test('a waiting page leaves the cursor alone and says that the approval was not completed', async ({ page, api }) => {
+  const slug = await checkedProject(api, 'Abnahme abgelehnt')
+  const approval = page.request.post(`/api${url(slug)}/approve`)
+  await runs(api, slug, 'approve')
+  // Opened from a search hit, which is selected in the text once
+  await page.goto(`${url(slug)}?q=Turm`)
+  await expect(approving(page)).toBeVisible()
+  const cursor = () => editor(page).evaluate((el) => (el as unknown as { selectionStart: number }).selectionStart)
+  await expect.poll(cursor).toBe(TEXT.indexOf('Turm'))
+  await editor(page).press('Control+Home')
+  await page.waitForResponse((response) => response.url().endsWith(`/api${url(slug)}`))
+  await page.waitForTimeout(300)
+  expect(await cursor()).toBe(0)
+
+  // A text saved meanwhile is not the one the approval read, so the backend refuses it
+  await api.call('PUT', `${url(slug)}/content`, { content: 'Ein neuer Text.' })
+  expect((await approval).status()).toBe(409)
+  await expect(page.getByText(t('chapter.notCompleted.approve'))).toBeVisible()
+  await expect(editor(page)).toBeEditable()
+  await expect(editor(page)).toHaveValue('Ein neuer Text.')
+})

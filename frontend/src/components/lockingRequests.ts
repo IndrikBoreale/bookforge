@@ -65,23 +65,36 @@ type Options = {
   setError: (error: unknown) => void
   /** Outcome of a request an earlier view of this chapter started. */
   onEnd: (result: ChapterDetail | null, error: unknown) => void
+  /** A request of another page ended without a result; why is known only there. */
+  onNotCompleted: (request: LockingRequest) => void
 }
+
+const completed = (request: LockingRequest, before: ChapterDetail | null, after: ChapterDetail) =>
+  request === 'approve' ? after.status === 'approved' : after.beats !== before?.beats
 
 /**
  * The request that locks the chapter: one of this page, or one the backend reports
  * (`chapter.running`: started before a reload, or in another tab). Nobody tells this page how the
- * latter ends, so it loads the chapter until nothing runs any more. Also returns the error of a
- * failed load.
+ * latter ends, so it loads the chapter until nothing runs any more. `refresh` loads it once, after
+ * an answer which says that this page is out of date. Also returns the error of a failed poll.
  */
-export function useChapterLock({ slug, number, chapter, busy, dirty, apply, showChapter, setError, onEnd }: Options) {
+export function useChapterLock({ slug, number, chapter, busy, dirty, apply, showChapter, setError, onEnd, onNotCompleted }: Options) {
   const own = useOwnRequest(slug, number, onEnd)
   const running = chapter?.running ?? null
   const waiting = running !== null && own === null && !busy
-  const latest = useRef({ waiting, dirty })
+  const latest = useRef({ waiting, running, chapter, dirty })
   useEffect(() => {
-    latest.current = { waiting, dirty }
+    latest.current = { waiting, running, chapter, dirty }
   })
   const loading = useRef(false)
+
+  const show = (detail: ChapterDetail) => {
+    if (detail.status === 'approved' && latest.current.dirty) {
+      // Accepted without this input, which can only be saved once the chapter is open again
+      showChapter(detail)
+      setError(new ApiError('chapter.locked', { number }))
+    } else apply(detail)
+  }
 
   const pollError = usePolling(
     waiting,
@@ -91,17 +104,19 @@ export function useChapterLock({ slug, number, chapter, busy, dirty, apply, show
       loading.current = true
       try {
         const detail = await chaptersApi.getChapter(slug, number)
-        if (!latest.current.waiting) return
-        if (detail.status === 'approved' && latest.current.dirty) {
-          // Accepted without this input, which can only be saved once the chapter is open again
-          showChapter(detail)
-          setError(new ApiError('chapter.locked', { number }))
-        } else apply(detail)
+        const { waiting: stillWaiting, running: request, chapter: before } = latest.current
+        // Nothing to show while it runs: showing the chapter again would move the cursor to a search hit
+        if (!stillWaiting || !request || detail.running === request) return
+        setError(null) // Such as the refusal that told this page of the request
+        show(detail)
+        if (!completed(request, before, detail)) onNotCompleted(request)
       } finally {
         loading.current = false
       }
     },
     POLL_MS,
   )
-  return { lockingRequest: own ?? running, pollError }
+  // If this fails too, the error that led here is still the one to show
+  const refresh = () => void chaptersApi.getChapter(slug, number).then(show, () => undefined)
+  return { lockingRequest: own ?? running, pollError, refresh }
 }

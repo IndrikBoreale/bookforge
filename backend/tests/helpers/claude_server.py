@@ -55,7 +55,7 @@ def end(stop_reason: str) -> list[dict]:
 class ClaudeServer(ThreadingHTTPServer):
     """Answers every call with `events`, then says nothing more until the caller hangs up, unless
     the events end the message. `silent` counts the calls that wait, `hung_up` those that ended.
-    Clearing `answering` holds back even the response headers."""
+    Clearing `answering` holds back even the response headers, `starting` what follows them."""
 
     daemon_threads = True
 
@@ -64,6 +64,8 @@ class ClaudeServer(ThreadingHTTPServer):
         self.events = events
         self.answering = threading.Event()
         self.answering.set()
+        self.starting = threading.Event()
+        self.starting.set()
         self.silent = threading.Semaphore(0)
         self.hung_up = threading.Semaphore(0)
 
@@ -92,6 +94,9 @@ class _Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "text/event-stream")
             self.send_header("Transfer-Encoding", "chunked")
             self.end_headers()
+            if not self.server.starting.is_set():
+                self.server.silent.release()
+                self.server.starting.wait(10)
             for event in self.server.events:
                 self._send(f"event: {event['type']}\ndata: {json.dumps(event)}\n\n".encode())
             if self.server.events[-1]["type"] in ("message_stop", "error"):
@@ -121,4 +126,5 @@ def claude_server(monkeypatch, events: Sequence[dict]) -> Iterator[ClaudeServer]
             yield server
         finally:
             server.answering.set()
+            server.starting.set()
             server.shutdown()

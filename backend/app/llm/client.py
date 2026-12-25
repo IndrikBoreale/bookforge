@@ -79,8 +79,9 @@ def anthropic_stream_llm(*, model: str, **request: Any) -> Iterator[str]:
     received: list[str] = []
     with _translate_errors(model), client.beta.messages.stream(**params) as stream:
         try:
-            if cancel.is_set():  # Before Claude answered: its first event says what that cost
-                next(iter(stream), None)
+            # Never hung up on before the first event: it says what the prompt cost
+            next(iter(stream), None)
+            if cancel.is_set():
                 return
             with cancel.ends_with(lambda: _hang_up(stream)):
                 for piece in stream.text_stream:

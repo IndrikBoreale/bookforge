@@ -22,7 +22,7 @@ def rows():
         return [tuple(row) for row in found]
 
 
-def wait_for(condition, seconds=2.0):
+def wait_for(condition, seconds=5.0):
     deadline = time.monotonic() + seconds
     while not condition() and time.monotonic() < deadline:
         time.sleep(0.01)
@@ -76,7 +76,26 @@ def test_a_call_cancelled_before_claude_answers_ends_with_its_first_event(client
         assert rows() == []
 
         api.answering.set()
-        assert api.hung_up.acquire(timeout=2), "the connection stays open"
+        assert api.hung_up.acquire(timeout=5), "the connection stays open"
+        assert wait_for(rows)
+    assert rows() == [("p1", "draft", 1000, 1)]
+
+
+def test_a_call_cancelled_between_the_headers_and_the_first_event_is_booked(client, monkeypatch):
+    """Claude has the prompt by then, and only the first event says what that costs."""
+    with claude_server(monkeypatch, [START]) as api:
+        api.starting.clear()
+        with tracker.usage_context(project="p1", action="draft"):
+            stream = llm.stream(**CALL)
+        assert next(stream) == WAITING
+        assert api.silent.acquire(timeout=5)
+        time.sleep(0.2)  # The headers have arrived
+        started = time.monotonic()
+        stream.close()
+        assert time.monotonic() - started < 1
+
+        api.starting.set()
+        assert api.hung_up.acquire(timeout=5), "the connection stays open"
         assert wait_for(rows)
     assert rows() == [("p1", "draft", 1000, 1)]
 

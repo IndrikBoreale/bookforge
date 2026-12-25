@@ -46,6 +46,10 @@
     "approve": "Menschliche Prüfung abschließen und akzeptieren",
     "textLocked": "Der Text wird gerade geändert und ist so lange gesperrt.",
     "approving": "Abnahme läuft, der Text ist so lange gesperrt.",
+    "notCompleted": {
+      "approve": "Die Abnahme wurde nicht abgeschlossen. Das Kapitel ist noch offen.",
+      "beats": "Es wurde kein neuer Szenenplan erstellt."
+    },
     "confirmApprove": "Menschliche Prüfung von Kapitel {{number}} abschließen und das Kapitel akzeptieren? Danach ist es gesperrt.",
     "saveBeforeApprove": "Es gibt ungespeicherte Änderungen. Speichern und freigeben?",
     "delete": "Kapitel löschen",
