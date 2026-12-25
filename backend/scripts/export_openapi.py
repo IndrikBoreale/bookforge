@@ -4,8 +4,10 @@ Usage: uv run python scripts/export_openapi.py [output path]
 Default output: ../frontend/openapi.json (input for `npm run gen:api`).
 """
 
+import atexit
 import json
 import os
+import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -14,7 +16,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 # create_app() creates the data folder; keep that out of the user's real data directory.
-os.environ["BOOKFORGE_DATA"] = tempfile.mkdtemp(prefix="bookforge-openapi-")
+DATA = tempfile.mkdtemp(prefix="bookforge-openapi-")
+atexit.register(shutil.rmtree, DATA, ignore_errors=True)
+os.environ["BOOKFORGE_DATA"] = DATA
 
 from app.main import create_app  # noqa: E402
 

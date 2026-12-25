@@ -15,7 +15,9 @@ const NOWHERE = 'http://0.0.0.0:9'
 const live = process.argv.includes('--live')
 const ports = process.argv.slice(2).filter((arg) => arg !== '--live')
 const backend = resolve(import.meta.dirname, '..', '..', 'backend')
-const instances = ports.map((port) => ({ port, data: mkdtempSync(join(tmpdir(), 'bookforge-e2e-')) }))
+// The run's folder is removed by the process that runs the tests, see runFolder.ts.
+const folder = process.env.BOOKFORGE_E2E_RUN ?? tmpdir()
+const instances = ports.map((port) => ({ port, data: mkdtempSync(join(folder, 'bookforge-e2e-')) }))
 const children = new Set()
 
 /** Runs `uv run <args>` on the data folder; resolves with the exit code. */
