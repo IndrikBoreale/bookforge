@@ -23,11 +23,7 @@ export type FormRegistry = {
   discardAll: () => void
 }
 
-export const FormRegistryContext = createContext<FormRegistry>({
-  report: () => {},
-  remove: () => {},
-  discardAll: () => {},
-})
+export const FormRegistryContext = createContext<FormRegistry>({ report: () => {}, remove: () => {}, discardAll: () => {} })
 
 /**
  * Registers a form with the app's one guard (`components/ui/UnsavedInputGuard.tsx`), which asks

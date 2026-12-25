@@ -46,7 +46,7 @@ export default function LeaveGuard({ dirty, busy, onSave, onDiscard, onStay }: P
       if (!away) return blocker.proceed()
       // Several quick steps: the history already is where they lead, only the page is not
       blocker.reset()
-      void navigate(window.location.pathname + window.location.search, { replace: true })
+      void navigate(window.location.href.slice(window.location.origin.length), { replace: true })
     })
   }, [blocker, dirty, navigate, whenSettled])
 

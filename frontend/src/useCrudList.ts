@@ -48,7 +48,10 @@ export function useCrudList<Item extends { id: number }, Draft extends object, P
     await attempt(() =>
       id === 'new' ? create(toPayload(edited)) : update(id, changes(toPayload(edited), toPayload(start))),
     )
-    setEditing((now) => (now && now !== editing && now.id === id && id !== 'new' ? { ...now, start: edited } : null))
+    setEditing((now) => {
+      if (now?.start !== start) return now // Another form, opened meanwhile
+      return now === editing || id === 'new' ? null : { ...now, start: edited }
+    })
   }
 
   const unsaved: Record<'editing' | 'draft', UnsavedInput> = {

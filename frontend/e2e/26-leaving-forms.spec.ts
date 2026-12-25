@@ -166,6 +166,36 @@ test('an open form whose entry was replaced asks nothing', async ({ page, api })
   await expect(page).toHaveURL(`/projects/${slug}/timeline`)
 })
 
+for (const next of ['Alt', 'Zwei']) {
+  test(`the form of "${next}", opened while "Alt" is still being saved, is left alone`, async ({ page, api }) => {
+    const slug = await newProject(api)
+    await api.call('POST', `/projects/${slug}/threads`, { title: 'Zwei' })
+    const [{ id }] = await api.call<{ id: number }[]>('GET', `/projects/${slug}/threads`)
+    await page.goto(`/projects/${slug}/outline`)
+    const threads = card(page, 'outline.threads').getByRole('list')
+    const description = threads.getByRole('textbox', { name: t('outline.description'), exact: true })
+    const edit = (title: string) =>
+      threads.getByRole('listitem').filter({ hasText: title }).getByRole('button', { name: t('common.edit'), exact: true }).click()
+    await edit('Alt')
+    await description.fill('Gespeichert')
+    const held = await hold(page, 'PATCH', `/projects/${slug}/threads/${id}`)
+    await threads.getByRole('button', { name: t('common.save'), exact: true }).click()
+    await held.arrived
+    await threads.getByRole('button', { name: t('common.cancel'), exact: true }).click()
+    await edit(next)
+    if (next !== 'Alt') await description.fill('Getippt')
+    const reloaded = page.waitForResponse((r) => r.url().endsWith('/threads') && r.request().method() === 'GET')
+    await held.release()
+    await reloaded
+
+    await openTab(page, 'timeline')
+    if (next !== 'Alt') await answer(page, 'save').click()
+    await expect(page).toHaveURL(`/projects/${slug}/timeline`)
+    const stored = await api.call<{ description: string }[]>('GET', `/projects/${slug}/threads`)
+    expect(stored.map((th) => th.description)).toEqual(['Gespeichert', next === 'Alt' ? '' : 'Getippt'])
+  })
+}
+
 test('nothing can be typed into the outline while it is being saved', async ({ page, api }) => {
   const slug = await newProject(api)
   await page.goto(`/projects/${slug}/outline`)
