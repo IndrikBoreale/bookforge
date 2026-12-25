@@ -6,6 +6,12 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.16.5 (2026-12-24)
+
+### Fixes
+
+- Close a streamed answer as soon as the client goes away (PR #447)
+
 ## 1.16.4 (2026-12-24)
 
 ### Fixes
