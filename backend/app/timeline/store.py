@@ -16,7 +16,7 @@ from app.db import row_to_dict
 from app.errors import conflict, not_found
 from app.hooks import on_chapter_deleted
 from app.projects.db import connect
-from app.table import Table
+from app.table import Table, Target
 from app.timeline.models import (
     STATE_FIELDS,
     ChapterTimeline,
@@ -171,7 +171,7 @@ def delete_for_chapter(slug: str, number: int) -> None:
 
 
 def replace_proposals(
-    slug: str,
+    target: Target,
     number: int,
     entry: TimelineUpdate | None,
     states: dict[int, StateFields],
@@ -179,7 +179,7 @@ def replace_proposals(
     """Stores Claude's proposals for a chapter. Old proposals of the chapter are replaced;
     anything the author already confirmed stays untouched."""
     now = now_iso()
-    with connect(slug) as conn:
+    with _states.open(target) as conn:
         conn.execute(
             "DELETE FROM entity_states WHERE chapter = ? AND status = 'proposed'", (number,)
         )

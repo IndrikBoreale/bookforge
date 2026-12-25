@@ -3,12 +3,15 @@
 import json
 import sqlite3
 
-from app.autofix.models import FixEdit, FixStatus, FixVerification, IssueFix, Passage
+from app.autofix.models import FixEdit, FixStatus, FixVerification, IssueFix, JobState, Passage
+from app.autofix.repetitions import SOURCE as REPETITION
 from app.chapters import issues as chapter_issues
+from app.chapters.models import LogicIssue
 from app.clock import now_iso
+from app.craft.service import anchor
 from app.hooks import on_chapter_deleted
 from app.projects.db import connect
-from app.table import Table
+from app.table import Table, Target
 
 # Proposals that still wait for the author; a new proposal replaces them
 PENDING = ("ready", "needs_author", "stale")
@@ -26,8 +29,8 @@ def get_fix(slug: str, fix_id: int) -> IssueFix:
     return _fixes.get(slug, fix_id)
 
 
-def latest_for_issue(slug: str, issue_id: int) -> IssueFix | None:
-    with connect(slug) as conn:
+def latest_for_issue(target: Target, issue_id: int) -> IssueFix | None:
+    with _fixes.open(target) as conn:
         row = conn.execute(
             "SELECT * FROM issue_fixes WHERE issue_id = ? ORDER BY id DESC LIMIT 1", (issue_id,)
         ).fetchone()
@@ -35,7 +38,7 @@ def latest_for_issue(slug: str, issue_id: int) -> IssueFix | None:
 
 
 def create_fix(
-    slug: str,
+    conn: sqlite3.Connection,
     issue_id: int,
     status: FixStatus,
     instruction: str,
@@ -44,22 +47,19 @@ def create_fix(
     edits: list[FixEdit],
     bases: dict[int, int],
 ) -> IssueFix:
-    with connect(slug) as conn:
-        conn.execute(
-            f"DELETE FROM issue_fixes WHERE issue_id = ? AND status IN {PENDING}", (issue_id,)
-        )
-        return _fixes.insert(
-            conn,
-            {
-                "issue_id": issue_id,
-                "status": status,
-                "instruction": instruction,
-                "question": question,
-                "passages": passages,
-                "edits": edits,
-                "bases": bases,
-            },
-        )
+    conn.execute(f"DELETE FROM issue_fixes WHERE issue_id = ? AND status IN {PENDING}", (issue_id,))
+    return _fixes.insert(
+        conn,
+        {
+            "issue_id": issue_id,
+            "status": status,
+            "instruction": instruction,
+            "question": question,
+            "passages": passages,
+            "edits": edits,
+            "bases": bases,
+        },
+    )
 
 
 def set_status(
@@ -99,6 +99,20 @@ def clean_up_findings(slug: str, number: int) -> None:
             [(i.id,) for i in changed],
         )
         _skip_in_running_job(conn, {i.id for i in (*deleted, *changed)})
+        for issue in changed:
+            if _quote_is_gone(conn, issue):
+                chapter_issues.drop_quote(conn, issue.id)
+
+
+def _quote_is_gone(conn: sqlite3.Connection, issue: LogicIssue) -> bool:
+    """Whether no remaining chapter contains the main quote, which does not say where it came
+    from. A fixed finding keeps it as history (its fix changed that very passage), and a
+    repeated phrase is the finding itself."""
+    if not issue.quote.strip() or issue.status == "fixed" or issue.source == REPETITION:
+        return False
+    latest = "SELECT content FROM chapter_versions WHERE chapter = ? ORDER BY version DESC LIMIT 1"
+    texts = [conn.execute(latest, (number,)).fetchone() for number in issue.chapters]
+    return not any(text and anchor(text["content"], issue.quote) for text in texts)
 
 
 def _skip_in_running_job(conn: sqlite3.Connection, issue_ids: set[int]) -> None:
@@ -115,4 +129,25 @@ def _skip_in_running_job(conn: sqlite3.Connection, issue_ids: set[int]) -> None:
         conn.execute(
             "UPDATE autofix_jobs SET items = ?, states = ? WHERE id = ?",
             (json.dumps(items, ensure_ascii=False), json.dumps(states), job["id"]),
+        )
+
+
+def waits_in_job(conn: sqlite3.Connection, job_id: int, issue_id: int) -> bool:
+    """Whether the job still has to store a proposal for this finding."""
+    sql = "SELECT json_extract(states, ?) AS state FROM autofix_jobs WHERE id = ?"
+    row = conn.execute(sql, (f'$."{issue_id}"', job_id)).fetchone()
+    return row is not None and row["state"] == "pending"
+
+
+def set_job_state(
+    conn: sqlite3.Connection, job_id: int, issue_id: int, state: JobState, error: str
+) -> None:
+    key = f'$."{issue_id}"'
+    conn.execute(
+        "UPDATE autofix_jobs SET states = json_set(states, ?, ?) WHERE id = ?", (key, state, job_id)
+    )
+    if error:
+        conn.execute(
+            "UPDATE autofix_jobs SET errors = json_set(errors, ?, ?) WHERE id = ?",
+            (key, error, job_id),
         )

@@ -6,10 +6,26 @@ call per chapter). All proposal calls share one book-wide prefix (Story Bible an
 summaries) that the prompt cache reuses. Rejected findings are not proposed again.
 """
 
+import sqlite3
+
 from app import batch_jobs
 from app.autofix import store
-from app.autofix.models import FixJob, FixQueue, Passage, ProposeAllResult, QueueItem
-from app.autofix.propose import book_prefix, call_args, prepare, propose, store_result
+from app.autofix.models import (
+    FixJob,
+    FixQueue,
+    JobState,
+    Passage,
+    ProposeAllResult,
+    QueueItem,
+)
+from app.autofix.propose import (
+    book_prefix,
+    call_args,
+    prepare,
+    propose,
+    require_current,
+    store_result,
+)
 from app.chapters import issues as chapter_issues
 from app.costs.tracker import usage_context
 from app.errors import AppError, bad_request, conflict
@@ -19,6 +35,7 @@ from app.llm import client as llm
 from app.llm.tasks import error_code
 from app.llm.typed import batch_result
 from app.projects import store as projects
+from app.projects.db import writing
 from app.variants import guards as variants
 
 TABLE = "autofix_jobs"
@@ -142,35 +159,38 @@ def _apply(slug: str, row: dict) -> None:
     job = FixJob.model_validate(row)
     with usage_context(action="autofix_propose"):
         info = llm.batch_poll(job.batch_id)
-    states, errors = dict(job.states), dict(job.errors)
     if info["status"] == "ended":
-        items = row["items"]
-        latest = store.latest_by_issue(slug)
         results = info.get("results", {})
-        for key, item in items.items():
-            issue_id = int(key)
-            states[issue_id], error = _take_over(
-                slug, issue_id, item, results.get(f"issue-{key}"), job, latest
-            )
-            if error:
-                errors[issue_id] = error
-    counts = info.get("counts", {})
-    JOBS.close(slug, job.id, info["status"], states=states, errors=errors, counts=counts)
+        for key, item in row["items"].items():
+            _take_over(slug, job, int(key), item, results.get(f"issue-{key}"))
+    # Without the states: a chapter deleted since `row` was read has changed them
+    JOBS.close(slug, job.id, info["status"], counts=info.get("counts", {}))
 
 
-def _take_over(slug, issue_id, item, outcome, job, latest) -> tuple[str, str]:
-    """(state, error code) of one finding when the batch has ended."""
-    try:
-        issue = chapter_issues.get_issue(slug, issue_id)
-    except AppError:
-        issue = None  # Replaced by a later review
-    newer = issue_id in latest and latest[issue_id][1] > job.created_at.isoformat()
-    if issue is None or issue.status != "open" or newer:
-        return "skipped", ""
+def _take_over(slug: str, job: FixJob, issue_id: int, item: dict, outcome: dict | None) -> None:
+    """Stores the proposal of one finding when the batch has ended. One transaction from the
+    checks on, so a chapter is deleted either before them or after the proposal is there."""
+    with writing(slug) as conn:
+        if store.waits_in_job(conn, job.id, issue_id):
+            state, error = _result(conn, job, issue_id, item, outcome)
+            store.set_job_state(conn, job.id, issue_id, state, error)
+
+
+def _result(
+    conn: sqlite3.Connection, job: FixJob, issue_id: int, item: dict, outcome: dict | None
+) -> tuple[JobState, str]:
+    """(state, error code) of one finding."""
     passages = [Passage.model_validate(p) for p in item["passages"]]
+    try:
+        require_current(conn, issue_id, passages)
+    except AppError:
+        return "skipped", ""  # Resolved, changed or replaced by a later review
+    latest = store.latest_for_issue(conn, issue_id)
+    if latest and latest.created_at > job.created_at:
+        return "skipped", ""
     bases = {int(k): v for k, v in item["bases"].items()}
     try:
-        store_result(slug, issue_id, "", passages, bases, batch_result(outcome, dict))
+        store_result(conn, issue_id, "", passages, bases, batch_result(outcome, dict))
     except AppError as exc:
         return "failed", error_code(exc)
     return "done", ""

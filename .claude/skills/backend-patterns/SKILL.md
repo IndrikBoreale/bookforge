@@ -18,6 +18,7 @@ The rules are in `backend/CLAUDE.md`; this is the detail behind them.
 ## Claude calls
 - Prompts with sections: `load_prompts("<feature>", "<section>")`.
 - `complete_model(Model, profile=, system=, prompt=, **kw)` builds `strict_schema(Model)` (or takes `schema=`), applies the profile, books the call to the profile when no action is set and validates leniently: invalid list items dropped, missing lists `[]`, missing texts `""`, else `llm.invalid_json`.
+- Storing an answer about one chapter: `text = reading.read(slug, n)` before the call, then `with reading.storing(slug, text) as conn:` (`app/chapters/reading.py`); it refuses if the chapter was reopened, changed or deleted meanwhile. Check and write in one transaction elsewhere: `writing(slug)` from `app/projects/db.py`.
 - `batch_result(outcome, Model)`: `dict` for the raw object, no model for text.
 
 ## Background work

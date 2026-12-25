@@ -11,14 +11,14 @@ from app.outline import store
 from app.outline.models import OutlineEntryInput, SetupInput, SetupUpdate, ThreadInput, ThreadUpdate
 from app.projects.db import connect
 from tests.helpers import outline
-from tests.helpers.outline import approve_chapter
+from tests.helpers.outline import approve_chapter, track_answer
+from tests.helpers.outline import setup_states as setups
+from tests.helpers.outline import thread_states as threads
 from tests.helpers.variants import add_rows, adopt, branch, rows
 from tests.workflow import accept
 
 claude = outline.claude
 step = importlib.import_module("app.migrations.project_db.202612241310_tracked_setups")
-
-NOTHING = {"thread_events": [], "new_threads": [], "new_setups": [], "payoffs": []}
 
 
 @pytest.fixture
@@ -46,7 +46,7 @@ def happens(thread_id: int, kind: str) -> dict:
 
 def write(client, claude, slug: str, number: int = 2, **track) -> None:
     """Writes and approves the chapter; `track` is what Claude reads from its text."""
-    claude.track = NOTHING | track
+    claude.track = track_answer(**track)
     approve = f"/api/projects/{slug}/chapters"
     assert client.post(approve, json={"title": "Zwei"}).status_code == 201
     chapters.add_version(slug, number, "Mara öffnet die Truhe.", "generated")
@@ -58,15 +58,6 @@ def delete(client, slug: str, number: int = 2) -> None:
     if chapters.get_chapter(slug, number).status == "approved":
         assert client.post(f"{url}/reopen").status_code == 200
     assert client.delete(url).status_code == 204
-
-
-def threads(slug: str) -> dict[str, tuple[str, list[int]]]:
-    """Title -> status and the chapters of its events."""
-    return {t.title: (t.status, [e.chapter for e in t.events]) for t in store.list_threads(slug)}
-
-
-def setups(slug: str) -> dict[str, tuple[str, int | None]]:
-    return {s.description: (s.status, s.resolved_chapter) for s in store.list_setups(slug)}
 
 
 def test_a_new_text_is_judged_anew(client, claude, book):
@@ -227,7 +218,7 @@ def test_a_chapter_approved_twice_leaves_no_status_behind(client, claude, book):
     by_hand = thread(book, "Von Hand", event(1, "opened"), status="resolved")
     write(client, claude, book, thread_events=[happens(signal, "resolved")])
     client.post(f"/api/projects/{book}/chapters/2/reopen")
-    claude.track = NOTHING | {"thread_events": [happens(i, "developed") for i in (signal, by_hand)]}
+    claude.track = track_answer(thread_events=[happens(i, "developed") for i in (signal, by_hand)])
     assert accept(client, book, 2).status_code == 200
     both = [1, 2]
     assert threads(book) == {"Signal": ("developed", both), "Von Hand": ("resolved", both)}

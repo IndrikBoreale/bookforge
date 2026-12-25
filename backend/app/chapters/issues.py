@@ -12,7 +12,7 @@ from app.chapters.models import IssueStatus, LogicIssue
 from app.clock import now_iso
 from app.errors import conflict
 from app.projects.db import connect
-from app.table import Table
+from app.table import Table, Target
 
 FIX_TEXT = {
     "de": {
@@ -91,8 +91,8 @@ def open_counts(conn) -> Counter[int]:
     return counts
 
 
-def get_issue(slug: str, issue_id: int) -> LogicIssue:
-    return _issues.get(slug, issue_id)
+def get_issue(target: Target, issue_id: int) -> LogicIssue:
+    return _issues.get(target, issue_id)
 
 
 def require_open(slug: str, issue_id: int, number: int) -> LogicIssue:
@@ -139,9 +139,19 @@ def remove_chapter(
         if reviewed and len(remaining) == 1:
             changes["fingerprint"] = OUTDATED
         elif reviewed and issue.fingerprint:
-            changes["fingerprint"] = fingerprint(issue.category, remaining, issue.quote)
+            quote = issue.quote
+            if not quote and fingerprint(issue.category, issue.chapters, "") != issue.fingerprint:
+                # Lost to an earlier deletion (`drop_quote`): it must not match a finding that
+                # was reported without a quote
+                quote = issue.fingerprint
+            changes["fingerprint"] = fingerprint(issue.category, remaining, quote)
         changed.append(_issues.update(conn, issue.id, changes))
     return deleted, changed
+
+
+def drop_quote(conn: sqlite3.Connection, issue_id: int) -> None:
+    """The main quote. The fingerprint still stands for the quote as reported."""
+    _issues.update(conn, issue_id, {"quote": ""})
 
 
 def replace_from_review(slug: str, findings, existing: set[int]) -> int:
