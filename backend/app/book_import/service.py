@@ -10,6 +10,7 @@ volumes and the series Bible work exactly as for volumes written in BookForge. T
 from pathlib import Path
 from typing import Final
 
+from app import jsonfile
 from app.book_import.models import ImportStatus
 from app.book_import.split import split_book
 from app.chapters import store as chapters
@@ -48,8 +49,7 @@ def import_volume(series_slug: str, filename: str, content: bytes, title: str) -
     for part in parts:
         chapter = chapters.create_chapter(created.slug, ChapterCreate(title=part.title[:200]))
         chapters.add_version(created.slug, chapter.number, part.text, "imported")
-    source = prefill.source_from_split(split, extracted.author or "")
-    _source_path(created.slug).write_text(source.model_dump_json(), "utf-8")
+    store_source(created.slug, prefill.source_from_split(split, extracted.author or ""))
     return projects.get_project(created.slug)
 
 
@@ -58,15 +58,22 @@ def _source_path(slug: str) -> Path:
     return projects.project_dir(slug) / SOURCE_FILE
 
 
+def store_source(slug: str, source: PrefillSource) -> None:
+    jsonfile.write_model(_source_path(slug), source)
+
+
+def load_source(slug: str) -> PrefillSource | None:
+    return jsonfile.read_model(_source_path(slug), PrefillSource, lenient=False)
+
+
 def _prefill(slug: str) -> None:
     """Book info suggestions and marketing drafts for the empty listing texts. Runs once:
     the source file is removed afterwards, so a resumed import skips it."""
     from app.marketing import service as marketing
 
-    path = _source_path(slug)
-    if not path.is_file():
+    source = load_source(slug)
+    if source is None:
         return
-    source = PrefillSource.model_validate_json(path.read_text("utf-8"))
     summaries = "\n\n".join(c.summary for c in chapters.list_chapters(slug) if c.summary)
     source.summaries = prefill.tail_words(summaries, prefill.SUMMARY_WORDS)
     prefill.collect_safely(slug, source, "import")
@@ -77,7 +84,7 @@ def _prefill(slug: str) -> None:
             lambda: marketing.generate(slug, empty),
             f"Marketing drafts of imported {slug} not generated",
         )
-    path.unlink(missing_ok=True)
+    _source_path(slug).unlink(missing_ok=True)
 
 
 def _imported(slug: str) -> list:

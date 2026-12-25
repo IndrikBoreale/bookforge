@@ -14,7 +14,7 @@ from app import jsonfile
 from app.appendix import service as appendix
 from app.clarify import store as clarify
 from app.config import get_settings
-from app.errors import bad_request, conflict, not_found
+from app.errors import AppError, bad_request, conflict, not_found
 from app.hooks import keeps_slug
 from app.projects import store as projects
 from app.projects.models import SHARED_FIELDS, BookInfo, Project, ProjectCreate, SharedField
@@ -57,17 +57,26 @@ def _write(series: Series) -> None:
     jsonfile.write_yaml(path / SERIES_FILE, series.model_dump(mode="json"))
 
 
-def _read(path: Path) -> Series:
-    return Series.model_validate(jsonfile.load_yaml(jsonfile.read_text(path / SERIES_FILE)))
+def _read(path: Path) -> Series | None:
+    """None without a file, also if the series is deleted at this moment. A file that cannot
+    be read is an error, never a missing series."""
+    try:
+        text = jsonfile.read_text(path / SERIES_FILE)
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    return Series.model_validate(jsonfile.load_yaml(text))
 
 
 def list_series() -> list[Series]:
-    items = [_read(p) for p in series_root().iterdir() if (p / SERIES_FILE).is_file()]
+    items = [series for p in series_root().iterdir() if (series := _read(p)) is not None]
     return sorted(items, key=lambda s: s.updated_at, reverse=True)
 
 
 def get_series(slug: str) -> Series:
-    return _read(series_dir(slug))
+    series = _read(series_dir(slug))
+    if series is None:
+        raise not_found("series.not_found", slug=slug)
+    return series
 
 
 def series_of_volume(project_slug: str) -> Series | None:
@@ -333,7 +342,8 @@ def detail(series: Series) -> SeriesDetail:
     for number, volume in enumerate(series.volumes, start=1):
         try:
             project = projects.get_project(volume)
-        except Exception:
+        # Not on this computer, or being replaced right now. One that cannot be read is an error.
+        except (AppError, FileNotFoundError):
             log.warning("Volume %s of series %s is missing", volume, series.slug)
             continue
         chapter_list = chapters.list_chapters(volume)

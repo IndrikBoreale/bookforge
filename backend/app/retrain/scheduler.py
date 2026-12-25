@@ -17,6 +17,7 @@ import threading
 import time
 from datetime import datetime
 
+from app import jsonfile
 from app.autopilot import state as autopilot
 from app.config import get_settings
 from app.errors import AppError
@@ -108,16 +109,14 @@ def _state_path():
 
 def _state(today: str) -> dict:
     try:
-        data = json.loads(_state_path().read_text("utf-8"))
+        data = json.loads(jsonfile.read_text(_state_path()))
     except (OSError, ValueError):
         data = {}
     return data if data.get("date") == today else {"date": today, "starts": {}, "neutral": []}
 
 
 def _save_state(data: dict) -> None:
-    path = _state_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data), "utf-8")
+    jsonfile.write_json(_state_path(), data)
 
 
 # --- Tick ------------------------------------------------------------------------------

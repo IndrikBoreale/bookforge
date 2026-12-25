@@ -1,6 +1,7 @@
 """Whole-book check: continuity (Claude), chapter checks, style drift,
 repetitions. The result is stored in project.db."""
 
+import logging
 import time
 from collections import Counter, defaultdict
 from collections.abc import Callable
@@ -13,10 +14,11 @@ from app.chapters import store as chapters
 from app.chapters.models import ChapterQuote
 from app.checks import runner
 from app.db import row_to_dict
-from app.errors import bad_request
+from app.errors import AppError, bad_request
 from app.generation import context
 from app.generation.prompts import T
 from app.genres import service as genres
+from app.jobs.runner import Cancelled
 from app.llm.schema import strict_schema
 from app.llm.typed import complete_model
 from app.outline import service as outline
@@ -27,6 +29,8 @@ from app.prompts import load_prompts
 from app.style.metrics import compute_metrics
 from app.text.analysis import words
 from app.text.stopwords import BY_LANGUAGE
+
+log = logging.getLogger(__name__)
 
 DRIFT_THRESHOLD = 0.25
 LENGTH_THRESHOLD = 0.4
@@ -330,9 +334,13 @@ def run_review(
         step("continuity", 0)
         try:
             findings = continuity(slug, book, _batch_wait(step) if batch else None)
-        except Exception as exc:  # Claude errors must not prevent the rest of the check
-            detail = getattr(exc, "detail", None)
-            continuity_error = detail if isinstance(detail, dict) else {"code": "unknown"}
+        except Cancelled:
+            raise
+        except AppError as exc:  # Claude errors must not prevent the rest of the check
+            continuity_error = exc.detail
+        except Exception:  # Nor anything unexpected, but its cause must be found
+            log.exception("Continuity check of %s failed", slug)
+            continuity_error = {"code": "unknown"}
 
     checks = []
     lt_status = "ok"

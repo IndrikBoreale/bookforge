@@ -4,11 +4,13 @@ import hashlib
 import io
 import json
 import zipfile
+from pathlib import Path
 
 import pytest
 
 from app.backup.layout import PREFIX, SERIES_PREFIX
 from app.library import store as library
+from app.projects import store as projects
 from tests.fixtures import DE_PARAGRAPHS, long_text
 from tests.helpers.chapters import draft
 from tests.workflow import accept
@@ -113,3 +115,10 @@ def _replace_file(data: bytes, suffix: str, change) -> bytes:
         return name, json.dumps(manifest)
 
     return _rewrite(rewritten, fix_manifest)
+
+
+@pytest.fixture
+def script(client, project) -> Path:
+    upload = {"files": ("idee.md", b"The old idea")}
+    client.post(f"/api/projects/{project['slug']}/script", files=upload)
+    return projects.project_dir(project["slug"]) / "script" / "idee.md"

@@ -62,6 +62,7 @@ You write on a desktop PC at home and a laptop on the train. With the context sy
 - Discarding a plot variant backs it up first. The backup stays in its own folder below the backup folder; bring the variant back with **Import project** on the **Projects** page. No project lists the backups of a discarded variant, so they cannot be deleted in the app: delete the files in that folder.
 - A plot variant needs its original project on the same device too; see [Plot variants](variants.md).
 - Style sources missing on the new device are removed from the style profile and listed after the import.
+- If a file of the project is in use while you import or restore (a request that is still running, a virus scanner, a cloud sync), BookForge waits a moment. If that is not enough, it says so and nothing is replaced: try again shortly.
 - An archive from a newer BookForge version cannot be imported; update BookForge first.
 
 Technical spec: [Backup](../features/backup.md)

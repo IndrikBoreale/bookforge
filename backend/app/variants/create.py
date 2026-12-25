@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from app import jsonfile
-from app.backup.layout import DB_FILE, _staging_root
+from app.backup.layout import DB_FILE, SKIP_SUFFIXES, _staging_root
 from app.backup.pack import _snapshot_db
 from app.chapters import store as chapters
 from app.content_notes.models import StoredNotes
@@ -96,13 +96,16 @@ def _free_slug(original: str) -> str:
 
 
 def _copy_files(source: Path, target: Path, start: int) -> None:
+    leftovers = shutil.ignore_patterns(*(f"*{suffix}" for suffix in SKIP_SUFFIXES))
     for name in FOLDERS:
         if (source / name).is_dir():
-            shutil.copytree(source / name, target / name)
+            shutil.copytree(
+                source / name, target / name, ignore=leftovers, copy_function=jsonfile.copy
+            )
     for name in FILES:
         if (source / name).is_file():
             (target / name).parent.mkdir(exist_ok=True)
-            shutil.copy2(source / name, target / name)
+            jsonfile.copy(source / name, target / name)
     notes = jsonfile.read_model(source / transfer.NOTES_FILE, StoredNotes)
     if notes is not None:
         notes.ratings = {}

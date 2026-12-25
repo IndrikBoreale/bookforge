@@ -6,7 +6,7 @@ import zipfile
 
 import pytest
 
-from app.backup import auto, unpack
+from app.backup import auto, swap
 from app.chapters import store as chapters
 from app.errors import AppError
 from app.generation import pipeline, writing
@@ -80,7 +80,7 @@ def test_nothing_starts_while_the_chapter_is_taken_away(client, book, chapter, m
 
     if action == "restore":
         name = client.post(f"/api/projects/{book}/backups").json()["name"]
-        monkeypatch.setattr(unpack, "swap", start_meanwhile)
+        monkeypatch.setattr(swap, "replacing", start_meanwhile)
         url = f"/api/projects/{book}/backups/{name}/restore"
         response = client.post(url, json={"mode": "replace"})
     elif action == "forget":

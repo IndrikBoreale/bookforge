@@ -46,5 +46,6 @@ Your fantasy novel targets young adult readers. Claude suggests four personas, a
 - If you leave the tab while a persona you add or edit is not saved, BookForge asks: **Save and leave** (*Speichern und verlassen*), **Discard** (*Verwerfen*) or **Stay** (*Bleiben*).
 - A whole-book run with several personas is one of the more expensive actions; the estimate is shown before the start. Unchanged chapters reuse earlier recaps.
 - Findings whose passage is no longer in the text cannot be added as issues.
+- If a run fails because the overall report could not be written, the panel says why. Start the run again; chapters already read are reused with the scope **Only changed chapters** (*Nur geänderte Kapitel*).
 
 Technical spec: [Beta readers](../features/beta-readers.md)

@@ -82,6 +82,7 @@ For a romantasy, search "romantasy" in the genre recipes and click **Apply**: th
 - If you leave the settings with changes that are not saved yet, BookForge asks: **Save and leave** (*Speichern und verlassen*), **Discard** (*Verwerfen*) or **Stay** (*Bleiben*). A field changed back to its saved value does not count. The same holds for the backup settings further down, which have their own **Save** button.
 - Settings take effect with the next Claude request; chapters already written are not changed.
 - Context budget: the recap is condensed on chapter approval by the cheaper review model (cost action "Story so far (condense)" on the costs page). After you change an earlier chapter's summary, the next prompts send all summaries in full until the next approval condenses again. Raise **Latest chapters with full summary** if Claude loses track of recent details; a lower value saves more.
+- If the numbers of a project cannot be loaded, the dashboard marks it with **Numbers not loaded** (*Zahlen nicht geladen*) and the totals say how many projects they cover, for example "in 4 of 5 projects". Click **Load again** (*Neu laden*) to try once more; your texts are not affected.
 - The system status on the dashboard is the first place to look when spell check or the style model do not work; see [troubleshooting](../troubleshooting.md).
 
 Technical spec: [Genres](../features/genres.md)
