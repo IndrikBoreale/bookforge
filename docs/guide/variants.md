@@ -19,7 +19,7 @@ Try another turn of the story without risking the one you have: a plot variant i
 ## What it does
 
 - Copies the book from the chapter you choose. The chapters before it are the same in both versions and locked in the variant.
-- From that chapter on, the variant keeps the outline, chapter titles and notes. Scene plans, texts, summaries, timeline and relationships start empty, plot threads and setups go back to where they stood before.
+- From that chapter on, the variant keeps the outline, chapter titles and notes. Scene plans, texts, summaries, timeline and relationships start empty, plot threads and setups go back to where they stood before. A thread status you set yourself stays.
 - Copies the Story Bible whole. Entries that do not fit the new turn stay until you remove them.
 - Gives you every tool of BookForge in the variant: outline, scene plans, drafts, checks, reviews, export and backups.
 - Compares a variant with the original, chapter by chapter from the branch on: the plan side by side, and on request the texts and the beta reader reports both versions already have.
@@ -68,7 +68,7 @@ Chapter 12 of your novel ends with Mara betraying Jonas. You wonder whether she 
 - Taking over needs every changed chapter approved in the original. A chapter deleted there stays in the variant and holds the update back until the original has it again.
 - Only a changed text, title, note, scene plan or outline entry is reported. A change of the summary or timeline alone is not; it comes along with the chapter's next change.
 - Your own chapters, plot threads, setups and Story Bible stay as they are when you take chapters over. New Bible entries of the original come along only if the timeline or relationships of those chapters need them; entries you removed stay removed.
-- Taking over and adopting wait until no job runs in either version, discarding until none runs in the variant.
+- Taking over and adopting wait until no job runs in either version, discarding until none runs in the variant. Right after an approval BookForge still works for a moment (backup, summary, plot threads, timeline, relationships, learning). If you are told so, wait briefly and click again; you need not change anything.
 - Adopting needs every chapter before the branch approved in the original, and no editor's file waiting for your decision in either version.
 - After adopting, these stay the original's: the chapters before the branch, project settings, dictionary, marketing texts, script and files in the `export` folder. Plot threads, setups, book review and beta reader report come from the variant; if it has no review or report, the original's go, because they describe the replaced chapters.
 - A Story Bible entry changed in only one version keeps that change; changed in both, the variant's counts. New entries the original got for replaced chapters go and are listed.

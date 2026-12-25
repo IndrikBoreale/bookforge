@@ -5,8 +5,10 @@ import json
 import pytest
 
 from app.llm import client as llm
+from app.outline import service
+from app.projects import store as projects
 from tests.helpers import outline
-from tests.helpers.outline import FakeClaude, approve_chapter
+from tests.helpers.outline import FakeClaude, approve_chapter, thread_states, track_answer
 
 claude = outline.claude
 
@@ -201,3 +203,58 @@ def test_old_databases_get_planned_thread_columns(client, project):
     make_old(path, 4)
     threads = client.get(f"/api/projects/{slug}/threads").json()
     assert threads[0]["title"] == "Alt" and threads[0]["planned_open_chapter"] is None
+
+
+def test_a_thread_that_no_text_opens_is_not_called_open(client, claude, project):
+    """Deleting or tracking a chapter again can take the opening of a confirmed thread (#442)."""
+    slug = project["slug"]
+    for number in (1, 2):
+        approve_chapter(slug, number)
+
+    def thread(title: str, **values) -> int:
+        body = {"title": title, **values}
+        return client.post(f"/api/projects/{slug}/threads", json=body).json()["id"]
+
+    opened = {"chapter": 2, "kind": "opened", "auto": True}
+    lost = thread("Signal", events=[opened])
+    thread("Fluch", events=[opened], planned_open_chapter=2)
+    thread("Von Hand beendet", status="resolved")
+    thread("Früher geplant", planned_open_chapter=1)
+    assert client.post(f"/api/projects/{slug}/chapters/2/reopen").status_code == 200
+    assert client.delete(f"/api/projects/{slug}/chapters/2").status_code == 204
+
+    context = service.context_section(projects.get_project(slug), 2)
+    known, to_open = context.split("In diesem Kapitel zu eröffnen")
+    assert "- **Signal (noch nicht eröffnet)**" in known
+    assert "- **Früher geplant (eröffnet, seit Kapitel 1)**" in known
+    assert "- **Fluch (noch nicht eröffnet)** (Eröffnung geplant in Kapitel 2)" in to_open
+
+    approve_chapter(slug, 2)
+    assert client.post(f"/api/projects/{slug}/outline/track/2").status_code == 200
+    prompt = claude.calls[-1]["prompt"]
+    assert f"[{lost}] **Signal (noch nicht eröffnet)**" in prompt
+    assert "**Von Hand beendet (aufgelöst)**" in prompt and "Kapitel ?" not in prompt
+    # Its planned opening is this chapter, not an earlier one
+    assert "**Fluch (noch nicht eröffnet)** (Eröffnung geplant in Kapitel 2)" in prompt
+    assert "**Früher geplant (eröffnet, seit Kapitel 1)**" in prompt
+    assert "mit genau seinem Titel" in prompt  # How to report that the text opens one of them
+
+
+def test_the_text_opens_a_known_thread(client, claude, project):
+    """Claude reports it as new; the known thread gets the opening, once, and no second one is
+    created. Then no draft is told that it is not opened yet."""
+    slug = project["slug"]
+    approve_chapter(slug, 1)
+    planned = {"title": "Fluch", "proposed": True, "planned_resolve_chapter": 4}
+    for data in ({"title": "Signal"}, planned):
+        client.post(f"/api/projects/{slug}/threads", json=data)
+    new = [{"title": t, "description": "", "note": "Licht"} for t in ("signal", "Fluch", "Fluch")]
+    claude.track = track_answer(new_threads=new)
+    for _ in range(2):
+        assert client.post(f"/api/projects/{slug}/outline/track/1").status_code == 200
+        assert thread_states(slug) == {"Signal": ("opened", [1]), "Fluch": ("opened", [1])}
+    assert "noch nicht" not in service.context_section(projects.get_project(slug), 2)
+    # A text that opens neither takes the opening back, but not the plan
+    claude.track = track_answer()
+    client.post(f"/api/projects/{slug}/outline/track/1")
+    assert thread_states(slug) == {"Signal": ("opened", []), "Fluch": ("opened", [])}

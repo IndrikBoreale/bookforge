@@ -15,6 +15,7 @@ from app.llm.tasks import run_safely
 from app.llm.typed import complete_model
 from app.outline.matrix import name_pattern
 from app.projects import store as projects
+from app.projects.db import connect, writing
 from app.prompts import load_prompts
 from app.relations import store
 from app.relations.models import (
@@ -163,6 +164,8 @@ def forget_chapter(slug: str, number: int) -> None:
 def suggest(slug: str) -> RelationOverview:
     """Proposals for the whole book from the summaries of its approved chapters."""
     project = projects.require_original(projects.get_project(slug), "relations.translation")
+    with connect(slug) as conn:
+        read = reading.latest_versions(conn)
     summaries = [c for c in chapters.list_chapters(slug) if c.summary.strip()]
     characters = [e for e in store.entities(slug, "character") if e.status == "confirmed"]
     if not summaries:
@@ -192,6 +195,11 @@ def suggest(slug: str) -> RelationOverview:
             ]
         ),
     )
-    found = [(r, r.chapter) for r in result.relations if r.chapter in numbers]
-    store.replace_proposals(slug, _inputs(slug, found))
+    items = _inputs(slug, [(r, r.chapter) for r in result.relations])
+    with writing(slug) as conn:
+        # The author may have deleted, rewritten or added chapters during the call (#456)
+        now = reading.latest_versions(conn)
+        judged = {n for n in numbers if n in now and now[n] == read.get(n)}
+        items = [i for i in items if i.chapter in judged]
+        store.replace_proposals(slug, items, conn=conn, keep=now.keys() - judged)
     return overview(slug)

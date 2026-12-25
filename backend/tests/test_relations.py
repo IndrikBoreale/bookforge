@@ -16,6 +16,8 @@ TEXTS = [
     ("Zwei", "Skarviks Hafen lag still."),
 ]
 
+KINDS = ("love", "enmity", "friendship", "rivalry")
+
 
 @pytest.fixture
 def slug(client, project):
@@ -119,6 +121,37 @@ def test_suggest_for_a_written_book(client, slug):
     ]
     assert (data["relations"][0]["a_id"], data["relations"][0]["b_id"]) == (mara, jonas)
     assert len(fake.calls) == 1 and "Zusammenfassung 2" in fake.calls[0]["prompt"]
+
+
+def test_suggest_leaves_out_chapters_changed_during_the_call(client, project):
+    """Deleted, written again or approved with a new text meanwhile: the answer read the old one."""
+    slug = project["slug"]
+    make_book(client, slug, [(t, f"Text {t}.") for t in ("Eins", "Zwei", "Drei", "Vier")])
+    mara, jonas, tove = _people(client, slug)
+    old = [_item(mara, tove, "rivalry", n) for n in (1, 2)]
+    store.replace_proposals(slug, old)
+    fresh = _item(mara, jonas, "family", 3)
+
+    def meanwhile(call) -> dict:
+        chapters.reopen(slug, 4)
+        chapters.delete_chapter(slug, 4)
+        chapters.reopen(slug, 3)
+        # Its own approval has proposed something for the new text already
+        chapters.add_version(slug, 3, "Ein neuer Text.", "edited")
+        chapters.mark_approved(slug, 3, "Neu")
+        store.replace_proposals(slug, [fresh], chapter=3)
+        # Reopened only: the text is the one Claude read
+        chapters.unlock_for_fix(slug, 2)
+        pair = {"a": "Jonas", "b": "Tove", "label": ""}
+        return {"relations": [{**pair, "kind": k, "chapter": n} for n, k in enumerate(KINDS, 1)]}
+
+    FakeLLM({BookRelations: meanwhile}, strict=True).install()
+    data = client.post(f"/api/projects/{slug}/relations/suggest").json()
+    assert [(r["chapter"], r["kind"]) for r in data["relations"]] == [
+        (1, "love"),
+        (2, "enmity"),
+        (3, "family"),
+    ]
 
 
 def test_approval_proposes_relations_without_a_call_of_its_own(client, project, claude):

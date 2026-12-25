@@ -135,7 +135,7 @@ threads = Table(
     "plot_threads",
     PlotThread,
     json_fields=("events",),
-    bool_fields=("proposed",),
+    bool_fields=("proposed", "tracked"),
     not_found_code="outline.thread_not_found",
     connect=connect,
 )
@@ -172,9 +172,10 @@ def _check_thread_plan(data: ThreadInput) -> None:
         raise bad_request("outline.resolve_before_open")
 
 
-def create_thread(target: Target, data: ThreadInput) -> PlotThread:
+def create_thread(target: Target, data: ThreadInput, *, tracked: bool = False) -> PlotThread:
+    """`tracked`: read from the text of a chapter, not planned (outline/trim.py)."""
     _check_thread_plan(data)
-    return threads.insert(target, _thread_values(data))
+    return threads.insert(target, {**_thread_values(data), "tracked": tracked})
 
 
 def update_thread(target: Target, thread_id: int, data: ThreadUpdate) -> PlotThread:

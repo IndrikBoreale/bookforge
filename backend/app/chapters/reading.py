@@ -6,6 +6,9 @@ slip in between:
     text = reading.read(slug, number)
     answer = complete_model(..., prompt=text.content)
     with reading.storing(slug, text) as conn: ...
+
+A call about the whole book leaves out what no longer counts: it compares `latest_versions`
+from before it read anything with those in the transaction for its answer.
 """
 
 import sqlite3
@@ -56,3 +59,12 @@ def storing(slug: str, text: ReadText) -> Iterator[sqlite3.Connection]:
         if text.version_id not in (ids[:1] if text.approved else ids):
             raise conflict("chapter.text_changed", number=text.number)
         yield conn
+
+
+def latest_versions(conn: sqlite3.Connection) -> dict[int, int | None]:
+    """The row of every chapter's latest version, None without a text."""
+    sql = (
+        "SELECT number, (SELECT id FROM chapter_versions WHERE chapter = number"
+        " ORDER BY version DESC LIMIT 1) FROM chapters"
+    )
+    return {number: version for number, version in conn.execute(sql)}

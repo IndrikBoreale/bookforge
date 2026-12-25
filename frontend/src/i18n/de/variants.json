@@ -127,6 +127,7 @@
       "no_variant": "Dieses Projekt ist keine Handlungsvariante.",
       "original_missing": "Das Original „{{slug}}“ ist nicht auf diesem Gerät. Importiere es zuerst.",
       "job_running": "In „{{title}}“ läuft ein Vorgang oder es wird gerade ein Kapitel geschrieben. Warte, bis er fertig ist, oder brich ihn ab.",
+      "follow_up_running": "In „{{title}}“ laufen noch die Schritte nach der Freigabe von Kapitel {{numbers}}: Sicherung, Zusammenfassung, Handlungsfäden, Zeitleiste, Beziehungen und Lernen. Das dauert meist nur kurz. Warte einen Moment und versuche es noch einmal.",
       "shared_open": "Im Original nicht freigegeben: Kapitel {{numbers}}. Gib es dort zuerst frei.",
       "in_use": "„{{title}}“ wird noch benutzt und wurde deshalb nicht gelöscht. Die Sicherung ist angelegt. Schließe Dateien des Projekts, die in anderen Programmen offen sind, und versuche es noch einmal.",
       "editor_import_pending": "In „{{title}}“ ist eine Lektoratsdatei noch nicht fertig durchgesehen. Nimm ihre Änderungen zuerst an oder lehne sie ab.",
