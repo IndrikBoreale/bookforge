@@ -39,7 +39,7 @@ Every book is a project. The dashboard lists your projects and creates new ones;
 - **Dashboard**: key figures across all projects (total words, approved chapters, open issues, costs this month), your projects with their progress, recent activity, and a system status that tells you whether the API key, LanguageTool and the local style model are reachable.
 - **New project**: creates a book with title, book language (German or English), genre and optionally a style template.
 - **Genre catalogue**: twelve fiction genres, each with subgenres and researched default guidelines for tone, worldbuilding and language. Genres can be mixed, for example fantasy with science fiction for LitRPG.
-- **Genre recipes**: styles without a genre of their own (erotica, mystery, romantasy, space western and more) as ready-made combinations of genre, subgenres, mixed-in genres and spice level.
+- **Genre recipes**: styles without a genre of their own (erotica, mystery, romantasy, space western and more) as ready-made combinations of genre, subgenres, mixed-in genres and spice level. A recipe can also switch off single default rules (erotica needs no happy end, magical realism no price of magic) or add a rule of its own (reverse harem: several love interests).
 - **Project settings**: title, short description, target and maximum sentence length, chapter length, naming rules, genre settings and a custom dictionary for the spell check.
 - **Context budget**: how much of the earlier book goes into each chapter prompt. The latest chapters go along with their full summary, older ones as one condensed "story so far", so the cost per chapter stays flat as the book grows.
 - **Breadcrumbs**: a path above the project title (series › project › tab › chapter) shows where you are; click a part to go up.
@@ -56,13 +56,13 @@ Every book is a project. The dashboard lists your projects and creates new ones;
 1. Open **Projects** and fill in **New project**: **Title** (*Titel*), **Book language** (*Buchsprache*) and **Genre**. If you saved a style template on another project, pick it under **Style template** (*Stilvorlage*) to copy sources, word lists and style guide.
 2. Click **Create project** (*Projekt anlegen*). The project opens.
 3. Open **Settings** (*Einstellungen*). Choose a **Subgenre**. Every genre and subgenre shows an info icon that explains its default style.
-4. Under **Genre guidelines** (*Genre-Richtlinien*), deselect rules that do not fit your book and add your own under **Custom genre rules** (*Eigene Genre-Regeln*), one per line.
+4. Under **Genre guidelines** (*Genre-Richtlinien*), deselect rules that do not fit your book and add your own under **Custom genre rules** (*Eigene Genre-Regeln*), one per line. A review criterion that belongs to a deselected rule is dropped too.
 5. To mix genres, add one under **Genre blend** (*Genremix*). Mixed-in genres add their guidelines and review criteria; the main genre still decides the local style model.
 6. Set **Target sentence length** (*Ziel-Satzlänge*), **Maximum sentence length** (*Maximale Satzlänge*) and **Chapter length (words)** (*Kapitellänge (Wörter)*). The chapter check flags sentences above the maximum.
 7. Add **Naming rules** (*Namensregeln*) and words for the **Custom dictionary** (*Eigenes Wörterbuch*). Story Bible names are in the dictionary automatically.
 8. Click **Save** (*Speichern*).
 9. Optional, for long books: in the card **Context budget** (*Kontextbudget*) set **Latest chapters with full summary** (*Letzte Kapitel mit voller Zusammenfassung*, default 5) and **Condense the recap every … chapters** (*Zusammenfassung verdichten alle … Kapitel*, default 5), then click **Save**.
-10. To use a genre recipe, search for it under **Your genre is missing? Combine it** on the dashboard or in the genre section of the settings and click **Apply** (*Übernehmen*). It replaces genre, subgenres and mixed-in genres; you can adjust them afterwards.
+10. To use a genre recipe, search for it under **Your genre is missing? Combine it** on the dashboard or in the genre section of the settings and click **Apply** (*Übernehmen*). It replaces genre, subgenres and mixed-in genres; you can adjust them afterwards. The list says when a recipe switches off or adds rules: you find them deselected under **Genre guidelines** or as text under **Custom genre rules**, and can switch them on again or delete them.
 11. After a script upload or book import, open **Book** and check **Suggested book info**: **Accept** (*Übernehmen*) single suggestions or **Accept all** (*Alle übernehmen*), and **Dismiss** (*Verwerfen*) the rest.
 
 ## Example
@@ -74,6 +74,8 @@ For a romantasy, search "romantasy" in the genre recipes and click **Apply**: th
 ## Tips and limits
 
 - Changing the genre resets the subgenre and deselected guidelines.
+- Applying a recipe keeps your custom rules, and your deselected rules as long as their genre is still part of the book. If you try several recipes before saving, each one takes back the rules of the one before; after saving, remove rules you no longer want yourself.
+- A recipe is applied once: a project that already uses one does not change when the recipe does.
 - Projects without a genre get no genre guidelines and no local style model; the dashboard reminds you to assign one.
 - In a series, genre and book language are set by the series; see [Series and book import](series.md).
 - `Ctrl+K` and "Settings" opens the settings from anywhere in the project.

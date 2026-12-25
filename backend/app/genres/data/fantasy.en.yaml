@@ -34,6 +34,20 @@ subgenres:
     tone: >-
       Mythic fantasy: lyrical, symbolic tone, soft magic that creates wonder rather than
       solving problems. Imagery and rhythm matter more than explanation.
+    guidelines:
+      - id: magic_cost
+        replaces: true
+        text: >-
+          Magic may stay mysterious and need not cost something every time it is used. Only a
+          wonder that changes the course of the story has a consequence or a price (a promise, a
+          transformation, a loss). It never contradicts the rules in the story bible.
+    review_criteria:
+      - id: magic_price
+        rule: magic_cost
+        replaces: true
+        text: >-
+          Price of magic: does a wonder that changes the course of the story come without any
+          consequence or price?
 guidelines:
   - id: incluing
     text: >-
@@ -93,18 +107,25 @@ guidelines:
       they are familiar with.
 review_criteria:
   - id: info_dump
+    rule: incluing
     text: >-
       Info dump: are there paragraphs of more than {info_dump_words} words of pure world
       description without action, conflict or character reaction?
   - id: term_introduction
+    rule: terms_in_context
     text: >-
       Term introduction: can every new proper name or invented term be understood from
       context?
   - id: magic_consistency
     text: >-
       Magic consistency: does any use of magic contradict the rules or costs in the story
-      bible, or come without a price?
+      bible?
+  - id: magic_price
+    rule: magic_cost
+    text: >-
+      Price of magic: does any use of magic come without a tangible price?
   - id: anachronisms
+    rule: register
     text: >-
       Register and anachronisms: are there words or metaphors that do not fit the world's
       technology and culture?
@@ -112,13 +133,16 @@ review_criteria:
     text: >-
       "As you know, Bob": do characters explain to each other what both already know?
   - id: sensory_grounding
+    rule: senses
     text: >-
       Sensory grounding: does every scene have concrete sensory detail, or does it happen in
       an empty room?
   - id: smeerp
+    rule: no_smeerp
     text: >-
       Renaming: are everyday things needlessly given invented names?
   - id: subgenre_tone
+    rule: subgenre_tone
     text: >-
       Subgenre tone: does the tone fit the chosen subgenre and stay stable?
 bible_hints:

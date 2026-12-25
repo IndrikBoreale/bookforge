@@ -63,14 +63,19 @@ review_criteria:
   - id: subtext
     text: "Subtext: Sprechen Figuren alles direkt aus, oder liegt Spannung unter dem Dialog?"
   - id: summary_vs_scene
+    rule: scenes_not_summary
     text: "Szenen: Werden wichtige Momente zusammengefasst statt erzählt?"
   - id: moralising
+    rule: no_moralising
     text: "Moralisieren: Urteilt die Erzählstimme oder erklärt sie, was der Leser fühlen soll?"
   - id: cliches
+    rule: avoid_cliche
     text: "Sprache: Gibt es Floskeln, Gefühlsschablonen oder vage Wörter?"
   - id: character_depth
+    rule: complex_characters
     text: "Figuren: Sind Motive widersprüchlich und menschlich oder holzschnittartig?"
   - id: motif_consistency
+    rule: motifs
     text: "Motive: Werden wiederkehrende Bilder stimmig und mit Entwicklung eingesetzt?"
 bible_hints:
   - "Innere Konflikte, Wunden und Geheimnisse pro Hauptfigur"

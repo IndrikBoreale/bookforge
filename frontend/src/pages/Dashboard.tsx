@@ -47,17 +47,20 @@ export default function Dashboard() {
   async function create(e: FormEvent) {
     e.preventDefault()
     if (!genre) return
-    const project = await run(() =>
-      projectsApi.createProject({
+    const extras = extraGenres.filter((g) => g !== genre)
+    const project = await run(async () => {
+      // Its custom rules are in the language the book had when the recipe was applied
+      const applied = recipe?.genre === genre && (await projectsApi.listRecipes(language)).find((r) => r.id === recipe.id)
+      return projectsApi.createProject({
         title: title.trim(),
         language,
         genre,
-        extra_genres: extraGenres.filter((g) => g !== genre),
-        // Subgenres and spice of an applied recipe, as long as its main genre is kept
-        genre_settings: recipe?.genre === genre ? recipeSettings(recipe) : undefined,
+        extra_genres: extras,
+        // Subgenres, spice and rules of an applied recipe, as long as its main genre is kept
+        genre_settings: applied ? recipeSettings(applied, extras) : undefined,
         template_id: chosen?.id,
-      }),
-    )
+      })
+    })
     if (project) navigate(`/projects/${project.slug}`)
   }
 

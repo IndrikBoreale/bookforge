@@ -95,16 +95,21 @@ review_criteria:
   - id: romance_focus
     text: "Fokus: Entwickelt sich die Beziehung in diesem Kapitel, oder steht sie nur im Hintergrund?"
   - id: obstacle_credible
+    rule: inner_obstacle
     text: "Hindernis: Ist der Konflikt zwischen den beiden glaubwürdig, oder würde ein ehrliches Gespräch ihn lösen?"
   - id: chemistry
+    rule: chemistry_shown
     text: "Anziehung: Wird sie durch Handlungen, Details und Dialoge gezeigt oder nur behauptet?"
   - id: spice_level
+    rule: spice
     text: "Spice: Entspricht der Umgang mit intimen Szenen dem Level des Projekts: {spice}"
   - id: consent
     text: "Einwilligung: Ist die Einwilligung in jeder intimen Szene klar?"
   - id: beat_position
+    rule: romance_beats
     text: "Beats: Steht die Beziehung an dieser Stelle des Buchs auf der richtigen Stufe?"
   - id: hea_promise
+    rule: hea
     text: "Versprechen: Bewegt sich das Buch weiter auf ein glückliches Ende zu?"
 bible_hints:
   - "Beziehungsstand pro Kapitel: Nähe, letzter Konflikt, was jede Seite verbirgt"

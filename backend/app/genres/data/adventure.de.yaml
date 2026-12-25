@@ -71,10 +71,12 @@ review_criteria:
   - id: geography
     text: "Geografie: Passen Orte, Entfernungen und Reisezeiten zur Story Bible?"
   - id: action_clarity
+    rule: physical_action
     text: "Action: Ist jede Actionsequenz räumlich und ursächlich klar?"
   - id: competence_shown
     text: "Kompetenz: Lösen Figuren Probleme mit Fähigkeiten, die eingeführt wurden?"
   - id: info_dump
+    rule: info_dosing
     text: "Info-Dump: Gibt es Beschreibungspassagen über {info_dump_words} Wörter ohne Bewegung?"
 bible_hints:
   - "Route mit Etappen, Entfernungen und Reisezeiten"

@@ -74,18 +74,25 @@ guidelines:
     text: "Halte Erklärungen zur Mythologie knapp; keine Erklärabsätze über {info_dump_words} Wörter, die die Spannung lösen."
 review_criteria:
   - id: dread
+    rule: anticipation
     text: "Grauen: Entsteht Angst durch Erwartung, oder wird sie nur mit Wörtern wie „schrecklich“ behauptet?"
   - id: overexposure
+    rule: monster_late
     text: "Überbelichtung: Wird die Bedrohung zu früh, zu deutlich gezeigt oder zu viel erklärt?"
   - id: rules_consistency
+    rule: rules_consistent
     text: "Regeln: Verhält sich die Bedrohung nach den Regeln der Story Bible?"
   - id: pacing_relief
+    rule: rest_before_escalation
     text: "Rhythmus: Wechseln Spannung und Entlastung, oder stumpft das Grauen durch Wiederholung ab?"
   - id: character_logic
+    rule: plausible_choices
     text: "Figurenlogik: Handeln Figuren dumm, nur damit das Grauen geschehen kann?"
   - id: sensory
+    rule: senses
     text: "Sinne: Nutzt die Szene konkrete Eindrücke über das Sehen hinaus?"
   - id: info_dump
+    rule: info_dosing
     text: "Info-Dump: Gibt es Erklärabsätze über {info_dump_words} Wörter?"
 bible_hints:
   - "Die Bedrohung: Wesen, Ursprung, Ziele, Regeln, Schwächen und was bisher von ihr gezeigt wurde, mit Kapitel"

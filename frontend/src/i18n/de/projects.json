@@ -32,7 +32,7 @@
     "infoDump": "Info-Dump-Schwelle (Wörter)",
     "infoDumpHint": "Reine Erklärabsätze ab dieser Länge gelten als Problem.",
     "guidelines": "Genre-Richtlinien",
-    "guidelinesIntro": "Diese Regeln gehen in jeden Schreibauftrag ein. Abgewählte Regeln gelten für dieses Projekt nicht.",
+    "guidelinesIntro": "Diese Regeln gehen in jeden Schreibauftrag ein. Abgewählte Regeln gelten für dieses Projekt nicht, und das zugehörige Prüfkriterium entfällt.",
     "custom": "Eigene Genre-Regeln",
     "customPlaceholder": "Eine Regel pro Zeile, z.B. Magie heißt in dieser Welt nur „das Weben“",
     "reviewCriteria": "Prüfkriterien (Überarbeiten und Gesamtprüfung)",
@@ -54,6 +54,7 @@
     "subgenreExtras": "Bringt {{guidelines}} eigene Richtlinien und {{criteria}} Prüfkriterien mit.",
     "anglicismsTip": "Wie frei Anglizismen und Slang verwendet werden dürfen.",
     "originGenre": "Standardrichtlinie des Genres {{genre}}.",
+    "originReplaced": "Regel des Genres {{genre}} in der Fassung des Subgenres {{subgenre}}.",
     "originSubgenre": "Zusatzregel des Subgenres {{subgenre}} ({{genre}}).",
     "originCustom": "Deine eigenen Regeln, eine pro Zeile. Sie gelten immer, zusätzlich zu den Genre-Richtlinien."
   },
@@ -88,6 +89,11 @@
     "recipeSearch": "Suchen, z. B. Erotik, Mystery, Space Western",
     "recipeApply": "Übernehmen",
     "recipeConfirm": "„{{recipe}}“ übernehmen? Das ersetzt das gewählte Genre, die Subgenres und die Beimischungen.",
+    "recipeKeeps": "Deine eigenen Regeln bleiben, ebenso abgewählte Regeln, solange ihr Genre weiter zum Buch gehört.",
+    "recipeDisabled_one": "schaltet {{count}} Standardregel ab",
+    "recipeDisabled_other": "schaltet {{count}} Standardregeln ab",
+    "recipeCustom_one": "ergänzt {{count}} eigene Regel",
+    "recipeCustom_other": "ergänzt {{count}} eigene Regeln",
     "recipeNone": "Keine Kombination passt zur Suche."
   },
   "templates": {

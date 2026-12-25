@@ -15,10 +15,10 @@ recipes:
     extras: {fantasy: urban}
   - id: erotica
     label: Erotica / erotic romance
-    description: A love story whose intimate scenes are written out explicitly.
+    description: A love story whose intimate scenes are written out explicitly; a happy ending is not required.
     genre: romance
     subgenre: contemporary
-    settings: {spice: explicit}
+    settings: {spice: explicit, disabled: [hea]}
   - id: romantasy
     label: Romantasy (from the romance side)
     description: Love story and magical world conflict carry equal weight, with full romance beats.
@@ -33,9 +33,12 @@ recipes:
     extras: {thriller: action}
   - id: reverse_harem
     label: Reverse harem / why choose
-    description: One heroine, several love interests, usually with alternating points of view; pick the spice level yourself.
+    description: One protagonist, several love interests, usually with alternating points of view; pick the spice level yourself.
     genre: romance
-    subgenre: dark
+    subgenre: contemporary
+    settings:
+      custom:
+        - "Several love interests belong to the relationship: each has a voice, an appeal and an arc of their own, and the protagonist does not have to choose one. Where other rules speak of two leads or a couple, they apply to everyone involved."
   - id: monster_romance
     label: Monster romance
     description: A non-human love interest in a warm fantasy setting.
@@ -97,10 +100,11 @@ recipes:
     extras: {horror: cosmic}
   - id: magical_realism
     label: Magical realism
-    description: Literary realism in which the miraculous is told as matter-of-fact.
+    description: Literary realism in which the miraculous is told as matter-of-fact and magic needs no price.
     genre: drama
     subgenre: literary
     extras: {fantasy: mythic}
+    settings: {disabled: ["fantasy:magic_cost"]}
   - id: utopia
     label: Utopia
     description: A society that works better, examined through the people living in it.
