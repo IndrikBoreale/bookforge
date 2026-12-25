@@ -93,6 +93,10 @@ async function addSeries(api: Api, slug: string) {
 const removeRules = async (api: Api) => {
   for (const { id } of await api.call<{ id: number }[]>('GET', '/learning/rules?language=en')) await api.call('DELETE', `/learning/rules/${id}`)
 }
+const resetCostCap = async (api: Api) => {
+  const settings = await api.call<object>('GET', '/style-model/retrain-settings')
+  await api.call('PUT', '/style-model/retrain-settings', { ...settings, cost_cap_usd: 2 })
+}
 const addRule = async (api: Api) => {
   await removeRules(api) // also what a failed run left behind
   await api.call('POST', '/learning/rules', { language: 'en', text: 'Alt' })
@@ -211,10 +215,8 @@ const FORMS: Record<string, Form> = {
   'retraining settings': {
     tab: '/style-model',
     path: '/style-model/retrain-settings',
-    cleanUp: async (api) => {
-      const settings = await api.call<object>('GET', '/style-model/retrain-settings')
-      await api.call('PUT', '/style-model/retrain-settings', { ...settings, cost_cap_usd: 2 })
-    },
+    arrange: resetCostCap,
+    cleanUp: resetCostCap,
     type: async (page, v) => {
       const input = number(page, t('retrain.settings.cost_cap_usd'))
       await openAndType(page.getByText(t('retrain.settings.heading'), { exact: true }), input, v)
@@ -528,7 +530,9 @@ for (const action of ['derive', 'generate'] as const) {
   test(`replacing the proposals asks before the text of an edited one is lost: ${action}`, async ({ page, api }) => {
     const slug = await newProject(api)
     await api.prepareScript(slug)
-    await api.call('POST', `/projects/${slug}/threads`, { title: 'Vorschlag', proposed: true })
+    await api.call('POST', `/projects/${slug}/threads`, { title: 'Alte Idee', proposed: true })
+    const events = [{ chapter: 1, kind: 'opened' }]
+    await api.call('POST', `/projects/${slug}/threads`, { title: 'Aus dem Text', proposed: true, events })
     await page.goto(`/projects/${slug}/outline`)
     const answers = answerWarning(page)
     const threads = card(page, 'outline.threads').getByRole('list')
@@ -537,19 +541,19 @@ for (const action of ['derive', 'generate'] as const) {
     const description = threads.getByRole('textbox', { name: t('outline.description'), exact: true })
     const replace = page.getByRole('button', { name: t(`outline.${action}`), exact: true })
 
-    await edit('Vorschlag')
+    await edit('Alte Idee')
     await description.fill('Getippt')
     await replace.click()
     await expect(replace).toBeEnabled()
     await expect(description).toHaveValue('Getippt')
     expect(answers.asked).toHaveLength(1)
 
-    // Asked and accepted: replaced. A confirmed entry stays, so nothing is asked about it.
+    // Asked and accepted: replaced. What is confirmed or found in a chapter's text stays: no question.
     answers.refuse = false
     await replace.click()
-    await expect(thread('Vorschlag')).toHaveCount(0)
+    await expect(thread('Alte Idee')).toHaveCount(0)
     await expect(description).toBeHidden()
-    await edit('Alt')
+    await edit(action === 'derive' ? 'Aus dem Text' : 'Alt')
     await description.fill('Bleibt')
     await replace.click()
     await expect(replace).toBeEnabled()
@@ -558,3 +562,121 @@ for (const action of ['derive', 'generate'] as const) {
     expect(answers.asked[2]).not.toContain(t('leave.replacesProposal'))
   })
 }
+
+test('nothing can be saved into a proposal while it is being replaced', async ({ page, api }) => {
+  const slug = await newProject(api)
+  await api.prepareScript(slug)
+  await api.call('POST', `/projects/${slug}/threads`, { title: 'Vorschlag', proposed: true })
+  await page.goto(`/projects/${slug}/outline`)
+  const thread = card(page, 'outline.threads').getByRole('list').getByRole('listitem').filter({ hasText: 'Vorschlag' })
+  await button(thread, 'common.edit').click()
+  await card(page, 'outline.threads').getByRole('list').getByRole('textbox', { name: t('outline.description'), exact: true }).fill('Getippt')
+  const held = await hold(page, 'POST', `/projects/${slug}/outline/derive`)
+  await button(page, 'outline.derive').click()
+  await held.arrived
+  await leave(page)
+  await expect(answer(page, 'save')).toBeDisabled()
+  // The proposal is gone and its text with it, as the author agreed: nothing is left to ask about
+  await held.release()
+  await expect(page).toHaveURL('/library')
+})
+
+test('two personas saved one after another both show their new text', async ({ page, api }) => {
+  const slug = await newProject(api)
+  const personas = `/projects/${slug}/beta-readers/personas`
+  for (const name of ['Lea', 'Tom']) await api.call('POST', personas, { name, portrait: `Alt ${name}` })
+  await page.goto(`/projects/${slug}/beta-readers`)
+  for (const name of ['Lea', 'Tom']) {
+    await button(page.locator('.beta-persona').filter({ hasText: `Alt ${name}` }), 'betaReaders.edit').click()
+    const form = page.locator('.beta-persona form').last()
+    await expect(form.getByRole('textbox', { name: t('betaReaders.field.name'), exact: true })).toHaveValue(name)
+    await form.getByRole('textbox', { name: t('betaReaders.field.portrait'), exact: true }).fill(`Neu ${name}`)
+  }
+  // A new one without a name cannot be saved: the author stays and sees the list
+  await button(page, 'betaReaders.add').click()
+  await page.locator('section > form').getByRole('textbox', { name: t('betaReaders.field.portrait'), exact: true }).fill('Ohne Namen')
+  await leave(page)
+  await answer(page, 'save').click()
+  await expect(question(page).getByRole('alert')).toBeVisible()
+  await answer(page, 'stay').click()
+  for (const name of ['Lea', 'Tom']) await expect(page.locator('.beta-persona').filter({ hasText: `Neu ${name}` })).toBeVisible()
+})
+
+test('a volume summary cannot be saved while Claude writes one', async ({ page, api }) => {
+  const slug = await newProject(api)
+  await addSeries(api, slug)
+  await api.call('POST', `/projects/${slug}/chapters`, { title: 'Eins', brief: '' })
+  await api.call('PUT', `/projects/${slug}/chapters/1/content`, { content: 'Mara wartet.' })
+  await api.approveChapter(slug, 1)
+  await page.goto(`/series/reihe-${slug}`)
+  await FORMS['volume summary'].type(page, 'Getippt')
+  const held = await hold(page, 'POST', `/series/reihe-${slug}/volumes/${slug}/summary`)
+  await button(page, 'series.generateSummary').click()
+  await held.arrived
+  await leave(page)
+  await expect(answer(page, 'save')).toBeDisabled()
+  await held.release()
+  await answer(page, 'save').click()
+  await expect(page).toHaveURL('/library')
+  expect(await api.call('GET', `/series/reihe-${slug}`)).toMatchObject({ volume_info: [{ summary: 'Getippt' }] })
+})
+
+test('deleting a series asks nothing about its unsaved input', async ({ page, api }) => {
+  const slug = await newProject(api)
+  await addSeries(api, slug)
+  await page.goto(`/series/reihe-${slug}`)
+  await field(page, 'series.description').fill('Ungespeichert')
+  await button(page, 'series.delete').click()
+  await expect(page).toHaveURL('/')
+  await expect(question(page)).toBeHidden()
+})
+
+test('forms that close or lead away once saved take no input meanwhile', async ({ page, api }) => {
+  const slug = await newProject(api)
+  await page.goto(`/projects/${slug}/bible`)
+  await button(page, 'bible.add').click()
+  const entry = page.locator('form.entity-form')
+  await entry.getByRole('textbox', { name: t('bible.name'), exact: true }).fill('Hafen')
+  const bible = await hold(page, 'POST', `/projects/${slug}/bible`)
+  await button(entry, 'common.save').click()
+  await bible.arrived
+  await expect(entry).toHaveAttribute('inert')
+  await bible.release()
+  await expect(entry).toBeHidden()
+
+  await page.goto(`/projects/${slug}/chapters`)
+  await field(page, 'chapters.title').fill('Ankunft')
+  const chapters = await hold(page, 'POST', `/projects/${slug}/chapters`)
+  await button(page, 'chapters.create').click()
+  await chapters.arrived
+  await expect(page.locator('form.new-chapter')).toHaveAttribute('inert')
+  await chapters.release()
+  await expect(page).toHaveURL(`/projects/${slug}/chapters/1`)
+})
+
+test('fetching current prices keeps the typed price and shows the new ones beside it', async ({ page, api }) => {
+  type Prices = { models: Record<string, Record<string, number>> }
+  const pricing = await api.call<Prices>('GET', '/costs/pricing')
+  const [model, price] = Object.entries(pricing.models)[0]
+  pricing.models[model] = { ...price, output: 99 }
+  await page.route('**/api/costs/pricing/refresh', (route) => route.fulfill({ json: { pricing, changed: [model] } }))
+  await page.goto('/costs')
+  const cell = (key: string) => number(page, `${model} ${t(`costs.${key}`)}`)
+  await cell('input').fill('77')
+  await button(page, 'costs.refreshPricing').click()
+  await expect(cell('output')).toHaveValue('99')
+  await expect(cell('input')).toHaveValue('77')
+})
+
+test('an edited learning rule is still asked about after a look at the other language', async ({ page, api }) => {
+  await addRule(api)
+  await page.goto('/learning')
+  await FORMS['learning rule'].type(page, 'Ungespeichert')
+  await page.getByRole('combobox', { name: t('learning.language'), exact: true }).selectOption('de')
+  await expect(field(page, 'learning.ruleText')).toBeHidden()
+  await leave(page)
+  await answer(page, 'save').click()
+  await expect(page).toHaveURL('/library')
+  expect(JSON.stringify(await api.call('GET', '/learning/rules?language=en'))).toContain('Ungespeichert')
+  await removeRules(api)
+})

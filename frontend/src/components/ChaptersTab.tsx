@@ -245,7 +245,8 @@ export default function ChaptersTab({ project }: { project: Project }) {
       )}
 
       {!isTranslation && (
-        <form className="stack new-chapter" onSubmit={create} {...newChapterAnchor}>
+        // What is typed while the chapter is created would become a second one
+        <form className="stack new-chapter" inert={creating} onSubmit={create} {...newChapterAnchor}>
           <h3>{t('chapters.new', { number: chapters.length + 1 })}</h3>
           <label>
             {t('chapters.title')}

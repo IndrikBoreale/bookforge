@@ -45,7 +45,7 @@ export default function BetaPersonaForm({ initial, onSave, onCancel }: Props) {
   const { values, edit, busy, form } = useEditForm(
     toDraft(initial),
     (draft) => onSave({ ...toPersona(draft), active: initial?.active ?? true }),
-    toPersona,
+    { comparable: toPersona },
   )
 
   function toggleFocus(value: Focus) {

@@ -42,12 +42,13 @@ export default function BetaReadersTab({ project }: { project: Project }) {
 
   async function create(body: PersonaCreate) {
     const created = await attempt(() => betaReadersApi.createPersona(slug, body), 'create')
-    setData([...personas, created])
+    setData((all) => [...(all ?? []), created])
     setAdding(false)
   }
 
-  const replace = (p: Persona) => setData(personas.map((x) => (x.id === p.id ? p : x)))
-  const remove = (id: number) => setData(personas.filter((x) => x.id !== id))
+  // From the latest list: "save and leave" stores several personas before the first one is rendered
+  const replace = (p: Persona) => setData((all) => all && all.map((x) => (x.id === p.id ? p : x)))
+  const remove = (id: number) => setData((all) => all && all.filter((x) => x.id !== id))
 
   return (
     <section className="card">

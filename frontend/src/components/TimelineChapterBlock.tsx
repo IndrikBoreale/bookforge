@@ -75,7 +75,7 @@ function TimeForm({
     duration: entry?.duration ?? '',
     events: (entry?.events ?? []).join('\n'),
   }
-  const { values, edit, busy, form } = useEditForm<TimeDraft>(initial, (draft) => onSave(toTime(draft)), toTime)
+  const { values, edit, busy, form } = useEditForm<TimeDraft>(initial, (draft) => onSave(toTime(draft)), { comparable: toTime })
   return (
     <form {...form} className="stack entity-form">
       <label>

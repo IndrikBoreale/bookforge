@@ -52,6 +52,7 @@ export default function ThreadsCard({ threads, list, locked }: Props) {
       <p className="muted">{t('outline.threadsIntro')}</p>
       <EditableList
         items={threads}
+        locked={locked}
         list={list}
         name={(thread) => thread.title}
         head={(thread) => (

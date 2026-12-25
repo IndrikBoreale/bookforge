@@ -73,6 +73,7 @@ export default function SetupsCard({ setups, threads, list, locked }: Props) {
       <p className="muted">{t('outline.setupsIntro')}</p>
       <EditableList
         items={setups}
+        locked={locked}
         list={list}
         name={(setup) => setup.description}
         head={(setup) => (

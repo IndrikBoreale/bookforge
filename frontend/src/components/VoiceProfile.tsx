@@ -52,7 +52,7 @@ export default function VoiceProfile({ slug, entity, onSave }: Props) {
       await onSave?.(toVoice(draft))
       setOpen(false)
     },
-    toVoice,
+    { comparable: toVoice, busy: suggesting },
   )
 
   async function suggest() {
@@ -85,7 +85,7 @@ export default function VoiceProfile({ slug, entity, onSave }: Props) {
     // The suggestion replaces all fields: no input meanwhile
     <form
       {...form}
-      inert={busy || suggesting}
+      inert={busy}
       className="stack"
       aria-label={t('voices.formLabel', { name: entity.name })}
     >

@@ -63,6 +63,7 @@ export default function SeriesBible({ series }: { series: SeriesDetail }) {
       {editing && (
         <EntityFormFields
           ref={form}
+          saving={list.busyKey === 'saveEdit'}
           draft={editing.draft}
           onChange={list.changeEditing}
           onSave={(e) => void list.saveEdit(e)}

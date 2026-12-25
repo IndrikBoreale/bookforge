@@ -33,9 +33,9 @@ export default function LearningPage() {
   const rules = rulesData.data ?? []
   const runs = runsData.data ?? []
   const newRule = useEdits({ text: '' }, ({ text }) => text.trim())
-  const [editing, setEditing] = useState<number | null>(null)
-  const edited = rules.find((r) => r.id === editing)
-  const ruleText = useEdits({ text: edited?.text ?? '' })
+  // With its saved text: the form comes back when the author returns to the rule's language
+  const [editing, setEditing] = useState<{ id: number; text: string } | null>(null)
+  const ruleText = useEdits({ text: editing?.text ?? '' })
   const { run: act, attempt, busy, error: actionError } = useAction({
     reload: () => Promise.all([rulesData.reload(), runsData.reload()]),
   })
@@ -47,8 +47,8 @@ export default function LearningPage() {
   }
 
   async function storeEdited() {
-    if (editing === null) return
-    await attempt(() => learningApi.updateRule(editing, ruleText.values))
+    if (!editing) return
+    await attempt(() => learningApi.updateRule(editing.id, ruleText.values))
     closeEditing()
   }
 
@@ -58,8 +58,7 @@ export default function LearningPage() {
   }
 
   useUnsavedInput({ dirty: newRule.dirty, busy, onSave: storeNew, onDiscard: newRule.discard })
-  // A rule that is gone or belongs to the other language took its form along
-  useUnsavedInput({ dirty: !!edited && ruleText.dirty, busy, onSave: storeEdited, onDiscard: closeEditing })
+  useUnsavedInput({ dirty: ruleText.dirty, busy, onSave: storeEdited, onDiscard: closeEditing })
 
   function add(e: FormEvent) {
     e.preventDefault()
@@ -110,7 +109,7 @@ export default function LearningPage() {
               <ul className="rule-list">
                 {items.map((r) => (
                   <li key={r.id} className={`rule rule-${r.status}`}>
-                    {editing === r.id ? (
+                    {editing?.id === r.id ? (
                       // It closes once it is saved: what is typed meanwhile would go with it
                       <div className="row" inert={busy}>
                         <input
@@ -179,14 +178,18 @@ export default function LearningPage() {
                       )}
                       <button className="small secondary" onClick={() => {
                           ruleText.discard()
-                          setEditing(r.id)
+                          setEditing({ id: r.id, text: r.text })
                         }}>
                         {t('common.edit')}
                       </button>
                       <button
                         className="small danger"
                         onClick={() => {
-                          if (confirm(t('learning.confirmDelete'))) void act(() => learningApi.deleteRule(r.id))
+                          if (!confirm(t('learning.confirmDelete'))) return
+                          void act(async () => {
+                            await learningApi.deleteRule(r.id)
+                            if (editing?.id === r.id) closeEditing()
+                          })
                         }}
                       >
                         {t('common.delete')}

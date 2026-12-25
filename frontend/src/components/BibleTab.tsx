@@ -144,6 +144,7 @@ export default function BibleTab({ slug }: { slug: string }) {
       {editing && (
         <EntityFormFields
           ref={form}
+          saving={list.busyKey === 'saveEdit'}
           draft={editing.draft}
           onChange={list.changeEditing}
           onSave={(e) => void list.saveEdit(e)}

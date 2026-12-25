@@ -20,6 +20,14 @@ const PRICE_FIELDS: { key: PriceField; label: string }[] = [
   { key: 'cache_write_1h', label: 'costs.cacheWrite1h' },
 ]
 
+// The base prices as one flat list, so an edit stands for one price of one model
+const NEW_MODEL: ModelPrice = { input: 0, output: 0, cache_read: 0, cache_write: 0, cache_write_1h: 0, long_context: null }
+const priceKey = (model: string, field: PriceField) => `${field} ${model}`
+const toPrices = (models: Pricing['models']) =>
+  Object.fromEntries(
+    Object.entries(models).flatMap(([model, price]) => PRICE_FIELDS.map(({ key }) => [priceKey(model, key), price[key]])),
+  )
+
 export const page: Page = { path: '/costs', labelKey: 'costs.nav', descKey: 'costs.navDesc', icon: Coins, navOrder: 50 }
 
 export default function CostsPage() {
@@ -30,8 +38,9 @@ export default function CostsPage() {
   const usage = usageData.data
   const pricingData = useApiData(() => costsApi.getPricing(), [])
   const pricing = pricingData.data
-  // One field per model: prices refreshed meanwhile keep what was typed for other models
-  const prices = useEdits<Pricing['models']>(pricing?.models ?? {})
+  // Prices fetched meanwhile keep what was typed
+  const prices = useEdits<Record<string, number>>(toPrices(pricing?.models ?? {}))
+  const models = [...new Set(Object.keys(prices.values).map((key) => key.slice(key.indexOf(' ') + 1)))]
   const discount = useEdits({ batch_discount: pricing?.batch_discount ?? 0 })
   const [newModel, setNewModel] = useState('')
   const { run, attempt, busy, error: actionError } = useAction()
@@ -41,14 +50,14 @@ export default function CostsPage() {
 
   function setPrice(model: string, key: PriceField, value: string) {
     setSaved(false)
-    prices.edit({ [model]: { ...prices.values[model], [key]: Number(value) } })
+    prices.edit({ [priceKey(model, key)]: Number(value) })
   }
 
   function addModel() {
     const name = newModel.trim()
-    if (!name || prices.values[name]) return
+    if (!name || models.includes(name)) return
     setSaved(false)
-    prices.edit({ [name]: { input: 0, output: 0, cache_read: 0, cache_write: 0, cache_write_1h: 0, long_context: null } })
+    prices.edit(toPrices({ [name]: NEW_MODEL }))
     setNewModel('')
   }
 
@@ -59,7 +68,11 @@ export default function CostsPage() {
   }
 
   async function store() {
-    show(await costsApi.savePricing({ ...discount.values, models: prices.values }))
+    const toModel = (model: string) => {
+      const typed = PRICE_FIELDS.map(({ key }) => [key, prices.values[priceKey(model, key)]])
+      return [model, { ...(pricing?.models[model] ?? NEW_MODEL), ...Object.fromEntries(typed) }]
+    }
+    show(await costsApi.savePricing({ ...discount.values, models: Object.fromEntries(models.map(toModel)) }))
     prices.stored(prices.values)
     discount.stored(discount.values)
   }
@@ -121,7 +134,7 @@ export default function CostsPage() {
                 </tr>
               </thead>
               <tbody>
-                {Object.entries(prices.values).map(([model, price]) => (
+                {models.map((model) => (
                   <tr key={model}>
                     <td>{model}</td>
                     {PRICE_FIELDS.map((f) => (
@@ -130,7 +143,7 @@ export default function CostsPage() {
                           type="number"
                           min="0"
                           step="0.01"
-                          value={price[f.key]}
+                          value={prices.values[priceKey(model, f.key)]}
                           onChange={(e) => setPrice(model, f.key, e.target.value)}
                           aria-label={`${model} ${t(f.label)}`}
                         />

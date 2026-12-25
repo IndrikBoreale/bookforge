@@ -7,7 +7,7 @@ import SeriesImportForm, { ImportProgress } from '../components/SeriesImportForm
 import { useAction, useApiData } from '../useApi'
 import { useEditForm } from '../useEditForm'
 import { useEdits } from '../useEdits'
-import { useUnsavedInput } from '../useUnsavedInput'
+import { useDiscardUnsavedInput, useUnsavedInput } from '../useUnsavedInput'
 import { useFormat } from '../useFormat'
 import Skeleton from '../components/ui/Skeleton'
 import { seriesApi, type SeriesDetail, type VolumeInfo } from '../seriesApi'
@@ -26,12 +26,17 @@ function VolumeRow({
 }) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
-  const { values, edit, cancel, form } = useEditForm({ summary: volume.summary }, async ({ summary }) => {
-    await onUpdate(() => seriesApi.setSummary(series.slug, volume.slug, summary))
-    setEditing(false)
-  })
   // Errors are shown by the page; `track` only marks this row as busy.
-  const { run: track, busy } = useAction()
+  const { run: track, busy: working } = useAction()
+  // Claude may be writing the summary: it would replace one saved meanwhile
+  const { values, edit, cancel, busy, form } = useEditForm(
+    { summary: volume.summary },
+    async ({ summary }) => {
+      await onUpdate(() => seriesApi.setSummary(series.slug, volume.slug, summary))
+      setEditing(false)
+    },
+    { busy: working },
+  )
   const last = series.volumes.length
 
   async function run(action: () => Promise<SeriesDetail | null>) {
@@ -102,7 +107,7 @@ function VolumeRow({
           disabled={busy || volume.approved === 0}
           onClick={() => void run(() => seriesApi.generateSummary(series.slug, volume.slug))}
         >
-          {busy ? t('series.generating') : t('series.generateSummary')}
+          {working ? t('series.generating') : t('series.generateSummary')}
         </button>
         <button className="small secondary" onClick={() => setEditing(true)}>
           {t('series.editSummary')}
@@ -144,6 +149,7 @@ export default function SeriesPage() {
   const series = seriesData.data
   const { values, dirty, edit, discard, stored } = useEdits({ description: series?.description ?? '' })
   const saveAction = useAction()
+  const discardAll = useDiscardUnsavedInput()
   const projectsData = useApiData(() => projectsApi.listProjects(), [slug])
   const projects = projectsData.data ?? []
   const load = () => Promise.all([seriesData.reload(), projectsData.reload()])
@@ -278,6 +284,7 @@ export default function SeriesPage() {
               if (!confirm(t('series.confirmDelete', { title: series.title }))) return
               void act(async () => {
                 await seriesApi.remove(series.slug)
+                discardAll() // of the series that is gone
                 navigate('/')
               })
             }}

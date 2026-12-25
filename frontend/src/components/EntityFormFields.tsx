@@ -5,6 +5,8 @@ import type { EntityDraft } from '../entityDraft'
 
 type Props = {
   ref?: Ref<HTMLFormElement>
+  /** The entry is being saved: the form closes then, so it takes no input meanwhile. */
+  saving: boolean
   draft: EntityDraft
   onChange: (patch: Partial<EntityDraft>) => void
   onSave: (e: FormEvent) => void
@@ -19,10 +21,10 @@ type Props = {
  * The add/edit form at the top of a Story Bible list (book and series): type, name, aliases,
  * description, Save and Cancel. State from `useCrudList` (`editing.draft`).
  */
-export default function EntityFormFields({ ref, draft, onChange, onSave, onCancel, extra, children }: Props) {
+export default function EntityFormFields({ ref, saving, draft, onChange, onSave, onCancel, extra, children }: Props) {
   const { t } = useTranslation()
   return (
-    <form ref={ref} className="stack entity-form" onSubmit={onSave}>
+    <form ref={ref} inert={saving} className="stack entity-form" onSubmit={onSave}>
       <div className="row">
         <label>
           {t('bible.type')}

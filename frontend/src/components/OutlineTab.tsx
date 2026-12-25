@@ -36,7 +36,9 @@ export default function OutlineTab({
   // Claude's new proposals replace the old ones, also one that is being edited: ask before,
   // and take no input until the new ones are here
   const [replacing, setReplacing] = useState(0)
-  const editing = editsProposal(threads, threadList) || editsProposal(setups, setupList)
+  // Threads found in the text of a chapter stay
+  const planned = threads.filter((th) => th.events.length === 0)
+  const editing = editsProposal(planned, threadList) || editsProposal(setups, setupList)
   const proposals: ReplaceProposals = {
     warning: editing ? t('leave.replacesProposal') : '',
     replace: async (action) => {
