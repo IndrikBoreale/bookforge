@@ -1,15 +1,20 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
-import { saveBlob, type Project } from '../api'
-import { backupApi, type BackupInfo } from '../backupApi'
+import { ApiError, saveBlob, type Project } from '../api'
+import { backupApi, type BackupInfo, type BackupSettings } from '../backupApi'
+import { deleteBackupQuestion } from './deleteBackupQuestion'
 import { otherBookQuestion } from './otherBookQuestion'
 import { ErrorMessage } from './ErrorMessage'
 import { useAction, useApiData } from '../useApi'
+import { useEdits } from '../useEdits'
 import { useFormat } from '../useFormat'
-import { useDiscardUnsavedInput } from '../useUnsavedInput'
+import { useDiscardUnsavedInput, useUnsavedInput } from '../useUnsavedInput'
 
-/** Project export, automatic backups with restore, and the backup settings. */
+/** Until the settings are loaded; the form is not shown yet. */
+const NO_SETTINGS: BackupSettings = { enabled: true, folder: '', keep: 10, resolved_folder: '' }
+
+/** Project export, the backups with restore and delete, and the backup settings. */
 export default function BackupCard({ project }: { project: Project }) {
   const { t } = useTranslation()
   const fmt = useFormat()
@@ -19,18 +24,21 @@ export default function BackupCard({ project }: { project: Project }) {
   const backupList = useApiData(() => backupApi.listBackups(slug), [slug])
   const backups = backupList.data ?? []
   const settingsData = useApiData(() => backupApi.backupSettings(), [])
-  const settings = settingsData.data
-  const setSettings = settingsData.setData
+  const settings = useEdits(settingsData.data ?? NO_SETTINGS)
+  const { enabled, folder, keep, resolved_folder } = settings.values
+  const form = useRef<HTMLFormElement>(null)
   const [message, setMessage] = useState('')
-  const { run, busy, error: actionError } = useAction()
-  const error = [actionError, backupList.error, settingsData.error]
+  const action = useAction()
+  const saving = useAction()
+  const busy = action.busy || saving.busy
 
   const when = (value: string) => fmt.date(value, 'medium')
   const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`
 
-  async function act(action: () => Promise<void>) {
+  async function act(work: () => Promise<void>) {
     setMessage('')
-    await run(action)
+    saving.clearError()
+    await action.run(work)
   }
 
   const exportNow = () =>
@@ -46,10 +54,13 @@ export default function BackupCard({ project }: { project: Project }) {
       setMessage(t('backup.createdNow'))
     })
 
-  const question = (backup: BackupInfo) =>
-    backup.other_book
+  const question = (backup: BackupInfo) => {
+    const text = backup.other_book
       ? otherBookQuestion(t, when, project, backup)
       : t('backup.confirmRestore', { date: when(backup.created_at) })
+    // They are no part of the project, but the page is loaded anew
+    return settings.dirty ? `${text}\n\n${t('backup.settingsUnsaved')}` : text
+  }
 
   const restore = (backup: BackupInfo, mode: 'replace' | 'copy') => {
     if (mode === 'replace' && !window.confirm(question(backup))) return
@@ -66,14 +77,47 @@ export default function BackupCard({ project }: { project: Project }) {
     })
   }
 
+  const remove = (backup: BackupInfo) => {
+    if (!window.confirm(deleteBackupQuestion(t, when, project, backup))) return
+    void act(async () => {
+      try {
+        await backupApi.deleteBackup(slug, backup.name)
+      } catch (err) {
+        // Deleted elsewhere: the list is out of date
+        if (err instanceof ApiError && err.code === 'backup.not_found') await backupList.reload()
+        throw err
+      }
+      await backupList.reload()
+      setMessage(t('backup.deleted'))
+    })
+  }
+
+  function change(patch: Partial<BackupSettings>) {
+    settings.edit(patch)
+    setMessage('')
+  }
+
+  async function store() {
+    settingsData.setData(await backupApi.saveBackupSettings({ enabled, folder, keep }))
+    settings.stored(settings.values)
+    setMessage(t('common.saved'))
+    // The backups of another folder now
+    void backupList.reload()
+  }
+
+  useUnsavedInput({
+    dirty: settings.dirty,
+    busy,
+    onSave: () => saving.attempt(store),
+    onDiscard: settings.discard,
+    form,
+  })
+
   function saveSettings(e: FormEvent) {
     e.preventDefault()
-    if (!settings) return
-    void act(async () => {
-      const { enabled, folder, keep } = settings
-      setSettings(await backupApi.saveBackupSettings({ enabled, folder, keep }))
-      setMessage(t('common.saved'))
-    })
+    setMessage('')
+    action.clearError()
+    void saving.run(store)
   }
 
   return (
@@ -114,34 +158,35 @@ export default function BackupCard({ project }: { project: Project }) {
                 <button className="secondary" disabled={busy} onClick={() => restore(b, 'copy')}>
                   {t('backup.restoreCopy')}
                 </button>
+                <button className="danger" disabled={busy} onClick={() => remove(b)}>
+                  {t('common.delete')}
+                </button>
               </span>
             </li>
           ))}
         </ul>
       )}
 
-      {settings && (
-        <form className="stack" onSubmit={saveSettings}>
+      <ErrorMessage error={[action.error, backupList.error]} />
+
+      {settingsData.data && (
+        <form ref={form} className="stack" onSubmit={saveSettings}>
           <h4>{t('backup.settingsHeading')}</h4>
           <p className="muted">{t('backup.settingsIntro')}</p>
           <label className="check">
-            <input
-              type="checkbox"
-              checked={settings.enabled}
-              onChange={(e) => setSettings({ ...settings, enabled: e.target.checked })}
-            />
+            <input type="checkbox" checked={enabled} onChange={(e) => change({ enabled: e.target.checked })} />
             {t('backup.enabled')}
           </label>
           <label>
             {t('backup.folder')}
             <input
-              value={settings.folder}
-              placeholder={settings.resolved_folder}
-              onChange={(e) => setSettings({ ...settings, folder: e.target.value })}
+              value={folder}
+              placeholder={resolved_folder}
+              onChange={(e) => change({ folder: e.target.value })}
             />
           </label>
           <p className="muted">
-            {t('backup.folderNow')} <code>{settings.resolved_folder}</code>
+            {t('backup.folderNow')} <code>{resolved_folder}</code>
           </p>
           <label>
             {t('backup.keep')}
@@ -149,10 +194,11 @@ export default function BackupCard({ project }: { project: Project }) {
               type="number"
               min={1}
               max={500}
-              value={settings.keep}
-              onChange={(e) => setSettings({ ...settings, keep: Number(e.target.value) })}
+              value={keep}
+              onChange={(e) => change({ keep: Number(e.target.value) })}
             />
           </label>
+          <p className="muted">{t('backup.keepHint')}</p>
           <div className="row">
             <button type="submit" disabled={busy}>
               {t('common.save')}
@@ -160,7 +206,7 @@ export default function BackupCard({ project }: { project: Project }) {
           </div>
         </form>
       )}
-      <ErrorMessage error={error} />
+      <ErrorMessage error={[saving.error, settingsData.error]} />
     </section>
   )
 }

@@ -125,6 +125,9 @@ def adopt(slug: str) -> AdoptedVariant:
             # An edit in another window would be lost, and it is not in the backup
             if _files_state(versions) != before:
                 raise conflict("variants.changed_meanwhile")
+            # Deleted by the author meanwhile: there would be no way back
+            if not all(path.is_file() for path in backups):
+                raise conflict("variants.backup_gone")
             _swap(staging, original)
         finally:
             shutil.rmtree(staging, ignore_errors=True)

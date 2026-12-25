@@ -114,6 +114,7 @@ In a series, confirmed entries of the adopted chapters are then promoted as afte
 | A backup fails, or its folder lies inside one of the projects | nothing is changed |
 | Merging fails | the staging copy is deleted, both versions are as before |
 | The steps after an approval still run | refused (`variants.follow_up_running`), nothing is backed up yet |
+| One of the two backups was deleted meanwhile | nothing is changed (`variants.backup_gone`) |
 | One of the versions was edited meanwhile | refused (`variants.changed_meanwhile`): the edit would be lost and is in no backup |
 | The original's folder cannot be replaced (a file is open) | it is put back (`variants.original_in_use`) |
 | BookForge is stopped during the replacement | the next start puts the original back (`adopt.recover`) |

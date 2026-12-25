@@ -1,4 +1,4 @@
-import { request, json, p, download, upload, type Model, post } from './api'
+import { request, json, p, del, download, upload, type Model, post } from './api'
 
 // Backup and restore (M14).
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -9,6 +9,9 @@ export type Notice = Model<'Notice'>
 export type RestoreResult = Model<'RestoreResult'>
 export type BackupSettings = Model<'BackupSettingsOut'>
 export type BackupInfo = Model<'BackupInfo'>
+
+/** Made before a version of a book was replaced or deleted, so perhaps the only copy of it. */
+export const isSafetyBackup = ({ reason }: BackupInfo) => reason.startsWith('pre-')
 
 export const backupApi = {
   backupSettings: () => request<BackupSettings>('/api/backup/settings'),
@@ -25,6 +28,8 @@ export const backupApi = {
     }),
   listBackups: (slug: string) => request<BackupInfo[]>(`${p(slug)}/backups`),
   createBackup: (slug: string) => post<BackupInfo>(`${p(slug)}/backups`),
+  /** For good: there is no way back. */
+  deleteBackup: (slug: string, name: string) => del(`${p(slug)}/backups/${encodeURIComponent(name)}`),
   /** `otherBook` as above. */
   restoreBackup: (slug: string, name: string, mode: 'replace' | 'copy', otherBook: boolean) =>
     request<RestoreResult>(

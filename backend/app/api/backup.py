@@ -72,6 +72,11 @@ def create_backup(slug: str) -> BackupInfo:
     return auto.create_backup(slug, "manual")
 
 
+@router.delete("/api/projects/{slug}/backups/{name}", status_code=204)
+def delete_backup(slug: str, name: str) -> None:
+    auto.delete_backup(slug, name)
+
+
 @router.post("/api/projects/{slug}/backups/{name}/restore")
 def restore_backup(
     slug: str, name: str, data: RestoreRequest, background: BackgroundTasks
