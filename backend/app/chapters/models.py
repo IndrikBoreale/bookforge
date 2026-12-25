@@ -13,7 +13,9 @@ from app.bible.models import Entity
 # approved: the author's own (human) review is done, the chapter is accepted
 ChapterStatus = Literal["planned", "plan_approved", "review_pending", "auto_checked", "approved"]
 # Requests that lock the chapter in every page that shows it, not only in the one that sent them
-RunningRequest = Literal["approve", "beats"]
+RunningRequest = Literal["approve", "beats", "draft"]
+# Steps while Claude writes a chapter text (M25)
+DraftPhase = Literal["context", "writing", "saving", "extracting"]
 IssueStatus = Literal["open", "fixed", "dismissed"]
 # passage: Claude rewrote one selected passage (M16), the rest is unchanged
 # autopilot: the autopilot (M19) rewrote passages; its notes are not the author's feedback
@@ -113,9 +115,18 @@ class Version(VersionInfo):
     content: str
 
 
+class Unfinished(BaseModel):
+    """Claude's last attempt to write the chapter ended without the author's doing (#439)."""
+
+    status: Literal["failed", "interrupted"]  # interrupted: the app was restarted
+    stored: bool = False  # The new text is there, only the search for new names may be missing
+    error: dict | None = None  # code and params of a failure
+
+
 class ChapterDetail(Chapter):
     content: str
     running: RunningRequest | None  # The request at work on the chapter right now
+    unfinished: Unfinished | None = None  # Shown until the author has seen it
     versions: list[VersionInfo]
     proposed_entities: list[Entity]
     issues: list[LogicIssue] = Field(default_factory=list)  # Open logic problems

@@ -4,8 +4,8 @@ readme:
   order: 10
   name: Chapter pipeline
   text: 'For each chapter: notes, a scene plan that Claude suggests and you edit, a draft streamed
-    live, revisions with your feedback, and your approval. The context includes the script, Story
-    Bible, style rules and summaries of all previous chapters.'
+    live that goes on when you leave the chapter, revisions with your feedback, and your approval.
+    The context includes the script, Story Bible, style rules and summaries of all previous chapters.'
   links: '[Spec](docs/features/chapters.md)'
 - section: write
   order: 20
@@ -79,7 +79,7 @@ Chapters are written one after another. Each chapter moves through the same step
 - **Scene board**: the scene plan as cards with title, point of view, place, time, characters and what happens; reorder, add, edit and remove scenes, or switch to plain text.
 - **Clarifying questions**: before the first draft Claude checks the plan against script, Story Bible and earlier chapters and asks multiple-choice questions about open points.
 - **What Claude sees**: shows every part of the context Claude receives with its token share and the estimated cost, and lets you leave out parts for this draft. While drafting, a step bar shows progress and highlights the scene being written.
-- **Draft, revise, rewrite**: the draft streams live into the editor. Revise it with feedback, rewrite it from scratch, or edit it by hand.
+- **Draft, revise, rewrite**: the draft streams live into the editor, and Claude goes on writing when you leave the chapter or close the page. Revise it with feedback, rewrite it from scratch, or edit it by hand.
 - **Passage rewrite**: rewrites only a selected passage, optionally in up to three variants side by side.
 - **Versions and diff**: every version is kept; compare any two inline or side by side and load an old one back into the editor.
 - **Unsaved changes**: BookForge asks before you leave a chapter with changes to its title, notes, scene plan or text that are not saved yet.
@@ -103,7 +103,7 @@ Chapters are written one after another. Each chapter moves through the same step
 3. **Clarify.** Click **Clarify open points** (*Rückfragen klären*). Answer each question with an option or your own answer; choose **This chapter only** (*Nur für dieses Kapitel*) or **Also in the Story Bible** (*Auch in die Story Bible*). **Skip** (*Überspringen*) is fine.
 4. **Approve the plan.** Click **Approve plan** (*Plan freigeben*) in the step bar. Notes and scene plan are now fixed; **Edit plan again** (*Plan wieder bearbeiten*) works as long as there is no text.
 5. **Look at the context (optional).** Open **What Claude sees** to see the parts, tokens and estimated cost; untick parts you do not need for this draft, such as style examples.
-6. **Draft.** Click **Write chapter with Claude** (*Kapitel mit Claude schreiben*) in the step bar. The text streams into the editor; **Cancel** (*Abbrechen*) stops it.
+6. **Draft.** Click **Write chapter with Claude** (*Kapitel mit Claude schreiben*) in the step bar. The text streams into the editor. You can leave the chapter, reload or close the page meanwhile: Claude goes on, the job list in the sidebar shows **Chapter text** (*Kapiteltext*), and when you open the chapter again you see the text so far or the finished one. **Cancel** (*Abbrechen*) stops Claude and saves nothing.
 7. **Revise.** Edit by hand and **Save changes** (*Änderungen speichern*). Or open the **Revise** tool in the rail, write feedback ("more tension in scene 2, less dialogue") and click **Rewrite with this feedback** (*Mit dieser Rückmeldung neu schreiben*), or **Rewrite from scratch** (*Komplett neu schreiben*).
    If you leave the chapter before saving, a question appears: **Save and leave** (*Speichern und verlassen*), **Stay** (*Bleiben*) or **Discard** (*Verwerfen*).
 8. **Rewrite a passage.** Select text in the editor, optionally write an instruction and choose the **Number of variants** (*Anzahl der Varianten*), then **Rewrite selected passage** (*Markierte Passage neu schreiben*). **Accept** (*Übernehmen*), **Use this one** (*Diese übernehmen*) for a variant, or **Discard** (*Verwerfen*).
@@ -121,7 +121,10 @@ Chapter 9 should be the first kiss, but your scene plan only says "they talk at 
 
 - A chapter can only be drafted when its plan is approved, all earlier chapters are accepted and the script review has no open contradictions.
 - The question about unsaved changes means **Stay** when you press Escape or click beside it. While BookForge is still saving or writing something for this chapter, you cannot save from the question; once that is done and nothing is left to save, you leave automatically. **Discard** does not stop a save that is already under way: that text is still stored. When you reload or close the page, the browser asks in its own words and cannot save for you.
-- Leaving, reloading or closing the chapter while Claude writes its text stops the writing: the last saved version stays, the new text so far is lost, and its cost is still charged. Approval, scene plan and autopilot go on without you; open the chapter again and it shows the result once it is there.
+- While Claude writes a draft, a rewrite, a fix or an expansion, the chapter is locked in every tab, and it cannot be deleted or reopened, nor the book be replaced by a backup. Changes you had not saved are stored as a version of their own first.
+- Only **Cancel** stops Claude, there or in the job list; closing the page does not, so a draft you no longer want costs its full price unless you cancel it. What Claude has written until then is still charged. Once the new text is saved and Claude only looks for new names, there is nothing left to cancel; the previous text is in **Versions**.
+- BookForge itself must keep running: if it is closed or restarted while Claude writes, the text so far is lost and the chapter keeps its last saved version. It does not start again by itself. The chapter tells you so, also if Claude failed while you were away, until you click **Got it** (*Verstanden*) or there is a newer text.
+- Approval, scene plan and autopilot go on without you, too. Rewriting a selected passage does not: it stops when you leave the chapter.
 - Saving a changed chapter text sets the chapter back to **review needed**, also from that question. Spaces or empty lines at the end of the text do not count as a change.
 - The automatic check must run before you can accept a chapter.
 - The book context (script, style) stays in Claude's prompt cache for an hour, so several drafts in one sitting are cheaper.

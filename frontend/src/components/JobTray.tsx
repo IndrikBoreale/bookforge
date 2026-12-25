@@ -19,6 +19,7 @@ function usePhaseLabel() {
       autopilot: job.status === 'running' ? `autopilot.step.${job.phase}` : `autopilot.stop.${job.phase}`,
       beta_readers: `betaReaders.phase.${job.phase}`,
       retrain: `retrain.run.phase.${job.phase}`,
+      writing: `writingInsight.phases.${job.phase}`,
     }[job.kind as string]
     return key ? t(key, { defaultValue: job.phase }) : job.phase
   }

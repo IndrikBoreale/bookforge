@@ -174,6 +174,7 @@ def restore(
     `read_book`) only if `other_book=True` confirms that; a safety backup of it is taken
     first."""
     from app.backup import auto, glossary_ids, series_ids
+    from app.generation import writing
     from app.series import store as series_store
     from app.variants import guards as variants
     from app.variants import restore as variant_restore
@@ -187,6 +188,7 @@ def restore(
         exists = destination.exists()
         if exists and not replace:
             raise conflict("backup.slug_taken", slug=slug, suggestion=free_slug(slug))
+        writing.require_none(slug)  # Its text would end up in the restored book
         staging = _staging_root() / f"import-{uuid.uuid4().hex}"
         work, series_work = staging / "project", staging / "series"
         work.mkdir(parents=True)

@@ -25,6 +25,7 @@ import { useChapterCheck } from './useChapterCheck'
 import { useChapterDraft } from './useChapterDraft'
 import { useChapterLock } from './lockingRequests'
 import { isPlanEditable, type ChapterCtx } from './chapterContext'
+import UnfinishedText from './UnfinishedText'
 import LeaveGuard from './ui/LeaveGuard'
 
 type Props = { project: Project; number: number }
@@ -45,14 +46,12 @@ export default function ChapterView({ project, number }: Props) {
   const { chapter, title, setTitle, brief, setBrief, beats, setBeats, content, setContent, showChapter, apply, locked, dirtyMeta, dirtyContent, ensureSaved: saveDraft } =
     useChapterDraft(slug, number, isTranslation)
   const [feedback, setFeedback] = useState('')
-  const [streamText, setStreamText] = useState<string | null>(null)
   const [ownBusy, setBusy] = useState<string | null>(null)
   // Running requests that store or replace the text without `busy` (`track`), and a passage
   const [requests, setRequests] = useState({ all: 0, locking: 0 })
   const [passageBusy, setPassageBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<unknown>(null)
-  const abortRef = useRef<AbortController | null>(null)
   // Word target of this chapter from the book plan (within the length limits)
   const targetData = useApiData(() => outlineApi.chapterTarget(slug, number), [slug, number])
   const rewriteCost = useCostEstimate(slug, 'rewrite', number, !!chapter?.version_count && chapter.status !== 'approved')
@@ -111,7 +110,7 @@ export default function ChapterView({ project, number }: Props) {
     },
     onNotCompleted: (request) => setNotice(t(`chapter.notCompleted.${request}`)),
   })
-  const { progress, run, saveMeta, write, stop, fixIssue, expand, dismissIssue, approvePlan, retranslateChapter, approve, removeChapter } =
+  const { streamText, progress, run, saveMeta, write, stop, fixIssue, expand, dismissIssue, approvePlan, retranslateChapter, approve, removeChapter } =
     useChapterActions({
       slug,
       number,
@@ -124,10 +123,9 @@ export default function ChapterView({ project, number }: Props) {
       dirty: dirtyMeta || dirtyContent,
       ensureSaved,
       apply,
+      showChapter,
       check,
       rewriteCost,
-      abortRef,
-      setStreamText,
       setBusy,
       setNotice,
       setError,
@@ -138,9 +136,6 @@ export default function ChapterView({ project, number }: Props) {
 
   useEffect(() => {
     chaptersApi.getChapter(slug, number).then((detail) => apply(detail)).catch(setError)
-    // Aborts the stream running at unmount; the controller is set by useChapterActions
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    return () => abortRef.current?.abort()
   }, [slug, number, apply])
 
   useEffect(() => {
@@ -148,6 +143,7 @@ export default function ChapterView({ project, number }: Props) {
     const issue = chapter.issues.find((i) => i.id === fixParam)
     if (!issue || chapter.version_count === 0) return
     fixStarted.current = true
+    if (chapter.running) return // The page was reloaded: it joins what runs
     document.getElementById(`issue-${issue.id}`)?.scrollIntoView({ block: 'center' })
     void fixIssue(issue)
     // fixIssue only depends on the loaded chapter
@@ -158,6 +154,7 @@ export default function ChapterView({ project, number }: Props) {
   useEffect(() => {
     if (!chapter || !expandParam || expandStarted.current || chapter.version_count === 0) return
     expandStarted.current = true
+    if (chapter.running) return
     void expand()
     // expand only depends on the loaded chapter
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -183,7 +180,7 @@ export default function ChapterView({ project, number }: Props) {
 
   const planEditable = isPlanEditable(chapter, isTranslation)
   const approving = lockingRequest === 'approve'
-  const textLocked = requests.locking > 0
+  const textLocked = requests.locking > 0 || lockingRequest === 'draft'
   const canApprove = isTranslation || chapter.status === 'auto_checked'
 
   const showInEditor = (offset: number, length: number) =>
@@ -331,6 +328,15 @@ ${chapter.beats}`}
           approving={approving}
           textLocked={textLocked}
           notice={notice}
+          unfinished={
+            chapter.unfinished && (
+              <UnfinishedText
+                unfinished={chapter.unfinished}
+                busy={!!busy}
+                onSeen={() => void run('seen', () => chaptersApi.forgetUnfinished(slug, number).then(() => chaptersApi.getChapter(slug, number)))}
+              />
+            )
+          }
           error={error ?? pollError}
           onStop={stop}
           context={context}

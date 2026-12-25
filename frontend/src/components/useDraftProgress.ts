@@ -18,7 +18,9 @@ export function useDraftProgress() {
     state,
     start: () => setState({ ...IDLE, startedAt: Date.now() }),
     handle(event: DraftEvent) {
-      if (event.type === 'phase') setState((s) => ({ ...s, phase: event.phase }))
+      // A page that joins later counts from the start, too
+      if (event.type === 'started') setState((s) => ({ ...s, startedAt: Date.parse(event.at) }))
+      else if (event.type === 'phase') setState((s) => ({ ...s, phase: event.phase }))
       else if (event.type === 'scene') setState((s) => ({ ...s, scene: event.index }))
       else if (event.type === 'usage') setState((s) => ({ ...s, usage: event }))
     },

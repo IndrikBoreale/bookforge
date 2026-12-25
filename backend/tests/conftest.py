@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.config import get_settings
+from app.generation import writing
 from app.llm import client as llm
 from app.llm.fake import fake_embedder
 from app.main import create_app
@@ -59,6 +60,7 @@ def _isolate(tmp_path, monkeypatch):
     set_llm = llm.set_llm
     monkeypatch.setattr(llm, "set_llm", lambda fn: set_llm(legacy_approval(fn)))
     llm.reset_llm()
+    writing.RUNS.clear()  # Projects of different tests share their slugs
     yield
     get_settings.cache_clear()
     passages.set_embedder(passages.fastembed_embedder)

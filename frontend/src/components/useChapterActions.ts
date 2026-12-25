@@ -1,14 +1,12 @@
-import type { Dispatch, RefObject, SetStateAction } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../api'
-import { chaptersApi, type ChapterDetail, type ContextPart, type DraftEvent, type LogicIssue } from '../chaptersApi'
+import { chaptersApi, type ChapterDetail, type ContextPart, type LogicIssue } from '../chaptersApi'
 import { translationApi } from '../translationApi'
 import { beginLockingRequest, isLockingRequest } from './lockingRequests'
 import type { useChapterCheck } from './useChapterCheck'
-import { useDraftProgress } from './useDraftProgress'
-import { useErrorText } from './useErrorText'
-import { useFormat } from '../useFormat'
+import { useChapterWriting } from './useChapterWriting'
 
 type Options = {
   slug: string
@@ -25,10 +23,10 @@ type Options = {
   ensureSaved: () => Promise<string>
   /** Shows a chapter and keeps unsaved input; `replaceText` always shows its text. */
   apply: (detail: ChapterDetail, replaceText?: boolean) => void
+  /** Shows a chapter without touching the fields. */
+  showChapter: (detail: ChapterDetail) => void
   check: Pick<ReturnType<typeof useChapterCheck>, 'report' | 'setReport' | 'stale'>
   rewriteCost: { confirmBudget: () => boolean }
-  abortRef: RefObject<AbortController | null>
-  setStreamText: Dispatch<SetStateAction<string | null>>
   setBusy: Dispatch<SetStateAction<string | null>>
   setNotice: Dispatch<SetStateAction<string | null>>
   setError: Dispatch<SetStateAction<unknown>>
@@ -39,7 +37,7 @@ type Options = {
 /** Errors of a page that does not know what happened to the chapter: in another tab, or after the connection broke. */
 const OUT_OF_DATE = ['chapter.busy', 'chapter.locked', 'network']
 
-/** The chapter view's async actions: draft stream, logic fixes, expansion, plan and chapter approval, delete. */
+/** The chapter view's async actions: draft, logic fixes and expansion (`useChapterWriting.ts`), plan and chapter approval, delete. */
 export function useChapterActions({
   slug,
   number,
@@ -52,26 +50,37 @@ export function useChapterActions({
   dirty,
   ensureSaved,
   apply,
+  showChapter,
   check,
   rewriteCost,
-  abortRef,
-  setStreamText,
   setBusy,
   setNotice,
   setError,
   refresh,
 }: Options) {
   const { t } = useTranslation()
-  const errorText = useErrorText()
   const navigate = useNavigate()
   const { report, setReport, stale } = check
-  const progress = useDraftProgress()
-  const fmt = useFormat()
 
   function fail(err: unknown) {
     setError(err)
     if (err instanceof ApiError && OUT_OF_DATE.includes(err.code)) refresh()
   }
+
+  const writing = useChapterWriting({
+    slug,
+    number,
+    chapter,
+    apply,
+    showChapter,
+    fail,
+    refresh,
+    onText: () => setReport(null),
+    setFeedback,
+    setBusy,
+    setNotice,
+    setError,
+  })
 
   async function run(label: string, action: () => Promise<ChapterDetail | void>) {
     setError(null)
@@ -95,76 +104,23 @@ export function useChapterActions({
 
   const saveMeta = () => chaptersApi.updateChapter(slug, number, { title, brief, beats })
 
-  async function runStream(
-    start: (onEvent: (event: DraftEvent) => void, signal: AbortSignal) => Promise<void>,
-    onDone?: () => void,
-  ) {
-    setError(null)
-    setNotice(null)
-    setBusy('draft')
-    setStreamText('')
-    progress.start()
-    const controller = new AbortController()
-    abortRef.current = controller
-    let usage: Extract<DraftEvent, { type: 'usage' }> | null = null
-    try {
-      await start((event) => {
-        progress.handle(event)
-        if (event.type === 'usage') usage = event
-        else if (event.type === 'text') setStreamText((s) => (s ?? '') + event.text)
-        else if (event.type === 'status') setNotice(t(`progress.${event.code}`))
-        else if (event.type === 'done') {
-          apply(event.chapter, true)
-          onDone?.()
-          setReport(null)
-          setNotice(
-            event.warning
-              ? errorText(new ApiError(event.warning.code, event.warning.params))
-              : usage?.calls
-                ? t('writingInsight.usageDone', {
-                    input: fmt.number(usage.input_tokens),
-                    output: fmt.number(usage.output_tokens),
-                    cost: fmt.money(usage.cost_usd),
-                  })
-                : null,
-          )
-        } else if (event.type === 'error') fail(new ApiError(event.code, event.params))
-      }, controller.signal)
-    } catch (err) {
-      if (!controller.signal.aborted) fail(err)
-    } finally {
-      setStreamText(null)
-      setBusy(null)
-      abortRef.current = null
-    }
-  }
-
   async function write(withFeedback: boolean, exclude: ContextPart[] = []) {
     if (chapter?.version_count && !rewriteCost.confirmBudget()) return
-    await runStream(
-      async (onEvent, signal) => {
-        await ensureSaved()
-        await chaptersApi.streamDraft(slug, number, withFeedback ? feedback : '', onEvent, signal, exclude)
-      },
-      () => setFeedback(''),
+    await writing.write(
+      (onEvent, signal) => chaptersApi.streamDraft(slug, number, withFeedback ? feedback : '', onEvent, signal, exclude),
+      { save: ensureSaved, onStored: () => setFeedback('') },
     )
   }
 
   async function fixIssue(issue: LogicIssue, choice = '') {
     if (!confirm(t('chapter.confirmFix', { number }))) return
-    await runStream(async (onEvent, signal) => {
-      // Unsaved edits of an open chapter are kept as their own version first
-      await ensureSaved()
-      await chaptersApi.streamFix(slug, number, issue.id, onEvent, signal, choice)
-    })
+    // Unsaved edits of an open chapter are kept as their own version first
+    await writing.write((onEvent, signal) => chaptersApi.streamFix(slug, number, issue.id, onEvent, signal, choice), { save: ensureSaved })
   }
 
   async function expand() {
     if (!confirm(t('lengthLimits.confirmExpand', { number }))) return
-    await runStream(async (onEvent, signal) => {
-      await ensureSaved()
-      await chaptersApi.streamExpand(slug, number, onEvent, signal)
-    })
+    await writing.write((onEvent, signal) => chaptersApi.streamExpand(slug, number, onEvent, signal), { save: ensureSaved })
   }
 
   async function dismissIssue(issue: LogicIssue) {
@@ -193,10 +149,6 @@ export function useChapterActions({
     })
   }
 
-  function stop() {
-    abortRef.current?.abort()
-  }
-
   async function approve() {
     if (dirty) {
       if (!confirm(t('chapter.saveBeforeApprove'))) return
@@ -222,5 +174,5 @@ export function useChapterActions({
     })
   }
 
-  return { progress: progress.state, run, saveMeta, write, stop, fixIssue, expand, dismissIssue, approvePlan, retranslateChapter, approve, removeChapter }
+  return { ...writing, run, saveMeta, write, fixIssue, expand, dismissIssue, approvePlan, retranslateChapter, approve, removeChapter }
 }
