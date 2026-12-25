@@ -66,8 +66,9 @@ def _hang_up(stream) -> None:
     every system; closing the socket is left to it."""
     with suppress(OSError, AttributeError, KeyError):  # Already closed, or a fake without one
         sock = stream.response.extensions["network_stream"].get_extra_info("socket")
-        # Below TLS, whose state belongs to the reading thread
-        socket.socket.shutdown(sock, socket.SHUT_RDWR)
+        if sock is not None:
+            # Below TLS, whose state belongs to the reading thread
+            socket.socket.shutdown(sock, socket.SHUT_RDWR)
 
 
 def anthropic_stream_llm(*, model: str, **request: Any) -> Iterator[str]:

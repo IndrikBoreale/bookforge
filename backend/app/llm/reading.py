@@ -110,6 +110,6 @@ def read_in_thread(inner: Iterator[str], context: Context) -> Generator[str]:
                 return
             yield piece
     finally:
+        asked.put(False)  # First, so the thread ends whatever hanging up does
         cancel.set()
-        asked.put(False)
         closed.wait(CLOSE_WAIT)

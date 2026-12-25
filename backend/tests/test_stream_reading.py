@@ -98,6 +98,27 @@ def test_the_stream_is_read_only_as_far_as_asked_for(client):
     pieces.close()
 
 
+def test_a_failing_hang_up_still_ends_the_call(client):
+    ended = threading.Event()
+
+    def broken():
+        raise RuntimeError("no way to hang up")
+
+    def stream(**kwargs):
+        try:
+            with current_cancel().ends_with(broken):
+                yield "Mara"
+        finally:
+            ended.set()
+
+    llm.set_stream_llm(stream)
+    pieces = llm.stream(**CALL)
+    assert next(pieces) == "Mara"
+    with pytest.raises(RuntimeError):
+        pieces.close()
+    assert ended.wait(1)
+
+
 def test_every_stream_has_its_own_cancel(client):
     ended = threading.Semaphore(0)
 
