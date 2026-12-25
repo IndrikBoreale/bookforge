@@ -37,6 +37,9 @@ from app.errors import not_found
 from app.projects import store as projects
 from app.projects.models import StyleProfile
 
+# A folder is copied again when a file vanished meanwhile
+COPY_ATTEMPTS = 5
+
 
 def _sha256(path: Path) -> str:
     digest = hashlib.sha256()
@@ -115,13 +118,30 @@ def _style_sources(profile: StyleProfile) -> list[ManifestSource]:
     return sources
 
 
+def _copy_files(folder: Path, db_name: str, work: Path) -> list[tuple[str, Path]]:
+    entries = []
+    for path in sorted(folder.rglob("*")):
+        if path.is_file() and path.name != db_name and not path.name.endswith(SKIP_SUFFIXES):
+            name = path.relative_to(folder)
+            (work / name).parent.mkdir(parents=True, exist_ok=True)
+            jsonfile.copy(path, work / name)
+            entries.append((name.as_posix(), work / name))
+    return entries
+
+
 def _folder_entries(folder: Path, db_name: str, work: Path) -> list[tuple[str, Path]]:
-    """All files of a folder as (archive name, source path); the database as a snapshot."""
-    entries = [
-        (p.relative_to(folder).as_posix(), p)
-        for p in sorted(folder.rglob("*"))
-        if p.is_file() and p.name != db_name and not p.name.endswith(SKIP_SUFFIXES)
-    ]
+    """All files of a folder as (archive name, path of a copy in `work`); the database as a
+    snapshot. Copies, because the files may be replaced between reading their checksum and
+    their content. A file that vanished may only have a new name, so the folder is copied
+    again; one that cannot be read is an error, never left out."""
+    for attempt in range(1, COPY_ATTEMPTS + 1):
+        try:
+            entries = _copy_files(folder, db_name, work)
+            break
+        except FileNotFoundError:
+            if attempt == COPY_ATTEMPTS:
+                raise
+            shutil.rmtree(work, ignore_errors=True)
     if (folder / db_name).is_file():
         work.mkdir(parents=True, exist_ok=True)
         _snapshot_db(folder / db_name, work / db_name)

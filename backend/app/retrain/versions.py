@@ -21,6 +21,9 @@ from app.retrain.models import StyleModelVersion, StyleModelVersions
 POINTER = "current.json"
 MANUAL = "manual"
 KEEP = 3
+# Missing or no complete file. Any other error is raised: taken for missing, a locked pointer
+# would let `prune` delete the version in use.
+_MISSING = (FileNotFoundError, NotADirectoryError, ValueError)
 _VERSION_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 
@@ -41,8 +44,8 @@ def _info(path: Path | None) -> dict | None:
     if path is None:
         return None
     try:
-        return json.loads((path / "bookforge.json").read_text("utf-8"))
-    except (OSError, ValueError):
+        return json.loads(jsonfile.read_text(path / "bookforge.json"))
+    except _MISSING:
         return None
 
 
@@ -57,8 +60,8 @@ def _version_ids(folder: Path) -> list[str]:
 
 def _pointer(folder: Path) -> dict:
     try:
-        return json.loads((folder / POINTER).read_text("utf-8"))
-    except (OSError, ValueError):
+        return json.loads(jsonfile.read_text(folder / POINTER))
+    except _MISSING:
         return {}
 
 

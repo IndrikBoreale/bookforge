@@ -152,7 +152,7 @@ def _build(staging: Path, variant: Project, original: Project) -> merge.MergedBi
     """The adopted state of the original in `staging`."""
     folder, theirs = projects.project_dir(original.slug), projects.project_dir(variant.slug)
     skipped = shutil.ignore_patterns(DB_FILE, *(f"*{suffix}" for suffix in SKIP_SUFFIXES))
-    shutil.copytree(folder, staging, ignore=skipped)
+    shutil.copytree(folder, staging, ignore=skipped, copy_function=jsonfile.copy)
     _snapshot_db(folder / DB_FILE, staging / DB_FILE)
     versions = [original.slug, *(v.slug for v in projects.variants_of(original.slug))]
     databases = [projects.projects_root() / v / DB_FILE for v in versions]

@@ -10,6 +10,8 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
+from app import jsonfile
+
 FORMAT = 1
 MANIFEST = "manifest.json"
 RULES = "rules"
@@ -26,8 +28,8 @@ def dumps(data: dict) -> str:
 def write_if_changed(path: Path, content: str) -> None:
     if path.is_file() and path.read_text("utf-8") == content:
         return
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, "utf-8", newline="\n")
+    # Always LF: the same content must not differ between Windows and other systems
+    jsonfile.write_text(path, content, newline="\n")
 
 
 def parse_time(value: str) -> datetime:

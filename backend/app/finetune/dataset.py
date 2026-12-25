@@ -9,6 +9,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app import jsonfile
 from app.chapters import store as chapters
 from app.chapters.history import author_segments
 from app.config import get_settings
@@ -279,7 +280,7 @@ def export(language: str, genre: str) -> dict:
         "created_at": datetime.now(UTC).isoformat(),
         "folder": str(folder),
     }
-    (folder / "meta.json").write_text(json.dumps(meta, indent=2), "utf-8")
+    jsonfile.write_json(folder / "meta.json", meta)
     return meta
 
 

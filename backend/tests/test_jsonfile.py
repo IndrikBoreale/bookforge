@@ -1,15 +1,13 @@
-import errno
-import io
 import json
 import os
+import shutil
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
 from app import jsonfile
 from app.config import get_settings
+from tests.helpers.files import break_off_writes, lock_reads
 
 
 def test_concurrent_writers_and_readers_of_one_file(tmp_path):
@@ -50,27 +48,46 @@ def test_failed_write_leaves_the_old_file_and_no_temp_file(tmp_path, monkeypatch
     assert [p.name for p in tmp_path.iterdir()] == ["doc.json"]
 
 
-def _lock_reads(monkeypatch, name: str, times: float) -> list[float]:
-    """The first `times` reads of files called `name` fail like on Windows while the file is
-    replaced. Returns the pauses of the retries, which are recorded instead of waited for."""
-    pauses: list[float] = []
-    failures = 0
-    real = Path.read_text
+def test_interrupted_bytes_leave_the_old_file_and_no_temp_file(tmp_path, monkeypatch):
+    path = tmp_path / "deep" / "doc.bin"
+    jsonfile.write_bytes(path, b"old\r\n")
+    assert path.read_bytes() == b"old\r\n"
+    break_off_writes(monkeypatch, "new")
+    with pytest.raises(OSError, match="disk full"):
+        jsonfile.write_bytes(path, b"new and longer")
+    assert path.read_bytes() == b"old\r\n"
+    assert [p.name for p in path.parent.iterdir()] == ["doc.bin"]
 
-    def read_text(path, *args, **kwargs):
-        nonlocal failures
-        if path.name == name and failures < times:
-            failures += 1
+
+def test_line_ends_are_those_of_the_platform_or_fixed(tmp_path):
+    path = tmp_path / "doc.txt"
+    jsonfile.write_text(path, "a\nb\n")
+    assert path.read_bytes() == f"a{os.linesep}b{os.linesep}".encode()
+    jsonfile.write_text(path, "a\nb\n", newline="\n")
+    assert path.read_bytes() == b"a\nb\n"
+
+
+def test_bytes_and_copies_wait_for_a_locked_file(tmp_path, monkeypatch):
+    path = tmp_path / "doc.bin"
+    path.write_bytes(b"x")
+    pauses = lock_reads(monkeypatch, "doc.bin", times=2)
+    assert jsonfile.read_bytes(path) == b"x" and len(pauses) == 2
+
+    real, calls = shutil.copy2, []
+
+    def copy2(*args):
+        calls.append(args)
+        if len(calls) == 1:
             raise PermissionError("locked")
-        return real(path, *args, **kwargs)
+        return real(*args)
 
-    monkeypatch.setattr(Path, "read_text", read_text)
-    monkeypatch.setattr(jsonfile, "time", SimpleNamespace(sleep=pauses.append))
-    return pauses
+    monkeypatch.setattr(shutil, "copy2", copy2)
+    jsonfile.copy(path, tmp_path / "copy.bin")
+    assert (tmp_path / "copy.bin").read_bytes() == b"x" and len(calls) == 2
 
 
 def test_project_is_read_while_it_is_saved(client, project, monkeypatch):
-    pauses = _lock_reads(monkeypatch, "project.yaml", times=1)
+    pauses = lock_reads(monkeypatch, "project.yaml", times=1)
     response = client.get(f"/api/projects/{project['slug']}")
     assert response.json()["title"] == project["title"]
     assert len(pauses) == 1
@@ -78,7 +95,7 @@ def test_project_is_read_while_it_is_saved(client, project, monkeypatch):
 
 def test_series_is_read_while_it_is_saved(client, monkeypatch):
     series = client.post("/api/series", json={"title": "Gezeiten", "genre": "fantasy"}).json()
-    pauses = _lock_reads(monkeypatch, "series.yaml", times=1)
+    pauses = lock_reads(monkeypatch, "series.yaml", times=1)
     response = client.get(f"/api/series/{series['slug']}")
     assert response.json()["title"] == "Gezeiten"
     assert len(pauses) == 1
@@ -87,37 +104,16 @@ def test_series_is_read_while_it_is_saved(client, monkeypatch):
 @pytest.mark.parametrize("url", ["/api/projects", "/api/projects/{slug}"])
 def test_project_that_stays_unreadable_is_an_error(client, project, monkeypatch, url):
     """Neither "not found" nor silently missing from the list."""
-    pauses = _lock_reads(monkeypatch, "project.yaml", times=float("inf"))
+    pauses = lock_reads(monkeypatch, "project.yaml", times=float("inf"))
     with pytest.raises(PermissionError):
         client.get(url.format(slug=project["slug"]))
     assert len(pauses) == jsonfile.REPLACE_ATTEMPTS - 1
 
 
 def test_missing_project_is_reported_without_retries(client, monkeypatch):
-    pauses = _lock_reads(monkeypatch, "project.yaml", times=0)
+    pauses = lock_reads(monkeypatch, "project.yaml", times=0)
     assert client.get("/api/projects/nowhere").status_code == 404
     assert pauses == []
-
-
-def _break_off_writes(monkeypatch, marker: str) -> None:
-    """A write of a text containing `marker` stops halfway, as on a full disk. Patched below
-    Path.write_text and os.fdopen, which both open through io.open."""
-    real = io.open
-
-    def opener(*args, **kwargs):
-        file = real(*args, **kwargs)
-        write = file.write
-
-        def interrupted(data):
-            if isinstance(data, str) and marker in data:
-                write(data[: len(data) // 2])
-                raise OSError(errno.ENOSPC, "disk full")
-            return write(data)
-
-        file.write = interrupted
-        return file
-
-    monkeypatch.setattr(io, "open", opener)
 
 
 def _upload_script(client, project, content: bytes):
@@ -128,7 +124,7 @@ def _upload_script(client, project, content: bytes):
 def test_interrupted_upload_keeps_the_old_script(client, project, monkeypatch):
     _upload_script(client, project, b"The old idea")
     folder = get_settings().bookforge_data / "projects" / project["slug"] / "script"
-    _break_off_writes(monkeypatch, "new idea")
+    break_off_writes(monkeypatch, "new idea")
     with pytest.raises(OSError, match="disk full"):
         _upload_script(client, project, b"The new idea, much longer than the old one")
     assert (folder / "idee.md").read_bytes() == b"The old idea"
@@ -137,7 +133,7 @@ def test_interrupted_upload_keeps_the_old_script(client, project, monkeypatch):
 
 def test_script_is_read_while_it_is_saved(client, project, monkeypatch):
     _upload_script(client, project, b"The old idea")
-    pauses = _lock_reads(monkeypatch, "idee.md", times=1)
+    pauses = lock_reads(monkeypatch, "idee.md", times=1)
     response = client.get(f"/api/projects/{project['slug']}/script/idee.md")
     assert response.json()["content"] == "The old idea"
     assert len(pauses) == 1

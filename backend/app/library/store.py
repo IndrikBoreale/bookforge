@@ -6,6 +6,7 @@ import shutil
 from datetime import UTC, datetime
 from pathlib import Path
 
+from app import jsonfile
 from app.config import get_settings
 from app.db import connect
 from app.errors import bad_request, not_found
@@ -97,7 +98,7 @@ def read_text(item_id: int) -> str:
     path = item_dir(item_id) / TEXT_FILE
     if not path.is_file():
         raise not_found("library.not_found", id=item_id)
-    return path.read_text("utf-8")
+    return jsonfile.read_text(path)
 
 
 def get_detail(item_id: int, excerpt_words: int = 120) -> LibraryItemDetail:

@@ -1,7 +1,6 @@
 """Merges an adopted plot variant (M31) into a copy of its original: the table "Adopting" in
 docs/features/variants.md. `source` is the variant, `target` the copy."""
 
-import shutil
 import sqlite3
 from collections.abc import Callable
 from pathlib import Path
@@ -129,7 +128,7 @@ def files(source: Path, target: Path, start: int, merged: merge.MergedBible) -> 
     report.unlink(missing_ok=True)
     if source.joinpath(*REPORT_FILE).is_file():
         report.parent.mkdir(exist_ok=True)
-        shutil.copy2(source.joinpath(*REPORT_FILE), report)
+        jsonfile.copy(source.joinpath(*REPORT_FILE), report)
     _merge_doc(source, target, APPENDIX_FILE, StoredAppendix, lambda a, b: _appendix(a, b, merged))
     _merge_doc(source, target, AUDIOBOOK_FILE, StoredAudiobook, _audiobook)
 
