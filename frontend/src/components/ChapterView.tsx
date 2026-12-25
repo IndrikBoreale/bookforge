@@ -7,7 +7,7 @@ import { outlineApi } from '../outlineApi'
 import { translationApi } from '../translationApi'
 import { isShared } from '../variantsApi'
 import { useApiData } from '../useApi'
-import { useUnsavedInput, useUnsavedInTools } from '../useUnsavedInput'
+import { useUnsavedInput, useUnsavedTemporary } from '../useUnsavedInput'
 import ChapterApproval from './ChapterApproval'
 import ChapterEditor from './ChapterEditor'
 import ClarifyCard from './ClarifyCard'
@@ -42,13 +42,14 @@ export default function ChapterView({ project, number }: Props) {
     () => (isTranslation ? translationApi.sourceText(slug, number).catch(() => null) : Promise.resolve(null)),
     [isTranslation, slug, number],
   )
-  const { chapter, title, setTitle, brief, setBrief, beats, setBeats, content, setContent, showChapter, loaded, apply, discard, dropsPlan, locked, dirtyMeta, dirtyContent, ensureSaved: saveDraft } =
+  const { chapter, title, setTitle, brief, setBrief, beats, setBeats, content, setContent, showChapter, loaded, apply, discard, dropsPlan, locked, dirtyMeta, dirtyContent, changedPlan, ensureSaved: saveDraft } =
     useChapterDraft(slug, number, isTranslation)
   const [feedback, setFeedback] = useState('')
   const [ownBusy, setBusy] = useState<string | null>(null)
   // Running requests that store or replace the text without `busy` (`track`), and a passage
   const [requests, setRequests] = useState({ all: 0, locking: 0 })
   const [passageBusy, setPassageBusy] = useState(false)
+  const [passageActive, setPassageActive] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<unknown>(null)
   // Word target of this chapter from the book plan (within the length limits)
@@ -90,13 +91,13 @@ export default function ChapterView({ project, number }: Props) {
     [slug, number, apply],
   )
 
-  const unsavedInTools = useUnsavedInTools()
+  const unsavedTemporary = useUnsavedTemporary()
   // Something runs that stores or replaces the input
   const working = ownBusy !== null || requests.all > 0 || passageBusy || autopilotRunning
 
   // Also a request of an earlier view of this chapter (the author left and came back) or of another page
   // keeps this one busy. Its outcome belongs here too; the reload follows a first load that may still be under way.
-  const { lockingRequest, pollError, refresh } = useChapterLock({
+  const { lockingRequest, pollError, refresh, outdated } = useChapterLock({
     slug,
     number,
     chapter,
@@ -106,8 +107,8 @@ export default function ChapterView({ project, number }: Props) {
     apply,
     showChapter,
     loaded,
-    // The tools close while Claude writes
-    refuse: (next) => (dropsPlan(next) ? 'chapter.plan_locked' : next.running === 'draft' && unsavedInTools() ? 'chapter.busy' : null),
+    dropsPlan,
+    holdsInput: () => passageActive || unsavedTemporary(),
     setError,
     onEnd: (result, failure) => {
       if (ownBusy !== null) return
@@ -122,9 +123,8 @@ export default function ChapterView({ project, number }: Props) {
       slug,
       number,
       chapter,
-      title,
-      brief,
       beats,
+      changedPlan,
       feedback,
       setFeedback,
       dirty: dirtyMeta || dirtyContent,
@@ -237,6 +237,7 @@ export default function ChapterView({ project, number }: Props) {
 
   return (
     <ChapterWorkspace
+      outdated={outdated}
       steps={
         <ChapterSteps
           slug={slug}
@@ -342,6 +343,8 @@ ${chapter.beats}`}
           onFixIssue={(issue) => void fixIssue(issue)}
           onDismissIssue={(issue) => void dismissIssue(issue)}
           onPassageBusy={setPassageBusy}
+          passageActive={passageActive}
+          setPassageActive={setPassageActive}
         />
       }
       footer={

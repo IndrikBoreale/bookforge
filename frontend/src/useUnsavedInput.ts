@@ -13,8 +13,9 @@ export type UnsavedInput = {
   onDiscard: () => void
   /** The form element, if there is one: input the browser finds invalid is not sent. */
   form?: RefObject<HTMLFormElement | null>
-  /** The form is in a tool of the chapter view: it goes when Claude starts to write the chapter. */
-  inTool?: boolean
+  /** The form goes when the chapter moves on (another text or status, Claude writes), as the tools and
+   * questions of the chapter view do: it does not load a chapter unasked while there is such input. */
+  temporary?: boolean
 }
 
 /** A form as the guard knows it; `input` always holds the latest callbacks. */
@@ -24,10 +25,10 @@ export type FormRegistry = {
   report: (id: string, pathname: string, form: GuardedForm) => void
   remove: (id: string) => void
   discardAll: () => void
-  unsavedInTools: () => boolean
+  unsavedTemporary: () => boolean
 }
 
-export const FormRegistryContext = createContext<FormRegistry>({ report: () => {}, remove: () => {}, discardAll: () => {}, unsavedInTools: () => false })
+export const FormRegistryContext = createContext<FormRegistry>({ report: () => {}, remove: () => {}, discardAll: () => {}, unsavedTemporary: () => false })
 
 /**
  * Registers a form with the app's one guard (`components/ui/UnsavedInputGuard.tsx`), which asks
@@ -53,5 +54,5 @@ export function useUnsavedInput(input: UnsavedInput) {
 /** Drops all unsaved input of the page, for an action that replaces it with the author's consent. */
 export const useDiscardUnsavedInput = () => useContext(FormRegistryContext).discardAll
 
-/** Asks whether a tool of the chapter view holds unsaved input. */
-export const useUnsavedInTools = () => useContext(FormRegistryContext).unsavedInTools
+/** Asks whether a `temporary` form holds unsaved input. */
+export const useUnsavedTemporary = () => useContext(FormRegistryContext).unsavedTemporary

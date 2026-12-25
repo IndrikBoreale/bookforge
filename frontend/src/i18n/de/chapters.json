@@ -66,6 +66,7 @@
     "confirmApproveWithIssues": "Kapitel {{number}} akzeptieren? Die automatische Prüfung zeigt noch {{n}} offene Hinweise.",
     "approvePlan": "Plan freigeben",
     "approvePlanIntro": "Prüfe Titel, Notizen und Szenenplan. Mit der Freigabe ist der Plan fix und das Kapitel kann geschrieben werden.",
+    "outdated": "Dieses Kapitel wurde inzwischen in einem anderen Tab geändert. Damit deine Eingabe hier nicht verloren geht, zeigt diese Seite noch den alten Stand. Speichere oder kopiere sie und lade die Seite danach neu.",
     "confirmRegenerateBeats": "Kapitel {{number}} hat schon einen Szenenplan. Claude ersetzt ihn durch einen neuen, auch was du selbst geschrieben oder noch nicht gespeichert hast. Der alte lässt sich nicht wiederherstellen. Trotzdem neu erstellen?",
     "confirmApprovePlan": "Plan von Kapitel {{number}} freigeben? Danach lassen sich Notizen und Szenenplan nicht mehr ändern.",
     "reopenPlan": "Plan wieder bearbeiten",

@@ -33,7 +33,7 @@ export default function ClarifyQuestion({ question, busy, onAnswer, onRemove }: 
     stored(values)
   }
 
-  useUnsavedInput({ dirty, busy: busy || saving, onSave: () => attempt(store), onDiscard: discard })
+  useUnsavedInput({ dirty, busy: busy || saving, onSave: () => attempt(store), onDiscard: discard, temporary: true })
 
   return (
     // It closes once the answer is stored: what is typed meanwhile would go with it

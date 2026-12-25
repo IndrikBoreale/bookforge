@@ -13,9 +13,9 @@ type Options = {
   slug: string
   number: number
   chapter: ChapterDetail | null
-  title: string
-  brief: string
   beats: string
+  /** Title, notes and scene plan as far as they were changed. */
+  changedPlan: () => Partial<Pick<ChapterDetail, 'title' | 'brief' | 'beats'>>
   feedback: string
   setFeedback: Dispatch<SetStateAction<string>>
   /** Plan fields or editor text are unsaved (approve asks first). */
@@ -31,8 +31,8 @@ type Options = {
   setBusy: Dispatch<SetStateAction<string | null>>
   setNotice: Dispatch<SetStateAction<string | null>>
   setError: Dispatch<SetStateAction<unknown>>
-  /** Loads the chapter again (`useChapterLock`). */
-  refresh: () => void
+  /** Loads the chapter again (`useChapterLock`); after a refused action only if that costs no input. */
+  refresh: (refused?: boolean) => void
 }
 
 /** Errors of a page that does not know what happened to the chapter: in another tab, or after the connection broke. */
@@ -43,9 +43,8 @@ export function useChapterActions({
   slug,
   number,
   chapter,
-  title,
-  brief,
   beats,
+  changedPlan,
   feedback,
   setFeedback,
   dirty,
@@ -66,12 +65,11 @@ export function useChapterActions({
 
   // Nothing stores the feedback but the rewrite that uses it: once sent, it is no longer lost
   const [sent, setSent] = useState('')
-  const usable = !!chapter && chapter.status !== 'approved' && chapter.version_count > 0
-  useUnsavedInput({ dirty: usable && !!feedback.trim() && feedback !== sent, onDiscard: () => setFeedback('') })
+  useUnsavedInput({ dirty: !!feedback.trim() && feedback !== sent, onDiscard: () => setFeedback('') })
 
   function fail(err: unknown) {
     setError(err)
-    if (err instanceof ApiError && OUT_OF_DATE.includes(err.code)) refresh()
+    if (err instanceof ApiError && OUT_OF_DATE.includes(err.code)) refresh(true)
   }
 
   const writing = useChapterWriting({
@@ -109,7 +107,7 @@ export function useChapterActions({
     }
   }
 
-  const saveMeta = () => chaptersApi.updateChapter(slug, number, { title, brief, beats })
+  const saveMeta = () => chaptersApi.updateChapter(slug, number, changedPlan())
 
   async function write(withFeedback: boolean, exclude: ContextPart[] = []) {
     if (chapter?.version_count && !rewriteCost.confirmBudget()) return
@@ -117,7 +115,7 @@ export function useChapterActions({
     setSent(text)
     await writing.write((onEvent, signal) => chaptersApi.streamDraft(slug, number, text, onEvent, signal, exclude), {
       save: ensureSaved,
-      onStored: () => setFeedback(''),
+      onStored: () => withFeedback && setFeedback(''),
     })
     setSent('') // Still there if the rewrite failed
   }
@@ -141,9 +139,11 @@ export function useChapterActions({
   }
 
   async function generateBeats() {
-    // A scene plan has no versions: the one that is replaced cannot be brought back
-    if (beats.trim() && !confirm(t('chapter.confirmRegenerateBeats', { number }))) return
     await run('beats', async () => {
+      // A scene plan has no versions: the one that is replaced cannot be brought back. It may also be
+      // one of another tab that this page does not know yet
+      const stored = await chaptersApi.getChapter(slug, number)
+      if ((beats.trim() || stored.beats.trim()) && !confirm(t('chapter.confirmRegenerateBeats', { number }))) return
       await ensureSaved()
       return chaptersApi.generateBeats(slug, number)
     })

@@ -229,28 +229,114 @@ test('coming back never brings an old text over a newer one, and many returns lo
   await expect(button(page, t('passage.rewrite'))).toBeDisabled()
 })
 
-test('coming back drops no input: notes whose plan was approved elsewhere, a tool while Claude writes', async ({ page, api }) => {
+/** The page says that the chapter has moved on elsewhere, and leaves everything as it was. */
+const outdated = (page: Page) => page.getByText(t('chapter.outdated'))
+
+test('coming back drops no input of a chapter that has moved on: notes, an answer, a tool', async ({ page, api }) => {
   const slug = await api.newProject('Eingaben behalten')
   await api.prepareScript(slug)
   await api.call('POST', `/projects/${slug}/chapters`, { title: 'Kapitel 1', brief: 'Notizen' })
+  await api.call('POST', `${url(slug)}/questions`)
   await page.goto(url(slug))
   const notes = page.getByRole('textbox', { name: t('chapters.brief'), exact: true })
   await notes.fill('Hier getippt')
   await api.call('POST', `${url(slug)}/plan/approve`)
   await comeBack(page)
-  await expect(page.getByText(t('errors.chapter.plan_locked', { number: 1 }))).toBeVisible()
+  await expect(outdated(page)).toBeInViewport()
   await expect(notes).toHaveValue('Hier getippt')
 
+  // The questions go with the first text
+  await page.goto(url(slug))
+  const own = page.locator('.clarify-question').first().getByRole('textbox', { name: t('clarify.ownAnswer'), exact: true })
+  await own.fill('Meine Antwort')
   await api.call('PUT', `${url(slug)}/content`, { content: 'Mara steht am Turm. [langsam]' })
+  await comeBack(page)
+  await expect(outdated(page)).toBeVisible()
+  await expect(own).toHaveValue('Meine Antwort')
+  // Without the input the chapter is shown
+  await own.fill('')
+  await comeBack(page)
+  await expect(editor(page)).toBeVisible()
+  await expect(outdated(page)).toBeHidden()
+
   await page.goto(`${url(slug)}?panel=autopilot`)
   await button(page, t('autopilot.settings.heading')).click()
   const rounds = page.getByRole('spinbutton', { name: t('autopilot.settings.max_iterations'), exact: true })
-  await rounds.fill('17')
+  await rounds.fill('7')
   const writing = page.request.post(`/api${url(slug)}/expand`)
   await runs(api, slug, 'draft')
   await comeBack(page)
-  await expect(page.getByText(t('errors.chapter.busy', { number: 1 }))).toBeVisible()
-  await expect(rounds).toHaveValue('17')
+  await expect(outdated(page)).toBeVisible()
+  await expect(rounds).toHaveValue('7')
   await api.call('POST', `${url(slug)}/writing/cancel`)
   await writing
+  await api.approveChapter(slug, 1)
+  await comeBack(page)
+  await page.waitForResponse((r) => r.url().endsWith(`/api${url(slug)}`))
+  await expect(outdated(page)).toBeVisible()
+  await expect(rounds).toHaveValue('7')
+})
+
+test('coming back keeps a passage that waits to be accepted, and feedback for a chapter accepted elsewhere', async ({ page, api }) => {
+  const slug = await checkedProject(api, 'Passage wartet')
+  await page.goto(`${url(slug)}?panel=revise`)
+  await editor(page).press('Control+Home')
+  await editor(page).press('Shift+End')
+  await button(page, t('passage.rewrite')).click()
+  await expect(button(page, t('passage.accept'))).toBeEnabled()
+  await api.call('PUT', `${url(slug)}/content`, { content: 'Im anderen Tab.' })
+  await comeBack(page)
+  await expect(outdated(page)).toBeVisible()
+  await expect(button(page, t('passage.accept'))).toBeEnabled()
+  await expect(editor(page)).toHaveValue(TEXT)
+  await button(page, t('passage.reject')).click()
+
+  await page.getByPlaceholder(t('chapter.feedbackPlaceholder')).fill('Mehr Spannung.')
+  await api.approveChapter(slug, 1)
+  await comeBack(page)
+  await expect(button(page, t('chapter.reopen'))).toBeVisible()
+  await page.locator(`.tabs a[href="/projects/${slug}/bible"]`).click()
+  await expect(page.getByRole('alertdialog').getByText(t('leave.notStored'))).toBeVisible()
+})
+
+test('notes survive a scene plan that was generated and approved elsewhere', async ({ page, api }) => {
+  const slug = await api.newProject('Notizen beim Warten')
+  await api.prepareScript(slug)
+  await api.call('POST', `/projects/${slug}/chapters`, { title: 'Kapitel 1', brief: THINK })
+  await page.goto(url(slug))
+  const notes = page.getByRole('textbox', { name: t('chapters.brief'), exact: true })
+  await notes.fill('Hier getippt')
+  const plan = page.request.post(`/api${url(slug)}/beats`)
+  await runs(api, slug, 'beats')
+  await comeBack(page)
+  await expect(generating(page)).toBeVisible()
+  // The page asks again only once the plan is approved
+  const chapter = await hold(page, 'GET', url(slug))
+  await plan
+  await api.call('POST', `${url(slug)}/plan/approve`)
+  await chapter.release()
+  await expect(outdated(page)).toBeVisible()
+  await expect(generating(page)).toBeHidden()
+  await expect(notes).toHaveValue('Hier getippt')
+})
+
+test('a page that is out of date overwrites no scene plan of another tab', async ({ page, api }) => {
+  const slug = await api.newProject('Plan im anderen Tab')
+  await api.prepareScript(slug)
+  await api.call('POST', `/projects/${slug}/chapters`, { title: 'Kapitel 1', brief: 'Notizen' })
+  await page.goto(url(slug))
+  const notes = page.getByRole('textbox', { name: t('chapters.brief'), exact: true })
+  await expect(button(page, t('chapter.generateBeats'))).toBeEnabled()
+  await api.call('PATCH', url(slug), { beats: 'Von Hand.' })
+
+  // Asked although this page knows of no plan
+  const asked: string[] = []
+  page.removeAllListeners('dialog')
+  page.on('dialog', (dialog) => (asked.push(dialog.message()), void dialog.dismiss()))
+  await button(page, t('chapter.generateBeats')).click()
+  await expect.poll(() => asked).toEqual([t('chapter.confirmRegenerateBeats', { number: 1 })])
+
+  await notes.fill('Neue Notizen')
+  await button(page, t('common.save')).click()
+  await expect.poll(() => load(api, slug)).toMatchObject({ brief: 'Neue Notizen', beats: 'Von Hand.' })
 })

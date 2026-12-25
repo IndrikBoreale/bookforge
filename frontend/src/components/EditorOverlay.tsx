@@ -85,9 +85,14 @@ export default function EditorOverlay({ editorRef, content, marks, active, card,
     const el = editorRef.current
     if (!el) return
     let height = el.clientHeight
+    let byHand = el.style.height
     const observer = new ResizeObserver(() => {
       const before = height
       height = el.clientHeight
+      // The author pulls the handle of the field: the browser writes that into its style
+      const pulled = el.style.height !== byHand
+      byHand = el.style.height
+      if (pulled) return
       if (placed.current && height < before && backdrop.current) keepCursorInSight(el, backdrop.current, before)
     })
     observer.observe(el)

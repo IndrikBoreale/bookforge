@@ -59,6 +59,9 @@ type Props = {
   onDismissIssue: (issue: LogicIssue) => void
   /** Claude rewrites a passage, or an accepted one is being stored with the text. */
   onPassageBusy: (busy: boolean) => void
+  /** A passage is being rewritten or waits to be accepted: the text must not change. */
+  passageActive: boolean
+  setPassageActive: (active: boolean) => void
 }
 
 function countWords(text: string) {
@@ -99,6 +102,8 @@ export default function ChapterEditor({
   onFixIssue,
   onDismissIssue,
   onPassageBusy,
+  passageActive,
+  setPassageActive,
 }: Props) {
   const { t } = useTranslation()
   const [searchParams] = useSearchParams()
@@ -109,7 +114,6 @@ export default function ChapterEditor({
   const [selected, setSelection] = useState<{ start: number; end: number; text: string } | null>(null)
   // The browser does not report that a new text (loaded, or with a correction) dropped the selection
   const selection = selected && content.slice(selected.start, selected.end) === selected.text ? selected : null
-  const [passageActive, setPassageActive] = useState(false)
   // M28: findings drawn in the text; the one at the cursor shows its card
   const [caret, setCaret] = useState<number | null>(null)
   const marks = useMemo(

@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { chaptersApi, type ChapterDetail } from '../chaptersApi'
+import { changes } from '../useEdits'
 import { isPlanEditable } from './chapterContext'
 
 type SaveState = {
@@ -30,6 +31,10 @@ function dirtyState({ chapter, title, brief, beats, content }: Omit<SaveState, '
   }
 }
 
+/** Title, notes and scene plan as far as they were changed here: the others may be newer in the backend. */
+const changedPlan = ({ chapter, title, brief, beats }: Pick<SaveState, 'chapter' | Exclude<Field, 'content'>>) =>
+  changes({ title, brief, beats }, chapter ?? {})
+
 /**
  * State update of one field when the chapter arrives again: unsaved input (compared with the
  * chapter loaded `before`) stays, everything else shows the server's state. Input that `next` no
@@ -53,11 +58,11 @@ function keepUnsaved(field: Field, before: ChapterDetail | null, next: ChapterDe
  * nothing is dirty or the chapter is approved (locked); returns the editor text as saved.
  */
 function saveIfDirty(state: SaveState): () => Promise<string> {
-  const { slug, number, chapter, title, brief, beats, content, apply } = state
+  const { slug, number, chapter, content, apply } = state
   const { locked, dirtyMeta, dirtyContent } = dirtyState(state)
   return async () => {
     if (!chapter || locked) return content
-    if (dirtyMeta) apply(await chaptersApi.updateChapter(slug, number, { title, brief, beats }))
+    if (dirtyMeta) apply(await chaptersApi.updateChapter(slug, number, changedPlan(state)))
     if (!dirtyContent) return content
     const saved = await chaptersApi.saveChapterContent(slug, number, content)
     apply(saved)
@@ -130,6 +135,7 @@ export function useChapterDraft(slug: string, number: number, isTranslation: boo
     locked,
     dirtyMeta,
     dirtyContent,
+    changedPlan: () => changedPlan({ chapter, title, brief, beats }),
     ensureSaved,
   }
 }

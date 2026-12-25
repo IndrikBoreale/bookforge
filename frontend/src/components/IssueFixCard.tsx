@@ -74,7 +74,7 @@ export default function IssueFixCard({ slug, issue, disabled, onApplied, readOnl
       setEdited({})
       setInstruction('')
     },
-    inTool: true,
+    temporary: true,
   })
 
   return (

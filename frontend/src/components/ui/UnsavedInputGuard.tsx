@@ -42,7 +42,7 @@ export default function UnsavedInputGuard({ children }: { children: ReactNode })
       remove: (id) => setForms((all) => new Map([...all].filter(([key]) => key !== id))),
       // At once, as the caller may reload the page next
       discardAll: () => flushSync(() => latest.current.forEach(({ dirty, input }) => dirty && input.current.onDiscard())),
-      unsavedInTools: () => [...latest.current.values()].some(({ dirty, input }) => dirty && !!input.current.inTool),
+      unsavedTemporary: () => [...latest.current.values()].some(({ dirty, input }) => dirty && !!input.current.temporary),
     }),
     [],
   )

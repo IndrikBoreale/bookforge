@@ -18,7 +18,7 @@ export default function DecisionCard({ options, disabled, onDecide }: Props) {
   const [own, setOwn] = useState('')
   const decision = own.trim() || choice || ''
   // Only the fix takes it along, and that is written by Claude: nothing else stores it
-  useUnsavedInput({ dirty: !!own.trim(), onDiscard: () => setOwn(''), inTool: true })
+  useUnsavedInput({ dirty: !!own.trim(), onDiscard: () => setOwn(''), temporary: true })
 
   return (
     <div className="decision-card">

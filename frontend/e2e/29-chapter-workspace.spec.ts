@@ -60,7 +60,8 @@ test('a scene plan is replaced only after a question, and one that is missing is
   const plan = page.getByRole('textbox', { name: t('chapter.beats'), exact: true })
   await plan.fill('Von Hand.')
   await button(page, t('chapter.regenerateBeats')).click()
-  expect(asked).toEqual([t('chapter.confirmRegenerateBeats', { number: 1 })])
+  await expect.poll(() => asked).toEqual([t('chapter.confirmRegenerateBeats', { number: 1 })])
+  await expect(button(page, t('chapter.regenerateBeats'))).toBeEnabled()
   await expect(plan).toHaveValue('Von Hand.')
   expect((await load()).beats).toBe(beats)
 
@@ -68,4 +69,22 @@ test('a scene plan is replaced only after a question, and one that is missing is
   await button(page, t('chapter.regenerateBeats')).click()
   await expect(plan).not.toHaveValue('Von Hand.')
   expect(asked).toHaveLength(2)
+})
+
+test('the page does not move when the author makes the editor lower by hand', async ({ page, api }) => {
+  const slug = await newChapter(api, 'Ziehen')
+  await api.call('PUT', `${url(slug)}/content`, { content: 'Absatz am Turm.\n\n'.repeat(60) })
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await page.goto(url(slug))
+  await editor(page).click()
+  const position = await page.evaluate<number>(
+    '(() => { const el = document.querySelector("textarea.editor"); scrollBy(0, el.getBoundingClientRect().top + 60); return scrollY })()',
+  )
+  const { x, y, width, height } = (await page.locator('textarea.editor').boundingBox())!
+  await page.mouse.move(x + width - 5, y + height - 5)
+  await page.mouse.down()
+  await page.mouse.move(x + width - 5, y + height - 45, { steps: 4 })
+  await page.mouse.up()
+  expect((await page.locator('textarea.editor').boundingBox())!.height).toBeLessThan(height - 20)
+  expect(await page.evaluate<number>('scrollY')).toBe(position)
 })

@@ -56,7 +56,7 @@ export default function SettingsForm({ slug, disabled, onSaved }: { slug: string
     onSaved()
   }
 
-  useUnsavedInput({ dirty: form.dirty, busy: disabled || save.busy, onSave: () => save.attempt(store), onDiscard: form.discard, inTool: true })
+  useUnsavedInput({ dirty: form.dirty, busy: disabled || save.busy, onSave: () => save.attempt(store), onDiscard: form.discard, temporary: true })
 
   if (!stored) return <ErrorMessage error={error} />
 
