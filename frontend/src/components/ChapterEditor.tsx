@@ -1,5 +1,5 @@
 import { Maximize2 } from 'lucide-react'
-import { useEffect, useId, useMemo, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import type { ChapterDetail, ContextPart, LogicIssue } from '../chaptersApi'
@@ -106,7 +106,9 @@ export default function ChapterEditor({
   const quote = searchParams.get('q')
   // Position of a search hit; without it (or after the text changed) the first match is used
   const hitAt = Number(searchParams.get('at') ?? -1)
-  const [selection, setSelection] = useState<{ start: number; end: number } | null>(null)
+  const [selected, setSelection] = useState<{ start: number; end: number; text: string } | null>(null)
+  // The browser does not report that a new text (loaded, or with a correction) dropped the selection
+  const selection = selected && content.slice(selected.start, selected.end) === selected.text ? selected : null
   const [passageActive, setPassageActive] = useState(false)
   // M28: findings drawn in the text; the one at the cursor shows its card
   const [caret, setCaret] = useState<number | null>(null)
@@ -143,10 +145,13 @@ export default function ChapterEditor({
     return () => document.body.classList.remove('focus-lock')
   }, [focus, editorRef])
 
+  // Once per hit, not with every chapter that is loaded: by then the author may type elsewhere
+  const shownHit = useRef<string | null>(null)
   useEffect(() => {
-    if (!chapter || !quote) return
+    const hit = quote && `${hitAt} ${quote}`
     const el = editorRef.current
-    if (!el) return
+    if (!quote || !el || shownHit.current === hit) return
+    shownHit.current = hit
     const lower = chapter.content.toLowerCase()
     // Search for the quote exactly, otherwise by its first words
     let idx = hitAt >= 0 && chapter.content.startsWith(quote, hitAt) ? hitAt : lower.indexOf(quote.toLowerCase())
@@ -228,7 +233,8 @@ export default function ChapterEditor({
             onChange={(e) => setContent(e.target.value)}
             onSelect={(e) => {
               const el = e.currentTarget
-              setSelection(el.selectionEnd > el.selectionStart ? { start: el.selectionStart, end: el.selectionEnd } : null)
+              const { selectionStart: start, selectionEnd: end } = el
+              setSelection(end > start ? { start, end, text: el.value.slice(start, end) } : null)
               setCaret(el.selectionStart === el.selectionEnd ? el.selectionStart : null)
               setDriftAt(el.selectionStart)
             }}

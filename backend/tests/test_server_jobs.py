@@ -35,6 +35,27 @@ def test_scene_plans_job(client, book, claude):
     assert listed[0]["status"] == "done" and listed[0]["link"].endswith("/chapters")
 
 
+def test_scene_plans_job_leaves_plans_written_meanwhile(client, book, claude, monkeypatch):
+    chapters = f"/api/projects/{book}/chapters"
+    for title in ("Eins", "Zwei", "Drei"):
+        client.post(chapters, json={"title": title})
+    real = runner.JobHandle.step
+
+    def write_by_hand(self, phase=None, done=None):
+        if phase == "1":  # The author works on the later chapters while Claude plans the first
+            client.patch(f"{chapters}/2", json={"beats": "Von Hand."})
+            client.patch(f"{chapters}/3", json={"beats": "Freigegeben."})
+            client.post(f"{chapters}/3/plan/approve")
+        real(self, phase, done)
+
+    monkeypatch.setattr(runner.JobHandle, "step", write_by_hand)
+    client.post(f"{chapters}/planning/beats")
+    job = client.get(f"{chapters}/planning/beats").json()
+    assert (job["status"], job["done"], job["total"]) == ("done", 3, 3)
+    beats = [c["beats"] for c in client.get(chapters).json()]
+    assert beats[0].strip() and beats[1:] == ["Von Hand.", "Freigegeben."]
+
+
 def test_book_review_job_reports_steps(client, book, claude, monkeypatch):
     client.post(f"/api/projects/{book}/chapters", json={"title": "Eins", "brief": "Abend"})
     draft(client, book, 1)

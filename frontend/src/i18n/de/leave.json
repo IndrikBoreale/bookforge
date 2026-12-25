@@ -5,6 +5,8 @@
     "busy": "BookForge arbeitet gerade noch daran, zum Beispiel am Speichern. Speichern kannst du erst danach. Ist dann nichts mehr offen, geht es von selbst weiter.",
     "save": "Speichern und verlassen",
     "discard": "Verwerfen",
+    "anyway": "Trotzdem verlassen",
+    "notStored": "Was du hier für Claude eingegeben hast (Rückmeldung, Anweisung, Entscheidung oder bearbeitete Korrektur), speichert BookForge nicht. Wenn du gehst, ist es verloren.",
     "stay": "Bleiben",
     "replacesProposal": "Du bearbeitest gerade einen Vorschlag und hast ihn noch nicht gespeichert. Neue Vorschläge können ihn ersetzen, dann ist dein Text verloren. Trotzdem fortfahren?"
   },

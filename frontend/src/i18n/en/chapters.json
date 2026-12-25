@@ -66,6 +66,7 @@
     "confirmApproveWithIssues": "Accept chapter {{number}}? The automatic check still shows {{n}} open hints.",
     "approvePlan": "Approve plan",
     "approvePlanIntro": "Review title, notes and scene plan. Approving fixes the plan and the chapter can be written.",
+    "confirmRegenerateBeats": "Chapter {{number}} already has a scene plan. Claude replaces it with a new one, including what you wrote yourself or have not saved yet. The old one cannot be restored. Create a new one anyway?",
     "confirmApprovePlan": "Approve the plan of chapter {{number}}? Notes and scene plan can no longer be changed afterwards.",
     "reopenPlan": "Edit plan again",
     "planLocked": "The plan is approved and fixed.",

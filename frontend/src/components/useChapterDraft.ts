@@ -96,6 +96,16 @@ export function useChapterDraft(slug: string, number: number, isTranslation: boo
     [isTranslation, showChapter],
   )
 
+  /** Back to the chapter as it was loaded last. */
+  const discard = () => {
+    const saved = loadedRef.current
+    if (!saved) return
+    setTitle(saved.title)
+    setBrief(saved.brief)
+    setBeats(saved.beats)
+    setContent(saved.content)
+  }
+
   const { locked, dirtyMeta, dirtyContent } = dirtyState({ chapter, title, brief, beats, content })
   const ensureSaved = () => saveIfDirty({ slug, number, chapter, title, brief, beats, content, apply })()
 
@@ -111,7 +121,12 @@ export function useChapterDraft(slug: string, number: number, isTranslation: boo
     setContent,
     /** Shows a chapter without touching the fields. */
     showChapter,
+    /** The chapter shown last, also right after an answer, before React has rendered it. */
+    loaded: useCallback(() => loadedRef.current, []),
     apply,
+    discard,
+    /** `apply` would drop unsaved title, notes or scene plan: the plan is fixed by now. */
+    dropsPlan: (next: ChapterDetail) => dirtyMeta && next.status !== 'approved' && !isPlanEditable(next, isTranslation),
     locked,
     dirtyMeta,
     dirtyContent,

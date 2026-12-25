@@ -2,7 +2,7 @@
 // shows it, not only in the one that started it: after a reload and in a second tab. The offline
 // fake thinks for some seconds about any text with the mark (`THINK_MARK` in app/llm/fake.py).
 import type { Page } from '@playwright/test'
-import { type Api, expect, t, test } from './fixtures.ts'
+import { type Api, expect, hold, t, test } from './fixtures.ts'
 
 type Chapter = { brief: string; beats: string; content: string; status: string; running: string | null }
 
@@ -141,4 +141,116 @@ test('a waiting page leaves the cursor alone and says that the approval was not 
   await expect(page.getByText(t('chapter.notCompleted.approve'))).toBeVisible()
   await expect(editor(page)).toBeEditable()
   await expect(editor(page)).toHaveValue('Ein neuer Text.')
+})
+
+const cursorIn = (page: Page) => () => editor(page).evaluate((el) => (el as unknown as { selectionStart: number }).selectionStart)
+
+test('a chapter that arrives after the cursor was moved leaves it where the author put it', async ({ page, api }) => {
+  const slug = await checkedProject(api, 'Fundstelle')
+  await page.goto(`${url(slug)}?panel=check&q=Turm`)
+  const cursor = cursorIn(page)
+  await expect.poll(cursor).toBe(TEXT.indexOf('Turm'))
+  // The check loads the chapter again
+  const chapter = await hold(page, 'GET', url(slug))
+  await button(page, t('check.run')).click()
+  await chapter.arrived
+  await editor(page).press('Control+Home')
+  await chapter.release()
+  await expect(button(page, t('chapter.approve'))).toBeEnabled()
+  await page.waitForTimeout(200)
+  expect(await cursor()).toBe(0)
+})
+
+/** The author comes back to the tab: the browser tells the page twice. The test browser gives every page the focus. */
+const comeBack = (page: Page) =>
+  page.evaluate(`document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus'))`)
+
+test('a tab that was open before locks the plan and shows the new one once the author comes back to it', async ({ page, api, context }) => {
+  const slug = await api.newProject('Szenenplan im anderen Tab')
+  await api.prepareScript(slug)
+  await api.call('POST', `/projects/${slug}/chapters`, { title: 'Kapitel 1', brief: THINK })
+  await api.call('PATCH', url(slug), { beats: PLAN })
+  const tab = await context.newPage()
+  await Promise.all([page.goto(url(slug)), tab.goto(url(slug))])
+  await button(tab, t('storyOverview.board.text')).click()
+  const plan = tab.getByRole('textbox', { name: t('chapter.beats'), exact: true })
+  const title = tab.getByRole('textbox', { name: `${t('chapters.label', { number: 1 })} · ${t('chapters.title')}` })
+  await expect(plan).toBeEditable()
+  await title.fill('Hier getippt')
+
+  await button(page, t('chapter.regenerateBeats')).click()
+  await runs(api, slug, 'beats')
+  await comeBack(tab)
+  await expect(generating(tab)).toBeVisible()
+  await expect(plan).not.toBeEditable()
+  await expect(plan).toBeEditable()
+  const { beats } = await load(api, slug)
+  expect(beats).not.toBe(PLAN)
+  await expect(plan).toHaveValue(beats)
+  await expect(title).toHaveValue('Hier getippt')
+})
+
+test('coming back never brings an old text over a newer one, and many returns load the chapter once', async ({ page, api }) => {
+  const slug = await checkedProject(api, 'Zurück im Tab')
+  await page.goto(url(slug))
+  await editor(page).press('Control+End')
+  const loads: string[] = []
+  page.on('request', (r) => void (r.method() === 'GET' && r.url().endsWith(`/api${url(slug)}`) && loads.push(r.url())))
+  // The answer is from before the save below, but arrives after it
+  let answer = () => {}
+  const answered = new Promise<void>((resolve) => (answer = resolve))
+  let fetched = () => {}
+  const old = new Promise<void>((resolve) => (fetched = resolve))
+  await page.route(`**/api${url(slug)}`, async (route) => {
+    const response = await route.fetch()
+    fetched()
+    await answered
+    await route.fulfill({ response })
+  })
+  for (let i = 0; i < 10; i++) await comeBack(page)
+  await old
+  await editor(page).pressSequentially(' Neu.')
+  await button(page, t('chapter.saveText')).click()
+  await expect(button(page, t('chapter.saveText'))).toBeDisabled()
+  const arrived = page.waitForResponse((r) => r.url().endsWith(`/api${url(slug)}`) && r.request().method() === 'GET')
+  answer()
+  await arrived
+  await page.waitForTimeout(200)
+  await expect(editor(page)).toHaveValue(`${TEXT} Neu.`)
+  expect(loads).toHaveLength(1)
+
+  // A text from another tab is shown, and the passage selected in the old one is none any more
+  await editor(page).press('Control+Home')
+  await editor(page).press('Shift+End')
+  await expect(button(page, t('passage.rewrite'))).toBeEnabled()
+  await api.call('PUT', `${url(slug)}/content`, { content: 'Im anderen Tab geschrieben, ein ganz anderer Text.' })
+  await comeBack(page)
+  await expect(editor(page)).toHaveValue('Im anderen Tab geschrieben, ein ganz anderer Text.')
+  await expect(button(page, t('passage.rewrite'))).toBeDisabled()
+})
+
+test('coming back drops no input: notes whose plan was approved elsewhere, a tool while Claude writes', async ({ page, api }) => {
+  const slug = await api.newProject('Eingaben behalten')
+  await api.prepareScript(slug)
+  await api.call('POST', `/projects/${slug}/chapters`, { title: 'Kapitel 1', brief: 'Notizen' })
+  await page.goto(url(slug))
+  const notes = page.getByRole('textbox', { name: t('chapters.brief'), exact: true })
+  await notes.fill('Hier getippt')
+  await api.call('POST', `${url(slug)}/plan/approve`)
+  await comeBack(page)
+  await expect(page.getByText(t('errors.chapter.plan_locked', { number: 1 }))).toBeVisible()
+  await expect(notes).toHaveValue('Hier getippt')
+
+  await api.call('PUT', `${url(slug)}/content`, { content: 'Mara steht am Turm. [langsam]' })
+  await page.goto(`${url(slug)}?panel=autopilot`)
+  await button(page, t('autopilot.settings.heading')).click()
+  const rounds = page.getByRole('spinbutton', { name: t('autopilot.settings.max_iterations'), exact: true })
+  await rounds.fill('17')
+  const writing = page.request.post(`/api${url(slug)}/expand`)
+  await runs(api, slug, 'draft')
+  await comeBack(page)
+  await expect(page.getByText(t('errors.chapter.busy', { number: 1 }))).toBeVisible()
+  await expect(rounds).toHaveValue('17')
+  await api.call('POST', `${url(slug)}/writing/cancel`)
+  await writing
 })

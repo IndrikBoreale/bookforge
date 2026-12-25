@@ -39,6 +39,8 @@
   margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: var(--r-pill); background: var(--ac); color: var(--ac-tx);
   font-size: 0.75rem; text-align: center;
 }
+/* Above what is fixed next to the sidebar, e.g. the tool bar of a chapter */
+.sidebar:has(.job-list) { z-index: 41; }
 .job-tray .job-list {
   /* Fixed beside the sidebar: the sidebar scrolls (overflow-y: auto) and would clip a popover */
   position: fixed; left: 240px; bottom: 16px; width: 320px; max-height: 70vh; overflow: auto; z-index: 20;

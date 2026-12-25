@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import { ApiError } from '../api'
 import { chaptersApi, type ChapterDetail } from '../chaptersApi'
 import { usePolling } from '../useApi'
+import { useComeBack } from '../useComeBack'
 
 /** Requests whose chapter keeps no input meanwhile: the approval and Claude's writing (text), the scene plan (plan). */
 export type LockingRequest = NonNullable<ChapterDetail['running']>
@@ -57,12 +58,18 @@ type Options = {
   chapter: ChapterDetail | null
   /** The view runs an action itself and applies its outcome. */
   busy: boolean
+  /** Any request of this page that stores or replaces what the author typed. */
+  working: boolean
   /** Plan fields or editor text are unsaved. */
   dirty: boolean
   /** Shows a chapter and keeps unsaved input the author can still save. */
   apply: (detail: ChapterDetail) => void
   /** Shows a chapter without touching the fields. */
   showChapter: (detail: ChapterDetail) => void
+  /** The chapter shown last. */
+  loaded: () => ChapterDetail | null
+  /** Error code if showing this chapter would drop what the author typed here. */
+  refuse: (next: ChapterDetail) => string | null
   setError: (error: unknown) => void
   /** Outcome of a request an earlier view of this chapter started. */
   onEnd: (result: ChapterDetail | null, error: unknown) => void
@@ -81,15 +88,17 @@ function completed(request: LockingRequest, before: ChapterDetail | null, after:
  * The request that locks the chapter: one of this page, or one the backend reports
  * (`chapter.running`: started before a reload, or in another tab). Nobody tells this page how the
  * latter ends, so it loads the chapter until nothing runs any more. `refresh` loads it once, after
- * an answer which says that this page is out of date. Also returns the error of a failed poll.
+ * an answer which says that this page is out of date; so does coming back to the tab, without being
+ * asked, so it never costs any input. Also returns the error of a failed poll.
  */
-export function useChapterLock({ slug, number, chapter, busy, dirty, apply, showChapter, setError, onEnd, onNotCompleted }: Options) {
+export function useChapterLock({ slug, number, chapter, busy, working, dirty, apply, showChapter, loaded, refuse, setError, onEnd, onNotCompleted }: Options) {
   const own = useOwnRequest(slug, number, onEnd)
   const running = chapter?.running ?? null
   const waiting = running !== null && own === null && !busy
-  const latest = useRef({ waiting, running, chapter, dirty })
+  const idle = own === null && running === null && !working
+  const latest = useRef({ waiting, running, chapter, dirty, idle, refuse })
   useEffect(() => {
-    latest.current = { waiting, running, chapter, dirty }
+    latest.current = { waiting, running, chapter, dirty, idle, refuse }
   })
   const loading = useRef(false)
 
@@ -123,6 +132,16 @@ export function useChapterLock({ slug, number, chapter, busy, dirty, apply, show
     },
     POLL_MS,
   )
+  useComeBack(async () => {
+    const before = loaded()
+    if (!before || !latest.current.idle) return
+    const detail = await chaptersApi.getChapter(slug, number)
+    // Overtaken by a save or another load: this answer may be older and would bring the old text back
+    if (loaded() !== before || !latest.current.idle) return
+    const refused = latest.current.refuse(detail)
+    if (refused) setError(new ApiError(refused, { number }))
+    else show(detail)
+  })
   // If this fails too, the error that led here is still the one to show, unless the chapter tells it itself
   const refresh = () =>
     void chaptersApi.getChapter(slug, number).then(

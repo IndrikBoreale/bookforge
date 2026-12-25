@@ -1,9 +1,10 @@
-import type { Dispatch, SetStateAction } from 'react'
+import { useState, type Dispatch, type SetStateAction } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../api'
 import { chaptersApi, type ChapterDetail, type ContextPart, type LogicIssue } from '../chaptersApi'
 import { translationApi } from '../translationApi'
+import { useDiscardUnsavedInput, useUnsavedInput } from '../useUnsavedInput'
 import { beginLockingRequest, isLockingRequest } from './lockingRequests'
 import type { useChapterCheck } from './useChapterCheck'
 import { useChapterWriting } from './useChapterWriting'
@@ -61,6 +62,12 @@ export function useChapterActions({
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { report, setReport, stale } = check
+  const discardAll = useDiscardUnsavedInput()
+
+  // Nothing stores the feedback but the rewrite that uses it: once sent, it is no longer lost
+  const [sent, setSent] = useState('')
+  const usable = !!chapter && chapter.status !== 'approved' && chapter.version_count > 0
+  useUnsavedInput({ dirty: usable && !!feedback.trim() && feedback !== sent, onDiscard: () => setFeedback('') })
 
   function fail(err: unknown) {
     setError(err)
@@ -106,10 +113,13 @@ export function useChapterActions({
 
   async function write(withFeedback: boolean, exclude: ContextPart[] = []) {
     if (chapter?.version_count && !rewriteCost.confirmBudget()) return
-    await writing.write(
-      (onEvent, signal) => chaptersApi.streamDraft(slug, number, withFeedback ? feedback : '', onEvent, signal, exclude),
-      { save: ensureSaved, onStored: () => setFeedback('') },
-    )
+    const text = withFeedback ? feedback : ''
+    setSent(text)
+    await writing.write((onEvent, signal) => chaptersApi.streamDraft(slug, number, text, onEvent, signal, exclude), {
+      save: ensureSaved,
+      onStored: () => setFeedback(''),
+    })
+    setSent('') // Still there if the rewrite failed
   }
 
   async function fixIssue(issue: LogicIssue, choice = '') {
@@ -130,6 +140,15 @@ export function useChapterActions({
     })
   }
 
+  async function generateBeats() {
+    // A scene plan has no versions: the one that is replaced cannot be brought back
+    if (beats.trim() && !confirm(t('chapter.confirmRegenerateBeats', { number }))) return
+    await run('beats', async () => {
+      await ensureSaved()
+      return chaptersApi.generateBeats(slug, number)
+    })
+  }
+
   async function approvePlan() {
     if (!confirm(t('chapter.confirmApprovePlan', { number }))) return
     await run('plan', async () => {
@@ -140,6 +159,7 @@ export function useChapterActions({
 
   async function retranslateChapter() {
     if (!rewriteCost.confirmBudget()) return
+    setSent(feedback)
     await run('retranslate', async () => {
       await ensureSaved()
       const result = await translationApi.retranslate(slug, number, feedback)
@@ -147,6 +167,7 @@ export function useChapterActions({
       setReport(null)
       return result
     })
+    setSent('')
   }
 
   async function approve() {
@@ -170,9 +191,10 @@ export function useChapterActions({
     if (!confirm(t('chapter.confirmDelete', { number }))) return
     await run('delete', async () => {
       await chaptersApi.deleteChapter(slug, number)
+      discardAll()
       navigate(`/projects/${encodeURIComponent(slug)}/chapters`)
     })
   }
 
-  return { ...writing, run, saveMeta, write, fixIssue, expand, dismissIssue, approvePlan, retranslateChapter, approve, removeChapter }
+  return { ...writing, run, saveMeta, write, fixIssue, expand, dismissIssue, generateBeats, approvePlan, retranslateChapter, approve, removeChapter }
 }

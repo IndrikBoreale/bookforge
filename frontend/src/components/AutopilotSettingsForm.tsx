@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { autopilotApi, type AutopilotSettings } from '../autopilotApi'
 import { useAction, useApiData } from '../useApi'
+import { useEdits } from '../useEdits'
+import { useUnsavedInput } from '../useUnsavedInput'
 import { ErrorMessage } from './ErrorMessage'
 
 type NumberKey = {
@@ -41,28 +43,29 @@ const OPTIONS: BoolKey[] = ['final_review', 'local_style_rewrite']
 
 export default function SettingsForm({ slug, disabled, onSaved }: { slug: string; disabled: boolean; onSaved: () => void }) {
   const { t } = useTranslation()
-  const { data, setData, error } = useApiData(() => autopilotApi.getAutopilotSettings(slug), [slug])
+  const { data: stored, setData, error } = useApiData(() => autopilotApi.getAutopilotSettings(slug), [slug])
   const save = useAction()
   const [saved, setSaved] = useState(false)
-  if (!data) return <ErrorMessage error={error} />
+  const form = useEdits(stored ?? ({} as AutopilotSettings))
+  const data = form.values
 
-  const setNumber = (key: NumberKey, value: string) => {
-    setSaved(false)
-    setData({ ...data, [key]: Number(value) })
-  }
-  const setBool = (key: BoolKey, value: boolean) => {
-    setSaved(false)
-    setData({ ...data, [key]: value })
+  async function store() {
+    setData(await autopilotApi.saveAutopilotSettings(slug, data))
+    form.stored(data)
+    setSaved(true)
+    onSaved()
   }
 
-  async function submit() {
-    const result = await save.run(() => autopilotApi.saveAutopilotSettings(slug, data!))
-    if (result) {
-      setData(result)
-      setSaved(true)
-      onSaved()
-    }
+  useUnsavedInput({ dirty: form.dirty, busy: disabled || save.busy, onSave: () => save.attempt(store), onDiscard: form.discard, inTool: true })
+
+  if (!stored) return <ErrorMessage error={error} />
+
+  const change = (patch: Partial<AutopilotSettings>) => {
+    setSaved(false)
+    form.edit(patch)
   }
+  const setNumber = (key: NumberKey, value: string) => change({ [key]: Number(value) })
+  const setBool = (key: BoolKey, value: boolean) => change({ [key]: value })
 
   return (
     <div className="stack">
@@ -99,11 +102,11 @@ export default function SettingsForm({ slug, disabled, onSaved }: { slug: string
       <div className="row">
         <label>
           {t('autopilot.settings.review_model')}{' '}
-          <input value={data.review_model} placeholder={t('autopilot.settings.defaultModel')} disabled={disabled} onChange={(e) => { setSaved(false); setData({ ...data, review_model: e.target.value }) }} />
+          <input value={data.review_model} placeholder={t('autopilot.settings.defaultModel')} disabled={disabled} onChange={(e) => change({ review_model: e.target.value })} />
         </label>
         <label>
           {t('autopilot.settings.verify_model')}{' '}
-          <input value={data.verify_model} placeholder={t('autopilot.settings.defaultModel')} disabled={disabled} onChange={(e) => { setSaved(false); setData({ ...data, verify_model: e.target.value }) }} />
+          <input value={data.verify_model} placeholder={t('autopilot.settings.defaultModel')} disabled={disabled} onChange={(e) => change({ verify_model: e.target.value })} />
         </label>
       </div>
       {OPTIONS.map((key) => (
@@ -113,7 +116,7 @@ export default function SettingsForm({ slug, disabled, onSaved }: { slug: string
         </label>
       ))}
       <div className="row">
-        <button className="small secondary" disabled={disabled || save.busy} onClick={() => void submit()}>
+        <button className="small secondary" disabled={disabled || save.busy} onClick={() => void save.run(store)}>
           {t('autopilot.settings.save')}
         </button>
         {saved && <span className="good">{t('autopilot.settings.saved')}</span>}

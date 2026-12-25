@@ -90,7 +90,11 @@ def answer(slug: str, number: int, question_id: int, data: AnswerRequest) -> Que
         name = " ".join((data.entity_name or question.entity_name or "").split())
         if not name:
             raise bad_request("clarify.entity_required")
-        note = T[project.language]["bible_note"].format(number=number, answer=data.answer)
+        # On one line, so the entry still reads as a list of notes
+        text = {"question": question.question, "answer": data.answer}
+        note = T[project.language]["bible_note"].format(
+            number=number, **{key: " ".join(value.split()) for key, value in text.items()}
+        )
         entity_id = _write_bible(slug, number, name, question.entity_type, note)
     return store.save_answer(slug, number, question_id, data, entity_id)
 

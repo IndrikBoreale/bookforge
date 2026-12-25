@@ -1,11 +1,16 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ApiError } from '../api'
 import type { AnswerRequest, AnswerTarget, Question } from '../clarifyApi'
+import { useAction } from '../useApi'
+import { useEdits } from '../useEdits'
+import { useUnsavedInput } from '../useUnsavedInput'
 
 type Props = {
   question: Question
   busy: boolean
-  onAnswer: (data: AnswerRequest) => void
+  /** Rejects if the answer could not be stored; the card shows the error. */
+  onAnswer: (data: AnswerRequest) => Promise<unknown>
   onRemove: () => void
 }
 
@@ -13,14 +18,26 @@ type Props = {
 export default function ClarifyQuestion({ question, busy, onAnswer, onRemove }: Props) {
   const { t } = useTranslation()
   const [choice, setChoice] = useState<string | null>(null)
-  const [own, setOwn] = useState('')
+  const { values, dirty, edit, discard, stored } = useEdits({ own: '' }, (v) => v.own.trim())
+  const { own } = values
+  // Only tracks whether this answer is being stored
+  const { run, attempt, busy: saving } = useAction()
   const [target, setTarget] = useState<AnswerTarget>('note')
   const [entity, setEntity] = useState(question.entity_name ?? '')
   const answer = own.trim() || choice || ''
   const ready = !!answer && (target === 'note' || !!entity.trim())
 
+  async function store() {
+    if (!ready) throw new ApiError('leave.invalid', { field: t('clarify.entity') })
+    await onAnswer({ answer, target, entity_name: target === 'bible' ? entity.trim() : undefined })
+    stored(values)
+  }
+
+  useUnsavedInput({ dirty, busy: busy || saving, onSave: () => attempt(store), onDiscard: discard })
+
   return (
-    <li className="clarify-question">
+    // It closes once the answer is stored: what is typed meanwhile would go with it
+    <li className="clarify-question" inert={saving}>
       <p className="clarify-text">{question.question}</p>
       <div className="chips" role="radiogroup" aria-label={t('clarify.options')}>
         {question.options.map((option) => (
@@ -32,7 +49,7 @@ export default function ClarifyQuestion({ question, busy, onAnswer, onRemove }: 
             className={`chip${choice === option && !own.trim() ? ' active' : ''}`}
             onClick={() => {
               setChoice(option)
-              setOwn('')
+              discard()
             }}
           >
             {option}
@@ -41,7 +58,7 @@ export default function ClarifyQuestion({ question, busy, onAnswer, onRemove }: 
       </div>
       <input
         value={own}
-        onChange={(e) => setOwn(e.target.value)}
+        onChange={(e) => edit({ own: e.target.value })}
         placeholder={t('clarify.ownAnswer')}
         aria-label={t('clarify.ownAnswer')}
         maxLength={2000}
@@ -75,9 +92,7 @@ export default function ClarifyQuestion({ question, busy, onAnswer, onRemove }: 
         <button
           className="small"
           disabled={busy || !ready}
-          onClick={() =>
-            onAnswer({ answer, target, entity_name: target === 'bible' ? entity.trim() : undefined })
-          }
+          onClick={() => void run(store)}
         >
           {t('clarify.save')}
         </button>

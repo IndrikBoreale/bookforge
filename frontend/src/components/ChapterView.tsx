@@ -7,6 +7,7 @@ import { outlineApi } from '../outlineApi'
 import { translationApi } from '../translationApi'
 import { isShared } from '../variantsApi'
 import { useApiData } from '../useApi'
+import { useUnsavedInput, useUnsavedInTools } from '../useUnsavedInput'
 import ChapterApproval from './ChapterApproval'
 import ChapterEditor from './ChapterEditor'
 import ClarifyCard from './ClarifyCard'
@@ -23,10 +24,10 @@ import { selectInEditor } from './editorSelection'
 import { useChapterActions } from './useChapterActions'
 import { useChapterCheck } from './useChapterCheck'
 import { useChapterDraft } from './useChapterDraft'
+import { useLinkedAction } from './useLinkedAction'
 import { useChapterLock } from './lockingRequests'
 import { isPlanEditable, type ChapterCtx } from './chapterContext'
 import UnfinishedText from './UnfinishedText'
-import LeaveGuard from './ui/LeaveGuard'
 
 type Props = { project: Project; number: number }
 
@@ -34,16 +35,14 @@ export default function ChapterView({ project, number }: Props) {
   const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const fixParam = Number(searchParams.get('fix')) || null
-  const fixStarted = useRef(false)
   const expandParam = searchParams.get('expand') === '1'
-  const expandStarted = useRef(false)
   const slug = project.slug
   const isTranslation = !!project.translation_of
   const { data: source } = useApiData(
     () => (isTranslation ? translationApi.sourceText(slug, number).catch(() => null) : Promise.resolve(null)),
     [isTranslation, slug, number],
   )
-  const { chapter, title, setTitle, brief, setBrief, beats, setBeats, content, setContent, showChapter, apply, locked, dirtyMeta, dirtyContent, ensureSaved: saveDraft } =
+  const { chapter, title, setTitle, brief, setBrief, beats, setBeats, content, setContent, showChapter, loaded, apply, discard, dropsPlan, locked, dirtyMeta, dirtyContent, ensureSaved: saveDraft } =
     useChapterDraft(slug, number, isTranslation)
   const [feedback, setFeedback] = useState('')
   const [ownBusy, setBusy] = useState<string | null>(null)
@@ -91,6 +90,10 @@ export default function ChapterView({ project, number }: Props) {
     [slug, number, apply],
   )
 
+  const unsavedInTools = useUnsavedInTools()
+  // Something runs that stores or replaces the input
+  const working = ownBusy !== null || requests.all > 0 || passageBusy || autopilotRunning
+
   // Also a request of an earlier view of this chapter (the author left and came back) or of another page
   // keeps this one busy. Its outcome belongs here too; the reload follows a first load that may still be under way.
   const { lockingRequest, pollError, refresh } = useChapterLock({
@@ -98,9 +101,13 @@ export default function ChapterView({ project, number }: Props) {
     number,
     chapter,
     busy: ownBusy !== null,
+    working,
     dirty: dirtyMeta || dirtyContent,
     apply,
     showChapter,
+    loaded,
+    // The tools close while Claude writes
+    refuse: (next) => (dropsPlan(next) ? 'chapter.plan_locked' : next.running === 'draft' && unsavedInTools() ? 'chapter.busy' : null),
     setError,
     onEnd: (result, failure) => {
       if (ownBusy !== null) return
@@ -110,7 +117,7 @@ export default function ChapterView({ project, number }: Props) {
     },
     onNotCompleted: (request) => setNotice(t(`chapter.notCompleted.${request}`)),
   })
-  const { streamText, progress, run, saveMeta, write, stop, fixIssue, expand, dismissIssue, approvePlan, retranslateChapter, approve, removeChapter } =
+  const { streamText, progress, run, saveMeta, write, stop, fixIssue, expand, dismissIssue, generateBeats, approvePlan, retranslateChapter, approve, removeChapter } =
     useChapterActions({
       slug,
       number,
@@ -138,29 +145,7 @@ export default function ChapterView({ project, number }: Props) {
     chaptersApi.getChapter(slug, number).then((detail) => apply(detail)).catch(setError)
   }, [slug, number, apply])
 
-  useEffect(() => {
-    if (!chapter || !fixParam || fixStarted.current) return
-    const issue = chapter.issues.find((i) => i.id === fixParam)
-    if (!issue || chapter.version_count === 0) return
-    fixStarted.current = true
-    if (chapter.running) return // The page was reloaded: it joins what runs
-    document.getElementById(`issue-${issue.id}`)?.scrollIntoView({ block: 'center' })
-    void fixIssue(issue)
-    // fixIssue only depends on the loaded chapter
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chapter, fixParam])
-
-  // From the Book tab's drift table: start the expansion once the chapter is loaded
-  useEffect(() => {
-    if (!chapter || !expandParam || expandStarted.current || chapter.version_count === 0) return
-    expandStarted.current = true
-    if (chapter.running) return
-    void expand()
-    // expand only depends on the loaded chapter
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chapter, expandParam])
-
-  if (!chapter) return <ErrorMessage error={error} />
+  useLinkedAction({ chapter, fixParam, expandParam, fixIssue, expand })
 
   /** Save and leave: an error is shown in the chapter too, where the author may stay. */
   async function saveToLeave() {
@@ -177,6 +162,16 @@ export default function ChapterView({ project, number }: Props) {
     })
     if (failure) throw failure
   }
+
+  useUnsavedInput({
+    // The author has confirmed that a deleted chapter goes with its input
+    dirty: (dirtyMeta || dirtyContent) && ownBusy !== 'delete',
+    busy: working || lockingRequest !== null,
+    onSave: saveToLeave,
+    onDiscard: discard,
+  })
+
+  if (!chapter) return <ErrorMessage error={error} />
 
   const planEditable = isPlanEditable(chapter, isTranslation)
   const approving = lockingRequest === 'approve'
@@ -296,12 +291,7 @@ ${chapter.beats}`}
             language={project.language}
             source={source}
             onSave={() => void run('meta', saveMeta)}
-            onGenerateBeats={() =>
-              void run('beats', async () => {
-                await ensureSaved()
-                return chaptersApi.generateBeats(slug, number)
-              })
-            }
+            onGenerateBeats={() => void generateBeats()}
             onReopenPlan={() => void run('plan', () => chaptersApi.reopenPlan(slug, number))}
           />
           {!isTranslation && !locked && !hasDraft && <ClarifyCard slug={slug} number={number} />}
@@ -355,31 +345,17 @@ ${chapter.beats}`}
         />
       }
       footer={
-        <>
-          <LeaveGuard
-            // The author has confirmed that a deleted chapter goes with its input
-            dirty={(dirtyMeta || dirtyContent) && ownBusy !== 'delete'}
-            busy={!!busy || requests.all > 0 || passageBusy || autopilotRunning}
-            onSave={saveToLeave}
-            onDiscard={() => {
-              setTitle(chapter.title)
-              setBrief(chapter.brief)
-              setBeats(chapter.beats)
-              setContent(chapter.content)
-            }}
-          />
-          <ChapterApproval
-            locked={locked}
-            shared={isShared(project, number)}
-            isTranslation={isTranslation}
-            summary={chapter.summary}
-            hasDraft={hasDraft}
-            canApprove={canApprove}
-            busy={busy}
-            onReopen={() => void run('reopen', () => chaptersApi.reopenChapter(slug, number))}
-            onDelete={() => void removeChapter()}
-          />
-        </>
+        <ChapterApproval
+          locked={locked}
+          shared={isShared(project, number)}
+          isTranslation={isTranslation}
+          summary={chapter.summary}
+          hasDraft={hasDraft}
+          canApprove={canApprove}
+          busy={busy}
+          onReopen={() => void run('reopen', () => chaptersApi.reopenChapter(slug, number))}
+          onDelete={() => void removeChapter()}
+        />
       }
       rail={<ChapterToolRail ctx={ctx} requested={panelParam} onOpen={openPanel} />}
     />

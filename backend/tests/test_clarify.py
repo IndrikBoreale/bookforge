@@ -80,7 +80,10 @@ def test_bible_answer_updates_or_creates_an_entry(client, chapter, claude):
     )
     assert response.status_code == 200
     entries = {e["name"]: e for e in client.get(f"/api/projects/{chapter}/bible").json()}
-    assert "(Kapitel 1) Sie ahnt es" in entries["Mara Lindqvist"]["description"]
+    note = "(Kapitel 1) Weiß Mara schon vom Verrat? → Sie ahnt es"
+    assert entries["Mara Lindqvist"]["description"].endswith(f"\n{note}")
+    # Claude reads the note with its question, too
+    assert note in context.chapter_bible_text(projects.get_project(chapter), 1)
     assert response.json()["entity_id"] == entries["Mara Lindqvist"]["id"]
 
     client.patch(url(chapter, harbour["id"]), json={"answer": "In der Kneipe", "target": "bible"})

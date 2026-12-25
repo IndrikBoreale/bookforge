@@ -39,6 +39,19 @@ function offsetTop(backdrop: HTMLElement, offset: number): number | null {
   return null
 }
 
+const LINE_PX = 32
+
+/** The editor got lower, e.g. because a tool opened below it: a cursor that was in sight stays in sight. */
+function keepCursorInSight(el: HTMLTextAreaElement, backdrop: HTMLElement, heightBefore: number) {
+  const line = offsetTop(backdrop, el.selectionStart)
+  if (line === null) return
+  const inside = line - el.scrollTop
+  const onScreen = el.getBoundingClientRect().top + inside
+  if (inside < 0 || inside > heightBefore || onScreen < 0 || onScreen > window.innerHeight) return
+  if (inside + LINE_PX > el.clientHeight) el.scrollTop = line - el.clientHeight / 2
+  el.scrollIntoView({ block: 'nearest' })
+}
+
 /**
  * M28: findings drawn behind the chapter textarea. A backdrop with the same font, size and
  * wrapping holds the text with <mark> spans (the text itself is transparent, the textarea
@@ -61,6 +74,24 @@ export default function EditorOverlay({ editorRef, content, marks, active, card,
     sync()
     el.addEventListener('scroll', sync)
     return () => el.removeEventListener('scroll', sync)
+  }, [editorRef])
+
+  // Only a cursor the author has placed, not the one of an editor nobody has used yet
+  const placed = useRef(false)
+  useEffect(() => {
+    if (caret !== null) placed.current = true
+  }, [caret])
+  useEffect(() => {
+    const el = editorRef.current
+    if (!el) return
+    let height = el.clientHeight
+    const observer = new ResizeObserver(() => {
+      const before = height
+      height = el.clientHeight
+      if (placed.current && height < before && backdrop.current) keepCursorInSight(el, backdrop.current, before)
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
   }, [editorRef])
 
   // Keep the backdrop aligned after the text changed (its height changes with it)
