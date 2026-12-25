@@ -24,7 +24,7 @@ from app.outline.models import (
 from app.outline.remap import build_mapping, remap_chapters
 from app.projects import db as project_db
 from app.projects import store as projects
-from app.table import Table
+from app.table import Table, Target
 from app.variants import guards as variants
 
 
@@ -129,6 +129,7 @@ def get_entry(slug: str, number: int) -> OutlineEntry | None:
 
 
 # --- Plot threads ----------------------------------------------------------------
+# `target`: the project's slug, or an open connection to do several steps in one transaction
 
 threads = Table(
     "plot_threads",
@@ -157,12 +158,12 @@ def _thread_values(data: ThreadInput) -> dict:
     }
 
 
-def list_threads(slug: str) -> list[PlotThread]:
-    return threads.list(slug)
+def list_threads(target: Target) -> list[PlotThread]:
+    return threads.list(target)
 
 
-def get_thread(slug: str, thread_id: int) -> PlotThread:
-    return threads.get(slug, thread_id)
+def get_thread(target: Target, thread_id: int) -> PlotThread:
+    return threads.get(target, thread_id)
 
 
 def _check_thread_plan(data: ThreadInput) -> None:
@@ -171,20 +172,20 @@ def _check_thread_plan(data: ThreadInput) -> None:
         raise bad_request("outline.resolve_before_open")
 
 
-def create_thread(slug: str, data: ThreadInput) -> PlotThread:
+def create_thread(target: Target, data: ThreadInput) -> PlotThread:
     _check_thread_plan(data)
-    return threads.insert(slug, _thread_values(data))
+    return threads.insert(target, _thread_values(data))
 
 
-def update_thread(slug: str, thread_id: int, data: ThreadUpdate) -> PlotThread:
-    current = get_thread(slug, thread_id)
+def update_thread(target: Target, thread_id: int, data: ThreadUpdate) -> PlotThread:
+    current = get_thread(target, thread_id)
     changes = data.model_dump(exclude_unset=True)
     # None clears the planned chapters (flexible); for the other fields it means "unchanged".
     nullable = {"planned_open_chapter", "planned_resolve_chapter"}
     changes = {k: v for k, v in changes.items() if v is not None or k in nullable}
     merged = ThreadInput.model_validate({**current.model_dump(), **changes})
     _check_thread_plan(merged)
-    return threads.update(slug, thread_id, _thread_values(merged))
+    return threads.update(target, thread_id, _thread_values(merged))
 
 
 def delete_thread(slug: str, thread_id: int) -> None:
@@ -204,36 +205,36 @@ def _setup_values(data: SetupInput) -> dict:
     }
 
 
-def list_setups(slug: str) -> list[Setup]:
-    return setups.list(slug, order="coalesce(planted_chapter, 0), id")
+def list_setups(target: Target) -> list[Setup]:
+    return setups.list(target, order="coalesce(planted_chapter, 0), id")
 
 
-def get_setup(slug: str, setup_id: int) -> Setup:
-    return setups.get(slug, setup_id)
+def get_setup(target: Target, setup_id: int) -> Setup:
+    return setups.get(target, setup_id)
 
 
-def _check_setup(slug: str, data: SetupInput) -> None:
+def _check_setup(target: Target, data: SetupInput) -> None:
     if data.thread_id is not None:
-        get_thread(slug, data.thread_id)
+        get_thread(target, data.thread_id)
     planted, payoff = data.planted_chapter, data.payoff_chapter
     if planted and payoff and payoff < planted:
         raise bad_request("outline.payoff_before_planted")
 
 
-def create_setup(slug: str, data: SetupInput, *, tracked: bool = False) -> Setup:
+def create_setup(target: Target, data: SetupInput, *, tracked: bool = False) -> Setup:
     """`tracked`: read from the text of its chapter, not planned (outline/trim.py)."""
-    _check_setup(slug, data)
-    return setups.insert(slug, {**_setup_values(data), "tracked": int(tracked)})
+    _check_setup(target, data)
+    return setups.insert(target, {**_setup_values(data), "tracked": int(tracked)})
 
 
-def update_setup(slug: str, setup_id: int, data: SetupUpdate) -> Setup:
-    current = get_setup(slug, setup_id)
+def update_setup(target: Target, setup_id: int, data: SetupUpdate) -> Setup:
+    current = get_setup(target, setup_id)
     # None is a valid value for the chapter fields, so only unset fields are kept.
     merged = SetupInput.model_validate(
         {**current.model_dump(), **data.model_dump(exclude_unset=True)}
     )
-    _check_setup(slug, merged)
-    return setups.update(slug, setup_id, _setup_values(merged))
+    _check_setup(target, merged)
+    return setups.update(target, setup_id, _setup_values(merged))
 
 
 def delete_setup(slug: str, setup_id: int) -> None:

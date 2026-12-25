@@ -1,6 +1,7 @@
 """Propose located edits for one finding (M20): one writer-model call covering all passages
 in all chapters involved, so the edits fit together. Only the replacement texts come back."""
 
+import sqlite3
 from typing import Literal
 
 from pydantic import create_model
@@ -23,6 +24,7 @@ from app.llm import client as llm
 from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.projects import store as projects
+from app.projects.db import writing
 from app.projects.models import Project
 from app.prompts import load_prompts
 from app.timeline.service import state_text
@@ -190,15 +192,26 @@ def call_args(
     }
 
 
+def require_current(conn: sqlite3.Connection, issue_id: int, passages: list[Passage]) -> None:
+    """Claude took a while: the finding must still be open and name every chapter the proposal
+    changes. A deleted chapter is taken out of its findings (`store.clean_up_findings`)."""
+    issue = chapter_issues.get_issue(conn, issue_id)
+    if issue.status != "open":
+        raise conflict("issue.not_open", id=issue_id)
+    if gone := {p.chapter for p in passages} - set(issue.chapters):
+        raise conflict("issue.other_chapter", id=issue_id, number=min(gone))
+
+
 def store_result(
-    slug: str,
+    conn: sqlite3.Connection,
     issue_id: int,
     instruction: str,
     passages: list[Passage],
     bases: dict[int, int],
     result: dict,
 ) -> IssueFix:
-    """Keep the valid edits of a proposal answer and store it as the issue's new proposal."""
+    """Keep the valid edits of a proposal answer and store it as the issue's new proposal, in
+    the transaction (`writing`) that checked `require_current`."""
     ids = [p.id for p in passages]
     edits: list[FixEdit] = []
     for raw in result.get("edits", []):
@@ -218,7 +231,7 @@ def store_result(
     if not edits and not needs_author:
         raise AppError(502, "autofix.empty_proposal")
     return store.create_fix(
-        slug,
+        conn,
         issue_id,
         "needs_author" if needs_author else "ready",
         instruction.strip(),
@@ -234,4 +247,6 @@ def propose(slug: str, issue_id: int, instruction: str = "", prefix: str = "") -
     with usage_context(action="autofix_propose", chapter=passages[0].chapter):
         # Stays on complete_json: dynamic schema, and the arguments are shared with the Batch API.
         result = llm.complete_json(**call_args(slug, project, issue, passages, instruction, prefix))
-    return store_result(slug, issue_id, instruction, passages, bases, result)
+    with writing(slug) as conn:
+        require_current(conn, issue_id, passages)
+        return store_result(conn, issue_id, instruction, passages, bases, result)
