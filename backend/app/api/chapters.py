@@ -27,7 +27,7 @@ from app.chapters.models import (
 )
 from app.checks import runner
 from app.checks.models import CheckReport
-from app.generation import insight, passage, pipeline
+from app.generation import insight, passage, pipeline, writing
 from app.jobs import runner as jobs
 from app.jobs import server
 from app.jobs.runner import ServerJob
@@ -111,7 +111,8 @@ def update_chapter(slug: str, number: int, data: ChapterUpdate) -> ChapterDetail
 
 @router.delete("/{number}", status_code=204)
 def delete_chapter(slug: str, number: int) -> Response:
-    store.delete_chapter(slug, number)
+    with writing.none_running(slug, number):
+        store.delete_chapter(slug, number)
     return Response(status_code=204)
 
 
@@ -129,7 +130,8 @@ def approve_plan(slug: str, number: int) -> ChapterDetail:
 
 @router.post("/{number}/plan/reopen")
 def reopen_plan(slug: str, number: int) -> ChapterDetail:
-    store.reopen_plan(slug, number)
+    with writing.none_running(slug, number):
+        store.reopen_plan(slug, number)
     return store.get_detail(slug, number)
 
 
@@ -138,13 +140,13 @@ def stream_fix(
     slug: str, number: int, issue_id: int, data: FixRequest | None = None
 ) -> EventStream:
     store.get_chapter(slug, number)  # 404 before streaming
-    return EventStream(pipeline.stream_fix(slug, number, issue_id, data.choice if data else ""))
+    return EventStream(writing.stream_fix(slug, number, issue_id, data.choice if data else ""))
 
 
 @router.post("/{number}/expand")
 def stream_expand(slug: str, number: int) -> EventStream:
     store.get_chapter(slug, number)  # 404 before streaming
-    return EventStream(pipeline.stream_expand(slug, number))
+    return EventStream(writing.stream_expand(slug, number))
 
 
 @router.get("/{number}/context")
@@ -158,7 +160,26 @@ def draft_context(
 @router.post("/{number}/draft")
 def stream_draft(slug: str, number: int, data: DraftRequest) -> EventStream:
     store.get_chapter(slug, number)  # 404 before streaming
-    return EventStream(pipeline.stream_draft(slug, number, data.feedback, data.exclude))
+    return EventStream(writing.stream_draft(slug, number, data.feedback, data.exclude))
+
+
+@router.get("/{number}/writing")
+def join_writing(slug: str, number: int) -> EventStream:
+    """Follows the draft, rewrite, fix or expansion that runs: everything so far, then live."""
+    return EventStream(writing.join(slug, number))
+
+
+@router.post("/{number}/writing/cancel", status_code=204)
+def cancel_writing(slug: str, number: int) -> Response:
+    writing.cancel(slug, number)
+    return Response(status_code=204)
+
+
+@router.delete("/{number}/writing", status_code=204)
+def forget_unfinished(slug: str, number: int) -> Response:
+    """The author has seen that the last attempt failed or was interrupted."""
+    writing.forget(slug, number)
+    return Response(status_code=204)
 
 
 @router.put("/{number}/content")
@@ -210,7 +231,8 @@ def approve(slug: str, number: int, background: BackgroundTasks) -> ChapterDetai
 
 @router.post("/{number}/reopen")
 def reopen(slug: str, number: int) -> ChapterDetail:
-    store.reopen(slug, number)
+    with writing.none_running(slug, number):
+        store.reopen(slug, number)
     return store.get_detail(slug, number)
 
 

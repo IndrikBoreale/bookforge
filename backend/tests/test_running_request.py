@@ -4,7 +4,7 @@ import pytest
 
 from app.chapters import store as chapters
 from app.errors import AppError
-from app.generation import pipeline
+from app.generation import pipeline, writing
 from app.llm import client as llm
 from tests.helpers.chapters import FakeClaude, draft
 from tests.helpers.llm import FakeLLM
@@ -92,8 +92,8 @@ def test_a_refused_request_leaves_the_running_one(client, book, chapter):
     assert client.get(chapter).json()["running"] is None
 
 
-def test_a_draft_is_busy_without_a_running_request(client, book, chapter):
-    """Its page streams it, and a page that is reloaded ends it: nothing to wait for."""
+def test_a_draft_shows_while_it_is_written(client, book, chapter):
+    """So a page opened meanwhile joins it (test_writing_job.py)."""
     ready_to_write(client, book, 1)
     seen = []
 
@@ -102,8 +102,9 @@ def test_a_draft_is_busy_without_a_running_request(client, book, chapter):
         yield "Mara"
 
     llm.set_stream_llm(stream)
-    list(pipeline.stream_draft(book, 1))
-    assert seen == [None]
+    list(writing.stream_draft(book, 1))
+    assert seen == ["draft"]
+    assert client.get(chapter).json()["running"] is None
 
 
 def test_the_running_request_is_read_before_the_chapter(client, book, chapter, monkeypatch):

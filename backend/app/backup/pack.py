@@ -16,6 +16,7 @@ from app.backup.layout import (
     SERIES_DB,
     SERIES_ENTRIES,
     SERIES_PREFIX,
+    SKIP_FILES,
     SKIP_SUFFIXES,
     SLUG_RE,
     _staging_root,
@@ -121,8 +122,9 @@ def _style_sources(profile: StyleProfile) -> list[ManifestSource]:
 def _copy_files(folder: Path, db_name: str, work: Path) -> list[tuple[str, Path]]:
     entries = []
     for path in sorted(folder.rglob("*")):
-        if path.is_file() and path.name != db_name and not path.name.endswith(SKIP_SUFFIXES):
-            name = path.relative_to(folder)
+        name = path.relative_to(folder)
+        skipped = path.name.endswith(SKIP_SUFFIXES) or name.as_posix() in SKIP_FILES
+        if path.is_file() and path.name != db_name and not skipped:
             (work / name).parent.mkdir(parents=True, exist_ok=True)
             jsonfile.copy(path, work / name)
             entries.append((name.as_posix(), work / name))

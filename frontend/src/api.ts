@@ -108,13 +108,13 @@ export async function throwApiError(response: Response): Promise<never> {
 }
 
 /** Reads a server-sent event stream (`data: <json>` blocks) and calls `onEvent` for each event. */
-export async function readSse<T>(response: Response, onEvent: (event: T) => void): Promise<void> {
+export async function readSse<T>(response: Response, onEvent: (event: T) => void, maxSilence?: number): Promise<void> {
   if (!response.body) throw new ApiError('unknown')
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
   for (;;) {
-    const { value, done } = await reader.read()
+    const { value, done } = await readChunk(reader, maxSilence)
     if (done) break
     buffer += decoder.decode(value, { stream: true })
     let idx
@@ -168,3 +168,20 @@ export function upload<T>(path: string, fields: Record<string, string | File | F
 
 /** Base URL of a project's routes. */
 export const p = (slug: string) => `/api/projects/${encodeURIComponent(slug)}`
+
+/** The next chunk; an error if none comes for `maxSilence` ms. */
+async function readChunk(reader: ReadableStreamDefaultReader<Uint8Array>, maxSilence?: number) {
+  if (!maxSilence) return reader.read()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const silence = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reader.cancel().catch(() => undefined)
+      reject(new ApiError('network'))
+    }, maxSilence)
+  })
+  try {
+    return await Promise.race([reader.read(), silence])
+  } finally {
+    clearTimeout(timer)
+  }
+}
