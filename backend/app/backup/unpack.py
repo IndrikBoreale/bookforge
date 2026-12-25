@@ -196,8 +196,9 @@ def restore(
         if exists and not replace:
             raise conflict("backup.slug_taken", slug=slug, suggestion=free_slug(slug))
         writing.require_none(slug)  # Its text would end up in the restored book
-        staging = _staging_root() / f"import-{uuid.uuid4().hex}"
-        work, series_work = staging / "project", staging / "series"
+        # Short names: the paths in the project may be almost as long as Windows allows
+        staging = _staging_root() / f"import-{uuid.uuid4().hex[:8]}"
+        work, series_work = staging / "p", staging / "s"
         work.mkdir(parents=True)
         try:
             groups = {PREFIX: (manifest.files, work)}

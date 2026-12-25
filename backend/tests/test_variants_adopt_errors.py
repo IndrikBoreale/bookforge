@@ -170,7 +170,7 @@ def test_an_original_in_use_stays_whole(client, book, variant, move, monkeypatch
 
 
 def test_a_variant_in_use_is_kept_after_adopting(client, book, variant, monkeypatch):
-    Moves(monkeypatch, failing=lasting(3))
+    Moves(monkeypatch, failing=range(3, 1000))
     assert adopt(client, variant)["variant_kept"] is True
     monkeypatch.undo()
 

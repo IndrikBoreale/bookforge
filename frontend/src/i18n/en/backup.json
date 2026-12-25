@@ -60,6 +60,8 @@
       "not_deleted": "The backup “{{name}}” could not be deleted and is still there. It may be open in another program or being synced at the moment; then try again later. If the file is write-protected, remove the protection first.",
       "other_book": "This backup belongs to another book, “{{other}}”, and not to “{{title}}”. Nothing was replaced. Reload the page and confirm that you want the other book.",
       "in_use": "BookForge could not put “{{title}}” in place because a file is in use, for example by a request that is still running, a virus scanner or a cloud sync. Nothing was imported or replaced. Try again in a moment.",
+      "not_put_back": "“{{slug}}” could not be replaced, and the former project could not be put back because a file is in use. Restart BookForge: the former project then comes back. Until then do not write in this project.",
+      "import_incomplete": "“{{slug}}” was imported, but its series could not be created because a file is in use. Import the archive again and replace the project.",
       "missing_sources": "These style sources are missing on this device and were removed from the style profile: {{titles}}",
       "translation_source_missing": "This is a translation of “{{slug}}”, which does not exist on this device. Import the original project too.",
       "variant_original_missing": "This is a plot variant of “{{slug}}”, which does not exist on this device. Import the original project too.",
