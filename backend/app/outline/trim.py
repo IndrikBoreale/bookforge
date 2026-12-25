@@ -26,12 +26,15 @@ def forget_chapter(conn: sqlite3.Connection, number: int) -> None:
     """The last chapter is deleted: what its approved text did to the plot goes. What the
     author entered, confirmed, set by hand or planned from the script stays."""
     trim_threads(conn, number, deleted=True)
-    _forget_setups(conn, number, _NO_LAST)
+    conn.execute(
+        "DELETE FROM setups WHERE proposed = 1 AND tracked = 1 AND planted_chapter = ?", (number,)
+    )
+    _reopen_setups(conn, number, _NO_LAST)
 
 
 def forget_tracking(conn: sqlite3.Connection, number: int) -> None:
-    """The text of chapter `number` is read again: what tracking recorded from it goes. Unlike
-    `forget_chapter` this can be a chapter in the middle: later ones keep what they did."""
+    """The text of chapter `number` is read (again): what tracking recorded from it goes. Unlike
+    `forget_chapter` this can be a chapter in the middle: setups that others paid off stay so."""
     for thread in threads.list(conn):
         left = untracked(thread, number)
         if left is None:
@@ -39,7 +42,9 @@ def forget_tracking(conn: sqlite3.Connection, number: int) -> None:
         elif left is not thread:
             threads.update(conn, thread.id, {"events": left.events, "status": left.status})
     _drop_dangling(conn)
-    _forget_setups(conn, number, number)
+    # Planned ones too: the text replaces them. Claude is not shown them and reports them as new
+    conn.execute("DELETE FROM setups WHERE proposed = 1 AND planted_chapter = ?", (number,))
+    _reopen_setups(conn, number, number)
 
 
 def untracked(thread: PlotThread, number: int) -> PlotThread | None:
@@ -59,16 +64,13 @@ def _opened_by_text(first: ThreadEvent) -> bool:
     return first.auto and first.kind == "opened"
 
 
-def _forget_setups(conn: sqlite3.Connection, number: int, last: int) -> None:
-    """Proposals read from chapter `number` go, setups paid off from there to `last` are open."""
-    conn.execute(
-        "DELETE FROM setups WHERE proposed = 1 AND tracked = 1 AND planted_chapter = ?", (number,)
-    )
-    # The number goes also where the author has changed the status since
+def _reopen_setups(conn: sqlite3.Connection, first: int, last: int) -> None:
+    """Setups paid off in these chapters are open again. The number goes also where the author
+    has changed the status since."""
     conn.execute(
         "UPDATE setups SET status = CASE status WHEN 'paid_off' THEN 'planted' ELSE status END,"
         " resolved_chapter = NULL, updated_at = ? WHERE resolved_chapter BETWEEN ? AND ?",
-        (now_iso(), number, last),
+        (now_iso(), first, last),
     )
 
 

@@ -86,13 +86,14 @@ def _known_threads(slug: str, number: int) -> list[PlotThread]:
 
 
 def _open_setups(target: Target, number: int) -> list[Setup]:
-    """Setups planted before the chapter that no other chapter paid off."""
-    return [
-        s
-        for s in store.list_setups(target)
-        if (s.planted_chapter or 0) < number
-        and (s.status == "planted" or (s.status == "paid_off" and s.resolved_chapter == number))
-    ]
+    """Open setups planted before the chapter, and all that will be open again."""
+
+    def is_open(setup: Setup) -> bool:
+        if setup.status == "paid_off" and setup.resolved_chapter == number:
+            return not (setup.proposed and setup.planted_chapter == number)  # Will be deleted
+        return setup.status == "planted" and (setup.planted_chapter or 0) < number
+
+    return [s for s in store.list_setups(target) if is_open(s)]
 
 
 def _tracking_prompt(slug: str, number: int) -> approval.Prompt | None:
@@ -157,12 +158,17 @@ def track_chapter(slug: str, number: int, *, after_approval: bool = False) -> Tr
         )
     outline_total = len(store.get_outline(slug).entries)
     with reading.storing(slug, text) as conn:
+        open_setups = _open_setups(conn, number)
         trim.forget_tracking(conn, number)
-        return _apply_tracking(conn, number, answer, outline_total)
+        return _apply_tracking(conn, number, answer, open_setups, outline_total)
 
 
 def _apply_tracking(
-    conn: sqlite3.Connection, number: int, result: _Tracking, outline_total: int
+    conn: sqlite3.Connection,
+    number: int,
+    result: _Tracking,
+    open_setups: list[Setup],
+    outline_total: int,
 ) -> TrackResult:
     summary = TrackResult(chapter=number)
     threads = store.list_threads(conn)
@@ -216,7 +222,7 @@ def _apply_tracking(
         )
         summary.new_setups += 1
 
-    setups = {s.id: s for s in _open_setups(conn, number)}
+    setups = {s.id: s for s in open_setups}
     for raw in result.payoffs:
         setup = setups.pop(raw.setup_id, None)
         if setup is None:

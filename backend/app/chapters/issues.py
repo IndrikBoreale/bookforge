@@ -139,13 +139,18 @@ def remove_chapter(
         if reviewed and len(remaining) == 1:
             changes["fingerprint"] = OUTDATED
         elif reviewed and issue.fingerprint:
-            changes["fingerprint"] = fingerprint(issue.category, remaining, issue.quote)
+            quote = issue.quote
+            if not quote and fingerprint(issue.category, issue.chapters, "") != issue.fingerprint:
+                # Lost to an earlier deletion (`drop_quote`): it must not match a finding that
+                # was reported without a quote
+                quote = issue.fingerprint
+            changes["fingerprint"] = fingerprint(issue.category, remaining, quote)
         changed.append(_issues.update(conn, issue.id, changes))
     return deleted, changed
 
 
 def drop_quote(conn: sqlite3.Connection, issue_id: int) -> None:
-    """The main quote; the fingerprint keeps the one the finding was reported with."""
+    """The main quote. The fingerprint still stands for the quote as reported."""
     _issues.update(conn, issue_id, {"quote": ""})
 
 

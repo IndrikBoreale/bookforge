@@ -5,9 +5,10 @@ import json
 
 import pytest
 
+from app.book.review import Finding
 from app.chapters import issues
 from app.chapters import store as chapters
-from tests.helpers.autofix import edit
+from tests.helpers.autofix import edit, finding
 from tests.helpers.llm import FakeBatch, FakeLLM
 from tests.helpers.variants import add_rows, rows
 
@@ -211,3 +212,20 @@ def test_a_repeated_phrase_stays(client, novel):
     issue_id = _finding(novel, [1, 5], "kam sah und siegte", **phrase)
     _delete(client, novel)
     assert issues.get_issue(novel, issue_id).quote == "kam sah und siegte"
+
+
+@pytest.mark.parametrize(("quote", "hidden"), [(TEXTS[5], False), ("", True)])
+def test_a_dropped_quote_does_not_hide_other_findings_later(client, novel, quote, hidden):
+    """After a second deletion a dismissed finding must not look like one without a quote,
+    unless it was reported that way."""
+    numbers = [1, 2, 4, 5]
+    reported = issues.fingerprint("contradiction", numbers, quote)
+    values = {"status": "dismissed", "fingerprint": reported}
+    issue_id = _finding(novel, numbers, **values)
+    issues._issues.update(novel, issue_id, {"quote": quote})
+    _delete(client, novel, again=False)
+    assert client.delete(f"/api/projects/{novel}/chapters/4").status_code == 204
+
+    other = Finding.model_validate(finding([1, 2], ""))
+    assert issues.replace_from_review(novel, [other], {1, 2, 3}) == (0 if hidden else 1)
+    assert [i.id for i in issues.dismissed_findings(novel)] == [issue_id]

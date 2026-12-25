@@ -123,11 +123,33 @@ def test_a_confirmed_thread_and_later_chapters_keep_their_events(client, claude,
     assert thread_states(book) == {"Bestätigt": ("resolved", [3])}
 
 
-def test_a_setup_planned_for_the_chapter_survives(client, claude, book):
-    """Only setups read from the text are replaced, as when a chapter is deleted."""
-    setup(book, "Aus dem Script", planted_chapter=2, proposed=True)
-    scar = {"description": "Narbe", "payoff": "", "payoff_chapter": 0}
-    track(client, claude, book, new_setups=[scar])
-    assert set(setup_states(book)) == {"Aus dem Script", "Narbe"}
+def test_the_text_replaces_every_setup_proposal_of_its_chapter(client, claude, book):
+    """Claude does not see what was planned for this chapter and reports it in its own words:
+    keeping an unconfirmed plan as well would list the same setup twice."""
+    setup(book, "Der Kompass zeigt falsch", planted_chapter=2, proposed=True)
+    setup(book, "Vom Autor", planted_chapter=2)
+    setup(book, "Für Kapitel 3", planted_chapter=3, proposed=True)
+    read = {"description": "Der Kompass spielt verrückt", "payoff": "", "payoff_chapter": 0}
+    track(client, claude, book, new_setups=[read])
+    kept = {"Vom Autor", "Für Kapitel 3"}
+    assert set(setup_states(book)) == {"Der Kompass spielt verrückt", *kept}
     track(client, claude, book)
-    assert set(setup_states(book)) == {"Aus dem Script"}
+    assert set(setup_states(book)) == kept
+
+
+def test_a_setup_moved_into_the_chapter_that_paid_it_off_is_asked_about(client, claude, book):
+    """Whatever is reopened must be in the prompt, or no text could ever pay it off again."""
+    key = setup(book, "Schlüssel", planted_chapter=1)
+    payoff = {"payoffs": [{"setup_id": key, "note": ""}]}
+    track(client, claude, book, **payoff)
+    store.update_setup(book, key, SetupUpdate(planted_chapter=2))
+    assert f"[{key}] Schlüssel" in track(client, claude, book, **payoff)
+    assert setup_states(book) == {"Schlüssel": ("paid_off", 2)}
+
+
+def test_a_proposal_planted_and_paid_off_in_the_chapter_goes_quietly(client, claude, book):
+    paid = {"status": "paid_off", "resolved_chapter": 2, "proposed": True}
+    key = setup(book, "Schlüssel", planted_chapter=2, **paid)
+    prompt = track(client, claude, book, payoffs=[{"setup_id": key, "note": ""}])
+    assert "Schlüssel" not in prompt.split("K2")[0]
+    assert setup_states(book) == {}
