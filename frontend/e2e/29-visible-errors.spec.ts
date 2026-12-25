@@ -43,7 +43,8 @@ test('the dashboard shows no totals before every project has answered', async ({
   await expect(totals).not.toContainText(t('ui.issuesNone'))
   await expect(totals).not.toContainText('0 / 0')
   await chapters.release()
-  await expect(totals).toContainText(t('ui.issuesNone'))
+  // The demo has chapters, so a share of them is approved
+  await expect(totals).toContainText(tPattern('ui.share'))
 })
 
 test('the beta reader panel of a chapter shows a failed request', async ({ page }) => {
