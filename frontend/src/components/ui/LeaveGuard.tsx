@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { useTranslation } from 'react-i18next'
 import { useBlocker, type BlockerFunction } from 'react-router-dom'
 import { ErrorMessage } from '../ErrorMessage'
+import { useReturnHere } from './useReturnHere'
 
 type Props = {
   /** There is input that would be lost. Must become false once it is saved. */
@@ -21,10 +22,15 @@ type Props = {
  */
 export default function LeaveGuard({ dirty, busy, onSave, onDiscard }: Props) {
   const field = useLastField()
+  const { stepBlocked, returnHere } = useReturnHere()
 
   const shouldBlock = useCallback<BlockerFunction>(
-    ({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname,
-    [dirty],
+    ({ currentLocation, nextLocation, historyAction }) => {
+      const block = dirty && currentLocation.pathname !== nextLocation.pathname
+      if (block && historyAction === 'POP') stepBlocked()
+      return block
+    },
+    [dirty, stepBlocked],
   )
   const blocker = useBlocker(shouldBlock)
 
@@ -42,7 +48,11 @@ export default function LeaveGuard({ dirty, busy, onSave, onDiscard }: Props) {
   }, [dirty])
 
   if (blocker.state !== 'blocked') return null
-  return <LeaveDialog busy={busy} field={field} onSave={onSave} onDiscard={onDiscard} onStay={blocker.reset} />
+  const stay = () => {
+    blocker.reset()
+    returnHere()
+  }
+  return <LeaveDialog busy={busy} field={field} onSave={onSave} onDiscard={onDiscard} onStay={stay} />
 }
 
 type Field = { el: HTMLInputElement | HTMLTextAreaElement; start: number | null; end: number | null }
