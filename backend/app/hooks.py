@@ -6,6 +6,7 @@ them. A feature registers at import time (its router imports it, see `app/main.p
 
 Approval hooks run one after another in a background task, in no guaranteed order and must
 not depend on each other. A failing hook is logged and never stops the others or the event.
+Until the last one has ended they count as running for the project (`follow_up`, `following`).
 
 `@on_chapter_deleted` hooks remove a feature's per-chapter data when a chapter is deleted, so
 a new chapter with the same number starts clean. They run right away, before the delete
@@ -16,6 +17,7 @@ chapter had been approved: they take back what its approval hooks recorded about
 that is gone or not on this device, so that no new project takes it over."""
 
 import logging
+import threading
 from collections.abc import Callable
 
 from app.llm.tasks import run_safely
@@ -29,6 +31,9 @@ _approved: list[ChapterHook] = []
 _deleted: list[ChapterHook] = []
 _approved_deleted: list[ChapterHook] = []
 _slug_checks: list[SlugCheck] = []
+_lock = threading.Lock()
+# (project, chapter) of every approval whose follow-up steps have not all ended
+_following: list[tuple[str, int]] = []
 
 
 def on_chapter_approved(fn: ChapterHook) -> ChapterHook:
@@ -43,6 +48,32 @@ def chapter_approved(slug: str, number: int) -> None:
             lambda fn=fn: fn(slug, number),
             f"{fn.__module__}.{fn.__name__} failed after approving chapter {number}",
         )
+
+
+def follow_up(slug: str, number: int, *first: Callable[[str], object]) -> Callable[[], None]:
+    """The steps after an approval as one task: `first`, then every approval hook. They count as
+    running from this call on, so make it the last thing before the task is handed over."""
+
+    def run() -> None:
+        try:
+            for step in first:
+                run_safely(
+                    lambda step=step: step(slug), f"A step after approving chapter {number} failed"
+                )
+            chapter_approved(slug, number)
+        finally:
+            with _lock:
+                _following.remove((slug, number))
+
+    with _lock:
+        _following.append((slug, number))
+    return run
+
+
+def following(slug: str) -> list[int]:
+    """The chapters of a project whose approval still has steps running."""
+    with _lock:
+        return sorted({number for project, number in _following if project == slug})
 
 
 def on_chapter_deleted(fn: ChapterHook) -> ChapterHook:

@@ -201,11 +201,11 @@ def extract_entities(slug: str, number: int) -> ChapterDetail:
 def approve(slug: str, number: int, background: BackgroundTasks) -> ChapterDetail:
     pipeline.approve(slug, number)
     activity.record(slug, "chapter_approved", number)
-    # Automatic project backup (M14) first, it is fast and must not wait for learning
-    background.add_task(auto_backup_safely, slug)
-    # Every feature's approval hook (learning, tracking, ...) runs after the response
-    background.add_task(hooks.chapter_approved, slug, number)
-    return store.get_detail(slug, number)
+    detail = store.get_detail(slug, number)
+    # After the response: the automatic project backup (M14) first, it is fast and must not wait
+    # for learning, then every feature's approval hook (learning, tracking, ...)
+    background.add_task(hooks.follow_up(slug, number, auto_backup_safely))
+    return detail
 
 
 @router.post("/{number}/reopen")
