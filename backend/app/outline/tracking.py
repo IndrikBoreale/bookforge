@@ -124,7 +124,11 @@ def _tracking_prompt(slug: str, number: int) -> approval.Prompt | None:
         )
     if entry:
         parts.append(section(f"{t['outline']}: {number}", entry_text(entry, t)))
-    parts.append(section(t["known_threads"], thread_lines(threads, t, with_ids=True) or t["none"]))
+    parts.append(
+        section(
+            t["known_threads"], thread_lines(threads, t, with_ids=True, number=number) or t["none"]
+        )
+    )
     parts.append(
         section(
             t["known_setups"],
@@ -172,11 +176,8 @@ def track_chapter(slug: str, number: int, *, after_approval: bool = False) -> Tr
 
 
 def _can_open(thread: PlotThread, number: int) -> bool:
-    """Whether the text of this chapter may be the opening a known thread lacks, for example
-    because the old text opened it. A planned proposal stays without: the opening would mark it
-    as read from the text (`trim.untracked`)."""
-    if thread.proposed and (not thread.events or thread.planned_open_chapter):
-        return False
+    """Whether the text of this chapter may be the opening a known thread lacks: it is planned,
+    or an earlier text of the chapter opened it."""
     return all(e.kind != "opened" and e.chapter >= number for e in thread.events)
 
 
@@ -208,15 +209,16 @@ def _apply_tracking(
             continue
         opening = ThreadEvent(chapter=number, kind="opened", note=raw.note, auto=True)
         thread = known.get(title.casefold())
+        thread = changed.get(thread.id, thread) if thread else None
         if thread is None:
             data = ThreadInput(
                 title=title, description=raw.description, events=[opening], proposed=True
             )
-            known[title.casefold()] = store.create_thread(conn, data)
+            known[title.casefold()] = store.create_thread(conn, data, tracked=True)
             summary.new_threads += 1
         elif _can_open(thread, number):
-            events = [*changed.get(thread.id, thread).events, opening]
-            changed[thread.id] = store.update_thread(conn, thread.id, ThreadUpdate(events=events))
+            events = ThreadUpdate(events=[*thread.events, opening])
+            changed[thread.id] = store.update_thread(conn, thread.id, events)
     summary.updated_threads = len(changed)
 
     recorded = {s.description.casefold() for s in _known_setups(conn, number)}

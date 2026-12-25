@@ -7,6 +7,7 @@ from app.outline import store
 from app.outline.models import SetupInput, SetupUpdate, ThreadEvent, ThreadInput, ThreadUpdate
 from tests.helpers import outline
 from tests.helpers.outline import approve_chapter, setup_states, thread_states, track_answer
+from tests.helpers.variants import branch
 from tests.workflow import accept
 
 claude = outline.claude
@@ -175,6 +176,30 @@ def test_a_thread_proposal_that_a_later_chapter_went_on_with_stays(client, claud
     track(client, claude, book)
     assert thread_states(book) == {"Signal": ("resolved", [3])}
     assert store.get_thread(book, found["Signal"]).proposed
+
+
+@pytest.mark.parametrize("gone", ["tracked again", "deleted", "branched"])
+def test_a_thread_proposal_goes_with_the_last_text_that_mentions_it(client, claude, book, gone):
+    """Without its opening it must not look like one planned from the script."""
+    approve_chapter(book, 3)
+    signal = {"title": "Signal", "description": "", "note": ""}
+    track(client, claude, book, new_threads=[signal])
+    develops = {"thread_id": store.list_threads(book)[0].id, "kind": "developed", "note": ""}
+    track(client, claude, book, 3, thread_events=[develops])
+    track(client, claude, book)
+    assert thread_states(book) == {"Signal": ("developed", [3])}
+    slug = book
+    if gone == "tracked again":
+        track(client, claude, book, 3)
+    elif gone == "deleted":
+        client.post(f"/api/projects/{book}/chapters/3/reopen")
+        assert client.delete(f"/api/projects/{book}/chapters/3").status_code == 204
+    else:
+        slug = branch(client, book, 3)
+    assert thread_states(slug) == {}
+    if slug == book:
+        track(client, claude, book, new_threads=[signal])
+        assert thread_states(book) == {"Signal": ("opened", [2])}
 
 
 def test_a_setup_proposal_that_a_later_chapter_paid_off_stays(client, claude, book):

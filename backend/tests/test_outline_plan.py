@@ -234,17 +234,27 @@ def test_a_thread_that_no_text_opens_is_not_called_open(client, claude, project)
     prompt = claude.calls[-1]["prompt"]
     assert f"[{lost}] **Signal (noch nicht eröffnet)**" in prompt
     assert "**Von Hand beendet (aufgelöst)**" in prompt and "Kapitel ?" not in prompt
+    # Its planned opening is this chapter, not an earlier one
+    assert "**Fluch (noch nicht eröffnet)** (Eröffnung geplant in Kapitel 2)" in prompt
+    assert "**Früher geplant (eröffnet, seit Kapitel 1)**" in prompt
+    assert "mit genau seinem Titel" in prompt  # How to report that the text opens one of them
 
 
-def test_the_new_text_can_open_a_confirmed_thread_again(client, claude, project):
-    """Claude reports it as new; the known thread gets the opening, no second one."""
+def test_the_text_opens_a_known_thread(client, claude, project):
+    """Claude reports it as new; the known thread gets the opening, once, and no second one is
+    created. Then no draft is told that it is not opened yet."""
     slug = project["slug"]
     approve_chapter(slug, 1)
-    for data in ({"title": "Signal"}, {"title": "Fluch", "proposed": True}):
+    planned = {"title": "Fluch", "proposed": True, "planned_resolve_chapter": 4}
+    for data in ({"title": "Signal"}, planned):
         client.post(f"/api/projects/{slug}/threads", json=data)
-    new = [{"title": t, "description": "", "note": "Licht"} for t in ("signal", "Fluch")]
+    new = [{"title": t, "description": "", "note": "Licht"} for t in ("signal", "Fluch", "Fluch")]
     claude.track = track_answer(new_threads=new)
     for _ in range(2):
         assert client.post(f"/api/projects/{slug}/outline/track/1").status_code == 200
-        # The planned proposal stays without: an opening would mark it as read from the text
-        assert thread_states(slug) == {"Signal": ("opened", [1]), "Fluch": ("opened", [])}
+        assert thread_states(slug) == {"Signal": ("opened", [1]), "Fluch": ("opened", [1])}
+    assert "noch nicht" not in service.context_section(projects.get_project(slug), 2)
+    # A text that opens neither takes the opening back, but not the plan
+    claude.track = track_answer()
+    client.post(f"/api/projects/{slug}/outline/track/1")
+    assert thread_states(slug) == {"Signal": ("opened", []), "Fluch": ("opened", [])}

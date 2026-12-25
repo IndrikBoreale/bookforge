@@ -54,7 +54,8 @@ chapter_setups: In diesem Kapitel bereits erfasste Vorausdeutungen (nicht erneut
 none: (keine)
 track_task: 'Analysiere Kapitel {number}. thread_events: bekannte Fäden, die in diesem Kapitel
   weiterentwickelt (developed) oder aufgelöst (resolved) werden, mit kurzer Notiz. new_threads:
-  neue Handlungsfäden, die dieses Kapitel eröffnet und die über das Kapitel hinaus offen bleiben.
+  neue Handlungsfäden, die dieses Kapitel eröffnet und die über das Kapitel hinaus offen bleiben;
+  eröffnet es einen bekannten, noch nicht eröffneten Faden, nenne ihn hier mit genau seinem Titel.
   new_setups: neue Vorausdeutungen, Andeutungen oder Tschechows Gewehre, die eine spätere
   Auflösung erwarten lassen, mit erwarteter Auflösung und, falls der Buchplan es nahelegt,
   dem Kapitel der Auflösung (sonst 0). payoffs: bekannte Vorausdeutungen, die in diesem Kapitel

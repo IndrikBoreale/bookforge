@@ -54,7 +54,8 @@ chapter_setups: Setups already recorded in this chapter (do not report them agai
 none: (none)
 track_task: 'Analyse chapter {number}. thread_events: known threads that are developed (developed)
   or resolved (resolved) in this chapter, with a short note. new_threads: new plot threads
-  this chapter opens that stay open beyond it. new_setups: new foreshadowing, hints or Chekhov''s
+  this chapter opens that stay open beyond it; if it opens a known thread that is not opened yet,
+  list it here with exactly its title. new_setups: new foreshadowing, hints or Chekhov''s
   guns that promise a later payoff, with the expected payoff and, if the outline suggests
   it, the chapter of the payoff (otherwise 0). payoffs: known setups paid off in this chapter.
   All texts short and in English. Empty lists if nothing applies.'

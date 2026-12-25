@@ -155,15 +155,15 @@ def test_threads_and_setups_go_back_to_the_plan(client, novel):
     def event(chapter, kind):
         return {"chapter": chapter, "kind": kind, "note": "", "auto": True}
 
-    def thread(title, status, *events, proposed=0):
-        data = {"title": title, "status": status, "proposed": proposed}
+    def thread(title, status, *events, **values):
+        data = {"title": title, "status": status, **values}
         return {**data, "events": json.dumps(events)}
 
     ids = add_rows(
         novel,
         "plot_threads",
         thread("Erbe", "resolved", event(1, "opened"), event(4, "resolved")),
-        thread("Orden", "opened", event(3, "opened"), proposed=1),
+        thread("Orden", "opened", event(3, "opened"), proposed=1, tracked=1),
         thread("Von Hand", "resolved", event(1, "opened")),
         thread("Geplant", "opened", proposed=1),
     )

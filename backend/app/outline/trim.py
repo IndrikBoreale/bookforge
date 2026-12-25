@@ -50,14 +50,13 @@ def forget_tracking(conn: sqlite3.Connection, number: int) -> None:
 
 
 def untracked(thread: PlotThread, number: int) -> PlotThread | None:
-    """The thread without what tracking read from chapter `number`; None for a proposal that
-    chapter opened and nothing else went on with (#457). Events the author entered (without
-    `auto`) stay."""
+    """The thread without what tracking read from chapter `number`; None for a proposal read from
+    a text if no other chapter went on with it (#457). Events the author entered (without `auto`)
+    stay."""
     kept = [e for e in thread.events if not (e.auto and e.chapter == number)]
     if len(kept) == len(thread.events):
         return thread
-    first = thread.events[0]
-    if not kept and thread.proposed and _opened_by_text(first):
+    if not kept and thread.proposed and thread.tracked:
         return None
     return thread.model_copy(update={"events": kept, "status": status_with(thread, kept)})
 
@@ -67,11 +66,6 @@ def replaced(setup: Setup, number: int) -> bool:
     one, also if it was planned from the script, because Claude is not shown it and reports it as
     new. One that another chapter paid off stays (#457)."""
     return setup.proposed and setup.resolved_chapter in (None, number)
-
-
-def _opened_by_text(first: ThreadEvent) -> bool:
-    """Whether a thread with this first event was read from a text, not planned."""
-    return first.auto and first.kind == "opened"
 
 
 def _reopen_setups(conn: sqlite3.Connection, first: int, last: int, now: str | None) -> None:
@@ -98,12 +92,12 @@ def _drop_dangling(conn: sqlite3.Connection) -> None:
 
 def trim_threads(conn: sqlite3.Connection, start: int, now: str | None = None) -> None:
     """Only what happens before `start` stays, and with it a status set by hand and a proposal
-    that no text opened."""
+    planned from the script."""
     for thread in threads.list(conn):
         kept = [e for e in thread.events if e.chapter < start]
         if len(kept) == len(thread.events):
             continue
-        if not kept and thread.proposed and _opened_by_text(thread.events[0]):
+        if not kept and thread.proposed and thread.tracked:
             conn.execute("DELETE FROM plot_threads WHERE id = ?", (thread.id,))
             continue
         events = json.dumps([e.model_dump() for e in kept], ensure_ascii=False)

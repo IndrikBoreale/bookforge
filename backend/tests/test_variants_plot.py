@@ -23,7 +23,7 @@ def test_threads_and_setups_exactly(client, project):
         {"title": "C", "proposed": 1, "status": "developed", "events": events((3, "developed"))},
         {"title": "D", "status": "resolved", "events": events((3, "opened"), (4, "resolved"))},
         {"title": "E", "proposed": 1, "events": events((2, "opened"), (3, "developed"))},
-        {"title": "From the text", "proposed": 1, "events": events((3, "opened"))},
+        {"title": "From the text", "proposed": 1, "tracked": 1, "events": events((3, "opened"))},
     )
     paid = {"status": "paid_off", "planted_chapter": 1}
     add_rows(
