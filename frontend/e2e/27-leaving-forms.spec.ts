@@ -93,7 +93,10 @@ async function addSeries(api: Api, slug: string) {
 const removeRules = async (api: Api) => {
   for (const { id } of await api.call<{ id: number }[]>('GET', '/learning/rules?language=en')) await api.call('DELETE', `/learning/rules/${id}`)
 }
-const addRule = (api: Api) => api.call('POST', '/learning/rules', { language: 'en', text: 'Alt' })
+const addRule = async (api: Api) => {
+  await removeRules(api) // also what a failed run left behind
+  await api.call('POST', '/learning/rules', { language: 'en', text: 'Alt' })
+}
 const chooseEnglish = (page: Page) => page.getByRole('combobox', { name: t('learning.language'), exact: true }).selectOption('en')
 const openAudiobook = async (page: Page) => {
   const toggle = button(page, 'audiobook.title')
@@ -236,7 +239,9 @@ const FORMS: Record<string, Form> = {
     cleanUp: removeRules,
     type: async (page, v) => {
       await chooseEnglish(page)
-      await openAndType(button(page.locator('.rule-list'), 'common.edit'), field(page, 'learning.ruleText'), v)
+      // By its text: the rules of the other language stay on the screen until the new ones are loaded
+      const rule = page.locator('.rule-list > li').filter({ has: page.getByText('Alt', { exact: true }) })
+      await openAndType(button(rule, 'common.edit'), field(page, 'learning.ruleText'), v)
     },
   },
   'context budget': { tab: 'settings', path: '', type: (page, v) => number(page, t('contextBudget.recapEvery')).fill(v), old: '10', typed: '17' },
