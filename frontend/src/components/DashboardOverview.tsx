@@ -10,6 +10,7 @@ import EmptyState from './ui/EmptyState'
 import KpiCard from './ui/KpiCard'
 import Skeleton from './ui/Skeleton'
 import { useMoney } from './useCosts'
+import { useErrorText } from './useErrorText'
 import { useFormat } from '../useFormat'
 
 interface Stats {
@@ -19,20 +20,31 @@ interface Stats {
   issues: number
 }
 
-/** Chapters and open issues of every project; a project that fails to load counts as empty. */
-async function loadStats(projects: Project[]): Promise<Record<string, Stats>> {
-  const entries = await Promise.all(
-    projects.map(async (p) => {
-      const [chapters, issues] = await Promise.all([
-        chaptersApi.listChapters(p.slug).catch(() => [] as Chapter[]),
-        chaptersApi.listIssues(p.slug, 'open').catch(() => []),
-      ])
-      const words = chapters.reduce((sum, c) => sum + c.word_count, 0)
-      const approved = chapters.filter((c) => c.status === 'approved').length
-      return [p.slug, { chapters, words, approved, issues: issues.length }] as const
+interface Loaded {
+  stats: Record<string, Stats>
+  /** Projects whose numbers could not be loaded; the others are shown all the same. */
+  failed: { project: Project; error: unknown }[]
+}
+
+/** Chapters and open issues of every project. */
+async function loadStats(projects: Project[]): Promise<Loaded> {
+  const loaded: Loaded = { stats: {}, failed: [] }
+  await Promise.all(
+    projects.map(async (project) => {
+      try {
+        const [chapters, issues] = await Promise.all([
+          chaptersApi.listChapters(project.slug),
+          chaptersApi.listIssues(project.slug, 'open'),
+        ])
+        const words = chapters.reduce((sum, c) => sum + c.word_count, 0)
+        const approved = chapters.filter((c) => c.status === 'approved').length
+        loaded.stats[project.slug] = { chapters, words, approved, issues: issues.length }
+      } catch (error) {
+        loaded.failed.push({ project, error })
+      }
     }),
   )
-  return Object.fromEntries(entries)
+  return loaded
 }
 
 /** Running total of `value` over items sorted by `at`, for a sparkline. */
@@ -54,8 +66,9 @@ export default function DashboardOverview({ projects, loading }: { projects: Pro
   const { t } = useTranslation()
   const fmt = useFormat()
   const money = useMoney()
-  // Errors are ignored: the KPIs then stay at their placeholders.
-  const stats = useApiData(() => loadStats(projects ?? []), [projects]).data
+  const errorText = useErrorText()
+  const { data: loaded, loading: counting, reload } = useApiData(() => loadStats(projects ?? []), [projects])
+  // Errors are ignored: the KPI then stays at its placeholder.
   const costs = useApiData(() => {
     const now = new Date()
     return costsApi.overallCosts(new Date(now.getFullYear(), now.getMonth(), 1))
@@ -70,14 +83,23 @@ export default function DashboardOverview({ projects, loading }: { projects: Pro
     )
 
   const last = projects.reduce((a, b) => (b.updated_at > a.updated_at ? b : a))
+  const failed = (loaded?.failed ?? []).filter((f) => projects.some((p) => p.slug === f.project.slug))
+  const isFailed = (p: Project) => failed.some((f) => f.project.slug === p.slug)
+  // Totals only once every project has answered and at least one has numbers: until then no zeros
+  const answered = projects.every((p) => loaded?.stats[p.slug] || isFailed(p))
+  const stats = loaded && answered && failed.length < projects.length ? loaded.stats : null
   const lastStats = stats?.[last.slug]
   const next = lastStats?.chapters.find((c) => c.status !== 'approved')
   const base = `/projects/${encodeURIComponent(last.slug)}`
-  const all = stats ? Object.values(stats) : []
+  const all = projects.flatMap((p) => stats?.[p.slug] ?? [])
   const chapters = all.flatMap((s) => s.chapters)
   const sum = (key: 'words' | 'approved' | 'issues') => all.reduce((n, s) => n + s[key], 0)
   const approvedDates = chapters.filter((c) => c.approved_at)
   const dash = stats ? null : '–'
+  const covered = failed.length
+    ? t('ui.inProjectsOf', { loaded: projects.length - failed.length, total: projects.length })
+    : t('ui.inProjects', { count: projects.length })
+  const noIssues = failed.length ? covered : t('ui.issuesNone')
 
   return (
     <div className="stack overview">
@@ -95,6 +117,11 @@ export default function DashboardOverview({ projects, loading }: { projects: Pro
               {last.genre && <span className="badge">{t(`genre.${last.genre}`)}</span>}
               <span className="badge">{t(`bookLanguage.${last.language}`)}</span>
             </div>
+            {isFailed(last) && (
+              <div className="hero-stats">
+                <span className="warning-text">{t('ui.statsFailed')}</span>
+              </div>
+            )}
             {lastStats && (
               <div className="hero-stats">
                 <span>{t('ui.chaptersApproved', { done: lastStats.approved, total: lastStats.chapters.length })}</span>
@@ -112,11 +139,20 @@ export default function DashboardOverview({ projects, loading }: { projects: Pro
         </div>
       </header>
 
+      {failed.length > 0 && (
+        <p className="error" role="alert">
+          {t('ui.statsPartial', { titles: failed.map((f) => f.project.title).join(', ') })} {errorText(failed[0].error)}{' '}
+          <button type="button" className="small secondary" disabled={counting} onClick={() => void reload()}>
+            {t('ui.statsRetry')}
+          </button>
+        </p>
+      )}
+
       <div className="kpi-row">
         <KpiCard
           label={t('ui.kpiWords')}
           value={dash ?? fmt.number(sum('words'))}
-          trend={t('ui.inProjects', { count: projects.length })}
+          trend={covered}
           spark={cumulative(chapters, (c) => c.updated_at, (c) => c.word_count)}
         />
         <KpiCard
@@ -129,8 +165,8 @@ export default function DashboardOverview({ projects, loading }: { projects: Pro
         <KpiCard
           label={t('ui.kpiIssues')}
           value={dash ?? fmt.number(sum('issues'))}
-          trend={stats ? t(sum('issues') ? 'ui.issuesOpen' : 'ui.issuesNone') : undefined}
-          tone={sum('issues') ? 'bad' : 'ok'}
+          trend={stats ? (sum('issues') ? t('ui.issuesOpen') : noIssues) : undefined}
+          tone={sum('issues') ? 'bad' : failed.length ? undefined : 'ok'}
         />
         <KpiCard
           label={t('ui.kpiCosts')}
@@ -152,6 +188,7 @@ export default function DashboardOverview({ projects, loading }: { projects: Pro
                 <span>
                   <strong>{p.title}</strong>
                   {p.genre ? t(`genre.${p.genre}`) : t('genre.none')} · {t(`bookLanguage.${p.language}`)}
+                  {isFailed(p) && <span className="warning-text">{t('ui.statsFailed')}</span>}
                   {s && <span>{t('ui.words', { n: fmt.number(s.words) })}</span>}
                   {s && <Progress done={s.approved} total={s.chapters.length} />}
                 </span>

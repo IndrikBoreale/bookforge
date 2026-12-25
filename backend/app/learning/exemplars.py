@@ -3,6 +3,7 @@ get matching passages from what has already been written as style examples."""
 
 from datetime import UTC, datetime
 
+from app import jsonfile
 from app.chapters import store as chapters
 from app.db import connect
 from app.hooks import on_chapter_approved
@@ -67,9 +68,7 @@ def refresh(slug: str) -> int | None:
                 item_id,
             ),
         )
-    folder = library.item_dir(item_id)
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / library.TEXT_FILE).write_text(text, "utf-8")
+    jsonfile.write_text(library.item_dir(item_id) / library.TEXT_FILE, text)
     index_item(item_id)
     return item_id
 

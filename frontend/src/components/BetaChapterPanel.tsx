@@ -20,15 +20,12 @@ const addable = (f: ChapterFinding) =>
 /** Findings of the simulated beta readers for this chapter (M21), with "Add as issue" for the auto-fix. */
 export default function BetaChapterPanel({ slug, number, onShow, onAdded }: Props) {
   const { t } = useTranslation()
-  // A failed load hides the panel, like an empty one
-  const { data, reload } = useApiData(
-    () => betaReadersApi.chapter(slug, number).catch(() => null),
-    [slug, number],
-  )
+  const { data, reload, error: loadError } = useApiData(() => betaReadersApi.chapter(slug, number), [slug, number])
   const [notice, setNotice] = useState<string | null>(null)
   const { run, busy, error } = useAction()
 
-  if (!data || data.reactions.length === 0) return <p className="muted">{t('betaReaders.chapter.none')}</p>
+  if (!data) return <ErrorMessage error={loadError} />
+  if (data.reactions.length === 0) return <p className="muted">{t('betaReaders.chapter.none')}</p>
 
   const add = async (fingerprints?: string[]) => {
     const result = await run(() => betaReadersApi.addIssues(slug, number, fingerprints))
@@ -100,7 +97,7 @@ export default function BetaChapterPanel({ slug, number, onShow, onAdded }: Prop
         </>
       )}
       {notice && <p className="muted">{notice}</p>}
-      <ErrorMessage error={error} />
+      <ErrorMessage error={[error, loadError]} />
     </div>
   )
 }

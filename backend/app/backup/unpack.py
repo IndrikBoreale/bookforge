@@ -1,5 +1,6 @@
 """Import: read, check and restore an archive (see `app.backup.archive` for series rules)."""
 
+import logging
 import shutil
 import uuid
 from datetime import UTC, datetime
@@ -34,11 +35,15 @@ from app.backup.read import (  # noqa: F401 (re-exported)
     read_manifest,
 )
 from app.errors import bad_request, conflict
+from app.llm.tasks import run_safely
 from app.projects import store as projects
 from app.projects.models import SHARED_FIELDS, Project, StyleSource
 
 if TYPE_CHECKING:
     from app.series.models import Series
+
+
+log = logging.getLogger(__name__)
 
 
 def _remap_sources(archived: list[ManifestSource]) -> tuple[list[StyleSource], list[str]]:
@@ -120,6 +125,7 @@ def _attach_series(
     series: "Series", folder: Path, manifest: ManifestSeries, slug: str
 ) -> list[Notice]:
     """Make the restored project a volume of its series again (see `app.backup.archive`)."""
+    from app.backup import swap
     from app.series import store as series_store
 
     order = manifest.volumes
@@ -140,7 +146,8 @@ def _attach_series(
     _write_yaml(
         folder / SERIES_FILE, series.model_copy(update={"volumes": volumes}).model_dump(mode="json")
     )
-    folder.replace(target)
+    # `target` can exist: the leftover of a series that has no series.yaml any more
+    jsonfile.retry(lambda: swap.place(folder, target, keep=True))
     absent = [v for v in order if v != slug]
     if not absent:
         return []
@@ -161,18 +168,6 @@ def _require_same_book(slug: str, archived: Project, confirmed: bool) -> None:
         raise conflict("backup.other_book", title=current.title, other=archived.title)
 
 
-def swap(work: Path, destination: Path) -> None:
-    """Puts the unpacked project in the place of the existing one."""
-    old = _staging_root() / f"old-{uuid.uuid4().hex}"
-    destination.replace(old)
-    try:
-        work.replace(destination)
-    except OSError:
-        old.replace(destination)
-        raise
-    shutil.rmtree(old, ignore_errors=True)
-
-
 def restore(
     source: BinaryIO | Path,
     *,
@@ -185,7 +180,7 @@ def restore(
     An existing project is only overwritten with `replace=True`, and with another book (see
     `read_book`) only if `other_book=True` confirms that; a safety backup of it is taken
     first."""
-    from app.backup import auto, glossary_ids, series_ids
+    from app.backup import auto, glossary_ids, series_ids, swap
     from app.generation import writing
     from app.series import store as series_store
     from app.variants import guards as variants
@@ -201,8 +196,9 @@ def restore(
         if exists and not replace:
             raise conflict("backup.slug_taken", slug=slug, suggestion=free_slug(slug))
         writing.require_none(slug)  # Its text would end up in the restored book
-        staging = _staging_root() / f"import-{uuid.uuid4().hex}"
-        work, series_work = staging / "project", staging / "series"
+        # Short names: the paths in the project may be almost as long as Windows allows
+        staging = _staging_root() / f"import-{uuid.uuid4().hex[:8]}"
+        work, series_work = staging / "p", staging / "s"
         work.mkdir(parents=True)
         try:
             groups = {PREFIX: (manifest.files, work)}
@@ -253,17 +249,20 @@ def restore(
             warnings += variant_restore.map_series(work, project)
             (work / projects.SCRIPT_DIR).mkdir(exist_ok=True)
             safety = None
-            if exists:
-                if (destination / projects.PROJECT_FILE).is_file():
-                    safety = auto.create_backup(slug, "pre-restore", prune=False).name
-                with writing.none_running(slug):  # Again: the backup may have taken a while
-                    swap(work, destination)
-            else:
-                work.replace(destination)
-            if joins and series is not None and manifest.series is not None:
-                warnings += _attach_series(series, series_work, manifest.series, slug)
-            warnings += variant_restore.map_waiting()
-            glossary_ids.map_waiting()
+            if (destination / projects.PROJECT_FILE).is_file():
+                safety = auto.create_backup(slug, "pre-restore", prune=False).name
+            try:
+                # Nothing is written again: the backup may have taken a while
+                with writing.none_running(slug), swap.replacing(destination, work):
+                    if joins and series is not None and manifest.series is not None:
+                        warnings += _attach_series(series, series_work, manifest.series, slug)
+            except PermissionError:
+                log.warning("Could not put the project %s in place", slug, exc_info=True)
+                raise conflict("backup.in_use", title=project.title) from None
+            # The import is done. What fails for another project is tried again after the next one
+            failure = "Projects waiting for another one could not be completed"
+            run_safely(lambda: warnings.extend(variant_restore.map_waiting()), failure)
+            run_safely(glossary_ids.map_waiting, failure)
         finally:
             shutil.rmtree(staging, ignore_errors=True)
     return RestoreResult(

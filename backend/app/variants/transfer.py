@@ -5,7 +5,7 @@ files. Written by SQL past the stores, which lock the shared chapters of a varia
 databases have the current schema, and the same ID means the same row in every version, so
 only references to Story Bible entries may need another ID (`ids`)."""
 
-import shutil
+import logging
 import sqlite3
 from collections.abc import Collection, Iterable, Iterator, Mapping
 from contextlib import contextmanager
@@ -24,6 +24,8 @@ QUESTIONS = "chapter_questions"
 ENTRY_COLUMNS = {
     table: columns for table, columns in story_data.ENTRIES.items() if table in CHAPTER_ROWS
 }
+
+log = logging.getLogger(__name__)
 
 type EntryIds = Mapping[int, int | None]
 
@@ -129,11 +131,11 @@ def _files(folder: Path, numbers: Collection[int]) -> list[Path]:
 def copy_files(source: Path, target: Path, numbers: Collection[int]) -> None:
     """The files and content ratings of the chapters."""
     for path in _files(target, numbers):
-        path.unlink()
+        jsonfile.retry(path.unlink)
     for path in _files(source, numbers):
         copy = target / path.relative_to(source)
         copy.parent.mkdir(exist_ok=True)
-        shutil.copy2(path, copy)
+        jsonfile.copy(path, copy)
     theirs = jsonfile.read_model(source / NOTES_FILE, StoredNotes, StoredNotes()).ratings
     notes = jsonfile.read_model(target / NOTES_FILE, StoredNotes, StoredNotes())
     kept = {n: rating for n, rating in notes.ratings.items() if n not in numbers}
@@ -148,12 +150,17 @@ def files_kept_on_error(folder: Path, numbers: Collection[int], *names: str) -> 
     """Puts the chapters' files, the ratings and the files `names` back if the block fails.
     Wrap it around the open database, so that a failed commit counts too."""
     single = [folder / name for name in (NOTES_FILE, *names)]
-    before = {p: p.read_bytes() for p in [*_files(folder, numbers), *single] if p.is_file()}
+    paths = [p for p in [*_files(folder, numbers), *single] if p.is_file()]
+    before = {path: jsonfile.read_bytes(path) for path in paths}
     try:
         yield
     except BaseException:
-        for path in {*_files(folder, numbers), *single} - before.keys():
-            path.unlink(missing_ok=True)
-        for path, content in before.items():
-            path.write_bytes(content)
+        for path in {*_files(folder, numbers), *single} | before.keys():
+            try:
+                if path in before:
+                    jsonfile.write_bytes(path, before[path])
+                else:
+                    jsonfile.retry(lambda path=path: path.unlink(missing_ok=True))
+            except OSError:  # The others come back all the same; the block's error is raised
+                log.exception("Could not put %s back", path)
         raise

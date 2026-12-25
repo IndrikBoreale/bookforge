@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from app import jsonfile
 from app.db import connect
 from app.library import store as library
 from app.style.passages import index_item
@@ -111,9 +112,7 @@ def import_rules(repo: Path, result: ImportResult) -> None:
 
 
 def _write_text(item_id: int, text: str) -> None:
-    folder = library.item_dir(item_id)
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / library.TEXT_FILE).write_text(text, "utf-8")
+    jsonfile.write_text(library.item_dir(item_id) / library.TEXT_FILE, text)
 
 
 def import_texts(repo: Path, result: ImportResult) -> None:

@@ -5,7 +5,9 @@ approved. Chapters may be planned ahead (any number), but a chapter is only writ
 its plan is approved and all previous chapters are accepted. Approved chapters are locked.
 Translation projects have no plan step: their chapters come from the original."""
 
-from app import hooks
+from pathlib import Path
+
+from app import hooks, jsonfile
 from app.bible import store as bible
 from app.chapters import issues as chapter_issues
 from app.chapters.models import (
@@ -270,12 +272,12 @@ def _chapter_file(slug: str, chapter: Chapter):
     return project_dir(slug) / CHAPTER_DIR / f"{name}.md"
 
 
-def _remove_chapter_files(slug: str, number: int) -> None:
+def _remove_chapter_files(slug: str, number: int, keep: Path | None = None) -> None:
     folder = project_dir(slug) / CHAPTER_DIR
     if folder.is_dir():
         prefix = f"{number:02d}"
         for path in folder.glob(f"{prefix}*.md"):
-            if path.suffix != ".md":
+            if path.suffix != ".md" or path == keep:
                 continue
             if path.stem == prefix or path.stem.startswith(prefix + "-"):
                 path.unlink()
@@ -295,12 +297,11 @@ def mark_approved(slug: str, number: int, summary: str, *, version: int | None =
     if version is not None and not updated:
         raise conflict("chapter.auto_check_missing", number=number)
     chapter = get_chapter(slug, number)
-    _remove_chapter_files(slug, number)
     path = _chapter_file(slug, chapter)
-    path.parent.mkdir(exist_ok=True)
     language = get_project(slug).language
     heading = chapter.title or CHAPTER_LABEL[language].format(number=number)
-    path.write_text(f"# {heading}\n\n{current_content(slug, number)}\n", "utf-8")
+    jsonfile.write_text(path, f"# {heading}\n\n{current_content(slug, number)}\n")
+    _remove_chapter_files(slug, number, keep=path)  # of a former title
     return chapter
 
 

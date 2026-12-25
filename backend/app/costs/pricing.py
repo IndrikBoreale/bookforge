@@ -17,6 +17,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, model_validator
 
+from app import jsonfile
 from app.config import get_settings
 
 
@@ -105,7 +106,7 @@ def _overrides() -> dict[str, Any]:
     if not path.exists():
         return {}
     try:
-        data = json.loads(path.read_text("utf-8"))
+        data = json.loads(jsonfile.read_text(path))
     except (OSError, ValueError):
         return {}
     return data if isinstance(data, dict) else {}
@@ -132,9 +133,7 @@ def save_pricing(pricing: Pricing) -> Pricing:
     data: dict[str, Any] = {"models": changed}
     if pricing.batch_discount != DEFAULT_BATCH_DISCOUNT:
         data["batch_discount"] = pricing.batch_discount
-    path = _path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2), "utf-8")
+    jsonfile.write_json(_path(), data)
     return get_pricing()
 
 
