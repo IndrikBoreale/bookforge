@@ -173,10 +173,12 @@ def _build_report(slug: str, job_id: int) -> None:
         with usage_context(project=slug, action=ACTION):
             _finish(slug, _row(slug, job_id))
     except Exception as exc:
-        code = exc.detail["code"] if isinstance(exc, AppError) else "beta.report_failed"
-        if not isinstance(exc, AppError):
+        if isinstance(exc, AppError):
+            error = exc.detail if exc.detail["params"] else exc.detail["code"]
+        else:
             log.exception("Beta report of %s failed", slug)
-        errors = {**_row(slug, job_id)["errors"], "report": code}
+            error = "beta.report_failed"
+        errors = {**_row(slug, job_id)["errors"], "report": error}
         _update(slug, job_id, status="failed", errors=errors, finished_at=now_iso())
     finally:
         batch_jobs.release(slug, TABLE, job_id)

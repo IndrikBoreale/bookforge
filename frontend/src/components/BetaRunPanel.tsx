@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api'
-import type { CostEstimate } from '../costsApi'
 import { betaReadersApi, isBetaRunning, MODELS, SCOPES, type BetaJob, type BetaModel, type BetaScope } from '../betaReadersApi'
 import { useApiData } from '../useApi'
 import { useJob } from '../useJob'
@@ -107,13 +106,12 @@ export default function BetaRunPanel({ slug, readers, onFinished }: { slug: stri
         </button>
       </div>
       <ErrorMessage error={error} />
-      {job && <BetaJobStatus job={job} budget={e?.budget} />}
+      {job && <BetaJobStatus job={job} />}
     </div>
   )
 }
 
-/** `budget` completes the text of a report that failed because the budget is used up. */
-function BetaJobStatus({ job, budget }: { job: BetaJob; budget?: CostEstimate['budget'] }) {
+function BetaJobStatus({ job }: { job: BetaJob }) {
   const { t } = useTranslation()
   const states = Object.values(job.states)
   const count = (state: string) => states.filter((s) => s === state).length
@@ -143,7 +141,7 @@ function BetaJobStatus({ job, budget }: { job: BetaJob; budget?: CostEstimate['b
       {failed.length > 0 && (
         <p className="muted">{t('betaReaders.run.failed', { list: failed.join(', ') })}</p>
       )}
-      <ErrorMessage error={report && new ApiError(report, { spent: budget?.spent_usd, limit: budget?.limit_usd })} />
+      <ErrorMessage error={typeof report === 'object' ? new ApiError(report.code, report.params) : report && new ApiError(report)} />
     </div>
   )
 }

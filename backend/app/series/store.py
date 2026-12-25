@@ -342,7 +342,8 @@ def detail(series: Series) -> SeriesDetail:
     for number, volume in enumerate(series.volumes, start=1):
         try:
             project = projects.get_project(volume)
-        except AppError:  # Not on this computer. One that cannot be read is an error.
+        # Not on this computer, or being replaced right now. One that cannot be read is an error.
+        except (AppError, FileNotFoundError):
             log.warning("Volume %s of series %s is missing", volume, series.slug)
             continue
         chapter_list = chapters.list_chapters(volume)

@@ -125,6 +125,7 @@ def _attach_series(
     series: "Series", folder: Path, manifest: ManifestSeries, slug: str
 ) -> list[Notice]:
     """Make the restored project a volume of its series again (see `app.backup.archive`)."""
+    from app.backup import swap
     from app.series import store as series_store
 
     order = manifest.volumes
@@ -145,7 +146,8 @@ def _attach_series(
     _write_yaml(
         folder / SERIES_FILE, series.model_copy(update={"volumes": volumes}).model_dump(mode="json")
     )
-    jsonfile.retry(lambda: folder.replace(target))
+    # `target` can exist: the leftover of a series that has no series.yaml any more
+    jsonfile.retry(lambda: swap.place(folder, target, keep=True))
     absent = [v for v in order if v != slug]
     if not absent:
         return []

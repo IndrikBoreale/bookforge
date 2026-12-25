@@ -83,14 +83,15 @@ export default function DashboardOverview({ projects, loading }: { projects: Pro
     )
 
   const last = projects.reduce((a, b) => (b.updated_at > a.updated_at ? b : a))
-  const failed = loaded?.failed ?? []
+  const failed = (loaded?.failed ?? []).filter((f) => projects.some((p) => p.slug === f.project.slug))
   const isFailed = (p: Project) => failed.some((f) => f.project.slug === p.slug)
-  // Without a single loaded project there are no totals, not zeros
-  const stats = loaded && failed.length < projects.length ? loaded.stats : null
+  // Totals only once every project has answered and at least one has numbers: until then no zeros
+  const answered = projects.every((p) => loaded?.stats[p.slug] || isFailed(p))
+  const stats = loaded && answered && failed.length < projects.length ? loaded.stats : null
   const lastStats = stats?.[last.slug]
   const next = lastStats?.chapters.find((c) => c.status !== 'approved')
   const base = `/projects/${encodeURIComponent(last.slug)}`
-  const all = stats ? Object.values(stats) : []
+  const all = projects.flatMap((p) => stats?.[p.slug] ?? [])
   const chapters = all.flatMap((s) => s.chapters)
   const sum = (key: 'words' | 'approved' | 'issues') => all.reduce((n, s) => n + s[key], 0)
   const approvedDates = chapters.filter((c) => c.approved_at)

@@ -88,3 +88,33 @@ def on_read(monkeypatch, name: str, before=None, after=None) -> None:
 
     monkeypatch.setattr(Path, "open", watched(Path.open))
     monkeypatch.setattr(shutil, "copy2", watched(shutil.copy2))
+
+
+ALWAYS = range(1, 1000)
+
+
+def lasting(move: int) -> range:
+    """The numbers of a move that fails until `jsonfile.retry` gives up."""
+    return range(move, move + jsonfile.REPLACE_ATTEMPTS)
+
+
+class Moves:
+    """Folder moves fail as on Windows while a file in the folder is open: `failing` says which
+    ones, counted from 1. `before` is called ahead of a move with its number."""
+
+    def __init__(self, monkeypatch, failing=(), before=None, error=errno.EACCES) -> None:
+        self.count = 0
+        real = Path.replace
+
+        def replace(path, target):
+            if not path.is_dir():
+                return real(path, target)
+            self.count += 1
+            if before:
+                before(self.count)
+            if self.count in failing:
+                raise OSError(error, "in use")  # EACCES makes it a PermissionError
+            return real(path, target)
+
+        monkeypatch.setattr(Path, "replace", replace)
+        record_pauses(monkeypatch)

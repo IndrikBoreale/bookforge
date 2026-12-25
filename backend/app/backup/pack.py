@@ -1,6 +1,7 @@
 """Export: write a project (and its series folder) as an archive."""
 
 import hashlib
+import os
 import shutil
 import sqlite3
 import uuid
@@ -119,31 +120,45 @@ def _style_sources(profile: StyleProfile) -> list[ManifestSource]:
     return sources
 
 
-def _copy_files(folder: Path, db_name: str, work: Path) -> list[tuple[str, Path]]:
+def _files(folder: Path) -> list[Path]:
+    """Every file below `folder`. Unlike `rglob`, a folder that cannot be read is an error."""
+
+    def fail(error: OSError) -> None:
+        raise error
+
+    walk = os.walk(folder, onerror=fail)
+    paths = sorted(Path(root) / name for root, _dirs, names in walk for name in names)
+    return [path for path in paths if path.exists() or not path.is_symlink()]
+
+
+def _copy_files(folder: Path, db_name: str, copies: Path) -> list[tuple[str, Path]]:
+    """The copies have numbers for names: their paths are never longer than Windows allows."""
     entries = []
-    for path in sorted(folder.rglob("*")):
-        name = path.relative_to(folder)
-        skipped = path.name.endswith(SKIP_SUFFIXES) or name.as_posix() in SKIP_FILES
-        if path.is_file() and path.name != db_name and not skipped:
-            (work / name).parent.mkdir(parents=True, exist_ok=True)
-            jsonfile.copy(path, work / name)
-            entries.append((name.as_posix(), work / name))
+    copies.mkdir(parents=True)
+    for path in jsonfile.retry(lambda: _files(folder)):
+        name = path.relative_to(folder).as_posix()
+        if path.name == db_name or path.name.endswith(SKIP_SUFFIXES) or name in SKIP_FILES:
+            continue
+        copy = copies / str(len(entries))
+        jsonfile.copy(path, copy)
+        entries.append((name, copy))
     return entries
 
 
 def _folder_entries(folder: Path, db_name: str, work: Path) -> list[tuple[str, Path]]:
     """All files of a folder as (archive name, path of a copy in `work`); the database as a
     snapshot. Copies, because the files may be replaced between reading their checksum and
-    their content. A file that vanished may only have a new name, so the folder is copied
-    again; one that cannot be read is an error, never left out."""
+    their content. A file that vanished since the listing may only have a new name, so the
+    folder is copied again; one that cannot be read is an error, never left out."""
     for attempt in range(1, COPY_ATTEMPTS + 1):
+        copies = work / f"files{attempt}"
         try:
-            entries = _copy_files(folder, db_name, work)
+            entries = _copy_files(folder, db_name, copies)
             break
         except FileNotFoundError:
             if attempt == COPY_ATTEMPTS:
                 raise
-            shutil.rmtree(work, ignore_errors=True)
+            shutil.rmtree(copies, ignore_errors=True)
     if (folder / db_name).is_file():
         work.mkdir(parents=True, exist_ok=True)
         _snapshot_db(folder / db_name, work / db_name)

@@ -1,8 +1,9 @@
 """Backups and imports (M14) while something else happens to the files of the project (#411)."""
 
+import errno
 import io
 import json
-import shutil
+import os
 import sqlite3
 import threading
 import time
@@ -15,9 +16,10 @@ import pytest
 from app import jsonfile
 from app.backup import archive, auto, glossary_ids, swap
 from app.projects import store as projects
+from app.series import store as series_store
 from tests.helpers import backup as backup_helpers
 from tests.helpers.backup import _export, _upload
-from tests.helpers.files import on_read, record_pauses
+from tests.helpers.files import ALWAYS, Moves, lasting, on_read, record_pauses
 from tests.helpers.variants import dump, files
 
 saga = backup_helpers.saga
@@ -72,6 +74,36 @@ def test_a_file_renamed_meanwhile_is_not_missing(client, project, script, monkey
     assert content["script/zweite.md"] == b"The old idea" and "script/idee.md" not in content
 
 
+def test_a_file_renamed_after_the_listing_is_not_missing(client, project, script, monkeypatch):
+    """Renamed while an earlier file is copied: neither name may be left out silently."""
+    folder, renamed = script.parent.parent, script.with_name("zweite.md")
+    (folder / "aaa.txt").write_text("x", "utf-8")
+    on_read(monkeypatch, "aaa.txt", before=lambda: script.replace(renamed))
+    assert archived(_export(client, project["slug"]))["script/zweite.md"] == b"The old idea"
+
+
+def test_a_folder_that_cannot_be_read_makes_no_backup(client, project, script, monkeypatch):
+    record_pauses(monkeypatch)
+    real = os.scandir
+
+    def scandir(path="."):
+        if Path(path) == script.parent:
+            _locked()
+        return real(path)
+
+    monkeypatch.setattr(os, "scandir", scandir)
+    with pytest.raises(PermissionError):
+        client.post(f"/api/projects/{project['slug']}/backup/export")
+
+
+def test_the_longest_path_a_project_can_have_is_archived(client, project, script):
+    """Windows allows 259 characters unless long paths are switched on."""
+    folder = script.parent.parent
+    name = "n" * (259 - len(str(folder)) - len("/script/.md")) + ".md"
+    (folder / "script" / name[-240:]).write_text("x", "utf-8")
+    assert archived(_export(client, project["slug"]))[f"script/{name[-240:]}"] == b"x"
+
+
 def test_a_file_that_stays_locked_makes_no_backup(client, project, script, monkeypatch):
     """Never a backup that silently misses a file."""
     record_pauses(monkeypatch)
@@ -87,31 +119,6 @@ def test_a_file_that_stays_locked_makes_no_backup(client, project, script, monke
 
 
 # --- Importing over a project that is being read (#464) -------------------------------------
-
-
-class Moves:
-    """Folder moves fail as on Windows while a file in the folder is open: `failing` says which
-    ones, counted from 1. `before` is called ahead of a move with its number."""
-
-    def __init__(self, monkeypatch, failing=(), before=None) -> None:
-        self.count = 0
-        real = Path.replace
-
-        def replace(path, target):
-            if not path.is_dir():
-                return real(path, target)
-            self.count += 1
-            if before:
-                before(self.count)
-            if self.count in failing:
-                raise PermissionError(13, "in use")
-            return real(path, target)
-
-        monkeypatch.setattr(Path, "replace", replace)
-        record_pauses(monkeypatch)
-
-
-ALWAYS = range(1, 1000)
 
 
 def _staging() -> list[Path]:
@@ -165,12 +172,20 @@ def test_waits_until_the_folder_can_be_moved(client, newer, script, move, monkey
     assert script.read_text("utf-8") == "The old idea" and _staging() == []
 
 
+def test_waits_if_linux_finds_the_place_taken(client, newer, script, monkeypatch):
+    """Windows calls it access denied, Linux and macOS a directory that is not empty."""
+    slug, data = newer
+    Moves(monkeypatch, failing=[2, 3], error=errno.ENOTEMPTY)
+    assert _import(client, data, replace=True).status_code == 201
+    assert script.read_text("utf-8") == "The old idea" and _staging() == []
+
+
 @pytest.mark.parametrize("placed", [False, True], ids=["old-stays", "new-refused"])
 def test_a_project_that_stays_in_use_is_kept_whole(client, newer, placed, monkeypatch, caplog):
     slug, data = newer
     before = _state(slug)
     # The old project moves away, the new one never gets in place, the old one comes back
-    failing = range(2, 2 + jsonfile.REPLACE_ATTEMPTS) if placed else ALWAYS
+    failing = lasting(2) if placed else ALWAYS
     Moves(monkeypatch, failing=failing)
     response = _import(client, data, replace=True)
     assert response.status_code == 409
@@ -198,7 +213,7 @@ def test_a_save_between_the_moves_does_not_block_them(client, newer, script, bac
         if number == 2:
             jsonfile.write_text(script.parent.parent / "craft" / "chapter-1.json", "{}")
 
-    failing = range(3, 3 + jsonfile.REPLACE_ATTEMPTS) if back else ()
+    failing = lasting(3) if back else ()
     Moves(monkeypatch, failing=failing, before=save)
     response = _import(client, data, replace=True)
     if back:
@@ -217,33 +232,106 @@ def test_the_old_project_comes_back_if_its_series_cannot(client, saga, monkeypat
     client.patch(f"/api/projects/{first}", json={"title": "Inzwischen anders"})
     before = _state(first)
     # 1 old away, 2 new in place, then the series folder
-    Moves(monkeypatch, failing=range(3, 3 + jsonfile.REPLACE_ATTEMPTS))
+    Moves(monkeypatch, failing=lasting(3))
     response = _import(client, data, replace=True)
     assert response.json()["detail"]["code"] == "backup.in_use"
     assert _state(first) == before and _staging() == []
     assert client.get("/api/series").json() == []
 
 
-def test_a_stop_between_the_moves_is_repaired_at_the_next_start(client, newer, monkeypatch):
-    slug, data = newer
+@pytest.mark.parametrize("stray", [None, "craft/chapter-1.json", "project.yaml"])
+@pytest.mark.parametrize("move", [2, 3], ids=["empty-place", "series-not-attached"])
+def test_a_stop_while_replacing_is_repaired_at_the_next_start(
+    client, saga, monkeypatch, move, stray
+):
+    """Whatever is in the place by then, the replacement had not finished."""
+    series, slug, _second = saga
+    data = _export(client, slug)
+    client.delete(f"/api/series/{series}")
+    client.patch(f"/api/projects/{slug}", json={"title": "Inzwischen anders"})
     before, folder = _state(slug), projects.project_dir(slug)
-    saved = folder.parent.parent / "saved"
+    yaml = (folder / "project.yaml").read_text("utf-8")
+
+    class Stopped(BaseException):
+        pass
 
     def stop(number: int) -> None:
-        if number == 2:  # what would be on the disk now
-            shutil.copytree(folder.parent.parent / ".restore", saved)
+        if number == move:
+            monkeypatch.setattr(jsonfile, "retry", lambda action: None)  # no way back either
+            raise Stopped
 
     Moves(monkeypatch, before=stop)
-    assert _import(client, data, replace=True).status_code == 201
+    with pytest.raises(Stopped):
+        _import(client, data, replace=True)
     monkeypatch.undo()
-    [old] = saved.glob(f"{swap.REPLACED}{slug}.*")
-    for stray in (False, True):
-        shutil.rmtree(folder)
-        if stray:
-            jsonfile.write_text(folder / "craft" / "chapter-1.json", "{}")
-        shutil.copytree(old, folder.parent.parent / ".restore" / old.name)
-        swap.recover()
-        assert _state(slug) == before and _staging() == []
+    assert folder.exists() == (move == 3)
+    if stray:
+        jsonfile.write_text(folder / stray, yaml.replace("Inzwischen anders", "Einstellung"))
+    swap.recover()
+    assert _state(slug) == before
+    # What was in the place is not deleted: the author may have gone on with it
+    kept = [path.name for path in _staging()]
+    assert len(kept) == int(move == 3 or stray is not None)
+    assert all(name.startswith(swap.DISPLACED) for name in kept)
+
+
+def test_a_project_that_could_not_come_back_does_so_at_the_next_start(client, saga, monkeypatch):
+    series, slug, _second = saga
+    data = _export(client, slug)
+    client.delete(f"/api/series/{series}")
+    before = _state(slug)
+    # The series is refused, and then the new project does not leave the place
+    Moves(monkeypatch, failing=range(3, 1000))
+    with pytest.raises(RuntimeError, match="could not be put back"):
+        _import(client, data, replace=True)
+    monkeypatch.undo()
+    swap.recover()
+    assert _state(slug) == before
+
+
+def test_a_finished_replacement_is_kept_at_the_next_start(client, newer, script, monkeypatch):
+    """Only the leftover goes, also one that could not be deleted completely."""
+    slug, data = newer
+    root = script.parents[3] / ".restore"
+    with monkeypatch.context() as patch:
+        patch.setattr(swap.shutil, "rmtree", lambda *args, **kwargs: None)
+        assert _import(client, data, replace=True).status_code == 201
+    [old] = root.glob(f"{swap.REPLACED}*")
+    (old / "project.yaml").unlink()
+    for name in ("export-1", "import-1", "stray-1", "old-1"):
+        (root / name).mkdir(exist_ok=True)
+    now = _state(slug)
+    swap.recover()
+    assert _state(slug) == now and script.read_text("utf-8") == "The old idea"
+    # Older versions left a project itself under this name
+    assert [path.name for path in _staging()] == ["old-1"]
+
+
+def test_one_project_that_cannot_be_repaired_does_not_stop_the_others(
+    client, newer, monkeypatch, caplog
+):
+    slug, _data = newer
+    folder, before = projects.project_dir(slug), _state(slug)
+    root = folder.parent.parent / ".restore"
+    (root / f"{swap.REPLACED}aaa.1").mkdir(parents=True)
+    folder.replace(root / f"{swap.REPLACED}{slug}.1")
+    Moves(monkeypatch, failing=lasting(1))
+    swap.recover()
+    assert _state(slug) == before and "aaa" in caplog.text
+
+
+def test_a_leftover_of_a_series_does_not_block_the_import(client, saga):
+    """#478: a series folder without its series.yaml."""
+    slug, first, _second = saga
+    data = _export(client, first)
+    folder = series_store.series_dir(slug)
+    client.delete(f"/api/series/{slug}")
+    folder.mkdir(exist_ok=True)
+    (folder / "series.db").write_bytes(b"left")
+    assert _import(client, data, replace=True).status_code == 201
+    assert [s["slug"] for s in client.get("/api/series").json()] == [slug]
+    [kept] = _staging()
+    assert (kept / "series.db").read_bytes() == b"left"
 
 
 def test_a_waiting_project_does_not_fail_the_import(client, newer, script, monkeypatch, caplog):

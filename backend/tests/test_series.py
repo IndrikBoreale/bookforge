@@ -276,6 +276,21 @@ def test_the_series_page_leaves_out_only_a_missing_volume(client, series, projec
         client.get(f"/api/series/{s}")
 
 
+def test_the_series_page_leaves_out_a_volume_that_goes_away_meanwhile(
+    client, series, project, monkeypatch
+):
+    """An import replaces it at this moment."""
+    real = jsonfile.read_text
+
+    def read_text(path):
+        if path.name == "project.yaml":
+            raise FileNotFoundError(path)
+        return real(path)
+
+    monkeypatch.setattr(jsonfile, "read_text", read_text)
+    assert client.get(f"/api/series/{series['slug']}").json()["volume_info"] == []
+
+
 @pytest.mark.parametrize("error", ["missing", "unreadable"])
 def test_a_volume_left_out_of_the_recap_is_logged(
     client, series, project, monkeypatch, caplog, error
