@@ -55,6 +55,7 @@ Jonas is dry and brief: under **Word choice and tone** you enter "short sentence
 
 - A voice suggestion needs approved chapters with dialogue near the character. It replaces what is in the form, but nothing is saved until you click **Save**.
 - A voice profile applies to the whole series; the override for one volume covers only the description.
+- If you leave the tab with an unsaved entry or voice profile, BookForge asks: **Save and leave** (*Speichern und verlassen*), **Discard** (*Verwerfen*) or **Stay** (*Bleiben*). A voice suggestion you have not saved counts as well.
 - A chapter only gets entries its plan names: mention a returning character in the chapter notes or scene plan, or mark the entry **Always include**.
 - Write descriptions as facts Claude must respect ("blind in the left eye since childhood"), not as prose.
 - Changing an entry affects only chapters written afterwards; use the whole-book review to find older contradictions. Only **Rename** (*Umbenennen*) also changes the name in chapters already written.

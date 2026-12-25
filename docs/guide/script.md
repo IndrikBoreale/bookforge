@@ -43,6 +43,7 @@ Your script says in chapter notes that Mara is 17, but the character sheet says 
 - The analysis is one Claude call over the whole script; a very long script (over about 200,000 characters) is analysed in parts, with one call each. Long scripts cost more. The cost appears on the **Costs** page afterwards.
 - Scanned PDFs without a text layer cannot be read.
 - Files must be UTF-8 encoded text; Word documents must be saved as text, Markdown or PDF first.
+- If you leave the tab with an answer of your own to a contradiction that is not saved yet, BookForge asks: **Save and leave** (*Speichern und verlassen*), **Discard** (*Verwerfen*) or **Stay** (*Bleiben*).
 - Translation projects have no script of their own; their tab is hidden.
 - Book info found in the script (author, imprint, acknowledgements) appears as suggestions in the **Book** tab; see [Projects, genres and settings](projects.md).
 

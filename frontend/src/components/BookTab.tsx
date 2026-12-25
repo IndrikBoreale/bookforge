@@ -1,5 +1,5 @@
 import { BookCheck, Download } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import type { Project } from '../api'
@@ -7,6 +7,7 @@ import { bookApi, type ExportFormat } from '../bookApi'
 import { projectsApi, type BookInfo } from '../projectsApi'
 import { translationApi } from '../translationApi'
 import { useAction, useApiData } from '../useApi'
+import { changes, useEdits } from '../useEdits'
 import AppendixCard from './AppendixCard'
 import AudiobookCard from './AudiobookCard'
 import BookFinishedCard from './BookFinishedCard'
@@ -21,6 +22,7 @@ import PrintCard from './PrintCard'
 import type { ProjectTab } from '../projectTab'
 import { useFormat } from '../useFormat'
 import { useAnchor } from '../useAnchor'
+import { useUnsavedInput } from '../useUnsavedInput'
 
 type Props = { project: Project; onSaved: (p: Project) => void }
 
@@ -37,7 +39,8 @@ export default function BookTab({ project, onSaved }: Props) {
   )
   const translation = translationData.data
   const createAction = useAction()
-  const [info, setInfo] = useState<BookInfo>(project.book)
+  const { values: info, dirty, edit, discard, stored } = useEdits<BookInfo>(project.book)
+  const infoForm = useRef<HTMLFormElement>(null)
   const [currentYear] = useState(() => new Date().getFullYear())
   const [saved, setSaved] = useState(false)
   // Counts whole-book reviews, so the fix queue reloads after each one
@@ -52,14 +55,25 @@ export default function BookTab({ project, onSaved }: Props) {
   const exportError = [exportAction.error, preflightData.error]
   const translationError = [createAction.error, translationData.error]
 
-  async function saveInfo(e: FormEvent) {
-    e.preventDefault()
+  async function storeInfo() {
     setSaved(false)
-    const updated = await saveAction.run(() => projectsApi.updateProject(slug, { book: { ...info, print: project.book.print } }))
-    if (!updated) return
-    onSaved(updated)
+    onSaved(await projectsApi.updateProject(slug, { book: info }))
+    stored(info)
     setSaved(true)
-    await preflightData.reload()
+    void preflightData.reload()
+  }
+
+  useUnsavedInput({
+    dirty,
+    busy: saveAction.busy,
+    onSave: () => saveAction.attempt(storeInfo),
+    onDiscard: discard,
+    form: infoForm,
+  })
+
+  function saveInfo(e: FormEvent) {
+    e.preventDefault()
+    void saveAction.run(storeInfo)
   }
 
   async function download(fmt: ExportFormat) {
@@ -77,20 +91,14 @@ export default function BookTab({ project, onSaved }: Props) {
   const field = (key: keyof BookInfo) => ({
     value: (info[key] ?? '') as string | number,
     onChange: (e: { target: { value: string } }) =>
-      setInfo({
-        ...info,
-        [key]: key === 'copyright_year' ? (e.target.value ? Number(e.target.value) : null) : e.target.value,
-      }),
+      edit({ [key]: key === 'copyright_year' ? (e.target.value ? Number(e.target.value) : null) : e.target.value }),
   })
-
 
   // Accepted suggestions go into the form without dropping unsaved edits of other fields
   function acceptSuggestions(updated: Project) {
-    const changed = Object.entries(updated.book).filter(
-      ([key, value]) => project.book[key as keyof BookInfo] !== value,
-    )
-    setInfo((prev) => ({ ...prev, ...Object.fromEntries(changed) }))
+    const accepted = Object.keys(changes(updated.book, project.book)) as (keyof BookInfo)[]
     onSaved(updated)
+    if (accepted.length > 0) discard(...accepted)
     void preflightData.reload()
   }
 
@@ -100,7 +108,7 @@ export default function BookTab({ project, onSaved }: Props) {
       {!project.translation_of && <PrefillCard project={project} onAccepted={acceptSuggestions} />}
       <section className="card">
         <h3>{t('book.info')}</h3>
-        <form className="stack" onSubmit={saveInfo}>
+        <form ref={infoForm} className="stack" onSubmit={saveInfo}>
           <div className="row">
             <label className="grow">
               {t('book.author')}
@@ -128,8 +136,10 @@ export default function BookTab({ project, onSaved }: Props) {
             <textarea rows={3} {...field('about_author')} />
           </label>
           <div className="row">
-            <button type="submit">{t('common.save')}</button>
-            {saved && <span className="good">{t('common.saved')}</span>}
+            <button type="submit" disabled={saveAction.busy}>
+              {t('common.save')}
+            </button>
+            {saved && !dirty && <span className="good">{t('common.saved')}</span>}
           </div>
           <ErrorMessage error={error} />
         </form>

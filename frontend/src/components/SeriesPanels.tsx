@@ -5,6 +5,7 @@ import { type Project } from '../api'
 import { projectsApi } from '../projectsApi'
 import { seriesApi } from '../seriesApi'
 import { useAction, useApiData } from '../useApi'
+import { useEditForm } from '../useEditForm'
 import { ErrorMessage } from './ErrorMessage'
 import { ImportProgress } from './SeriesImportForm'
 import VoiceProfile from './VoiceProfile'
@@ -67,11 +68,34 @@ export function SeriesBanner({
   )
 }
 
+/** The description of a series entry that only this volume uses. */
+function OverrideForm({ description, onSave, onCancel }: { description: string; onSave: (text: string) => Promise<unknown>; onCancel: () => void }) {
+  const { t } = useTranslation()
+  const { values, edit, busy, form } = useEditForm({ text: description }, ({ text }) => onSave(text))
+  return (
+    <form {...form} className="stack">
+      <textarea
+        rows={3}
+        aria-label={t('series.overrideForVolume')}
+        value={values.text}
+        onChange={(e) => edit({ text: e.target.value })}
+      />
+      <div className="row">
+        <button type="submit" className="small" disabled={busy}>
+          {t('common.save')}
+        </button>
+        <button type="button" className="small secondary" onClick={onCancel}>
+          {t('common.cancel')}
+        </button>
+      </div>
+    </form>
+  )
+}
+
 /** Series Bible entries as a volume sees them, with per-volume overrides. */
 export function SeriesBiblePanel({ project }: { project: Project }) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState<number | null>(null)
-  const [text, setText] = useState('')
   const [notice, setNotice] = useState('')
   const series = project.series
   // A plot variant sees the entries but changes none of them
@@ -81,17 +105,10 @@ export function SeriesBiblePanel({ project }: { project: Project }) {
     [series, project.slug],
   )
   const entities = data ?? []
-  const { run, error: actionError } = useAction({ reload })
+  const { run, attempt, error: actionError } = useAction({ reload })
   const error = [actionError, loadError]
 
   if (!series) return null
-
-  async function act(action: () => Promise<unknown>) {
-    await run(async () => {
-      await action()
-      setEditing(null)
-    })
-  }
 
   async function promote() {
     const result = await run(() => seriesApi.promoteAll(series!, project.slug))
@@ -134,20 +151,14 @@ export function SeriesBiblePanel({ project }: { project: Project }) {
                 )}
               </div>
               {editing === e.id ? (
-                <div className="stack">
-                  <textarea rows={3} value={text} onChange={(ev) => setText(ev.target.value)} />
-                  <div className="row">
-                    <button
-                      className="small"
-                      onClick={() => void act(() => seriesApi.setOverride(series, e.id, project.slug, text))}
-                    >
-                      {t('common.save')}
-                    </button>
-                    <button className="small secondary" onClick={() => setEditing(null)}>
-                      {t('common.cancel')}
-                    </button>
-                  </div>
-                </div>
+                <OverrideForm
+                  description={e.description}
+                  onSave={async (text) => {
+                    await attempt(() => seriesApi.setOverride(series, e.id, project.slug, text))
+                    setEditing(null)
+                  }}
+                  onCancel={() => setEditing(null)}
+                />
               ) : (
                 <>
                   {e.description && <p>{e.description}</p>}
@@ -158,19 +169,13 @@ export function SeriesBiblePanel({ project }: { project: Project }) {
                   )}
                   {!readOnly && (
                     <div className="row">
-                      <button
-                        className="small secondary"
-                        onClick={() => {
-                          setText(e.description)
-                          setEditing(e.id)
-                        }}
-                      >
+                      <button className="small secondary" onClick={() => setEditing(e.id)}>
                         {t('series.overrideForVolume')}
                       </button>
                       {e.override_from === project.slug && (
                         <button
                           className="small danger"
-                          onClick={() => void act(() => seriesApi.deleteOverride(series, e.id, project.slug))}
+                          onClick={() => void run(() => seriesApi.deleteOverride(series, e.id, project.slug))}
                         >
                           {t('series.removeOverride')}
                         </button>

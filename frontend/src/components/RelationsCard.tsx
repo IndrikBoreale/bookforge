@@ -8,7 +8,7 @@ import {
   type RelationKind,
   type RelationOverview,
 } from '../relationsApi'
-import { useCrudList } from '../useCrudList'
+import { editsProposal, useCrudList } from '../useCrudList'
 import EditableList from './EditableList'
 import RelationGraph from './RelationGraph'
 import Collapsible from './ui/Collapsible'
@@ -117,6 +117,7 @@ export default function RelationsCard({ slug, data, setData, reload }: Props) {
   const confirmed = data.relations.length - proposed.length
 
   async function suggest() {
+    if (editsProposal(data.relations, list) && !confirm(t('leave.replacesProposal'))) return
     const found = await list.run(() => relationsApi.suggest(slug), 'suggest')
     if (found) setData(found)
   }
@@ -183,7 +184,8 @@ export default function RelationsCard({ slug, data, setData, reload }: Props) {
           )}
         </div>
         <p className="muted small-text">{t('relations.suggestHint')}</p>
-        <div className="relation-list">
+        {/* New proposals replace the old ones: nothing typed into one meanwhile could stay */}
+        <div className="relation-list" inert={list.busyKey === 'suggest'}>
           <EditableList
             items={data.relations}
             list={list}

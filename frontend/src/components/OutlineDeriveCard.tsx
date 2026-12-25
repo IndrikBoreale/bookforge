@@ -6,17 +6,24 @@ import { ErrorMessage } from './ErrorMessage'
 import ScriptGateHint from './ScriptGateHint'
 import InfoTip from './ui/InfoTip'
 
-export default function DeriveCard({ slug, reload }: { slug: string; reload: () => Promise<void> }) {
+export type ReplaceProposals = {
+  /** Added to the question before new proposals: the author is editing one that would go. Or ''. */
+  warning: string
+  /** Runs the request with both lists locked and then loads them. */
+  replace: <T>(action: () => Promise<T>) => Promise<T>
+}
+
+export default function DeriveCard({ slug, proposals }: { slug: string; proposals: ReplaceProposals }) {
   const { t } = useTranslation()
   const [instructions, setInstructions] = useState('')
-  const { run, busy, error } = useAction({ reload })
+  const { run, busy, error } = useAction()
   const [result, setResult] = useState<DeriveResult | null>(null)
 
   async function derive() {
-    if (!confirm(t('outline.confirmDerive'))) return
+    if (!confirm([t('outline.confirmDerive'), proposals.warning].filter(Boolean).join('\n\n'))) return
     setResult(null)
     // Report it only after the reload: the lists still show replaced proposals until then
-    const derived = await run(() => outlineApi.derivePlan(slug, instructions))
+    const derived = await run(() => proposals.replace(() => outlineApi.derivePlan(slug, instructions)))
     if (derived) setResult(derived)
   }
 

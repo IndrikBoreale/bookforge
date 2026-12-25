@@ -58,6 +58,26 @@ test('follow a relationship through the chapters and confirm proposals', async (
   const confirm = page
     .getByRole('button', { name: tPattern('relations.confirmAll', 'one') })
     .or(page.getByRole('button', { name: tPattern('relations.confirmAll', 'other') }))
+  await expect(confirm).toBeVisible()
+
+  // New proposals would replace the one that is being edited: asks first (#465)
+  const proposal = page.locator('.relation-list li.proposed')
+  await proposal.first().getByRole('button', { name: t('common.edit'), exact: true }).click()
+  const label = page.locator('.relation-list li').getByRole('textbox', { name: t('relations.label'), exact: true })
+  await label.fill('Getippt')
+  const asked: string[] = []
+  page.removeAllListeners('dialog')
+  page.once('dialog', (dialog) => {
+    asked.push(dialog.message())
+    void dialog.dismiss()
+  })
+  const suggest = page.getByRole('button', { name: t('relations.suggest') })
+  await suggest.click()
+  await expect(suggest).toBeEnabled()
+  await expect(label).toHaveValue('Getippt')
+  expect(asked).toEqual([t('leave.replacesProposal')])
+  await page.locator('.relation-list li').getByRole('button', { name: t('common.cancel'), exact: true }).click()
+
   await confirm.click()
   await expect(confirm).toBeHidden()
 

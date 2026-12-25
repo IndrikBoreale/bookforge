@@ -5,6 +5,8 @@ import { ErrorMessage } from '../components/ErrorMessage'
 import { UsageTable } from '../components/UsageTable'
 import { useActionLabel, useMoney } from '../components/useCosts'
 import { useAction, useApiData } from '../useApi'
+import { useEdits } from '../useEdits'
+import { useUnsavedInput } from '../useUnsavedInput'
 import type { Page } from '../page'
 import { Coins } from 'lucide-react'
 
@@ -18,6 +20,14 @@ const PRICE_FIELDS: { key: PriceField; label: string }[] = [
   { key: 'cache_write_1h', label: 'costs.cacheWrite1h' },
 ]
 
+// The base prices as one flat list, so an edit stands for one price of one model
+const NEW_MODEL: ModelPrice = { input: 0, output: 0, cache_read: 0, cache_write: 0, cache_write_1h: 0, long_context: null }
+const priceKey = (model: string, field: PriceField) => `${field} ${model}`
+const toPrices = (models: Pricing['models']) =>
+  Object.fromEntries(
+    Object.entries(models).flatMap(([model, price]) => PRICE_FIELDS.map(({ key }) => [priceKey(model, key), price[key]])),
+  )
+
 export const page: Page = { path: '/costs', labelKey: 'costs.nav', descKey: 'costs.navDesc', icon: Coins, navOrder: 50 }
 
 export default function CostsPage() {
@@ -28,44 +38,62 @@ export default function CostsPage() {
   const usage = usageData.data
   const pricingData = useApiData(() => costsApi.getPricing(), [])
   const pricing = pricingData.data
-  const setPricing = pricingData.setData
+  // Prices fetched meanwhile keep what was typed
+  const prices = useEdits<Record<string, number>>(toPrices(pricing?.models ?? {}))
+  const models = [...new Set(Object.keys(prices.values).map((key) => key.slice(key.indexOf(' ') + 1)))]
+  const discount = useEdits({ batch_discount: pricing?.batch_discount ?? 0 })
   const [newModel, setNewModel] = useState('')
-  const { run, busy, error: actionError } = useAction()
+  const { run, attempt, busy, error: actionError } = useAction()
   const error = [actionError, usageData.error, pricingData.error]
   const [saved, setSaved] = useState(false)
   const [refreshed, setRefreshed] = useState<string[] | null>(null)
 
   function setPrice(model: string, key: PriceField, value: string) {
-    if (!pricing) return
     setSaved(false)
-    setPricing({
-      ...pricing,
-      models: { ...pricing.models, [model]: { ...pricing.models[model], [key]: Number(value) } },
-    })
+    prices.edit({ [priceKey(model, key)]: Number(value) })
   }
 
   function addModel() {
     const name = newModel.trim()
-    if (!pricing || !name || pricing.models[name]) return
-    setPricing({
-      ...pricing,
-      models: { ...pricing.models, [name]: { input: 0, output: 0, cache_read: 0, cache_write: 0, cache_write_1h: 0, long_context: null } },
-    })
+    if (!name || models.includes(name)) return
+    setSaved(false)
+    prices.edit(toPrices({ [name]: NEW_MODEL }))
     setNewModel('')
   }
 
-  async function save(action: () => Promise<Pricing>) {
-    const result = await run(action)
-    if (!result) return
-    setPricing(result)
+  function show(result: Pricing) {
+    pricingData.setData(result)
     setRefreshed(null)
     setSaved(true)
+  }
+
+  async function store() {
+    const toModel = (model: string) => {
+      const typed = PRICE_FIELDS.map(({ key }) => [key, prices.values[priceKey(model, key)]])
+      return [model, { ...(pricing?.models[model] ?? NEW_MODEL), ...Object.fromEntries(typed) }]
+    }
+    show(await costsApi.savePricing({ ...discount.values, models: Object.fromEntries(models.map(toModel)) }))
+    prices.stored(prices.values)
+    discount.stored(discount.values)
+  }
+
+  function discard() {
+    prices.discard()
+    discount.discard()
+  }
+
+  const dirty = prices.dirty || discount.dirty
+  useUnsavedInput({ dirty, busy, onSave: () => attempt(store), onDiscard: discard })
+
+  async function reset() {
+    show(await costsApi.resetPricing())
+    discard()
   }
 
   async function refresh() {
     const result = await run(costsApi.refreshPricing)
     if (!result) return
-    setPricing(result.pricing)
+    pricingData.setData(result.pricing)
     setSaved(false)
     setRefreshed(result.changed)
   }
@@ -106,7 +134,7 @@ export default function CostsPage() {
                 </tr>
               </thead>
               <tbody>
-                {Object.entries(pricing.models).map(([model, price]) => (
+                {models.map((model) => (
                   <tr key={model}>
                     <td>{model}</td>
                     {PRICE_FIELDS.map((f) => (
@@ -115,7 +143,7 @@ export default function CostsPage() {
                           type="number"
                           min="0"
                           step="0.01"
-                          value={price[f.key]}
+                          value={prices.values[priceKey(model, f.key)]}
                           onChange={(e) => setPrice(model, f.key, e.target.value)}
                           aria-label={`${model} ${t(f.label)}`}
                         />
@@ -141,19 +169,19 @@ export default function CostsPage() {
                 min="0"
                 max="1"
                 step="0.05"
-                value={pricing.batch_discount}
+                value={discount.values.batch_discount}
                 onChange={(e) => {
                   setSaved(false)
-                  setPricing({ ...pricing, batch_discount: Number(e.target.value) })
+                  discount.edit({ batch_discount: Number(e.target.value) })
                 }}
               />
             </label>
           </div>
           <div className="row">
-            <button type="button" onClick={() => void save(() => costsApi.savePricing(pricing))}>
+            <button type="button" disabled={busy} onClick={() => void run(store)}>
               {t('common.save')}
             </button>
-            <button type="button" className="secondary" onClick={() => void save(costsApi.resetPricing)}>
+            <button type="button" className="secondary" disabled={busy} onClick={() => void run(reset)}>
               {t('costs.resetPricing')}
             </button>
             <button
@@ -165,7 +193,7 @@ export default function CostsPage() {
             >
               {t('costs.refreshPricing')}
             </button>
-            {saved && <span className="muted">{t('common.saved')}</span>}
+            {saved && !dirty && <span className="muted">{t('common.saved')}</span>}
             {refreshed && (
               <span className="muted">
                 {refreshed.length

@@ -8,6 +8,7 @@ import { useEdits } from '../useEdits'
 import { useUnsavedInput } from '../useUnsavedInput'
 import { ErrorMessage } from './ErrorMessage'
 import { chapterValue } from './outlineChapters'
+import type { ReplaceProposals } from './OutlineDeriveCard'
 import OutlineLengthSummary from './OutlineLengthSummary'
 import ScriptGateHint from './ScriptGateHint'
 import '../styles/outline.css'
@@ -33,13 +34,14 @@ const emptyEntry = (): OutlineEntryInput => ({ source: null, title: '', goal: ''
 export default function OutlineEditor({
   slug,
   shared,
-  onGenerated,
+  proposals,
   limitsVersion,
 }: {
   slug: string
   /** The first entries a plot variant shares with its original: shown, not editable. */
   shared: number
-  onGenerated: () => Promise<void>
+  /** A new outline comes with new threads and setups. */
+  proposals: ReplaceProposals
   /** Bumped when the length limits were saved: reload the length report, keep unsaved edits. */
   limitsVersion: number
 }) {
@@ -89,11 +91,9 @@ export default function OutlineEditor({
   useUnsavedInput({ dirty, busy, onSave: () => attempt(store, 'save'), onDiscard: discard })
 
   async function generate() {
-    if (entries.length > 0 && !confirm(t('outline.confirmGenerate'))) return
-    await run(async () => {
-      show(await outlineApi.generateOutline(slug, target, instructions))
-      await onGenerated()
-    }, 'generate')
+    const question = [entries.length > 0 && t('outline.confirmGenerate'), proposals.warning].filter(Boolean).join('\n\n')
+    if (question && !confirm(question)) return
+    await run(() => proposals.replace(async () => show(await outlineApi.generateOutline(slug, target, instructions))), 'generate')
   }
 
   return (

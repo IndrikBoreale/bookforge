@@ -45,8 +45,9 @@ export function useCrudList<Item extends { id: number }, Draft extends object, P
     if (!editing) return
     const { id, draft: edited, start } = editing
     // Only what was changed: the rest may be newer by now, e.g. chapter numbers after a move
-    await attempt(() =>
-      id === 'new' ? create(toPayload(edited)) : update(id, changes(toPayload(edited), toPayload(start))),
+    await attempt(
+      () => (id === 'new' ? create(toPayload(edited)) : update(id, changes(toPayload(edited), toPayload(start)))),
+      'saveEdit',
     )
     setEditing((now) => {
       if (now?.start !== start) return now // Another form, opened meanwhile
@@ -101,5 +102,12 @@ export function useCrudList<Item extends { id: number }, Draft extends object, P
     },
   }
 }
+
+/** One of `items` is open with unsaved input: ask before new proposals replace them. Leave out
+ * proposals that surely stay. */
+export const editsProposal = (
+  items: { id: number; proposed?: boolean }[],
+  { editing, unsaved }: Pick<CrudList<{ id: number }, object, object>, 'editing' | 'unsaved'>,
+) => unsaved.editing.dirty && items.some((item) => item.proposed && item.id === editing?.id)
 
 export type CrudList<Item extends { id: number }, Draft extends object, Payload extends object> = ReturnType<typeof useCrudList<Item, Draft, Payload>>

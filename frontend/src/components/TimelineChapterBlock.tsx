@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PLAN_STATUSES } from '../chaptersApi'
 import { timelineApi, STATE_FIELDS, type ChapterTimeline, type EntityState, type StateAsOf, type StateFields, type TimelineOverview } from '../timelineApi'
 import { useAction } from '../useApi'
+import { useEditForm } from '../useEditForm'
 import { ErrorMessage } from './ErrorMessage'
 import StateCheckPanel from './StateCheckPanel'
 
@@ -21,26 +22,82 @@ function StateForm({
   onCancel,
 }: {
   initial: StateFields
-  onSave: (fields: StateFields) => Promise<void>
+  /** Stores the values and closes the form; rejects if that failed. */
+  onSave: (fields: StateFields) => Promise<unknown>
   onCancel: () => void
 }) {
   const { t } = useTranslation()
-  const [fields, setFields] = useState<StateFields>(initial)
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    await onSave(fields)
-  }
+  const { values, edit, busy, form } = useEditForm(initial, onSave)
   return (
-    <form className="stack entity-form" onSubmit={(e) => void submit(e)}>
+    <form {...form} className="stack entity-form">
       <p className="muted small-text">{t('timeline.fieldsHint')}</p>
       {STATE_FIELDS.map((f) => (
         <label key={f}>
           {t(`timeline.field.${f}`)}
-          <input value={fields[f]} onChange={(e) => setFields({ ...fields, [f]: e.target.value })} />
+          <input value={values[f]} onChange={(e) => edit({ [f]: e.target.value })} />
         </label>
       ))}
       <div className="row">
-        <button type="submit">{t('common.save')}</button>
+        <button type="submit" disabled={busy}>
+          {t('common.save')}
+        </button>
+        <button type="button" className="secondary" onClick={onCancel}>
+          {t('common.cancel')}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+type TimeDraft = { time_anchor: string; duration: string; events: string }
+
+// Events are edited as text, one per line
+const toTime = (draft: TimeDraft) => ({
+  ...draft,
+  events: draft.events
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean),
+})
+
+function TimeForm({
+  entry,
+  onSave,
+  onCancel,
+}: {
+  entry: ChapterTimeline['timeline']
+  onSave: (time: ReturnType<typeof toTime>) => Promise<unknown>
+  onCancel: () => void
+}) {
+  const { t } = useTranslation()
+  const initial = {
+    time_anchor: entry?.time_anchor ?? '',
+    duration: entry?.duration ?? '',
+    events: (entry?.events ?? []).join('\n'),
+  }
+  const { values, edit, busy, form } = useEditForm<TimeDraft>(initial, (draft) => onSave(toTime(draft)), { comparable: toTime })
+  return (
+    <form {...form} className="stack entity-form">
+      <label>
+        {t('timeline.anchor')}
+        <input
+          value={values.time_anchor}
+          placeholder={t('timeline.anchorPlaceholder')}
+          onChange={(e) => edit({ time_anchor: e.target.value })}
+        />
+      </label>
+      <label>
+        {t('timeline.duration')}
+        <input value={values.duration} onChange={(e) => edit({ duration: e.target.value })} />
+      </label>
+      <label>
+        {t('timeline.events')}
+        <textarea rows={3} value={values.events} onChange={(e) => edit({ events: e.target.value })} />
+      </label>
+      <div className="row">
+        <button type="submit" disabled={busy}>
+          {t('common.save')}
+        </button>
         <button type="button" className="secondary" onClick={onCancel}>
           {t('common.cancel')}
         </button>
@@ -75,12 +132,9 @@ export default function ChapterBlock({
 }) {
   const { t } = useTranslation()
   const [editingTime, setEditingTime] = useState(false)
-  const [anchor, setAnchor] = useState('')
-  const [duration, setDuration] = useState('')
-  const [events, setEvents] = useState('')
   const [editingState, setEditingState] = useState<number | 'new' | null>(null)
   const [newEntity, setNewEntity] = useState<number | ''>('')
-  const { run: act, busy, busyKey, error } = useAction()
+  const { attempt, busy, busyKey, error } = useAction()
   const asOfAction = useAction()
   const [asOf, setAsOf] = useState<StateAsOf | null>(null)
   const names = new Map(entities.map((e) => [e.id, e.name]))
@@ -89,20 +143,16 @@ export default function ChapterBlock({
     entry?.status === 'proposed' || chapter.states.some((s) => s.status === 'proposed')
   const used = new Set(chapter.states.map((s) => s.entity_id))
 
-  async function run(key: string, fn: () => Promise<unknown>) {
-    await act(async () => {
+  /** Stores something and loads the chapter anew; then `done` closes the form. Rejects on failure. */
+  const store = (key: string, fn: () => Promise<unknown>, done?: () => void) =>
+    attempt(async () => {
       await fn()
       await onChanged()
+      done?.()
       if (asOf) setAsOf(await timelineApi.stateAsOf(slug, chapter.number))
     }, key)
-  }
 
-  function startTime() {
-    setAnchor(entry?.time_anchor ?? '')
-    setDuration(entry?.duration ?? '')
-    setEvents((entry?.events ?? []).join('\n'))
-    setEditingTime(true)
-  }
+  const run = (key: string, fn: () => Promise<unknown>) => store(key, fn).catch(() => {}) // `error` shows it
 
   async function toggleAsOf() {
     if (asOf) return setAsOf(null)
@@ -143,50 +193,20 @@ export default function ChapterBlock({
       <ErrorMessage error={[error, asOfAction.error]} />
 
       {editingTime ? (
-        <form
-          className="stack entity-form"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void run('time', async () => {
-              await timelineApi.setTimelineEntry(slug, chapter.number, {
-                time_anchor: anchor,
-                duration,
-                events: events.split('\n'),
-              })
-              setEditingTime(false)
-            })
-          }}
-        >
-          <label>
-            {t('timeline.anchor')}
-            <input
-              value={anchor}
-              placeholder={t('timeline.anchorPlaceholder')}
-              onChange={(e) => setAnchor(e.target.value)}
-            />
-          </label>
-          <label>
-            {t('timeline.duration')}
-            <input value={duration} onChange={(e) => setDuration(e.target.value)} />
-          </label>
-          <label>
-            {t('timeline.events')}
-            <textarea rows={3} value={events} onChange={(e) => setEvents(e.target.value)} />
-          </label>
-          <div className="row">
-            <button type="submit">{t('common.save')}</button>
-            <button type="button" className="secondary" onClick={() => setEditingTime(false)}>
-              {t('common.cancel')}
-            </button>
-          </div>
-        </form>
+        <TimeForm
+          entry={entry}
+          onCancel={() => setEditingTime(false)}
+          onSave={(time) =>
+            store('time', () => timelineApi.setTimelineEntry(slug, chapter.number, time), () => setEditingTime(false))
+          }
+        />
       ) : (
         <div className="stack">
           <p>
             <strong>{t('timeline.anchor')}:</strong>{' '}
             {entry?.time_anchor || <span className="muted">{t('timeline.noAnchor')}</span>}
             {entry?.duration && <span className="muted"> ({entry.duration})</span>}{' '}
-            <button className="small secondary" onClick={startTime}>
+            <button className="small secondary" onClick={() => setEditingTime(true)}>
               {t('common.edit')}
             </button>
           </p>
@@ -214,10 +234,11 @@ export default function ChapterBlock({
                 initial={s}
                 onCancel={() => setEditingState(null)}
                 onSave={(fields) =>
-                  run('state', async () => {
-                    await timelineApi.updateState(slug, s.id, { ...fields, status: 'confirmed' })
-                    setEditingState(null)
-                  })
+                  store(
+                    'state',
+                    () => timelineApi.updateState(slug, s.id, { ...fields, status: 'confirmed' }),
+                    () => setEditingState(null),
+                  )
                 }
               />
             ) : (
@@ -253,11 +274,14 @@ export default function ChapterBlock({
           initial={emptyFields()}
           onCancel={() => setEditingState(null)}
           onSave={(fields) =>
-            run('state', async () => {
-              await timelineApi.createState(slug, chapter.number, { ...fields, entity_id: Number(newEntity) })
-              setEditingState(null)
-              setNewEntity('')
-            })
+            store(
+              'state',
+              () => timelineApi.createState(slug, chapter.number, { ...fields, entity_id: Number(newEntity) }),
+              () => {
+                setEditingState(null)
+                setNewEntity('')
+              },
+            )
           }
         />
       ) : (

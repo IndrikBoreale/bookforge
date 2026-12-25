@@ -65,6 +65,7 @@ You set a 40 USD budget for your novel. After chapter 20, the sidebar meter show
 - BookForge itself costs nothing; Anthropic bills your API key directly.
 - The Batch API (translation, "Propose all" fixes, neutral versions for the style model, the whole-book review with **Batch (half price)**) costs about half.
 - A low **Cache hits** rate for drafts usually means long pauses between calls: the book context stays cached for an hour, the chapter context for five minutes.
+- If you leave with an unsaved project budget or unsaved prices, BookForge asks: **Save and leave** (*Speichern und verlassen*), **Discard** (*Verwerfen*) or **Stay** (*Bleiben*). Updating the prices from the internet keeps what you typed; resetting them drops it.
 - Approving a chapter makes one Claude call for the summary, the timeline proposal and plot tracking together.
 - Jobs that were interrupted by a restart do not continue on their own, so no costs arise unasked; start them again when you want.
 - Palette actions open a tab, a section or a chapter panel; they never start a paid Claude call by themselves.

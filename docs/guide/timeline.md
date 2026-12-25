@@ -60,6 +60,8 @@ In **Relationships**, Lena and Tom are "friendship" from chapter 1 and "enmity, 
 
 - The graph shows confirmed relationships only, at most one per pair and chapter. Claude does not read it when writing; for that, use the **Relationships** field of a character's state.
 - **Suggest from the chapter summaries** replaces open proposals, never confirmed relationships. A chapter you delete or rewrite while Claude is still reading is left out.
+- If you leave the tab with an unsaved relationship, time, change or script event, BookForge asks: **Save and leave** (*Speichern und verlassen*), **Discard** (*Verwerfen*) or **Stay** (*Bleiben*).
+- While you edit a proposed relationship and have not saved it, **Suggest from the chapter summaries** asks before your text is replaced.
 - In a series, each volume has its own relationships.
 - The state only knows what you confirmed; unconfirmed proposals do not reach later chapters.
 - **Check against state** needs a confirmed state or time in an earlier chapter.
