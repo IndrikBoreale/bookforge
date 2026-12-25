@@ -36,7 +36,7 @@ subgenres:
     label: Techno- / Wissenschaftsthriller
     tone: >-
       Techno- und Wissenschaftsthriller: glaubwürdige Technik oder Wissenschaft als Bedrohung,
-      eine Expertin als Heldin. Gut recherchiert, aber lesbar, mit der Faszination des Themas.
+      eine Hauptfigur vom Fach. Gut recherchiert, aber lesbar, mit der Faszination des Themas.
     guidelines:
       - id: tech_plausible
         text: "Technik oder Wissenschaft ist plausibel und wird über Handlung und Konflikt vermittelt; Fachleute reden wie Fachleute, bleiben aber verständlich."
@@ -78,16 +78,19 @@ guidelines:
     text: "Vermittle Hintergründe in Bewegung, nie in Erklärabsätzen über {info_dump_words} Wörter."
 review_criteria:
   - id: chapter_hooks
+    rule: chapter_hooks
     text: "Haken: Endet das Kapitel mit einem Grund weiterzulesen?"
   - id: tension_drop
     text: "Spannung: Gibt es Passagen, in denen Druck und Gefahr ohne bewusste Atempause verschwinden?"
   - id: plot_holes
+    rule: plausible_logic
     text: "Logik: Handeln die Figuren plausibel, oder stützt sich der Plot auf Zufall oder Dummheit?"
   - id: antagonist_presence
     text: "Gegenspieler: Ist die Gegenkraft präsent und aktiv, direkt oder durch ihre Wirkung?"
   - id: twist_fair
     text: "Wendungen: Ist jede Überraschung vorbereitet und mit früheren Szenen vereinbar?"
   - id: info_dump
+    rule: info_dosing
     text: "Info-Dump: Gibt es Erklärabsätze über {info_dump_words} Wörter, die die Handlung anhalten?"
 bible_hints:
   - "Plan des Gegenspielers: Ziel, Schritte, Zeitplan und was er an jedem Punkt über die Hauptfigur weiß"

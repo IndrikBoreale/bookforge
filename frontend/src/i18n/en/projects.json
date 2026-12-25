@@ -32,7 +32,7 @@
     "infoDump": "Info-dump threshold (words)",
     "infoDumpHint": "Pure exposition paragraphs of this length or longer count as a problem.",
     "guidelines": "Genre guidelines",
-    "guidelinesIntro": "These rules go into every writing request. Deselected rules do not apply to this project.",
+    "guidelinesIntro": "These rules go into every writing request. Deselected rules do not apply to this project, and the review criterion that belongs to them is dropped.",
     "custom": "Custom genre rules",
     "customPlaceholder": "One rule per line, e.g. magic is only ever called \"the weaving\"",
     "reviewCriteria": "Review criteria (revision and full-book check)",
@@ -54,6 +54,7 @@
     "subgenreExtras": "Adds {{guidelines}} own guidelines and {{criteria}} review criteria.",
     "anglicismsTip": "How freely loanwords and slang may be used.",
     "originGenre": "Default guideline of the genre {{genre}}.",
+    "originReplaced": "Rule of the genre {{genre}} in the version of the subgenre {{subgenre}}.",
     "originSubgenre": "Extra rule of the subgenre {{subgenre}} ({{genre}}).",
     "originCustom": "Your own rules, one per line. They always apply, in addition to the genre guidelines."
   },
@@ -88,6 +89,11 @@
     "recipeSearch": "Search, e.g. erotica, mystery, space western",
     "recipeApply": "Apply",
     "recipeConfirm": "Apply \"{{recipe}}\"? This replaces the chosen genre, subgenres and mixed-in genres.",
+    "recipeKeeps": "Your custom rules stay, and so do deselected rules as long as their genre is still part of the book.",
+    "recipeDisabled_one": "switches off {{count}} default rule",
+    "recipeDisabled_other": "switches off {{count}} default rules",
+    "recipeCustom_one": "adds {{count}} custom rule",
+    "recipeCustom_other": "adds {{count}} custom rules",
     "recipeNone": "No combination matches your search."
   },
   "templates": {

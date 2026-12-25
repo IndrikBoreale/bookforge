@@ -58,12 +58,15 @@ review_criteria:
   - id: joke_density
     text: "Dichte: Gibt es lange Passagen ohne Humor oder Witze, die die Geschichte anhalten?"
   - id: timing
+    rule: timing
     text: "Timing: Stehen Pointen am Ende, oder gehen sie mitten im Satz unter?"
   - id: explained_jokes
+    rule: no_explaining
     text: "Erklärte Witze: Erklärt der Text, was komisch ist?"
   - id: punching_down
     text: "Ziel: Verspottet der Humor die Schwachen statt der Mächtigen?"
   - id: running_gags
+    rule: running_gags
     text: "Running Gags: Sind sie variiert und konsistent mit der Story Bible?"
   - id: info_dump
     text: "Info-Dump: Gibt es Passagen über {info_dump_words} Wörter, die den Rhythmus töten?"

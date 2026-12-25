@@ -20,14 +20,14 @@ subgenres:
   - id: cosy
     label: Cosy Crime
     tone: >-
-      Cosy Crime: eine Amateurermittlerin in einer engen Gemeinschaft, Gewalt hinter der
-      Bühne, Humor und Wärme. Leichter, plaudernder Ton; der Mord stört die Ordnung, die
+      Cosy Crime: eine Hauptfigur, die als Laie in einer engen Gemeinschaft ermittelt, Gewalt
+      hinter der Bühne, Humor und Wärme. Leichter, plaudernder Ton; der Mord stört die Ordnung, die
       Auflösung stellt sie wieder her.
     guidelines:
       - id: violence_offpage
         text: "Halte Gewalt und blutige Details von der Seite fern; das Verbrechen wird entdeckt, nicht gezeigt."
       - id: amateur_access
-        text: "Gib der Amateurermittlerin für jeden Ermittlungsschritt einen plausiblen Grund und Zugang."
+        text: "Die Hauptfigur ermittelt als Laie: Gib ihr für jeden Ermittlungsschritt einen plausiblen Grund und Zugang."
   - id: regional
     label: Regionalkrimi
     tone: >-
@@ -87,16 +87,20 @@ guidelines:
     text: "Vermittle Hintergründe zu Opfer und Verdächtigen in Befragungen und Konflikten, nicht in Erklärabsätzen über {info_dump_words} Wörter."
 review_criteria:
   - id: fair_play
+    rule: fair_play
     text: "Fair Play: Ist jeder Hinweis, auf dem die Lösung beruht, vor der Auflösung für den Leser sichtbar?"
   - id: case_progress
+    rule: case_progress
     text: "Ermittlungsfortschritt: Verändert jede Szene den Stand des Falls?"
   - id: clue_consistency
     text: "Hinweiskonsistenz: Passen Zeiten, Orte, Alibis und Hinweise zur Story Bible?"
   - id: investigator_knowledge
     text: "Wissensstand: Weiß oder folgert die Ermittlerfigur etwas, das sie noch nicht wissen kann?"
   - id: red_herring_resolved
+    rule: red_herrings
     text: "Falsche Fährten: Wird jede falsche Fährte bis zum Ende aufgelöst?"
   - id: info_dump
+    rule: info_dosing
     text: "Info-Dump: Gibt es Erklärabsätze über {info_dump_words} Wörter ohne Konflikt oder Befragung?"
   - id: procedure
     text: "Abläufe: Sind Polizeiarbeit, Kriminaltechnik und Recht für Ort und Zeit plausibel?"
