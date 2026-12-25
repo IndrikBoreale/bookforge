@@ -5,6 +5,7 @@ import logging
 from collections.abc import Collection, Generator
 from contextlib import closing
 from datetime import UTC, datetime
+from typing import cast
 
 from app.activity import service as activity
 from app.bible import store as bible
@@ -12,7 +13,7 @@ from app.bible.models import EntityUpdate
 from app.busy import Busy
 from app.chapters import issues as chapter_issues
 from app.chapters import store as chapters
-from app.chapters.models import Chapter
+from app.chapters.models import Chapter, RunningRequest
 from app.costs.tracker import usage_context, usage_since
 from app.errors import AppError, bad_request, conflict
 from app.export.book import SCENE_BREAK_RE
@@ -35,21 +36,27 @@ from app.variants import guards as variants
 
 log = logging.getLogger(__name__)
 
-# One generation per chapter at a time (draft, passage rewrite, autopilot); key (slug, number)
+# One generation per chapter at a time (draft, passage rewrite, autopilot); key (slug, number).
+# A claim names its request if pages that did not send it have to lock the chapter too
 BUSY = Busy()
 
 
-def claim_chapter(slug: str, number: int) -> None:
+def claim_chapter(slug: str, number: int, request: RunningRequest | None = None) -> None:
     """Raises chapter.busy if a generation for the chapter runs; pair with release_chapter."""
-    BUSY.acquire((slug, number), "chapter.busy", number=number)
+    BUSY.acquire((slug, number), "chapter.busy", request, number=number)
 
 
 def release_chapter(slug: str, number: int) -> None:
     BUSY.release((slug, number))
 
 
-def chapter_guard(slug: str, number: int):
-    return BUSY.guard((slug, number), "chapter.busy", number=number)
+def chapter_guard(slug: str, number: int, request: RunningRequest | None = None):
+    return BUSY.guard((slug, number), "chapter.busy", request, number=number)
+
+
+def running_request(slug: str, number: int) -> RunningRequest | None:
+    """`ChapterDetail.running`: the named request that holds the chapter."""
+    return cast(RunningRequest | None, BUSY.what((slug, number)))
 
 
 def _no_translation(project) -> None:
@@ -63,7 +70,7 @@ def generate_beats(slug: str, number: int) -> Chapter:
     _no_translation(project)
     script_review.require_ready(slug)
     # M29: structured scenes, stored as canonical Markdown for the scene board
-    with chapter_guard(slug, number):
+    with chapter_guard(slug, number, "beats"):
         return scenes.generate(project, number)
 
 
@@ -278,18 +285,19 @@ def approve(slug: str, number: int) -> Chapter:
     if project.translation_of:
         # Translations don't need a summary as memory
         return chapters.mark_approved(slug, number, "", version=version)
-    with chapter_guard(slug, number):
+    # Held until everything is stored: a page that waits then loads the accepted chapter
+    with chapter_guard(slug, number, "approve"):
         # One call for the summary and the approval hooks' analyses (approval.py)
         summary = approval.analyse(slug, number)
-    approved = chapters.mark_approved(slug, number, summary, version=version)
-    # Only for an accepted text, and before the series takes over the confirmed entries
-    for entity in bible.list_entities(slug):
-        if entity.status == "proposed" and entity.first_chapter == number:
-            bible.update_entity(slug, entity.id, EntityUpdate(status="confirmed"))
-    try:
-        from app.series.bible import promote_chapter
+        approved = chapters.mark_approved(slug, number, summary, version=version)
+        # Only for an accepted text, and before the series takes over the confirmed entries
+        for entity in bible.list_entities(slug):
+            if entity.status == "proposed" and entity.first_chapter == number:
+                bible.update_entity(slug, entity.id, EntityUpdate(status="confirmed"))
+        try:
+            from app.series.bible import promote_chapter
 
-        promote_chapter(slug, number)
-    except Exception:
-        log.exception("Promoting entities to the series Bible failed")
+            promote_chapter(slug, number)
+        except Exception:
+            log.exception("Promoting entities to the series Bible failed")
     return approved
