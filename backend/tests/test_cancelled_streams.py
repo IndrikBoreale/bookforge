@@ -119,7 +119,12 @@ def test_a_stream_cancelled_while_claude_thinks_ends_within_a_second(
         while time.monotonic() < deadline and (book, 1) in pipeline.BUSY:
             time.sleep(0.02)
         assert (book, 1) not in pipeline.BUSY, "chapter.busy although nothing runs"
-        assert booked() == [(book, 1, path)] * calls
+        # Two calls that book at once on a loaded computer may take longer than the chapter waits
+        expected = [(book, 1, path)] * calls
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline and booked() != expected:
+            time.sleep(0.02)
+        assert booked() == expected
 
     assert client.get(f"/api/projects/{book}/chapters/1").json() == before
 

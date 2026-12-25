@@ -180,7 +180,7 @@ def stream(
     effort: Effort = "high",
     prefix: str | None = None,
 ) -> Generator[str]:
-    """The pieces of the answer. While Claude is silent, an empty piece comes every quarter of a
+    """The pieces of the answer. While Claude is silent, an empty piece comes every tenth of a
     second: the moment to cancel, by closing the generator (see reading.py). The usage is booked
     to what `usage_context` says now, wherever the generator is read or closed."""
     _check_key(_stream_llm is anthropic_stream_llm)

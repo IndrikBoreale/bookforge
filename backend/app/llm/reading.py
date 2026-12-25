@@ -15,7 +15,7 @@ from contextvars import Context, ContextVar
 from typing import Any
 
 WAITING = ""
-HEARTBEAT = 0.25
+HEARTBEAT = 0.1
 # How long a cancel waits until the usage is booked. Only a call that Claude has not even begun to
 # answer, or a fake that sleeps, takes longer; its thread then books on its own.
 CLOSE_WAIT = 0.5

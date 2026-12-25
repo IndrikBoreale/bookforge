@@ -25,7 +25,7 @@ from app.generation.pipeline import (
 from app.genres import service as genres
 from app.llm import client as llm
 from app.llm import profiles
-from app.llm.reading import CLOSE_WAIT, HEARTBEAT
+from app.llm.reading import CLOSE_WAIT
 from app.projects import store as projects
 from app.prompts import load_prompts
 from app.text.analysis import words
@@ -178,7 +178,7 @@ def _merge(streams: list[Iterator[str]]) -> Iterator[tuple[int, str]]:
             yield index, piece
     finally:
         stop.set()
-        deadline = time.monotonic() + HEARTBEAT + CLOSE_WAIT
+        deadline = time.monotonic() + CLOSE_WAIT  # For all of them together
         for thread in pumps:
             thread.join(max(0, deadline - time.monotonic()))
 
