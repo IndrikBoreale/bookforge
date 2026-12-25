@@ -224,3 +224,19 @@ def test_a_stop_during_the_swap_is_repaired_at_the_next_start(client, book):
     shutil.copytree(folder, root / f"{swap.REPLACED}{book}.2")
     swap.recover()
     assert state(book) == before and staging() == []
+
+
+@pytest.mark.parametrize("deleted", ["original", "variant"])
+def test_nothing_is_replaced_once_a_backup_is_deleted(client, book, variant, monkeypatch, deleted):
+    """The author can delete a backup in another window while the new state is built (#388)."""
+    real, slug = combine.files, book if deleted == "original" else variant
+
+    def without_backup(*args):
+        real(*args)
+        (backup,) = [b for b in auto.list_backups(slug) if b.reason == "pre-adopt"]
+        auto.delete_backup(slug, backup.name)
+
+    before = dump(book), dump(variant)
+    monkeypatch.setattr(combine, "files", without_backup)
+    adopt(client, variant, "variants.backup_gone")
+    assert (dump(book), dump(variant)) == before

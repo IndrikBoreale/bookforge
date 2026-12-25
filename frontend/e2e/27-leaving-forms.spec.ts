@@ -47,6 +47,8 @@ type Form = {
   tab: string
   /** Where the backend shows what is stored: below the project, or outside of it with `{slug}` or `tab`. */
   path?: string
+  /** `path` is outside of the project, although neither says so. */
+  global?: boolean
   /** Stores a value for the form beyond `newProject`; what is global is removed by `cleanUp`. */
   arrange?: (api: Api, slug: string) => Promise<unknown>
   cleanUp?: (api: Api) => Promise<unknown>
@@ -101,6 +103,7 @@ const addRule = async (api: Api) => {
   await removeRules(api) // also what a failed run left behind
   await api.call('POST', '/learning/rules', { language: 'en', text: 'Alt' })
 }
+const resetBackups = (api: Api) => api.call('PUT', '/backup/settings', { enabled: true, folder: '', keep: 10 })
 const chooseEnglish = (page: Page) => page.getByRole('combobox', { name: t('learning.language'), exact: true }).selectOption('en')
 const openAudiobook = async (page: Page) => {
   const toggle = button(page, 'audiobook.title')
@@ -246,19 +249,29 @@ const FORMS: Record<string, Form> = {
       await openAndType(button(rule, 'common.edit'), field(page, 'learning.ruleText'), v)
     },
   },
+  'backup settings': {
+    tab: 'settings',
+    path: '/backup/settings',
+    global: true,
+    arrange: resetBackups,
+    cleanUp: resetBackups,
+    type: (page, v) => number(page, t('backup.keep')).fill(v),
+    old: '10',
+    typed: '173',
+  },
   'context budget': { tab: 'settings', path: '', type: (page, v) => number(page, t('contextBudget.recapEvery')).fill(v), old: '10', typed: '17' },
 }
 
 /** Leaves by the sidebar, which every page has. */
 const leave = (page: Page) => page.getByRole('complementary').getByRole('link', { name: t('nav.library'), exact: true }).click()
 
-for (const [name, { tab, path = tab.startsWith('/') ? tab : `/${tab}`, arrange, cleanUp, type, old = 'Alt', typed = 'Ungespeichert' }] of Object.entries(FORMS)) {
+for (const [name, { tab, path = tab.startsWith('/') ? tab : `/${tab}`, global, arrange, cleanUp, type, old = 'Alt', typed = 'Ungespeichert' }] of Object.entries(FORMS)) {
   test(`unsaved input: ${name}`, async ({ page, api }) => {
     const slug = await newProject(api)
     await arrange?.(api, slug)
     const base = `/projects/${slug}`
     const url = tab.startsWith('/') ? tab.replace('{slug}', slug) : `${base}/${tab}`
-    const outside = tab.startsWith('/') || path.includes('{slug}')
+    const outside = global || tab.startsWith('/') || path.includes('{slug}')
     const stored = async () => JSON.stringify(await api.call('GET', outside ? path.replace('{slug}', slug) : base + path))
     await page.goto(url)
 

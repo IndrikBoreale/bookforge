@@ -132,7 +132,8 @@
       "in_use": "“{{title}}” is still being used, so it was not deleted. The backup was made. Close files of the project that are open in other programs and try again.",
       "editor_import_pending": "An editor's file is still being reviewed in “{{title}}”. Accept or reject its changes first.",
       "changed_meanwhile": "One of the two versions was changed during the adoption. Nothing was replaced. Try again.",
-      "original_in_use": "“{{title}}” is still being used, so nothing was replaced. The backups were made. Close files of the project that are open in other programs and try again."
+      "original_in_use": "“{{title}}” is still being used, so nothing was replaced. The backups were made. Close files of the project that are open in other programs and try again.",
+      "backup_gone": "One of the two backups was deleted during the adoption. Nothing was replaced. Try again."
     }
   }
 }
