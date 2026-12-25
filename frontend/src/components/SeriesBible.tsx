@@ -1,8 +1,10 @@
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ErrorMessage } from './ErrorMessage'
 import EntityFormFields, { EntityHead } from './EntityFormFields'
 import { useApiData } from '../useApi'
 import { useCrudList } from '../useCrudList'
+import { useUnsavedInput } from '../useUnsavedInput'
 import { aliasesToText, textToAliases, type EntityDraft } from '../entityDraft'
 import { seriesApi, type SeriesDetail, type SeriesEntity, type SeriesEntityInput } from '../seriesApi'
 
@@ -44,7 +46,10 @@ export default function SeriesBible({ series }: { series: SeriesDetail }) {
     toPayload,
     reload,
   })
-  const { editing } = list
+  // An entry that was replaced or deleted meanwhile took its form along
+  const editing = list.editing?.id === 'new' || entities.some((e) => e.id === list.editing?.id) ? list.editing : null
+  const form = useRef<HTMLFormElement>(null)
+  useUnsavedInput({ ...list.unsaved.editing, dirty: editing !== null && list.unsaved.editing.dirty, form })
 
   const titleOf = (slug: string) =>
     series.volume_info.find((v) => v.slug === slug)?.title ?? slug
@@ -57,6 +62,8 @@ export default function SeriesBible({ series }: { series: SeriesDetail }) {
       <ErrorMessage error={[list.error, loadError]} />
       {editing && (
         <EntityFormFields
+          ref={form}
+          saving={list.busyKey === 'saveEdit'}
           draft={editing.draft}
           onChange={list.changeEditing}
           onSave={(e) => void list.saveEdit(e)}

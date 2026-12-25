@@ -1,48 +1,62 @@
-import { useState } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { saveBlob } from '../api'
 import { audiobookApi, type Pronunciation, type ScriptFormat } from '../audiobookApi'
 import { useAction, useApiData } from '../useApi'
+import { useEdits } from '../useEdits'
 import { useFormat } from '../useFormat'
+import { useUnsavedInput } from '../useUnsavedInput'
 import { ErrorMessage } from './ErrorMessage'
 import Collapsible from './ui/Collapsible'
 
 const FIELDS = ['term', 'spoken', 'ipa'] as const
+type Draft = { lexicon: Pronunciation[]; narrator: string }
+
+// A row that was added and left empty is nothing to save
+const toSave = ({ lexicon, narrator }: Draft): Draft => ({
+  lexicon: lexicon.filter((entry) => FIELDS.some((field) => entry[field].trim())),
+  narrator,
+})
 
 /** Audiobook preparation: how names are spoken, and the recording script per chapter. */
 export default function AudiobookCard({ slug }: { slug: string }) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const { data, setData, error: loadError } = useApiData(() => audiobookApi.get(slug), [slug])
-  const { run, busy, busyKey, error } = useAction<'save' | 'suggest' | ScriptFormat>()
-  // Unsaved edits; null shows the saved lexicon
-  const [edited, setEdited] = useState<{ lexicon: Pronunciation[]; narrator: string } | null>(null)
+  const { run, attempt, busy, busyKey, error } = useAction<'save' | 'suggest' | ScriptFormat>()
+  const {
+    values: draft,
+    dirty,
+    edit: change,
+    discard,
+    stored,
+  } = useEdits<Draft>({ lexicon: data?.lexicon ?? [], narrator: data?.narrator ?? '' }, toSave)
+  const form = useRef<HTMLFormElement>(null)
   const [notice, setNotice] = useState('')
-  const draft = edited ?? data
-  const dirty = edited !== null
 
-  function edit(change: Partial<{ lexicon: Pronunciation[]; narrator: string }>) {
-    if (draft) setEdited({ lexicon: draft.lexicon, narrator: draft.narrator, ...change })
+  function edit(patch: Partial<Draft>) {
+    change(patch)
     setNotice('')
   }
 
-  const editEntry = (i: number, change: Partial<Pronunciation>) =>
-    draft && edit({ lexicon: draft.lexicon.map((entry, j) => (j === i ? { ...entry, ...change } : entry)) })
+  const editEntry = (i: number, patch: Partial<Pronunciation>) =>
+    edit({ lexicon: draft.lexicon.map((entry, j) => (j === i ? { ...entry, ...patch } : entry)) })
 
-  /** Saves unsaved edits, so an export never misses them; false if that failed. */
-  async function save(): Promise<boolean> {
-    if (!edited) return true
-    const lexicon = edited.lexicon.filter((entry) => entry.term.trim())
-    const saved = await run(() => audiobookApi.save(slug, { ...edited, lexicon }), 'save')
-    if (!saved) return false
-    setData(saved)
-    setEdited(null)
-    return true
+  async function store() {
+    setData(await audiobookApi.save(slug, toSave(draft)))
+    stored(draft)
+  }
+
+  useUnsavedInput({ dirty, busy, onSave: () => attempt(store, 'save'), onDiscard: discard, form })
+
+  function save(e: FormEvent) {
+    e.preventDefault()
+    void run(store, 'save')
   }
 
   async function suggest() {
     const found = await run(() => audiobookApi.suggest(slug), 'suggest')
-    if (!found || !draft) return
+    if (!found) return
     const known = new Set(draft.lexicon.map((entry) => entry.term))
     const added = found.filter((entry) => !known.has(entry.term))
     if (added.length) edit({ lexicon: [...draft.lexicon, ...added] })
@@ -50,8 +64,10 @@ export default function AudiobookCard({ slug }: { slug: string }) {
   }
 
   async function exportScript(format: ScriptFormat) {
-    if (!(await save())) return
+    // The export reads what is stored: unsaved edits go first
+    if (dirty && !form.current?.reportValidity()) return
     await run(async () => {
+      if (dirty) await store()
       const { blob, filename } = await audiobookApi.exportScript(slug, format)
       saveBlob(blob, filename)
     }, format)
@@ -62,8 +78,9 @@ export default function AudiobookCard({ slug }: { slug: string }) {
       <div className="stack audiobook">
         <p className="muted">{t('audiobook.intro')}</p>
         <ErrorMessage error={[error, loadError]} />
-        {data && draft && (
-          <>
+        {data && (
+          // Claude's suggestions are added to the list as it is now: no input meanwhile
+          <form ref={form} className="stack" onSubmit={save} inert={busyKey === 'suggest'}>
             <p>
               {data.chapters === 0
                 ? t('audiobook.noChapters')
@@ -99,6 +116,8 @@ export default function AudiobookCard({ slug }: { slug: string }) {
                                 term: entry.term || i + 1,
                               })}
                               maxLength={field === 'term' ? 80 : 120}
+                              // Without the word the rest of the row could not be stored
+                              {...(field === 'term' && (entry.spoken.trim() || entry.ipa.trim()) ? { required: true, pattern: '.*\\S.*' } : {})}
                               value={entry[field]}
                               onChange={(e) => editEntry(i, { [field]: e.target.value })}
                             />
@@ -106,6 +125,7 @@ export default function AudiobookCard({ slug }: { slug: string }) {
                         ))}
                         <td>
                           <button
+                            type="button"
                             className="small danger"
                             aria-label={t('audiobook.remove', { term: entry.term || i + 1 })}
                             onClick={() => edit({ lexicon: draft.lexicon.filter((_, j) => j !== i) })}
@@ -121,12 +141,13 @@ export default function AudiobookCard({ slug }: { slug: string }) {
             )}
             <div className="row">
               <button
+                type="button"
                 className="small secondary"
                 onClick={() => edit({ lexicon: [...draft.lexicon, { term: '', spoken: '', ipa: '' }] })}
               >
                 {t('audiobook.add')}
               </button>
-              <button className="small secondary" disabled={busy} onClick={() => void suggest()}>
+              <button type="button" className="small secondary" disabled={busy} onClick={() => void suggest()}>
                 {busyKey === 'suggest' ? t('common.working') : t('audiobook.suggest')}
               </button>
               <span className="muted small-text">{t('audiobook.suggestHint')}</span>
@@ -137,7 +158,7 @@ export default function AudiobookCard({ slug }: { slug: string }) {
               <input maxLength={200} value={draft.narrator} onChange={(e) => edit({ narrator: e.target.value })} />
             </label>
             <div className="row">
-              <button disabled={busy || !dirty} onClick={() => void save()}>
+              <button type="submit" disabled={busy || !dirty}>
                 {t('common.save')}
               </button>
               {dirty && <span className="hint">{t('audiobook.unsaved')}</span>}
@@ -146,6 +167,7 @@ export default function AudiobookCard({ slug }: { slug: string }) {
               {(['ssml', 'text'] as const).map((format) => (
                 <button
                   key={format}
+                  type="button"
                   className="secondary"
                   disabled={busy || data.chapters === 0}
                   onClick={() => void exportScript(format)}
@@ -155,7 +177,7 @@ export default function AudiobookCard({ slug }: { slug: string }) {
               ))}
             </div>
             <p className="muted small-text">{t('audiobook.exportHint')}</p>
-          </>
+          </form>
         )}
       </div>
     </Collapsible>

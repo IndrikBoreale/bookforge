@@ -1,10 +1,12 @@
 import { NotebookPen, Plus } from 'lucide-react'
 import { Fragment, useState, type FormEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { ApiError, type Project } from '../api'
 import { chaptersApi, type ChapterStatus } from '../chaptersApi'
 import { useAction, useApiData } from '../useApi'
+import { useEdits } from '../useEdits'
 import { useJob } from '../useJob'
 import { isServerJobRunning } from '../jobsApi'
 import JobProgress from './ui/JobProgress'
@@ -17,6 +19,7 @@ import { useFormat } from '../useFormat'
 import '../styles/activity.css'
 import InfoTip from './ui/InfoTip'
 import { useAnchor } from '../useAnchor'
+import { useUnsavedInput } from '../useUnsavedInput'
 
 const REQUIREMENTS = ['script', 'outline', 'bible', 'timeline'] as const
 const POLL_MS = 3000
@@ -44,9 +47,8 @@ export default function ChaptersTab({ project }: { project: Project }) {
     [slug, isTranslation],
   )
   const [chapters, issues, planning] = data ?? [[], [], null]
-  const [title, setTitle] = useState('')
-  const [brief, setBrief] = useState('')
-  const { run, busy: creating, error: createError } = useAction()
+  const { values, dirty, edit, discard, stored } = useEdits({ title: '', brief: '' }, (v) => [v.title.trim(), v.brief.trim()])
+  const { run, attempt, busy: creating, error: createError } = useAction()
   // Planning errors (plan from outline and scene plans) share one slot
   const plan = useAction()
   const { run: runPlan, busy: planBusy, error } = plan
@@ -66,9 +68,19 @@ export default function ChaptersTab({ project }: { project: Project }) {
   const withoutBeats = chapters.filter((c) => c.status === 'planned' && !c.beats.trim())
   const chapterUrl = (n: number) => `/projects/${encodeURIComponent(slug)}/chapters/${n}`
 
+  async function store() {
+    const chapter = await chaptersApi.createChapter(slug, { title: values.title.trim(), brief: values.brief })
+    // At once: opening the new chapter must not ask about what is stored by now
+    flushSync(() => stored(values))
+    void reload()
+    return chapter
+  }
+
+  useUnsavedInput({ dirty, busy: creating, onSave: () => attempt(store), onDiscard: discard })
+
   async function create(e: FormEvent) {
     e.preventDefault()
-    const chapter = await run(() => chaptersApi.createChapter(slug, { title: title.trim(), brief }))
+    const chapter = await run(store)
     if (chapter) navigate(chapterUrl(chapter.number))
   }
 
@@ -233,15 +245,16 @@ export default function ChaptersTab({ project }: { project: Project }) {
       )}
 
       {!isTranslation && (
-        <form className="stack new-chapter" onSubmit={create} {...newChapterAnchor}>
+        // What is typed while the chapter is created would become a second one
+        <form className="stack new-chapter" inert={creating} onSubmit={create} {...newChapterAnchor}>
           <h3>{t('chapters.new', { number: chapters.length + 1 })}</h3>
           <label>
             {t('chapters.title')}
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('chapters.titlePlaceholder')} />
+            <input value={values.title} onChange={(e) => edit({ title: e.target.value })} placeholder={t('chapters.titlePlaceholder')} />
           </label>
           <label>
             {t('chapters.brief')}
-            <textarea rows={4} value={brief} onChange={(e) => setBrief(e.target.value)} placeholder={t('chapters.briefPlaceholder')} />
+            <textarea rows={4} value={values.brief} onChange={(e) => edit({ brief: e.target.value })} placeholder={t('chapters.briefPlaceholder')} />
           </label>
           <div className="row">
             <button type="submit" disabled={busy || creating}>{t('chapters.create')}</button>

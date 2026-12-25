@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { timelineApi, type ScriptEvent, type ScriptEventInput, type ScriptTimeline } from '../timelineApi'
 import { useAction, useApiData } from '../useApi'
+import { useEditForm } from '../useEditForm'
 import { ErrorMessage } from './ErrorMessage'
 
 type Draft = { time_anchor: string; event: string; chapter: string }
@@ -14,24 +15,21 @@ function EventForm({
   onCancel,
 }: {
   initial: Draft
+  /** Stores the event and closes the form; rejects if that failed. */
   onSave: (draft: Draft) => Promise<void>
   onCancel: () => void
 }) {
   const { t } = useTranslation()
-  const [draft, setDraft] = useState<Draft>(initial)
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    await onSave(draft)
-  }
+  const { values: draft, edit, busy, form } = useEditForm(initial, onSave)
   return (
-    <form className="stack entity-form" onSubmit={(e) => void submit(e)}>
+    <form {...form} className="stack entity-form">
       <div className="row">
         <label className="grow">
           {t('timeline.anchor')}
           <input
             value={draft.time_anchor}
             placeholder={t('timeline.anchorPlaceholder')}
-            onChange={(e) => setDraft({ ...draft, time_anchor: e.target.value })}
+            onChange={(e) => edit({ time_anchor: e.target.value })}
           />
         </label>
         <label>
@@ -40,7 +38,7 @@ function EventForm({
             type="number"
             min={1}
             value={draft.chapter}
-            onChange={(e) => setDraft({ ...draft, chapter: e.target.value })}
+            onChange={(e) => edit({ chapter: e.target.value })}
           />
         </label>
       </div>
@@ -50,11 +48,13 @@ function EventForm({
           rows={2}
           required
           value={draft.event}
-          onChange={(e) => setDraft({ ...draft, event: e.target.value })}
+          onChange={(e) => edit({ event: e.target.value })}
         />
       </label>
       <div className="row">
-        <button type="submit">{t('common.save')}</button>
+        <button type="submit" disabled={busy}>
+          {t('common.save')}
+        </button>
         <button type="button" className="secondary" onClick={onCancel}>
           {t('common.cancel')}
         </button>
@@ -86,7 +86,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
     [slug],
   )
   const [editing, setEditing] = useState<string | 'new' | null>(null)
-  const { run: act, busy, busyKey, error: actionError } = useAction<'save' | 'generate' | 'confirm'>()
+  const { run: act, attempt, busy, busyKey, error: actionError } = useAction<'save' | 'generate' | 'confirm'>()
   const error = [actionError, loadError]
 
   // Returns true when the call succeeded and the timeline was updated.
@@ -97,6 +97,11 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
   }
 
   const events = timeline?.events ?? []
+
+  async function saveForm(next: ScriptEventInput[]) {
+    setTimeline(await attempt(() => timelineApi.saveScriptTimeline(slug, next), 'save'))
+    setEditing(null)
+  }
 
   function save(next: ScriptEventInput[]) {
     return run('save', () => timelineApi.saveScriptTimeline(slug, next))
@@ -167,14 +172,9 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
                 <EventForm
                   initial={toDraft(ev)}
                   onCancel={() => setEditing(null)}
-                  onSave={async (d) => {
-                    const ok = await save(
-                      events.map((e) =>
-                        e.id === ev.id ? { ...e, ...fromDraft(d), status: 'confirmed' } : e,
-                      ),
-                    )
-                    if (ok) setEditing(null)
-                  }}
+                  onSave={(d) =>
+                    saveForm(events.map((e) => (e.id === ev.id ? { ...e, ...fromDraft(d), status: 'confirmed' } : e)))
+                  }
                 />
               ) : (
                 <>
@@ -246,9 +246,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
         <EventForm
           initial={emptyDraft()}
           onCancel={() => setEditing(null)}
-          onSave={async (d) => {
-            if (await save([...events, { ...fromDraft(d), status: 'confirmed' }])) setEditing(null)
-          }}
+          onSave={(d) => saveForm([...events, { ...fromDraft(d), status: 'confirmed' }])}
         />
       ) : (
         <div className="row">

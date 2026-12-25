@@ -7,7 +7,9 @@ import { learningApi, type RuleStatus } from '../learningApi'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { useErrorText } from '../components/useErrorText'
 import { useAction, useApiData } from '../useApi'
+import { useEdits } from '../useEdits'
 import { useFormat } from '../useFormat'
+import { useUnsavedInput } from '../useUnsavedInput'
 import type { Page } from '../page'
 import { GraduationCap } from 'lucide-react'
 import InfoTip from '../components/ui/InfoTip'
@@ -30,20 +32,38 @@ export default function LearningPage() {
   const runsData = useApiData(() => learningApi.learningRuns(), [language])
   const rules = rulesData.data ?? []
   const runs = runsData.data ?? []
-  const [newRule, setNewRule] = useState('')
+  const newRule = useEdits({ text: '' }, ({ text }) => text.trim())
+  // With its saved text: the form comes back when the author returns to the rule's language
   const [editing, setEditing] = useState<{ id: number; text: string } | null>(null)
-  const { run: act, error: actionError } = useAction({
+  const ruleText = useEdits({ text: editing?.text ?? '' })
+  const { run: act, attempt, busy, error: actionError } = useAction({
     reload: () => Promise.all([rulesData.reload(), runsData.reload()]),
   })
   const error = [actionError, rulesData.error, runsData.error]
 
-  async function add(e: FormEvent) {
-    e.preventDefault()
-    if (!newRule.trim()) return
-    await act(() => learningApi.createRule({ language, text: newRule.trim() }))
-    setNewRule('')
+  async function storeNew() {
+    await attempt(() => learningApi.createRule({ language, text: newRule.values.text.trim() }))
+    newRule.stored(newRule.values)
   }
 
+  async function storeEdited() {
+    if (!editing) return
+    await attempt(() => learningApi.updateRule(editing.id, ruleText.values))
+    closeEditing()
+  }
+
+  function closeEditing() {
+    ruleText.discard()
+    setEditing(null)
+  }
+
+  useUnsavedInput({ dirty: newRule.dirty, busy, onSave: storeNew, onDiscard: newRule.discard })
+  useUnsavedInput({ dirty: ruleText.dirty, busy, onSave: storeEdited, onDiscard: closeEditing })
+
+  function add(e: FormEvent) {
+    e.preventDefault()
+    if (newRule.dirty) storeNew().catch(() => {}) // `error` shows it
+  }
 
   return (
     <main className="stack">
@@ -62,12 +82,12 @@ export default function LearningPage() {
         </div>
         <form className="inline-form" onSubmit={add}>
           <input
-            value={newRule}
-            onChange={(e) => setNewRule(e.target.value)}
+            value={newRule.values.text}
+            onChange={(e) => newRule.edit({ text: e.target.value })}
             placeholder={t('learning.newRulePlaceholder')}
             aria-label={t('learning.newRule')}
           />
-          <button type="submit" disabled={!newRule.trim()}>
+          <button type="submit" disabled={busy || !newRule.dirty}>
             {t('learning.addRule')}
           </button>
         </form>
@@ -90,25 +110,21 @@ export default function LearningPage() {
                 {items.map((r) => (
                   <li key={r.id} className={`rule rule-${r.status}`}>
                     {editing?.id === r.id ? (
-                      <div className="row">
+                      // It closes once it is saved: what is typed meanwhile would go with it
+                      <div className="row" inert={busy}>
                         <input
                           className="grow"
-                          value={editing.text}
-                          onChange={(e) => setEditing({ id: r.id, text: e.target.value })}
+                          value={ruleText.values.text}
+                          onChange={(e) => ruleText.edit({ text: e.target.value })}
                           aria-label={t('learning.ruleText')}
                         />
                         <button
                           className="small"
-                          onClick={() =>
-                            void act(async () => {
-                              await learningApi.updateRule(r.id, { text: editing.text })
-                              setEditing(null)
-                            })
-                          }
+                          onClick={() => storeEdited().catch(() => {})}
                         >
                           {t('common.save')}
                         </button>
-                        <button className="small secondary" onClick={() => setEditing(null)}>
+                        <button className="small secondary" onClick={closeEditing}>
                           {t('common.cancel')}
                         </button>
                       </div>
@@ -160,13 +176,20 @@ export default function LearningPage() {
                           {t('learning.reject')}
                         </button>
                       )}
-                      <button className="small secondary" onClick={() => setEditing({ id: r.id, text: r.text })}>
+                      <button className="small secondary" onClick={() => {
+                          ruleText.discard()
+                          setEditing({ id: r.id, text: r.text })
+                        }}>
                         {t('common.edit')}
                       </button>
                       <button
                         className="small danger"
                         onClick={() => {
-                          if (confirm(t('learning.confirmDelete'))) void act(() => learningApi.deleteRule(r.id))
+                          if (!confirm(t('learning.confirmDelete'))) return
+                          void act(async () => {
+                            await learningApi.deleteRule(r.id)
+                            if (editing?.id === r.id) closeEditing()
+                          })
                         }}
                       >
                         {t('common.delete')}

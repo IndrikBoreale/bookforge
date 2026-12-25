@@ -43,6 +43,7 @@ Your fantasy novel targets young adult readers. Claude suggests four personas, a
 
 - The results are a hypothesis about readers, not a replacement for real beta readers.
 - Scores are only comparable within one run.
+- If you leave the tab while a persona you add or edit is not saved, BookForge asks: **Save and leave** (*Speichern und verlassen*), **Discard** (*Verwerfen*) or **Stay** (*Bleiben*).
 - A whole-book run with several personas is one of the more expensive actions; the estimate is shown before the start. Unchanged chapters reuse earlier recaps.
 - Findings whose passage is no longer in the text cannot be added as issues.
 

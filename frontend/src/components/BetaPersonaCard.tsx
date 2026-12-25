@@ -16,14 +16,11 @@ type Props = {
 export default function BetaPersonaCard({ slug, persona, onChanged, onDeleted }: Props) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
-  const { run, busy, error } = useAction()
+  const { run, attempt, busy, error } = useAction()
 
   async function save(data: PersonaCreate) {
-    const saved = await run(() => betaReadersApi.updatePersona(slug, persona.id, data))
-    if (saved) {
-      onChanged(saved)
-      setEditing(false)
-    }
+    onChanged(await attempt(() => betaReadersApi.updatePersona(slug, persona.id, data)))
+    setEditing(false)
   }
 
   async function toggleActive() {
@@ -45,7 +42,7 @@ export default function BetaPersonaCard({ slug, persona, onChanged, onDeleted }:
   if (editing) {
     return (
       <li className="beta-persona">
-        <BetaPersonaForm initial={persona} busy={busy} onSubmit={(d) => void save(d)} onCancel={() => setEditing(false)} />
+        <BetaPersonaForm initial={persona} onSave={save} onCancel={() => setEditing(false)} />
         <ErrorMessage error={error} />
       </li>
     )

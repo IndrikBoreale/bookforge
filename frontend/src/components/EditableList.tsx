@@ -6,6 +6,8 @@ import { ErrorMessage } from './ErrorMessage'
 
 type Props<Item extends { id: number; proposed?: boolean }, Draft extends object, Payload extends object> = {
   items: Item[]
+  /** A request replaces entries: an open one cannot be saved until it is done. */
+  locked?: boolean
   list: CrudList<Item, Draft, Payload>
   /** Bold name in the item head; also used in the delete question. */
   name: (item: Item) => string
@@ -29,6 +31,7 @@ type Props<Item extends { id: number; proposed?: boolean }, Draft extends object
  */
 export default function EditableList<Item extends { id: number; proposed?: boolean }, Draft extends object, Payload extends object>({
   items,
+  locked = false,
   list,
   name,
   head,
@@ -45,7 +48,8 @@ export default function EditableList<Item extends { id: number; proposed?: boole
   const addForm = useRef<HTMLFormElement>(null)
   // An entry that was replaced meanwhile took its form along
   const open = items.some((item) => item.id === editing?.id)
-  useUnsavedInput({ ...list.unsaved.editing, dirty: open && list.unsaved.editing.dirty, form: editForm })
+  const edit = list.unsaved.editing
+  useUnsavedInput({ ...edit, dirty: open && edit.dirty, busy: edit.busy || locked, form: editForm })
   useUnsavedInput({ ...list.unsaved.draft, form: addForm })
   return (
     <>

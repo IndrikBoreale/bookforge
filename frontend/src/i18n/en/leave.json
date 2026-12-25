@@ -5,7 +5,8 @@
     "busy": "BookForge is still working on this, for example saving it. You can save once that is done. If nothing is left to save then, you leave automatically.",
     "save": "Save and leave",
     "discard": "Discard",
-    "stay": "Stay"
+    "stay": "Stay",
+    "replacesProposal": "You are editing a proposal and have not saved it yet. New proposals can replace it, and your text is lost then. Continue anyway?"
   },
   "errors": {
     "leave": {

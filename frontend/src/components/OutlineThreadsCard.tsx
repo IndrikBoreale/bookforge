@@ -1,13 +1,8 @@
 import { useTranslation } from 'react-i18next'
-import { outlineApi, THREAD_STATUSES, type PlotThread, type ThreadStatus } from '../outlineApi'
-import { useCrudList } from '../useCrudList'
+import { THREAD_STATUSES, type PlotThread, type ThreadStatus } from '../outlineApi'
 import EditableList from './EditableList'
-import { chapterText, chapterValue } from './outlineChapters'
 import { ChapterField } from './outlineFields'
-
-type ThreadDraft = { title: string; description: string; open: string; resolve: string }
-
-const emptyThread = (): ThreadDraft => ({ title: '', description: '', open: '', resolve: '' })
+import type { ThreadDraft, useThreadList } from './outlineLists'
 
 function ThreadForm({
   draft,
@@ -41,38 +36,23 @@ function ThreadForm({
   )
 }
 
-const threadPayload = (d: ThreadDraft) => ({
-  title: d.title.trim(),
-  description: d.description,
-  planned_open_chapter: chapterValue(d.open),
-  planned_resolve_chapter: chapterValue(d.resolve),
-})
+type Props = {
+  threads: PlotThread[]
+  list: ReturnType<typeof useThreadList>
+  /** Claude is replacing the proposals: nothing typed into one meanwhile could stay. */
+  locked: boolean
+}
 
-const threadDraft = (thread: PlotThread): ThreadDraft => ({
-  title: thread.title,
-  description: thread.description,
-  open: chapterText(thread.planned_open_chapter),
-  resolve: chapterText(thread.planned_resolve_chapter),
-})
-
-export default function ThreadsCard({ slug, threads, reload }: { slug: string; threads: PlotThread[]; reload: () => Promise<void> }) {
+export default function ThreadsCard({ threads, list, locked }: Props) {
   const { t } = useTranslation()
-  const list = useCrudList<PlotThread, ThreadDraft, Partial<PlotThread>>({
-    create: (data) => outlineApi.createThread(slug, data),
-    update: (id, data) => outlineApi.updateThread(slug, id, data),
-    remove: (id) => outlineApi.deleteThread(slug, id),
-    emptyDraft: emptyThread,
-    toDraft: threadDraft,
-    toPayload: threadPayload,
-    reload,
-  })
 
   return (
-    <section className="card">
+    <section className="card" inert={locked}>
       <h3>{t('outline.threads')}</h3>
       <p className="muted">{t('outline.threadsIntro')}</p>
       <EditableList
         items={threads}
+        locked={locked}
         list={list}
         name={(thread) => thread.title}
         head={(thread) => (

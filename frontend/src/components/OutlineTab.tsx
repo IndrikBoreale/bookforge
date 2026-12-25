@@ -1,15 +1,18 @@
 import { ListTree } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { Project } from '../api'
 import { outlineApi } from '../outlineApi'
 import { useApiData } from '../useApi'
+import { editsProposal } from '../useCrudList'
 import { ErrorMessage } from './ErrorMessage'
 import LengthLimitsCard from './LengthLimitsCard'
-import DeriveCard from './OutlineDeriveCard'
+import DeriveCard, { type ReplaceProposals } from './OutlineDeriveCard'
 import OutlineEditor from './OutlineEditor'
 import SetupsCard from './OutlineSetupsCard'
 import StoryMatrix from './StoryMatrix'
 import ThreadsCard from './OutlineThreadsCard'
+import { useSetupList, useThreadList } from './outlineLists'
 import type { ProjectTab } from '../projectTab'
 
 export default function OutlineTab({
@@ -19,6 +22,7 @@ export default function OutlineTab({
   project: Project
   setProject: (p: Project) => void
 }) {
+  const { t } = useTranslation()
   const slug = project.slug
   // Saved limits change the outline's length report; the editor refreshes it and keeps its edits
   const [limitsVersion, setLimitsVersion] = useState(0)
@@ -27,6 +31,27 @@ export default function OutlineTab({
     [slug],
   )
   const [threads, setups] = data ?? [[], []]
+  const threadList = useThreadList(slug, reload)
+  const setupList = useSetupList(slug, reload)
+  // Claude's new proposals replace the old ones, also one that is being edited: ask before,
+  // and take no input until the new ones are here
+  const [replacing, setReplacing] = useState(0)
+  // Threads found in the text of a chapter stay
+  const planned = threads.filter((th) => th.events.length === 0)
+  const editing = editsProposal(planned, threadList) || editsProposal(setups, setupList)
+  const proposals: ReplaceProposals = {
+    warning: editing ? t('leave.replacesProposal') : '',
+    replace: async (action) => {
+      setReplacing((n) => n + 1)
+      try {
+        const result = await action()
+        await reload()
+        return result
+      } finally {
+        setReplacing((n) => n - 1)
+      }
+    },
+  }
 
   return (
     <>
@@ -38,11 +63,11 @@ export default function OutlineTab({
           setLimitsVersion((v) => v + 1)
         }}
       />
-      <OutlineEditor key={slug} slug={slug} shared={(project.branch_from ?? 1) - 1} onGenerated={reload} limitsVersion={limitsVersion} />
+      <OutlineEditor key={slug} slug={slug} shared={(project.branch_from ?? 1) - 1} proposals={proposals} limitsVersion={limitsVersion} />
       <StoryMatrix slug={slug} reloadKey={data} />
-      <DeriveCard slug={slug} reload={reload} />
-      <ThreadsCard slug={slug} threads={threads} reload={reload} />
-      <SetupsCard slug={slug} setups={setups} threads={threads} reload={reload} />
+      <DeriveCard slug={slug} proposals={proposals} />
+      <ThreadsCard threads={threads} list={threadList} locked={replacing > 0} />
+      <SetupsCard setups={setups} threads={threads} list={setupList} locked={replacing > 0} />
     </>
   )
 }
