@@ -9,21 +9,28 @@ from app.jobs.registry import Entry, register_kind
 from app.jobs.runner import JobHandle, ServerJob
 
 
-def start_scene_plans(slug: str) -> ServerJob:
-    """Claude writes the scene plan of every planned chapter that has none, in order."""
-    from app.generation import pipeline
-
-    todo = [
+def _without_scene_plan(slug: str) -> list[int]:
+    return [
         c.number
         for c in chapters.list_chapters(slug)
         if c.status == "planned" and not c.beats.strip()
     ]
+
+
+def start_scene_plans(slug: str) -> ServerJob:
+    """Claude writes the scene plan of every planned chapter that has none, in order."""
+    from app.generation import pipeline
+
+    todo = _without_scene_plan(slug)
     if not todo:
         raise bad_request("jobs.no_scene_plans")
 
     def work(handle: JobHandle) -> None:
         for i, number in enumerate(todo):
             handle.step(phase=str(number), done=i)
+            # The author may have written this plan since the job started
+            if number not in _without_scene_plan(slug):
+                continue
             with usage_context(chapter=number):
                 pipeline.generate_beats(slug, number)
         handle.step(done=len(todo))

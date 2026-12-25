@@ -54,7 +54,7 @@ export default function ChapterToolRail({ ctx, requested, onOpen }: Props) {
   if (panels.length === 0) return null
   return (
     <aside
-      className={`chapter-rail${openIndex >= 0 ? ' has-panel' : ''}`}
+      className={`chapter-rail${openIndex >= 0 && !ctx.streaming ? ' has-panel' : ''}`}
       onKeyDown={(e) => {
         // Esc inside a panel's own popup (info tip, settings) closes that first
         if (e.key === 'Escape' && openIndex >= 0 && !e.defaultPrevented) close()

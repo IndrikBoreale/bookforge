@@ -27,6 +27,7 @@ from app.chapters.models import (
 )
 from app.checks import runner
 from app.checks.models import CheckReport
+from app.errors import conflict
 from app.generation import insight, passage, pipeline, writing
 from app.jobs import runner as jobs
 from app.jobs import server
@@ -105,6 +106,9 @@ def chapter_briefing(slug: str, number: int) -> briefing.Briefing:
 
 @router.patch("/{number}")
 def update_chapter(slug: str, number: int, data: ChapterUpdate) -> ChapterDetail:
+    # Claude's plan would replace this one, and a scene plan has no versions
+    if data.beats is not None and pipeline.running_request(slug, number) == "beats":
+        raise conflict("chapter.busy", number=number)
     store.update_chapter(slug, number, data)
     return store.get_detail(slug, number)
 

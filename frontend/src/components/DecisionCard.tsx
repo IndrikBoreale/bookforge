@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GitFork } from 'lucide-react'
+import { useUnsavedInput } from '../useUnsavedInput'
 import '../styles/clarify.css'
 
 type Props = {
@@ -16,6 +17,8 @@ export default function DecisionCard({ options, disabled, onDecide }: Props) {
   const [choice, setChoice] = useState<string | null>(null)
   const [own, setOwn] = useState('')
   const decision = own.trim() || choice || ''
+  // Only the fix takes it along, and that is written by Claude: nothing else stores it
+  useUnsavedInput({ dirty: !!own.trim(), onDiscard: () => setOwn(''), temporary: true })
 
   return (
     <div className="decision-card">

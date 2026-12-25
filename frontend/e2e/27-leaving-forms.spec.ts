@@ -109,6 +109,7 @@ const openAudiobook = async (page: Page) => {
   const toggle = button(page, 'audiobook.title')
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
 }
+const addChapter = (api: Api, slug: string) => api.call('POST', `/projects/${slug}/chapters`, { title: 'Eins', brief: 'Notizen' })
 const ownAnswer = (page: Page) => page.locator('.contradiction.open').first()
 
 const FORMS: Record<string, Form> = {
@@ -259,6 +260,27 @@ const FORMS: Record<string, Form> = {
     old: '10',
     typed: '173',
   },
+  'autopilot settings': {
+    tab: 'chapters/1?panel=autopilot',
+    path: '/autopilot/settings',
+    arrange: async (api, slug) => {
+      await addChapter(api, slug)
+      await api.call('POST', `/projects/${slug}/chapters/1/plan/approve`)
+    },
+    type: (page, v) => openAndType(button(page, 'autopilot.settings.heading'), number(page, t('autopilot.settings.max_cost_usd')), v),
+    old: '2',
+    typed: '7.5',
+  },
+  'own answer to a question of Claude': {
+    tab: 'chapters/1',
+    path: '/chapters/1/questions',
+    arrange: async (api, slug) => {
+      await addChapter(api, slug)
+      await api.call('POST', `/projects/${slug}/chapters/1/questions`)
+    },
+    type: (page, v) => page.locator('.clarify-question').first().getByRole('textbox', { name: t('clarify.ownAnswer'), exact: true }).fill(v),
+    old: '',
+  },
   'context budget': { tab: 'settings', path: '', type: (page, v) => number(page, t('contextBudget.recapEvery')).fill(v), old: '10', typed: '17' },
 }
 
@@ -281,6 +303,7 @@ for (const [name, { tab, path = tab.startsWith('/') ? tab : `/${tab}`, global, a
     await leave(page)
     await expect(page).toHaveURL('/library')
     await expect(question(page)).toBeHidden()
+    await expect(page.locator('.chapter-steps')).toHaveCount(0) // The address changes before the chapter view is gone
     await page.goBack()
     await expect(page).toHaveURL(url)
 
@@ -692,4 +715,102 @@ test('an edited learning rule is still asked about after a look at the other lan
   await expect(page).toHaveURL('/library')
   expect(JSON.stringify(await api.call('GET', '/learning/rules?language=en'))).toContain('Ungespeichert')
   await removeRules(api)
+})
+
+const QUOTE = 'Der Wind trug den Geruch von Salz und Tang über die Klippen.' // the fake finds its own sentences
+
+/** A written chapter 1 with a finding that offers options and one with a proposed fix; opens its tools. */
+async function openTools(page: Page, api: Api) {
+  const slug = await newProject(api)
+  const chapter = `/projects/${slug}/chapters/1`
+  await addChapter(api, slug)
+  await api.call('PUT', `${chapter}/content`, { content: `Mara wartet.\n\n${QUOTE}` })
+  await api.call('POST', `/projects/${slug}/book/review`, {})
+  const conflict = { category: 'other', severity: 'medium', entity: 'Mara', quote: QUOTE, explanation: 'Widerspruch.', suggestion: '' }
+  const { id } = await api.call<{ id: number }>('POST', `/projects/${slug}/autofix/state-conflicts/1`, conflict)
+  await api.call('POST', `/projects/${slug}/autofix/issues/${id}/propose`, { instruction: '' })
+  await page.goto(`${chapter}?panel=check`)
+  return { slug, chapter, issue: page.locator(`#issue-${id}`) }
+}
+
+test('input for Claude that nothing stores: only "stay" or "leave anyway"', async ({ page, api }) => {
+  const { chapter, issue } = await openTools(page, api)
+  const instruction = issue.getByPlaceholder(t('autofix.instructionAgain'))
+  const fixText = issue.locator('.fix-edit').getByRole('textbox')
+  const decision = page.getByRole('textbox', { name: t('clarify.ownDecision'), exact: true }).first()
+  const feedback = page.getByPlaceholder(t('chapter.feedbackPlaceholder'))
+  const openRevise = () => page.getByRole('tab', { name: t('chapter.revise') }).click()
+
+  const asksOnce = async (input: Locator, reset: string) => {
+    await input.fill('Getippt')
+    await leave(page)
+    await expect(question(page).getByText(t('leave.notStored'))).toBeVisible()
+    await expect(answer(page, 'save')).toHaveCount(0)
+    await answer(page, 'stay').click()
+    await expect(question(page)).toBeHidden()
+    await expect(input).toHaveValue('Getippt')
+    await input.fill(reset)
+  }
+  await asksOnce(instruction, '')
+  await asksOnce(decision, '')
+  await button(issue, 'autofix.editReplacement').click()
+  await asksOnce(fixText, await fixText.inputValue())
+  await openRevise()
+  await asksOnce(feedback, '')
+
+  // Everything is back to what it was: nothing to ask
+  await leave(page)
+  await expect(page).toHaveURL('/library')
+  await expect(page.locator('.chapter-steps')).toHaveCount(0)
+  await page.goBack() // the tool is part of the address
+  await feedback.fill('Mehr Spannung.')
+  await leave(page)
+  await question(page).getByRole('button', { name: t('leave.anyway'), exact: true }).click()
+  await expect(page).toHaveURL('/library')
+  expect(await api.call('GET', chapter)).toMatchObject({ version_count: 1 })
+})
+
+test('"save and leave" says what it cannot store, and keeps it if saving fails', async ({ page, api }) => {
+  const { chapter } = await openTools(page, api)
+  const text = page.getByRole('textbox', { name: t('chapter.text') })
+  await text.press('Control+End')
+  await text.pressSequentially(' Neu.')
+  await page.getByRole('tab', { name: t('chapter.revise') }).click()
+  const feedback = page.getByPlaceholder(t('chapter.feedbackPlaceholder'))
+  await feedback.fill('Mehr Spannung.')
+  const held = await hold(page, 'PUT', `${chapter}/content`)
+  await leave(page)
+  await expect(question(page).getByText(t('leave.notStored'))).toBeVisible()
+  await answer(page, 'save').click()
+  await held.arrived
+  await held.fail()
+  await expect(question(page).getByRole('alert')).toHaveText(t('errors.llm.empty'))
+  await answer(page, 'stay').click()
+  await expect(feedback).toHaveValue('Mehr Spannung.')
+  await leave(page)
+  await answer(page, 'save').click()
+  await expect(page).toHaveURL('/library')
+  expect(await api.call('GET', chapter)).toMatchObject({ content: `Mara wartet.\n\n${QUOTE} Neu.` })
+})
+
+test('answers to several questions are stored one after another, and one without its entry stays', async ({ page, api }) => {
+  const slug = await newProject(api)
+  await FORMS['own answer to a question of Claude'].arrange!(api, slug)
+  await page.goto(`/projects/${slug}/chapters/1`)
+  const questions = page.locator('.clarify-question')
+  const count = await questions.count().then(async () => (await expect(questions.first()).toBeVisible(), questions.count()))
+  expect(count).toBeGreaterThan(1)
+  const own = (n: number) => questions.nth(n).getByRole('textbox', { name: t('clarify.ownAnswer'), exact: true })
+  for (let n = 0; n < count; n++) await own(n).fill(`Antwort ${n + 1}`)
+  const last = questions.nth(count - 1)
+  await last.getByRole('radio', { name: t('clarify.targets.bible'), exact: true }).click()
+  await last.getByRole('textbox', { name: t('clarify.entity'), exact: true }).fill('')
+  await leave(page)
+  await answer(page, 'save').click()
+  await expect(question(page).getByRole('alert')).toHaveText(t('errors.leave.invalid', { field: t('clarify.entity') }))
+  await answer(page, 'stay').click()
+  await expect(questions).toHaveCount(1)
+  await expect(own(0)).toHaveValue(`Antwort ${count}`)
+  const stored = await api.call<{ answer: string | null }[]>('GET', `/projects/${slug}/chapters/1/questions`)
+  expect(stored.map((q) => q.answer).filter(Boolean)).toHaveLength(count - 1)
 })

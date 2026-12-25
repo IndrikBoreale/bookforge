@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { autofixApi, type IssueFix } from '../autofixApi'
 import type { LogicIssue } from '../chaptersApi'
 import { useAction, useApiData } from '../useApi'
+import { useUnsavedInput } from '../useUnsavedInput'
 import { ChapterContext } from './chapterContext'
 import { DiffText } from './DiffView'
 import { ErrorMessage } from './ErrorMessage'
@@ -32,13 +33,13 @@ export default function IssueFixCard({ slug, issue, disabled, onApplied, readOnl
   const [edited, setEdited] = useState<Record<string, string>>({})
 
   const show = (next: IssueFix | undefined) => {
-    if (!next) return
+    if (!next) return false
     setData(next)
     setEdited({})
+    return true
   }
   const propose = async () => {
-    show(await run(() => autofixApi.propose(slug, issue.id, instruction), 'propose'))
-    setInstruction('')
+    if (show(await run(() => autofixApi.propose(slug, issue.id, instruction), 'propose'))) setInstruction('')
   }
   const accept = (current: IssueFix) => (track ? track(() => store(current), true) : store(current))
   const store = async (current: IssueFix) => {
@@ -64,8 +65,21 @@ export default function IssueFixCard({ slug, issue, disabled, onApplied, readOnl
   const unverified = fix?.status === 'accepted' && (!verification || verification.skipped)
   const off = disabled || busy
 
+  // Accepting changes the chapter and has Claude check it, a proposal is written by Claude: neither may
+  // start with "save and leave", so nothing stores this input. What was sent is not lost any more.
+  const changed = pending && fix.edits.some((e) => (edited[e.passage_id] ?? e.replacement) !== e.replacement)
+  useUnsavedInput({
+    dirty: (!!changed && busyKey !== 'accept') || (!readOnly && !!instruction.trim() && busyKey !== 'propose'),
+    onDiscard: () => {
+      setEdited({})
+      setInstruction('')
+    },
+    temporary: true,
+  })
+
   return (
-    <div className="stack fix-card">
+    // The answer replaces the texts: what is typed until then would be lost
+    <div className="stack fix-card" inert={busy}>
       {fix && (
         <div className="row">
           <span className={`badge fix-${fix.status}`}>{t(`autofix.status.${fix.status}`)}</span>
@@ -112,7 +126,7 @@ export default function IssueFixCard({ slug, issue, disabled, onApplied, readOnl
                 <textarea
                   rows={5}
                   value={text}
-                  onChange={(e) => setEdited({ ...edited, [preview.passage_id]: e.target.value })}
+                  onChange={(e) => setEdited((all) => ({ ...all, [preview.passage_id]: e.target.value }))}
                 />
               )}
               {edit?.rationale && <p className="muted">{edit.rationale}</p>}
@@ -120,7 +134,7 @@ export default function IssueFixCard({ slug, issue, disabled, onApplied, readOnl
                 <button
                   className="small secondary"
                   disabled={off}
-                  onClick={() => setEdited({ ...edited, [preview.passage_id]: edit.replacement })}
+                  onClick={() => setEdited((all) => ({ ...all, [preview.passage_id]: edit.replacement }))}
                 >
                   {t('autofix.editReplacement')}
                 </button>

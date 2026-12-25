@@ -1,5 +1,5 @@
 /* App shell (sidebar | main) and the project hero with its grouped tab bar. */
-.app { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+.app { --sidebar: 232px; display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); min-height: 100vh; }
 .app-main { min-width: 0; padding: var(--sp-6) var(--sp-7) var(--sp-7); }
 .app-main > main, .app-main > div { max-width: 1280px; margin: 0 auto; }
 
@@ -38,7 +38,7 @@
 .icon-btn.active { color: var(--ac); border-color: var(--ac); background: var(--ac-bg); }
 
 @media (max-width: 900px) {
-  .app { grid-template-columns: 60px minmax(0, 1fr); }
+  .app { --sidebar: 60px; }
   .sidebar { padding: var(--sp-3) var(--sp-2); align-items: center; }
   .sidebar .side-label { display: none; }
   .side-prefs { flex-direction: column; }

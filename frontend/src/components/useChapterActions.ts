@@ -1,9 +1,10 @@
-import type { Dispatch, SetStateAction } from 'react'
+import { useState, type Dispatch, type SetStateAction } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../api'
 import { chaptersApi, type ChapterDetail, type ContextPart, type LogicIssue } from '../chaptersApi'
 import { translationApi } from '../translationApi'
+import { useDiscardUnsavedInput, useUnsavedInput } from '../useUnsavedInput'
 import { beginLockingRequest, isLockingRequest } from './lockingRequests'
 import type { useChapterCheck } from './useChapterCheck'
 import { useChapterWriting } from './useChapterWriting'
@@ -12,9 +13,9 @@ type Options = {
   slug: string
   number: number
   chapter: ChapterDetail | null
-  title: string
-  brief: string
   beats: string
+  /** Title, notes and scene plan as far as they were changed. */
+  changedPlan: () => Partial<Pick<ChapterDetail, 'title' | 'brief' | 'beats'>>
   feedback: string
   setFeedback: Dispatch<SetStateAction<string>>
   /** Plan fields or editor text are unsaved (approve asks first). */
@@ -30,8 +31,8 @@ type Options = {
   setBusy: Dispatch<SetStateAction<string | null>>
   setNotice: Dispatch<SetStateAction<string | null>>
   setError: Dispatch<SetStateAction<unknown>>
-  /** Loads the chapter again (`useChapterLock`). */
-  refresh: () => void
+  /** Loads the chapter again (`useChapterLock`); after a refused action only if that costs no input. */
+  refresh: (refused?: boolean) => void
 }
 
 /** Errors of a page that does not know what happened to the chapter: in another tab, or after the connection broke. */
@@ -42,9 +43,8 @@ export function useChapterActions({
   slug,
   number,
   chapter,
-  title,
-  brief,
   beats,
+  changedPlan,
   feedback,
   setFeedback,
   dirty,
@@ -61,10 +61,15 @@ export function useChapterActions({
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { report, setReport, stale } = check
+  const discardAll = useDiscardUnsavedInput()
+
+  // Nothing stores the feedback but the rewrite that uses it: once sent, it is no longer lost
+  const [sent, setSent] = useState('')
+  useUnsavedInput({ dirty: !!feedback.trim() && feedback !== sent, onDiscard: () => setFeedback('') })
 
   function fail(err: unknown) {
     setError(err)
-    if (err instanceof ApiError && OUT_OF_DATE.includes(err.code)) refresh()
+    if (err instanceof ApiError && OUT_OF_DATE.includes(err.code)) refresh(true)
   }
 
   const writing = useChapterWriting({
@@ -102,14 +107,17 @@ export function useChapterActions({
     }
   }
 
-  const saveMeta = () => chaptersApi.updateChapter(slug, number, { title, brief, beats })
+  const saveMeta = () => chaptersApi.updateChapter(slug, number, changedPlan())
 
   async function write(withFeedback: boolean, exclude: ContextPart[] = []) {
     if (chapter?.version_count && !rewriteCost.confirmBudget()) return
-    await writing.write(
-      (onEvent, signal) => chaptersApi.streamDraft(slug, number, withFeedback ? feedback : '', onEvent, signal, exclude),
-      { save: ensureSaved, onStored: () => setFeedback('') },
-    )
+    const text = withFeedback ? feedback : ''
+    setSent(text)
+    await writing.write((onEvent, signal) => chaptersApi.streamDraft(slug, number, text, onEvent, signal, exclude), {
+      save: ensureSaved,
+      onStored: () => withFeedback && setFeedback(''),
+    })
+    setSent('') // Still there if the rewrite failed
   }
 
   async function fixIssue(issue: LogicIssue, choice = '') {
@@ -130,6 +138,17 @@ export function useChapterActions({
     })
   }
 
+  async function generateBeats() {
+    await run('beats', async () => {
+      // A scene plan has no versions: the one that is replaced cannot be brought back. It may also be
+      // one of another tab that this page does not know yet
+      const stored = await chaptersApi.getChapter(slug, number)
+      if ((beats.trim() || stored.beats.trim()) && !confirm(t('chapter.confirmRegenerateBeats', { number }))) return
+      await ensureSaved()
+      return chaptersApi.generateBeats(slug, number)
+    })
+  }
+
   async function approvePlan() {
     if (!confirm(t('chapter.confirmApprovePlan', { number }))) return
     await run('plan', async () => {
@@ -140,6 +159,7 @@ export function useChapterActions({
 
   async function retranslateChapter() {
     if (!rewriteCost.confirmBudget()) return
+    setSent(feedback)
     await run('retranslate', async () => {
       await ensureSaved()
       const result = await translationApi.retranslate(slug, number, feedback)
@@ -147,6 +167,7 @@ export function useChapterActions({
       setReport(null)
       return result
     })
+    setSent('')
   }
 
   async function approve() {
@@ -170,9 +191,10 @@ export function useChapterActions({
     if (!confirm(t('chapter.confirmDelete', { number }))) return
     await run('delete', async () => {
       await chaptersApi.deleteChapter(slug, number)
+      discardAll()
       navigate(`/projects/${encodeURIComponent(slug)}/chapters`)
     })
   }
 
-  return { ...writing, run, saveMeta, write, fixIssue, expand, dismissIssue, approvePlan, retranslateChapter, approve, removeChapter }
+  return { ...writing, run, saveMeta, write, fixIssue, expand, dismissIssue, generateBeats, approvePlan, retranslateChapter, approve, removeChapter }
 }

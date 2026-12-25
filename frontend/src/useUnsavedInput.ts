@@ -5,25 +5,30 @@ export type UnsavedInput = {
   /** There is input that would be lost (`dirty` of `useEdits`). Must become false once it is saved. */
   dirty: boolean
   /** A request runs that saves or replaces the input: nothing can be saved until it is done. */
-  busy: boolean
-  /** Saves the input; rejects if that failed (`attempt` of `useAction`). */
-  onSave: () => Promise<unknown>
+  busy?: boolean
+  /** Saves the input; rejects if that failed (`attempt` of `useAction`). Left out if nothing stores
+   * the input, e.g. an instruction for Claude: the question then says that it is lost. */
+  onSave?: () => Promise<unknown>
   /** Puts the saved values back, so `dirty` becomes false. */
   onDiscard: () => void
   /** The form element, if there is one: input the browser finds invalid is not sent. */
   form?: RefObject<HTMLFormElement | null>
+  /** The form goes when the chapter moves on (another text or status, Claude writes), as the tools and
+   * questions of the chapter view do: it does not load a chapter unasked while there is such input. */
+  temporary?: boolean
 }
 
 /** A form as the guard knows it; `input` always holds the latest callbacks. */
-export type GuardedForm = Pick<UnsavedInput, 'dirty' | 'busy'> & { input: RefObject<UnsavedInput> }
+export type GuardedForm = { dirty: boolean; busy: boolean; savable: boolean; input: RefObject<UnsavedInput> }
 
 export type FormRegistry = {
   report: (id: string, pathname: string, form: GuardedForm) => void
   remove: (id: string) => void
   discardAll: () => void
+  unsavedTemporary: () => boolean
 }
 
-export const FormRegistryContext = createContext<FormRegistry>({ report: () => {}, remove: () => {}, discardAll: () => {} })
+export const FormRegistryContext = createContext<FormRegistry>({ report: () => {}, remove: () => {}, discardAll: () => {}, unsavedTemporary: () => false })
 
 /**
  * Registers a form with the app's one guard (`components/ui/UnsavedInputGuard.tsx`), which asks
@@ -35,15 +40,19 @@ export function useUnsavedInput(input: UnsavedInput) {
   const { pathname } = useLocation()
   const id = useId()
   const latest = useRef(input)
-  const { dirty, busy } = input
+  const { dirty, busy = false } = input
+  const savable = !!input.onSave
 
   // Before the browser paints: the next click may already leave the page
   useLayoutEffect(() => {
     latest.current = input
   })
-  useLayoutEffect(() => report(id, pathname, { dirty, busy, input: latest }), [report, id, pathname, dirty, busy])
+  useLayoutEffect(() => report(id, pathname, { dirty, busy, savable, input: latest }), [report, id, pathname, dirty, busy, savable])
   useEffect(() => () => remove(id), [remove, id])
 }
 
 /** Drops all unsaved input of the page, for an action that replaces it with the author's consent. */
 export const useDiscardUnsavedInput = () => useContext(FormRegistryContext).discardAll
+
+/** Asks whether a `temporary` form holds unsaved input. */
+export const useUnsavedTemporary = () => useContext(FormRegistryContext).unsavedTemporary
