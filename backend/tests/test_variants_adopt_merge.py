@@ -96,6 +96,39 @@ def test_threads_are_the_variants_with_the_originals_events_before_the_branch(cl
     assert [e.chapter for e in found[early].events] == [2] and found[early].status == "opened"
 
 
+def test_a_thread_status_set_by_hand_survives_adopting(client, book):
+    """The same rules as for a deleted chapter: the events decide, except where the author did."""
+
+    def thread(slug, title, *events, **values):
+        return outline.create_thread(slug, ThreadInput(title=title, events=events, **values)).id
+
+    closed = event(1, "resolved")
+    reopened = thread(book, "Wieder offen", closed, status="opened")
+    reopened_there = thread(book, "In der Variante", closed, status="resolved")
+    goes_on = thread(book, "Geht weiter", closed, status="opened")
+    undone = thread(book, "Zurückgenommen", closed, status="resolved")
+    made = branch(client, book)
+    outline.update_thread(made, reopened_there, ThreadUpdate(status="opened"))
+    for thread_id in (reopened, reopened_there):
+        outline.update_thread(book, thread_id, ThreadUpdate(description="geändert"))
+    # The original's chapters before the branch say something new
+    later = [closed, event(2, "developed")]
+    outline.update_thread(book, goes_on, ThreadUpdate(events=later))
+    outline.update_thread(book, undone, ThreadUpdate(events=[event(1, "opened")], status="opened"))
+    # Added in the original, closed by hand, then its chapter 4 goes
+    events = [event(2, "opened"), event(4)]
+    by_hand = thread(book, "Von Hand beendet", *events, status="resolved")
+
+    adopt(client, made)
+    assert {t.id: t.status for t in outline.list_threads(book)} == {
+        reopened: "opened",
+        reopened_there: "opened",
+        goes_on: "developed",
+        undone: "opened",
+        by_hand: "resolved",
+    }
+
+
 def test_setups_are_the_variants_and_those_added_before_the_branch(client, book):
     def setup(slug, text, chapter, **values):
         data = SetupInput(description=text, planted_chapter=chapter, **values)

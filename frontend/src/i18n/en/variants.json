@@ -127,6 +127,7 @@
       "no_variant": "This project is not a plot variant.",
       "original_missing": "The original “{{slug}}” is not on this device. Import it first.",
       "job_running": "A job is running or a chapter is being written in “{{title}}”. Wait until it is finished or stop it.",
+      "follow_up_running": "The steps after approving chapter {{numbers}} are still running in “{{title}}”: backup, recap, plot threads, timeline, relationships and learning. This usually takes only a moment. Wait briefly and try again.",
       "shared_open": "Not approved in the original: chapter {{numbers}}. Approve it there first.",
       "in_use": "“{{title}}” is still being used, so it was not deleted. The backup was made. Close files of the project that are open in other programs and try again.",
       "editor_import_pending": "An editor's file is still being reviewed in “{{title}}”. Accept or reject its changes first.",

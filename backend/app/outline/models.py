@@ -108,6 +108,7 @@ class ThreadUpdate(BaseModel):
 
 class PlotThread(ThreadInput):
     id: int
+    tracked: bool = False  # Read from the text of a chapter, not planned (outline/trim.py)
     created_at: datetime
     updated_at: datetime
 

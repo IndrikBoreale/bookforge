@@ -10,7 +10,7 @@ Spec for the relationship graph and the list of places in the Timeline tab. Stat
 
 ## Proposals
 - After each approval: a share of the approval's one Claude call ([chapters](chapters.md), `generation/approval.py`), so no call of its own. It gets the characters and the known relationships and returns only new or changed ones. It is left out for translations and while the Bible has fewer than two characters. Only if the shared call has no usable answer, the hook asks on its own (profile `relations_chapter`). Either answer is stored only while the chapter is still approved with the text Claude read (`chapters/reading.py`).
-- For a written book: `POST .../relations/suggest`, one call over the summaries of the approved chapters (profile and cost action `relations_book`), only on a click. Entries carry the chapter where a relationship first shows or changes.
+- For a written book: `POST .../relations/suggest`, one call over the summaries of the approved chapters (profile and cost action `relations_book`), only on a click. Entries carry the chapter where a relationship first shows or changes. The answer is stored in one transaction and only for chapters that still exist with the text they had before the call: chapters deleted, rewritten or added meanwhile are left out and keep the proposals they have by then (#456).
 - Both store proposals. A run replaces the open proposals of its chapter, or all of them for the whole book, and skips what says nothing new about a pair. Confirmed entries are never changed. Deleting a chapter removes its proposals; a confirmed relationship that starts in it stays, like a confirmed Bible entry.
 
 ## Graph

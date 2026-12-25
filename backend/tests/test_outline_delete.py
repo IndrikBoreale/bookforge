@@ -3,6 +3,7 @@ resolved and setups it paid off are open again, its unconfirmed proposals go. Wh
 entered, confirmed or planned from the script stays."""
 
 import importlib
+import json
 
 import pytest
 
@@ -18,6 +19,7 @@ from tests.helpers.variants import add_rows, adopt, branch, rows
 from tests.workflow import accept
 
 claude = outline.claude
+threads_step = importlib.import_module("app.migrations.project_db.202612251612_tracked_threads")
 step = importlib.import_module("app.migrations.project_db.202612241310_tracked_setups")
 
 
@@ -250,3 +252,22 @@ def test_existing_proposals_count_as_read_from_an_approved_text(book):
     with connect(book) as conn:
         step.up(conn)
     assert rows(book, "SELECT description FROM setups WHERE tracked") == [("Vorschlag 1",)]
+
+
+def test_existing_thread_proposals_count_as_read_from_a_text_that_opened_them(book):
+    def of(title: str, *events: dict, proposed: int = 1) -> dict:
+        return {"title": title, "proposed": proposed, "events": json.dumps(events)}
+
+    by_hand = {"chapter": 1, "kind": "opened", "auto": False}
+    add_rows(
+        book,
+        "plot_threads",
+        of("Aus dem Text", event(1, "opened"), event(2, "developed")),
+        of("Geplant"),
+        of("Geplant und entwickelt", event(2, "developed")),
+        of("Von Hand", by_hand),
+        of("Bestätigt", event(1, "opened"), proposed=0),
+    )
+    with connect(book) as conn:
+        threads_step.up(conn)
+    assert rows(book, "SELECT title FROM plot_threads WHERE tracked") == [("Aus dem Text",)]

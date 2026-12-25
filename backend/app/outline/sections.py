@@ -21,10 +21,26 @@ def require_original(project: Project) -> None:
     projects.require_original(project, "outline.translation")
 
 
-def _since(thread: PlotThread) -> str:
+def can_open(thread: PlotThread, number: int) -> bool:
+    """Whether the text of this chapter may be the opening the thread lacks: it is planned, or
+    an earlier text of the chapter opened it."""
+    return all(e.kind != "opened" and e.chapter >= number for e in thread.events)
+
+
+def _title(thread: PlotThread, t: dict, number: int | None) -> str:
+    """The thread with its status and since when. Where the text of chapter `number` can open it
+    (`can_open`), it is not opened yet, unless that was planned for an earlier chapter."""
+    status = t["status"][thread.status]
+    planned = thread.planned_open_chapter
+    waits = number is not None and can_open(thread, number) and (planned or number) >= number
     if thread.events:
-        return str(thread.events[0].chapter)
-    return str(thread.planned_open_chapter or "?")
+        line, since = t["thread_later" if waits else "thread_line"], thread.events[0].chapter
+        return line.format(title=thread.title, status=status, since=since)
+    if planned and not waits:
+        return t["thread_line"].format(title=thread.title, status=status, since=planned)
+    if thread.status == "opened":
+        status = t["not_opened"]
+    return t["thread_unopened"].format(title=thread.title, status=status)
 
 
 def _due_mark(planned: int | None, number: int | None, t: dict) -> str:
@@ -51,18 +67,20 @@ def entry_text(entry: OutlineEntry, t: dict) -> str:
 
 
 def thread_lines(
-    threads: list[PlotThread], t: dict, with_ids: bool = False, number: int | None = None
+    threads: list[PlotThread],
+    t: dict,
+    with_ids: bool = False,
+    number: int | None = None,
+    due: bool = False,
 ) -> str:
-    """One line per thread. With a chapter number, planned resolutions are marked due."""
+    """One line per thread, as the text of chapter `number` finds it. `due`: planned resolutions
+    are marked due."""
     lines = []
     for thread in threads:
         line = "- "
         if with_ids:
             line += f"[{thread.id}] "
-        line += "**" + t["thread_line"].format(
-            title=thread.title, status=t["status"][thread.status], since=_since(thread)
-        )
-        line += "**"
+        line += f"**{_title(thread, t, number)}**"
         if thread.proposed:
             line += f" ({t['proposal']})"
         if thread.description:
@@ -78,7 +96,7 @@ def thread_lines(
             plan.append(t["resolve_planned"].format(number=thread.planned_resolve_chapter))
         if plan:
             line += f" ({'; '.join(plan)})"
-        if thread.status != "resolved":
+        if due and thread.status != "resolved":
             line += _due_mark(thread.planned_resolve_chapter, number, t)
         lines.append(line)
     return "\n".join(lines)
@@ -146,9 +164,9 @@ def context_section(project: Project, number: int) -> str:
     threads = [th for th in unresolved if _opened_before(th, number)]
     to_open = [th for th in unresolved if not th.events and th.planned_open_chapter == number]
     if threads:
-        parts.append(section(t["threads"], thread_lines(threads, t, number=number)))
+        parts.append(section(t["threads"], thread_lines(threads, t, number=number, due=True)))
     if to_open:
-        parts.append(section(t["to_open"], thread_lines(to_open, t)))
+        parts.append(section(t["to_open"], thread_lines(to_open, t, number=number)))
     setups = [s for s in store.list_setups(slug) if s.status == "planted"]
     open_setups = [s for s in setups if s.planted_chapter is None or s.planted_chapter < number]
     to_plant = [s for s in setups if s.planted_chapter == number]

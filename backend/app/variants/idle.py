@@ -2,6 +2,7 @@
 
 import threading
 
+from app import hooks
 from app.chapters import store as chapters
 from app.errors import conflict
 from app.generation import pipeline
@@ -13,8 +14,15 @@ LOCK = threading.Lock()
 
 
 def require_idle(*slugs: str) -> None:
-    """Refuses while a job runs or a chapter is being written in one of the projects."""
+    """Refuses while a job runs, a chapter is being written or an approval still has steps to do
+    in one of the projects."""
     for slug in slugs:
         writing = any((slug, c.number) in pipeline.BUSY for c in chapters.list_chapters(slug))
         if writing or sources.running(slug):
             raise conflict("variants.job_running", title=projects.get_project(slug).title)
+        if numbers := hooks.following(slug):
+            raise conflict(
+                "variants.follow_up_running",
+                title=projects.get_project(slug).title,
+                numbers=", ".join(map(str, numbers)),
+            )
