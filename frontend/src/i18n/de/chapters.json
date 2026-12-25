@@ -48,7 +48,14 @@
     "approving": "Abnahme läuft, der Text ist so lange gesperrt.",
     "notCompleted": {
       "approve": "Die Abnahme wurde nicht abgeschlossen. Das Kapitel ist noch offen.",
-      "beats": "Es wurde kein neuer Szenenplan erstellt."
+      "beats": "Es wurde kein neuer Szenenplan erstellt.",
+      "draft": "Es wurde kein neuer Text gespeichert."
+    },
+    "unfinished": {
+      "failed": "Claude konnte den letzten Text nicht fertig schreiben, davon wurde nichts gespeichert: {{error}}",
+      "interrupted": "BookForge wurde neu gestartet, während Claude dieses Kapitel geschrieben hat. Von diesem Text wurde nichts gespeichert, und er wird nicht von selbst fortgesetzt.",
+      "stored": "Der neue Text ist gespeichert, nur die Suche nach neuen Namen wurde nicht abgeschlossen. Du kannst sie bei den Vorschlägen für die Story Bible erneut starten.",
+      "seen": "Verstanden"
     },
     "confirmApprove": "Menschliche Prüfung von Kapitel {{number}} abschließen und das Kapitel akzeptieren? Danach ist es gesperrt.",
     "saveBeforeApprove": "Es gibt ungespeicherte Änderungen. Speichern und freigeben?",
@@ -188,6 +195,8 @@
       "not_approved": "Kapitel {{number}} ist nicht akzeptiert.",
       "has_later": "Das geht nur beim letzten Kapitel.",
       "busy": "Für Kapitel {{number}} läuft bereits eine Anfrage.",
+      "not_writing": "Claude schreibt gerade nicht an Kapitel {{number}}.",
+      "text_stored": "Zu spät zum Abbrechen: Der neue Text von Kapitel {{number}} ist schon gespeichert. Die vorige Fassung findest du unter „Versionen“.",
       "empty": "Der Kapiteltext ist leer.",
       "no_draft": "Es gibt noch keinen Kapiteltext.",
       "extraction_failed": "Der Text ist gespeichert, aber die Suche nach neuen Namen ist fehlgeschlagen. Du kannst sie erneut starten.",
@@ -208,7 +217,8 @@
   "ui": {
     "job": {
       "kind": {
-        "scene_plans": "Szenenpläne"
+        "scene_plans": "Szenenpläne",
+        "writing": "Kapiteltext"
       }
     }
   }

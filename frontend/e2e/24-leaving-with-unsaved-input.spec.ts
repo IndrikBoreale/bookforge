@@ -1,6 +1,6 @@
 // Leaving a chapter with unsaved input: BookForge asks inside the app, the browser asks on reload
 // and close. Nothing is asked without unsaved input, and never twice.
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { type Api, expect, hold, t, test } from './fixtures.ts'
 
 type Chapter = { title: string; brief: string; beats: string; content: string; status: string; versions: unknown[] }
@@ -710,38 +710,21 @@ test('the text is locked from the start of the autopilot until its result is sho
   await expect(editor(page)).toHaveValue((await load(api, slug)).content)
 })
 
-/** Chapter 2, ready to be rewritten; the fake writes slowly for this feedback (`app/llm/fake.py`). */
+/** Chapter 2, ready to be rewritten. */
 async function openForRewrite(page: Page, api: Api, title: string) {
   const { slug } = await openChapter(page, api, title)
   await api.prepareScript(slug)
   await api.approveChapter(slug, 1)
   await page.goto(`${url(slug)}?panel=revise`)
-  const calls: string[] = []
-  const aborted: string[] = []
-  const isDraft = (u: string) => u.endsWith(`${url(slug)}/draft`)
-  page.on('request', (r) => void (isDraft(r.url()) && calls.push(r.url())))
-  page.on('requestfailed', (r) => void (isDraft(r.url()) && aborted.push(r.url())))
-  await page.getByPlaceholder(t('chapter.feedbackPlaceholder')).fill('Mehr Spannung. [langsam]')
-  return { slug, calls, aborted }
+  await page.getByPlaceholder(t('chapter.feedbackPlaceholder')).fill('Mehr Spannung.')
+  return { slug }
 }
 
-/** Waits until nothing of a cancelled rewrite runs any more. Until then the chapter is taken, so no
- * passage can be rewritten; the answer to that is stored nowhere. */
-const rewriteEnded = (request: APIRequestContext, slug: string) =>
-  expect
-    .poll(async () => {
-      const [selection] = TEXT.split('\n')
-      const data = { content: TEXT, start: 0, end: selection.length }
-      return (await request.post(`/api${url(slug)}/passage`, { data })).text()
-    })
-    .toContain('"type": "done"')
-
-test('leaving while the text is saved before a rewrite keeps the text and stops the rewrite', async ({ page, api }) => {
-  const { slug, calls, aborted } = await openForRewrite(page, api, 'Neuschreiben verlassen')
+test('leaving while the text is saved before a rewrite keeps the text, and Claude goes on', async ({ page, api }) => {
+  const { slug } = await openForRewrite(page, api, 'Neuschreiben verlassen')
   const saves = countSaves(page, slug)
   await typeText(page)
   const text = await hold(page, 'PUT', `${url(slug)}/content`)
-  await hold(page, 'POST', `${url(slug)}/draft`)
   await button(page, t('chapter.rewrite')).click()
   await text.arrived
   await toBible(page, slug).click()
@@ -750,29 +733,11 @@ test('leaving while the text is saved before a rewrite keeps the text and stops 
   await text.release()
   await atBible(page, slug)
 
-  // Never sent, or sent and cancelled by the page; held back, so the backend never saw it
-  await expect.poll(() => aborted.length).toBe(calls.length)
+  // The rewrite starts with the saved text, although nobody is there to follow it
+  await expect.poll(async () => (await load(api, slug)).versions).toHaveLength(3)
   expect(saves).toHaveLength(1)
-  const { content, versions } = await load(api, slug)
-  expect(content).toBe(`${TEXT} ${TYPED}`)
-  expect(versions).toHaveLength(2)
-})
-
-test('leaving while Claude writes asks nothing and keeps the last saved version', async ({ page, api, request }) => {
-  const { slug, calls, aborted } = await openForRewrite(page, api, 'Schreiben verlassen')
-  const asked = browserQuestions(page)
-  const before = await load(api, slug)
-  await button(page, t('chapter.rewrite')).click()
-  await expect(page.locator('.live-text')).toContainText('Der Wind trug den Geruch')
-  await toBible(page, slug).click()
-  await atBible(page, slug)
-  await expect(question(page)).toBeHidden()
-  expect(asked).toEqual([])
-
-  await expect.poll(() => aborted.length).toBe(1)
-  expect(calls).toHaveLength(1)
-  await rewriteEnded(request, slug)
-  expect(await load(api, slug)).toEqual(before)
+  const typed = await api.call<{ content: string }>('GET', `${url(slug)}/versions/2`)
+  expect(typed.content).toBe(`${TEXT} ${TYPED}`)
 })
 
 test('discarded text is not saved by a dialogue check that ends while the next project loads', async ({ page, api }) => {
@@ -788,7 +753,6 @@ test('discarded text is not saved by a dialogue check that ends while the next p
 
 test('a dialogue check that ends after a rewrite does not bring the old text back', async ({ page, api }) => {
   const { slug } = await openForRewrite(page, api, 'Prüfung nach Neuschreiben')
-  await page.getByPlaceholder(t('chapter.feedbackPlaceholder')).fill('Mehr Spannung.')
   const saves = countSaves(page, slug)
   const finish = await holdVoiceCheck(page, slug)
   await typeText(page)

@@ -31,13 +31,20 @@ export type ContextPart = NonNullable<Body<'DraftRequest'>['exclude']>[number]
 export type DraftPhase = 'context' | 'writing' | 'saving' | 'extracting'
 export type DraftUsage = { calls: number; input_tokens: number; output_tokens: number; cost_usd: number }
 export type DraftEvent =
+  | { type: 'started'; at: string }
   | { type: 'text'; text: string }
   | { type: 'phase'; phase: DraftPhase }
   | { type: 'scene'; index: number }
   | ({ type: 'usage' } & DraftUsage)
   | { type: 'status'; code: string }
+  /** The author cancelled it: nothing was stored */
+  | { type: 'cancelled' }
   | { type: 'done'; chapter: ChapterDetail; warning: { code: string; params: Record<string, unknown> } | null }
   | { type: 'error'; code: string; params: Record<string, unknown> }
+
+/** While a chapter is written the backend shows a sign of life twice a second. Without one it is gone, even
+ * if the connection stays open: the dev server's proxy does not end it. */
+const MAX_SILENCE = 10_000
 
 export const chaptersApi = {
   listChapters: (slug: string) => request<Chapter[]>(`${p(slug)}/chapters`),
@@ -82,7 +89,8 @@ export const chaptersApi = {
     request<ContextReport>(
       `${p(slug)}/chapters/${n}/context${exclude.length ? '?' + exclude.map((k) => `exclude=${k}`).join('&') : ''}`,
     ),
-  /** Generate chapter text as a stream (server-sent events over POST). */
+  /** Claude writes the chapter in a background job; the stream follows it (server-sent events over
+   * POST) and may be left at any time. */
   streamDraft(
     slug: string,
     n: number,
@@ -109,6 +117,14 @@ export const chaptersApi = {
   streamExpand(slug: string, n: number, onEvent: (event: DraftEvent) => void, signal?: AbortSignal) {
     return chaptersApi.streamChapter(`${p(slug)}/chapters/${n}/expand`, {}, onEvent, signal)
   },
+  /** Follows the draft, rewrite, fix or expansion that runs: everything so far, then live. */
+  async joinWriting(slug: string, n: number, onEvent: (event: DraftEvent) => void, signal?: AbortSignal) {
+    await readSse<DraftEvent>(await fetchOrThrow(`${p(slug)}/chapters/${n}/writing`, { signal }), onEvent, MAX_SILENCE)
+  },
+  /** Ends it; nothing is stored. Refused once the text is stored. */
+  cancelWriting: (slug: string, n: number) => post<void>(`${p(slug)}/chapters/${n}/writing/cancel`),
+  /** The author has seen how the last one ended (`ChapterDetail.unfinished`). */
+  forgetUnfinished: (slug: string, n: number) => del(`${p(slug)}/chapters/${n}/writing`),
   async streamChapter(
     url: string,
     body: unknown,
@@ -137,7 +153,7 @@ export const chaptersApi = {
   ) {
     const init = { ...json('POST', body), signal }
     const response = await fetchOrThrow(url, budgetConfirmed ? withBudgetHeader(init) : init)
-    await readSse<DraftEvent>(response, onEvent)
+    await readSse<DraftEvent>(response, onEvent, MAX_SILENCE)
   },
   diffChapter: (slug: string, n: number, data: DiffRequest) =>
     request<DiffResult>(`${p(slug)}/chapters/${n}/diff`, json('POST', data)),

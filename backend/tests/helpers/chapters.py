@@ -82,7 +82,7 @@ class FakeClaude:
 
 
 # M25 live-view events; most tests only look at text, status, done and error
-PROGRESS = {"phase", "scene", "usage"}
+PROGRESS = {"started", "phase", "scene", "usage"}
 
 
 def sse(response, progress=False):

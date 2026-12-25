@@ -94,7 +94,7 @@ def get_version(slug: str, number: int, version: int) -> Version:
 
 
 def get_detail(slug: str, number: int) -> ChapterDetail:
-    from app.generation import pipeline
+    from app.generation import pipeline, writing
 
     # First: a request that ends meanwhile then shows as running with its result, never the
     # chapter before it with nothing running
@@ -107,6 +107,7 @@ def get_detail(slug: str, number: int) -> ChapterDetail:
         **chapter.model_dump(),
         content=current_content(slug, number),
         running=running,
+        unfinished=None if running else writing.unfinished(slug, number),
         versions=list_versions(slug, number),
         proposed_entities=proposed,
         issues=chapter_issues.list_issues(slug, status="open", chapter=number),

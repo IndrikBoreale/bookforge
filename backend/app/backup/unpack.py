@@ -161,6 +161,18 @@ def _require_same_book(slug: str, archived: Project, confirmed: bool) -> None:
         raise conflict("backup.other_book", title=current.title, other=archived.title)
 
 
+def swap(work: Path, destination: Path) -> None:
+    """Puts the unpacked project in the place of the existing one."""
+    old = _staging_root() / f"old-{uuid.uuid4().hex}"
+    destination.replace(old)
+    try:
+        work.replace(destination)
+    except OSError:
+        old.replace(destination)
+        raise
+    shutil.rmtree(old, ignore_errors=True)
+
+
 def restore(
     source: BinaryIO | Path,
     *,
@@ -174,6 +186,7 @@ def restore(
     `read_book`) only if `other_book=True` confirms that; a safety backup of it is taken
     first."""
     from app.backup import auto, glossary_ids, series_ids
+    from app.generation import writing
     from app.series import store as series_store
     from app.variants import guards as variants
     from app.variants import restore as variant_restore
@@ -187,6 +200,7 @@ def restore(
         exists = destination.exists()
         if exists and not replace:
             raise conflict("backup.slug_taken", slug=slug, suggestion=free_slug(slug))
+        writing.require_none(slug)  # Its text would end up in the restored book
         staging = _staging_root() / f"import-{uuid.uuid4().hex}"
         work, series_work = staging / "project", staging / "series"
         work.mkdir(parents=True)
@@ -242,14 +256,8 @@ def restore(
             if exists:
                 if (destination / projects.PROJECT_FILE).is_file():
                     safety = auto.create_backup(slug, "pre-restore", prune=False).name
-                old = _staging_root() / f"old-{uuid.uuid4().hex}"
-                destination.replace(old)
-                try:
-                    work.replace(destination)
-                except OSError:
-                    old.replace(destination)
-                    raise
-                shutil.rmtree(old, ignore_errors=True)
+                with writing.none_running(slug):  # Again: the backup may have taken a while
+                    swap(work, destination)
             else:
                 work.replace(destination)
             if joins and series is not None and manifest.series is not None:

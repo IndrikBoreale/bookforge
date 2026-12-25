@@ -3,7 +3,7 @@ import { ApiError } from '../api'
 import { chaptersApi, type ChapterDetail } from '../chaptersApi'
 import { usePolling } from '../useApi'
 
-/** Requests whose chapter keeps no input meanwhile: the approval (text) and the scene plan (plan). */
+/** Requests whose chapter keeps no input meanwhile: the approval and Claude's writing (text), the scene plan (plan). */
 export type LockingRequest = NonNullable<ChapterDetail['running']>
 
 /** How often a page that did not start the request asks whether it still runs. */
@@ -23,6 +23,7 @@ function subscribe(listener: (ended?: Ended) => void) {
   return () => void listeners.delete(listener)
 }
 
+/** Requests of `run` in `useChapterActions.ts`; the writing is started and followed by `useChapterWriting.ts`. */
 export const isLockingRequest = (label: string): label is LockingRequest => label === 'approve' || label === 'beats'
 
 /** Marks the request as running; the returned function ends it with its result or error. */
@@ -69,8 +70,12 @@ type Options = {
   onNotCompleted: (request: LockingRequest) => void
 }
 
-const completed = (request: LockingRequest, before: ChapterDetail | null, after: ChapterDetail) =>
-  request === 'approve' ? after.status === 'approved' : after.beats !== before?.beats
+function completed(request: LockingRequest, before: ChapterDetail | null, after: ChapterDetail) {
+  if (request === 'approve') return after.status === 'approved'
+  // `unfinished` says itself why there is no new text
+  if (request === 'draft') return !!after.unfinished || after.version_count > (before?.version_count ?? 0)
+  return after.beats !== before?.beats
+}
 
 /**
  * The request that locks the chapter: one of this page, or one the backend reports
@@ -105,8 +110,10 @@ export function useChapterLock({ slug, number, chapter, busy, dirty, apply, show
       try {
         const detail = await chaptersApi.getChapter(slug, number)
         const { waiting: stillWaiting, running: request, chapter: before } = latest.current
-        // Nothing to show while it runs: showing the chapter again would move the cursor to a search hit
-        if (!stillWaiting || !request || detail.running === request) return
+        if (!stillWaiting || !request) return
+        // Nothing to show while it runs: showing the chapter again would move the cursor to a search hit.
+        // Only the writing is followed live: the page joins it again (`useChapterWriting.ts`).
+        if (detail.running === request) return request === 'draft' ? showChapter(detail) : undefined
         setError(null) // Such as the refusal that told this page of the request
         show(detail)
         if (!completed(request, before, detail)) onNotCompleted(request)
@@ -116,7 +123,14 @@ export function useChapterLock({ slug, number, chapter, busy, dirty, apply, show
     },
     POLL_MS,
   )
-  // If this fails too, the error that led here is still the one to show
-  const refresh = () => void chaptersApi.getChapter(slug, number).then(show, () => undefined)
+  // If this fails too, the error that led here is still the one to show, unless the chapter tells it itself
+  const refresh = () =>
+    void chaptersApi.getChapter(slug, number).then(
+      (detail) => {
+        if (detail.unfinished) setError(null)
+        show(detail)
+      },
+      () => undefined,
+    )
   return { lockingRequest: own ?? running, pollError, refresh }
 }

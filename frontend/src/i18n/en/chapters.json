@@ -48,7 +48,14 @@
     "approving": "Approval is running, the text is locked until it is done.",
     "notCompleted": {
       "approve": "The approval was not completed. The chapter is still open.",
-      "beats": "No new scene plan was created."
+      "beats": "No new scene plan was created.",
+      "draft": "No new text was saved."
+    },
+    "unfinished": {
+      "failed": "Claude could not finish the last text, nothing of it was saved: {{error}}",
+      "interrupted": "BookForge was restarted while Claude was writing this chapter. Nothing of that text was saved, and it does not go on by itself.",
+      "stored": "The new text is saved, only the search for new names was not completed. You can run it again in the Story bible proposals.",
+      "seen": "Got it"
     },
     "confirmApprove": "Complete the human check of chapter {{number}} and accept it? It will be locked afterwards.",
     "saveBeforeApprove": "There are unsaved changes. Save and approve?",
@@ -188,6 +195,8 @@
       "not_approved": "Chapter {{number}} is not accepted.",
       "has_later": "This only works for the last chapter.",
       "busy": "A request for chapter {{number}} is already running.",
+      "not_writing": "Claude is not writing chapter {{number}} right now.",
+      "text_stored": "Too late to cancel: the new text of chapter {{number}} is already saved. You find the previous one under “Versions”.",
       "empty": "The chapter text is empty.",
       "no_draft": "There is no chapter text yet.",
       "extraction_failed": "The text is saved, but the search for new names failed. You can run it again.",
@@ -208,7 +217,8 @@
   "ui": {
     "job": {
       "kind": {
-        "scene_plans": "Scene plans"
+        "scene_plans": "Scene plans",
+        "writing": "Chapter text"
       }
     }
   }

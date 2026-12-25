@@ -4,6 +4,7 @@ import json
 import logging
 from collections.abc import Collection, Generator
 from contextlib import closing
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import cast
 
@@ -13,7 +14,7 @@ from app.bible.models import EntityUpdate
 from app.busy import Busy
 from app.chapters import issues as chapter_issues
 from app.chapters import store as chapters
-from app.chapters.models import Chapter, RunningRequest
+from app.chapters.models import Chapter, DraftPhase, RunningRequest
 from app.costs.tracker import usage_context, usage_since
 from app.errors import AppError, bad_request, conflict
 from app.export.book import SCENE_BREAK_RE
@@ -117,9 +118,9 @@ def _event(payload: dict) -> str:
 ALIVE = ": waiting\n\n"
 
 
-def _phase(name: str) -> str:
-    """M25: step of a draft for the live view (context, writing, saving, extracting)."""
-    return _event({"type": "phase", "phase": name})
+def _phase(name: DraftPhase) -> dict:
+    """M25: step of a draft for the live view."""
+    return {"type": "phase", "phase": name}
 
 
 class SceneCounter:
@@ -140,19 +141,23 @@ class SceneCounter:
         return self.index if changed else None
 
 
-def stream_draft(
-    slug: str, number: int, feedback: str = "", exclude: Collection[str] = ()
-) -> Generator[str]:
-    """Server-sent events: text chunks, at the end done (with chapter) or error.
-    `exclude` leaves per-chapter context parts out (M25)."""
-    yield from _stream_text(slug, number, feedback, exclude=exclude)
+@dataclass(frozen=True)
+class Order:
+    """A chapter text to write: a draft or, with `feedback`, a rewrite. `exclude` leaves
+    per-chapter context parts out (M25).
 
+    `issue_id`: fixes a logic problem from the whole-book check. Claude rewrites the chapter with
+    the problem's explanation as feedback; `feedback` is the resolution the author picked (M26).
+    `expand`: lengthens a chapter below its word target (or the chapter minimum), Claude deepens
+    the existing scenes. For both an accepted chapter is unlocked and has to pass both checks
+    again."""
 
-def stream_fix(slug: str, number: int, issue_id: int, choice: str = "") -> Generator[str]:
-    """Fixes a logic problem from the whole-book check: Claude rewrites the chapter with
-    the problem's explanation as feedback. An accepted chapter is unlocked for this and
-    has to pass both checks again. `choice` is the resolution the author picked (M26)."""
-    yield from _stream_text(slug, number, choice, issue_id=issue_id)
+    slug: str
+    number: int
+    feedback: str = ""
+    issue_id: int | None = None
+    expand: bool = False
+    exclude: Collection[str] = ()
 
 
 def expand_target(project: Project, number: int) -> int:
@@ -172,49 +177,38 @@ def _expand_feedback(project: Project, number: int) -> str:
     return T[project.language]["task_expand"].format(words=words, target=target)
 
 
-def stream_expand(slug: str, number: int) -> Generator[str]:
-    """Lengthens a chapter below its word target (or the chapter minimum): Claude deepens
-    the existing scenes. Like a fix, an accepted chapter is unlocked for this and has to
-    pass both checks again."""
-    yield from _stream_text(slug, number, "", expand=True)
+def prepare(order: Order) -> Order:
+    """The gates before a text is written; returns the order with the feedback for Claude."""
+    slug, number, feedback = order.slug, order.number, order.feedback
+    project = projects.get_project(slug)
+    _no_translation(project)
+    variants.require_open(slug, number)
+    if order.expand:
+        feedback = _expand_feedback(project, number)
+        script_review.require_ready(slug)
+    elif order.issue_id is None:
+        chapters.require_editable(slug, number)
+        script_review.require_ready(slug)
+        chapters.require_writable(slug, number)
+    else:
+        issue = chapter_issues.require_open(slug, order.issue_id, number)
+        if not chapters.current_content(slug, number).strip():
+            raise bad_request("chapter.no_draft", number=number)
+        # For a fix, `feedback` carries the author's chosen resolution (M26)
+        feedback = chapter_issues.fix_feedback(issue, project.language, feedback)
+        script_review.require_ready(slug)
+    return replace(order, feedback=feedback)
 
 
-def _stream_text(
-    slug: str,
-    number: int,
-    feedback: str,
-    issue_id: int | None = None,
-    expand: bool = False,
-    exclude: Collection[str] = (),
-) -> Generator[str]:
-    # A fix or an expansion may change an accepted chapter
-    unlock = issue_id is not None or expand
-    try:
-        project = projects.get_project(slug)
-        _no_translation(project)
-        variants.require_open(slug, number)
-        if expand:
-            feedback = _expand_feedback(project, number)
-            script_review.require_ready(slug)
-        elif issue_id is None:
-            chapters.require_editable(slug, number)
-            script_review.require_ready(slug)
-            chapters.require_writable(slug, number)
-        else:
-            issue = chapter_issues.require_open(slug, issue_id, number)
-            if not chapters.current_content(slug, number).strip():
-                raise bad_request("chapter.no_draft", number=number)
-            # For a fix, `feedback` carries the author's chosen resolution (M26)
-            feedback = chapter_issues.fix_feedback(issue, project.language, feedback)
-            script_review.require_ready(slug)
-        claim_chapter(slug, number)
-    except AppError as exc:
-        yield _event({"type": "error", **exc.detail})
-        return
+def write_text(order: Order) -> Generator[dict | None]:
+    """Writes a prepared order; the caller (writing.py) holds the chapter. Yields its events, and
+    None while Claude is silent; the last one is `done` (with the chapter) or `error`. Closing it
+    stops Claude. Nothing is stored before it is asked to go on after the phase `saving`."""
+    slug, number = order.slug, order.number
     started = datetime.now(UTC).isoformat()
     try:
         yield _phase("context")
-        system, base, task, kind = draft_parts(slug, number, feedback, exclude)
+        system, base, task, kind = draft_parts(slug, number, order.feedback, order.exclude)
         parts: list[str] = []
         action = "rewrite" if kind == "regenerated" else "draft"
         with usage_context(action=action):
@@ -224,26 +218,26 @@ def _stream_text(
         with closing(pieces):  # an ended call is booked before the chapter is free again
             for piece in pieces:
                 if not piece:
-                    yield ALIVE
+                    yield None
                     continue
                 parts.append(piece)
-                yield _event({"type": "text", "text": piece})
+                yield {"type": "text", "text": piece}
                 scene = scenes.feed(piece)
                 if scene is not None:
-                    yield _event({"type": "scene", "index": scene})
+                    yield {"type": "scene", "index": scene}
         text = "".join(parts).strip()
         if not text:
             raise AppError(502, "llm.empty")
-        if unlock:
+        yield _phase("saving")
+        if order.issue_id is not None or order.expand:
             # Only now, so a failed fix leaves an accepted chapter untouched
             chapters.unlock_for_fix(slug, number)
-        yield _phase("saving")
-        chapters.add_version(slug, number, text, kind, feedback.strip())
+        chapters.add_version(slug, number, text, kind, order.feedback.strip())
         activity.record(slug, "chapter_drafted", number, version_kind=kind)
-        if issue_id is not None:
-            chapter_issues.set_status(slug, issue_id, "fixed", fixed_chapter=number)
+        if order.issue_id is not None:
+            chapter_issues.set_status(slug, order.issue_id, "fixed", fixed_chapter=number)
         yield _phase("extracting")
-        yield _event({"type": "status", "code": "chapter.extracting"})
+        yield {"type": "status", "code": "chapter.extracting"}
         warning = None
         try:
             with usage_context(action=action):
@@ -254,18 +248,15 @@ def _stream_text(
             log.exception("Entity extraction failed")
             warning = {"code": "chapter.extraction_failed", "params": {}}
         usage = usage_since(slug, number, started)
-        yield _event({"type": "usage", **usage.model_dump()})
-        detail = chapters.get_detail(slug, number)
-        yield _event(
-            {"type": "done", "chapter": detail.model_dump(mode="json"), "warning": warning}
-        )
+        yield {"type": "usage", **usage.model_dump()}
+        # The chapter is free by the time a page gets this
+        detail = chapters.get_detail(slug, number).model_copy(update={"running": None})
+        yield {"type": "done", "chapter": detail.model_dump(mode="json"), "warning": warning}
     except AppError as exc:
-        yield _event({"type": "error", **exc.detail})
+        yield {"type": "error", **exc.detail}
     except Exception:
         log.exception("Generation failed")
-        yield _event({"type": "error", "code": "unknown", "params": {}})
-    finally:
-        release_chapter(slug, number)
+        yield {"type": "error", "code": "unknown", "params": {}}
 
 
 def approve(slug: str, number: int) -> Chapter:

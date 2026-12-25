@@ -1,5 +1,5 @@
 import { Maximize2 } from 'lucide-react'
-import { useEffect, useId, useMemo, useState, type RefObject } from 'react'
+import { useEffect, useId, useMemo, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import type { ChapterDetail, ContextPart, LogicIssue } from '../chaptersApi'
@@ -41,8 +41,11 @@ type Props = {
   /** A request replaces the text, e.g. an accepted fix: input typed now would undo it. */
   textLocked: boolean
   notice: string | null
+  /** How Claude's last text ended, if the author has not seen it yet. */
+  unfinished: ReactNode
   error: unknown
-  onStop: () => void
+  /** Cancels Claude's writing; null once the text is stored. */
+  onStop: (() => void) | null
   /** M25: what Claude receives for the first draft (the draft itself starts in the step bar) */
   context: ReturnType<typeof useDraftContext>
   exclude: ContextPart[]
@@ -83,6 +86,7 @@ export default function ChapterEditor({
   approving,
   textLocked,
   notice,
+  unfinished,
   error,
   onStop,
   context,
@@ -192,6 +196,7 @@ export default function ChapterEditor({
           </div>
         </div>
       )}
+      {unfinished}
       {streamText !== null ? (
         <DraftProgress
           progress={progress}
@@ -244,7 +249,7 @@ export default function ChapterEditor({
       {!locked && (
         <div className="row">
           {busy === 'draft' ? (
-            <button className="danger" onClick={onStop}>{t('chapter.stop')}</button>
+            onStop && <button className="danger" onClick={onStop}>{t('chapter.stop')}</button>
           ) : !hasDraft && !isTranslation && chapter.status === 'planned' ? (
             <span className="hint">{t('chapter.planFirst')}</span>
           ) : !hasDraft ? null : (
@@ -254,10 +259,10 @@ export default function ChapterEditor({
           )}
         </div>
       )}
-      {hasDraft && !isTranslation && !autopilotRunning && (streamText === null ? chapter.word_count < expandTarget : locked) && (
+      {hasDraft && !isTranslation && !autopilotRunning && (busy === 'draft' ? locked : chapter.word_count < expandTarget) && (
         <div className="row">
           {busy === 'draft' ? (
-            <button className="danger" onClick={onStop}>{t('chapter.stop')}</button>
+            onStop && <button className="danger" onClick={onStop}>{t('chapter.stop')}</button>
           ) : (
             <>
               <button className="secondary" disabled={!!busy} onClick={onExpand}>{t('lengthLimits.expand')}</button>

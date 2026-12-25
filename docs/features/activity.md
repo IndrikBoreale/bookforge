@@ -13,7 +13,7 @@ A short list of what recently happened in a book, e.g. "Chapter 10 drafted · 12
 ### Recorded events
 | Kind | Recorded in | Params |
 |---|---|---|
-| `chapter_drafted` | `generation/pipeline.py`, after a streamed draft, rewrite or whole-chapter fix is saved | `version_kind` (`generated`, `regenerated`, `fix`) |
+| `chapter_drafted` | `generation/pipeline.py`, after a draft, rewrite or whole-chapter fix is saved | `version_kind` (`generated`, `regenerated`, `fix`) |
 | `chapter_approved` | `api/chapters.py` `approve` | – |
 | `check_done` | `api/chapters.py` `check` (automatic check, M4) | `count` (issues) |
 | `contradictions_found` | `api/timeline.py` state check (M12), only when it finds conflicts | `count` |

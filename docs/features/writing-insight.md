@@ -14,12 +14,12 @@ Drafting a chapter is a black box today: the author clicks "Write", waits, and s
 
 ## API
 - `GET /api/projects/{slug}/chapters/{n}/context` returns `ContextReport`: `sections[]` (`key`, `part` = `system`/`chapter`/`task`, `chars`, `tokens`, `preview` cut at 600 characters), `tokens` (sum of the parts actually sent) and `estimate` (the `draft` cost estimate). Query `exclude` (repeatable) marks per-chapter parts as `excluded`; each section also says whether it is `excludable`.
-- Streamed draft, fix and expansion events (M25 slice 3, besides `text`, `status`, `done`, `error`): `phase` (`context`, `writing`, `saving`, `extracting`), `scene` (`index`, 0-based, sent when a scene break completes) and `usage` (`calls`, `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens`, `cost_usd`) right before `done`.
+- Streamed draft, fix and expansion events (M25 slice 3, besides `started`, `text`, `status`, `done`, `cancelled`, `error`): `phase` (`context`, `writing`, `saving`, `extracting`), `scene` (`index`, 0-based, sent when a scene break completes) and `usage` (`calls`, `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens`, `cost_usd`) right before `done`.
 - `POST .../chapters/{n}/draft` takes `exclude` (same keys) in its body; the excluded parts are left out of the chapter context of that draft only.
 
 ## Code map
 - `backend/app/generation/context.py`: `system_sections` and `chapter_sections` return `(key, text)` pairs; `system_prompt` and `chapter_context` join them unchanged. System sections come stable first and the changing ones (`learned`, `bible`) last; `system_blocks` splits them there into two cache blocks. When a call has a cached prefix (draft, rewrite), `llm/client.py` (`llm/request.py`) sends the changing block after that prefix, so the Bible change of the entity extraction after a draft does not invalidate the cached chapter context.
 - `backend/app/generation/insight.py`: `report(slug, number)`.
-- `backend/app/generation/pipeline.py`: `_phase`, `SceneCounter` and the `usage` event in `_stream_text`; `costs/tracker.py` `usage_since`.
+- `backend/app/generation/pipeline.py`: `_phase`, `SceneCounter` and the `usage` event in `write_text`, which `writing.py` runs as a job ([chapters](chapters.md)); `costs/tracker.py` `usage_since`.
 - Route in `backend/app/api/chapters.py`; tests `backend/tests/test_writing_insight.py`.
 - Frontend: `components/ContextInspector.tsx` and `useDraftContext.ts`, shown in `ChapterEditor` before the first draft (the draft button asks first when the estimate exceeds the budget); `DraftProgress.tsx` and `useDraftProgress.ts` (state kept by `useChapterActions`) replace the plain live text while a draft streams; texts `i18n/{de,en}/writingInsight.json`, styles `styles/writingInsight.css`.

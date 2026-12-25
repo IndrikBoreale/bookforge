@@ -30,7 +30,8 @@ Details and examples for storage, background work and test fakes: `backend-patte
 - Structured answers: `complete_model(Model, profile=, system=, prompt=, **kw)` and Batch API results `batch_result(outcome, Model)` from `app/llm/typed.py` (schema, profile and lenient validation built in). Prefer them to `complete_json` plus `.get(...)`/`valid_items(...)` by hand.
 
 ## Streaming
-- `EventStream(generator)` from `app/api/_stream.py`, never a bare `StreamingResponse`: it closes the generator when the client goes away, so its `finally` blocks run at once. The generator yields `data: <json>\n\n` events with `type` `text`/`status`/`done`/`error`; errors in the stream are `{"type": "error", "code", "params"}` (see `app/generation/pipeline.py`).
+- `EventStream(generator)` from `app/api/_stream.py`, never a bare `StreamingResponse`: it closes the generator when the client goes away, so its `finally` blocks run at once. The generator yields `data: <json>\n\n` events with `type` `text`/`status`/`done`/`error`; errors in the stream are `{"type": "error", "code", "params"}` (see `app/generation/passage.py`).
+- A chapter text is written in a background job that pages only follow (`app/generation/writing.py`: start, `join`, `cancel`).
 - `llm.stream` yields an empty piece while Claude is silent (`app/llm/reading.py`): pass it on as `ALIVE`, never skip it silently, or a cancel is noticed only with the next text. To cancel, close the generator from the thread that reads it.
 
 ## Background work
