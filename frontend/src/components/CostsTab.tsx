@@ -1,8 +1,10 @@
 import { Coins } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { costsApi, type Budget } from '../costsApi'
 import { useAction, useApiData } from '../useApi'
+import { useEdits } from '../useEdits'
+import { useUnsavedInput } from '../useUnsavedInput'
 import { ErrorMessage } from './ErrorMessage'
 import { UsageTable } from './UsageTable'
 import { useActionLabel, useMoney } from './useCosts'
@@ -25,27 +27,31 @@ export function BudgetBanner({ slug }: { slug: string }) {
   )
 }
 
+const toLimit = ({ limit }: { limit: string }) => (limit.trim() ? Number(limit.replace(',', '.')) : null)
+
 export default function CostsTab({ slug }: { slug: string }) {
   const { t } = useTranslation()
   const money = useMoney()
   const actionLabel = useActionLabel()
   const { data: usage, setData: setUsage, error: loadError } = useApiData(() => costsApi.projectCosts(slug), [slug])
-  // Unsaved input; null shows the saved limit.
-  const [edited, setLimit] = useState<string | null>(null)
-  const savedLimit = usage?.budget.limit_usd
-  const limit = edited ?? (savedLimit != null ? String(savedLimit) : '')
-  const { run, error } = useAction()
+  const { values, dirty, edit, discard, stored } = useEdits({ limit: String(usage?.budget.limit_usd ?? '') }, toLimit)
+  const form = useRef<HTMLFormElement>(null)
+  const { run, attempt, busy, error } = useAction()
   const [saved, setSaved] = useState(false)
 
-  async function saveBudget(e: FormEvent) {
-    e.preventDefault()
+  async function store() {
     setSaved(false)
-    const value = limit.trim() ? Number(limit.replace(',', '.')) : null
-    const budget = await run(() => costsApi.setBudget(slug, value))
-    if (!budget) return
+    const budget = await costsApi.setBudget(slug, toLimit(values))
     setUsage((u) => (u ? { ...u, budget } : u))
-    setLimit(null)
+    stored(values)
     setSaved(true)
+  }
+
+  useUnsavedInput({ dirty, busy, onSave: () => attempt(store), onDiscard: discard, form })
+
+  function saveBudget(e: FormEvent) {
+    e.preventDefault()
+    void run(store)
   }
 
   if (!usage) return loadError ? <ErrorMessage error={loadError} /> : <Skeleton />
@@ -101,22 +107,24 @@ export default function CostsTab({ slug }: { slug: string }) {
               })}
         </p>
         <BudgetState budget={budget} />
-        <form className="row" onSubmit={saveBudget}>
+        <form ref={form} className="row" onSubmit={saveBudget}>
           <label>
             {t('costs.budgetLimit')}
             <input
               type="number"
               min="0"
               step="0.01"
-              value={limit}
+              value={values.limit}
               onChange={(e) => {
-                setLimit(e.target.value)
+                edit({ limit: e.target.value })
                 setSaved(false)
               }}
             />
           </label>
-          <button type="submit">{t('common.save')}</button>
-          {saved && <span className="muted">{t('common.saved')}</span>}
+          <button type="submit" disabled={busy}>
+            {t('common.save')}
+          </button>
+          {saved && !dirty && <span className="muted">{t('common.saved')}</span>}
         </form>
         <ErrorMessage error={error} />
       </section>

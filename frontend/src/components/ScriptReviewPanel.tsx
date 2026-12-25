@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { scriptReviewApi, type Contradiction, type ScriptReview } from '../scriptReviewApi'
 import { useAction } from '../useApi'
+import { useEdits } from '../useEdits'
 import { useFormat } from '../useFormat'
+import { useUnsavedInput } from '../useUnsavedInput'
 import { ErrorMessage } from './ErrorMessage'
 import InfoTip from './ui/InfoTip'
 
@@ -17,7 +19,7 @@ type Props = {
 export default function ScriptReviewPanel({ slug, review, analyzing, onAnalyze, onChange }: Props) {
   const { t } = useTranslation()
   const fmt = useFormat()
-  const { run: act, error } = useAction()
+  const { attempt, error } = useAction()
 
   if (!review || review.status === 'no_script') return null
   const analysis = review.analysis
@@ -28,10 +30,9 @@ export default function ScriptReviewPanel({ slug, review, analyzing, onAnalyze, 
   const currentIds = new Set(contradictions.map((c) => c.id))
   const earlierDecisions = review.decisions.filter((d) => !currentIds.has(d.id))
 
-  async function run(action: () => Promise<ScriptReview>) {
-    const result = await act(action)
-    if (result) onChange(result)
-  }
+  /** Shows the new review; rejects on failure. */
+  const store = async (action: () => Promise<ScriptReview>) => onChange(await attempt(action))
+  const run = (action: () => Promise<ScriptReview>) => store(action).catch(() => {}) // `error` shows it
 
   return (
     <section className="card script-review">
@@ -70,7 +71,7 @@ export default function ScriptReviewPanel({ slug, review, analyzing, onAnalyze, 
                 key={c.id}
                 item={c}
                 onResolve={(resolution) =>
-                  run(() => scriptReviewApi.resolveContradiction(slug, c.id, resolution))
+                  store(() => scriptReviewApi.resolveContradiction(slug, c.id, resolution))
                 }
                 onDismiss={() => run(() => scriptReviewApi.dismissContradiction(slug, c.id))}
               />
@@ -125,15 +126,24 @@ function OpenContradiction({
   onDismiss,
 }: {
   item: Contradiction
+  /** Rejects if the answer could not be stored. */
   onResolve: (resolution: string) => Promise<void>
   onDismiss: () => Promise<void>
 }) {
   const { t } = useTranslation()
   const [choice, setChoice] = useState<string>(item.options.length ? '0' : 'own')
-  const [own, setOwn] = useState('')
+  const { values, dirty, edit, discard, stored } = useEdits({ own: '' }, ({ own }) => own.trim())
+  const { own } = values
   // Errors are shown by the parent panel; `run` only tracks `busy` here.
-  const { run: act, busy } = useAction()
+  const { run: act, attempt, busy } = useAction()
   const resolution = choice === 'own' ? own.trim() : (item.options[Number(choice)] ?? '')
+
+  async function store() {
+    await onResolve(resolution)
+    stored(values)
+  }
+
+  useUnsavedInput({ dirty: dirty && choice === 'own', busy, onSave: () => attempt(store), onDiscard: discard })
 
   return (
     <li className="contradiction open">
@@ -148,7 +158,7 @@ function OpenContradiction({
           {p.file && <span className="muted"> ({p.file})</span>}
         </blockquote>
       ))}
-      <fieldset className="resolution-options">
+      <fieldset className="resolution-options" inert={busy}>
         <legend>{t('scriptReview.chooseResolution')}</legend>
         {item.options.map((option, i) => (
           <label key={i}>
@@ -173,14 +183,15 @@ function OpenContradiction({
         {choice === 'own' && (
           <textarea
             rows={3}
+            aria-label={t('scriptReview.ownResolution')}
             value={own}
             placeholder={t('scriptReview.ownPlaceholder')}
-            onChange={(e) => setOwn(e.target.value)}
+            onChange={(e) => edit({ own: e.target.value })}
           />
         )}
       </fieldset>
       <div className="row">
-        <button disabled={busy || !resolution} onClick={() => void act(() => onResolve(resolution))}>
+        <button disabled={busy || !resolution} onClick={() => void act(store)}>
           {t('scriptReview.resolve')}
         </button>
         <button className="secondary" disabled={busy} onClick={() => void act(onDismiss)}>

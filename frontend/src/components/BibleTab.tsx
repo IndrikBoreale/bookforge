@@ -1,10 +1,11 @@
 import { BookMarked, BookOpen } from 'lucide-react'
 import EmptyState from './ui/EmptyState'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { bibleApi, ENTITY_TYPES, type Entity, type EntityInput, type EntityType } from '../bibleApi'
 import { useApiData } from '../useApi'
 import { useCrudList } from '../useCrudList'
+import { useUnsavedInput } from '../useUnsavedInput'
 import { aliasesToText, textToAliases, type EntityDraft } from '../entityDraft'
 import { ErrorMessage } from './ErrorMessage'
 import EntityFormFields, { EntityHead } from './EntityFormFields'
@@ -75,7 +76,10 @@ export default function BibleTab({ slug }: { slug: string }) {
     toPayload,
     reload,
   })
-  const { editing } = list
+  // An entry that was replaced or deleted meanwhile took its form along
+  const editing = list.editing?.id === 'new' || entities.some((e) => e.id === list.editing?.id) ? list.editing : null
+  const form = useRef<HTMLFormElement>(null)
+  useUnsavedInput({ ...list.unsaved.editing, dirty: editing !== null && list.unsaved.editing.dirty, form })
   const busy = list.busyKey === 'fromScript'
   const [notice, setNotice] = useState('')
   const [renaming, setRenaming] = useState<number | null>(null)
@@ -139,6 +143,7 @@ export default function BibleTab({ slug }: { slug: string }) {
 
       {editing && (
         <EntityFormFields
+          ref={form}
           draft={editing.draft}
           onChange={list.changeEditing}
           onSave={(e) => void list.saveEdit(e)}

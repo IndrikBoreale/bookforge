@@ -102,4 +102,10 @@ export function useCrudList<Item extends { id: number }, Draft extends object, P
   }
 }
 
+/** A proposal of the list is open with unsaved input: ask before new proposals replace it. */
+export const editsProposal = (
+  items: { id: number; proposed?: boolean }[],
+  { editing, unsaved }: Pick<CrudList<{ id: number }, object, object>, 'editing' | 'unsaved'>,
+) => unsaved.editing.dirty && items.some((item) => item.proposed && item.id === editing?.id)
+
 export type CrudList<Item extends { id: number }, Draft extends object, Payload extends object> = ReturnType<typeof useCrudList<Item, Draft, Payload>>

@@ -22,7 +22,7 @@ export default function BetaReadersTab({ project }: { project: Project }) {
   const slug = project.slug
   const { data, setData, error: loadError } = useApiData(() => betaReadersApi.listPersonas(slug), [slug])
   const [adding, setAdding] = useState(false)
-  const { run, busy, busyKey, error } = useAction<'suggest' | 'more' | 'create'>()
+  const { run, attempt, busy, busyKey, error } = useAction<'suggest' | 'more' | 'create'>()
   const report = useApiData(() => betaReadersApi.report(slug), [slug])
 
   if (!data) return loadError ? <ErrorMessage error={loadError} /> : <Skeleton />
@@ -41,11 +41,9 @@ export default function BetaReadersTab({ project }: { project: Project }) {
   }
 
   async function create(body: PersonaCreate) {
-    const created = await run(() => betaReadersApi.createPersona(slug, body), 'create')
-    if (created) {
-      setData([...personas, created])
-      setAdding(false)
-    }
+    const created = await attempt(() => betaReadersApi.createPersona(slug, body), 'create')
+    setData([...personas, created])
+    setAdding(false)
   }
 
   const replace = (p: Persona) => setData(personas.map((x) => (x.id === p.id ? p : x)))
@@ -66,7 +64,7 @@ export default function BetaReadersTab({ project }: { project: Project }) {
       </ul>
 
       {adding ? (
-        <BetaPersonaForm busy={busy} onSubmit={(d) => void create(d)} onCancel={() => setAdding(false)} />
+        <BetaPersonaForm onSave={create} onCancel={() => setAdding(false)} />
       ) : (
         <div className="row">
           <button type="button" disabled={busy} onClick={() => void suggest()}>

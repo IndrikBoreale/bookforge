@@ -5,7 +5,8 @@
     "busy": "BookForge arbeitet gerade noch daran, zum Beispiel am Speichern. Speichern kannst du erst danach. Ist dann nichts mehr offen, geht es von selbst weiter.",
     "save": "Speichern und verlassen",
     "discard": "Verwerfen",
-    "stay": "Bleiben"
+    "stay": "Bleiben",
+    "replacesProposal": "Du bearbeitest gerade einen Vorschlag und hast ihn noch nicht gespeichert. Neue Vorschläge ersetzen ihn, dein Text geht dabei verloren. Trotzdem fortfahren?"
   },
   "errors": {
     "leave": {

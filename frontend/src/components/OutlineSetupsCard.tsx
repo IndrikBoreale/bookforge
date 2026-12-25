@@ -1,13 +1,8 @@
 import { useTranslation } from 'react-i18next'
-import { outlineApi, SETUP_STATUSES, type PlotThread, type Setup, type SetupInput, type SetupStatus } from '../outlineApi'
-import { useCrudList } from '../useCrudList'
+import { SETUP_STATUSES, type PlotThread, type Setup, type SetupStatus } from '../outlineApi'
 import EditableList from './EditableList'
-import { chapterText, chapterValue } from './outlineChapters'
 import { ChapterField } from './outlineFields'
-
-type SetupDraft = { description: string; payoff: string; planted: string; payoffChapter: string; threadId: string }
-
-const emptySetup = (): SetupDraft => ({ description: '', payoff: '', planted: '', payoffChapter: '', threadId: '' })
+import type { SetupDraft, useSetupList } from './outlineLists'
 
 function SetupForm({
   draft,
@@ -60,48 +55,20 @@ function SetupForm({
   )
 }
 
-const setupPayload = (d: SetupDraft) => ({
-  description: d.description.trim(),
-  payoff: d.payoff,
-  planted_chapter: chapterValue(d.planted),
-  payoff_chapter: chapterValue(d.payoffChapter),
-  thread_id: d.threadId ? Number(d.threadId) : null,
-})
-
-const setupDraft = (setup: Setup): SetupDraft => ({
-  description: setup.description,
-  payoff: setup.payoff,
-  planted: chapterText(setup.planted_chapter),
-  payoffChapter: chapterText(setup.payoff_chapter),
-  threadId: setup.thread_id ? String(setup.thread_id) : '',
-})
-
-export default function SetupsCard({
-  slug,
-  setups,
-  threads,
-  reload,
-}: {
-  slug: string
+type Props = {
   setups: Setup[]
   threads: PlotThread[]
-  reload: () => Promise<void>
-}) {
-  const { t } = useTranslation()
-  const list = useCrudList<Setup, SetupDraft, Partial<SetupInput>>({
-    create: (data) => outlineApi.createSetup(slug, data),
-    update: (id, data) => outlineApi.updateSetup(slug, id, data),
-    remove: (id) => outlineApi.deleteSetup(slug, id),
-    emptyDraft: emptySetup,
-    toDraft: setupDraft,
-    toPayload: setupPayload,
-    reload,
-  })
+  list: ReturnType<typeof useSetupList>
+  /** Claude is replacing the proposals: nothing typed into one meanwhile could stay. */
+  locked: boolean
+}
 
+export default function SetupsCard({ setups, threads, list, locked }: Props) {
+  const { t } = useTranslation()
   const threadTitle = (id: number | null) => threads.find((th) => th.id === id)?.title
 
   return (
-    <section className="card">
+    <section className="card" inert={locked}>
       <h3>{t('outline.setups')}</h3>
       <p className="muted">{t('outline.setupsIntro')}</p>
       <EditableList

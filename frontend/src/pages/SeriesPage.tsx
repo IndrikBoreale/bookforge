@@ -5,6 +5,9 @@ import { projectsApi } from '../projectsApi'
 import { ErrorMessage } from '../components/ErrorMessage'
 import SeriesImportForm, { ImportProgress } from '../components/SeriesImportForm'
 import { useAction, useApiData } from '../useApi'
+import { useEditForm } from '../useEditForm'
+import { useEdits } from '../useEdits'
+import { useUnsavedInput } from '../useUnsavedInput'
 import { useFormat } from '../useFormat'
 import Skeleton from '../components/ui/Skeleton'
 import { seriesApi, type SeriesDetail, type VolumeInfo } from '../seriesApi'
@@ -18,11 +21,15 @@ function VolumeRow({
 }: {
   series: SeriesDetail
   volume: VolumeInfo
+  /** Runs the action and shows its result; rejects if it failed. */
   onUpdate: (action: () => Promise<SeriesDetail | null>) => Promise<void>
 }) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
-  const [summary, setSummary] = useState(volume.summary)
+  const { values, edit, cancel, form } = useEditForm({ summary: volume.summary }, async ({ summary }) => {
+    await onUpdate(() => seriesApi.setSummary(series.slug, volume.slug, summary))
+    setEditing(false)
+  })
   // Errors are shown by the page; `track` only marks this row as busy.
   const { run: track, busy } = useAction()
   const last = series.volumes.length
@@ -59,26 +66,29 @@ function VolumeRow({
         )}
       </div>
       {editing ? (
-        <div className="stack">
-          <textarea rows={6} value={summary} onChange={(e) => setSummary(e.target.value)} />
+        <form {...form} className="stack">
+          <textarea
+            rows={6}
+            aria-label={t('series.editSummary')}
+            value={values.summary}
+            onChange={(e) => edit({ summary: e.target.value })}
+          />
           <div className="row">
-            <button
-              disabled={busy}
-              onClick={() =>
-                void run(async () => {
-                  const s = await seriesApi.setSummary(series.slug, volume.slug, summary)
-                  setEditing(false)
-                  return s
-                })
-              }
-            >
+            <button type="submit" disabled={busy}>
               {t('common.save')}
             </button>
-            <button className="secondary" onClick={() => setEditing(false)}>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                cancel()
+                setEditing(false)
+              }}
+            >
               {t('common.cancel')}
             </button>
           </div>
-        </div>
+        </form>
       ) : volume.summary ? (
         <blockquote className="preview">{volume.summary}</blockquote>
       ) : (
@@ -94,13 +104,7 @@ function VolumeRow({
         >
           {busy ? t('series.generating') : t('series.generateSummary')}
         </button>
-        <button
-          className="small secondary"
-          onClick={() => {
-            setSummary(volume.summary)
-            setEditing(true)
-          }}
-        >
+        <button className="small secondary" onClick={() => setEditing(true)}>
           {t('series.editSummary')}
         </button>
         <button className="small secondary" disabled={busy || volume.number === 1} onClick={() => move(-1)}>
@@ -136,21 +140,22 @@ export default function SeriesPage() {
   const navigate = useNavigate()
   const [addSlug, setAddSlug] = useState('')
   const [nextTitle, setNextTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const seriesData = useApiData(
-    () =>
-      seriesApi.get(slug).then((s) => {
-        setDescription(s.description)
-        return s
-      }),
-    [slug],
-  )
+  const seriesData = useApiData(() => seriesApi.get(slug), [slug])
   const series = seriesData.data
+  const { values, dirty, edit, discard, stored } = useEdits({ description: series?.description ?? '' })
+  const saveAction = useAction()
   const projectsData = useApiData(() => projectsApi.listProjects(), [slug])
   const projects = projectsData.data ?? []
   const load = () => Promise.all([seriesData.reload(), projectsData.reload()])
-  const { run: act, error: actionError } = useAction({ reload: load })
-  const error = [actionError, seriesData.error, projectsData.error]
+  const { run: act, attempt, error: actionError } = useAction({ reload: load })
+  const error = [actionError, saveAction.error, seriesData.error, projectsData.error]
+
+  async function storeDescription() {
+    seriesData.setData(await seriesApi.update(slug, values))
+    stored(values)
+  }
+
+  useUnsavedInput({ dirty, busy: saveAction.busy, onSave: () => saveAction.attempt(storeDescription), onDiscard: discard })
 
   if (!series) return error.some(Boolean) ? <ErrorMessage error={error} /> : <Skeleton />
 
@@ -163,7 +168,7 @@ export default function SeriesPage() {
   )
 
   async function updateVolume(action: () => Promise<SeriesDetail | null>) {
-    const updated = await act(action)
+    const updated = await attempt(action)
     if (updated) seriesData.setData(updated)
   }
 
@@ -261,10 +266,10 @@ export default function SeriesPage() {
         <p className="muted">{t('series.settingsIntro')}</p>
         <label>
           {t('series.description')}
-          <textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+          <textarea rows={3} value={values.description} onChange={(e) => edit({ description: e.target.value })} />
         </label>
         <div className="row">
-          <button onClick={() => void act(() => seriesApi.update(series.slug, { description }))}>
+          <button disabled={saveAction.busy} onClick={() => void saveAction.run(storeDescription)}>
             {t('common.save')}
           </button>
           <button

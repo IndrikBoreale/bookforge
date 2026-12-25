@@ -1,6 +1,6 @@
 // Leaving a page with unsaved input in one of its forms: all forms of a page share one question
 // (`useUnsavedInput`). The question itself is tested with the chapter view (24-…).
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { type Api, expect, hold, t, test } from './fixtures.ts'
 
 const field = (page: Page, key: string) => page.getByRole('textbox', { name: t(key), exact: true })
@@ -26,6 +26,7 @@ async function newProject(api: Api) {
     naming_rules: ['Alt'],
     length: { chapter_words_min: 1000 },
     context: { recent_chapters: 3, recap_every: 10 },
+    book: { author: 'Alt', subtitle: 'Alt' },
   })
   await api.call('PUT', `${base}/outline`, { entries: [{ title: 'Alt' }] })
   await api.call('POST', `${base}/threads`, { title: 'Alt' })
@@ -37,10 +38,22 @@ async function newProject(api: Api) {
     aplus: [{ headline: 'Alt', text: 'Alt', image_idea: 'Alt' }],
   })
   await api.call('PUT', `${base}/style`, { forbidden_words: ['Alt'] })
+  await api.call('PUT', `${base}/audiobook`, { lexicon: [{ term: 'Skarvik', spoken: 'SKAR-wik' }], narrator: 'Alt' })
   return slug
 }
 
-type Form = { tab: string; path?: string; type: (page: Page, value: string) => Promise<unknown>; old?: string; typed?: string }
+type Form = {
+  /** The project's tab, or the address of a page outside of a project. */
+  tab: string
+  /** Where the backend shows what is stored: below the project, or outside of it with `{slug}` or `tab`. */
+  path?: string
+  /** Stores a value for the form beyond `newProject`; what is global is removed by `cleanUp`. */
+  arrange?: (api: Api, slug: string) => Promise<unknown>
+  cleanUp?: (api: Api) => Promise<unknown>
+  type: (page: Page, value: string) => Promise<unknown>
+  old?: string
+  typed?: string
+}
 const editItem = async (page: Page, heading: string, label: string, value: string) => {
   const list = card(page, heading).getByRole('list')
   const edit = list.getByRole('button', { name: t('common.edit'), exact: true })
@@ -49,6 +62,44 @@ const editItem = async (page: Page, heading: string, label: string, value: strin
   if (await edit.isVisible()) await edit.click()
   await input.fill(value)
 }
+/** Opens the form with `button` unless it is open, then types into its field. */
+const openAndType = async (button: Locator, input: Locator, value: string) => {
+  await expect(button.or(input).first()).toBeVisible()
+  if (!(await input.isVisible())) await button.click()
+  await input.fill(value)
+}
+const item = (page: Page, list: string, text: string) => page.locator(list).getByRole('listitem').filter({ hasText: text })
+const button = (within: Page | Locator, key: string) => within.getByRole('button', { name: t(key), exact: true })
+
+async function addCharacters(api: Api, slug: string) {
+  const add = (name: string) => api.call<{ id: number }>('POST', `/projects/${slug}/bible`, { type: 'character', name, description: 'Alt' })
+  const [mara, jonas] = [await add('Mara'), await add('Jonas')]
+  await api.call('PATCH', `/projects/${slug}/bible/${mara.id}`, { voice: { style: 'Alt' } })
+  await api.call('POST', `/projects/${slug}/relations`, { a_id: mara.id, b_id: jonas.id, kind: 'friendship', label: 'Alt', chapter: 1 })
+  await api.call('POST', `/projects/${slug}/chapters`, { title: 'Eins', brief: '' })
+  await api.call('PUT', `/projects/${slug}/timeline/1`, { time_anchor: 'Tag 1', duration: 'Alt', events: ['Ankunft'] })
+  await api.call('POST', `/projects/${slug}/timeline/1/states`, { entity_id: mara.id, location: 'Alt' })
+  await api.call('PUT', `/projects/${slug}/script-timeline`, { events: [{ event: 'Alt' }] })
+}
+/** The project as the first volume of a series with an entry that the volume describes in its own words. */
+async function addSeries(api: Api, slug: string) {
+  const base = `/series/reihe-${slug}`
+  await api.call('POST', '/series', { title: `Reihe ${slug}`, from_project: slug })
+  await api.call('PATCH', base, { description: 'Alt' })
+  await api.call('PUT', `${base}/volumes/${slug}/summary`, { summary: 'Alt' })
+  const { id } = await api.call<{ id: number }>('POST', `${base}/bible`, { type: 'place', name: 'Hafen', description: 'Alt' })
+  await api.call('PUT', `${base}/bible/${id}/overrides/${slug}`, { description: 'Alt' })
+}
+const removeRules = async (api: Api) => {
+  for (const { id } of await api.call<{ id: number }[]>('GET', '/learning/rules?language=en')) await api.call('DELETE', `/learning/rules/${id}`)
+}
+const addRule = (api: Api) => api.call('POST', '/learning/rules', { language: 'en', text: 'Alt' })
+const chooseEnglish = (page: Page) => page.getByRole('combobox', { name: t('learning.language'), exact: true }).selectOption('en')
+const openAudiobook = async (page: Page) => {
+  const toggle = button(page, 'audiobook.title')
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
+}
+const ownAnswer = (page: Page) => page.locator('.contradiction.open').first()
 
 const FORMS: Record<string, Form> = {
   outline: { tab: 'outline', type: (page, v) => card(page, 'outline.heading').getByRole('textbox', { name: t('outline.title'), exact: true }).fill(v) },
@@ -60,29 +111,166 @@ const FORMS: Record<string, Form> = {
   'A+ content': { tab: 'marketing', type: (page, v) => field(page, 'marketing.aplus.image').fill(v) },
   style: { tab: 'style', type: (page, v) => field(page, 'style.forbidden').fill(v) },
   settings: { tab: 'settings', path: '', type: (page, v) => field(page, 'settings.namingRules').fill(v) },
+  'book info': { tab: 'book', path: '', type: (page, v) => field(page, 'book.subtitle').fill(v) },
+  audiobook: { tab: 'book', path: '/audiobook', type: async (page, v) => (await openAudiobook(page), field(page, 'audiobook.narrator').fill(v)) },
+  'Story Bible entry': {
+    tab: 'bible',
+    arrange: addCharacters,
+    type: (page, v) => openAndType(button(item(page, '.entity-list', 'Jonas'), 'common.edit'), field(page, 'bible.description'), v),
+  },
+  'voice profile': {
+    tab: 'bible',
+    arrange: addCharacters,
+    type: (page, v) => openAndType(button(page, 'voices.edit'), field(page, 'voices.style'), v),
+  },
+  relationships: {
+    tab: 'timeline',
+    path: '/relations',
+    arrange: addCharacters,
+    type: (page, v) => openAndType(button(page.locator('.relation-list'), 'common.edit'), page.locator('.relation-list li').getByRole('textbox', { name: t('relations.label'), exact: true }), v),
+  },
+  'entry for one volume': {
+    tab: 'bible',
+    path: '/series/reihe-{slug}/bible',
+    arrange: addSeries,
+    type: (page, v) => openAndType(button(page, 'series.overrideForVolume'), field(page, 'series.overrideForVolume'), v),
+  },
+  'series Bible entry': {
+    tab: '/series/reihe-{slug}',
+    path: '/series/reihe-{slug}/bible',
+    arrange: addSeries,
+    type: (page, v) =>
+      openAndType(
+        button(item(page, '.entity-list', 'Hafen'), 'common.edit'),
+        page.locator('form').getByRole('textbox', { name: t('bible.description'), exact: true }),
+        v,
+      ),
+  },
+  'series description': {
+    tab: '/series/reihe-{slug}',
+    arrange: addSeries,
+    type: (page, v) => field(page, 'series.description').fill(v),
+  },
+  'volume summary': {
+    tab: '/series/reihe-{slug}',
+    arrange: addSeries,
+    type: (page, v) => openAndType(button(page, 'series.editSummary'), field(page, 'series.editSummary'), v),
+  },
+  'reader persona': {
+    tab: 'beta-readers',
+    path: '/beta-readers/personas',
+    arrange: (api, slug) => api.call('POST', `/projects/${slug}/beta-readers/personas`, { name: 'Lea', portrait: 'Alt' }),
+    type: (page, v) => openAndType(button(page, 'betaReaders.edit'), field(page, 'betaReaders.field.portrait'), v),
+  },
+  'time of a chapter': {
+    tab: 'timeline',
+    arrange: addCharacters,
+    type: (page, v) => openAndType(button(page.locator('p').filter({ hasText: 'Tag 1' }), 'common.edit'), field(page, 'timeline.duration'), v),
+  },
+  'change in a chapter': {
+    tab: 'timeline',
+    arrange: addCharacters,
+    type: (page, v) => openAndType(button(page.locator('.entity-list .confirmed').filter({ hasText: 'Mara' }), 'common.edit'), field(page, 'timeline.field.location'), v),
+  },
+  'timeline from the script': {
+    tab: 'timeline',
+    path: '/script-timeline',
+    arrange: addCharacters,
+    type: (page, v) => openAndType(button(page.locator('ol.entity-list'), 'common.edit'), field(page, 'scriptTimeline.event'), v),
+  },
+  'own answer to a contradiction': {
+    tab: 'script',
+    path: '/script-review',
+    arrange: (api, slug) => api.call('POST', `/projects/${slug}/script-review/analyze`),
+    type: async (page, v) => {
+      await ownAnswer(page).getByRole('radio', { name: t('scriptReview.ownResolution'), exact: true }).check()
+      await ownAnswer(page).getByRole('textbox', { name: t('scriptReview.ownResolution'), exact: true }).fill(v)
+    },
+    old: '',
+  },
+  'chapter planned by hand': { tab: 'chapters', type: (page, v) => field(page, 'chapters.title').fill(v), old: '' },
+  'project budget': {
+    tab: 'costs',
+    arrange: (api, slug) => api.call('PUT', `/projects/${slug}/costs/budget`, { limit_usd: 10 }),
+    type: (page, v) => number(page, t('costs.budgetLimit')).fill(v),
+    old: '10',
+    typed: '17.5',
+  },
+  'price table': {
+    tab: '/costs',
+    path: '/costs/pricing',
+    arrange: (api) => api.call('DELETE', '/costs/pricing'),
+    cleanUp: (api) => api.call('DELETE', '/costs/pricing'),
+    type: (page, v) => number(page, t('costs.batchDiscount')).fill(v),
+    old: '0.5',
+    typed: '0.45',
+  },
+  'retraining settings': {
+    tab: '/style-model',
+    path: '/style-model/retrain-settings',
+    cleanUp: async (api) => {
+      const settings = await api.call<object>('GET', '/style-model/retrain-settings')
+      await api.call('PUT', '/style-model/retrain-settings', { ...settings, cost_cap_usd: 2 })
+    },
+    type: async (page, v) => {
+      const input = number(page, t('retrain.settings.cost_cap_usd'))
+      await openAndType(page.getByText(t('retrain.settings.heading'), { exact: true }), input, v)
+    },
+    old: '2',
+    typed: '7.5',
+  },
+  'new learning rule': {
+    tab: '/learning',
+    path: '/learning/rules?language=en',
+    cleanUp: removeRules,
+    type: async (page, v) => {
+      await chooseEnglish(page)
+      await field(page, 'learning.newRule').fill(v)
+    },
+    old: '',
+  },
+  'learning rule': {
+    tab: '/learning',
+    path: '/learning/rules?language=en',
+    arrange: addRule,
+    cleanUp: removeRules,
+    type: async (page, v) => {
+      await chooseEnglish(page)
+      await openAndType(button(page.locator('.rule-list'), 'common.edit'), field(page, 'learning.ruleText'), v)
+    },
+  },
   'context budget': { tab: 'settings', path: '', type: (page, v) => number(page, t('contextBudget.recapEvery')).fill(v), old: '10', typed: '17' },
 }
 
-for (const [name, { tab, path = `/${tab}`, type, old = 'Alt', typed = 'Ungespeichert' }] of Object.entries(FORMS)) {
+/** Leaves by the sidebar, which every page has. */
+const leave = (page: Page) => page.getByRole('complementary').getByRole('link', { name: t('nav.library'), exact: true }).click()
+
+for (const [name, { tab, path = tab.startsWith('/') ? tab : `/${tab}`, arrange, cleanUp, type, old = 'Alt', typed = 'Ungespeichert' }] of Object.entries(FORMS)) {
   test(`unsaved input: ${name}`, async ({ page, api }) => {
     const slug = await newProject(api)
-    const stored = async () => JSON.stringify(await api.call('GET', `/projects/${slug}${path}`))
-    await page.goto(`/projects/${slug}/${tab}`)
+    await arrange?.(api, slug)
+    const base = `/projects/${slug}`
+    const url = tab.startsWith('/') ? tab.replace('{slug}', slug) : `${base}/${tab}`
+    const outside = tab.startsWith('/') || path.includes('{slug}')
+    const stored = async () => JSON.stringify(await api.call('GET', outside ? path.replace('{slug}', slug) : base + path))
+    await page.goto(url)
 
     // Changed back to what was saved: nothing to ask
     await type(page, typed)
     await type(page, old)
-    await openTab(page, 'timeline')
-    await expect(page).toHaveURL(`/projects/${slug}/timeline`)
+    await leave(page)
+    await expect(page).toHaveURL('/library')
     await expect(question(page)).toBeHidden()
-    await openTab(page, tab)
+    await page.goBack()
+    await expect(page).toHaveURL(url)
 
     await type(page, typed)
-    await openTab(page, 'timeline')
+    await leave(page)
     await answer(page, 'save').click()
-    await expect(page).toHaveURL(`/projects/${slug}/timeline`)
+    await expect(page).toHaveURL('/library')
     await expect(question(page)).toBeHidden()
     expect(await stored()).toContain(typed)
+    await cleanUp?.(api)
   })
 }
 
@@ -225,6 +413,50 @@ test('a form the backend refuses keeps the author on the page', async ({ page, a
   expect(texts.keywords[0]).toBe('Ungespeichert')
 })
 
+test('a form that closes once it is saved stays open with its input when the backend refuses it', async ({ page, api }) => {
+  const slug = await newProject(api)
+  await addCharacters(api, slug)
+  await page.goto(`/projects/${slug}/timeline`)
+  await FORMS['time of a chapter'].type(page, 'Ungespeichert')
+  const duration = field(page, 'timeline.duration')
+  const held = await hold(page, 'PUT', `/projects/${slug}/timeline/1`)
+  await button(page.locator('form').filter({ has: duration }), 'common.save').click()
+  await held.arrived
+  await held.fail()
+  await expect(page.getByText(t('errors.llm.empty'))).toBeVisible()
+  await expect(duration).toHaveValue('Ungespeichert')
+  await leave(page)
+  await answer(page, 'save').click()
+  await expect(page).toHaveURL('/library')
+  expect(JSON.stringify(await api.call('GET', `/projects/${slug}/timeline`))).toContain('Ungespeichert')
+})
+
+test('a pronunciation without its word is not dropped silently', async ({ page, api }) => {
+  const slug = await newProject(api)
+  await page.goto(`/projects/${slug}/book`)
+  await openAudiobook(page)
+  await button(page, 'audiobook.add').click()
+  // An empty row is nothing to save
+  await leave(page)
+  await expect(page).toHaveURL('/library')
+  await page.goBack()
+  await openAudiobook(page)
+  await button(page, 'audiobook.add').click()
+  const cell = (key: string) => page.getByRole('textbox', { name: t('audiobook.fieldOf', { field: t(`audiobook.${key}`), term: 2 }), exact: true })
+  await cell('spoken').fill('BREK-ke')
+  await leave(page)
+  await answer(page, 'save').click()
+  const name = t('audiobook.fieldOf', { field: t('audiobook.term'), term: 2 })
+  await expect(question(page).getByRole('alert')).toHaveText(t('errors.leave.invalid', { field: name }))
+  await answer(page, 'stay').click()
+  await expect(question(page)).toBeHidden()
+  await cell('term').fill('Brekke')
+  await leave(page)
+  await answer(page, 'save').click()
+  await expect(page).toHaveURL('/library')
+  expect(JSON.stringify(await api.call('GET', `/projects/${slug}/audiobook`))).toContain('BREK-ke')
+})
+
 test('input typed while the form is being saved stays, and counts as unsaved', async ({ page, api }) => {
   const slug = await newProject(api)
   await page.goto(`/projects/${slug}/settings`)
@@ -273,3 +505,51 @@ test('the browser asks on reload, but not after a confirmed restore', async ({ p
   await expect(field(page, 'settings.namingRules')).toHaveValue('Alt')
   expect(asked).toEqual(['beforeunload', 'confirm'])
 })
+
+/** Answers the page's confirm() dialogs: "no" to the warning about an edited proposal while
+ * `refuse` is set. Collects what was asked. */
+function answerWarning(page: Page) {
+  const answers = { refuse: true, asked: [] as string[] }
+  page.removeAllListeners('dialog')
+  page.on('dialog', (dialog) => {
+    answers.asked.push(dialog.message())
+    const warned = dialog.message().includes(t('leave.replacesProposal'))
+    void (warned && answers.refuse ? dialog.dismiss() : dialog.accept())
+  })
+  return answers
+}
+
+for (const action of ['derive', 'generate'] as const) {
+  test(`replacing the proposals asks before the text of an edited one is lost: ${action}`, async ({ page, api }) => {
+    const slug = await newProject(api)
+    await api.prepareScript(slug)
+    await api.call('POST', `/projects/${slug}/threads`, { title: 'Vorschlag', proposed: true })
+    await page.goto(`/projects/${slug}/outline`)
+    const answers = answerWarning(page)
+    const threads = card(page, 'outline.threads').getByRole('list')
+    const thread = (title: string) => threads.getByRole('listitem').filter({ has: page.getByText(title, { exact: true }) })
+    const edit = (title: string) => thread(title).getByRole('button', { name: t('common.edit'), exact: true }).click()
+    const description = threads.getByRole('textbox', { name: t('outline.description'), exact: true })
+    const replace = page.getByRole('button', { name: t(`outline.${action}`), exact: true })
+
+    await edit('Vorschlag')
+    await description.fill('Getippt')
+    await replace.click()
+    await expect(replace).toBeEnabled()
+    await expect(description).toHaveValue('Getippt')
+    expect(answers.asked).toHaveLength(1)
+
+    // Asked and accepted: replaced. A confirmed entry stays, so nothing is asked about it.
+    answers.refuse = false
+    await replace.click()
+    await expect(thread('Vorschlag')).toHaveCount(0)
+    await expect(description).toBeHidden()
+    await edit('Alt')
+    await description.fill('Bleibt')
+    await replace.click()
+    await expect(replace).toBeEnabled()
+    await expect(description).toHaveValue('Bleibt')
+    expect(answers.asked).toHaveLength(3)
+    expect(answers.asked[2]).not.toContain(t('leave.replacesProposal'))
+  })
+}

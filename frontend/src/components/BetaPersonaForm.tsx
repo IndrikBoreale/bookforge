@@ -1,4 +1,3 @@
-import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   FOCUS_VALUES,
@@ -8,64 +7,65 @@ import {
   type Persona,
   type PersonaCreate,
 } from '../betaReadersApi'
+import { useEditForm } from '../useEditForm'
 
 type Props = {
   initial?: Persona
-  busy: boolean
-  onSubmit: (data: PersonaCreate) => void
+  /** Stores the persona and closes the form; rejects if that failed. */
+  onSave: (data: PersonaCreate) => Promise<unknown>
   onCancel: () => void
 }
 
+// Pet peeves are edited as text, one per line
+const toDraft = (persona?: Persona) => ({
+  name: persona?.name ?? '',
+  age_group: persona?.age_group ?? '',
+  portrait: persona?.portrait ?? '',
+  reading_habits: persona?.reading_habits ?? '',
+  genre_expectations: persona?.genre_expectations ?? '',
+  focus: persona?.focus ?? [],
+  peeves: (persona?.pet_peeves ?? []).join('\n'),
+  patience: persona?.patience ?? ('medium' as Patience),
+})
+
+const toPersona = ({ peeves, ...draft }: ReturnType<typeof toDraft>) => ({
+  ...draft,
+  name: draft.name.trim(),
+  // The order in which they were ticked means nothing
+  focus: FOCUS_VALUES.filter((f) => draft.focus.includes(f)),
+  pet_peeves: peeves
+    .split('\n')
+    .map((s) => s.trim())
+    .filter(Boolean),
+})
+
 /** Form for creating or editing a reader persona. */
-export default function BetaPersonaForm({ initial, busy, onSubmit, onCancel }: Props) {
+export default function BetaPersonaForm({ initial, onSave, onCancel }: Props) {
   const { t } = useTranslation()
-  const [name, setName] = useState(initial?.name ?? '')
-  const [ageGroup, setAgeGroup] = useState(initial?.age_group ?? '')
-  const [portrait, setPortrait] = useState(initial?.portrait ?? '')
-  const [habits, setHabits] = useState(initial?.reading_habits ?? '')
-  const [expectations, setExpectations] = useState(initial?.genre_expectations ?? '')
-  const [focus, setFocus] = useState<Focus[]>(initial?.focus ?? [])
-  const [peeves, setPeeves] = useState((initial?.pet_peeves ?? []).join('\n'))
-  const [patience, setPatience] = useState<Patience>(initial?.patience ?? 'medium')
+  const { values, edit, busy, form } = useEditForm(
+    toDraft(initial),
+    (draft) => onSave({ ...toPersona(draft), active: initial?.active ?? true }),
+    toPersona,
+  )
 
   function toggleFocus(value: Focus) {
-    setFocus((current) =>
-      current.includes(value) ? current.filter((f) => f !== value) : [...current, value],
-    )
-  }
-
-  function submit(e: FormEvent) {
-    e.preventDefault()
-    onSubmit({
-      name: name.trim(),
-      age_group: ageGroup,
-      portrait,
-      reading_habits: habits,
-      genre_expectations: expectations,
-      focus,
-      pet_peeves: peeves
-        .split('\n')
-        .map((s) => s.trim())
-        .filter(Boolean),
-      patience,
-      active: initial?.active ?? true,
-    })
+    edit({ focus: values.focus.includes(value) ? values.focus.filter((f) => f !== value) : [...values.focus, value] })
   }
 
   return (
-    <form className="stack entity-form" onSubmit={submit}>
+    <form {...form} className="stack entity-form">
       <div className="row">
         <label className="grow">
           {t('betaReaders.field.name')}
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required />
+          <input value={values.name} onChange={(e) => edit({ name: e.target.value })} maxLength={100} required />
         </label>
         <label>
           {t('betaReaders.field.ageGroup')}
-          <input value={ageGroup} onChange={(e) => setAgeGroup(e.target.value)} maxLength={100} />
+          <input value={values.age_group} onChange={(e) => edit({ age_group: e.target.value })} maxLength={100} />
         </label>
         <label>
           {t('betaReaders.field.patience')}
-          <select value={patience} onChange={(e) => setPatience(e.target.value as Patience)}>
+          <select value={values.patience} onChange={(e) => edit({ patience: e.target.value as Patience })}>
             {PATIENCE_VALUES.map((v) => (
               <option key={v} value={v}>
                 {t(`betaReaders.patience.${v}`)}
@@ -76,18 +76,18 @@ export default function BetaPersonaForm({ initial, busy, onSubmit, onCancel }: P
       </div>
       <label>
         {t('betaReaders.field.portrait')}
-        <textarea rows={2} value={portrait} onChange={(e) => setPortrait(e.target.value)} maxLength={1500} />
+        <textarea rows={2} value={values.portrait} onChange={(e) => edit({ portrait: e.target.value })} maxLength={1500} />
       </label>
       <label>
         {t('betaReaders.field.readingHabits')}
-        <textarea rows={2} value={habits} onChange={(e) => setHabits(e.target.value)} maxLength={800} />
+        <textarea rows={2} value={values.reading_habits} onChange={(e) => edit({ reading_habits: e.target.value })} maxLength={800} />
       </label>
       <label>
         {t('betaReaders.field.genreExpectations')}
         <textarea
           rows={2}
-          value={expectations}
-          onChange={(e) => setExpectations(e.target.value)}
+          value={values.genre_expectations}
+          onChange={(e) => edit({ genre_expectations: e.target.value })}
           maxLength={1500}
         />
       </label>
@@ -95,17 +95,17 @@ export default function BetaPersonaForm({ initial, busy, onSubmit, onCancel }: P
         <legend>{t('betaReaders.field.focus')}</legend>
         {FOCUS_VALUES.map((v) => (
           <label key={v} className="check">
-            <input type="checkbox" checked={focus.includes(v)} onChange={() => toggleFocus(v)} />
+            <input type="checkbox" checked={values.focus.includes(v)} onChange={() => toggleFocus(v)} />
             {t(`betaReaders.focus.${v}`)}
           </label>
         ))}
       </fieldset>
       <label>
         {t('betaReaders.field.petPeeves')}
-        <textarea rows={3} value={peeves} onChange={(e) => setPeeves(e.target.value)} />
+        <textarea rows={3} value={values.peeves} onChange={(e) => edit({ peeves: e.target.value })} />
       </label>
       <div className="row">
-        <button type="submit" disabled={busy || !name.trim()}>
+        <button type="submit" disabled={busy || !values.name.trim()}>
           {t('betaReaders.save')}
         </button>
         <button type="button" className="secondary" onClick={onCancel}>

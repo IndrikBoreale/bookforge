@@ -4,7 +4,9 @@ import type { BookLanguage, StyleFamily as Genre } from '../api'
 import { retrainApi, type RetrainSettings } from '../retrainApi'
 import { ErrorMessage } from './ErrorMessage'
 import { useAction, useApiData } from '../useApi'
+import { useEdits } from '../useEdits'
 import { useFormat } from '../useFormat'
+import { useUnsavedInput } from '../useUnsavedInput'
 
 type Props = { language: BookLanguage; genre: Genre }
 type Mode = 'off' | 'propose' | 'automatic'
@@ -18,31 +20,44 @@ const NUMBERS: { key: NumberKey; step: number }[] = [
   { key: 'cost_cap_usd', step: 0.5 },
 ]
 
+// A genre without a mode of its own is on "propose"
+const comparable = (s: RetrainSettings) => ({
+  ...s,
+  modes: Object.entries(s.modes ?? {})
+    .filter(([, mode]) => mode !== 'propose')
+    .sort(),
+})
+
 /** Mode, time window, thresholds and cost cap of automatic retraining, plus new data vs. threshold (M22). */
 export default function RetrainSettingsForm({ language, genre }: Props) {
   const { t, i18n } = useTranslation()
   const fmt = useFormat()
   const settings = useApiData(() => retrainApi.settings(), [])
   const rec = useApiData(() => retrainApi.recommendation(language, genre), [language, genre])
-  const [edited, setForm] = useState<RetrainSettings | null>(null)
-  const form = edited ?? settings.data
-  const { run, busy, error: actionError } = useAction()
+  const {
+    values: form,
+    dirty,
+    edit,
+    discard,
+    stored,
+  } = useEdits(settings.data ?? ({} as RetrainSettings), comparable)
+  const { run, attempt, busy, error: actionError } = useAction()
   const [saved, setSaved] = useState(false)
   const error = [actionError, settings.error, rec.error]
   const key = `${language}-${genre}`
 
-  async function save() {
-    if (!form) return
-    const result = await run(() => retrainApi.saveSettings(form))
-    if (!result) return
-    setForm(result)
+  async function store() {
+    settings.setData(await retrainApi.saveSettings(form))
+    stored(form)
     setSaved(true)
-    await rec.reload()
+    void rec.reload()
   }
+
+  useUnsavedInput({ dirty, busy, onSave: () => attempt(store), onDiscard: discard })
 
   const change = (update: Partial<RetrainSettings>) => {
     setSaved(false)
-    if (form) setForm({ ...form, ...update })
+    edit(update)
   }
   const r = rec.data
 
@@ -62,7 +77,7 @@ export default function RetrainSettingsForm({ language, genre }: Props) {
           })}
         </p>
       )}
-      {form && (
+      {settings.data && (
         <details>
           <summary>{t('retrain.settings.heading')}</summary>
           <div className="stack">
@@ -115,10 +130,10 @@ export default function RetrainSettingsForm({ language, genre }: Props) {
               ))}
             </div>
             <div className="row">
-              <button className="secondary" disabled={busy} onClick={() => void save()}>
+              <button className="secondary" disabled={busy} onClick={() => void run(store)}>
                 {t('retrain.settings.save')}
               </button>
-              {saved && <span className="muted">{t('retrain.settings.saved')}</span>}
+              {saved && !dirty && <span className="muted">{t('retrain.settings.saved')}</span>}
             </div>
           </div>
         </details>

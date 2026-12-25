@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAction } from '../useApi'
+import { useEditForm } from '../useEditForm'
 import { hasVoice, voicesApi, type Voice } from '../voicesApi'
 import { ErrorMessage } from './ErrorMessage'
 
@@ -42,26 +43,26 @@ type Props = {
 /** How a character speaks: shown below its Story Bible entry, edited or suggested by Claude. */
 export default function VoiceProfile({ slug, entity, onSave }: Props) {
   const { t } = useTranslation()
-  const [draft, setDraft] = useState<Draft | null>(null)
-  const { run, busyKey, busy, error, clearError } = useAction<'save' | 'suggest'>()
+  const [open, setOpen] = useState(false)
+  const { run, busy: suggesting, error: suggestError, clearError } = useAction()
   const exists = hasVoice(entity.voice)
+  const { values, edit, cancel, busy, error, form } = useEditForm(
+    toDraft(entity.voice),
+    async (draft) => {
+      await onSave?.(toVoice(draft))
+      setOpen(false)
+    },
+    toVoice,
+  )
 
   async function suggest() {
-    const voice = await run(() => voicesApi.suggest(slug, entity.id), 'suggest')
-    if (voice) setDraft(toDraft(voice))
+    const voice = await run(() => voicesApi.suggest(slug, entity.id))
+    if (!voice) return
+    edit(toDraft(voice))
+    setOpen(true)
   }
 
-  async function save(e: FormEvent) {
-    e.preventDefault()
-    if (!draft || !onSave) return
-    const saved = await run(async () => {
-      await onSave(toVoice(draft))
-      return true
-    }, 'save')
-    if (saved) setDraft(null)
-  }
-
-  if (!draft)
+  if (!open)
     return (
       <div className="stack">
         {exists && (
@@ -72,7 +73,7 @@ export default function VoiceProfile({ slug, entity, onSave }: Props) {
         )}
         {onSave && (
           <div className="row">
-            <button className="small secondary" onClick={() => setDraft(toDraft(entity.voice))}>
+            <button className="small secondary" onClick={() => setOpen(true)}>
               {exists ? t('voices.edit') : t('voices.add')}
             </button>
           </div>
@@ -81,15 +82,17 @@ export default function VoiceProfile({ slug, entity, onSave }: Props) {
     )
 
   return (
+    // The suggestion replaces all fields: no input meanwhile
     <form
+      {...form}
+      inert={busy || suggesting}
       className="stack"
       aria-label={t('voices.formLabel', { name: entity.name })}
-      onSubmit={(e) => void save(e)}
     >
       <p className="muted small-text">{t('voices.intro')}</p>
       <div className="row">
-        <button type="button" className="small secondary" disabled={busy} onClick={() => void suggest()}>
-          {busyKey === 'suggest' ? t('common.working') : t('voices.suggest')}
+        <button type="button" className="small secondary" disabled={suggesting} onClick={() => void suggest()}>
+          {suggesting ? t('common.working') : t('voices.suggest')}
         </button>
         <span className="muted small-text">{t('voices.suggestHint')}</span>
       </div>
@@ -100,8 +103,8 @@ export default function VoiceProfile({ slug, entity, onSave }: Props) {
             rows={key === 'address' ? 1 : 2}
             maxLength={key === 'address' ? 500 : 2000}
             placeholder={t(`voices.placeholder.${key}`)}
-            value={draft[key]}
-            onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+            value={values[key]}
+            onChange={(e) => edit({ [key]: e.target.value })}
           />
         </label>
       ))}
@@ -113,14 +116,15 @@ export default function VoiceProfile({ slug, entity, onSave }: Props) {
           type="button"
           className="small secondary"
           onClick={() => {
-            setDraft(null)
+            setOpen(false)
+            cancel()
             clearError()
           }}
         >
           {t('common.cancel')}
         </button>
       </div>
-      <ErrorMessage error={error} />
+      <ErrorMessage error={[error, suggestError]} />
     </form>
   )
 }
