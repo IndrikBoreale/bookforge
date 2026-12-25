@@ -6,5 +6,10 @@
     "save": "Speichern und verlassen",
     "discard": "Verwerfen",
     "stay": "Bleiben"
+  },
+  "errors": {
+    "leave": {
+      "invalid": "„{{field}}“ ist noch leer oder hat einen Wert, der nicht geht. Wähle „Bleiben“ und prüfe das Feld."
+    }
   }
 }

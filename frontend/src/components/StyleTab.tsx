@@ -7,6 +7,8 @@ import { syncApi } from '../syncApi'
 import { ErrorMessage } from './ErrorMessage'
 import MetricsView from './MetricsView'
 import { useAction, useApiData } from '../useApi'
+import { useEdits } from '../useEdits'
+import { useUnsavedInput } from '../useUnsavedInput'
 import type { ProjectTab } from '../projectTab'
 import { useFormat } from '../useFormat'
 
@@ -18,40 +20,67 @@ const fromLines = (text: string) =>
     .filter(Boolean)
 
 type Fields = { sources: StyleSource[]; preferred: string; forbidden: string; guideline: string }
-const toFields = ({ profile }: StyleOverview): Fields => ({
-  sources: profile.sources,
-  preferred: toLines(profile.preferred_words),
-  forbidden: toLines(profile.forbidden_words),
-  guideline: profile.guideline,
+const toFields = (overview: StyleOverview | null): Fields => ({
+  sources: overview?.profile.sources ?? [],
+  preferred: toLines(overview?.profile.preferred_words ?? []),
+  forbidden: toLines(overview?.profile.forbidden_words ?? []),
+  guideline: overview?.profile.guideline ?? '',
 })
+/** The order of the sources and empty lines mean nothing. */
+const comparable = ({ sources, preferred, forbidden, guideline }: Fields) => [
+  [...sources].sort((a, b) => a.item_id - b.item_id).map((s) => [s.item_id, s.weight ?? null]),
+  fromLines(preferred),
+  fromLines(forbidden),
+  guideline,
+]
 
 export default function StyleTab({ slug }: { slug: string }) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const libraryData = useApiData(() => libraryApi.listLibrary(), [])
   const library = libraryData.data ?? []
-  // Unsaved edits; null shows the saved profile.
-  const [edited, setEdited] = useState<Fields | null>(null)
   const [saved, setSaved] = useState(false)
-  const { run: runSave, error: saveError } = useAction()
+  const { run: runSave, attempt, busy: saving, error: saveError } = useAction()
   const { run: runGenerate, busy: generating, error: guidelineError } = useAction()
   const [templateName, setTemplateName] = useState('')
   const [templateSaved, setTemplateSaved] = useState('')
-  const { run: runTemplate, error: templateError } = useAction()
+  const { run: runTemplate, busy: savingTemplate, error: templateError } = useAction()
 
   const styleData = useApiData(() => styleApi.getStyle(slug), [slug])
   const data = styleData.data
   const error = [saveError, libraryData.error, styleData.error]
 
-  function apply(overview: StyleOverview) {
-    styleData.setData(overview)
-    setEdited(null)
+  const { values, dirty, edit, discard, stored } = useEdits(toFields(data), comparable)
+  const { sources, preferred, forbidden, guideline } = values
+
+  async function store() {
+    if (!data) return
+    styleData.setData(
+      await styleApi.saveStyle(slug, {
+        ...data.profile,
+        sources,
+        preferred_words: fromLines(preferred),
+        forbidden_words: fromLines(forbidden),
+        guideline,
+      }),
+    )
+    stored(values)
   }
 
-  if (!data) return <ErrorMessage error={error} />
+  async function save() {
+    setSaved(false)
+    await store()
+    setSaved(true)
+  }
 
-  const { sources, preferred, forbidden, guideline } = edited ?? toFields(data)
-  const edit = (patch: Partial<Fields>) => setEdited({ sources, preferred, forbidden, guideline, ...patch })
+  useUnsavedInput({
+    dirty,
+    busy: saving || generating || savingTemplate,
+    onSave: () => attempt(save),
+    onDiscard: discard,
+  })
+
+  if (!data) return <ErrorMessage error={error} />
 
   const selected = new Map(sources.map((s) => [s.item_id, s]))
 
@@ -67,27 +96,17 @@ export default function StyleTab({ slug }: { slug: string }) {
     edit({ sources: sources.map((s) => (s.item_id === itemId ? { ...s, weight: value === '' ? null : Number(value) } : s)) })
   }
 
-  async function run(action: () => Promise<StyleOverview>, markSaved = false) {
+  async function applySuggestion() {
     setSaved(false)
-    const overview = await runSave(action)
-    if (!overview) return
-    apply(overview)
-    if (markSaved) setSaved(true)
+    await runSave(async () => styleData.setData(await styleApi.applyStyleSuggestion(slug)))
   }
-
-  const profile = () => ({
-    ...data.profile,
-    sources,
-    preferred_words: fromLines(preferred),
-    forbidden_words: fromLines(forbidden),
-    guideline,
-  })
 
   async function generate() {
     await runGenerate(async () => {
       // Save unsaved sources and word lists first, then generate.
-      await styleApi.saveStyle(slug, profile())
-      apply(await styleApi.generateGuideline(slug))
+      await store()
+      styleData.setData(await styleApi.generateGuideline(slug))
+      discard('guideline')
     })
   }
 
@@ -95,7 +114,7 @@ export default function StyleTab({ slug }: { slug: string }) {
     setTemplateSaved('')
     await runTemplate(async () => {
       // The template is created from the saved profile, so save first.
-      apply(await styleApi.saveStyle(slug, profile()))
+      await store()
       const template = await syncApi.saveTemplate(slug, templateName.trim())
       setTemplateSaved(template.name)
     })
@@ -159,7 +178,7 @@ export default function StyleTab({ slug }: { slug: string }) {
               </span>
               <button
                 className="small"
-                onClick={() => void run(() => styleApi.applyStyleSuggestion(slug))}
+                onClick={() => void applySuggestion()}
               >
                 {t('style.applySuggestion')}
               </button>
@@ -246,10 +265,10 @@ export default function StyleTab({ slug }: { slug: string }) {
       </section>
 
       <div className="row sticky-save">
-        <button onClick={() => void run(() => styleApi.saveStyle(slug, profile()), true)}>
+        <button onClick={() => void runSave(save)}>
           {t('common.save')}
         </button>
-        {saved && <span className="good">{t('common.saved')}</span>}
+        {saved && !dirty && <span className="good">{t('common.saved')}</span>}
         <ErrorMessage error={error} />
       </div>
     </div>

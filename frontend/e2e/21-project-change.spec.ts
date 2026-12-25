@@ -1,5 +1,6 @@
 // Moving from one project straight to another: no tab may carry the input of the first project into
-// the second, and a save that is still running may not bring the first project back.
+// the second, and a save that is still running may not bring the first project back. The question
+// about unsaved input is answered with "discard" here (26-leaving-forms.spec.ts tests it).
 import type { Page } from '@playwright/test'
 import { type Api, expect, t, test } from './fixtures.ts'
 
@@ -58,7 +59,8 @@ const historyIndex = (page: Page) => page.evaluate<number>('window.history.state
 const openTab = (page: Page, tab: string) =>
   page.locator('header.hero').getByRole('link', { name: t(`tabs.${tab}`), exact: true }).click()
 
-/** Opens `tab` of project B, then the same tab of A through links; returns the way straight back to B. */
+/** Opens `tab` of project B, then the same tab of A through links; returns the way straight back to B,
+ * for a page with unsaved input. */
 async function openBThenA(page: Page, a: string, b: string, tab: string) {
   await page.goto(url(b, tab))
   await expect(page.locator('header.hero')).toBeVisible()
@@ -73,6 +75,7 @@ async function openBThenA(page: Page, a: string, b: string, tab: string) {
     expect(steps).toBeLessThan(0)
     // One step, so no other page shows in between and unmounts the tab.
     await page.evaluate(`window.history.go(${steps})`)
+    await page.getByRole('alertdialog').getByRole('button', { name: t('leave.discard'), exact: true }).click()
     await expect(page).toHaveURL(url(b, tab))
   }
 }
@@ -141,11 +144,13 @@ test('a save while the next project still loads goes to the project on the scree
 
   const backToB = await openBThenA(page, a, b, 'style')
   await expectStyle(page, 'Fichte')
-  await field(page, 'style.preferred').fill('nurFürFichte')
+  await field(page, 'style.preferred').fill('verworfen')
 
   const releaseB = await holdAnswer(page, 'GET', `/projects/${b}`)
   await backToB()
   await expect(heading(page)).toHaveText('Projekt Fichte')
+  await expectStyle(page, 'Fichte')
+  await field(page, 'style.preferred').fill('nurFürFichte')
   await saveStyle(page).click()
   await expect(page.locator('.sticky-save').getByText(t('common.saved'), { exact: true })).toBeVisible()
   expect(await loadStyle(api, b)).toEqual(beforeB)
@@ -202,14 +207,4 @@ test('saving the settings keeps the form and its success note', async ({ page, a
   await expect(settingsForm(page).getByText(t('common.saved'), { exact: true })).toBeVisible()
   await expectSettings(page, changed)
   expect(await loadProject(api, slug)).toMatchObject(changed)
-})
-
-test('changing the tab of a project still drops unsaved input', async ({ page, api }) => {
-  const slug = await newProject(api, 'Mohn')
-  await page.goto(url(slug, 'settings'))
-  await field(page, 'settings.description').fill('Nicht gespeichert')
-  await openTab(page, 'style')
-  await expectStyle(page, 'Mohn')
-  await openTab(page, 'settings')
-  await expectSettings(page, settings('Mohn'))
 })

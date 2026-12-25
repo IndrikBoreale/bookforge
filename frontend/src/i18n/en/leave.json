@@ -6,5 +6,10 @@
     "save": "Save and leave",
     "discard": "Discard",
     "stay": "Stay"
+  },
+  "errors": {
+    "leave": {
+      "invalid": "\"{{field}}\" is still empty or has a value that is not allowed. Choose \"Stay\" and check the field."
+    }
   }
 }

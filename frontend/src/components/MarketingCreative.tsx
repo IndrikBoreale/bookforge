@@ -8,6 +8,8 @@ import {
   type MarketingOverview,
 } from '../marketingApi'
 import { useAction } from '../useApi'
+import { useEdits } from '../useEdits'
+import { useUnsavedInput } from '../useUnsavedInput'
 import { useFormat } from '../useFormat'
 import { ErrorMessage } from './ErrorMessage'
 
@@ -46,14 +48,16 @@ function CreativeCard({
   dirty,
   payload,
   copyText,
-  onSaved,
+  onStored,
+  onDiscard,
   children,
 }: Props & {
   part: CreativePart
   dirty: boolean
   payload: () => object
   copyText: string
-  onSaved: () => void
+  onStored: () => void
+  onDiscard: () => void
   children: ReactNode
 }) {
   const { t } = useTranslation()
@@ -66,17 +70,17 @@ function CreativeCard({
     const updated = await action.run(() => marketingApi.generateCreative(slug, part, feedback), 'generate')
     if (updated) {
       onChange(updated)
+      onDiscard()
       setFeedback('')
     }
   }
 
-  async function save() {
-    const updated = await action.run(() => marketingApi.saveMarketing(slug, payload()), 'save')
-    if (updated) {
-      onChange(updated)
-      onSaved()
-    }
+  async function store() {
+    onChange(await marketingApi.saveMarketing(slug, payload()))
+    onStored()
   }
+
+  useUnsavedInput({ dirty, busy: action.busy, onSave: () => action.attempt(store, 'save'), onDiscard })
 
   return (
     <section className="card stack marketing-creative">
@@ -94,7 +98,7 @@ function CreativeCard({
       <p className="muted">{t(`marketing.help.${part}`, { ...overview.limits })}</p>
       {children}
       <div className="row">
-        <button type="button" disabled={action.busy || !dirty} onClick={() => void save()}>
+        <button type="button" disabled={action.busy || !dirty} onClick={() => void action.run(store, 'save')}>
           {action.busyKey === 'save' ? '…' : t('common.save')}
         </button>
         {dirty && <span className="hint">{t('marketing.unsaved')}</span>}
@@ -122,24 +126,19 @@ function CreativeCard({
 
 export function CoverBriefCard({ slug, overview, onChange }: Props) {
   const { t } = useTranslation()
-  const stored = overview.texts.cover_brief ?? EMPTY_BRIEF
-  const [draft, setDraft] = useState<CoverBrief | null>(null)
-  const brief = draft ?? stored
-  const edit = (change: Partial<CoverBrief>) => setDraft({ ...brief, ...change })
+  const { values: brief, dirty, edit, discard, stored } = useEdits(overview.texts.cover_brief ?? EMPTY_BRIEF)
 
   return (
     <CreativeCard
       part="cover_brief"
       slug={slug}
       overview={overview}
-      onChange={(o) => {
-        setDraft(null)
-        onChange(o)
-      }}
-      dirty={draft !== null}
+      onChange={onChange}
+      dirty={dirty}
       payload={() => ({ cover_brief: brief })}
       copyText={overview.texts.cover_brief ? briefText(brief, t) : ''}
-      onSaved={() => setDraft(null)}
+      onStored={() => stored(brief)}
+      onDiscard={discard}
     >
       {TEXT_FIELDS.map((f) => (
         <label key={f}>
@@ -168,13 +167,13 @@ export function CoverBriefCard({ slug, overview, onChange }: Props) {
 
 export function APlusCard({ slug, overview, onChange }: Props) {
   const { t } = useTranslation()
-  const [draft, setDraft] = useState<APlusModule[] | null>(null)
-  const modules = draft ?? overview.texts.aplus
+  const form = useEdits({ modules: overview.texts.aplus })
+  const { modules } = form.values
   const limits = overview.limits
   const issues = overview.issues.aplus ?? []
 
   function edit(i: number, change: Partial<APlusModule>) {
-    setDraft(modules.map((m, j) => (j === i ? { ...m, ...change } : m)))
+    form.edit({ modules: modules.map((m, j) => (j === i ? { ...m, ...change } : m)) })
   }
 
   const copyText = modules
@@ -186,14 +185,12 @@ export function APlusCard({ slug, overview, onChange }: Props) {
       part="aplus"
       slug={slug}
       overview={overview}
-      onChange={(o) => {
-        setDraft(null)
-        onChange(o)
-      }}
-      dirty={draft !== null}
+      onChange={onChange}
+      dirty={form.dirty}
       payload={() => ({ aplus: modules })}
       copyText={copyText}
-      onSaved={() => setDraft(null)}
+      onStored={() => form.stored({ modules })}
+      onDiscard={form.discard}
     >
       {modules.map((m, i) => (
         <fieldset key={i} className="stack">

@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useAction } from './useApi'
+import { same } from './useEdits'
+import type { UnsavedInput } from './useUnsavedInput'
 
 export type CrudListOptions<Item, Draft, Payload> = {
   create: (payload: Payload) => Promise<unknown>
@@ -19,12 +21,46 @@ export type CrudListOptions<Item, Draft, Payload> = {
  *   `startEdit`; render it with <EditableList>.
  * - one form at the top for adding and editing (Story Bible): `startNew` opens it empty
  *   (`editing.id === 'new'`), `startEdit` with an item; `saveEdit` creates or updates.
+ * `unsaved` holds the open edit form and the add form for `useUnsavedInput`; <EditableList>
+ * registers both on its own.
  */
 export function useCrudList<Item extends { id: number }, Draft, Payload>(options: CrudListOptions<Item, Draft, Payload>) {
   const { create, update, remove, emptyDraft, toDraft, toPayload, reload } = options
   const [draft, setDraft] = useState<Draft>(emptyDraft)
-  const [editing, setEditing] = useState<{ id: number | 'new'; draft: Draft } | null>(null)
-  const { run, busyKey, error, clearError } = useAction({ reload })
+  const [editing, setEditing] = useState<{ id: number | 'new'; draft: Draft; start: Draft } | null>(null)
+  const { run, attempt, busy, busyKey, error, clearError } = useAction({ reload })
+
+  function open(id: number | 'new', start: Draft) {
+    clearError()
+    setEditing({ id, draft: start, start })
+  }
+
+  async function storeDraft() {
+    await attempt(() => create(toPayload(draft)))
+    setDraft(emptyDraft())
+  }
+
+  async function storeEditing() {
+    if (!editing) return
+    const { id, draft: edited } = editing
+    await attempt(() => (id === 'new' ? create(toPayload(edited)) : update(id, toPayload(edited))))
+    setEditing(null)
+  }
+
+  const unsaved: Record<'editing' | 'draft', UnsavedInput> = {
+    editing: {
+      dirty: editing !== null && !same(editing.draft, editing.start),
+      busy,
+      onSave: storeEditing,
+      onDiscard: () => setEditing(null),
+    },
+    draft: {
+      dirty: !same(draft, emptyDraft()),
+      busy,
+      onSave: storeDraft,
+      onDiscard: () => setDraft(emptyDraft()),
+    },
+  }
 
   return {
     draft,
@@ -32,30 +68,22 @@ export function useCrudList<Item extends { id: number }, Draft, Payload>(options
     error,
     run,
     busyKey,
+    unsaved,
     changeDraft: (patch: Partial<Draft>) => setDraft({ ...draft, ...patch }),
     changeEditing: (patch: Partial<Draft>) => editing && setEditing({ ...editing, draft: { ...editing.draft, ...patch } }),
-    startNew: (initial?: Partial<Draft>) => {
-      clearError()
-      setEditing({ id: 'new', draft: { ...emptyDraft(), ...initial } })
-    },
-    startEdit: (item: Item) => {
-      clearError()
-      setEditing({ id: item.id, draft: toDraft(item) })
-    },
+    startNew: (initial?: Partial<Draft>) => open('new', { ...emptyDraft(), ...initial }),
+    startEdit: (item: Item) => open(item.id, toDraft(item)),
     cancelEdit: () => {
       clearError()
       setEditing(null)
     },
     add: async (e: FormEvent) => {
       e.preventDefault()
-      if (await run(() => create(toPayload(draft)).then(() => true))) setDraft(emptyDraft())
+      await storeDraft().catch(() => {}) // `error` shows it
     },
     saveEdit: async (e: FormEvent) => {
       e.preventDefault()
-      if (!editing) return
-      const { id, draft: edited } = editing
-      const save = () => (id === 'new' ? create(toPayload(edited)) : update(id, toPayload(edited)))
-      if (await run(() => save().then(() => true))) setEditing(null)
+      await storeEditing().catch(() => {})
     },
     /** Saves single fields right away, e.g. a status select or "confirm". */
     patch: (item: Item, changes: Partial<Payload>) => void run(() => update(item.id, changes)),

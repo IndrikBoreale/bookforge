@@ -18,7 +18,8 @@ type Props = {
 /**
  * Asks before unsaved input is lost: with a dialog when the author leaves the page (its path, not
  * the parameters of the address) inside the app, with the browser's own question on reload and close.
- * For any form with a "save"; the router knows only one question at a time, so render one per page.
+ * Forms do not render it but register with `useUnsavedInput`: the router knows only one question at
+ * a time. The chapter view is one large form and renders its own.
  */
 export default function LeaveGuard({ dirty, busy, onSave, onDiscard }: Props) {
   const field = useLastField()

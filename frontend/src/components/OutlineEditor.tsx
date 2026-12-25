@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { outlineApi, type Outline, type OutlineEntryInput } from '../outlineApi'
 import { useAction, useApiData } from '../useApi'
+import { useEdits } from '../useEdits'
+import { useUnsavedInput } from '../useUnsavedInput'
 import { ErrorMessage } from './ErrorMessage'
 import { chapterValue } from './outlineChapters'
 import OutlineLengthSummary from './OutlineLengthSummary'
@@ -43,23 +45,18 @@ export default function OutlineEditor({
 }) {
   const { t } = useTranslation()
   const [instructions, setInstructions] = useState('')
-  const { run, busy, busyKey, error } = useAction<'save' | 'generate'>()
+  const { run, attempt, busy, busyKey, error } = useAction<'save' | 'generate'>()
   const [saved, setSaved] = useState(false)
-  // Saved limits reload the outline for its length report; unsaved edits live in `edited` and stay.
+  // Saved limits reload the outline for its length report; unsaved edits stay.
   const outline = useApiData(() => outlineApi.getOutline(slug), [slug, limitsVersion])
-  const [edited, setEdited] = useState<Draft | null>(null)
-  const { entries, target } = edited ?? toDraft(outline.data)
+  const { values, dirty, edit, discard } = useEdits(toDraft(outline.data))
+  const { entries, target } = values
   const length = outline.data?.length ?? null
-  const dirty = edited !== null
-
-  function edit(patch: Partial<Draft>) {
-    setEdited({ entries, target, ...patch })
-  }
 
   // A saved or generated outline replaces the loaded one and any load still in flight.
   function show(o: Outline) {
     outline.setData(o)
-    setEdited(null)
+    discard()
   }
 
   function change(index: number, patch: Partial<OutlineEntryInput>) {
@@ -84,12 +81,12 @@ export default function OutlineEditor({
     edit({ entries: next })
   }
 
-  async function save() {
-    await run(async () => {
-      show(await outlineApi.saveOutline(slug, entries, target))
-      setSaved(true)
-    }, 'save')
+  async function store() {
+    show(await outlineApi.saveOutline(slug, entries, target))
+    setSaved(true)
   }
+
+  useUnsavedInput({ dirty, busy, onSave: () => attempt(store, 'save'), onDiscard: discard })
 
   async function generate() {
     if (entries.length > 0 && !confirm(t('outline.confirmGenerate'))) return
@@ -199,7 +196,7 @@ export default function OutlineEditor({
           <button className="secondary" onClick={() => insert(entries.length)}>
             {t('outline.add')}
           </button>
-          <button disabled={busy || !dirty} onClick={() => void save()}>
+          <button disabled={busy || !dirty} onClick={() => void run(store, 'save')}>
             {t('common.save')}
           </button>
           {saved && !dirty && <span className="good">{t('outline.saved')}</span>}

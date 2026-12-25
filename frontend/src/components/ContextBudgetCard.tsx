@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Project } from '../api'
 import { projectsApi } from '../projectsApi'
 import { useAction } from '../useApi'
+import { useEdits } from '../useEdits'
+import { useUnsavedInput } from '../useUnsavedInput'
 import { ErrorMessage } from './ErrorMessage'
 
 type Budget = Project['context']
@@ -10,28 +12,34 @@ type Budget = Project['context']
 /** How much of the earlier book goes into each chapter prompt (rolling recap). */
 export default function ContextBudgetCard({ project, onSaved }: { project: Project; onSaved: (p: Project) => void }) {
   const { t } = useTranslation()
-  const [budget, setBudget] = useState<Budget>(project.context)
+  const { values: budget, dirty, edit, discard, stored } = useEdits<Budget>(project.context)
+  const form = useRef<HTMLFormElement>(null)
   const [saved, setSaved] = useState(false)
-  const { run, busy, error } = useAction()
+  const { run, attempt, busy, error } = useAction()
 
   function change(key: keyof Budget, value: string) {
-    setBudget({ ...budget, [key]: Number(value) })
+    edit({ [key]: Number(value) })
     setSaved(false)
   }
 
-  async function save(e: FormEvent) {
-    e.preventDefault()
-    const updated = await run(() => projectsApi.updateProject(project.slug, { context: budget }))
-    if (!updated) return
-    onSaved(updated)
+  async function store() {
+    onSaved(await projectsApi.updateProject(project.slug, { context: budget }))
+    stored(budget)
     setSaved(true)
+  }
+
+  useUnsavedInput({ dirty, busy, onSave: () => attempt(store), onDiscard: discard, form })
+
+  function save(e: FormEvent) {
+    e.preventDefault()
+    void run(store)
   }
 
   return (
     <section className="card">
       <h3>{t('contextBudget.heading')}</h3>
       <p className="muted">{t('contextBudget.intro')}</p>
-      <form className="stack" onSubmit={save}>
+      <form ref={form} className="stack" onSubmit={save}>
         <div className="row">
           <label>
             {t('contextBudget.recentChapters')}

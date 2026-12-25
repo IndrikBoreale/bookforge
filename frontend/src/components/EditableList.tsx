@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CrudList } from '../useCrudList'
+import { useUnsavedInput } from '../useUnsavedInput'
 import { ErrorMessage } from './ErrorMessage'
 
 type Props<Item extends { id: number; proposed?: boolean }, Draft, Payload> = {
@@ -40,6 +41,10 @@ export default function EditableList<Item extends { id: number; proposed?: boole
 }: Props<Item, Draft, Payload>) {
   const { t } = useTranslation()
   const { editing } = list
+  const editForm = useRef<HTMLFormElement>(null)
+  const addForm = useRef<HTMLFormElement>(null)
+  useUnsavedInput({ ...list.unsaved.editing, form: editForm })
+  useUnsavedInput({ ...list.unsaved.draft, form: addForm })
   return (
     <>
       <ErrorMessage error={list.error} />
@@ -50,7 +55,7 @@ export default function EditableList<Item extends { id: number; proposed?: boole
           {items.map((item) => (
             <li key={item.id} className={item.proposed ? 'proposed' : ''}>
               {editing?.id === item.id ? (
-                <form className="stack" onSubmit={(e) => void list.saveEdit(e)}>
+                <form ref={editForm} className="stack" onSubmit={(e) => void list.saveEdit(e)}>
                   {form(editing.draft, list.changeEditing)}
                   <div className="row">
                     <button type="submit" className="small">
@@ -93,7 +98,7 @@ export default function EditableList<Item extends { id: number; proposed?: boole
           ))}
         </ul>
       )}
-      <form className="stack" onSubmit={(e) => void list.add(e)}>
+      <form ref={addForm} className="stack" onSubmit={(e) => void list.add(e)}>
         {form(list.draft, list.changeDraft)}
         <div className="row">
           <button type="submit">{addLabel}</button>
