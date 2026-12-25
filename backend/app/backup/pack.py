@@ -16,6 +16,7 @@ from app.backup.layout import (
     SERIES_DB,
     SERIES_ENTRIES,
     SERIES_PREFIX,
+    SKIP_FILES,
     SKIP_SUFFIXES,
     SLUG_RE,
     _staging_root,
@@ -120,7 +121,10 @@ def _folder_entries(folder: Path, db_name: str, work: Path) -> list[tuple[str, P
     entries = [
         (p.relative_to(folder).as_posix(), p)
         for p in sorted(folder.rglob("*"))
-        if p.is_file() and p.name != db_name and not p.name.endswith(SKIP_SUFFIXES)
+        if p.is_file()
+        and p.name != db_name
+        and not p.name.endswith(SKIP_SUFFIXES)
+        and p.relative_to(folder).as_posix() not in SKIP_FILES
     ]
     if (folder / db_name).is_file():
         work.mkdir(parents=True, exist_ok=True)

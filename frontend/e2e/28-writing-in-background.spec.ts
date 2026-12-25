@@ -2,7 +2,7 @@
 // reloading the page change nothing, only "Cancel" ends it. The offline fake writes slowly or is
 // silent at first (the draft here) for the marks in the text, notes or feedback (app/llm/fake.py).
 import type { Page } from '@playwright/test'
-import { type Api, expect, pollUntil, t, test } from './fixtures.ts'
+import { type Api, expect, hold, pollUntil, t, test } from './fixtures.ts'
 
 type Chapter = { content: string; status: string; running: string | null; version_count: number; issues: { id: number }[] }
 
@@ -26,6 +26,12 @@ async function newChapter(api: Api, title: string, text = '') {
   await api.call('POST', `${url(slug)}/plan/approve`)
   if (text) await api.call('PUT', `${url(slug)}/content`, { content: text })
   return slug
+}
+
+/** The address changes before the chapter view is gone. */
+async function leftFor(page: Page, slug: string) {
+  await expect(page).toHaveURL(`/projects/${slug}/bible`)
+  await expect(page.locator('.chapter-steps')).toHaveCount(0)
 }
 
 async function rewrite(page: Page, slug: string, wish: string) {
@@ -64,7 +70,7 @@ for (const [kind, { text, start }] of Object.entries(KINDS)) {
     const { version_count: versions } = await load(api, slug)
 
     await page.locator(`.tabs a[href="/projects/${slug}/bible"]`).click()
-    await expect(page).toHaveURL(`/projects/${slug}/bible`)
+    await leftFor(page, slug)
     await page.goBack()
     await expect(cancel(page)).toBeVisible()
     if (text) await expect(live(page)).toContainText(WRITTEN) // From the beginning, not from here on
@@ -117,21 +123,119 @@ test('the author is told of a text that a restart interrupted, until it is confi
   await expect(told).toBeHidden()
 })
 
-test('a page whose connection went silent finds out what became of the writing', async ({ page, api }) => {
-  const slug = await newChapter(api, 'Verbindung weg', 'Mara steht am Turm.')
-  // As behind the dev server's proxy, which keeps the page's connection open when the backend is gone
-  await page.addInitScript(`{
+/** The dev server's proxy keeps the page's connection open when the backend is gone: the page gets the
+ * first event and nothing more. `reachesBackend`: the job was started before that. */
+const goSilent = (page: Page, reachesBackend: boolean) =>
+  page.addInitScript(`{
     const real = window.fetch
-    window.fetch = (url, init) => String(url).endsWith('/draft')
-      ? Promise.resolve(new Response(new ReadableStream({
-          start: (c) => c.enqueue(new TextEncoder().encode('data: {"type":"phase","phase":"writing"}\\n\\n')),
-        })))
-      : real(url, init)
+    window.fetch = (url, init) => {
+      if (!String(url).endsWith('/draft')) return real(url, init)
+      if (${reachesBackend}) void real(url, { ...init, signal: undefined })
+      return Promise.resolve(new Response(new ReadableStream({
+        start: (c) => c.enqueue(new TextEncoder().encode('data: {"type":"started","at":"2026-01-01T00:00:00Z"}\\n\\n')),
+      })))
+    }
   }`)
+
+test('a page whose connection went silent finds out that nothing was written', async ({ page, api }) => {
+  const slug = await newChapter(api, 'Verbindung weg', 'Mara steht am Turm.')
+  await goSilent(page, false)
   await page.clock.install()
   await rewrite(page, slug, 'Mehr Spannung.')
   await expect(live(page)).toBeVisible()
   await pollUntil(page, () => expect(editor(page)).toBeEditable({ timeout: 500 }))
   await expect(page.getByText(t('chapter.notCompleted.draft'))).toBeVisible()
   await expect(editor(page)).toHaveValue('Mara steht am Turm.')
+})
+
+test('a page whose connection went silent joins the job that still runs', async ({ page, api }) => {
+  const slug = await newChapter(api, 'Verbindung wieder da', 'Mara steht am Turm.')
+  await goSilent(page, true)
+  await page.clock.install()
+  await rewrite(page, slug, 'Mehr Spannung. [langsam]')
+  await expect(live(page)).toBeVisible()
+  await page.clock.fastForward(10_000)
+  await expect(live(page)).toContainText(WRITTEN)
+  await expect(editor(page)).toBeEditable()
+  const { content, version_count: versions } = await load(api, slug)
+  expect(versions).toBe(2)
+  await expect(editor(page)).toHaveValue(content)
+  await expect(feedback(page)).toHaveValue('')
+})
+
+test('a failure after the text was stored shows the stored text', async ({ page, api }) => {
+  const slug = await newChapter(api, 'Fehler nach dem Speichern', 'Mara steht am Turm.')
+  await page.route(`**/api${url(slug)}/draft`, async (route) => {
+    await api.call('PUT', `${url(slug)}/content`, { content: 'Der neue Text.' })
+    const events = [{ type: 'started', at: '2026-01-01T00:00:00Z' }, { type: 'error', code: 'unknown', params: {} }]
+    await route.fulfill({ contentType: 'text/event-stream', body: events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('') })
+  })
+  await rewrite(page, slug, 'Mehr Spannung.')
+  await expect(editor(page)).toHaveValue('Der neue Text.')
+  await expect(page.getByText(t('errors.unknown'))).toBeVisible()
+})
+
+/** Opens the chapter in a second tab, then has it rewritten in the first one. */
+async function rewriteElsewhere(page: Page, slug: string, prepare: (tab: Page) => Promise<unknown>) {
+  const tab = await page.context().newPage()
+  await tab.goto(`${url(slug)}?panel=revise`)
+  await prepare(tab)
+  await rewrite(page, slug, 'Mehr Spannung. [langsam]')
+  await expect(live(page)).toContainText(WRITTEN)
+  return tab
+}
+
+test('cancelling a start that is refused does not end the rewrite of another tab', async ({ page, api }) => {
+  const slug = await newChapter(api, 'Zwei Starts', 'Mara steht am Turm.')
+  const tab = await rewriteElsewhere(page, slug, (other) => feedback(other).fill('Kürzer.'))
+  const start = await hold(tab, 'POST', `${url(slug)}/draft`)
+  await button(tab, t('chapter.rewrite')).click()
+  await cancel(tab).click()
+  await start.arrived
+  await start.release()
+  await expect(live(tab)).toContainText(WRITTEN)
+  for (const view of [page, tab]) await expect(editor(view)).toBeEditable()
+  const { content, version_count: versions } = await load(api, slug)
+  expect(versions).toBe(2)
+  await expect(editor(tab)).toHaveValue(content)
+  await expect(feedback(tab)).toHaveValue('Kürzer.')
+})
+
+test('text typed in another tab before it knew of the rewrite can still be saved', async ({ page, api }) => {
+  const slug = await newChapter(api, 'Getippt nebenan', 'Mara steht am Turm.')
+  const entry = { type: 'place', name: 'Skarvik', description: 'Ein Hafen.', status: 'proposed', first_chapter: 1 }
+  await api.call('POST', `/projects/${slug}/bible`, entry)
+  const typed = 'Mara steht am Turm. Und dann?'
+  const tab = await rewriteElsewhere(page, slug, (other) => editor(other).fill(typed))
+  // The tab learns of the rewrite when it loads the chapter the next time
+  await tab.getByRole('tab', { name: t('chapter.proposals') }).click()
+  await button(tab, t('chapter.reject')).click()
+  await expect(live(tab)).toContainText(WRITTEN)
+  await expect(editor(tab)).toBeEditable()
+  await expect(editor(tab)).toHaveValue(typed)
+  await button(tab, t('chapter.saveText')).click()
+  await expect.poll(() => load(api, slug)).toMatchObject({ content: typed, version_count: 3 })
+})
+
+test('a chapter opened again before its rewrite has started offers no cancel yet, then joins', async ({ page, api }) => {
+  const slug = await newChapter(api, 'Start unterwegs', 'Mara steht am Turm.')
+  await page.goto(`${url(slug)}?panel=revise`)
+  await feedback(page).fill('Mehr Spannung. [langsam]')
+  await editor(page).fill('Mara steht am Hafen.')
+  const save = await hold(page, 'PUT', `${url(slug)}/content`)
+  await button(page, t('chapter.rewrite')).click()
+  await save.arrived
+  await page.locator(`.tabs a[href="/projects/${slug}/bible"]`).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: t('leave.discard') }).click()
+  await leftFor(page, slug)
+  await page.goBack()
+  await expect(editor(page)).toBeVisible()
+  await expect(editor(page)).not.toBeEditable()
+  await expect(cancel(page)).toBeHidden()
+  await save.release()
+  await expect(live(page)).toContainText(WRITTEN)
+  await cancel(page).click()
+  await expect(editor(page)).toBeEditable()
+  await expect(editor(page)).toHaveValue('Mara steht am Hafen.')
+  expect((await load(api, slug)).version_count).toBe(2)
 })

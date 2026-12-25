@@ -161,6 +161,18 @@ def _require_same_book(slug: str, archived: Project, confirmed: bool) -> None:
         raise conflict("backup.other_book", title=current.title, other=archived.title)
 
 
+def swap(work: Path, destination: Path) -> None:
+    """Puts the unpacked project in the place of the existing one."""
+    old = _staging_root() / f"old-{uuid.uuid4().hex}"
+    destination.replace(old)
+    try:
+        work.replace(destination)
+    except OSError:
+        old.replace(destination)
+        raise
+    shutil.rmtree(old, ignore_errors=True)
+
+
 def restore(
     source: BinaryIO | Path,
     *,
@@ -244,14 +256,8 @@ def restore(
             if exists:
                 if (destination / projects.PROJECT_FILE).is_file():
                     safety = auto.create_backup(slug, "pre-restore", prune=False).name
-                old = _staging_root() / f"old-{uuid.uuid4().hex}"
-                destination.replace(old)
-                try:
-                    work.replace(destination)
-                except OSError:
-                    old.replace(destination)
-                    raise
-                shutil.rmtree(old, ignore_errors=True)
+                with writing.none_running(slug):  # Again: the backup may have taken a while
+                    swap(work, destination)
             else:
                 work.replace(destination)
             if joins and series is not None and manifest.series is not None:

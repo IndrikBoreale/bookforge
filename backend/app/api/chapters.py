@@ -111,8 +111,8 @@ def update_chapter(slug: str, number: int, data: ChapterUpdate) -> ChapterDetail
 
 @router.delete("/{number}", status_code=204)
 def delete_chapter(slug: str, number: int) -> Response:
-    writing.require_none(slug, number)
-    store.delete_chapter(slug, number)
+    with writing.none_running(slug, number):
+        store.delete_chapter(slug, number)
     return Response(status_code=204)
 
 
@@ -130,8 +130,8 @@ def approve_plan(slug: str, number: int) -> ChapterDetail:
 
 @router.post("/{number}/plan/reopen")
 def reopen_plan(slug: str, number: int) -> ChapterDetail:
-    writing.require_none(slug, number)
-    store.reopen_plan(slug, number)
+    with writing.none_running(slug, number):
+        store.reopen_plan(slug, number)
     return store.get_detail(slug, number)
 
 
@@ -231,8 +231,8 @@ def approve(slug: str, number: int, background: BackgroundTasks) -> ChapterDetai
 
 @router.post("/{number}/reopen")
 def reopen(slug: str, number: int) -> ChapterDetail:
-    writing.require_none(slug, number)
-    store.reopen(slug, number)
+    with writing.none_running(slug, number):
+        store.reopen(slug, number)
     return store.get_detail(slug, number)
 
 

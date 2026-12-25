@@ -123,7 +123,14 @@ export function useChapterLock({ slug, number, chapter, busy, dirty, apply, show
     },
     POLL_MS,
   )
-  // If this fails too, the error that led here is still the one to show
-  const refresh = () => void chaptersApi.getChapter(slug, number).then(show, () => undefined)
+  // If this fails too, the error that led here is still the one to show, unless the chapter tells it itself
+  const refresh = () =>
+    void chaptersApi.getChapter(slug, number).then(
+      (detail) => {
+        if (detail.unfinished) setError(null)
+        show(detail)
+      },
+      () => undefined,
+    )
   return { lockingRequest: own ?? running, pollError, refresh }
 }

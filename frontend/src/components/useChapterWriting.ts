@@ -64,6 +64,7 @@ export function useChapterWriting({ slug, number, chapter, apply, showChapter, f
     // Until the backend reports the job, a view opened meanwhile learns of it from here
     const reported = own ? beginLockingRequest(slug, number, 'draft') : null
     let sent = !own
+    let started = false
     let ended = false
     let failure: unknown = null
     let usage: Extract<DraftEvent, { type: 'usage' }> | null = null
@@ -73,10 +74,12 @@ export function useChapterWriting({ slug, number, chapter, apply, showChapter, f
       if (!run.begun) {
         run.begun = true
         reported?.(null, error)
-        if (run.stopped) void cancel()
+        // A refused start is no job of this page: a cancel would end the one of another tab
+        if (run.stopped && !error) void cancel()
         if (left.current) return run.controller.abort()
       }
       progress.handle(event)
+      started ||= event.type === 'started'
       ended ||= event.type === 'done' || event.type === 'cancelled' || error !== null
       if (event.type === 'usage') usage = event
       else if (event.type === 'text') setStreamText((s) => (s ?? '') + event.text)
@@ -85,10 +88,15 @@ export function useChapterWriting({ slug, number, chapter, apply, showChapter, f
         setNotice(t('chapter.notCompleted.draft'))
         refresh()
       } else if (event.type === 'done') {
-        // A page that joined may hold input of its own, typed before it knew of the job
-        apply(event.chapter, !!own)
-        if (own) own.onStored?.()
-        else setFeedback((typed) => (typed.trim() === event.chapter.versions[0]?.feedback ? '' : typed))
+        if (own) {
+          apply(event.chapter, true)
+          own.onStored?.()
+        } else {
+          // May be long ago, e.g. before the computer slept: only the chapter knows what is there now.
+          // Input typed here before the page knew of the job stays.
+          refresh()
+          setFeedback((typed) => (typed.trim() === event.chapter.versions[0]?.feedback ? '' : typed))
+        }
         onText()
         setNotice(
           event.warning
@@ -102,8 +110,10 @@ export function useChapterWriting({ slug, number, chapter, apply, showChapter, f
               : null,
         )
       } else if (error) {
-        if (own) fail(error)
-        else refresh() // The chapter says how it ended (`unfinished`)
+        if (!started) return fail(error)
+        // The job failed, maybe after the text was stored: the chapter says so (`unfinished`)
+        if (own) setError(error)
+        refresh()
       }
     }
 
@@ -152,7 +162,8 @@ export function useChapterWriting({ slug, number, chapter, apply, showChapter, f
     else void cancel()
   }
 
-  // Once the text is stored there is nothing left to cancel
-  const canStop = progress.state.phase !== 'saving' && progress.state.phase !== 'extracting'
+  // Not before the job of an earlier view is there, nor once the text is stored
+  const canStop =
+    (streamText !== null || chapter?.running === 'draft') && progress.state.phase !== 'saving' && progress.state.phase !== 'extracting'
   return { streamText, progress: progress.state, write: follow, stop: canStop ? stop : null }
 }

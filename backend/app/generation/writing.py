@@ -11,8 +11,8 @@ own, that would spend money), and a failed one until a newer text, a new start o
 
 import logging
 import threading
-from collections.abc import Collection, Generator
-from contextlib import closing
+from collections.abc import Collection, Generator, Iterator
+from contextlib import closing, contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime
 
@@ -141,6 +141,8 @@ def _joined(events: list[dict]) -> Generator[dict]:
 
 # The last run of each chapter, key (slug, number); ended ones as long as the job list shows them
 RUNS: dict[tuple[str, int], Run] = {}
+# Held while a run starts, and by what must not meet one (`none_running`)
+_starting = threading.RLock()
 
 
 # --- Start, follow, cancel -------------------------------------------------------------
@@ -166,6 +168,11 @@ def _refused(exc: AppError) -> Generator[str]:
 
 
 def _start(order: Order) -> Generator[str]:
+    with _starting:
+        return _start_locked(order)
+
+
+def _start_locked(order: Order) -> Generator[str]:
     slug, number = order.slug, order.number
     ctx = replace(tracker.current(), project=slug, chapter=number)
     try:
@@ -173,6 +180,8 @@ def _start(order: Order) -> Generator[str]:
         pipeline.claim_chapter(slug, number, "draft")
     except AppError as exc:
         return _refused(exc)
+    # A page that joins from here on must not get the end of the run before
+    RUNS.pop((slug, number), None)
     run = None
     try:
         order = pipeline.prepare(order)
@@ -186,10 +195,11 @@ def _start(order: Order) -> Generator[str]:
         # A thread starts with an empty context: what the costs are booked to goes along
         threads.spawn(lambda: _work(run, order, ctx), name="writing")
     except BaseException as exc:
-        if run is not None:
-            RUNS.pop((slug, number), None)
-            forget(slug, number)
-        pipeline.release_chapter(slug, number)
+        try:
+            if run is not None:
+                _forget(slug, number)
+        finally:
+            pipeline.release_chapter(slug, number)
         if isinstance(exc, AppError):
             return _refused(exc)
         raise
@@ -217,7 +227,8 @@ def _work(run: Run, order: Order, ctx: tracker.UsageContext) -> None:
 
 def _run(slug: str, number: int) -> Run:
     run = RUNS.get((slug, number))
-    if run is None:
+    ended = run is not None and run.closed
+    if run is None or (ended and not recent(run.record.status, run.record.finished_at)):
         raise conflict("chapter.not_writing", number=number)
     return run
 
@@ -236,6 +247,14 @@ def require_none(slug: str, number: int | None = None) -> None:
     for run in list(RUNS.values()):
         if run.slug == slug and number in (None, run.number) and not run.closed:
             raise conflict("chapter.busy", number=run.number)
+
+
+@contextmanager
+def none_running(slug: str, number: int | None = None) -> Iterator[None]:
+    """`require_none`, and nothing starts within the block either."""
+    with _starting:
+        require_none(slug, number)
+        yield
 
 
 # --- What the author has to learn of -----------------------------------------------------
@@ -303,7 +322,11 @@ def unfinished(slug: str, number: int) -> Unfinished | None:
 @on_chapter_deleted
 def forget(slug: str, number: int) -> None:
     """The author has seen how the last run ended, or its chapter is gone."""
-    require_none(slug, number)
+    with none_running(slug, number):
+        _forget(slug, number)
+
+
+def _forget(slug: str, number: int) -> None:
     RUNS.pop((slug, number), None)
     with _lock:
         stored = _doc.load(slug)

@@ -19,6 +19,9 @@ SERIES_DB = "series.db"
 SERIES_ENTRIES = "series_entries.json"
 # Never archived: SQLite side files and leftovers of atomic writes.
 SKIP_SUFFIXES = ("-journal", "-wal", "-shm", ".tmp", ".part")
+# Nor what only says what runs right now: it changes while the archive is written, and restored it
+# would tell of work that never was interrupted (generation/writing.py).
+SKIP_FILES = ("jobs/writing.json",)
 # Upper bound for the unpacked size, protects against zip bombs.
 MAX_UNPACKED_BYTES = 4 * 1024**3
 SLUG_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
