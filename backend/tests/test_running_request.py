@@ -117,3 +117,14 @@ def test_the_running_request_is_read_before_the_chapter(client, book, chapter, m
     monkeypatch.setattr(chapters, "get_chapter", lambda *a: order.append("get") or get_chapter(*a))
     chapters.get_detail(book, 1)
     assert order[:2] == ["running", "get"]
+
+
+def test_a_scene_plan_is_not_stored_while_claude_writes_one(client, book, claude):
+    chapter = f"/api/projects/{book}/chapters/1"
+    client.post(f"/api/projects/{book}/chapters", json={"title": "Eins", "brief": "Abend"})
+    with pipeline.chapter_guard(book, 1, "beats"):
+        # Claude's answer would replace it for good
+        refused = client.patch(chapter, json={"beats": "Von Hand."})
+        assert refused.json()["detail"]["code"] == "chapter.busy"
+        assert client.patch(chapter, json={"brief": "Morgen"}).status_code == 200
+    assert client.patch(chapter, json={"beats": "Von Hand."}).json()["beats"] == "Von Hand."

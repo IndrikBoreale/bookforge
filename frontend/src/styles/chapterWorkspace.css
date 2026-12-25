@@ -15,6 +15,8 @@
 .chapter-workspace .chapter-steps li.current::before { background: var(--ac); box-shadow: 0 0 0 3px var(--ac-bg); }
 .chapter-workspace .chapter-steps-done { color: var(--ok); font-size: 0.9rem; font-weight: 600; }
 
+.chapter-workspace .chapter-outdated { position: sticky; top: 0; z-index: 5; background: linear-gradient(var(--warn-bg), var(--warn-bg)), var(--bg); }
+
 /* Editor column next to the rail; the rail sticks while the text scrolls */
 .chapter-workspace-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-5); align-items: start; margin-top: var(--sp-5); }
 .chapter-workspace-main { min-width: 0; margin-top: 0; }
@@ -54,13 +56,19 @@
   .chapter-rail-panels { width: 340px; }
 }
 
-/* Below 900 px: tabs as a bar at the bottom, the open panel as a sheet above it */
-@media (max-width: 900px) {
+/* Up to 1200 px a panel beside the text would leave it too narrow (298 px at 1100 px): tabs as a bar at
+   the bottom, the open panel as a sheet above it, both next to the sidebar. The editor shrinks to the
+   space the sheet leaves, and the page keeps room below, so neither hides the text or the cursor. */
+@media (max-width: 1200px) {
+  html:has(.chapter-rail) { --bar: 52px; --sheet: 0px; scroll-padding: var(--sp-3) 0 calc(var(--bar) + var(--sheet) + var(--sp-3)); }
+  html:has(.chapter-rail.has-panel) { --sheet: 45vh; }
   .chapter-workspace-grid { grid-template-columns: minmax(0, 1fr); }
-  .chapter-workspace { padding-bottom: 64px; }
+  .chapter-workspace { padding-bottom: calc(var(--bar, 0px) + var(--sheet, 0px) + var(--sp-3)); }
+  .chapter-workspace:has(.has-panel) .card:not(.focus-mode) textarea.editor { min-height: 0; max-height: calc(100vh - var(--bar) - var(--sheet) - 2 * var(--sp-3)); }
   .chapter-rail { position: static; display: contents; }
-  .chapter-rail-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; flex-direction: row; justify-content: space-around; border-radius: 0; border-width: 1px 0 0; }
-  .chapter-rail-panels { position: fixed; left: 0; right: 0; bottom: 52px; z-index: 39; width: auto; max-height: 70vh; border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: var(--shadow-3); }
+  .chapter-rail-tabs { position: fixed; left: var(--sidebar); right: 0; bottom: 0; z-index: 40; height: var(--bar); flex-direction: row; justify-content: space-around; border-radius: 0; border-width: 1px 0 0; }
+  .chapter-rail-panels { position: fixed; left: var(--sidebar); right: 0; bottom: var(--bar); z-index: 39; width: auto; max-height: var(--sheet); border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: var(--shadow-3); }
+  .chapter-rail-panels:has(.popover-pop:not([hidden])) { height: var(--sheet); }
 }
 
 /* Settings popover inside a rail panel: spans the panel instead of hanging out of it */

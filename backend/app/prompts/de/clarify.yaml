@@ -1,5 +1,5 @@
 section: Klärungen des Autors
-bible_note: "(Kapitel {number}) {answer}"
+bible_note: "(Kapitel {number}) {question} → {answer}"
 task: |-
   Bevor du Kapitel {number} schreibst: Prüfe Notizen und Szenenplan gegen Script, Story Bible,
   Outline und die bisherigen Kapitel. Stelle höchstens {max} Fragen zu Punkten, die der Plan

@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { chaptersApi, type ChapterDetail } from '../chaptersApi'
+import { changes } from '../useEdits'
 import { isPlanEditable } from './chapterContext'
 
 type SaveState = {
@@ -30,6 +31,10 @@ function dirtyState({ chapter, title, brief, beats, content }: Omit<SaveState, '
   }
 }
 
+/** Title, notes and scene plan as far as they were changed here: the others may be newer in the backend. */
+const changedPlan = ({ chapter, title, brief, beats }: Pick<SaveState, 'chapter' | Exclude<Field, 'content'>>) =>
+  changes({ title, brief, beats }, chapter ?? {})
+
 /**
  * State update of one field when the chapter arrives again: unsaved input (compared with the
  * chapter loaded `before`) stays, everything else shows the server's state. Input that `next` no
@@ -53,11 +58,11 @@ function keepUnsaved(field: Field, before: ChapterDetail | null, next: ChapterDe
  * nothing is dirty or the chapter is approved (locked); returns the editor text as saved.
  */
 function saveIfDirty(state: SaveState): () => Promise<string> {
-  const { slug, number, chapter, title, brief, beats, content, apply } = state
+  const { slug, number, chapter, content, apply } = state
   const { locked, dirtyMeta, dirtyContent } = dirtyState(state)
   return async () => {
     if (!chapter || locked) return content
-    if (dirtyMeta) apply(await chaptersApi.updateChapter(slug, number, { title, brief, beats }))
+    if (dirtyMeta) apply(await chaptersApi.updateChapter(slug, number, changedPlan(state)))
     if (!dirtyContent) return content
     const saved = await chaptersApi.saveChapterContent(slug, number, content)
     apply(saved)
@@ -96,6 +101,16 @@ export function useChapterDraft(slug: string, number: number, isTranslation: boo
     [isTranslation, showChapter],
   )
 
+  /** Back to the chapter as it was loaded last. */
+  const discard = () => {
+    const saved = loadedRef.current
+    if (!saved) return
+    setTitle(saved.title)
+    setBrief(saved.brief)
+    setBeats(saved.beats)
+    setContent(saved.content)
+  }
+
   const { locked, dirtyMeta, dirtyContent } = dirtyState({ chapter, title, brief, beats, content })
   const ensureSaved = () => saveIfDirty({ slug, number, chapter, title, brief, beats, content, apply })()
 
@@ -111,10 +126,16 @@ export function useChapterDraft(slug: string, number: number, isTranslation: boo
     setContent,
     /** Shows a chapter without touching the fields. */
     showChapter,
+    /** The chapter shown last, also right after an answer, before React has rendered it. */
+    loaded: useCallback(() => loadedRef.current, []),
     apply,
+    discard,
+    /** `apply` would drop unsaved title, notes or scene plan: the plan is fixed by now. */
+    dropsPlan: (next: ChapterDetail) => dirtyMeta && next.status !== 'approved' && !isPlanEditable(next, isTranslation),
     locked,
     dirtyMeta,
     dirtyContent,
+    changedPlan: () => changedPlan({ chapter, title, brief, beats }),
     ensureSaved,
   }
 }

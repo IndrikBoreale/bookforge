@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ApiError } from '../api'
 import { chaptersApi, type ChapterDetail } from '../chaptersApi'
 import { usePolling } from '../useApi'
+import { useComeBack } from '../useComeBack'
+import { same } from '../useEdits'
 
 /** Requests whose chapter keeps no input meanwhile: the approval and Claude's writing (text), the scene plan (plan). */
 export type LockingRequest = NonNullable<ChapterDetail['running']>
@@ -57,12 +59,20 @@ type Options = {
   chapter: ChapterDetail | null
   /** The view runs an action itself and applies its outcome. */
   busy: boolean
+  /** Any request of this page that stores or replaces what the author typed. */
+  working: boolean
   /** Plan fields or editor text are unsaved. */
   dirty: boolean
   /** Shows a chapter and keeps unsaved input the author can still save. */
   apply: (detail: ChapterDetail) => void
   /** Shows a chapter without touching the fields. */
   showChapter: (detail: ChapterDetail) => void
+  /** The chapter shown last. */
+  loaded: () => ChapterDetail | null
+  /** Showing this chapter would drop unsaved notes or an unsaved scene plan. */
+  dropsPlan: (next: ChapterDetail) => boolean
+  /** There is input that goes when the chapter moves on, e.g. in a tool. */
+  holdsInput: () => boolean
   setError: (error: unknown) => void
   /** Outcome of a request an earlier view of this chapter started. */
   onEnd: (result: ChapterDetail | null, error: unknown) => void
@@ -77,21 +87,44 @@ function completed(request: LockingRequest, before: ChapterDetail | null, after:
   return after.beats !== before?.beats
 }
 
+/** What the tools and questions of the chapter view depend on: they may close or start anew with it. */
+function movedOn(before: ChapterDetail, next: ChapterDetail) {
+  const state = (c: ChapterDetail) => [c.status, c.version_count, c.content, c.issues.map((i) => i.id)]
+  return next.running === 'draft' || !same(state(before), state(next))
+}
+
 /**
  * The request that locks the chapter: one of this page, or one the backend reports
  * (`chapter.running`: started before a reload, or in another tab). Nobody tells this page how the
  * latter ends, so it loads the chapter until nothing runs any more. `refresh` loads it once, after
- * an answer which says that this page is out of date. Also returns the error of a failed poll.
+ * an answer which says that this page is out of date; so does coming back to the tab. None of these
+ * loads was asked for, so they never cost any input: if showing the chapter would, the page stays as it
+ * is and is `outdated`. Also returns the error of a failed poll.
  */
-export function useChapterLock({ slug, number, chapter, busy, dirty, apply, showChapter, setError, onEnd, onNotCompleted }: Options) {
+export function useChapterLock({ slug, number, chapter, busy, working, dirty, apply, showChapter, loaded, dropsPlan, holdsInput, setError, onEnd, onNotCompleted }: Options) {
   const own = useOwnRequest(slug, number, onEnd)
   const running = chapter?.running ?? null
   const waiting = running !== null && own === null && !busy
-  const latest = useRef({ waiting, running, chapter, dirty })
+  const idle = own === null && running === null && !working
+  const latest = useRef({ waiting, running, chapter, dirty, idle, dropsPlan, holdsInput })
   useEffect(() => {
-    latest.current = { waiting, running, chapter, dirty }
+    latest.current = { waiting, running, chapter, dirty, idle, dropsPlan, holdsInput }
   })
   const loading = useRef(false)
+  // The chapter this page kept showing; any other one shown since ends it
+  const [kept, setKept] = useState<ChapterDetail | null>(null)
+
+  /** Leaves the page as it is, with its input, if `next` would drop some; false: `next` can be shown. */
+  const keep = (next: ChapterDetail) => {
+    const before = loaded()
+    const { dropsPlan, holdsInput } = latest.current
+    if (!before || !(dropsPlan(next) || (holdsInput() && movedOn(before, next)))) return false
+    // What this page waited for is over
+    const stays = before.running ? { ...before, running: null } : before
+    if (stays !== before) showChapter(stays)
+    setKept(stays)
+    return true
+  }
 
   const show = (detail: ChapterDetail) => {
     if (detail.status === 'approved' && latest.current.dirty) {
@@ -115,6 +148,8 @@ export function useChapterLock({ slug, number, chapter, busy, dirty, apply, show
         // Only the writing is followed live: the page joins it again (`useChapterWriting.ts`).
         if (detail.running === request) return request === 'draft' ? showChapter(detail) : undefined
         setError(null) // Such as the refusal that told this page of the request
+        // Writing that this page follows has closed its tools already
+        if (request !== 'draft' && keep(detail)) return
         show(detail)
         if (!completed(request, before, detail)) onNotCompleted(request)
       } finally {
@@ -123,14 +158,23 @@ export function useChapterLock({ slug, number, chapter, busy, dirty, apply, show
     },
     POLL_MS,
   )
+  useComeBack(async () => {
+    const before = loaded()
+    if (!before || !latest.current.idle) return
+    const detail = await chaptersApi.getChapter(slug, number)
+    // Overtaken by a save or another load: this answer may be older and would bring the old text back
+    if (loaded() !== before || !latest.current.idle) return
+    if (!keep(detail)) show(detail)
+  })
   // If this fails too, the error that led here is still the one to show, unless the chapter tells it itself
-  const refresh = () =>
+  const refresh = (refused = false) =>
     void chaptersApi.getChapter(slug, number).then(
       (detail) => {
+        if (refused && keep(detail)) return
         if (detail.unfinished) setError(null)
         show(detail)
       },
       () => undefined,
     )
-  return { lockingRequest: own ?? running, pollError, refresh }
+  return { lockingRequest: own ?? running, pollError, refresh, outdated: kept !== null && kept === chapter }
 }

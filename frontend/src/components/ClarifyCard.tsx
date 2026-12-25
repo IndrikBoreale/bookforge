@@ -16,7 +16,7 @@ type Props = { slug: string; number: number }
 export default function ClarifyCard({ slug, number }: Props) {
   const { t } = useTranslation()
   const questions = useApiData(() => clarifyApi.list(slug, number), [slug, number])
-  const { run, busyKey, busy, error } = useAction<'ask' | 'answer'>({
+  const { run, attempt, busyKey, busy, error } = useAction<'ask' | 'answer'>({
     reload: async () => {
       await questions.reload()
       // Answers are part of the chapter context: refresh "What Claude sees"
@@ -61,7 +61,7 @@ export default function ClarifyCard({ slug, number }: Props) {
                 key={q.id}
                 question={q}
                 busy={busy}
-                onAnswer={(data) => void run(() => clarifyApi.answer(slug, number, q.id, data), 'answer')}
+                onAnswer={(data) => attempt(() => clarifyApi.answer(slug, number, q.id, data), 'answer')}
                 onRemove={() => void run(() => clarifyApi.remove(slug, number, q.id))}
               />
             ))}

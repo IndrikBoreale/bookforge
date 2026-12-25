@@ -9,21 +9,23 @@ type Props = {
   dirty: boolean
   /** A request runs that saves or replaces the input: nothing can be saved until it is done. */
   busy: boolean
-  /** Saves everything; rejects if a part of it failed. */
-  onSave: () => Promise<unknown>
+  /** Saves everything; rejects if a part of it failed. Null if there is only input nothing stores. */
+  onSave: (() => Promise<unknown>) | null
+  /** There is input that nothing stores, e.g. feedback for Claude: it is lost either way. */
+  notStored: boolean
   /** Puts the saved values back, so `dirty` becomes false: nothing may store the input any more. */
   onDiscard: () => void
   /** The author stays, maybe while `onSave` is still running. */
-  onStay?: () => void
+  onStay: () => void
 }
 
 /**
  * Asks before unsaved input is lost: with a dialog when the author leaves the page (its path, not
  * the parameters of the address) inside the app, with the browser's own question on reload and close.
- * Forms do not render it but register with `useUnsavedInput`: the router knows only one question at
- * a time. The chapter view is one large form and renders its own.
+ * Only `UnsavedInputGuard` renders it, forms register with `useUnsavedInput`: the router knows only
+ * one question at a time.
  */
-export default function LeaveGuard({ dirty, busy, onSave, onDiscard, onStay }: Props) {
+export default function LeaveGuard({ dirty, onStay, ...dialog }: Props) {
   const field = useLastField()
   const navigate = useNavigate()
   const { stepBlocked, whenSettled } = useHistoryDistance()
@@ -61,9 +63,9 @@ export default function LeaveGuard({ dirty, busy, onSave, onDiscard, onStay }: P
   const stay = () => {
     blocker.reset()
     whenSettled((away) => away && history.go(away))
-    onStay?.()
+    onStay()
   }
-  return <LeaveDialog busy={busy} field={field} onSave={onSave} onDiscard={onDiscard} onStay={stay} />
+  return <LeaveDialog {...dialog} field={field} onStay={stay} />
 }
 
 type Field = { el: HTMLInputElement | HTMLTextAreaElement; start: number | null; end: number | null }
@@ -93,12 +95,9 @@ function returnTo({ el, start, end }: Field) {
   if (start !== null) el.setSelectionRange(start, end)
 }
 
-type DialogProps = Omit<Props, 'dirty' | 'onStay'> & {
-  field: RefObject<Field | null>
-  onStay: () => void
-}
+type DialogProps = Omit<Props, 'dirty'> & { field: RefObject<Field | null> }
 
-function LeaveDialog({ busy, field, onSave, onDiscard, onStay }: DialogProps) {
+function LeaveDialog({ busy, notStored, field, onSave, onDiscard, onStay }: DialogProps) {
   const { t } = useTranslation()
   const id = useId()
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -116,11 +115,11 @@ function LeaveDialog({ busy, field, onSave, onDiscard, onStay }: DialogProps) {
     }
   }, [field])
 
-  async function save() {
+  async function save(store: () => Promise<unknown>) {
     setError(null)
     stayRef.current?.focus() // the button is disabled while saving and would drop the focus
     try {
-      await onSave()
+      await store()
     } catch (err) {
       setError(err)
     }
@@ -147,19 +146,24 @@ function LeaveDialog({ busy, field, onSave, onDiscard, onStay }: DialogProps) {
     >
       <div className="stack">
         <h3 id={`${id}-title`}>{t('leave.title')}</h3>
-        <p id={`${id}-text`} role="status">{t(busy ? 'leave.busy' : 'leave.text')}</p>
+        <div id={`${id}-text`} className="stack" role="status">
+          {onSave && <p>{t(busy ? 'leave.busy' : 'leave.text')}</p>}
+          {notStored && <p>{t('leave.notStored')}</p>}
+        </div>
         <ErrorMessage error={error} />
         <div className="row spread">
           <button type="button" className="danger" onClick={onDiscard}>
-            {t('leave.discard')}
+            {t(onSave ? 'leave.discard' : 'leave.anyway')}
           </button>
           <div className="row">
             <button ref={stayRef} type="button" className="secondary" onClick={onStay}>
               {t('leave.stay')}
             </button>
-            <button type="button" disabled={busy} onClick={() => void save()}>
-              {t('leave.save')}
-            </button>
+            {onSave && (
+              <button type="button" disabled={busy} onClick={() => void save(onSave)}>
+                {t('leave.save')}
+              </button>
+            )}
           </div>
         </div>
       </div>
