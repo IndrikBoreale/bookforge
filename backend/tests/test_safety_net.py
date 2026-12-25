@@ -123,7 +123,8 @@ def test_an_approval_succeeds_without_a_usable_backup_folder(client, book, claud
     with unusable(backup_folder):
         response = accept(client, book, 1)
         assert response.status_code == 200, response.text
-        assert client.get(f"/api/projects/{book}/backups").json() == []
+        listed = client.get(f"/api/projects/{book}/backups")
+        assert listed.json()["detail"]["code"] == "backup.folder_unreachable"
     chapter = client.get(f"/api/projects/{book}/chapters/1").json()
     assert (chapter["status"], chapter["content"]) == ("approved", "Eins.")
 

@@ -117,3 +117,30 @@ test('a locked backup stays in the list, one that is gone leaves it', async ({ p
   await expect(backups(page, 'manual')).toHaveCount(0)
   await expect(backups(page, 'pre-restore')).toHaveCount(1)
 })
+
+test('a folder that cannot be reached is no empty list, and nothing is said to be gone', async ({ page, api }) => {
+  const { slug, name } = await withBackups(api)
+  const params = { folder: 'E:\\Sicherungen' }
+  const answer = { status: 409, json: { detail: { code: 'backup.folder_unreachable', params } } }
+  const unreachable = page.getByRole('alert').filter({ hasText: t('errors.backup.folder_unreachable', params) })
+
+  // Unplugged while the list is shown: it stays, the files are fine
+  await page.goto(`/projects/${slug}/settings`)
+  await expect(backups(page, 'manual')).toHaveCount(1)
+  await page.route(`**/api/projects/${slug}/backups/${name}`, (route) => route.fulfill(answer))
+  await remove(page, 'manual', 'accept')
+  await expect(unreachable).toBeVisible()
+  await expect(backups(page, 'manual')).toHaveCount(1)
+
+  const list = `**/api/projects/${slug}/backups`
+  await page.route(list, (route) => route.fulfill(answer))
+  await page.reload()
+  await expect(unreachable).toBeVisible()
+  await expect(page.getByText(t('backup.none'), { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('textbox', { name: t('backup.folder') })).toBeVisible()
+
+  await page.unroute(list)
+  await page.reload()
+  await expect(backups(page, 'manual')).toHaveCount(1)
+  await expect(unreachable).toHaveCount(0)
+})

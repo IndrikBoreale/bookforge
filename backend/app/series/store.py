@@ -6,7 +6,6 @@ on read (see resolve())."""
 
 import logging
 import re
-import shutil
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -216,17 +215,6 @@ def update_series(slug: str, data: SeriesUpdate) -> Series:
     return merged
 
 
-def delete_series(slug: str) -> None:
-    """Volumes become standalone books again; they keep the settings and the Bible
-    entries they see at this point."""
-    series = get_series(slug)
-    for volume in series.volumes:
-        variants.require_no_variants(volume)
-    for volume in list(series.volumes):
-        remove_volume(slug, volume)
-    shutil.rmtree(series_dir(slug), ignore_errors=True)
-
-
 # --- Volumes -------------------------------------------------------------------
 
 
@@ -256,7 +244,7 @@ def add_volume(slug: str, project_slug: str) -> Series:
 
 def remove_volume(slug: str, project_slug: str) -> Series:
     from app.series import bible as series_bible
-    from app.series import recap
+    from app.series import recap, removal
 
     series = get_series(slug)
     project = _volume(series, project_slug)
@@ -264,10 +252,8 @@ def remove_volume(slug: str, project_slug: str) -> Series:
     visible = series_bible.volume_entities(slug, project_slug)
     updated = _touch(series, volumes=[v for v in series.volumes if v != project_slug])
     # The project keeps the effective settings and the series entries it could see.
-    projects.replace_project(
-        project.model_copy(update={"series": None, "volume": None, "series_overrides": []})
-    )
-    series_bible.copy_to_project(visible, project_slug)
+    projects.replace_project(removal.standalone(project))
+    removal.copy_entries(visible, project_slug, [])
     series_bible.forget_volume(slug, project_slug)
     recap.forget_volume(slug, project_slug)
     return updated

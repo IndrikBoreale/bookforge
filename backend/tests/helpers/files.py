@@ -39,6 +39,20 @@ def lock_reads(monkeypatch, name: str, times: float) -> list[float]:
     return record_pauses(monkeypatch)
 
 
+def refuse_copies(monkeypatch, name: str, error: OSError | None = None) -> list[float]:
+    """Files called `name` cannot be copied: like on Windows while another program has them open,
+    where the error names no file, or with `error`. Returns the pauses of the retries."""
+    real = shutil.copy2
+
+    def copy(source, target, **kwargs):
+        if Path(source).name == name:
+            raise error or PermissionError(errno.EACCES, "used by another process")
+        return real(source, target, **kwargs)
+
+    monkeypatch.setattr(shutil, "copy2", copy)
+    return record_pauses(monkeypatch)
+
+
 def break_off_writes(monkeypatch, marker: str) -> None:
     """A write of a text or bytes containing `marker` stops halfway, as on a full disk. Patched
     below Path.write_text, Path.write_bytes and os.fdopen, which all open through io.open."""

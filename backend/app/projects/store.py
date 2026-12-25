@@ -69,8 +69,14 @@ def _write(project: Project) -> None:
     jsonfile.write_yaml(path / PROJECT_FILE, project.model_dump(mode="json"))
 
 
-def _stored(path: Path) -> Project:
-    return Project.model_validate(jsonfile.load_yaml(jsonfile.read_text(path / PROJECT_FILE)))
+def _stored(path: Path) -> Project | None:
+    """None without a file, also if the folder is moved away at this moment. A file that cannot
+    be read is an error, never a missing project."""
+    try:
+        text = jsonfile.read_text(path / PROJECT_FILE)
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    return Project.model_validate(jsonfile.load_yaml(text))
 
 
 def _resolved(project: Project) -> Project:
@@ -80,17 +86,13 @@ def _resolved(project: Project) -> Project:
     return resolve(project)
 
 
-def _read(path: Path) -> Project:
-    return _resolved(_stored(path))
-
-
 def replace_project(project: Project) -> None:
     """Write a project as it is (used by the series module to detach volumes)."""
     _write(project)
 
 
 def _all_stored() -> list[Project]:
-    return [_stored(p) for p in projects_root().iterdir() if (p / PROJECT_FILE).is_file()]
+    return [project for p in projects_root().iterdir() if (project := _stored(p)) is not None]
 
 
 def list_projects(variants: bool = False) -> list[Project]:
@@ -162,7 +164,10 @@ def create_project(data: ProjectCreate) -> Project:
 
 
 def get_project(slug: str) -> Project:
-    return _read(project_dir(slug))
+    project = _stored(project_dir(slug))
+    if project is None:
+        raise not_found("project.not_found", slug=slug)
+    return _resolved(project)
 
 
 def update_project(slug: str, data: ProjectUpdate) -> Project:

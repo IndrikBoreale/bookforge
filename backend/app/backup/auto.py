@@ -13,11 +13,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from app import jsonfile
-from app.backup import archive
+from app.backup import archive, cause, reach
 from app.backup.models import BackupInfo, BackupReason, BackupSettings, BackupSettingsOut
 from app.backup.read import read_book
 from app.config import get_settings
-from app.errors import bad_request, conflict, not_found
+from app.errors import AppError, bad_request, conflict, not_found
 from app.hooks import keeps_slug
 from app.llm.tasks import run_safely
 from app.projects import store as projects
@@ -71,20 +71,40 @@ def save_settings(data: BackupSettings) -> BackupSettingsOut:
     return settings_out(data)
 
 
+def _reachable(settings: BackupSettings) -> bool:
+    """Only a folder the author set must be there: the default one is made with the first backup."""
+    return not settings.folder.strip() or reach.is_folder(backup_root(settings))
+
+
+def _unreachable(root: Path) -> AppError:
+    return conflict("backup.folder_unreachable", folder=str(root))
+
+
 def _project_folder(slug: str) -> Path:
-    return backup_root() / slug
+    """An error if the backup folder is not there (an unplugged drive, a cloud folder that was
+    moved): nothing is known about its backups then."""
+    settings = load_settings()
+    root = backup_root(settings)
+    if not _reachable(settings):
+        raise _unreachable(root)
+    return root / slug
 
 
 @keeps_slug
 def has_folder(slug: str) -> bool:
-    return _project_folder(slug).exists()
+    settings = load_settings()
+    return _reachable(settings) and (backup_root(settings) / slug).exists()
 
 
 def _files(slug: str) -> list[Path]:
     folder = _project_folder(slug)
-    if not folder.is_dir():
-        return []
-    files = [p for p in folder.iterdir() if p.is_file() and NAME_RE.fullmatch(p.name)]
+    try:
+        if not folder.is_dir():
+            return []
+        files = [p for p in folder.iterdir() if p.is_file() and NAME_RE.fullmatch(p.name)]
+    except OSError as exc:
+        log.warning("%s cannot be read", folder, exc_info=True)
+        raise _unreachable(folder.parent) from exc
     # The timestamp in the name sorts chronologically; newest first.
     return sorted(files, key=lambda p: NAME_RE.fullmatch(p.name)["stamp"], reverse=True)
 
@@ -121,15 +141,12 @@ def _is_of(path: Path, project: Project) -> bool:
 def create_backup(slug: str, reason: BackupReason = "manual", prune: bool = True) -> BackupInfo:
     """Write a backup, then delete older ones of the same reason (see `PRUNED_REASONS`);
     `prune=False` deletes nothing (used before a restore or a deletion)."""
-    project = projects.get_project(slug)
+    project = cause.read_project(slug)
     settings = load_settings()
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
     target = backup_root(settings) / slug / f"{slug}_{stamp}_{reason}{SUFFIX}"
     with _lock:
-        try:
-            archive.write_archive(slug, target, reason)
-        except OSError:
-            raise bad_request("backup.folder_invalid", folder=str(target.parent)) from None
+        archive.write_archive(slug, target, reason)
         if prune:
             _prune(slug, project, reason, settings.keep)
     return _info(target, project)
@@ -161,11 +178,14 @@ def _info(path: Path, project: Project) -> BackupInfo:
 def list_backups(slug: str) -> list[BackupInfo]:
     project = projects.get_project(slug)
     result = []
-    for path in _files(slug):
+    files = _files(slug)
+    for path in files:
         try:
             result.append(_info(path, project))
         except (Exception, zipfile.BadZipFile):
             log.warning("Skipping unreadable backup %s", path)
+    if len(result) < len(files):
+        _project_folder(slug)  # Unplugged just now?
     return result
 
 
@@ -188,6 +208,7 @@ def delete_backup(slug: str, name: str) -> None:
             path = backup_path(slug, name)
             jsonfile.retry(path.unlink)
         except FileNotFoundError:
+            _project_folder(slug)  # Unplugged just now?
             raise not_found("backup.not_found", name=name) from None
         except OSError:
             log.warning("Could not delete backup %s of %s", name, slug, exc_info=True)

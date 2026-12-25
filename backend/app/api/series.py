@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Response
 
 from app.projects.models import Project
-from app.series import bible, recap, store
+from app.series import bible, recap, removal, store
 from app.series.models import (
     FieldsRequest,
     NextVolume,
@@ -46,7 +46,7 @@ def update_series(slug: str, data: SeriesUpdate) -> SeriesDetail:
 
 @router.delete("/{slug}", status_code=204)
 def delete_series(slug: str) -> Response:
-    store.delete_series(slug)
+    removal.delete_series(slug)
     return Response(status_code=204)
 
 

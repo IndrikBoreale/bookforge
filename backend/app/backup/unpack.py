@@ -33,6 +33,7 @@ from app.backup.read import (  # noqa: F401 (re-exported)
     free_slug,
     inspect,
     read_manifest,
+    require_short_paths,
 )
 from app.errors import bad_request, conflict
 from app.llm.tasks import run_safely
@@ -40,6 +41,7 @@ from app.projects import store as projects
 from app.projects.models import SHARED_FIELDS, Project, StyleSource
 
 if TYPE_CHECKING:
+    from app.backup.swap import Joined
     from app.series.models import Series
 
 
@@ -122,7 +124,7 @@ def _exists_here(series: "Series") -> bool:
 
 
 def _attach_series(
-    series: "Series", folder: Path, manifest: ManifestSeries, slug: str
+    series: "Series", folder: Path, manifest: ManifestSeries, slug: str, joined: "Joined"
 ) -> list[Notice]:
     """Make the restored project a volume of its series again (see `app.backup.archive`)."""
     from app.backup import swap
@@ -136,6 +138,7 @@ def _attach_series(
             return []
         volumes = list(local.volumes)
         later = [v for v in order[order.index(slug) + 1 :] if v in volumes]
+        joined(series.slug, False)
         volumes.insert(volumes.index(later[0]) if later else len(volumes), slug)
         series_store._write(local.model_copy(update={"volumes": volumes}))
         return []
@@ -146,6 +149,7 @@ def _attach_series(
     _write_yaml(
         folder / SERIES_FILE, series.model_copy(update={"volumes": volumes}).model_dump(mode="json")
     )
+    joined(series.slug, True)
     # `target` can exist: the leftover of a series that has no series.yaml any more
     jsonfile.retry(lambda: swap.place(folder, target, keep=True))
     absent = [v for v in order if v != slug]
@@ -195,8 +199,8 @@ def restore(
         exists = destination.exists()
         if exists and not replace:
             raise conflict("backup.slug_taken", slug=slug, suggestion=free_slug(slug))
+        require_short_paths(manifest.files, destination)
         writing.require_none(slug)  # Its text would end up in the restored book
-        # Short names: the paths in the project may be almost as long as Windows allows
         staging = _staging_root() / f"import-{uuid.uuid4().hex[:8]}"
         work, series_work = staging / "p", staging / "s"
         work.mkdir(parents=True)
@@ -253,9 +257,11 @@ def restore(
                 safety = auto.create_backup(slug, "pre-restore", prune=False).name
             try:
                 # Nothing is written again: the backup may have taken a while
-                with writing.none_running(slug), swap.replacing(destination, work):
+                with writing.none_running(slug), swap.replacing(destination, work) as joined:
                     if joins and series is not None and manifest.series is not None:
-                        warnings += _attach_series(series, series_work, manifest.series, slug)
+                        warnings += _attach_series(
+                            series, series_work, manifest.series, slug, joined
+                        )
             except PermissionError:
                 log.warning("Could not put the project %s in place", slug, exc_info=True)
                 raise conflict("backup.in_use", title=project.title) from None

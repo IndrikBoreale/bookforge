@@ -70,6 +70,8 @@
     "series": {
       "not_found": "Reihe „{{slug}}“ wurde nicht gefunden.",
       "slug_taken": "Eine Reihe mit der ID „{{slug}}“ gibt es schon.",
+      "in_use": "Die Reihe „{{title}}“ konnte nicht gelöscht werden, weil eine Datei der Reihe oder eines ihrer Bände in Benutzung ist, zum Beispiel durch eine noch laufende Anfrage, einen Virenscanner oder eine Cloud-Synchronisierung. Die Reihe und ihre Bände sind unverändert. Versuche es gleich noch einmal.",
+      "not_put_back": "Die Reihe „{{slug}}“ konnte nicht gelöscht werden und ließ sich nicht zurücklegen, weil eine Datei in Benutzung ist. Starte BookForge neu: Dann ist sie wieder da. Ändere bis dahin nichts an ihren Bänden.",
       "translation_volume": "Eine Übersetzung kann kein Band einer Reihe sein.",
       "already_volume": "Dieses Buch ist schon ein Band der Reihe „{{series}}“.",
       "genre_required": "Wähle ein Genre für die Reihe.",

@@ -1,8 +1,10 @@
 """Import, first half: open an archive, read its manifest and extract and verify its files."""
 
+import errno
 import hashlib
 import json
 import logging
+import os
 import sqlite3
 import zipfile
 from datetime import datetime
@@ -12,6 +14,7 @@ from typing import BinaryIO
 from pydantic import TypeAdapter
 
 from app import jsonfile
+from app.backup import layout
 from app.backup.layout import (
     MANIFEST,
     MAX_UNPACKED_BYTES,
@@ -37,7 +40,8 @@ log = logging.getLogger(__name__)
 
 def _open(source: BinaryIO | Path) -> zipfile.ZipFile:
     try:
-        return zipfile.ZipFile(source)
+        # A virus scanner or a sync program opens a new file at once
+        return jsonfile.retry(lambda: zipfile.ZipFile(source))
     except (zipfile.BadZipFile, OSError):
         raise bad_request("backup.invalid_archive") from None
 
@@ -145,10 +149,15 @@ def _extract(zf: zipfile.ZipFile, groups: dict[str, tuple[list[ManifestFile], Pa
         destination = target / key[1]
         destination.parent.mkdir(parents=True, exist_ok=True)
         digest = hashlib.sha256()
-        with zf.open(info) as src, destination.open("wb") as dst:
-            for block in iter(lambda: src.read(1024 * 1024), b""):
-                digest.update(block)
-                dst.write(block)
+        try:
+            with zf.open(info) as src, destination.open("wb") as dst:
+                for block in iter(lambda: src.read(1024 * 1024), b""):
+                    digest.update(block)
+                    dst.write(block)
+        except OSError as exc:
+            if exc.errno == errno.ENAMETOOLONG:
+                raise bad_request("backup.path_too_long", path=key[1]) from None
+            raise
         if digest.hexdigest() != entry.sha256:
             raise bad_request("backup.corrupt", path=info.filename)
         seen.add(key)
@@ -159,6 +168,19 @@ def _extract(zf: zipfile.ZipFile, groups: dict[str, tuple[list[ManifestFile], Pa
         raise bad_request("backup.corrupt", path=PREFIX + projects.PROJECT_FILE)
     if SERIES_PREFIX in groups and (SERIES_PREFIX, SERIES_FILE) not in seen:
         raise bad_request("backup.corrupt", path=SERIES_PREFIX + SERIES_FILE)
+
+
+def require_short_paths(files: list[ManifestFile], folder: Path) -> None:
+    """Refuses files whose path in `folder` this computer could not open."""
+    longest = layout.longest_path()
+    if longest is None:
+        return
+    root = len(os.path.abspath(folder)) + 1
+    for file in files:
+        # Windows counts UTF-16 units, and a part of a path has a limit of its own
+        parts = [len(part.encode("utf-16-le", "replace")) // 2 for part in file.path.split("/")]
+        if root + sum(parts) + len(parts) - 1 > longest or max(parts) > 255:
+            raise bad_request("backup.path_too_long", path=file.path)
 
 
 def _check_db(path: Path, migrations: list[Step]) -> None:

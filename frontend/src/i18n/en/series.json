@@ -70,6 +70,8 @@
     "series": {
       "not_found": "Series “{{slug}}” was not found.",
       "slug_taken": "A series with the ID “{{slug}}” already exists.",
+      "in_use": "The series “{{title}}” could not be deleted because a file of the series or of one of its volumes is in use, for example by a request that is still running, a virus scanner or a cloud sync. The series and its volumes are unchanged. Try again in a moment.",
+      "not_put_back": "The series “{{slug}}” could not be deleted and could not be put back because a file is in use. Restart BookForge: the series is then there again. Until then do not change anything in its volumes.",
       "translation_volume": "A translation cannot be a volume of a series.",
       "already_volume": "This book is already a volume of the series “{{series}}”.",
       "genre_required": "Choose a genre for the series.",
