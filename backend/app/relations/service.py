@@ -5,6 +5,7 @@ they cost no call of their own. For a book that is already written, `suggest` re
 chapter summaries in one call when the author asks for it. Both only propose.
 """
 
+from app.chapters import reading
 from app.chapters import store as chapters
 from app.costs import tracker
 from app.errors import bad_request
@@ -122,16 +123,19 @@ def _chapter_prompt(slug: str, number: int) -> approval.Prompt | None:
 approval.register(approval.ApprovalPart("relations", ProposedRelations, _chapter_prompt))
 
 
-def propose(slug: str, number: int, answer: ProposedRelations | None = None) -> None:
-    """Stores the approved chapter's new or changed relationships as proposals. `answer`: the
-    approval call's answer, else Claude is asked here."""
-    if answer is None:
+def propose(slug: str, number: int) -> None:
+    """Stores the approved chapter's new or changed relationships as proposals: the approval
+    call's answer if one waits, else Claude is asked here."""
+    if projects.get_project(slug).translation_of:
+        return
+    text = reading.read(slug, number)
+    answer = approval.take(slug, number, "relations")
+    if not isinstance(answer, ProposedRelations):
         part = _chapter_prompt(slug, number)
         if part is None:
             return
         t = T[projects.get_project(slug).language]
-        text = chapters.current_content(slug, number)
-        chapter = f"## {t['chapter'].format(number=number)}\n\n{text}"
+        chapter = f"## {t['chapter'].format(number=number)}\n\n{text.content}"
         answer = complete_model(
             ProposedRelations,
             profile="relations_chapter",
@@ -141,18 +145,14 @@ def propose(slug: str, number: int, answer: ProposedRelations | None = None) -> 
             action=tracker.current().action,
         )
     items = _inputs(slug, [(r, number) for r in answer.relations])
-    store.replace_proposals(slug, items, chapter=number)
+    with reading.storing(slug, text) as conn:
+        store.replace_proposals(slug, items, chapter=number, conn=conn)
 
 
 @on_chapter_approved
 def propose_safely(slug: str, number: int) -> None:
     """Background task after approval: errors must not affect the approval."""
-
-    def task() -> None:
-        answer = approval.take(slug, number, "relations")
-        propose(slug, number, answer if isinstance(answer, ProposedRelations) else None)
-
-    run_safely(task, f"Relationship proposals failed for chapter {number}")
+    run_safely(lambda: propose(slug, number), f"Relationship proposals failed for chapter {number}")
 
 
 @on_chapter_deleted

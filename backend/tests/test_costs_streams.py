@@ -29,6 +29,9 @@ class FakeStream:
     def __exit__(self, *exc):
         return False
 
+    def __iter__(self):
+        return iter(())  # The snapshot is there from the start
+
     @property
     def text_stream(self):
         yield from self.pieces

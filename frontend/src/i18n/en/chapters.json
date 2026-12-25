@@ -46,6 +46,10 @@
     "approve": "Complete human check and accept",
     "textLocked": "The text is being changed and is locked until that is done.",
     "approving": "Approval is running, the text is locked until it is done.",
+    "notCompleted": {
+      "approve": "The approval was not completed. The chapter is still open.",
+      "beats": "No new scene plan was created."
+    },
     "confirmApprove": "Complete the human check of chapter {{number}} and accept it? It will be locked afterwards.",
     "saveBeforeApprove": "There are unsaved changes. Save and approve?",
     "delete": "Delete chapter",

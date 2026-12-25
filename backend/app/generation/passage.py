@@ -8,16 +8,24 @@ of kind "passage", so learning can tell it apart from the author's own edits.
 import logging
 import queue
 import threading
+import time
 from collections.abc import Generator, Iterator
 
 from app.chapters import store as chapters
 from app.chapters.models import ChapterDetail, PassageAccept, PassageRequest
 from app.errors import AppError, bad_request
 from app.generation import context
-from app.generation.pipeline import _event, _no_translation, claim_chapter, release_chapter
+from app.generation.pipeline import (
+    ALIVE,
+    _event,
+    _no_translation,
+    claim_chapter,
+    release_chapter,
+)
 from app.genres import service as genres
 from app.llm import client as llm
 from app.llm import profiles
+from app.llm.reading import CLOSE_WAIT
 from app.projects import store as projects
 from app.prompts import load_prompts
 from app.text.analysis import words
@@ -132,7 +140,8 @@ def _variant_prompt(slug: str, prompt: str, n: int, total: int) -> str:
 
 def _merge(streams: list[Iterator[str]]) -> Iterator[tuple[int, str]]:
     """Reads several streams in parallel threads and yields (variant, piece) as they come.
-    Closing the generator (client gone) stops the remaining streams after their next piece."""
+    Closing the generator (client gone) stops the remaining streams after their next piece, an
+    empty one while Claude is silent, and waits until they are closed and booked."""
     pieces: queue.Queue = queue.Queue()
     stop = threading.Event()
     done = object()
@@ -151,8 +160,12 @@ def _merge(streams: list[Iterator[str]]) -> Iterator[tuple[int, str]]:
                 close()
             pieces.put((index, done, None))
 
-    for index, stream in enumerate(streams):
-        threading.Thread(target=pump, args=(index, stream), daemon=True).start()
+    pumps = [
+        threading.Thread(target=pump, args=(index, stream), daemon=True)
+        for index, stream in enumerate(streams)
+    ]
+    for thread in pumps:
+        thread.start()
     remaining = len(streams)
     try:
         while remaining:
@@ -165,6 +178,9 @@ def _merge(streams: list[Iterator[str]]) -> Iterator[tuple[int, str]]:
             yield index, piece
     finally:
         stop.set()
+        deadline = time.monotonic() + CLOSE_WAIT  # For all of them together
+        for thread in pumps:
+            thread.join(max(0, deadline - time.monotonic()))
 
 
 def stream_passage(slug: str, number: int, data: PassageRequest) -> Generator[str]:
@@ -193,6 +209,9 @@ def stream_passage(slug: str, number: int, data: PassageRequest) -> Generator[st
         ]
         parts: list[list[str]] = [[] for _ in range(total)]
         for index, piece in _merge(streams):
+            if not piece:
+                yield ALIVE
+                continue
             parts[index].append(piece)
             yield _event({"type": "text", "variant": index, "text": piece})
         texts = [_clean("".join(p)) for p in parts]

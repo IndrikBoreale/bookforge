@@ -54,6 +54,9 @@
       "unknown_subgenre": "The subgenre \"{{subgenre}}\" does not match the genre.",
       "unknown_language": "No genre guidelines for the language \"{{language}}\"."
     },
+    "chapter": {
+      "text_changed": "The text of chapter {{number}} changed while Claude was reading it, so nothing was saved. Please start again."
+    },
     "planning": {
       "not_ready": "Something is still missing for planning. See the list in the “Chapters” tab."
     },

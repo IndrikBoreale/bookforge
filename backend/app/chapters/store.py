@@ -94,6 +94,11 @@ def get_version(slug: str, number: int, version: int) -> Version:
 
 
 def get_detail(slug: str, number: int) -> ChapterDetail:
+    from app.generation import pipeline
+
+    # First: a request that ends meanwhile then shows as running with its result, never the
+    # chapter before it with nothing running
+    running = pipeline.running_request(slug, number)
     chapter = get_chapter(slug, number)
     proposed = [
         e for e in bible.list_entities(slug) if e.status == "proposed" and e.first_chapter == number
@@ -101,6 +106,7 @@ def get_detail(slug: str, number: int) -> ChapterDetail:
     return ChapterDetail(
         **chapter.model_dump(),
         content=current_content(slug, number),
+        running=running,
         versions=list_versions(slug, number),
         proposed_entities=proposed,
         issues=chapter_issues.list_issues(slug, status="open", chapter=number),

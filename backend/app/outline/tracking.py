@@ -1,12 +1,13 @@
 """Tracking after approval: Claude proposes thread developments, setups and payoffs."""
 
+import sqlite3
 from typing import Literal
 
 from pydantic import BaseModel
 
+from app.chapters import reading
 from app.chapters import store as chapters
 from app.costs import tracker
-from app.errors import conflict
 from app.generation import approval
 from app.hooks import on_approved_chapter_deleted, on_chapter_approved
 from app.llm.schema import strict_schema
@@ -34,6 +35,7 @@ from app.outline.sections import (
     thread_lines,
 )
 from app.projects import store as projects
+from app.table import Target
 from app.variants import guards as variants
 
 # --- Tracking after approval ---------------------------------------------------------
@@ -74,45 +76,24 @@ TRACK_SCHEMA = strict_schema(_Tracking)
 TRACK_MAX_TOKENS = 8000
 
 
-def _forget_tracking(slug: str, number: int) -> None:
-    """Removes what an earlier tracking of this chapter added (chapter re-approved)."""
-    for thread in store.list_threads(slug):
-        auto_here = [e for e in thread.events if e.auto and e.chapter == number]
-        if not auto_here:
-            continue
-        opened_here = thread.events[0].chapter == number and thread.events[0].auto
-        if thread.proposed and opened_here:
-            store.delete_thread(slug, thread.id)
-            continue
-        rest = [e for e in thread.events if not (e.auto and e.chapter == number)]
-        store.update_thread(
-            slug, thread.id, ThreadUpdate(events=rest, status=trim.status_with(thread, rest))
-        )
-    for setup in store.list_setups(slug):
-        if setup.proposed and setup.planted_chapter == number:
-            store.delete_setup(slug, setup.id)
+# The prompt is built before `trim.forget_tracking` runs, which happens only once the answer is
+# there. Both functions therefore show the plot as that will leave it.
 
 
-def _without_tracking(threads: list[PlotThread], number: int) -> list[PlotThread]:
-    """The threads as `_forget_tracking` will leave them, for a prompt built before it runs
-    (the approval's shared call, generation/approval.py)."""
-    kept = []
-    for thread in threads:
-        if not any(e.auto and e.chapter == number for e in thread.events):
-            kept.append(thread)
-        elif not (thread.proposed and thread.events[0].chapter == number and thread.events[0].auto):
-            rest = [e for e in thread.events if not (e.auto and e.chapter == number)]
-            changes = {"events": rest, "status": trim.status_with(thread, rest)}
-            kept.append(thread.model_copy(update=changes))
-    return kept
+def _known_threads(slug: str, number: int) -> list[PlotThread]:
+    found = (trim.untracked(thread, number) for thread in store.list_threads(slug))
+    return [thread for thread in found if thread is not None]
 
 
-def _open_setups(slug: str, number: int) -> list[Setup]:
-    return [
-        s
-        for s in store.list_setups(slug)
-        if s.status == "planted" and (s.planted_chapter or 0) < number
-    ]
+def _open_setups(target: Target, number: int) -> list[Setup]:
+    """Open setups planted before the chapter, and all that will be open again."""
+
+    def is_open(setup: Setup) -> bool:
+        if setup.status == "paid_off" and setup.resolved_chapter == number:
+            return not (setup.proposed and setup.planted_chapter == number)  # Will be deleted
+        return setup.status == "planted" and (setup.planted_chapter or 0) < number
+
+    return [s for s in store.list_setups(target) if is_open(s)]
 
 
 def _tracking_prompt(slug: str, number: int) -> approval.Prompt | None:
@@ -121,7 +102,7 @@ def _tracking_prompt(slug: str, number: int) -> approval.Prompt | None:
     if project.translation_of:
         return None
     t = T[project.language]
-    threads = _without_tracking(store.list_threads(slug), number)
+    threads = _known_threads(slug, number)
     parts = []
     entry = store.get_entry(slug, number)
     outline = store.get_outline(slug)
@@ -151,45 +132,46 @@ def _tracking_prompt(slug: str, number: int) -> approval.Prompt | None:
 approval.register(approval.ApprovalPart("tracking", _Tracking, _tracking_prompt))
 
 
-def track_chapter(slug: str, number: int, answer: _Tracking | None = None) -> TrackResult:
+def track_chapter(slug: str, number: int, *, after_approval: bool = False) -> TrackResult:
     """After approval: Claude suggests thread developments, new threads and setups
-    and payoffs of open setups. New items are proposals the author confirms. `answer`: the
-    approval call's answer (generation/approval.py), else Claude is asked here."""
+    and payoffs of open setups. New items are proposals the author confirms. `after_approval`:
+    takes the approval call's answer (generation/approval.py) if one waits, else Claude is
+    asked here."""
     project = projects.get_project(slug)
     require_original(project)
     variants.require_open(slug, number)
-    chapter = chapters.get_chapter(slug, number)
-    if chapter.status != "approved":
-        raise conflict("chapter.not_approved", number=number)
-    if answer is None:
+    text = reading.read(slug, number)
+    answer = approval.take(slug, number, "tracking") if after_approval else None
+    if not isinstance(answer, _Tracking):
         part = _tracking_prompt(slug, number)
         assert part is not None
-        heading = f"{number}. {chapter.title}" if chapter.title else str(number)
-        text = f"## {heading}\n\n{chapters.current_content(slug, number)}"
+        title = chapters.get_chapter(slug, number).title
+        heading = f"{number}. {title}" if title else str(number)
         answer = complete_model(
             _Tracking,
             profile="outline_tracking",
             system=part.system,
-            prompt="\n\n".join([*part.context, text, part.task]),
+            prompt="\n\n".join([*part.context, f"## {heading}\n\n{text.content}", part.task]),
             max_tokens=TRACK_MAX_TOKENS,
             # Booked to the approval or the request, as before (not to the profile).
             action=tracker.current().action,
         )
-    _forget_tracking(slug, number)
     outline_total = len(store.get_outline(slug).entries)
-    threads = store.list_threads(slug)
-    return _apply_tracking(slug, number, answer, threads, _open_setups(slug, number), outline_total)
+    with reading.storing(slug, text) as conn:
+        open_setups = _open_setups(conn, number)
+        trim.forget_tracking(conn, number)
+        return _apply_tracking(conn, number, answer, open_setups, outline_total)
 
 
 def _apply_tracking(
-    slug: str,
+    conn: sqlite3.Connection,
     number: int,
     result: _Tracking,
-    threads: list[PlotThread],
     open_setups: list[Setup],
     outline_total: int,
 ) -> TrackResult:
     summary = TrackResult(chapter=number)
+    threads = store.list_threads(conn)
     by_id = {th.id: th for th in threads}
     changed: dict[int, PlotThread] = {}
     for raw in result.thread_events:
@@ -199,7 +181,7 @@ def _apply_tracking(
         event = ThreadEvent(chapter=number, kind=raw.kind, note=raw.note, auto=True)
         status = max(thread.status, raw.kind, key=THREAD_ORDER.__getitem__)
         changed[thread.id] = store.update_thread(
-            slug, thread.id, ThreadUpdate(events=[*thread.events, event], status=status)
+            conn, thread.id, ThreadUpdate(events=[*thread.events, event], status=status)
         )
     summary.updated_threads = len(changed)
 
@@ -210,7 +192,7 @@ def _apply_tracking(
             continue
         known.add(title.casefold())
         store.create_thread(
-            slug,
+            conn,
             ThreadInput(
                 title=title,
                 description=raw.description,
@@ -226,7 +208,7 @@ def _apply_tracking(
             continue
         payoff_chapter = chapter_or_none(raw.payoff_chapter, outline_total or None)
         store.create_setup(
-            slug,
+            conn,
             SetupInput(
                 description=description,
                 payoff=raw.payoff,
@@ -245,7 +227,7 @@ def _apply_tracking(
         setup = setups.pop(raw.setup_id, None)
         if setup is None:
             continue
-        store.update_setup(slug, setup.id, SetupUpdate(status="paid_off", resolved_chapter=number))
+        store.update_setup(conn, setup.id, SetupUpdate(status="paid_off", resolved_chapter=number))
         summary.paid_off += 1
     return summary
 
@@ -257,8 +239,7 @@ def track_safely(slug: str, number: int) -> None:
     def task() -> None:
         if projects.get_project(slug).translation_of:
             return
-        answer = approval.take(slug, number, "tracking")
-        track_chapter(slug, number, answer if isinstance(answer, _Tracking) else None)
+        track_chapter(slug, number, after_approval=True)
 
     run_safely(task, f"Tracking plot threads failed for chapter {number}")
 

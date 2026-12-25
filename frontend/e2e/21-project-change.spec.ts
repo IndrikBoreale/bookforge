@@ -1,6 +1,6 @@
 // Moving from one project straight to another: no tab may carry the input of the first project into
 // the second, and a save that is still running may not bring the first project back. The question
-// about unsaved input is answered with "discard" here (26-leaving-forms.spec.ts tests it).
+// about unsaved input is answered with "discard" here (27-leaving-forms.spec.ts tests it).
 import type { Page } from '@playwright/test'
 import { type Api, expect, t, test } from './fixtures.ts'
 
