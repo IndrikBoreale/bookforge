@@ -21,6 +21,14 @@ After the redesign (M23) BookForge looks consistent but still utilitarian, and s
   - Below 1280 px the rail shrinks to icons; below 900 px it opens as a bottom sheet.
 - **Navigation:** breadcrumbs (series › project › tab › chapter, `ProjectCrumbs`) above the project hero; tabs and chapter panels may register palette actions (`PaletteCommand` in `paletteCommand.ts`: label, subtitle, icon, target, `when`) through an optional `commands` field, listed first in the `Ctrl+K` palette as "Actions". Panel actions open their rail panel (`?panel=<id>`); tab actions may target an anchor (`book#export`), which `useAnchor` scrolls to and focuses. Settings and costs are labelled buttons next to "continue writing" instead of small hero icons (not in the tab bar, which already scrolls at 1440 px).
 
+## Unsaved input in forms
+- A form with a "save" button registers with `useUnsavedInput({ dirty, busy, onSave, onDiscard, form })` (`useUnsavedInput.ts`). The one guard of the app (`components/ui/UnsavedInputGuard.tsx`, around the pages in `App.tsx`) then asks before the page is left, reloaded or closed; the question is the one of the chapter view ([chapters.md](chapters.md)). One guard, because the router knows only one question at a time; so a page that renders its own `LeaveGuard` (the chapter view) registers no forms.
+- "Save and leave" saves all forms with input, one after another in the order of the page. A form the browser finds invalid (`form`) is not sent; the dialog names the field. What fails does not keep the others from being saved: the author stays with the rest of the input and sees the first error.
+- `useEdits(saved, comparable)` (`useEdits.ts`) keeps only what the author changed and compares it with the saved values: no question once the text is back to what it was. Input typed while the form is being saved stays and counts as unsaved.
+- Lists edited inline (`useCrudList` with `EditableList`) register their open edit form and the add form on their own.
+- Covered: outline, plot threads, setups, length limits; KDP texts, cover briefing, A+ content; style; settings and context budget; relationships. The other forms follow (#437). Instructions for a Claude request are nothing to save and never ask.
+- Restoring a backup drops unsaved input without a second question: the author has just confirmed that everything is replaced.
+
 ## Out of scope
 - New colours or a new theme.
 - An onboarding tour or a global help mode.
