@@ -8,6 +8,8 @@ from advancing the same job. Phase C (the report) runs in a background thread th
 claim, so the polls return at once while it is built.
 """
 
+import logging
+
 from app import batch_jobs
 from app.activity import service as activity
 from app.beta_readers import reading, report, store
@@ -22,6 +24,8 @@ from app.jobs.registry import Entry, register_kind
 from app.jobs.sources import batch_entry, polled
 from app.llm import client as llm
 from app.projects import store as projects
+
+log = logging.getLogger(__name__)
 
 ACTION = "beta_readers"
 TABLE = "beta_jobs"
@@ -170,6 +174,8 @@ def _build_report(slug: str, job_id: int) -> None:
             _finish(slug, _row(slug, job_id))
     except Exception as exc:
         code = exc.detail["code"] if isinstance(exc, AppError) else "beta.report_failed"
+        if not isinstance(exc, AppError):
+            log.exception("Beta report of %s failed", slug)
         errors = {**_row(slug, job_id)["errors"], "report": code}
         _update(slug, job_id, status="failed", errors=errors, finished_at=now_iso())
     finally:

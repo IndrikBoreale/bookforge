@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from app import jsonfile
-from app.backup import archive, auto
+from app.backup import archive, auto, swap
 from app.backup.models import BackupSettings
 from app.chapters import store as chapters
 from app.editor_import import service as editor_import
@@ -234,10 +234,10 @@ def test_a_stop_during_the_swap_is_repaired_at_the_next_start(client, book):
     before, folder = state(book), projects.project_dir(book)
     root = folder.parent.parent / ".restore"
     root.mkdir(exist_ok=True)
-    folder.replace(root / f"{adopting.REPLACED}{book}.1")
-    adopting.recover()
+    folder.replace(root / f"{swap.REPLACED}{book}.1")
+    swap.recover()
     assert state(book) == before and staging() == []
     # Already replaced: only the leftover goes
-    shutil.copytree(folder, root / f"{adopting.REPLACED}{book}.2")
-    adopting.recover()
+    shutil.copytree(folder, root / f"{swap.REPLACED}{book}.2")
+    swap.recover()
     assert state(book) == before and staging() == []

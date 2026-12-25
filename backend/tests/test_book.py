@@ -6,6 +6,7 @@ from docx import Document
 
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
+from app.llm import client as llm
 from tests.helpers.book import CH1, CH2, make_book
 from tests.helpers.llm import FakeLLM
 
@@ -226,3 +227,22 @@ def test_repeated_passage_is_reported_once(client, project):
     assert not any("netze" in p or "fischer" in p for p in phrases)
     nebel = next(r for r in result if r.phrase == "der graue nebel kam")
     assert nebel.total == 3 and nebel.chapters == [2, 3]
+
+
+def test_an_unexpected_error_in_the_continuity_check_is_logged(client, book, caplog):
+    """The rest of the review still runs."""
+
+    def broken(**kwargs):
+        raise RuntimeError("boom")
+
+    llm.set_llm(broken)
+    report = client.post(f"/api/projects/{book}/book/review", json={"continuity": True}).json()
+    assert report["continuity"] is None and report["continuity_error"] == {"code": "unknown"}
+    assert len(report["checks"]) == 2 and report["drift"]
+    [record] = [r for r in caplog.records if r.name == "app.book.review"]
+    assert "boom" in str(record.exc_info[1]) and book in record.getMessage()
+
+
+def test_an_expected_error_in_the_continuity_check_is_not_logged(client, book, caplog):
+    client.post(f"/api/projects/{book}/book/review", json={"continuity": True})
+    assert [r for r in caplog.records if r.name == "app.book.review"] == []

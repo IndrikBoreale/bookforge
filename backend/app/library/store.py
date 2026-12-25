@@ -1,6 +1,7 @@
 """Library: reference books and own texts in data/library/<id>/."""
 
 import hashlib
+import logging
 import re
 import shutil
 from datetime import UTC, datetime
@@ -9,7 +10,7 @@ from pathlib import Path
 from app import jsonfile
 from app.config import get_settings
 from app.db import connect
-from app.errors import bad_request, not_found
+from app.errors import AppError, bad_request, not_found
 from app.ingest import SUPPORTED_SUFFIXES, extract
 from app.library.models import (
     DEFAULT_WEIGHT,
@@ -21,6 +22,8 @@ from app.library.models import (
 from app.style.metrics import TextMetrics, compute_metrics
 from app.table import Table
 from app.text.analysis import detect_language
+
+log = logging.getLogger(__name__)
 
 MAX_UPLOAD_BYTES = 200 * 1024 * 1024
 TEXT_FILE = "text.md"
@@ -78,7 +81,8 @@ def fingerprint(item_id: int) -> str | None:
         return row["fingerprint"]
     try:
         value = text_fingerprint(read_text(item_id))
-    except Exception:
+    except (AppError, OSError, ValueError):  # Missing, locked or not UTF-8
+        log.warning("No fingerprint for library item %s", item_id, exc_info=True)
         return None
     with connect() as conn:
         conn.execute("UPDATE library_items SET fingerprint = ? WHERE id = ?", (value, item_id))

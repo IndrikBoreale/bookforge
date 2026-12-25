@@ -1,10 +1,17 @@
+import shutil
+
+import pytest
+
+from app import jsonfile
 from app.bible import store as bible_store
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
 from app.generation import context
 from app.llm import client as llm
 from app.projects import store as projects
+from app.series import recap
 from tests.helpers import series as series_helpers
+from tests.helpers.files import lock_reads
 from tests.helpers.long_book import big_bible
 from tests.helpers.series import write_book
 from tests.workflow import accept
@@ -213,3 +220,76 @@ def test_recap_fallback_and_manual_summary(client, series, project):
     assert detail["volume_info"][0]["summary"] == "Eigener Text."
     assert detail["volume_info"][0]["summary_outdated"] is False
     assert "Eigener Text." in context.system_prompt(projects.get_project(second["slug"]))
+
+
+# --- Files that are gone or cannot be read ------------------------------------------------
+
+
+@pytest.fixture
+def two_series(client) -> tuple[str, str]:
+    made = [client.post("/api/series", json={"title": t, "genre": "fantasy"}) for t in "AB"]
+    return tuple(response.json()["slug"] for response in made)
+
+
+def _delete_before_read(monkeypatch, slug: str) -> None:
+    """Another request deletes the series at the moment its file is to be read."""
+    real = jsonfile.read_text
+
+    def read_text(path):
+        if path.parent.name == slug:
+            shutil.rmtree(path.parent, ignore_errors=True)
+        return real(path)
+
+    monkeypatch.setattr(jsonfile, "read_text", read_text)
+
+
+def test_listing_leaves_out_a_series_deleted_meanwhile(client, two_series, monkeypatch):
+    gone, kept = two_series
+    _delete_before_read(monkeypatch, gone)
+    assert [s["slug"] for s in client.get("/api/series").json()] == [kept]
+
+
+def test_a_series_deleted_meanwhile_is_not_found(client, two_series, monkeypatch):
+    gone, _kept = two_series
+    _delete_before_read(monkeypatch, gone)
+    response = client.get(f"/api/series/{gone}")
+    assert response.status_code == 404
+    assert response.json()["detail"] == {"code": "series.not_found", "params": {"slug": gone}}
+
+
+@pytest.mark.parametrize("url", ["/api/series", "/api/series/{slug}"])
+def test_a_series_that_cannot_be_read_is_an_error(client, two_series, monkeypatch, url):
+    """Neither "not found" nor silently missing from the list."""
+    lock_reads(monkeypatch, "series.yaml", times=float("inf"))
+    with pytest.raises(PermissionError):
+        client.get(url.format(slug=two_series[0]))
+
+
+def test_the_series_page_leaves_out_only_a_missing_volume(client, series, project, monkeypatch):
+    s, slug = series["slug"], project["slug"]
+    second = client.post(f"/api/series/{s}/volumes/next", json={"title": "Band 2"}).json()["slug"]
+    shutil.rmtree(projects.project_dir(slug))
+    [volume] = client.get(f"/api/series/{s}").json()["volume_info"]
+    assert (volume["slug"], volume["number"]) == (second, 2)
+    lock_reads(monkeypatch, "project.yaml", times=float("inf"))
+    with pytest.raises(PermissionError):
+        client.get(f"/api/series/{s}")
+
+
+@pytest.mark.parametrize("error", ["missing", "unreadable"])
+def test_a_volume_left_out_of_the_recap_is_logged(
+    client, series, project, monkeypatch, caplog, error
+):
+    s, slug = series["slug"], project["slug"]
+    write_book(slug, ["Text eins."])
+    second = client.post(f"/api/series/{s}/volumes/next", json={"title": "Band 2"}).json()["slug"]
+    volume = projects.get_project(second)
+    caplog.clear()
+    if error == "missing":
+        shutil.rmtree(projects.project_dir(slug))
+    else:
+        lock_reads(monkeypatch, "project.yaml", times=float("inf"))
+    assert f"Zusammenfassung {slug} 1" not in recap.recap_text(volume)
+    [record] = [r for r in caplog.records if r.name == "app.series.recap"]
+    assert slug in record.getMessage()
+    assert (record.levelname == "ERROR") == (error == "unreadable") == bool(record.exc_info)
