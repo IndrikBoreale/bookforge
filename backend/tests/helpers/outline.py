@@ -7,6 +7,7 @@ import pytest
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
 from app.llm import client as llm
+from app.outline import store
 from tests.helpers.llm import flat
 
 OUTLINE = {
@@ -42,10 +43,24 @@ OUTLINE = {
 }
 
 
+def track_answer(**found) -> dict:
+    """The tracking answer for a text in which only `found` happens."""
+    return {"thread_events": [], "new_threads": [], "new_setups": [], "payoffs": []} | found
+
+
+def thread_states(slug: str) -> dict[str, tuple[str, list[int]]]:
+    """Title -> status and the chapters of its events."""
+    return {t.title: (t.status, [e.chapter for e in t.events]) for t in store.list_threads(slug)}
+
+
+def setup_states(slug: str) -> dict[str, tuple[str, int | None]]:
+    return {s.description: (s.status, s.resolved_chapter) for s in store.list_setups(slug)}
+
+
 class FakeClaude:
     def __init__(self):
         self.calls = []
-        self.track = {"thread_events": [], "new_threads": [], "new_setups": [], "payoffs": []}
+        self.track = track_answer()
 
     def __call__(self, **kwargs):
         self.calls.append(flat(kwargs))
