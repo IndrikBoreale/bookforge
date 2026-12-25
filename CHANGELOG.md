@@ -6,6 +6,22 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.17.0 (2026-12-25)
+
+### Features
+
+- [3/12] Ask before unsaved input in the outline, KDP texts, style and settings is lost (PR #458)
+- [4/12] Let Claude finish a chapter text in the background when the page is left (PR #470)
+
+### Fixes
+
+- [2/12] Keep outdated Claude answers and repeated approvals from leaving wrong plot data (PR #455)
+- Show the downloads of the start scripts instead of an empty window (PR #462)
+- Install frontend packages with npm ci in the start scripts (PR #466)
+- [1/12] End a cancelled stream while Claude thinks, and lock a chapter in every page while its approval or scene plan runs (PR #459)
+- [5/12] Treat plot variants like deleted chapters and wait for the steps after an approval (PR #467)
+- [6/12] Ask before unsaved input in the remaining forms is lost, and before an edited proposal is replaced (PR #468)
+
 ## 1.16.5 (2026-12-24)
 
 ### Fixes
