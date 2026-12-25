@@ -3,6 +3,7 @@
 import importlib
 import json
 import pkgutil
+import time
 
 import pytest
 from fastapi.testclient import TestClient
@@ -14,6 +15,7 @@ from app.costs import tracker
 from app.generation.scenes import ScenePlan
 from app.llm import client as llm
 from app.llm import fake
+from app.llm.reading import WAITING
 from app.llm.schema import strict_schema
 from app.main import create_app
 from app.marketing import service as marketing
@@ -151,6 +153,23 @@ def test_slow_mark_only_slows_the_stream(fake_client, monkeypatch):
     assert not any(pauses)
     assert "".join(llm.stream(system="s", prompt=f"p {fake.SLOW_MARK}")) == fake.prose()
     assert sum(pauses) > 2
+
+
+def test_think_mark_is_silent_before_any_answer_until_a_cancel(fake_client, monkeypatch):
+    monkeypatch.setattr(fake, "THINK_SECONDS", 0.4)
+    marked = f"p {fake.THINK_MARK}"
+    started = time.monotonic()
+    assert llm.complete(system="s", prompt=marked) == fake.prose()
+    assert time.monotonic() - started >= 0.4
+    pieces = list(llm.stream(system="s", prompt="p", prefix=marked))
+    assert (pieces[0], "".join(pieces)) == (WAITING, fake.prose())
+
+    monkeypatch.setattr(fake, "THINK_SECONDS", 30)
+    stream = llm.stream(system="s", prompt=marked)
+    assert next(stream) == WAITING
+    started = time.monotonic()
+    stream.close()
+    assert time.monotonic() - started < 0.4
 
 
 def test_calls_book_usage(fake_client):

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { ApiError, type Project } from '../api'
 import { chaptersApi, type ContextPart } from '../chaptersApi'
@@ -22,13 +23,14 @@ import { selectInEditor } from './editorSelection'
 import { useChapterActions } from './useChapterActions'
 import { useChapterCheck } from './useChapterCheck'
 import { useChapterDraft } from './useChapterDraft'
-import { useLockingRequest } from './lockingRequests'
+import { useChapterLock } from './lockingRequests'
 import { isPlanEditable, type ChapterCtx } from './chapterContext'
 import LeaveGuard from './ui/LeaveGuard'
 
 type Props = { project: Project; number: number }
 
 export default function ChapterView({ project, number }: Props) {
+  const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const fixParam = Number(searchParams.get('fix')) || null
   const fixStarted = useRef(false)
@@ -85,6 +87,30 @@ export default function ChapterView({ project, number }: Props) {
   })
   const { setReport } = check
 
+  const reloadChapter = useCallback(
+    () => chaptersApi.getChapter(slug, number).then((detail) => apply(detail)).catch(setError),
+    [slug, number, apply],
+  )
+
+  // Also a request of an earlier view of this chapter (the author left and came back) or of another page
+  // keeps this one busy. Its outcome belongs here too; the reload follows a first load that may still be under way.
+  const { lockingRequest, pollError, refresh } = useChapterLock({
+    slug,
+    number,
+    chapter,
+    busy: ownBusy !== null,
+    dirty: dirtyMeta || dirtyContent,
+    apply,
+    showChapter,
+    setError,
+    onEnd: (result, failure) => {
+      if (ownBusy !== null) return
+      if (result) apply(result)
+      else setError(failure)
+      void reloadChapter()
+    },
+    onNotCompleted: (request) => setNotice(t(`chapter.notCompleted.${request}`)),
+  })
   const { progress, run, saveMeta, write, stop, fixIssue, expand, dismissIssue, approvePlan, retranslateChapter, approve, removeChapter } =
     useChapterActions({
       slug,
@@ -105,21 +131,9 @@ export default function ChapterView({ project, number }: Props) {
       setBusy,
       setNotice,
       setError,
+      refresh,
     })
 
-  const reloadChapter = useCallback(
-    () => chaptersApi.getChapter(slug, number).then((detail) => apply(detail)).catch(setError),
-    [slug, number, apply],
-  )
-
-  // Also a request of an earlier view of this chapter (the author left and came back) keeps this one busy.
-  // Its outcome belongs here too; the reload follows a first load that may still be under way.
-  const lockingRequest = useLockingRequest(slug, number, (result, failure) => {
-    if (ownBusy !== null) return
-    if (result) apply(result)
-    else setError(failure)
-    void reloadChapter()
-  })
   const busy = ownBusy ?? lockingRequest
 
   useEffect(() => {
@@ -317,7 +331,7 @@ ${chapter.beats}`}
           approving={approving}
           textLocked={textLocked}
           notice={notice}
-          error={error}
+          error={error ?? pollError}
           onStop={stop}
           context={context}
           exclude={exclude}

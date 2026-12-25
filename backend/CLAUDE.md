@@ -31,6 +31,7 @@ Details and examples for storage, background work and test fakes: `backend-patte
 
 ## Streaming
 - `EventStream(generator)` from `app/api/_stream.py`, never a bare `StreamingResponse`: it closes the generator when the client goes away, so its `finally` blocks run at once. The generator yields `data: <json>\n\n` events with `type` `text`/`status`/`done`/`error`; errors in the stream are `{"type": "error", "code", "params"}` (see `app/generation/pipeline.py`).
+- `llm.stream` yields an empty piece while Claude is silent (`app/llm/reading.py`): pass it on as `ALIVE`, never skip it silently, or a cancel is noticed only with the next text. To cancel, close the generator from the thread that reads it.
 
 ## Background work
 - After chapter approval: `@on_chapter_approved` from `app/hooks.py`; per-chapter cleanup on delete: `@on_chapter_deleted`. Hooks never affect the approval and must not depend on each other's order.

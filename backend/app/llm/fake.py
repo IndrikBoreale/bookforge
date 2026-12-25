@@ -20,6 +20,7 @@ import numpy as np
 
 from app.llm import client
 from app.llm.blocks import System, system_text
+from app.llm.reading import current_cancel
 
 log = logging.getLogger(__name__)
 
@@ -48,6 +49,10 @@ SENTENCES = [
 SCENE_BREAK = "* * *"
 # In the author's feedback: the stream takes a few seconds, so a test can act while Claude writes.
 SLOW_MARK = "[langsam]"
+# In the author's text, notes or feedback: every call that reads them is silent for a while before
+# it answers, as Claude is while it thinks. So a test can reload the page or cancel meanwhile.
+THINK_MARK = "[denkt nach]"
+THINK_SECONDS = 6.0
 # Fields that quote the text Claude was given. The fake fills them with a sentence of its own
 # prose that occurs in the prompt, so reviews quote real passages that auto-fix can locate.
 QUOTE_FIELDS = ("quote", "stop_quote")
@@ -154,6 +159,12 @@ def _answer(schema: dict | None, *texts: str | None) -> str:
     return json.dumps(from_schema(schema, quotes=quotable(*texts)), ensure_ascii=False)
 
 
+def _think(*texts: str | None) -> bool:
+    """True if the call was cancelled meanwhile."""
+    marked = any(THINK_MARK in (text or "") for text in texts)
+    return marked and current_cancel().wait(THINK_SECONDS)
+
+
 def fake_llm(
     *,
     system: System,
@@ -164,6 +175,7 @@ def fake_llm(
     schema: dict | None = None,
     prefix: str | None = None,
 ) -> str:
+    _think(prefix, prompt)
     text = _answer(schema, prefix, prompt)
     client.report_usage(model, _usage(system, prompt, prefix, text))
     return text
@@ -182,6 +194,8 @@ def fake_stream_llm(
     pause = 0.1 if SLOW_MARK in prompt else 0.0
     sent = 0
     try:
+        if _think(prefix, prompt):
+            return
         for i in range(0, len(text), 40):
             piece = text[i : i + 40]
             sent += len(piece)
