@@ -1,7 +1,9 @@
 """Relationships in project.db. A pair has one entry per chapter at most; its state as of a
 chapter is the latest entry up to there."""
 
+import json
 import sqlite3
+from collections.abc import Iterable
 
 from app.bible import store as bible
 from app.bible.models import Entity, EntityType
@@ -74,18 +76,20 @@ def replace_proposals(
     items: list[RelationInput],
     chapter: int | None = None,
     conn: sqlite3.Connection | None = None,
+    keep: Iterable[int] = (),
 ) -> int:
-    """Replaces the open proposals (of one chapter, else all) with `items`. An item that says
-    nothing new about its pair is left out; what the author confirmed stays untouched, and
-    so do the chapters a variant shares with its original. All in one transaction, `conn` if
-    given."""
+    """Replaces the open proposals (of one chapter, else all but those of the chapters `keep`)
+    with `items`. An item that says nothing new about its pair is left out; what the author
+    confirmed stays untouched, and so do the chapters a variant shares with its original. All in
+    one transaction, `conn` if given."""
     start, people = variants.first_open(slug), _people(slug)
     added = 0
     with _relations.open(conn or slug) as conn:
         conn.execute(
             "DELETE FROM relations WHERE proposed = 1 AND chapter >= ?"
-            " AND chapter = coalesce(?, chapter)",
-            (start, chapter),
+            " AND chapter = coalesce(?, chapter)"
+            " AND chapter NOT IN (SELECT value FROM json_each(?))",
+            (start, chapter, json.dumps(list(keep))),
         )
         known = _between(conn, people)
         for item in sorted(items, key=lambda i: i.chapter):
