@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
-import type { ChapterDetail } from '../chaptersApi'
+import { ApiError } from '../api'
+import { chaptersApi, type ChapterDetail } from '../chaptersApi'
+import { usePolling } from '../useApi'
 
 /** Requests whose chapter keeps no input meanwhile: the approval (text) and the scene plan (plan). */
-export type LockingRequest = 'approve' | 'beats'
+export type LockingRequest = NonNullable<ChapterDetail['running']>
+
+/** How often a page that did not start the request asks whether it still runs. */
+const POLL_MS = 2_000
 
 type Ended = { key: string; result: ChapterDetail | null; error: unknown }
 
@@ -31,8 +36,8 @@ export function beginLockingRequest(slug: string, number: number, request: Locki
   }
 }
 
-/** The locking request that runs for this chapter, whichever view started it; `onEnd` gets its outcome. */
-export function useLockingRequest(slug: string, number: number, onEnd: (result: ChapterDetail | null, error: unknown) => void) {
+/** The locking request this page runs for the chapter, whichever view started it; `onEnd` gets its outcome. */
+function useOwnRequest(slug: string, number: number, onEnd: (result: ChapterDetail | null, error: unknown) => void) {
   const key = keyOf(slug, number)
   const latest = useRef(onEnd)
   useEffect(() => {
@@ -43,4 +48,60 @@ export function useLockingRequest(slug: string, number: number, onEnd: (result: 
     subscribe,
     useCallback(() => running.get(key) ?? null, [key]),
   )
+}
+
+type Options = {
+  slug: string
+  number: number
+  chapter: ChapterDetail | null
+  /** The view runs an action itself and applies its outcome. */
+  busy: boolean
+  /** Plan fields or editor text are unsaved. */
+  dirty: boolean
+  /** Shows a chapter and keeps unsaved input the author can still save. */
+  apply: (detail: ChapterDetail) => void
+  /** Shows a chapter without touching the fields. */
+  showChapter: (detail: ChapterDetail) => void
+  setError: (error: unknown) => void
+  /** Outcome of a request an earlier view of this chapter started. */
+  onEnd: (result: ChapterDetail | null, error: unknown) => void
+}
+
+/**
+ * The request that locks the chapter: one of this page, or one the backend reports
+ * (`chapter.running`: started before a reload, or in another tab). Nobody tells this page how the
+ * latter ends, so it loads the chapter until nothing runs any more. Also returns the error of a
+ * failed load.
+ */
+export function useChapterLock({ slug, number, chapter, busy, dirty, apply, showChapter, setError, onEnd }: Options) {
+  const own = useOwnRequest(slug, number, onEnd)
+  const running = chapter?.running ?? null
+  const waiting = running !== null && own === null && !busy
+  const latest = useRef({ waiting, dirty })
+  useEffect(() => {
+    latest.current = { waiting, dirty }
+  })
+  const loading = useRef(false)
+
+  const pollError = usePolling(
+    waiting,
+    async () => {
+      // One at a time, and none after the end: an old answer would undo what the author did since
+      if (loading.current) return
+      loading.current = true
+      try {
+        const detail = await chaptersApi.getChapter(slug, number)
+        if (!latest.current.waiting) return
+        if (detail.status === 'approved' && latest.current.dirty) {
+          // Accepted without this input, which can only be saved once the chapter is open again
+          showChapter(detail)
+          setError(new ApiError('chapter.locked', { number }))
+        } else apply(detail)
+      } finally {
+        loading.current = false
+      }
+    },
+    POLL_MS,
+  )
+  return { lockingRequest: own ?? running, pollError }
 }
