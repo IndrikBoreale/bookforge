@@ -105,6 +105,11 @@ def _event(payload: dict) -> str:
     return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
 
+# Keeps the response going while Claude is silent, so it notices that the page is gone. A comment
+# in the event stream: pages skip it.
+ALIVE = ": waiting\n\n"
+
+
 def _phase(name: str) -> str:
     """M25: step of a draft for the live view (context, writing, saving, extracting)."""
     return _event({"type": "phase", "phase": name})
@@ -211,6 +216,9 @@ def _stream_text(
         scenes = SceneCounter()
         with closing(pieces):  # an ended call is booked before the chapter is free again
             for piece in pieces:
+                if not piece:
+                    yield ALIVE
+                    continue
                 parts.append(piece)
                 yield _event({"type": "text", "text": piece})
                 scene = scenes.feed(piece)
