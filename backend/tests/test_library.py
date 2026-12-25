@@ -1,4 +1,6 @@
+from app.library import store as library
 from tests.fixtures import DE_PARAGRAPHS, EN_PARAGRAPHS, long_text, make_epub
+from tests.helpers.files import lock_reads
 
 
 def upload(client, name, content, kind="reference"):
@@ -65,3 +67,14 @@ def test_embedding_failure_marks_unavailable(client):
     passages.set_embedder(broken)
     item = upload(client, "a.txt", long_text(DE_PARAGRAPHS).encode()).json()[0]
     assert client.get(f"/api/library/{item['id']}").json()["index_status"] == "unavailable"
+
+
+def test_a_text_that_cannot_be_read_has_no_fingerprint_and_says_so(client, monkeypatch, caplog):
+    """Without one another device may not recognise the book."""
+    item = library.add_item("eigen.txt", long_text(DE_PARAGRAPHS).encode(), "own").id
+    lock_reads(monkeypatch, library.TEXT_FILE, times=float("inf"))
+    assert library.fingerprint(item) is None
+    [record] = [r for r in caplog.records if r.name == "app.library.store"]
+    assert record.levelname == "WARNING" and "locked" in str(record.exc_info[1])
+    monkeypatch.undo()
+    assert library.fingerprint(item)

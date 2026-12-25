@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from app.book import review_batch
+from app.book import review, review_batch
 from app.costs import estimate, tracker
 from app.costs.tracker import UsageContext
 from app.jobs import runner
@@ -73,6 +73,21 @@ def test_cancelled_batch_is_picked_up_by_the_next_run_of_the_same_text(written):
     # A changed text is a new request
     review_batch.findings(written, dict, **{**kwargs, "prompt": "Neu"}, wait=stop)
     assert len(batch.batches) == 2
+
+
+def test_a_cancelled_review_stops_at_once_and_is_no_error(written, caplog):
+    FakeBatch(_findings, status="in_progress").install()
+    steps = []
+
+    def progress(phase: str, done: int) -> None:
+        steps.append(phase)
+        if len(steps) == 2:  # while the batch is waited for
+            raise runner.Cancelled
+
+    with pytest.raises(runner.Cancelled):
+        review.run_review(written, progress=progress, batch=True)
+    assert steps == ["continuity"] * 2
+    assert [r for r in caplog.records if r.name == "app.book.review"] == []
 
 
 def test_batch_review_estimate_is_half_the_price(client, written):

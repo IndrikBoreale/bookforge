@@ -71,10 +71,12 @@ review_criteria:
   - id: geography
     text: "Geography: are places, distances and travel times consistent with the story bible?"
   - id: action_clarity
+    rule: physical_action
     text: "Action: is every action sequence clear in space and causality?"
   - id: competence_shown
     text: "Competence: do characters solve problems with skills that were established?"
   - id: info_dump
+    rule: info_dosing
     text: "Info dump: are there descriptive passages over {info_dump_words} words without movement?"
 bible_hints:
   - "Route with stages, distances and travel times"

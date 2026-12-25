@@ -64,16 +64,22 @@ guidelines:
     text: "Denke an die Sinne einer vormodernen Welt: Dunkelheit, Kälte, Gestank, Lärm und Stille."
 review_criteria:
   - id: anachronisms
+    rule: anachronism_check
     text: "Anachronismen: Gibt es Wörter, Dinge, Redewendungen oder Ideen, die nicht zur Epoche passen?"
   - id: mindset
+    rule: period_mindset
     text: "Denkweise: Denken und urteilen Figuren ohne Erklärung mit modernen Werten?"
   - id: facts
+    rule: accurate_dates
     text: "Fakten: Stimmen Daten, Orte, Personen und Ereignisse mit der Zeitleiste der Story Bible überein?"
   - id: research_dump
+    rule: research_dosed
     text: "Recherche-Dump: Gibt es historische Erklärpassagen über {info_dump_words} Wörter?"
   - id: everyday
+    rule: everyday_detail
     text: "Alltag: Hat die Szene konkrete Zeitdetails, oder könnte sie überall spielen?"
   - id: real_people
+    rule: real_people_margin
     text: "Historische Personen: Sind ihre Taten und Worte plausibel und respektvoll gegenüber der Überlieferung?"
 bible_hints:
   - "Zeitleiste realer historischer Ereignisse parallel zur Handlung"

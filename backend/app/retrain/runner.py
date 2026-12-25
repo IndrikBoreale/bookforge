@@ -15,6 +15,7 @@ import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from app import jsonfile
 from app.autopilot import state as autopilot
 from app.config import REPO_ROOT, get_settings
 from app.db import connect, row_to_dict
@@ -44,15 +45,13 @@ def _lock_path() -> Path:
 
 def _read_lock() -> dict | None:
     try:
-        return json.loads(_lock_path().read_text("utf-8"))
+        return json.loads(jsonfile.read_text(_lock_path()))
     except (OSError, ValueError):
         return None
 
 
 def _write_lock(data: dict) -> None:
-    path = _lock_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data), "utf-8")
+    jsonfile.write_json(_lock_path(), data)
 
 
 def _row(run_id: str) -> dict | None:

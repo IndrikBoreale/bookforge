@@ -26,6 +26,8 @@ AUTH_HINTS = (
     "terminal prompts disabled",
     "host key verification failed",
 )
+# Everything but the leftover of an interrupted write (app/jsonfile.py)
+CONTENT = ("--", ".", ":(exclude)*.tmp")
 REJECTED_HINTS = ("[rejected]", "non-fast-forward", "fetch first", "failed to push some refs")
 
 
@@ -131,8 +133,8 @@ def fetch_and_reset(folder: Path, branch: str) -> bool:
 
 
 def changed_files(folder: Path) -> int:
-    run(["add", "-A"], cwd=folder)
-    out = run(["status", "--porcelain"], cwd=folder).stdout
+    run(["add", "-A", *CONTENT], cwd=folder)
+    out = run(["status", "--porcelain", *CONTENT], cwd=folder).stdout
     return len([line for line in out.splitlines() if line.strip()])
 
 

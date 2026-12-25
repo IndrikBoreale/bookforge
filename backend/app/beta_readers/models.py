@@ -153,6 +153,11 @@ class Reaction(BaseModel):
         return v[:MAX_FINDINGS]
 
 
+class BetaError(BaseModel):
+    code: str
+    params: dict[str, object] = Field(default_factory=dict)
+
+
 class BetaJob(BaseModel):
     id: int
     status: JobStatus
@@ -162,7 +167,8 @@ class BetaJob(BaseModel):
     chapters: list[int]
     personas: list[int]
     states: dict[str, str] = Field(default_factory=dict)
-    errors: dict[str, str] = Field(default_factory=dict)
+    # Error code by chapter, or "report"; with its params if its text needs them
+    errors: dict[str, str | BetaError] = Field(default_factory=dict)
     counts: dict[str, int] = Field(default_factory=dict)
     created_at: datetime
     finished_at: datetime | None = None

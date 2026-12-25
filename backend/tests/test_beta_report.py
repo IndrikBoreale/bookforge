@@ -6,6 +6,7 @@ import pytest
 
 from app.beta_readers import store
 from app.beta_readers.models import PersonaCreate
+from app.errors import conflict
 from app.llm import client as llm
 from app.projects.db import connect
 from tests.helpers.llm import FakeLLM
@@ -45,7 +46,7 @@ def test_poll_returns_while_the_report_is_built(client, due, monkeypatch):
     assert len(calls) == 1 and len(pending) == 1
 
 
-def test_report_failure_ends_the_job(client, due, monkeypatch):
+def test_report_failure_ends_the_job(client, due, monkeypatch, caplog):
     calls = []
 
     def broken(**kwargs):
@@ -58,6 +59,22 @@ def test_report_failure_ends_the_job(client, due, monkeypatch):
     assert job["status"] == "failed" and job["errors"] == {"report": "beta.report_failed"}
     assert poll(client, due)["status"] == "failed"
     assert len(calls) == 1  # no paid retry on later polls
+    [record] = [r for r in caplog.records if r.name == "app.beta_readers.jobs"]
+    assert "boom" in str(record.exc_info[1]) and due in record.getMessage()
+
+
+def test_an_error_with_details_keeps_them(client, due, monkeypatch, caplog):
+    """The panel shows its text, which names the amounts."""
+    params = {"spent": 5.12, "limit": 5.0}
+
+    def over_budget(**kwargs):
+        raise conflict("costs.budget_exceeded", **params)
+
+    llm.set_llm(over_budget)
+    run_inline(monkeypatch)
+    job = poll(client, due)
+    assert job["errors"] == {"report": {"code": "costs.budget_exceeded", "params": params}}
+    assert [r for r in caplog.records if r.name == "app.beta_readers.jobs"] == []
 
 
 def test_empty_or_unfit_answer_gives_an_empty_report(client, due, monkeypatch):

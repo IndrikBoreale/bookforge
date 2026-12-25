@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from app import jsonfile
-from app.backup import archive, auto
+from app.backup import archive, auto, swap
 from app.backup.models import BackupSettings
 from app.chapters import store as chapters
 from app.editor_import import service as editor_import
@@ -19,6 +19,7 @@ from app.projects import store as projects
 from app.variants import adopt as adopting
 from app.variants import combine, discard, merge, ranges, transfer
 from tests.helpers import threads
+from tests.helpers.files import Moves, lasting
 from tests.helpers.series import write_book
 from tests.helpers.variants import add_rows, adopt, branch, dump, files, preview, rows
 
@@ -159,35 +160,17 @@ def test_an_error_while_merging_changes_nothing(client, book, variant, module, s
     assert chapters.current_content(book, 3) == "Eigene Wendung."
 
 
-def fail_move(monkeypatch, *failing: int) -> None:
-    """Folder moves are the only calls of `jsonfile.retry` counted here."""
-    real, calls = jsonfile.retry, []
-
-    def retry(action):
-        if "folder.replace" not in "".join(action.__code__.co_names) and not {
-            "folder",
-            "staging",
-        } & {*action.__code__.co_freevars}:
-            return real(action)
-        calls.append(action)
-        if len(calls) in failing:
-            raise PermissionError
-        return real(action)
-
-    monkeypatch.setattr(jsonfile, "retry", retry)
-
-
 @pytest.mark.parametrize("move", [1, 2])
 def test_an_original_in_use_stays_whole(client, book, variant, move, monkeypatch):
     before = state(book, variant)
-    fail_move(monkeypatch, move)
+    Moves(monkeypatch, failing=lasting(move))
     title = projects.get_project(book).title
     assert adopt(client, variant, "variants.original_in_use") == {"title": title}
     assert state(book, variant) == before and staging() == []
 
 
 def test_a_variant_in_use_is_kept_after_adopting(client, book, variant, monkeypatch):
-    fail_move(monkeypatch, 3)
+    Moves(monkeypatch, failing=range(3, 1000))
     assert adopt(client, variant)["variant_kept"] is True
     monkeypatch.undo()
 
@@ -234,12 +217,12 @@ def test_a_stop_during_the_swap_is_repaired_at_the_next_start(client, book):
     before, folder = state(book), projects.project_dir(book)
     root = folder.parent.parent / ".restore"
     root.mkdir(exist_ok=True)
-    folder.replace(root / f"{adopting.REPLACED}{book}.1")
-    adopting.recover()
+    folder.replace(root / f"{swap.REPLACED}{book}.1")
+    swap.recover()
     assert state(book) == before and staging() == []
     # Already replaced: only the leftover goes
-    shutil.copytree(folder, root / f"{adopting.REPLACED}{book}.2")
-    adopting.recover()
+    shutil.copytree(folder, root / f"{swap.REPLACED}{book}.2")
+    swap.recover()
     assert state(book) == before and staging() == []
 
 

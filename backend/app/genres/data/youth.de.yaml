@@ -62,14 +62,17 @@ review_criteria:
   - id: age_fit
     text: "Altersgerecht: Passen Satzlänge, Wortschatz und Inhalt zur Zielgruppe?"
   - id: agency
+    rule: own_solutions
     text: "Eigenständigkeit: Handelt und entscheidet die junge Hauptfigur, oder lösen Erwachsene das Problem?"
   - id: preaching
+    rule: no_moralising
     text: "Belehrung: Gibt es Moral, die die Erzählstimme oder ein Erwachsener ausspricht?"
   - id: pace
     text: "Tempo: Kommt jedes Kapitel voran und endet es mit einem Grund weiterzulesen?"
   - id: voice
     text: "Stimme: Klingt die Hauptfigur wie ein junger Mensch von heute, ohne aufgesetzte Jugendsprache?"
   - id: info_dump
+    rule: info_dosing
     text: "Info-Dump: Gibt es Passagen über {info_dump_words} Wörter ohne Handlung oder Dialog?"
 bible_hints:
   - "Zielgruppe und inhaltliche Grenzen (Gewalt, Romantik, Sprache)"

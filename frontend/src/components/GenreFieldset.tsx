@@ -102,7 +102,7 @@ export default function GenreFieldset({ project, settings }: { project: Project;
       </div>
       {project.genre && genre !== project.genre && <p className="hint">{t('settings.genreChange')}</p>}
       {/* A volume's genre is fixed by its series, and every recipe sets a genre */}
-      {!project.series && <GenreRecipes language={language} hasChoice={!!genre} onApply={applyRecipe} />}
+      {!project.series && <GenreRecipes language={language} hasChoice={!!genre} keepsRules onApply={applyRecipe} />}
       {genre && (
         <>
           <h4 className="tip-row">
@@ -152,9 +152,11 @@ export default function GenreFieldset({ project, settings }: { project: Project;
                 </label>
                 <InfoTip
                   text={
-                    g.sub
-                      ? t('settings.originSubgenre', { subgenre: g.sub.label, genre: t(`genre.${g.genre}`) })
-                      : t('settings.originGenre', { genre: t(`genre.${g.genre}`) })
+                    g.replacedBy
+                      ? t('settings.originReplaced', { subgenre: g.replacedBy.label, genre: t(`genre.${g.genre}`) })
+                      : g.sub
+                        ? t('settings.originSubgenre', { subgenre: g.sub.label, genre: t(`genre.${g.genre}`) })
+                        : t('settings.originGenre', { genre: t(`genre.${g.genre}`) })
                   }
                 />
               </div>

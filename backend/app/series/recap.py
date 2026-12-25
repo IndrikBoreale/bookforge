@@ -1,10 +1,11 @@
 """Volume summaries and the recap of earlier volumes for the generation context."""
 
+import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from app.chapters import store as chapters
-from app.errors import bad_request
+from app.errors import AppError, bad_request
 from app.llm import client as llm
 from app.llm import profiles
 from app.projects import store as projects
@@ -12,6 +13,8 @@ from app.projects.models import Project
 from app.series.db import connect
 from app.series.prompts import S
 from app.variants import guards as variants
+
+log = logging.getLogger(__name__)
 
 # Without a volume summary the recap falls back to the chapter summaries, capped per volume.
 FALLBACK_WORDS = 800
@@ -120,7 +123,11 @@ def recap_text(project: Project) -> str:
     for number, volume in enumerate(series.volumes[: project.volume - 1], start=1):
         try:
             title = projects.get_project(volume).title
-        except Exception:
+        except AppError:
+            log.warning("Recap of %s without volume %s: not on this computer", project.slug, volume)
+            continue
+        except Exception:  # The other volumes still help the chapter being written
+            log.exception("Recap of %s without volume %s", project.slug, volume)
             continue
         text = get_summary(series.slug, volume).summary or _cap(
             _chapter_summaries(volume, project.language), FALLBACK_WORDS

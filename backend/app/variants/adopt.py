@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from app import jsonfile
-from app.backup import auto
+from app.backup import auto, swap
 from app.backup.layout import DB_FILE, SKIP_SUFFIXES, _staging_root
 from app.backup.pack import _snapshot_db
 from app.bible import store as bible
@@ -32,9 +32,6 @@ from app.variants.idle import LOCK, require_idle
 from app.variants.models import AdoptedVariant, Adoption, AdoptionPreview, ReplacedChapter
 
 log = logging.getLogger(__name__)
-
-# The original while the new state takes its place: `<prefix><slug>.<random>`
-REPLACED = "replaced-"
 
 
 # --- Preview ------------------------------------------------------------------------
@@ -155,7 +152,7 @@ def _build(staging: Path, variant: Project, original: Project) -> merge.MergedBi
     """The adopted state of the original in `staging`."""
     folder, theirs = projects.project_dir(original.slug), projects.project_dir(variant.slug)
     skipped = shutil.ignore_patterns(DB_FILE, *(f"*{suffix}" for suffix in SKIP_SUFFIXES))
-    shutil.copytree(folder, staging, ignore=skipped)
+    shutil.copytree(folder, staging, ignore=skipped, copy_function=jsonfile.copy)
     _snapshot_db(folder / DB_FILE, staging / DB_FILE)
     versions = [original.slug, *(v.slug for v in projects.variants_of(original.slug))]
     databases = [projects.projects_root() / v / DB_FILE for v in versions]
@@ -176,30 +173,12 @@ def _build(staging: Path, variant: Project, original: Project) -> merge.MergedBi
 
 
 def _swap(staging: Path, original: Project) -> None:
-    folder = projects.project_dir(original.slug)
-    old = _staging_root() / f"{REPLACED}{original.slug}.{uuid.uuid4().hex}"
     try:
-        jsonfile.retry(lambda: folder.replace(old))
-        try:
-            jsonfile.retry(lambda: staging.replace(folder))
-        except BaseException:
-            old.replace(folder)
-            raise
+        with swap.replacing(projects.project_dir(original.slug), staging):
+            pass
     except OSError:
         log.warning("Could not replace the project %s", original.slug, exc_info=True)
         raise conflict("variants.original_in_use", title=original.title) from None
-    shutil.rmtree(old, ignore_errors=True)
-
-
-def recover() -> None:
-    """At the start: BookForge was stopped while an original was being replaced."""
-    for old in _staging_root().glob(f"{REPLACED}*"):
-        folder = projects.projects_root() / old.name.removeprefix(REPLACED).split(".")[0]
-        if folder.exists():
-            shutil.rmtree(old, ignore_errors=True)
-        else:
-            log.warning("Putting the project %s back in place", folder.name)
-            old.replace(folder)
 
 
 def _promote(slug: str, start: int) -> list[str]:

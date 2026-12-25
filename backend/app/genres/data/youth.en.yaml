@@ -61,14 +61,17 @@ review_criteria:
   - id: age_fit
     text: "Age fit: do sentence length, vocabulary and content suit the target age group?"
   - id: agency
+    rule: own_solutions
     text: "Agency: does the young protagonist act and decide, or do adults solve the problem?"
   - id: preaching
+    rule: no_moralising
     text: "Preaching: are there moral lessons spoken by the narrator or an adult?"
   - id: pace
     text: "Pace: does every chapter move forward and end with a reason to read on?"
   - id: voice
     text: "Voice: does the protagonist sound like a young person of today, without forced slang?"
   - id: info_dump
+    rule: info_dosing
     text: "Info dump: are there passages over {info_dump_words} words without action or dialogue?"
 bible_hints:
   - "Target age group and content limits (violence, romance, language)"

@@ -69,7 +69,8 @@ test('importing over another book names both titles', async ({ page, api, reques
   const former = await api.newProject(FORMER)
   const other = await (await request.post(`/api/projects/${former}/backup/export`)).body()
   const file = { name: 'buch.bookforge.zip', mimeType: 'application/zip', buffer: other }
-  await request.post('/api/backup/import', { multipart: { file, slug, replace: 'true', other_book: 'true' } })
+  const imported = await request.post('/api/backup/import', { multipart: { file, slug, replace: 'true', other_book: 'true' } })
+  expect(imported.ok(), await imported.text()).toBeTruthy()
   await choose()
   const question = await replace()
   expect(question).toMatch(tPattern('backup.confirmRestoreOther'))

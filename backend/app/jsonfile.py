@@ -5,11 +5,12 @@ Missing files read as a default."""
 import json
 import logging
 import os
+import shutil
 import tempfile
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 import yaml
 from pydantic import BaseModel
@@ -41,15 +42,34 @@ def read_text(path: Path) -> str:
     return retry(lambda: path.read_text("utf-8"))
 
 
-def write_text(path: Path, text: str) -> None:
+def read_bytes(path: Path) -> bytes:
+    return retry(path.read_bytes)
+
+
+def copy(source: Path, target: Path) -> None:
+    """Copies a file that may be replaced at the same moment, with its times. `target` is
+    written directly: use it for a folder nobody reads yet."""
+    retry(lambda: shutil.copy2(source, target))
+
+
+def write_text(path: Path, text: str, *, newline: str | None = None) -> None:
+    """`newline` as in `open`: the platform's line ends, or always the given one."""
+    _write(path, lambda fd: os.fdopen(fd, "w", encoding="utf-8", newline=newline), text)
+
+
+def write_bytes(path: Path, content: bytes) -> None:
+    _write(path, lambda fd: os.fdopen(fd, "wb"), content)
+
+
+def _write[T: (str, bytes)](path: Path, open_file: Callable[[int], IO[T]], content: T) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     # A temporary file of its own per write: concurrent writers of the same file never share
     # one. The ".tmp" suffix keeps it out of backups (backup/layout.py).
     fd, name = tempfile.mkstemp(dir=path.parent, prefix=f"{path.name}.", suffix=".tmp")
     tmp = Path(name)
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as file:
-            file.write(text)
+        with open_file(fd) as file:
+            file.write(content)
         retry(lambda: tmp.replace(path))
     except BaseException:
         tmp.unlink(missing_ok=True)
