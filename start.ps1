@@ -45,7 +45,8 @@ $backend = Start-Process -PassThru -NoNewWindow -WorkingDirectory backend `
 try {
     Set-Location frontend
     # Install when node_modules is missing or older than package.json / package-lock.json
-    # (npm writes node_modules/.package-lock.json on every install).
+    # (npm writes node_modules/.package-lock.json on every install). "npm ci", not "npm install":
+    # that one can rewrite package-lock.json, and the next "git pull" then refuses to update.
     $stamp = "node_modules/.package-lock.json"
     $stale = -not (Test-Path $stamp)
     if (-not $stale) {
@@ -54,7 +55,7 @@ try {
             Where-Object { (Test-Path $_) -and (Get-Item $_).LastWriteTime -gt $installed }
     }
     if ($stale) {
-        npm install
+        npm ci
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     }
     npm run dev -- --open
