@@ -11,9 +11,8 @@ import type { GenreSettings } from '../useGenreSettings'
 export default function GenreFieldset({ project, settings }: { project: Project; settings: GenreSettings }) {
   const { t } = useTranslation()
   const {
-    genre, subgenre, setSubgenre, anglicisms, setAnglicisms, infoDump, setInfoDump, spice, setSpice,
-    usesSpice, disabled, custom, setCustom, extraSubgenres, setExtraSubgenres, info, extraInfos,
-    activeExtras, guidelines, criteria, texts, changeGenre, toggleExtra, toggleGuideline, fill,
+    genre, subgenre, anglicisms, infoDump, spice, usesSpice, disabled, custom, extraSubgenres, edit, info,
+    extraInfos, activeExtras, guidelines, criteria, texts, changeGenre, toggleExtra, toggleGuideline, fill,
     applyRecipe, subOf, language,
   } = settings
 
@@ -67,11 +66,11 @@ export default function GenreFieldset({ project, settings }: { project: Project;
         </TipField>
         {info && (
           <TipField label={t('settings.subgenre')} tip={subTip(info.subgenres.find((s) => s.id === subgenre))}>
-            {subSelect(info.subgenres, subgenre, setSubgenre)}
+            {subSelect(info.subgenres, subgenre, (v) => edit({ subgenre: v }))}
           </TipField>
         )}
         <TipField label={t('settings.anglicisms')} tip={info?.anglicisms[anglicisms] ?? t('settings.anglicismsTip')}>
-          <select value={anglicisms} onChange={(e) => setAnglicisms(e.target.value as Anglicisms)}>
+          <select value={anglicisms} onChange={(e) => edit({ anglicisms: e.target.value as Anglicisms })}>
             {(['low', 'medium', 'high'] as const).map((a) => (
               <option key={a} value={a}>
                 {t(`settings.anglicismsLevel.${a}`)}
@@ -86,12 +85,12 @@ export default function GenreFieldset({ project, settings }: { project: Project;
             max={400}
             step={10}
             value={infoDump}
-            onChange={(e) => setInfoDump(Number(e.target.value))}
+            onChange={(e) => edit({ infoDump: Number(e.target.value) })}
           />
         </TipField>
         {usesSpice && (
           <TipField label={t('settings.spice')} tip={t('settings.spiceHint')}>
-            <select value={spice} onChange={(e) => setSpice(e.target.value as Spice)}>
+            <select value={spice} onChange={(e) => edit({ spice: e.target.value as Spice })}>
               {(['clean', 'sensual', 'explicit'] as const).map((s) => (
                 <option key={s} value={s}>
                   {t(`settings.spiceLevel.${s}`)}
@@ -122,7 +121,7 @@ export default function GenreFieldset({ project, settings }: { project: Project;
                   tip={subTip(subOf(extra))}
                 >
                   {subSelect(extra.subgenres, extraSubgenres[g] ?? '', (v) =>
-                    setExtraSubgenres((subs) => ({ ...subs, [g]: v })),
+                    edit({ extraSubgenres: { ...extraSubgenres, [g]: v } }),
                   )}
                 </TipField>
               )
@@ -166,7 +165,7 @@ export default function GenreFieldset({ project, settings }: { project: Project;
               rows={3}
               placeholder={t('settings.customPlaceholder')}
               value={custom}
-              onChange={(e) => setCustom(e.target.value)}
+              onChange={(e) => edit({ custom: e.target.value })}
             />
           </TipField>
           <details>

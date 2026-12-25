@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Project } from '../api'
 import { projectsApi } from '../projectsApi'
 import { useAction } from '../useApi'
+import { useEdits } from '../useEdits'
+import { useUnsavedInput } from '../useUnsavedInput'
 import { ErrorMessage } from './ErrorMessage'
 
 type Limits = Project['length']
@@ -18,28 +20,34 @@ const GROUPS: { name: 'book' | 'chapter' | 'count'; keys: [Key, Key]; min: numbe
 /** Optional length limits (e.g. a publisher's minimum). Empty fields: Claude decides. */
 export default function LengthLimitsCard({ project, onSaved }: { project: Project; onSaved: (p: Project) => void }) {
   const { t } = useTranslation()
-  const [limits, setLimits] = useState<Limits>(project.length)
+  const { values: limits, dirty, edit, discard, stored } = useEdits<Limits>(project.length)
+  const form = useRef<HTMLFormElement>(null)
   const [saved, setSaved] = useState(false)
-  const { run, busy, error } = useAction()
+  const { run, attempt, busy, error } = useAction()
 
   function change(key: Key, value: string) {
-    setLimits({ ...limits, [key]: value === '' ? null : Number(value) })
+    edit({ [key]: value === '' ? null : Number(value) })
     setSaved(false)
   }
 
-  async function save(e: FormEvent) {
-    e.preventDefault()
-    const updated = await run(() => projectsApi.updateProject(project.slug, { length: limits }))
-    if (!updated) return
-    onSaved(updated)
+  async function store() {
+    onSaved(await projectsApi.updateProject(project.slug, { length: limits }))
+    stored(limits)
     setSaved(true)
+  }
+
+  useUnsavedInput({ dirty, busy, onSave: () => attempt(store), onDiscard: discard, form })
+
+  function save(e: FormEvent) {
+    e.preventDefault()
+    void run(store)
   }
 
   return (
     <section className="card">
       <h3>{t('lengthLimits.heading')}</h3>
       <p className="muted">{t('lengthLimits.intro', { words: project.style.chapter_words })}</p>
-      <form className="stack" onSubmit={save}>
+      <form ref={form} className="stack" onSubmit={save}>
         {GROUPS.map((g) => (
           <div className="row" key={g.name}>
             {g.keys.map((key, i) => (
@@ -62,7 +70,7 @@ export default function LengthLimitsCard({ project, onSaved }: { project: Projec
           <button type="submit" disabled={busy}>
             {t('common.save')}
           </button>
-          {saved && <span className="good">{t('common.saved')}</span>}
+          {saved && !dirty && <span className="good">{t('common.saved')}</span>}
         </div>
         <ErrorMessage error={error} />
       </form>

@@ -804,3 +804,46 @@ test('a dialogue check that ends after a rewrite does not bring the old text bac
   expect((await load(api, slug)).content).toBe(content)
   await expect(editor(page)).toHaveValue(content)
 })
+
+test('two steps back at once on a slow computer leave address and history intact', async ({ page, api }) => {
+  const { slug } = await openChapter(page, api, 'Langsam zurück')
+  await toBible(page, slug).click()
+  await page.locator(`.tabs a[href="/projects/${slug}/chapters"]`).click()
+  await page.locator('main').getByRole('link', { name: 'Kapitel 2', exact: true }).click()
+  await typeText(page)
+  const index = await page.evaluate('history.state.idx')
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+  // The page hears of the second step before the router has taken back the first one
+  await page.evaluate('history.back(); history.back()')
+  await answer(page, 'stay').click()
+  await expect(question(page)).toBeHidden()
+  await expect(page).toHaveURL(url(slug))
+  expect(await page.evaluate('history.state.idx')).toBe(index)
+  await expect(editor(page)).toHaveValue(`${TEXT} ${TYPED}`)
+
+  // The next step back starts from the right place
+  await page.evaluate('history.back()')
+  await answer(page, 'discard').click()
+  await expect(page).toHaveURL(`/projects/${slug}/chapters`)
+})
+
+for (const [direction, key] of [['back', 'discard'], ['forward', 'save']] as const) {
+  test(`two steps ${direction} at once lead to the page they were meant for after "${key}"`, async ({ page, api }) => {
+    const { slug } = await openChapter(page, api, 'Zwei Schritte')
+    await toBible(page, slug).click()
+    await page.locator(`.tabs a[href="/projects/${slug}/chapters"]`).click()
+    await expect(page).toHaveURL(`/projects/${slug}/chapters`)
+    if (direction === 'back') await page.locator('main').getByRole('link', { name: 'Kapitel 2', exact: true }).click()
+    else await page.evaluate('history.go(-2)')
+    await expect(page).toHaveURL(url(slug))
+    await typeText(page)
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+    await page.evaluate(`history.${direction}(); history.${direction}()`)
+    await answer(page, key).click()
+    await expect(page).toHaveURL(`/projects/${slug}/${direction === 'back' ? 'bible' : 'chapters'}`)
+    await expect(editor(page)).toBeHidden()
+    await expect(question(page)).toBeHidden()
+  })
+}

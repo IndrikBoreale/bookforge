@@ -7,12 +7,14 @@ import { otherBookQuestion } from './otherBookQuestion'
 import { ErrorMessage } from './ErrorMessage'
 import { useAction, useApiData } from '../useApi'
 import { useFormat } from '../useFormat'
+import { useDiscardUnsavedInput } from '../useUnsavedInput'
 
 /** Project export, automatic backups with restore, and the backup settings. */
 export default function BackupCard({ project }: { project: Project }) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const navigate = useNavigate()
+  const discardUnsaved = useDiscardUnsavedInput()
   const slug = project.slug
   const backupList = useApiData(() => backupApi.listBackups(slug), [slug])
   const backups = backupList.data ?? []
@@ -54,7 +56,9 @@ export default function BackupCard({ project }: { project: Project }) {
     void act(async () => {
       const result = await backupApi.restoreBackup(slug, backup.name, mode, backup.other_book)
       if (mode === 'replace') {
-        // Every tab holds project data; reload everything from the restored state.
+        // Every tab holds project data; reload everything from the restored state. Input that was
+        // not saved belongs to the replaced state: nothing to ask about.
+        discardUnsaved()
         window.location.reload()
       } else {
         navigate(`/projects/${encodeURIComponent(result.project.slug)}`)

@@ -5,6 +5,8 @@ import { type Project } from '../api'
 import { marketingApi, MARKETING_FIELDS, type BlurbPlacement, type MarketingField, type MarketingTexts } from '../marketingApi'
 import { projectsApi } from '../projectsApi'
 import { useAction, useApiData } from '../useApi'
+import { useEdits } from '../useEdits'
+import { useUnsavedInput } from '../useUnsavedInput'
 import { APlusCard, CoverBriefCard } from './MarketingCreative'
 import { ErrorMessage } from './ErrorMessage'
 import MarketingContentRating from './MarketingContentRating'
@@ -61,46 +63,37 @@ function Counter({ length, max }: { length: number; max: number }) {
   return <span className={length > max ? 'error' : 'muted'}>{`${length} / ${max}`}</span>
 }
 
+/** The keywords keep their places on the page; an empty one at the end means nothing. */
+const comparable = (texts: MarketingTexts) => ({ ...texts, keywords: texts.keywords?.join('\n').trimEnd() })
+
 export default function MarketingTab({ project, onSaved }: Props) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const slug = project.slug
   const { data: overview, setData: setOverview, error: loadError } = useApiData(() => marketingApi.getMarketing(slug), [slug])
-  // Unsaved edits; null shows the saved texts.
-  const [edited, setDraft] = useState<MarketingTexts | null>(null)
-  const draft = edited ?? overview?.texts ?? null
-  const dirty = edited !== null
+  // Without texts while they load: the page shows nothing until then
+  const { values: draft, dirty, edit: change, discard, stored } = useEdits(overview?.texts ?? ({} as MarketingTexts), comparable)
   const [feedback, setFeedback] = useState<Partial<Record<MarketingField, string>>>({})
-  const { run, busy, busyKey, error } = useAction<MarketingField | 'all' | 'save' | 'bio'>()
+  const { run, attempt, busy, busyKey, error } = useAction<MarketingField | 'all' | 'save' | 'bio'>()
   const [saved, setSaved] = useState(false)
 
-  if (!overview || !draft) return loadError ? <ErrorMessage error={loadError} /> : <Skeleton />
+  useUnsavedInput({ dirty, busy, onSave: () => attempt(store, 'save'), onDiscard: discard })
+
+  if (!overview) return loadError ? <ErrorMessage error={loadError} /> : <Skeleton />
 
   const limits = overview.limits
 
   function edit(update: Partial<MarketingTexts>) {
-    if (draft) setDraft({ ...draft, ...update })
+    change(update)
     setSaved(false)
   }
 
-  async function save() {
-    if (!draft) return
-    const o = await run(
-      () =>
-        marketingApi.saveMarketing(slug, {
-          blurb: draft.blurb,
-          tagline: draft.tagline,
-          keywords: draft.keywords,
-          categories: draft.categories,
-          author_bio: draft.author_bio,
-          excerpt: draft.excerpt,
-          blurb_in_export: draft.blurb_in_export,
-        }),
-      'save',
+  async function store() {
+    const { blurb, tagline, keywords, categories, author_bio, excerpt, blurb_in_export } = draft
+    setOverview(
+      await marketingApi.saveMarketing(slug, { blurb, tagline, keywords, categories, author_bio, excerpt, blurb_in_export }),
     )
-    if (!o) return
-    setOverview(o)
-    setDraft(null)
+    stored(draft)
     setSaved(true)
   }
 
@@ -109,18 +102,12 @@ export default function MarketingTab({ project, onSaved }: Props) {
     const o = await run(() => marketingApi.generateMarketing(slug, fields, key === 'all' ? '' : (feedback[key] ?? '')), key)
     if (!o) return
     setOverview(o)
-    // Keep unsaved edits of the other fields
-    setDraft((d) => {
-      if (!d || key === 'all') return null
-      const next = { ...d, generated_at: o.texts.generated_at }
-      if (key === 'excerpt') next.excerpt_chapter = o.texts.excerpt_chapter
-      return { ...next, [key]: o.texts[key] }
-    })
+    // The new texts replace what was typed there; unsaved edits of the other fields stay
+    discard(...fields)
     if (key !== 'all') setFeedback((f) => ({ ...f, [key]: '' }))
   }
 
   async function applyBioAsAbout() {
-    if (!draft) return
     const updated = await run(
       () => projectsApi.updateProject(slug, { book: { ...project.book, about_author: draft.author_bio } }),
       'bio',
@@ -138,7 +125,7 @@ export default function MarketingTab({ project, onSaved }: Props) {
     ))
 
   function section(field: MarketingField, body: ReactNode, copyText: string, tools?: ReactNode) {
-    const generatedAt = draft?.generated_at[field]
+    const generatedAt = draft.generated_at[field]
     const list = issues(field)
     return (
       <section className="card stack" key={field}>
@@ -318,7 +305,7 @@ export default function MarketingTab({ project, onSaved }: Props) {
       )}
 
       <div className="row marketing-save">
-        <button type="button" disabled={busy || !dirty} onClick={() => void save()}>
+        <button type="button" disabled={busy || !dirty} onClick={() => void run(store, 'save')}>
           {busyKey === 'save' ? '…' : t('common.save')}
         </button>
         {dirty && <span className="hint">{t('marketing.unsaved')}</span>}

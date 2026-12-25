@@ -62,6 +62,7 @@ You have published two thrillers yourself and admire the pacing of a well-known 
 ## Tips and limits
 
 - Library texts and reference books never leave your computer and are not part of the repository. Only short excerpts are sent to Claude as style examples.
+- If you leave the **Style** tab (*Stil*) with unsaved sources, word lists or style guide, BookForge asks: **Save and leave** (*Speichern und verlassen*), **Discard** (*Verwerfen*) or **Stay** (*Bleiben*).
 - The first upload downloads an embedding model once (about 220 MB). Without internet the example search is disabled; everything else works.
 - Scanned PDFs without a text layer cannot be read.
 - The local style model needs an NVIDIA GPU; training runs in WSL2 on Windows. Below about 20,000 words of own text, training is hardly worth it.

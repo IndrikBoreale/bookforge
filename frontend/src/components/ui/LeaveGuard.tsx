@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useBlocker, type BlockerFunction } from 'react-router-dom'
+import { useBlocker, useNavigate, type BlockerFunction } from 'react-router-dom'
 import { ErrorMessage } from '../ErrorMessage'
+import { useHistoryDistance } from './useHistoryDistance'
 
 type Props = {
   /** There is input that would be lost. Must become false once it is saved. */
@@ -12,27 +13,42 @@ type Props = {
   onSave: () => Promise<unknown>
   /** Puts the saved values back, so `dirty` becomes false: nothing may store the input any more. */
   onDiscard: () => void
+  /** The author stays, maybe while `onSave` is still running. */
+  onStay?: () => void
 }
 
 /**
  * Asks before unsaved input is lost: with a dialog when the author leaves the page (its path, not
  * the parameters of the address) inside the app, with the browser's own question on reload and close.
- * For any form with a "save"; the router knows only one question at a time, so render one per page.
+ * Forms do not render it but register with `useUnsavedInput`: the router knows only one question at
+ * a time. The chapter view is one large form and renders its own.
  */
-export default function LeaveGuard({ dirty, busy, onSave, onDiscard }: Props) {
+export default function LeaveGuard({ dirty, busy, onSave, onDiscard, onStay }: Props) {
   const field = useLastField()
+  const navigate = useNavigate()
+  const { stepBlocked, whenSettled } = useHistoryDistance()
 
   const shouldBlock = useCallback<BlockerFunction>(
-    ({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname,
-    [dirty],
+    ({ currentLocation, nextLocation, historyAction }) => {
+      const block = dirty && currentLocation.pathname !== nextLocation.pathname
+      if (block && historyAction === 'POP') stepBlocked()
+      return block
+    },
+    [dirty, stepBlocked],
   )
   const blocker = useBlocker(shouldBlock)
 
   // Everything is discarded or saved, by the dialog or by a request that was still running: go on.
   // The old view may stay until the next page has loaded, but there is nothing left to ask about.
   useEffect(() => {
-    if (blocker.state === 'blocked' && !dirty) blocker.proceed()
-  }, [blocker, dirty])
+    if (blocker.state !== 'blocked' || dirty) return
+    whenSettled((away) => {
+      if (!away) return blocker.proceed()
+      // Several quick steps: the history already is where they lead, only the page is not
+      blocker.reset()
+      void navigate(window.location.href.slice(window.location.origin.length), { replace: true })
+    })
+  }, [blocker, dirty, navigate, whenSettled])
 
   useEffect(() => {
     if (!dirty) return
@@ -42,7 +58,12 @@ export default function LeaveGuard({ dirty, busy, onSave, onDiscard }: Props) {
   }, [dirty])
 
   if (blocker.state !== 'blocked') return null
-  return <LeaveDialog busy={busy} field={field} onSave={onSave} onDiscard={onDiscard} onStay={blocker.reset} />
+  const stay = () => {
+    blocker.reset()
+    whenSettled((away) => away && history.go(away))
+    onStay?.()
+  }
+  return <LeaveDialog busy={busy} field={field} onSave={onSave} onDiscard={onDiscard} onStay={stay} />
 }
 
 type Field = { el: HTMLInputElement | HTMLTextAreaElement; start: number | null; end: number | null }
@@ -72,7 +93,7 @@ function returnTo({ el, start, end }: Field) {
   if (start !== null) el.setSelectionRange(start, end)
 }
 
-type DialogProps = Omit<Props, 'dirty'> & {
+type DialogProps = Omit<Props, 'dirty' | 'onStay'> & {
   field: RefObject<Field | null>
   onStay: () => void
 }

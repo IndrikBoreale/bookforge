@@ -65,6 +65,7 @@ export function useApiData<T>(load: () => Promise<T>, deps: DependencyList) {
  * `run`, before it returns; a failed action skips the reload. Without the option, put a
  * follow-up into the action, e.g. `run(async () => { await xApi.save(); await reload() })`.
  * Calls without a response (DELETE) cannot signal success through the result.
+ * `attempt` is `run` for callers that need the failure: it shows the error as well, but rejects.
  * Optional `key`: `run(action, 'save')` sets `busyKey` to 'save' while it runs, so several
  * buttons can share one error slot and still show which of them is working
  * (`busyKey === 'save' ? t('…working') : …`). For actions with separate error messages,
@@ -81,7 +82,7 @@ export function useAction<K extends string = string>(options?: { reload?: () => 
     reloadRef.current = options?.reload
   })
 
-  const run = useCallback(async <T>(action: () => Promise<T>, key?: K): Promise<T | undefined> => {
+  const attempt = useCallback(async <T>(action: () => Promise<T>, key?: K): Promise<T> => {
     setBusy(true)
     setBusyKey(key ?? null)
     setError(null)
@@ -91,16 +92,21 @@ export function useAction<K extends string = string>(options?: { reload?: () => 
       return result
     } catch (err) {
       setError(err)
-      return undefined
+      throw err
     } finally {
       setBusy(false)
       setBusyKey(null)
     }
   }, [])
 
+  const run = useCallback(
+    <T>(action: () => Promise<T>, key?: K): Promise<T | undefined> => attempt(action, key).catch(() => undefined),
+    [attempt],
+  )
+
   const clearError = useCallback(() => setError(null), [])
 
-  return { run, busy, busyKey, error, setError, clearError }
+  return { run, attempt, busy, busyKey, error, setError, clearError }
 }
 
 /**

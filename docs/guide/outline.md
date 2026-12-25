@@ -68,6 +68,7 @@ A publisher asks for 80,000 to 90,000 words in 24 to 30 chapters of at most 4,00
 - If you reopen a chapter, change it and approve it again, only the new text counts: a setup the old text paid off is open again unless the new text pays it off too, and the unconfirmed proposals from the old text are replaced. Threads planned from the script stay.
 - If you delete a chapter that was already approved (**Delete chapter**, *Kapitel löschen*), the threads it resolved and the setups it paid off are open again, and its unconfirmed proposals go. Threads and setups you added or confirmed stay. So does a status you set yourself, unless the deleted chapter did the same: if you marked a thread as resolved and the chapter resolved it too, it is open again.
 - Each outline entry becomes a chapter with **Create chapters from the outline** in the **Chapters** tab; see [Writing chapters](chapters.md).
+- **Unsaved changes** (*Ungespeicherte Änderungen*): if you leave the tab with changes to the outline, the length limits, a thread or a setup that are not saved yet, BookForge asks. **Save and leave** (*Speichern und verlassen*) saves all of them, **Discard** (*Verwerfen*) drops them, **Stay** (*Bleiben*) keeps you on the page. If a part cannot be saved, you stay with that input and see why, e.g. a new thread without a title. Your instructions for **Propose outline** are not saved and do not count.
 - Translation projects have no outline of their own.
 
 Technical spec: [Outline](../features/outline.md)
