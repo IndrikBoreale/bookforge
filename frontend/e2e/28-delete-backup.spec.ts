@@ -62,19 +62,42 @@ test('a backup is deleted after a confirmation; all others and unsaved input sta
   await expect(keep).toHaveValue('42')
 })
 
-test('a backup of another book is named as such', async ({ page, api, request }) => {
-  const slug = await api.newProject('Das alte Buch')
-  const other = await api.newProject('Das neue Buch')
+test('a backup of another book is named as such, whatever its reason', async ({ page, api, request }) => {
+  // The same title: only the creation times tell the two apart
+  const slug = await api.newProject('Dasselbe Buch')
+  const other = await api.newProject('Dasselbe Buch')
+  await api.call('POST', `/projects/${slug}/backups`)
   const archive = await request.post(`/api/projects/${other}/backup/export`)
   const file = { name: 'buch.bookforge.zip', mimeType: 'application/zip', buffer: await archive.body() }
   await request.post('/api/backup/import', { multipart: { file, slug, replace: 'true', other_book: 'true' } })
 
   await page.goto(`/projects/${slug}/settings`)
-  const question = await remove(page, 'pre-restore', 'dismiss')
-  expect(question).toMatch(tPattern('backup.confirmDeleteSafety'))
-  expect(question).toMatch(tPattern('backup.confirmDeleteOther'))
-  expect(question).toContain('„Das alte Buch“')
-  expect(question).toContain('„Das neue Buch“')
+  for (const [reason, key] of [['pre-restore', 'confirmDeleteSafety'], ['manual', 'confirmDelete']]) {
+    const question = await remove(page, reason, 'dismiss')
+    expect(question).toMatch(tPattern(`backup.${key}`))
+    expect(question).toMatch(tPattern('backup.confirmDeleteOther'))
+    expect(question.match(/„Dasselbe Buch“ \(angelegt \d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}\)/g)).toHaveLength(2)
+  }
+})
+
+test('restoring says that typed backup settings go, too', async ({ page, api }) => {
+  const { slug } = await withBackups(api)
+  await page.goto(`/projects/${slug}/settings`)
+  const asked: string[] = []
+  page.removeAllListeners('dialog')
+  page.on('dialog', (dialog) => {
+    asked.push(dialog.message())
+    void dialog.dismiss()
+  })
+  const restore = backups(page, 'manual').getByRole('button', { name: t('backup.restore'), exact: true })
+  const keep = page.getByRole('spinbutton', { name: t('backup.keep'), exact: true })
+  await restore.click()
+  await keep.fill('42')
+  await restore.click()
+  await expect.poll(() => asked).toHaveLength(2)
+  expect(asked[0]).not.toContain(t('backup.settingsUnsaved'))
+  expect(asked[1]).toContain(t('backup.settingsUnsaved'))
+  await expect(keep).toHaveValue('42')
 })
 
 test('a locked backup stays in the list, one that is gone leaves it', async ({ page, api }) => {

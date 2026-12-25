@@ -54,10 +54,13 @@ export default function BackupCard({ project }: { project: Project }) {
       setMessage(t('backup.createdNow'))
     })
 
-  const question = (backup: BackupInfo) =>
-    backup.other_book
+  const question = (backup: BackupInfo) => {
+    const text = backup.other_book
       ? otherBookQuestion(t, when, project, backup)
       : t('backup.confirmRestore', { date: when(backup.created_at) })
+    // They are no part of the project, but the page is loaded anew
+    return settings.dirty ? `${text}\n\n${t('backup.settingsUnsaved')}` : text
+  }
 
   const restore = (backup: BackupInfo, mode: 'replace' | 'copy') => {
     if (mode === 'replace' && !window.confirm(question(backup))) return
@@ -195,6 +198,7 @@ export default function BackupCard({ project }: { project: Project }) {
               onChange={(e) => change({ keep: Number(e.target.value) })}
             />
           </label>
+          <p className="muted">{t('backup.keepHint')}</p>
           <div className="row">
             <button type="submit" disabled={busy}>
               {t('common.save')}
