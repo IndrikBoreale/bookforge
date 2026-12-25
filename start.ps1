@@ -17,10 +17,12 @@ if (-not (Test-Path .env)) {
 }
 
 if (Get-Command docker -ErrorAction SilentlyContinue) {
-    # Windows PowerShell turns redirected stderr into error records, which "Stop" would
-    # make fatal; Docker not running must only disable the spell check.
+    Write-Host "Starting LanguageTool (spell check). The first start downloads several hundred MB and can take some minutes."
+    # Docker reports the download on stderr: never hide it, or the window stays empty meanwhile.
+    # Windows PowerShell can turn stderr into error records, which "Stop" would make fatal;
+    # Docker not running must only disable the spell check.
     $ErrorActionPreference = "Continue"
-    docker compose up -d languagetool 2>$null
+    docker compose up -d languagetool
     $dockerExit = $LASTEXITCODE
     $ErrorActionPreference = "Stop"
     if ($dockerExit -ne 0) {
@@ -32,16 +34,19 @@ if (Get-Command docker -ErrorAction SilentlyContinue) {
 
 # Install backend packages before both processes start: the backend and the frontend's
 # predev step (which generates src/api.gen.ts from the backend) both use this environment.
-uv sync --directory backend -q
+Write-Host "Checking the backend packages. After an update, new ones are downloaded."
+uv sync --directory backend
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+Write-Host "Starting BookForge. The browser opens by itself."
 $backend = Start-Process -PassThru -NoNewWindow -WorkingDirectory backend `
     -FilePath uv -ArgumentList "run", "uvicorn", "app.main:app", "--port", "8000"
 
 try {
     Set-Location frontend
     # Install when node_modules is missing or older than package.json / package-lock.json
-    # (npm writes node_modules/.package-lock.json on every install).
+    # (npm writes node_modules/.package-lock.json on every install). "npm ci", not "npm install":
+    # that one can rewrite package-lock.json, and the next "git pull" then refuses to update.
     $stamp = "node_modules/.package-lock.json"
     $stale = -not (Test-Path $stamp)
     if (-not $stale) {
@@ -50,7 +55,7 @@ try {
             Where-Object { (Test-Path $_) -and (Get-Item $_).LastWriteTime -gt $installed }
     }
     if ($stale) {
-        npm install
+        npm ci
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     }
     npm run dev -- --open

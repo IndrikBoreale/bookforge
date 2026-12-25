@@ -220,6 +220,7 @@ Save (`Ctrl+S` on Windows, `Cmd+S` on macOS) and close the editor.
      bash start.sh
      ```
 
+   The first start, and the first one after an update, can take several minutes: BookForge downloads the spell check (several hundred MB) and its packages. The window shows the progress; leave it open.
 3. Your browser opens http://localhost:5173. If not, open that address yourself.
 4. On the start page, the **System status** box should show:
    - Backend: **reachable**
@@ -359,6 +360,8 @@ Error messages inside BookForge (credits used up, sync not set up, connection pr
 | macOS: `uv: command not found` | Quit and reopen the Terminal. If it persists, repeat Step 2. |
 | macOS: `npm: command not found` | Repeat Step 3, then quit and reopen the Terminal. |
 | Windows: the black window says "BookForge has stopped" right away | Scroll up in the window and read the red error message above it. The rows in this table cover the most common ones. |
+| The window stays empty or seems to do nothing after the start | BookForge is probably still downloading the spell check or its packages; versions up to 1.16.5 did not show this. Leave the window open for some minutes. To start without the spell check, close Docker Desktop and start BookForge again. |
+| `git pull` stops with "Your local changes to the following files would be overwritten by merge: frontend/package-lock.json" | Start scripts up to version 1.16.5 could change this file. Run `git checkout -- frontend/package-lock.json` in the `bookforge` folder, then `git pull` again. Your books and settings are not affected. |
 | macOS: `No such file or directory` after `cd` | The folder is somewhere else or has a different name. Type `cd ` (with a space), drag the `bookforge` folder from Finder into the Terminal window and press Return. |
 | macOS: `permission denied: ./start.sh` | Use `bash start.sh` instead of `./start.sh`. |
 | "Anthropic API key: missing" | Check Step 8. The line must start with `ANTHROPIC_API_KEY=` and the file must be called `.env` (on Windows, not `.env.txt`). Restart BookForge afterwards. |
