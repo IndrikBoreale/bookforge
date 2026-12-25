@@ -90,10 +90,16 @@ def _open_setups(target: Target, number: int) -> list[Setup]:
 
     def is_open(setup: Setup) -> bool:
         if setup.status == "paid_off" and setup.resolved_chapter == number:
-            return not (setup.proposed and setup.planted_chapter == number)  # Will be deleted
+            return setup.planted_chapter != number or not trim.replaced(setup, number)
         return setup.status == "planted" and (setup.planted_chapter or 0) < number
 
     return [s for s in store.list_setups(target) if is_open(s)]
+
+
+def _known_setups(target: Target, number: int) -> list[Setup]:
+    """Setups planted in the chapter that stay: the text must not propose them again."""
+    planted = [s for s in store.list_setups(target) if s.planted_chapter == number]
+    return [s for s in planted if not trim.replaced(s, number)]
 
 
 def _tracking_prompt(slug: str, number: int) -> approval.Prompt | None:
@@ -102,7 +108,7 @@ def _tracking_prompt(slug: str, number: int) -> approval.Prompt | None:
     if project.translation_of:
         return None
     t = T[project.language]
-    threads = _known_threads(slug, number)
+    threads, open_setups = _known_threads(slug, number), _open_setups(slug, number)
     parts = []
     entry = store.get_entry(slug, number)
     outline = store.get_outline(slug)
@@ -122,10 +128,12 @@ def _tracking_prompt(slug: str, number: int) -> approval.Prompt | None:
     parts.append(
         section(
             t["known_setups"],
-            "\n".join(setup_line(s, t, with_id=True) for s in _open_setups(slug, number))
-            or t["none"],
+            "\n".join(setup_line(s, t, with_id=True) for s in open_setups) or t["none"],
         )
     )
+    listed = {s.id for s in open_setups}
+    if known := [s for s in _known_setups(slug, number) if s.id not in listed]:
+        parts.append(section(t["chapter_setups"], "\n".join(setup_line(s, t) for s in known)))
     return approval.Prompt(t["track_system"], parts, t["track_task"].format(number=number))
 
 
@@ -163,6 +171,15 @@ def track_chapter(slug: str, number: int, *, after_approval: bool = False) -> Tr
         return _apply_tracking(conn, number, answer, open_setups, outline_total)
 
 
+def _can_open(thread: PlotThread, number: int) -> bool:
+    """Whether the text of this chapter may be the opening a known thread lacks, for example
+    because the old text opened it. A planned proposal stays without: the opening would mark it
+    as read from the text (`trim.untracked`)."""
+    if thread.proposed and (not thread.events or thread.planned_open_chapter):
+        return False
+    return all(e.kind != "opened" and e.chapter >= number for e in thread.events)
+
+
 def _apply_tracking(
     conn: sqlite3.Connection,
     number: int,
@@ -183,28 +200,29 @@ def _apply_tracking(
         changed[thread.id] = store.update_thread(
             conn, thread.id, ThreadUpdate(events=[*thread.events, event], status=status)
         )
-    summary.updated_threads = len(changed)
 
-    known = {th.title.casefold() for th in threads}
+    known = {th.title.casefold(): th for th in threads}
     for raw in result.new_threads:
         title = raw.title.strip()[:200]
-        if not title or title.casefold() in known:
+        if not title:
             continue
-        known.add(title.casefold())
-        store.create_thread(
-            conn,
-            ThreadInput(
-                title=title,
-                description=raw.description,
-                events=[ThreadEvent(chapter=number, kind="opened", note=raw.note, auto=True)],
-                proposed=True,
-            ),
-        )
-        summary.new_threads += 1
+        opening = ThreadEvent(chapter=number, kind="opened", note=raw.note, auto=True)
+        thread = known.get(title.casefold())
+        if thread is None:
+            data = ThreadInput(
+                title=title, description=raw.description, events=[opening], proposed=True
+            )
+            known[title.casefold()] = store.create_thread(conn, data)
+            summary.new_threads += 1
+        elif _can_open(thread, number):
+            events = [*changed.get(thread.id, thread).events, opening]
+            changed[thread.id] = store.update_thread(conn, thread.id, ThreadUpdate(events=events))
+    summary.updated_threads = len(changed)
 
+    recorded = {s.description.casefold() for s in _known_setups(conn, number)}
     for raw in result.new_setups:
         description = raw.description.strip()
-        if not description:
+        if not description or description.casefold() in recorded:
             continue
         payoff_chapter = chapter_or_none(raw.payoff_chapter, outline_total or None)
         store.create_setup(

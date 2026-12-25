@@ -10,6 +10,8 @@ follow: 'Halte dich an den Buchplan: Das Kapitel erreicht sein Ziel und enthält
   Nimm Ereignisse späterer Kapitel nicht vorweg.'
 threads: Offene Handlungsfäden
 thread_line: '{title} ({status}, seit Kapitel {since})'
+thread_unopened: '{title} ({status})'
+not_opened: noch nicht eröffnet
 proposal: Vorschlag
 last: zuletzt
 setups: Offene Vorausdeutungen (Setups)
@@ -48,6 +50,7 @@ track_system: Du bist Lektorin und führst Buch über die Handlungsfäden und Vo
   eines Romans. Du meldest nur, was im Kapiteltext tatsächlich passiert.
 known_threads: Bekannte Handlungsfäden (mit ID)
 known_setups: Offene Vorausdeutungen (mit ID)
+chapter_setups: In diesem Kapitel bereits erfasste Vorausdeutungen (nicht erneut melden)
 none: (keine)
 track_task: 'Analysiere Kapitel {number}. thread_events: bekannte Fäden, die in diesem Kapitel
   weiterentwickelt (developed) oder aufgelöst (resolved) werden, mit kurzer Notiz. new_threads:

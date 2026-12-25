@@ -21,10 +21,15 @@ def require_original(project: Project) -> None:
     projects.require_original(project, "outline.translation")
 
 
-def _since(thread: PlotThread) -> str:
-    if thread.events:
-        return str(thread.events[0].chapter)
-    return str(thread.planned_open_chapter or "?")
+def _title(thread: PlotThread, t: dict, to_open: bool) -> str:
+    """The thread with its status and since when, if a text or an earlier plan opened it."""
+    status = t["status"][thread.status]
+    since = thread.events[0].chapter if thread.events else thread.planned_open_chapter
+    if since and not to_open:
+        return t["thread_line"].format(title=thread.title, status=status, since=since)
+    if thread.status == "opened":
+        status = t["not_opened"]
+    return t["thread_unopened"].format(title=thread.title, status=status)
 
 
 def _due_mark(planned: int | None, number: int | None, t: dict) -> str:
@@ -51,18 +56,20 @@ def entry_text(entry: OutlineEntry, t: dict) -> str:
 
 
 def thread_lines(
-    threads: list[PlotThread], t: dict, with_ids: bool = False, number: int | None = None
+    threads: list[PlotThread],
+    t: dict,
+    with_ids: bool = False,
+    number: int | None = None,
+    to_open: bool = False,
 ) -> str:
-    """One line per thread. With a chapter number, planned resolutions are marked due."""
+    """One line per thread. With a chapter number, planned resolutions are marked due.
+    `to_open`: their planned opening is still ahead."""
     lines = []
     for thread in threads:
         line = "- "
         if with_ids:
             line += f"[{thread.id}] "
-        line += "**" + t["thread_line"].format(
-            title=thread.title, status=t["status"][thread.status], since=_since(thread)
-        )
-        line += "**"
+        line += f"**{_title(thread, t, to_open)}**"
         if thread.proposed:
             line += f" ({t['proposal']})"
         if thread.description:
@@ -148,7 +155,7 @@ def context_section(project: Project, number: int) -> str:
     if threads:
         parts.append(section(t["threads"], thread_lines(threads, t, number=number)))
     if to_open:
-        parts.append(section(t["to_open"], thread_lines(to_open, t)))
+        parts.append(section(t["to_open"], thread_lines(to_open, t, to_open=True)))
     setups = [s for s in store.list_setups(slug) if s.status == "planted"]
     open_setups = [s for s in setups if s.planted_chapter is None or s.planted_chapter < number]
     to_plant = [s for s in setups if s.planted_chapter == number]

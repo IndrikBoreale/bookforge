@@ -11,7 +11,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from app.backup.series_ids import free_name
-from app.outline.models import THREAD_ORDER
+from app.outline.models import ThreadStatus
+from app.outline.trim import reached
 from app.series.models import SeriesEntity
 
 type Rows = dict[int, dict]
@@ -141,13 +142,23 @@ def merge_threads(ours: Rows, theirs: Rows, since: Since, start: int) -> Iterabl
                 result[i] = row
         elif since.changed(row):
             other = theirs[i]
-            events += [e for e in json.loads(other["events"]) if e["chapter"] >= start]
-            # The original's own status may come from the turn that goes; its events cannot
-            reached = [other["status"], *(e["kind"] for e in events)]
-            events_json = json.dumps(events, ensure_ascii=False)
-            result[i] = other | {"events": events_json}
-            result[i]["status"] = max(reached, key=THREAD_ORDER.__getitem__)
+            had = json.loads(other["events"])
+            events += [e for e in had if e["chapter"] >= start]
+            result[i] = other | {
+                "events": json.dumps(events, ensure_ascii=False),
+                "status": _merged_status(other["status"], had, events),
+            }
     return result.values()
+
+
+def _merged_status(status: ThreadStatus, had: list[dict], events: list[dict]) -> ThreadStatus:
+    """The variant's thread had `status` with the events `had` and goes on with `events`. One set
+    by hand stays (as in `trim.status_with`), unless the original's chapters add something. The
+    original's own status does not count: it may come from the turn that goes."""
+    if status == reached(e["kind"] for e in had):
+        return reached(e["kind"] for e in events)
+    known = {(e["chapter"], e["kind"]) for e in had}
+    return reached([status, *(e["kind"] for e in events if (e["chapter"], e["kind"]) not in known)])
 
 
 def merge_setups(

@@ -172,7 +172,7 @@ def test_threads_and_setups_go_back_to_the_plan(client, novel):
         "setups",
         {"description": "Lampe", "planted_chapter": 1, "status": "paid_off", "resolved_chapter": 4},
         {"description": "Brief", "planted_chapter": 1, "status": "paid_off", "resolved_chapter": 2},
-        {"description": "Aus Text", "planted_chapter": 3, "proposed": 1},
+        {"description": "Aus Text", "planted_chapter": 3, "proposed": 1, "tracked": 1},
         {"description": "Planung", "planted_chapter": 5, "proposed": 1},
         {"description": "Waise", "planted_chapter": 4, "thread_id": ids[1]},
     )

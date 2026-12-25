@@ -153,3 +153,46 @@ def test_a_proposal_planted_and_paid_off_in_the_chapter_goes_quietly(client, cla
     prompt = track(client, claude, book, payoffs=[{"setup_id": key, "note": ""}])
     assert "Schlüssel" not in prompt.split("K2")[0]
     assert setup_states(book) == {}
+
+
+def test_a_thread_proposal_that_a_later_chapter_went_on_with_stays(client, claude, book):
+    """Not confirmed yet, but what chapter 3 did must not go with the old text of chapter 2."""
+    approve_chapter(book, 3)
+    signal, short = ({"title": t, "description": "", "note": ""} for t in ("Signal", "Kurz"))
+    track(client, claude, book, new_threads=[signal, short])
+    found = {th.title: th.id for th in store.list_threads(book)}
+    resolves = {"thread_id": found["Signal"], "kind": "resolved", "note": "Morse"}
+    track(client, claude, book, 3, thread_events=[resolves])
+
+    # Claude sees that it is known. If it reports it as new all the same, there is still one
+    prompt = track(client, claude, book, new_threads=[signal])
+    assert f"[{found['Signal']}] **Signal (aufgelöst, seit Kapitel 3)** (Vorschlag)" in prompt
+    assert "Kurz" not in prompt
+    for _ in range(2):
+        assert thread_states(book) == {"Signal": ("resolved", [2, 3])}
+        track(client, claude, book, new_threads=[signal])
+    # The new text no longer opens it
+    track(client, claude, book)
+    assert thread_states(book) == {"Signal": ("resolved", [3])}
+    assert store.get_thread(book, found["Signal"]).proposed
+
+
+def test_a_setup_proposal_that_a_later_chapter_paid_off_stays(client, claude, book):
+    approve_chapter(book, 3)
+    scar, ring = ({"description": d, "payoff": "", "payoff_chapter": 0} for d in ("Narbe", "Ring"))
+    track(client, claude, book, new_setups=[scar, ring])
+    paid = {s.description: s.id for s in store.list_setups(book)}["Narbe"]
+    track(client, claude, book, 3, payoffs=[{"setup_id": paid, "note": ""}])
+    setup(book, "Vom Autor", planted_chapter=2)
+
+    prompt = track(client, claude, book, new_setups=[scar, ring])
+    # Known, so that it is not proposed twice, but not open: without an ID to pay it off
+    known = prompt.split("In diesem Kapitel bereits erfasste Vorausdeutungen")[1].split("##")[0]
+    assert "- Narbe" in known and "- Vom Autor" in known and "Ring" not in known
+    assert f"[{paid}]" not in prompt
+    texts = sorted(s.description for s in store.list_setups(book))
+    assert texts == ["Narbe", "Ring", "Vom Autor"]
+    assert setup_states(book)["Narbe"] == ("paid_off", 3)
+    # Without other chapters' share the proposals follow the new text
+    track(client, claude, book)
+    assert set(setup_states(book)) == {"Narbe", "Vom Autor"}
