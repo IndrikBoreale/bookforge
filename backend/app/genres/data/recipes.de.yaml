@@ -15,10 +15,10 @@ recipes:
     extras: {fantasy: urban}
   - id: erotica
     label: Erotik / Erotischer Roman
-    description: Eine Liebesgeschichte, deren intime Szenen explizit ausgeschrieben werden.
+    description: Eine Liebesgeschichte, deren intime Szenen explizit ausgeschrieben werden; ein Happy End ist kein Muss.
     genre: romance
     subgenre: contemporary
-    settings: {spice: explicit}
+    settings: {spice: explicit, disabled: [hea]}
   - id: romantasy
     label: Romantasy (von der Romance-Seite)
     description: Liebesgeschichte und magischer Weltkonflikt sind gleichrangig, mit allen Romance-Beats.
@@ -33,9 +33,12 @@ recipes:
     extras: {thriller: action}
   - id: reverse_harem
     label: Reverse Harem / Why Choose
-    description: Eine Heldin, mehrere Love Interests, meist mit wechselnden Perspektiven; das Spice-Level wählst du selbst.
+    description: Eine Hauptfigur, mehrere Love Interests, meist mit wechselnden Perspektiven; das Spice-Level wählst du selbst.
     genre: romance
-    subgenre: dark
+    subgenre: contemporary
+    settings:
+      custom:
+        - "Mehrere Love Interests gehören zur Beziehung: Jeder hat eine eigene Stimme, einen eigenen Reiz und einen eigenen Bogen, und die Hauptfigur muss sich nicht für einen entscheiden. Wo andere Regeln von zwei Hauptfiguren oder einem Paar sprechen, gelten sie für alle Beteiligten."
   - id: monster_romance
     label: Monster Romance
     description: Ein nicht-menschlicher Love Interest in einer warmen Fantasy-Welt.
@@ -56,7 +59,7 @@ recipes:
     extras: {fantasy: epic}
   - id: cozy_magic_mystery
     label: Cozy Mystery mit Magie
-    description: Eine Hobbyermittlerin in einer gemütlichen Gemeinschaft, in der kleine Magie zum Alltag gehört.
+    description: Eine Hauptfigur ermittelt als Laie in einer gemütlichen Gemeinschaft, in der kleine Magie zum Alltag gehört.
     genre: crime
     subgenre: cosy
     extras: {fantasy: cozy}
@@ -97,10 +100,11 @@ recipes:
     extras: {horror: cosmic}
   - id: magical_realism
     label: Magischer Realismus
-    description: Literarischer Realismus, in dem das Wunderbare ganz selbstverständlich erzählt wird.
+    description: Literarischer Realismus, in dem das Wunderbare ganz selbstverständlich erzählt wird und Magie keinen Preis braucht.
     genre: drama
     subgenre: literary
     extras: {fantasy: mythic}
+    settings: {disabled: ["fantasy:magic_cost"]}
   - id: utopia
     label: Utopie
     description: Eine Gesellschaft, die besser funktioniert, betrachtet durch die Menschen, die in ihr leben.
@@ -121,7 +125,7 @@ recipes:
     extras: {humor: comedy}
   - id: techno_thriller
     label: Techno- / KI-Thriller
-    description: Eine Expertin kämpft gegen eine plausible, außer Kontrolle geratene Technik der nahen Zukunft.
+    description: Eine Hauptfigur vom Fach kämpft gegen eine plausible, außer Kontrolle geratene Technik der nahen Zukunft.
     genre: thriller
     subgenre: techno
     extras: {scifi: hard}

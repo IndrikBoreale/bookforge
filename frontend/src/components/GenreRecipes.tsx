@@ -13,10 +13,13 @@ import InfoTip from './ui/InfoTip'
 export default function GenreRecipes({
   language,
   hasChoice,
+  keepsRules = false,
   onApply,
 }: {
   language: BookLanguage
   hasChoice: boolean
+  /** The form has switched-off and custom rules, which the question before applying mentions. */
+  keepsRules?: boolean
   onApply: (recipe: GenreRecipe) => void
 }) {
   const { t } = useTranslation()
@@ -26,7 +29,8 @@ export default function GenreRecipes({
   const shown = (data ?? []).filter((r) => !q || `${r.label} ${r.description} ${r.summary}`.toLowerCase().includes(q))
 
   function apply(r: GenreRecipe) {
-    if (hasChoice && !confirm(t('genre.recipeConfirm', { recipe: r.label }))) return
+    const question = [t('genre.recipeConfirm', { recipe: r.label }), ...(keepsRules ? [t('genre.recipeKeeps')] : [])]
+    if (hasChoice && !confirm(question.join(' '))) return
     onApply(r)
   }
 
@@ -51,6 +55,8 @@ export default function GenreRecipes({
             <span className="muted">
               {r.summary}
               {r.settings.spice && ` · ${t('settings.spice')}: ${t(`settings.spiceLevel.${r.settings.spice}`)}`}
+              {r.settings.disabled.length > 0 && ` · ${t('genre.recipeDisabled', { count: r.settings.disabled.length })}`}
+              {r.settings.custom.length > 0 && ` · ${t('genre.recipeCustom', { count: r.settings.custom.length })}`}
             </span>
             <button type="button" className="small secondary" onClick={() => apply(r)}>
               {t('genre.recipeApply')}

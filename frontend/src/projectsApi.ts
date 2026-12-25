@@ -8,6 +8,7 @@ export type Anglicisms = GenreSettings['anglicisms']
 export type Spice = GenreSettings['spice']
 export type GenreInfo = Model<'GenreInfo'>
 export type Subgenre = GenreInfo['subgenres'][number]
+export type GenreItem = GenreInfo['guidelines'][number]
 export type GenreEntry = Model<'GenreEntry'>
 export type GenreRecipe = Model<'GenreRecipe'>
 export type BookInfo = Model<'BookInfo'>

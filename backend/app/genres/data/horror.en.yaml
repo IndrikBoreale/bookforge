@@ -73,18 +73,25 @@ guidelines:
     text: "Keep explanations of lore minimal; no exposition paragraphs over {info_dump_words} words that release the tension."
 review_criteria:
   - id: dread
+    rule: anticipation
     text: "Dread: is fear built through anticipation, or is it only asserted with words like 'terrifying'?"
   - id: overexposure
+    rule: monster_late
     text: "Overexposure: is the threat shown too early, too clearly or explained too much?"
   - id: rules_consistency
+    rule: rules_consistent
     text: "Rules: does the threat behave according to the rules in the story bible?"
   - id: pacing_relief
+    rule: rest_before_escalation
     text: "Rhythm: do tension and relief alternate, or does the horror numb through repetition?"
   - id: character_logic
+    rule: plausible_choices
     text: "Character logic: do characters act stupidly only so the horror can happen?"
   - id: sensory
+    rule: senses
     text: "Senses: does the scene use concrete sensory impressions beyond sight?"
   - id: info_dump
+    rule: info_dosing
     text: "Info dump: are there explanation paragraphs over {info_dump_words} words?"
 bible_hints:
   - "The threat: nature, origin, goals, rules, weaknesses and what has been shown of it so far, with chapter"

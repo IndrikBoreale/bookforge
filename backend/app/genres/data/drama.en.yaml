@@ -63,14 +63,19 @@ review_criteria:
   - id: subtext
     text: "Subtext: do characters say everything outright, or is there tension beneath the dialogue?"
   - id: summary_vs_scene
+    rule: scenes_not_summary
     text: "Scenes: are important moments summarised instead of dramatised?"
   - id: moralising
+    rule: no_moralising
     text: "Moralising: does the narrator judge or explain what the reader should feel?"
   - id: cliches
+    rule: avoid_cliche
     text: "Language: are there clichés, stock emotions or vague words?"
   - id: character_depth
+    rule: complex_characters
     text: "Characters: are motives contradictory and human, or simplistic?"
   - id: motif_consistency
+    rule: motifs
     text: "Motifs: are recurring images used consistently and with development?"
 bible_hints:
   - "Inner conflicts, wounds and secrets per main character"

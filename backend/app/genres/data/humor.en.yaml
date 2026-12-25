@@ -58,12 +58,15 @@ review_criteria:
   - id: joke_density
     text: "Density: are there long passages without humour, or jokes that stop the story?"
   - id: timing
+    rule: timing
     text: "Timing: do punchlines sit at the end, or are they buried in the middle of sentences?"
   - id: explained_jokes
+    rule: no_explaining
     text: "Explained jokes: does the text explain what is funny?"
   - id: punching_down
     text: "Target: does the humour mock the weak instead of the powerful?"
   - id: running_gags
+    rule: running_gags
     text: "Running gags: are they varied and consistent with the story bible?"
   - id: info_dump
     text: "Info dump: are there passages over {info_dump_words} words that kill the rhythm?"

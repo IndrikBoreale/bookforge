@@ -83,16 +83,20 @@ guidelines:
     text: "Deliver background on victims and suspects in interviews and conflict, not in exposition paragraphs over {info_dump_words} words."
 review_criteria:
   - id: fair_play
+    rule: fair_play
     text: "Fair play: is every clue the solution relies on visible to the reader before the reveal?"
   - id: case_progress
+    rule: case_progress
     text: "Investigation progress: does every scene change the state of the case?"
   - id: clue_consistency
     text: "Clue consistency: do times, places, alibis and clues match the story bible?"
   - id: investigator_knowledge
     text: "Knowledge: does the investigator know or conclude something they could not know yet?"
   - id: red_herring_resolved
+    rule: red_herrings
     text: "Red herrings: is every false trail resolved by the end?"
   - id: info_dump
+    rule: info_dosing
     text: "Info dump: are there exposition paragraphs over {info_dump_words} words without conflict or questioning?"
   - id: procedure
     text: "Procedure: are police work, forensics and the law plausible for the setting and era?"

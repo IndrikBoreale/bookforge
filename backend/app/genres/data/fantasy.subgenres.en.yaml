@@ -42,6 +42,7 @@ subgenres:
           Stat changes: does every gain have a visible effect, or do numbers pile up without
           consequence?
       - id: quest_progress
+        rule: quests_drive
         text: "Quest progress: does the chapter move at least one active quest forward?"
     bible_hints:
       - "Character sheet per main character: level, class, attributes, skills with rank, inventory, chapter of the last change"
@@ -86,6 +87,7 @@ subgenres:
           Progress: does the protagonist gain, risk or lose power in this chapter, measured
           against the established tiers?
       - id: earned_power
+        rule: earned_breakthroughs
         text: >-
           Earned power: is every breakthrough prepared, or does new power appear out of nowhere?
     bible_hints:
