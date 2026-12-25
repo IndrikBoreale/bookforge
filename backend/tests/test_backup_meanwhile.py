@@ -74,7 +74,8 @@ def test_a_folder_that_cannot_be_read_makes_no_backup(client, project, script, m
     real = os.scandir
 
     def scandir(path="."):
-        if Path(path) == script.parent:
+        # On Linux shutil.rmtree passes a file descriptor
+        if not isinstance(path, int) and Path(path) == script.parent:
             _locked()
         return real(path)
 
