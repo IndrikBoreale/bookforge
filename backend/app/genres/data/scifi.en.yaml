@@ -195,19 +195,24 @@ review_criteria:
       Novum coherence: can the scene's novel elements be justified logically and traced back
       to the established novum or rules?
   - id: info_dump
+    rule: no_lectures
     text: >-
       Info dump: are there explanatory passages over {info_dump_words} words without action?
   - id: as_you_know_bob
+    rule: as_you_know_bob
     text: >-
       Encyclopedia dialogue: do characters explain to each other what both already know?
   - id: technobabble
+    rule: no_fuzz
     text: >-
       Technobabble: are there vague or pseudo-scientific explanations without substance?
   - id: rule_consistency
+    rule: rules_consistent
     text: >-
       Rule consistency: does the scene contradict the technology, FTL or physics rules in the
       story bible?
   - id: extrapolation_depth
+    rule: extrapolation
     text: >-
       Extrapolation: does the scene show social or everyday consequences of the technology?
   - id: term_introduction
@@ -215,6 +220,7 @@ review_criteria:
       Term introduction: are new technical terms understandable from context and spelled
       consistently?
   - id: white_room
+    rule: grounding
     text: >-
       Spatial grounding: is the scene concretely located, or does it happen in an empty room?
 bible_hints:

@@ -35,6 +35,21 @@ subgenres:
     tone: >-
       Märchenhafte Phantastik: lyrischer, symbolischer Ton, weiche Magie, die Staunen erzeugt
       statt Probleme zu lösen. Bilder und Rhythmus wichtiger als Erklärungen.
+    guidelines:
+      - id: magic_cost
+        replaces: true
+        text: >-
+          Magie darf rätselhaft bleiben und muss nicht bei jeder Anwendung etwas kosten. Nur ein
+          Wunder, das den Lauf der Geschichte ändert, hat eine Folge oder einen Preis (ein
+          Versprechen, eine Verwandlung, einen Verlust). Den Regeln aus der Story Bible
+          widerspricht sie nie.
+    review_criteria:
+      - id: magic_price
+        rule: magic_cost
+        replaces: true
+        text: >-
+          Preis der Magie: Bleibt ein Wunder, das den Lauf der Geschichte ändert, ohne Folge und
+          ohne Preis?
 guidelines:
   - id: incluing
     text: >-
@@ -94,18 +109,25 @@ guidelines:
       was sie kennt.
 review_criteria:
   - id: info_dump
+    rule: incluing
     text: >-
       Info-Dump: Gibt es Absätze mit mehr als {info_dump_words} Wörtern reiner
       Weltbeschreibung ohne Handlung, Konflikt oder Figurenreaktion?
   - id: term_introduction
+    rule: terms_in_context
     text: >-
       Begriffseinführung: Ist jeder neue Eigenname oder erfundene Begriff aus dem Kontext
       verständlich?
   - id: magic_consistency
     text: >-
       Magiekonsistenz: Widerspricht eine Magieanwendung den Regeln oder Kosten aus der Story
-      Bible, oder bleibt sie ohne Preis?
+      Bible?
+  - id: magic_price
+    rule: magic_cost
+    text: >-
+      Preis der Magie: Bleibt eine Magieanwendung ohne spürbaren Preis?
   - id: anachronisms
+    rule: register
     text: >-
       Register und Anachronismen: Gibt es Wörter oder Metaphern, die nicht zum Technik- und
       Kulturstand der Welt passen?
@@ -113,13 +135,16 @@ review_criteria:
     text: >-
       „Wie du weißt …“: Erklären sich Figuren gegenseitig etwas, das beide längst wissen?
   - id: sensory_grounding
+    rule: senses
     text: >-
       Sinnliche Verankerung: Hat jede Szene konkrete Sinneseindrücke, oder spielt sie in einem
       leeren Raum?
   - id: smeerp
+    rule: no_smeerp
     text: >-
       Umbenennung: Werden Alltagsdinge ohne Not mit erfundenen Wörtern bezeichnet?
   - id: subgenre_tone
+    rule: subgenre_tone
     text: >-
       Subgenre-Ton: Passt die Tonlage zum gewählten Subgenre und bleibt sie stabil?
 bible_hints:

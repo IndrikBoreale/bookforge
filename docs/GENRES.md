@@ -11,7 +11,7 @@ Items marked **[own]** are editorial recommendations without a separate source: 
 | Subgenre tone | System prompt (writing, scene plan, rewriting), style guide generation, translation |
 | Author guidelines | System prompt |
 | Language notes and anglicism tolerance | System prompt |
-| Review criteria | Rewriting with feedback, whole-book check (continuity) |
+| Review criteria | Rewriting with feedback, whole-book check (continuity); a criterion linked to a guideline only while that guideline is on |
 | Story Bible notes | Entity suggestions after every draft |
 | Style model | Separate QLoRA adapter per language and style family (fantasy, sci-fi); other genres have none |
 | Learned rules | Optionally assigned to a genre, otherwise valid for all genres |
@@ -28,7 +28,7 @@ Some books blend both genres, for example LitRPG with sci-fi elements (internet,
 - **Grimdark:** dark, morally grey, laconic, antiheroes. Authors: Abercrombie, Cook, Lawrence.
 - **Urban fantasy:** the supernatural in a present-day city, often first person, quick-witted. Authors: Butcher, Aaronovitch.
 - **Low fantasy:** little magic, politically realistic, sober. Authors: Martin (early volumes), Kay.
-- **Fairy-tale/mythic [own]:** lyrical, symbolic, soft magic. Authors: Ende, Funke, Hohlbein.
+- **Fairy-tale/mythic [own]:** lyrical, symbolic, soft magic. Its version of the rule on the price of magic is softer: only a wonder that changes the course of the story has a consequence or a price. Authors: Ende, Funke, Hohlbein.
 
 ### Craft
 - **Inner consistency (Tolkien, "On Fairy-Stories"):** the secondary world is believable as long as it follows its own laws.
@@ -126,7 +126,7 @@ M9.2 extends the catalogue to twelve fiction genres. The notes below summarise t
 - Subgenres: contemporary (Emily Henry), romcom, dark romance (H. D. Carlton), romantic suspense (Nora Roberts), historical (Julia Quinn), paranormal (Nalini Singh), new adult (Colleen Hoover), sports/small-town.
 
 ### Feel-good / women's fiction
-- The heroine's development is the centre; community and warm humour; positive ending without kitsch [own, based on publisher genre descriptions].
+- The protagonist's development is the centre; community and warm humour; positive ending without kitsch [own, based on publisher genre descriptions].
 - Subgenres: feel-good novel (café, small town, island; Jenny Colgan, Manuela Inusa), fresh start, chick lit (Sophie Kinsella), family secret in two timelines (Kate Morton, Lucinda Riley).
 
 ### Drama / contemporary fiction
@@ -154,7 +154,7 @@ M9.2 extends the catalogue to twelve fiction genres. The notes below summarise t
 - Authors: Cornelia Funke, Kirsten Boie, J. K. Rowling, Suzanne Collins, John Green.
 
 ### Not separate genres
-Erotica (romance with spice level explicit), mystery/paranormal mystery (crime mixed with horror or fantasy), dystopia (a science fiction subgenre), biographical novel (borderline biography). Slice [2/2] adds combination recipes for these.
+Erotica (romance with spice level explicit and without the rule of the happy ending, because open endings are common there [own]), magical realism (literary drama mixed with mythic fantasy, without the price of magic, because the miraculous is told as normal [own]), reverse harem (contemporary romance with a rule for several love interests, because the romance rules speak of two leads [own]), mystery/paranormal mystery (crime mixed with horror or fantasy), dystopia (a science fiction subgenre), biographical novel (borderline biography). Combination recipes cover these.
 
 ## German-language specifics [own, partly backed]
 

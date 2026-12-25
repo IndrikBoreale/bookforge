@@ -94,16 +94,21 @@ review_criteria:
   - id: romance_focus
     text: "Focus: does the relationship develop in this chapter, or is it only in the background?"
   - id: obstacle_credible
+    rule: inner_obstacle
     text: "Obstacle: is the conflict between the leads believable, or could one honest conversation solve it?"
   - id: chemistry
+    rule: chemistry_shown
     text: "Chemistry: is attraction shown through actions, details and dialogue, or only asserted?"
   - id: spice_level
+    rule: spice
     text: "Spice: does the handling of intimate scenes match the project's level: {spice}"
   - id: consent
     text: "Consent: is consent between the leads clear in every intimate scene?"
   - id: beat_position
+    rule: romance_beats
     text: "Beats: is the relationship at the right stage for this point in the book?"
   - id: hea_promise
+    rule: hea
     text: "Promise: does the book keep moving toward a happy ending?"
 bible_hints:
   - "Relationship state per chapter: closeness, last conflict, what each lead hides"
