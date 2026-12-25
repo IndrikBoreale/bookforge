@@ -4,7 +4,7 @@ import type { CrudList } from '../useCrudList'
 import { useUnsavedInput } from '../useUnsavedInput'
 import { ErrorMessage } from './ErrorMessage'
 
-type Props<Item extends { id: number; proposed?: boolean }, Draft, Payload> = {
+type Props<Item extends { id: number; proposed?: boolean }, Draft extends object, Payload extends object> = {
   items: Item[]
   list: CrudList<Item, Draft, Payload>
   /** Bold name in the item head; also used in the delete question. */
@@ -27,7 +27,7 @@ type Props<Item extends { id: number; proposed?: boolean }, Draft, Payload> = {
  * A list of items with inline edit, delete (after a question), a "proposed" badge with
  * Confirm and an add form below; the state comes from `useCrudList`.
  */
-export default function EditableList<Item extends { id: number; proposed?: boolean }, Draft, Payload>({
+export default function EditableList<Item extends { id: number; proposed?: boolean }, Draft extends object, Payload extends object>({
   items,
   list,
   name,
@@ -43,7 +43,9 @@ export default function EditableList<Item extends { id: number; proposed?: boole
   const { editing } = list
   const editForm = useRef<HTMLFormElement>(null)
   const addForm = useRef<HTMLFormElement>(null)
-  useUnsavedInput({ ...list.unsaved.editing, form: editForm })
+  // An entry that was replaced meanwhile took its form along
+  const open = items.some((item) => item.id === editing?.id)
+  useUnsavedInput({ ...list.unsaved.editing, dirty: open && list.unsaved.editing.dirty, form: editForm })
   useUnsavedInput({ ...list.unsaved.draft, form: addForm })
   return (
     <>

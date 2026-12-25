@@ -827,3 +827,23 @@ test('two steps back at once on a slow computer leave address and history intact
   await answer(page, 'discard').click()
   await expect(page).toHaveURL(`/projects/${slug}/chapters`)
 })
+
+for (const [direction, key] of [['back', 'discard'], ['forward', 'save']] as const) {
+  test(`two steps ${direction} at once lead to the page they were meant for after "${key}"`, async ({ page, api }) => {
+    const { slug } = await openChapter(page, api, 'Zwei Schritte')
+    await toBible(page, slug).click()
+    await page.locator(`.tabs a[href="/projects/${slug}/chapters"]`).click()
+    await expect(page).toHaveURL(`/projects/${slug}/chapters`)
+    if (direction === 'back') await page.locator('main').getByRole('link', { name: 'Kapitel 2', exact: true }).click()
+    else await page.evaluate('history.go(-2)')
+    await expect(page).toHaveURL(url(slug))
+    await typeText(page)
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
+    await page.evaluate(`history.${direction}(); history.${direction}()`)
+    await answer(page, key).click()
+    await expect(page).toHaveURL(`/projects/${slug}/${direction === 'back' ? 'bible' : 'chapters'}`)
+    await expect(editor(page)).toBeHidden()
+    await expect(question(page)).toBeHidden()
+  })
+}

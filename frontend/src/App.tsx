@@ -10,13 +10,11 @@ function Shell() {
       <div className="app">
         <AppSidebar />
         <div className="app-main">
-          <UnsavedInputGuard>
-            <Routes>
-              {PAGES.map(({ path, Component }) => (
-                <Route key={path} path={path} element={<Component />} />
-              ))}
-            </Routes>
-          </UnsavedInputGuard>
+          <Routes>
+            {PAGES.map(({ path, Component }) => (
+              <Route key={path} path={path} element={<Component />} />
+            ))}
+          </Routes>
         </div>
       </div>
       <CommandPalette />
@@ -25,7 +23,7 @@ function Shell() {
 }
 
 // One route for everything: only a router made this way can hold back a navigation (`useBlocker`).
-const router = createBrowserRouter([{ path: '*', Component: Shell }])
+const router = createBrowserRouter([{ path: '*', element: <UnsavedInputGuard><Shell /></UnsavedInputGuard> }])
 
 export default function App() {
   return <RouterProvider router={router} />

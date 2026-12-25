@@ -3,6 +3,10 @@ import { useState } from 'react'
 /** The same values, whatever the objects behind them. */
 export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
+/** The fields of `now` that differ from `before`. */
+export const changes = <T extends object>(now: T, before: Partial<T>) =>
+  Object.fromEntries(Object.entries(now).filter(([key, value]) => !same(value, before[key as keyof T]))) as Partial<T>
+
 /**
  * The input of a form with a "save" button. Only what the author changed is kept here; every other
  * field shows `saved`, also after it was loaded anew. `dirty` compares with `saved`: false again
@@ -25,10 +29,6 @@ export function useEdits<T extends object>(saved: T, comparable: (values: T) => 
         for (const key of keys) delete rest[key]
         return keys.length > 0 ? rest : {}
       }),
-    stored: (sent: Partial<T>) =>
-      setEdits((e) => {
-        const open = Object.entries(e).filter(([key, value]) => value !== sent[key as keyof T])
-        return Object.fromEntries(open) as Partial<T>
-      }),
+    stored: (sent: Partial<T>) => setEdits((e) => changes(e, sent) as Partial<T>),
   }
 }

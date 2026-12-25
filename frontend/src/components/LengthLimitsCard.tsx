@@ -70,7 +70,7 @@ export default function LengthLimitsCard({ project, onSaved }: { project: Projec
           <button type="submit" disabled={busy}>
             {t('common.save')}
           </button>
-          {saved && <span className="good">{t('common.saved')}</span>}
+          {saved && !dirty && <span className="good">{t('common.saved')}</span>}
         </div>
         <ErrorMessage error={error} />
       </form>

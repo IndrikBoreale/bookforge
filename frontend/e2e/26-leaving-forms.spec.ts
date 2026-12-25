@@ -114,6 +114,70 @@ test('all forms of a page share one question; what cannot be saved stays', async
   expect(await api.call('GET', `/projects/${slug}/threads`)).toHaveLength(1)
 })
 
+test('"stay" while the first form is being saved leaves the others unsaved', async ({ page, api }) => {
+  const slug = await newProject(api)
+  await page.goto(`/projects/${slug}/outline`)
+  await number(page, chapterMin).fill('1200')
+  const title = card(page, 'outline.threads').locator('form').last().getByRole('textbox', { name: t('outline.title'), exact: true })
+  await title.fill('Neuer Faden')
+  const held = await hold(page, 'PATCH', `/projects/${slug}`)
+  await openTab(page, 'timeline')
+  await answer(page, 'save').click()
+  await held.arrived
+  await answer(page, 'stay').click()
+  await expect(question(page)).toBeHidden()
+  await title.fill('Neuer Faden, halb')
+  await held.release()
+  await expect(card(page, 'lengthLimits.heading').getByText(t('common.saved'), { exact: true })).toBeVisible()
+  await expect(title).toHaveValue('Neuer Faden, halb')
+  expect(await api.call('GET', `/projects/${slug}/threads`)).toHaveLength(1)
+})
+
+test('a moved chapter takes its thread along, although the thread is saved after it', async ({ page, api }) => {
+  const slug = await newProject(api)
+  await api.call('PUT', `/projects/${slug}/outline`, { entries: [{ title: 'A' }, { title: 'B' }] })
+  await api.call('POST', `/projects/${slug}/threads`, { title: 'Faden', planned_open_chapter: 2 })
+  await page.goto(`/projects/${slug}/outline`)
+  await card(page, 'outline.heading').getByRole('button', { name: t('outline.up') }).last().click()
+  const thread = card(page, 'outline.threads').getByRole('listitem').filter({ hasText: 'Faden' })
+  await thread.getByRole('button', { name: t('common.edit'), exact: true }).click()
+  const description = card(page, 'outline.threads').getByRole('list').getByRole('textbox', { name: t('outline.description'), exact: true })
+  await description.fill('Neu')
+  await openTab(page, 'timeline')
+  await answer(page, 'save').click()
+  await expect(page).toHaveURL(`/projects/${slug}/timeline`)
+  const threads = await api.call<{ title: string }[]>('GET', `/projects/${slug}/threads`)
+  expect(threads.find((th) => th.title === 'Faden')).toMatchObject({ description: 'Neu', planned_open_chapter: 1 })
+})
+
+test('an open form whose entry was replaced asks nothing', async ({ page, api }) => {
+  const slug = await newProject(api)
+  await api.call('POST', `/projects/${slug}/threads`, { title: 'Vorschlag', proposed: true })
+  await page.goto(`/projects/${slug}/outline`)
+  const threads = card(page, 'outline.threads').getByRole('list')
+  await threads.getByRole('listitem').filter({ hasText: 'Vorschlag' }).getByRole('button', { name: t('common.edit'), exact: true }).click()
+  await threads.getByRole('textbox', { name: t('outline.description'), exact: true }).fill('Neu')
+  // Like a new derivation, which replaces the proposals; the other status loads the list anew
+  const all = await api.call<{ id: number; title: string }[]>('GET', `/projects/${slug}/threads`)
+  await api.call('DELETE', `/projects/${slug}/threads/${all.find((th) => th.title === 'Vorschlag')!.id}`)
+  await threads.getByRole('combobox', { name: t('outline.status'), exact: true }).selectOption('developed')
+  await expect(threads.getByRole('listitem')).toHaveCount(1)
+  await openTab(page, 'timeline')
+  await expect(page).toHaveURL(`/projects/${slug}/timeline`)
+})
+
+test('nothing can be typed into the outline while it is being saved', async ({ page, api }) => {
+  const slug = await newProject(api)
+  await page.goto(`/projects/${slug}/outline`)
+  await FORMS.outline.type(page, 'Neu')
+  const held = await hold(page, 'PUT', `/projects/${slug}/outline`)
+  await card(page, 'outline.heading').getByRole('button', { name: t('common.save'), exact: true }).click()
+  await held.arrived
+  await expect(page.locator('.outline-list')).toHaveAttribute('inert')
+  await held.release()
+  await expect(page.locator('.outline-list')).not.toHaveAttribute('inert')
+})
+
 test('a form the backend refuses keeps the author on the page', async ({ page, api }) => {
   const slug = await newProject(api)
   await page.goto(`/projects/${slug}/marketing`)

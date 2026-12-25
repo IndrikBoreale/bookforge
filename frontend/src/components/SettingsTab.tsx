@@ -6,7 +6,7 @@ import { projectsApi } from '../projectsApi'
 import { useAction } from '../useApi'
 import GenreFieldset from './GenreFieldset'
 import { useEdits } from '../useEdits'
-import { useGenreSettings } from '../useGenreSettings'
+import { toList, useGenreSettings } from '../useGenreSettings'
 import { useUnsavedInput } from '../useUnsavedInput'
 import { ErrorMessage } from './ErrorMessage'
 import type { ProjectTab } from '../projectTab'
@@ -24,19 +24,13 @@ const toFields = (project: Project) => ({
   dictionary: project.dictionary.join('\n'),
 })
 
-const words = (text: string, separator: RegExp) =>
-  text
-    .split(separator)
-    .map((word) => word.trim())
-    .filter(Boolean)
-
 const toPayload = ({ title, language, description, target, max, chapterWords, rules, dictionary }: ReturnType<typeof toFields>) => ({
   title,
   language,
   description,
   style: { sentence_length_target: target, sentence_length_max: max, chapter_words: chapterWords },
-  naming_rules: words(rules, /\n/),
-  dictionary: words(dictionary, /[\n,]/),
+  naming_rules: toList(rules),
+  dictionary: toList(dictionary, /[\n,]/),
 })
 
 export default function SettingsTab({

@@ -28,6 +28,7 @@ export default function UnsavedInputGuard({ children }: { children: ReactNode })
   const [forms, setForms] = useState<Forms>(new Map())
   const [guarded, setGuarded] = useState<string | null>(null)
   const latest = useRef(forms)
+  const saveRun = useRef(0)
   useLayoutEffect(() => {
     latest.current = forms
   })
@@ -47,9 +48,12 @@ export default function UnsavedInputGuard({ children }: { children: ReactNode })
 
   // One after another: two saves of the same project at a time could overwrite each other. A part
   // that fails does not keep the others from being saved; its input stays, and so does the author.
+  // "Stay" meanwhile ends it: what is typed from then on is not meant to be saved.
   async function saveAll() {
     const errors: unknown[] = []
+    const run = ++saveRun.current
     for (const { input } of latest.current.values()) {
+      if (run !== saveRun.current) break
       await saveForm(input.current).catch((err: unknown) => errors.push(err))
     }
     if (errors.length > 0) throw errors[0]
@@ -66,6 +70,7 @@ export default function UnsavedInputGuard({ children }: { children: ReactNode })
           busy={unsaved.some((form) => form.busy)}
           onSave={saveAll}
           onDiscard={registry.discardAll}
+          onStay={() => void saveRun.current++}
         />
       )}
     </FormRegistryContext>

@@ -109,6 +109,7 @@ export default function OutlineEditor({
               type="number"
               min={1}
               max={200}
+              disabled={busy}
               placeholder={t('outline.targetAuto')}
               value={target ?? ''}
               onChange={(e) => edit({ target: chapterValue(e.target.value) })}
@@ -129,7 +130,8 @@ export default function OutlineEditor({
         <ErrorMessage error={[error, outline.error]} />
         {length && entries.length > 0 && <OutlineLengthSummary length={length} dirty={dirty} />}
         {entries.length === 0 && <EmptyState icon={ListTree} title={t('outline.empty')} />}
-        <ol className="outline-list">
+        {/* A save or a new outline replaces the entries: nothing typed meanwhile could stay */}
+        <ol className="outline-list" inert={busy}>
           {entries.map((entry, i) => (
             <li key={i} className="card">
               <div className="row spread">
@@ -193,7 +195,7 @@ export default function OutlineEditor({
           ))}
         </ol>
         <div className="row">
-          <button className="secondary" onClick={() => insert(entries.length)}>
+          <button className="secondary" disabled={busy} onClick={() => insert(entries.length)}>
             {t('outline.add')}
           </button>
           <button disabled={busy || !dirty} onClick={() => void run(store, 'save')}>

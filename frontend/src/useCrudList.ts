@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useAction } from './useApi'
-import { same } from './useEdits'
+import { changes, same } from './useEdits'
 import type { UnsavedInput } from './useUnsavedInput'
 
 export type CrudListOptions<Item, Draft, Payload> = {
@@ -24,7 +24,7 @@ export type CrudListOptions<Item, Draft, Payload> = {
  * `unsaved` holds the open edit form and the add form for `useUnsavedInput`; <EditableList>
  * registers both on its own.
  */
-export function useCrudList<Item extends { id: number }, Draft, Payload>(options: CrudListOptions<Item, Draft, Payload>) {
+export function useCrudList<Item extends { id: number }, Draft extends object, Payload extends object>(options: CrudListOptions<Item, Draft, Payload>) {
   const { create, update, remove, emptyDraft, toDraft, toPayload, reload } = options
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const [editing, setEditing] = useState<{ id: number | 'new'; draft: Draft; start: Draft } | null>(null)
@@ -37,14 +37,18 @@ export function useCrudList<Item extends { id: number }, Draft, Payload>(options
 
   async function storeDraft() {
     await attempt(() => create(toPayload(draft)))
-    setDraft(emptyDraft())
+    // Typed meanwhile: the start of the next one
+    setDraft((now) => ({ ...emptyDraft(), ...changes(now, draft) }))
   }
 
   async function storeEditing() {
     if (!editing) return
-    const { id, draft: edited } = editing
-    await attempt(() => (id === 'new' ? create(toPayload(edited)) : update(id, toPayload(edited))))
-    setEditing(null)
+    const { id, draft: edited, start } = editing
+    // Only what was changed: the rest may be newer by now, e.g. chapter numbers after a move
+    await attempt(() =>
+      id === 'new' ? create(toPayload(edited)) : update(id, changes(toPayload(edited), toPayload(start))),
+    )
+    setEditing((now) => (now && now !== editing && now.id === id && id !== 'new' ? { ...now, start: edited } : null))
   }
 
   const unsaved: Record<'editing' | 'draft', UnsavedInput> = {
@@ -95,4 +99,4 @@ export function useCrudList<Item extends { id: number }, Draft, Payload>(options
   }
 }
 
-export type CrudList<Item extends { id: number }, Draft, Payload> = ReturnType<typeof useCrudList<Item, Draft, Payload>>
+export type CrudList<Item extends { id: number }, Draft extends object, Payload extends object> = ReturnType<typeof useCrudList<Item, Draft, Payload>>

@@ -2,40 +2,30 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type BookLanguage, type Genre, type Project } from './api'
 import { recipeExtras, recipeSettings } from './genreRecipes'
-import { projectsApi, type Anglicisms, type GenreInfo, type GenreRecipe, type Spice, type Subgenre } from './projectsApi'
+import { projectsApi, type GenreInfo, type GenreRecipe, type Subgenre } from './projectsApi'
 import { useApiData } from './useApi'
 import { useEdits } from './useEdits'
 
-const lines = (text: string) =>
+/** The entries of a text field, one per line (or as `separator` says), without empty ones. */
+export const toList = (text: string, separator: string | RegExp = '\n') =>
   text
-    .split('\n')
-    .map((line) => line.trim())
+    .split(separator)
+    .map((entry) => entry.trim())
     .filter(Boolean)
 
-type Fields = {
-  genre: Genre | ''
-  subgenre: string
-  anglicisms: Anglicisms
-  infoDump: number
-  spice: Spice
-  /** Always sorted, so a guideline switched off and on again is no change */
-  disabled: string[]
-  custom: string
-  extraGenres: Genre[]
-  extraSubgenres: Record<string, string>
-}
-
-const toFields = ({ genre, extra_genres, genre_settings: gs }: Project): Fields => ({
-  genre: genre ?? '',
+const toFields = ({ genre, extra_genres, genre_settings: gs }: Project) => ({
+  genre: genre ?? ('' as const),
   subgenre: gs.subgenre ?? '',
   anglicisms: gs.anglicisms,
   infoDump: gs.info_dump_words,
   spice: gs.spice,
+  // Always sorted, so a guideline switched off and on again is no change
   disabled: [...gs.disabled].sort(),
   custom: gs.custom.join('\n'),
   extraGenres: extra_genres ?? [],
-  extraSubgenres: gs.extra_subgenres ?? {},
+  extraSubgenres: (gs.extra_subgenres ?? {}) as Record<string, string>,
 })
+type Fields = ReturnType<typeof toFields>
 
 const mixedIn = ({ genre, extraGenres }: Fields) => extraGenres.filter((g) => g !== genre)
 
@@ -54,7 +44,7 @@ function toPayload(values: Fields) {
       info_dump_words: infoDump,
       spice,
       disabled,
-      custom: lines(custom),
+      custom: toList(custom),
     },
   }
 }
@@ -71,7 +61,8 @@ export function useGenreSettings(project: Project, language: BookLanguage) {
   const { t } = useTranslation()
   // Kept while the project stays the same: the loads below depend on the list of genres
   const saved = useMemo(() => toFields(project), [project])
-  const form = useEdits(saved, toPayload)
+  // Without a genre nothing is sent, but a change is still input
+  const form = useEdits(saved, (v) => (v.genre ? toPayload(v) : v))
   const { values, edit } = form
   const { genre, subgenre, infoDump, spice, disabled, extraGenres, extraSubgenres } = values
   const infoData = useApiData(
