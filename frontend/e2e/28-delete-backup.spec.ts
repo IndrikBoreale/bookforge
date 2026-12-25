@@ -1,0 +1,96 @@
+// Deleting single backups (#388): the question names the backup, warns about a safety backup and
+// about one of another book; only the chosen backup goes, and unsaved input stays.
+import type { Page } from '@playwright/test'
+import { type Api, expect, t, test, tPattern } from './fixtures.ts'
+
+const backups = (page: Page, reason: string) =>
+  page
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('button', { name: t('backup.restoreCopy') }) })
+    .filter({ hasText: t(`backup.reason.${reason}`) })
+
+/** Clicks Delete on the only backup made for `reason` and answers; returns the question. */
+async function remove(page: Page, reason: string, answer: 'accept' | 'dismiss'): Promise<string> {
+  let question = ''
+  page.removeAllListeners('dialog')
+  page.on('dialog', (dialog) => {
+    question = dialog.message()
+    void dialog[answer]()
+  })
+  await backups(page, reason).getByRole('button', { name: t('common.delete'), exact: true }).click()
+  await expect.poll(() => question).not.toBe('')
+  return question
+}
+
+type Backup = { name: string; reason: string }
+const stored = async (api: Api, slug: string) => (await api.call<Backup[]>('GET', `/projects/${slug}/backups`)).map((b) => b.reason)
+
+/** A project with a manual backup and the safety backup of a restore. */
+async function withBackups(api: Api) {
+  const slug = await api.newProject('Sicherungen')
+  const { name } = await api.call<Backup>('POST', `/projects/${slug}/backups`)
+  await api.call('POST', `/projects/${slug}/backups/${name}/restore`, { mode: 'replace' })
+  return { slug, name }
+}
+
+test('a backup is deleted after a confirmation; all others and unsaved input stay', async ({ page, api }) => {
+  const { slug } = await withBackups(api)
+  await page.goto(`/projects/${slug}/settings`)
+  const rules = page.getByRole('textbox', { name: t('settings.namingRules'), exact: true })
+  const keep = page.getByRole('spinbutton', { name: t('backup.keep'), exact: true })
+  await rules.fill('Ungespeichert')
+  await keep.fill('42')
+
+  const question = await remove(page, 'manual', 'dismiss')
+  expect(question).toMatch(tPattern('backup.confirmDelete'))
+  expect(question).toContain(t('backup.reason.manual'))
+  expect(question).toMatch(/\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}/)
+  await expect(backups(page, 'manual')).toHaveCount(1)
+  expect(await stored(api, slug)).toEqual(['pre-restore', 'manual'])
+
+  await remove(page, 'manual', 'accept')
+  await expect(page.getByText(t('backup.deleted'), { exact: true })).toBeVisible()
+  await expect(backups(page, 'manual')).toHaveCount(0)
+  await expect(backups(page, 'pre-restore')).toHaveCount(1)
+  expect(await stored(api, slug)).toEqual(['pre-restore'])
+
+  // The way back from the restore: a clearer warning
+  expect(await remove(page, 'pre-restore', 'accept')).toMatch(tPattern('backup.confirmDeleteSafety'))
+  await expect(page.getByText(t('backup.none'), { exact: true })).toBeVisible()
+  expect(await stored(api, slug)).toEqual([])
+  await expect(rules).toHaveValue('Ungespeichert')
+  await expect(keep).toHaveValue('42')
+})
+
+test('a backup of another book is named as such', async ({ page, api, request }) => {
+  const slug = await api.newProject('Das alte Buch')
+  const other = await api.newProject('Das neue Buch')
+  const archive = await request.post(`/api/projects/${other}/backup/export`)
+  const file = { name: 'buch.bookforge.zip', mimeType: 'application/zip', buffer: await archive.body() }
+  await request.post('/api/backup/import', { multipart: { file, slug, replace: 'true', other_book: 'true' } })
+
+  await page.goto(`/projects/${slug}/settings`)
+  const question = await remove(page, 'pre-restore', 'dismiss')
+  expect(question).toMatch(tPattern('backup.confirmDeleteSafety'))
+  expect(question).toMatch(tPattern('backup.confirmDeleteOther'))
+  expect(question).toContain('„Das alte Buch“')
+  expect(question).toContain('„Das neue Buch“')
+})
+
+test('a locked backup stays in the list, one that is gone leaves it', async ({ page, api }) => {
+  const { slug, name } = await withBackups(api)
+  await page.goto(`/projects/${slug}/settings`)
+  const url = `**/api/projects/${slug}/backups/${name}`
+  const detail = { code: 'backup.not_deleted', params: { name } }
+  await page.route(url, (route) => route.fulfill({ status: 409, json: { detail } }))
+  await remove(page, 'manual', 'accept')
+  await expect(page.getByText(t('errors.backup.not_deleted', { name }))).toBeInViewport()
+  await expect(backups(page, 'manual')).toHaveCount(1)
+
+  await page.unroute(url)
+  await api.call('DELETE', `/projects/${slug}/backups/${name}`)
+  await remove(page, 'manual', 'accept')
+  await expect(page.getByText(t('errors.backup.not_found', { name }))).toBeInViewport()
+  await expect(backups(page, 'manual')).toHaveCount(0)
+  await expect(backups(page, 'pre-restore')).toHaveCount(1)
+})

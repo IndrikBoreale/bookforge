@@ -2,8 +2,8 @@
 
 Layout: <folder>/<slug>/<slug>_<timestamp>_<reason>.bookforge.zip. Per project the newest
 `keep` automatic and the newest `keep` manual backups are kept; every other file in the folder
-stays, also backups of a former book with the same slug (`BackupInfo.other_book`). Settings live
-in data/backup.json."""
+stays, also backups of a former book with the same slug (`BackupInfo.other_book`), until the
+author deletes it (`delete_backup`). Settings live in data/backup.json."""
 
 import logging
 import re
@@ -17,7 +17,7 @@ from app.backup import archive
 from app.backup.models import BackupInfo, BackupReason, BackupSettings, BackupSettingsOut
 from app.backup.read import read_book
 from app.config import get_settings
-from app.errors import bad_request, not_found
+from app.errors import bad_request, conflict, not_found
 from app.hooks import keeps_slug
 from app.llm.tasks import run_safely
 from app.projects import store as projects
@@ -28,8 +28,8 @@ SUFFIX = ".bookforge.zip"
 NAME_RE = re.compile(
     r"(?P<slug>[a-z0-9][a-z0-9-]{0,62})_(?P<stamp>\d{8}-\d{6}-\d{6})_(?P<reason>[a-z-]+)\.bookforge\.zip"
 )
-# The only backups ever deleted. The `pre-` ones are the way back from replacing or deleting a
-# book, and a reason unknown here may come from a newer version.
+# The only backups ever deleted without the author asking for it. The `pre-` ones are the way back
+# from replacing or deleting a book, and a reason unknown here may come from a newer version.
 PRUNED_REASONS: tuple[BackupReason, ...] = ("manual", "auto")
 _lock = threading.Lock()
 log = logging.getLogger(__name__)
@@ -177,3 +177,18 @@ def backup_path(slug: str, name: str) -> Path:
     if not path.is_file():
         raise not_found("backup.not_found", name=name)
     return path
+
+
+def delete_backup(slug: str, name: str) -> None:
+    """Delete this one file for good. The folder stays, also an empty one: it keeps the slug
+    (`has_folder`), and deleting backups must not change which names are free."""
+    projects.get_project(slug)
+    with _lock:
+        try:
+            path = backup_path(slug, name)
+            jsonfile.retry(path.unlink)
+        except FileNotFoundError:
+            raise not_found("backup.not_found", name=name) from None
+        except OSError:
+            log.warning("Could not delete backup %s of %s", name, slug, exc_info=True)
+            raise conflict("backup.not_deleted", name=name) from None

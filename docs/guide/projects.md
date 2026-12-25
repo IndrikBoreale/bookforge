@@ -77,7 +77,7 @@ For a romantasy, search "romantasy" in the genre recipes and click **Apply**: th
 - Projects without a genre get no genre guidelines and no local style model; the dashboard reminds you to assign one.
 - In a series, genre and book language are set by the series; see [Series and book import](series.md).
 - `Ctrl+K` and "Settings" opens the settings from anywhere in the project.
-- If you leave the settings with changes that are not saved yet, BookForge asks: **Save and leave** (*Speichern und verlassen*), **Discard** (*Verwerfen*) or **Stay** (*Bleiben*). A field changed back to its saved value does not count. The backup settings are not part of this: save them with their own button.
+- If you leave the settings with changes that are not saved yet, BookForge asks: **Save and leave** (*Speichern und verlassen*), **Discard** (*Verwerfen*) or **Stay** (*Bleiben*). A field changed back to its saved value does not count. The same holds for the backup settings further down, which have their own **Save** button.
 - Settings take effect with the next Claude request; chapters already written are not changed.
 - Context budget: the recap is condensed on chapter approval by the cheaper review model (cost action "Story so far (condense)" on the costs page). After you change an earlier chapter's summary, the next prompts send all summaries in full until the next approval condenses again. Raise **Latest chapters with full summary** if Claude loses track of recent details; a lower value saves more.
 - The system status on the dashboard is the first place to look when spell check or the style model do not work; see [troubleshooting](../troubleshooting.md).

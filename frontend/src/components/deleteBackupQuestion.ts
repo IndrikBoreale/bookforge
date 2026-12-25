@@ -1,0 +1,23 @@
+import type { TFunction } from 'i18next'
+import { isSafetyBackup, type BackupInfo } from '../backupApi'
+
+/** The question before a backup is deleted for good: which one it is, that a safety backup may be
+ * the only way back, and whose it is if it belongs to another book. */
+export const deleteBackupQuestion = (
+  t: TFunction,
+  when: (value: string) => string,
+  current: { title: string },
+  backup: BackupInfo,
+) => {
+  const question = t(isSafetyBackup(backup) ? 'backup.confirmDeleteSafety' : 'backup.confirmDelete', {
+    date: when(backup.created_at),
+    reason: t(`backup.reason.${backup.reason}`),
+  })
+  if (!backup.other_book) return question
+  const whose = t('backup.confirmDeleteOther', {
+    other: backup.title,
+    otherCreated: backup.book_created_at ? when(backup.book_created_at) : '?',
+    title: current.title,
+  })
+  return `${question}\n\n${whose}`
+}
