@@ -54,6 +54,9 @@
       "unknown_subgenre": "Das Subgenre „{{subgenre}}“ passt nicht zum Genre.",
       "unknown_language": "Keine Genre-Richtlinien für die Sprache „{{language}}“."
     },
+    "chapter": {
+      "text_changed": "Der Text von Kapitel {{number}} hat sich geändert, während Claude ihn gelesen hat. Es wurde nichts gespeichert, bitte neu starten."
+    },
     "planning": {
       "not_ready": "Für die Planung fehlt noch etwas. Siehe die Liste im Tab „Kapitel“."
     },

@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from pydantic import BaseModel, create_model
 
 from app.bible import store as bible
+from app.chapters import reading
 from app.chapters import store as chapters
 from app.costs import tracker
 from app.errors import bad_request
@@ -124,30 +125,34 @@ def _proposal_prompt(slug: str, number: int) -> approval.Prompt | None:
 approval.register(approval.ApprovalPart("timeline", _Proposal, _proposal_prompt))
 
 
-def propose(slug: str, number: int) -> None:
-    """Claude proposes time anchor, events and state changes for an approved chapter."""
+def propose(slug: str, number: int, *, after_approval: bool = False) -> None:
+    """Claude proposes time anchor, events and state changes for a chapter. `after_approval`:
+    only while the chapter is approved with this text, from the answer of the approval's shared
+    call (generation/approval.py) if one waits. The author can ask for a draft too."""
     project = projects.get_project(slug)
     projects.require_original(project, "translation.use_retranslate")
     variants.require_open(slug, number)
-    content = chapters.current_content(slug, number)
-    if not content.strip():
+    text = reading.read(slug, number, approved=after_approval)
+    if not text.content.strip():
         raise bad_request("chapter.no_draft", number=number)
-    part = _proposal_prompt(slug, number)
-    assert part is not None
-    chapter = f"## {BASE_T[project.language]['chapter'].format(number=number)}\n\n{content}"
-    result = complete_model(
-        _Proposal,
-        profile="timeline_propose",
-        system=part.system,
-        prompt="\n\n".join([*part.context, chapter, part.task]),
-        max_tokens=PROPOSE_MAX_TOKENS,
-        # Booked to the approval or the request, as before (not to the profile).
-        action=tracker.current().action,
-    )
-    _store_proposal(slug, number, result)
+    result = approval.take(slug, number, "timeline") if after_approval else None
+    if not isinstance(result, _Proposal):
+        part = _proposal_prompt(slug, number)
+        assert part is not None
+        heading = BASE_T[project.language]["chapter"].format(number=number)
+        result = complete_model(
+            _Proposal,
+            profile="timeline_propose",
+            system=part.system,
+            prompt="\n\n".join([*part.context, f"## {heading}\n\n{text.content}", part.task]),
+            max_tokens=PROPOSE_MAX_TOKENS,
+            # Booked to the approval or the request, as before (not to the profile).
+            action=tracker.current().action,
+        )
+    _store_proposal(slug, text, result)
 
 
-def _store_proposal(slug: str, number: int, result: _Proposal) -> None:
+def _store_proposal(slug: str, text: reading.ReadText, result: _Proposal) -> None:
     names = _name_index(slug)
     states: dict[int, StateFields] = {}
     for raw in result.states:
@@ -162,22 +167,18 @@ def _store_proposal(slug: str, number: int, result: _Proposal) -> None:
             duration=result.duration[:300],
             events=result.events,
         )
-    store.replace_proposals(slug, number, entry, states)
+    with reading.storing(slug, text) as conn:
+        store.replace_proposals(conn, text.number, entry, states)
 
 
 @on_chapter_approved
 def propose_safely(slug: str, number: int) -> None:
-    """For the background task after approval: never fails, only logs. Uses the answer of
-    the approval's shared call (generation/approval.py) if it is waiting."""
+    """For the background task after approval: never fails, only logs."""
 
     def task() -> None:
         if projects.get_project(slug).translation_of:
             return
-        answer = approval.take(slug, number, "timeline")
-        if isinstance(answer, _Proposal):
-            _store_proposal(slug, number, answer)
-        else:
-            propose(slug, number)
+        propose(slug, number, after_approval=True)
 
     run_safely(task, f"Timeline proposal failed for chapter {number}")
 

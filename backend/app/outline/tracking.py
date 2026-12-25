@@ -5,9 +5,9 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app.chapters import reading
 from app.chapters import store as chapters
 from app.costs import tracker
-from app.errors import conflict
 from app.generation import approval
 from app.hooks import on_approved_chapter_deleted, on_chapter_approved
 from app.llm.schema import strict_schema
@@ -131,32 +131,32 @@ def _tracking_prompt(slug: str, number: int) -> approval.Prompt | None:
 approval.register(approval.ApprovalPart("tracking", _Tracking, _tracking_prompt))
 
 
-def track_chapter(slug: str, number: int, answer: _Tracking | None = None) -> TrackResult:
+def track_chapter(slug: str, number: int, *, after_approval: bool = False) -> TrackResult:
     """After approval: Claude suggests thread developments, new threads and setups
-    and payoffs of open setups. New items are proposals the author confirms. `answer`: the
-    approval call's answer (generation/approval.py), else Claude is asked here."""
+    and payoffs of open setups. New items are proposals the author confirms. `after_approval`:
+    takes the approval call's answer (generation/approval.py) if one waits, else Claude is
+    asked here."""
     project = projects.get_project(slug)
     require_original(project)
     variants.require_open(slug, number)
-    chapter = chapters.get_chapter(slug, number)
-    if chapter.status != "approved":
-        raise conflict("chapter.not_approved", number=number)
-    if answer is None:
+    text = reading.read(slug, number)
+    answer = approval.take(slug, number, "tracking") if after_approval else None
+    if not isinstance(answer, _Tracking):
         part = _tracking_prompt(slug, number)
         assert part is not None
-        heading = f"{number}. {chapter.title}" if chapter.title else str(number)
-        text = f"## {heading}\n\n{chapters.current_content(slug, number)}"
+        title = chapters.get_chapter(slug, number).title
+        heading = f"{number}. {title}" if title else str(number)
         answer = complete_model(
             _Tracking,
             profile="outline_tracking",
             system=part.system,
-            prompt="\n\n".join([*part.context, text, part.task]),
+            prompt="\n\n".join([*part.context, f"## {heading}\n\n{text.content}", part.task]),
             max_tokens=TRACK_MAX_TOKENS,
             # Booked to the approval or the request, as before (not to the profile).
             action=tracker.current().action,
         )
     outline_total = len(store.get_outline(slug).entries)
-    with store.connect(slug) as conn:
+    with reading.storing(slug, text) as conn:
         trim.forget_tracking(conn, number)
         return _apply_tracking(conn, number, answer, outline_total)
 
@@ -233,8 +233,7 @@ def track_safely(slug: str, number: int) -> None:
     def task() -> None:
         if projects.get_project(slug).translation_of:
             return
-        answer = approval.take(slug, number, "tracking")
-        track_chapter(slug, number, answer if isinstance(answer, _Tracking) else None)
+        track_chapter(slug, number, after_approval=True)
 
     run_safely(task, f"Tracking plot threads failed for chapter {number}")
 
