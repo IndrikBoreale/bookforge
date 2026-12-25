@@ -52,6 +52,7 @@
       "folder_invalid": "BookForge kann nicht in den Sicherungsordner „{{folder}}“ schreiben. Bitte einen vollständigen Pfad zu einem beschreibbaren Ordner angeben.",
       "not_found": "Sicherung „{{name}}“ nicht gefunden.",
       "other_book": "Diese Sicherung gehört zu einem anderen Buch, „{{other}}“, und nicht zu „{{title}}“. Es wurde nichts ersetzt. Lade die Seite neu und bestätige, dass du das andere Buch möchtest.",
+      "in_use": "BookForge konnte „{{title}}“ nicht an seinen Platz legen, weil eine Datei in Benutzung ist, zum Beispiel durch eine noch laufende Anfrage, einen Virenscanner oder eine Cloud-Synchronisierung. Es wurde nichts importiert oder ersetzt. Versuche es gleich noch einmal.",
       "missing_sources": "Diese Stilquellen fehlen auf diesem Gerät und wurden aus dem Stilprofil entfernt: {{titles}}",
       "translation_source_missing": "Das ist eine Übersetzung von „{{slug}}“, das es auf diesem Gerät nicht gibt. Bitte auch das Originalprojekt importieren.",
       "variant_original_missing": "Das ist eine Handlungsvariante von „{{slug}}“, das es auf diesem Gerät nicht gibt. Bitte auch das Originalprojekt importieren.",

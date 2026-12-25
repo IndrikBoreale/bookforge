@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ApiError } from '../api'
+import type { CostEstimate } from '../costsApi'
 import { betaReadersApi, isBetaRunning, MODELS, SCOPES, type BetaJob, type BetaModel, type BetaScope } from '../betaReadersApi'
 import { useApiData } from '../useApi'
 import { useJob } from '../useJob'
@@ -105,16 +107,18 @@ export default function BetaRunPanel({ slug, readers, onFinished }: { slug: stri
         </button>
       </div>
       <ErrorMessage error={error} />
-      {job && <BetaJobStatus job={job} />}
+      {job && <BetaJobStatus job={job} budget={e?.budget} />}
     </div>
   )
 }
 
-function BetaJobStatus({ job }: { job: BetaJob }) {
+/** `budget` completes the text of a report that failed because the budget is used up. */
+function BetaJobStatus({ job, budget }: { job: BetaJob; budget?: CostEstimate['budget'] }) {
   const { t } = useTranslation()
   const states = Object.values(job.states)
   const count = (state: string) => states.filter((s) => s === state).length
-  const failed = Object.entries(job.errors)
+  const { report, ...parts } = job.errors
+  const failed = Object.keys(parts)
   return (
     <div className="beta-progress">
       <p>
@@ -132,12 +136,14 @@ function BetaJobStatus({ job }: { job: BetaJob }) {
         startedAt={job.created_at}
         done={(job.counts.succeeded ?? 0) + (job.counts.errored ?? 0)}
         total={Object.values(job.counts).reduce((a, b) => a + b, 0)}
-        steps={PHASES.map((phase) => ({ key: phase, label: t(`betaReaders.phase.${phase}`) }))}
+        // The steps of a run that is over are all ticked, which is wrong for a failed one
+        steps={job.status === 'failed' ? undefined : PHASES.map((phase) => ({ key: phase, label: t(`betaReaders.phase.${phase}`) }))}
         current={job.phase === 'done' ? 'report' : job.phase}
       />
       {failed.length > 0 && (
-        <p className="muted">{t('betaReaders.run.failed', { list: failed.map(([key]) => key).join(', ') })}</p>
+        <p className="muted">{t('betaReaders.run.failed', { list: failed.join(', ') })}</p>
       )}
+      <ErrorMessage error={report && new ApiError(report, { spent: budget?.spent_usd, limit: budget?.limit_usd })} />
     </div>
   )
 }

@@ -52,6 +52,7 @@
       "folder_invalid": "BookForge cannot write to the backup folder “{{folder}}”. Use a full path to an existing, writable folder.",
       "not_found": "Backup “{{name}}” was not found.",
       "other_book": "This backup belongs to another book, “{{other}}”, and not to “{{title}}”. Nothing was replaced. Reload the page and confirm that you want the other book.",
+      "in_use": "BookForge could not put “{{title}}” in place because a file is in use, for example by a request that is still running, a virus scanner or a cloud sync. Nothing was imported or replaced. Try again in a moment.",
       "missing_sources": "These style sources are missing on this device and were removed from the style profile: {{titles}}",
       "translation_source_missing": "This is a translation of “{{slug}}”, which does not exist on this device. Import the original project too.",
       "variant_original_missing": "This is a plot variant of “{{slug}}”, which does not exist on this device. Import the original project too.",
