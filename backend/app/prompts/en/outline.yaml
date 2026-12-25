@@ -12,6 +12,7 @@ threads: Open plot threads
 thread_line: '{title} ({status}, since chapter {since})'
 thread_unopened: '{title} ({status})'
 not_opened: not opened yet
+thread_later: '{title} (not opened yet, appears only from chapter {since} on)'
 proposal: proposal
 last: latest
 setups: Open setups (foreshadowing)

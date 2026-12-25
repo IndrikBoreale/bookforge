@@ -27,6 +27,7 @@ from app.outline.models import (
 )
 from app.outline.prompts import T
 from app.outline.sections import (
+    can_open,
     chapter_or_none,
     entry_text,
     require_original,
@@ -175,12 +176,6 @@ def track_chapter(slug: str, number: int, *, after_approval: bool = False) -> Tr
         return _apply_tracking(conn, number, answer, open_setups, outline_total)
 
 
-def _can_open(thread: PlotThread, number: int) -> bool:
-    """Whether the text of this chapter may be the opening a known thread lacks: it is planned,
-    or an earlier text of the chapter opened it."""
-    return all(e.kind != "opened" and e.chapter >= number for e in thread.events)
-
-
 def _apply_tracking(
     conn: sqlite3.Connection,
     number: int,
@@ -216,7 +211,7 @@ def _apply_tracking(
             )
             known[title.casefold()] = store.create_thread(conn, data, tracked=True)
             summary.new_threads += 1
-        elif _can_open(thread, number):
+        elif can_open(thread, number):
             events = ThreadUpdate(events=[*thread.events, opening])
             changed[thread.id] = store.update_thread(conn, thread.id, events)
     summary.updated_threads = len(changed)

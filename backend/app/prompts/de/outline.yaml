@@ -12,6 +12,7 @@ threads: Offene Handlungsfäden
 thread_line: '{title} ({status}, seit Kapitel {since})'
 thread_unopened: '{title} ({status})'
 not_opened: noch nicht eröffnet
+thread_later: '{title} (noch nicht eröffnet, kommt erst ab Kapitel {since} vor)'
 proposal: Vorschlag
 last: zuletzt
 setups: Offene Vorausdeutungen (Setups)

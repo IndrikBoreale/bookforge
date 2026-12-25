@@ -165,9 +165,11 @@ def test_a_thread_proposal_that_a_later_chapter_went_on_with_stays(client, claud
     resolves = {"thread_id": found["Signal"], "kind": "resolved", "note": "Morse"}
     track(client, claude, book, 3, thread_events=[resolves])
 
-    # Claude sees that it is known. If it reports it as new all the same, there is still one
+    # Claude sees that it is known; reported as opened, there is still one
+    # The prompt asks for known threads that are not opened yet by that name
     prompt = track(client, claude, book, new_threads=[signal])
-    assert f"[{found['Signal']}] **Signal (aufgelöst, seit Kapitel 3)** (Vorschlag)" in prompt
+    line = "**Signal (noch nicht eröffnet, kommt erst ab Kapitel 3 vor)** (Vorschlag)"
+    assert f"[{found['Signal']}] {line}" in prompt
     assert "Kurz" not in prompt
     for _ in range(2):
         assert thread_states(book) == {"Signal": ("resolved", [2, 3])}
@@ -176,6 +178,19 @@ def test_a_thread_proposal_that_a_later_chapter_went_on_with_stays(client, claud
     track(client, claude, book)
     assert thread_states(book) == {"Signal": ("resolved", [3])}
     assert store.get_thread(book, found["Signal"]).proposed
+
+
+def test_a_thread_is_only_called_not_opened_where_this_text_could_open_it(client, claude, book):
+    approve_chapter(book, 3)
+    thread(book, "Aus 1", (1, "developed", True), (3, "resolved", True))
+    thread(book, "Von Hand", (2, "opened", False), (3, "developed", True))
+    thread(book, "Geplant in 1", (3, "developed", True), planned_open_chapter=1)
+    thread(book, "Geplant in 2", (3, "developed", True), planned_open_chapter=2)
+    prompt = track(client, claude, book)
+    assert "**Aus 1 (eröffnet, seit Kapitel 1)**" in prompt
+    assert "**Von Hand (eröffnet, seit Kapitel 2)**" in prompt
+    assert "**Geplant in 1 (eröffnet, seit Kapitel 3)**" in prompt
+    assert "**Geplant in 2 (noch nicht eröffnet, kommt erst ab Kapitel 3 vor)**" in prompt
 
 
 @pytest.mark.parametrize("gone", ["tracked again", "deleted", "branched"])

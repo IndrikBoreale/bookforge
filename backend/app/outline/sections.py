@@ -21,13 +21,23 @@ def require_original(project: Project) -> None:
     projects.require_original(project, "outline.translation")
 
 
+def can_open(thread: PlotThread, number: int) -> bool:
+    """Whether the text of this chapter may be the opening the thread lacks: it is planned, or
+    an earlier text of the chapter opened it."""
+    return all(e.kind != "opened" and e.chapter >= number for e in thread.events)
+
+
 def _title(thread: PlotThread, t: dict, number: int | None) -> str:
-    """The thread with its status and since when. Without events it counts as opened only if that
-    was planned before chapter `number`."""
+    """The thread with its status and since when. Where the text of chapter `number` can open it
+    (`can_open`), it is not opened yet, unless that was planned for an earlier chapter."""
     status = t["status"][thread.status]
-    since = thread.events[0].chapter if thread.events else thread.planned_open_chapter
-    if since and (thread.events or number is None or since < number):
-        return t["thread_line"].format(title=thread.title, status=status, since=since)
+    planned = thread.planned_open_chapter
+    waits = number is not None and can_open(thread, number) and (planned or number) >= number
+    if thread.events:
+        line, since = t["thread_later" if waits else "thread_line"], thread.events[0].chapter
+        return line.format(title=thread.title, status=status, since=since)
+    if planned and not waits:
+        return t["thread_line"].format(title=thread.title, status=status, since=planned)
     if thread.status == "opened":
         status = t["not_opened"]
     return t["thread_unopened"].format(title=thread.title, status=status)
