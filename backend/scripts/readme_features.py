@@ -10,14 +10,17 @@ names the page. Needs only PyYAML, no other part of the app.
 
     <!--
     readme:
-      - section: write          # key from SECTIONS below
-        order: 30               # position within the section (gaps of 10 leave room)
+      - section: write
+        order: 30
         name: Chapter pipeline
         text: For each chapter ...
-        links: "[Spec](docs/features/chapters.md)"   # optional, relative to the README
+        links: "[Spec](docs/features/chapters.md)"
     -->
 
     # Writing chapters
+
+`section` is a key from SECTIONS below, `order` the position within it (gaps of 10 leave room),
+`links` is optional and relative to the README. Put a text with " #" into quotes.
 
 Usage, to write it by hand (in backend/): uv run python scripts/readme_features.py
 """
@@ -39,6 +42,10 @@ START = (
 )
 END = "<!-- features:end -->"
 COMMENT = re.compile(r"\A<!--\n(.*?)^-->\n", re.S | re.M)
+MISPLACED = re.compile(
+    r"^\W*(readme[\"'\s]*:|section[\"'\s]*:\W*(plan|write|check|style|publish|around)\b)",
+    re.M | re.I,
+)
 
 # key, heading, intro (None: no intro line)
 SECTIONS = [
@@ -80,23 +87,30 @@ def entries(name: str, page: str) -> list[dict]:
         raise ValueError(f"{name}: {found.group()} inside the comment breaks it")
     if not rest.lstrip("\n").startswith("# "):
         raise ValueError(f"{name}: only the readme: comment may be above the title")
-    if re.search(r"^\W*readme:", rest, re.M):
+    if MISPLACED.search(rest):
         raise ValueError(f"{name}: readme: entries below the title are not read")
     if not match:
         return []
     try:
+        refuse_yaml_comments(block)
         meta = yaml.load(block, Loader=UniqueKeys)
-    except yaml.YAMLError as error:
+    except (yaml.YAMLError, ValueError) as error:
         raise ValueError(f"{name}: {error}") from error
-    if (
-        not isinstance(meta, dict)
-        or set(meta) != {"readme"}
-        or not isinstance(meta["readme"], list)
-    ):
+    items = meta["readme"] if isinstance(meta, dict) and set(meta) == {"readme"} else None
+    if not items or not isinstance(items, list):
         raise ValueError(f"{name}: the comment must hold the key readme: with a list, no other key")
-    for item in meta["readme"]:
+    for item in items:
         check_entry(name, item)
-    return meta["readme"]
+    return items
+
+
+def refuse_yaml_comments(block: str) -> None:
+    """YAML ignores a comment: after an unquoted " #" the rest of a text would be missing."""
+    end = 0
+    for token in yaml.scan(block):
+        if "#" in block[end : token.start_mark.index]:
+            raise ValueError('YAML comments are not allowed; put a text with " #" into quotes')
+        end = max(end, token.end_mark.index)
 
 
 def check_entry(name: str, item: object) -> None:
@@ -105,7 +119,8 @@ def check_entry(name: str, item: object) -> None:
     if unknown := set(item) - set(ENTRY):
         raise ValueError(f"{name}: unknown keys {sorted(map(str, unknown))}")
     for key, kind in ENTRY.items():
-        if not isinstance(item.get(key, "" if key == "links" else None), kind):
+        value = item.get(key, "none" if key == "links" else None)
+        if not isinstance(value, kind) or not str(value).strip():
             raise ValueError(f"{name}: {key} is missing or wrong in {item}")
     if item["section"] not in {key for key, _, _ in SECTIONS}:
         raise ValueError(f"{name}: unknown README section {item['section']!r}")

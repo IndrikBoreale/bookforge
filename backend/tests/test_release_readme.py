@@ -59,6 +59,15 @@ def test_crlf_guide_pages_give_the_same_list():
     assert features.render(windows) == listed("new")
 
 
+@pytest.mark.parametrize(
+    "text", ["'Is program #1.'", '"Is program #1."', ">-\n      Is program #1."]
+)
+def test_a_quoted_text_may_hold_a_number_sign(text):
+    assert "– Is program #1. [Guide]" in features.render(
+        {"x.md": page("x").replace("Does it.", text)}
+    )
+
+
 def test_a_page_needs_no_readme_comment():
     assert features.render({"x.md": "# Page\n\n<!-- note -->\n"}) == listed()
 
@@ -84,15 +93,22 @@ ENTRY = page("x").split("readme:\n")[1].split("-->")[0]
         ("-->\n", f"-->\n{ENTRY}-->\n", "above the title"),
         ("-->\n", f"-->\n<!--\nreadme:\n{ENTRY}-->\n", "above the title"),
         (page("x"), f"# Page\n\n{page('x')}", "below the title"),
+        (page("x"), f"# Page\n\n<!-- readme:\n{ENTRY}-->\n", "below the title"),
+        (page("x"), '# Page\n\n<!--\n"Readme" :\n-->\n', "below the title"),
+        (page("x"), f"# Page\n\n<!--\nraedme:\n{ENTRY}-->\n", "below the title"),
         # The YAML
         ("readme:", "raedme:", "no other key"),
         ("readme:", "other: 1\nreadme:", "no other key"),
         ("readme:", f"readme:\n{ENTRY}readme:", "twice"),
         ("readme:\n", "readme:\nother:\n", "no other key"),
         ("order: 10", "order: [10", "line"),
+        ("name: x", "name: 2024-13-45", "month"),
+        ("Does it.", "Is program #1.", "YAML comments"),
+        ("  - section", "  # - section", "YAML comments"),
         # An entry
         ("section: write", "section: writing", "unknown README section"),
         ("    text: Does it.\n", "", "text is missing"),
+        ("name: x", "name: ''", "name is missing or wrong"),
         ("order: 10", "order: ten", "order is missing or wrong"),
         ("text: Does it.", "text: Does it.\n    link: x", "unknown keys"),
         ("text: Does it.", "text: Does it.\n    links:", "links is missing or wrong"),
