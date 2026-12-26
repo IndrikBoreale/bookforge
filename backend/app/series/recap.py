@@ -63,11 +63,6 @@ def set_summary(slug: str, project_slug: str, summary: str, generated: bool = Fa
         )
 
 
-def forget_volume(slug: str, project_slug: str) -> None:
-    with connect(slug) as conn:
-        conn.execute("DELETE FROM volume_summaries WHERE volume = ?", (project_slug,))
-
-
 def _chapter_summaries(project_slug: str, lang: str) -> str:
     from app.generation.prompts import T
 

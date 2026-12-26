@@ -40,10 +40,20 @@ test('write the recap of a volume and reorder the series', async ({ page }) => {
   await volumes.first().getByRole('button', { name: t('series.generateSummary') }).click()
   await expect(volumes.first().getByText(t('series.noSummary'))).toBeHidden()
 
-  // The second volume moves to the front and stays there.
+  // An entry of the Series Bible that begins with the second volume
+  await page.getByRole('button', { name: t('bible.add') }).click()
+  const form = page.locator('form.entity-form')
+  await form.getByRole('textbox', { name: t('bible.name') }).fill('Leuchtturm')
+  await form.getByRole('spinbutton', { name: t('series.firstVolume') }).fill('2')
+  await form.getByRole('button', { name: t('common.save') }).click()
+  const lighthouse = page.getByRole('listitem').filter({ hasText: 'Leuchtturm' })
+  await expect(lighthouse).toContainText(t('series.fromVolume', { number: 2 }))
+
+  // The second volume moves to the front and stays there, and the entry goes with it.
   const secondTitle = await volumes.nth(1).getByRole('link').first().textContent()
   await volumes.nth(1).getByRole('button', { name: '↑' }).click()
   await expect(volumes.first().getByRole('link').first()).toHaveText(secondTitle ?? '')
+  await expect(lighthouse).toContainText(t('series.fromVolume', { number: 1 }))
   await page.reload()
   await expect(volumes.first().getByRole('link').first()).toHaveText(secondTitle ?? '')
 })

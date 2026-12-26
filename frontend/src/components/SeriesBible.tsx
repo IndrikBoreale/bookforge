@@ -33,7 +33,8 @@ const toPayload = ({ aliasText, ...rest }: SeriesDraft): SeriesEntityInput => ({
 
 export default function SeriesBible({ series }: { series: SeriesDetail }) {
   const { t } = useTranslation()
-  const { data, error: loadError, reload } = useApiData(() => seriesApi.bible(series.slug), [series.slug])
+  // The numbers of the entries follow the order of the volumes
+  const { data, error: loadError, reload } = useApiData(() => seriesApi.bible(series.slug), [series.slug, series.volumes.join()])
   const entities = data ?? []
   const list = useCrudList<SeriesEntity, SeriesDraft, SeriesEntityInput>({
     create: (payload) => seriesApi.createEntity(series.slug, payload),

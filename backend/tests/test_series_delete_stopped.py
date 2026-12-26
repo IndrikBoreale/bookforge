@@ -81,7 +81,7 @@ def run_until(rich, point) -> None:
     assert subprocess.run(args, cwd=BACKEND, env=env).returncode == 9
 
 
-ENTRY = ("app.bible.store", "create_entity")
+ENTRY = ("app.bible.store", "add_entity")
 REMAP = ("app.relations.store", "remap")
 SETTINGS = ("app.projects.store", "replace_project")
 FINISH = ("app.backup.swap", "_finish")

@@ -81,7 +81,7 @@ def test_a_step_that_fails_brings_the_series_back_as_a_whole(
 ):
     before, slug = everything(busy), busy[1 + volume]
     owner, name = {
-        "entry": (bible, "create_entity"),
+        "entry": (bible, "add_entity"),
         "references": (series_bible.glossary, "remap"),
         "settings": (projects, "replace_project"),
     }[step]
@@ -200,7 +200,7 @@ def test_a_locked_database_of_a_volume_changes_nothing(client, busy, monkeypatch
         raise error
 
     with monkeypatch.context() as patch:
-        patch.setattr(bible, "create_entity", locked)
+        patch.setattr(bible, "add_entity", locked)
         refused(client, busy)
     assert everything(busy) == before and staging() == []
 
