@@ -180,6 +180,11 @@ def _unfinished(slug: str) -> list[Path]:
     return [old for old in found if old.is_dir() and _marker(old).exists()]
 
 
+def is_waiting(slug: str) -> bool:
+    """The project, or a former state of it, is put back at the next start."""
+    return bool(_unfinished(slug))
+
+
 def _finish(old: Path) -> None:
     """From here on the new project is the valid one: `recover` needs `old` and its marker, so
     it is enough that one of them can go."""
@@ -262,7 +267,8 @@ def _recover_later(data: Path) -> None:
 def _repair_all() -> None:
     _repaired.add(get_settings().bookforge_data)
     root = _staging_root()
-    for old in sorted([*root.glob(f"{REPLACED}*"), *root.glob(f"{REMOVED}*")]):
+    # Projects first: a volume must be there when it gets what it saw of a deleted series
+    for old in [*sorted(root.glob(f"{REPLACED}*")), *sorted(root.glob(f"{REMOVED}*"))]:
         try:
             if old.is_dir():
                 _repair(old) if old.name.startswith(REPLACED) else _repair_series(old)

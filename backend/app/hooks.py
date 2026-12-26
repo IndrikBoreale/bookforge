@@ -6,7 +6,8 @@ them. A feature registers at import time (its router imports it, see `app/main.p
 
 Approval hooks run one after another in a background task, in no guaranteed order and must
 not depend on each other. A failing hook is logged and never stops the others or the event.
-Until the last one has ended they count as running for the project (`follow_up`, `following`).
+Until the last one has ended they count as running for the project (`follow_up`, `following`), and
+so does the approval itself (`approving`).
 
 `@on_chapter_deleted` hooks remove a feature's per-chapter data when a chapter is deleted, so
 a new chapter with the same number starts clean. They run right away, before the delete
@@ -18,7 +19,8 @@ that is gone or not on this device, so that no new project takes it over."""
 
 import logging
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 
 from app.llm.tasks import run_safely
 
@@ -32,7 +34,7 @@ _deleted: list[ChapterHook] = []
 _approved_deleted: list[ChapterHook] = []
 _slug_checks: list[SlugCheck] = []
 _lock = threading.Lock()
-# (project, chapter) of every approval whose follow-up steps have not all ended
+# (project, chapter) of every approval that has not ended with all its follow-up steps
 _following: list[tuple[str, int]] = []
 
 
@@ -48,6 +50,18 @@ def chapter_approved(slug: str, number: int) -> None:
             lambda fn=fn: fn(slug, number),
             f"{fn.__module__}.{fn.__name__} failed after approving chapter {number}",
         )
+
+
+@contextmanager
+def approving(slug: str, number: int) -> Iterator[None]:
+    """Around the whole approval, `follow_up` included: `following` then has no gap between them."""
+    with _lock:
+        _following.append((slug, number))
+    try:
+        yield
+    finally:
+        with _lock:
+            _following.remove((slug, number))
 
 
 def follow_up(slug: str, number: int, *first: Callable[[str], object]) -> Callable[[], None]:
@@ -71,7 +85,7 @@ def follow_up(slug: str, number: int, *first: Callable[[str], object]) -> Callab
 
 
 def following(slug: str) -> list[int]:
-    """The chapters of a project whose approval still has steps running."""
+    """The chapters of a project whose approval, or a step after it, still runs."""
     with _lock:
         return sorted({number for project, number in _following if project == slug})
 

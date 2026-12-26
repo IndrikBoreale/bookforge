@@ -3,6 +3,7 @@ import { json, request, type BookLanguage, type Body, type Genre, type Model, ty
 // Types come from the generated OpenAPI schema (see api.ts).
 export type Series = Model<'Series'>
 export type VolumeInfo = Model<'VolumeInfo'>
+export type MissingVolume = Model<'MissingVolume'>
 export type SeriesDetail = Model<'SeriesDetail'>
 export type EntityOverride = Model<'EntityOverride'>
 export type SeriesEntity = Model<'SeriesEntity'>

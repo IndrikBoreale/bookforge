@@ -73,8 +73,18 @@ class VolumeInfo(BaseModel):
     summary_outdated: bool
 
 
+class MissingVolume(BaseModel):
+    number: int
+    slug: str
+    files_here: bool = Field(description="It is on this computer, but cannot be opened now.")
+
+
 class SeriesDetail(Series):
     volume_info: list[VolumeInfo]
+    missing_volumes: list[MissingVolume] = Field(
+        default_factory=list,
+        description="Volumes that are not on this computer, or cannot be opened.",
+    )
     # Share of the series that is done (0..1): finished volumes count fully, others by
     # their approved chapters.
     progress: float = 0.0

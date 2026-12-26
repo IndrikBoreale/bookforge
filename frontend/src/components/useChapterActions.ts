@@ -5,6 +5,7 @@ import { ApiError } from '../api'
 import { chaptersApi, type ChapterDetail, type ContextPart, type LogicIssue } from '../chaptersApi'
 import { translationApi } from '../translationApi'
 import { ask, useLoss } from '../useLoss'
+import { backupStatusChanged } from '../useBackupStatus'
 import { useDiscardUnsavedInput, useUnsavedInput } from '../useUnsavedInput'
 import { AUTOPILOT } from './AutopilotSettingsForm'
 import { decisionScope } from './chapterContext'
@@ -203,7 +204,9 @@ export function useChapterActions({
     if (!ask(question, loss('replacesSettings', AUTOPILOT))) return
     await run('approve', async () => {
       await ensureSaved()
-      return chaptersApi.approveChapter(slug, number)
+      const approved = await chaptersApi.approveChapter(slug, number)
+      backupStatusChanged() // The automatic backup begins now
+      return approved
     })
   }
 

@@ -89,6 +89,21 @@ class Notice(BaseModel):
     params: dict = Field(default_factory=dict)
 
 
+class BackupFailure(Notice):
+    """An automatic backup that failed; code and parameters are those of the error."""
+
+    at: datetime = Field(description="When it began.")
+
+
+class BackupStatus(BaseModel):
+    failure: BackupFailure | None = Field(
+        default=None, description="The last automatic backup, if it failed and none worked since."
+    )
+    running: bool = Field(
+        default=False, description="An approval or its steps, so a backup may still fail."
+    )
+
+
 class ExistingProject(BaseModel):
     """The project an import would replace."""
 

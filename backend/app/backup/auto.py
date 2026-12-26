@@ -12,14 +12,19 @@ import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 
-from app import jsonfile
-from app.backup import archive, cause, reach
-from app.backup.models import BackupInfo, BackupReason, BackupSettings, BackupSettingsOut
+from app import hooks, jsonfile
+from app.backup import archive, cause, failures, reach
+from app.backup.models import (
+    BackupInfo,
+    BackupReason,
+    BackupSettings,
+    BackupSettingsOut,
+    BackupStatus,
+)
 from app.backup.read import read_book
 from app.config import get_settings
 from app.errors import AppError, bad_request, conflict, not_found
 from app.hooks import keeps_slug
-from app.llm.tasks import run_safely
 from app.projects import store as projects
 from app.projects.models import Project
 
@@ -141,9 +146,10 @@ def _is_of(path: Path, project: Project) -> bool:
 def create_backup(slug: str, reason: BackupReason = "manual", prune: bool = True) -> BackupInfo:
     """Write a backup, then delete older ones of the same reason (see `PRUNED_REASONS`);
     `prune=False` deletes nothing (used before a restore or a deletion)."""
+    started = datetime.now(UTC)
     project = cause.read_project(slug)
     settings = load_settings()
-    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
+    stamp = started.strftime("%Y%m%d-%H%M%S-%f")
     # Never made anew: with an empty folder in the old place the backups would look lost. A drive
     # may take its time to wake up here: no page waits for an automatic backup
     target = _project_folder(slug, patient=True) / f"{slug}_{stamp}_{reason}{SUFFIX}"
@@ -151,14 +157,32 @@ def create_backup(slug: str, reason: BackupReason = "manual", prune: bool = True
         archive.write_archive(slug, target, reason)
         if prune:
             _prune(slug, project, reason, settings.keep)
-    return _info(target, project)
+    info = _info(target, project)
+    failures.clear(slug, started)
+    return info
 
 
 def auto_backup_safely(slug: str) -> None:
-    """Backup after a chapter approval. Never fails the caller."""
+    """Backup after a chapter approval. Never fails the caller; the author learns of a failure from
+    a note on the pages of the project (`status`)."""
+    started = datetime.now(UTC)
+    try:
+        if load_settings().enabled:
+            create_backup(slug, "auto")
+    except Exception as exc:
+        log.exception("Automatic backup of %s failed", slug)
+        failures.record(slug, started, exc)
+
+
+def status(slug: str) -> BackupStatus:
+    """What the pages of a project say about its automatic backups. Never looks at the backup
+    folder: no page waits for a drive because of it."""
+    project = projects.get_project(slug)
     if not load_settings().enabled:
-        return
-    run_safely(lambda: create_backup(slug, "auto"), f"Automatic backup of {slug} failed")
+        return BackupStatus()
+    # In this order: what failed before the last step ended must not be missed
+    running = bool(hooks.following(slug))
+    return BackupStatus(running=running, failure=failures.current(project))
 
 
 def _info(path: Path, project: Project) -> BackupInfo:

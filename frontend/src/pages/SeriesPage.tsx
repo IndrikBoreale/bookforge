@@ -11,8 +11,14 @@ import { useDiscardUnsavedInput, useUnsavedInput } from '../useUnsavedInput'
 import { useFormat } from '../useFormat'
 import Skeleton from '../components/ui/Skeleton'
 import { seriesApi, type SeriesDetail, type VolumeInfo } from '../seriesApi'
+import MissingVolumeRow from '../components/MissingVolumeRow'
 import SeriesBible from '../components/SeriesBible'
 import type { Page } from '../page'
+
+const removeVolume = (series: string, volume: string) => async () => {
+  await seriesApi.removeVolume(series, volume)
+  return seriesApi.get(series)
+}
 
 function VolumeRow({
   series,
@@ -123,10 +129,7 @@ function VolumeRow({
           disabled={busy}
           onClick={() => {
             if (!confirm(t('series.confirmRemoveVolume', { title: volume.title }))) return
-            void run(async () => {
-              await seriesApi.removeVolume(series.slug, volume.slug)
-              return seriesApi.get(series.slug)
-            })
+            void run(removeVolume(series.slug, volume.slug))
           }}
         >
           {t('series.removeVolume')}
@@ -173,6 +176,20 @@ export default function SeriesPage() {
       (p.genre === null || p.genre === series.genre),
   )
 
+  async function removeSeries(series: string) {
+    // Which volumes are here may have changed since the page was loaded
+    const { title, missing_volumes } = await seriesApi.get(series)
+    // The others are here but cannot be opened: the answer to the deletion says what to do
+    const missing = missing_volumes.filter((v) => !v.files_here)
+    const question = [t('series.confirmDelete', { title })]
+    const volumes = missing.map((v) => v.slug).join(', ')
+    if (missing.length) question.push(t('series.confirmDeleteMissing', { count: missing.length, volumes }))
+    if (!confirm(question.join('\n\n'))) return
+    await seriesApi.remove(series)
+    discardAll() // of the series that is gone
+    navigate('/')
+  }
+
   async function updateVolume(action: () => Promise<SeriesDetail | null>) {
     const updated = await attempt(action)
     if (updated) seriesData.setData(updated)
@@ -203,18 +220,16 @@ export default function SeriesPage() {
             </span>
           </p>
         )}
-        {series.volume_info.length === 0 ? (
+        {series.volumes.length === 0 ? (
           <p className="muted">{t('series.noVolumes')}</p>
         ) : (
           <ul className="library-list">
-            {series.volume_info.map((volume) => (
-              <VolumeRow
-                key={volume.slug}
-                series={series}
-                volume={volume}
-                onUpdate={updateVolume}
-              />
-            ))}
+            {series.volumes.map((name) => {
+              const volume = series.volume_info.find((v) => v.slug === name)
+              if (volume) return <VolumeRow key={name} series={series} volume={volume} onUpdate={updateVolume} />
+              const missing = series.missing_volumes.find((v) => v.slug === name)
+              return missing && <MissingVolumeRow key={name} volume={missing} onRemove={() => updateVolume(removeVolume(series.slug, name))} />
+            })}
           </ul>
         )}
         <form
@@ -280,14 +295,7 @@ export default function SeriesPage() {
           </button>
           <button
             className="danger"
-            onClick={() => {
-              if (!confirm(t('series.confirmDelete', { title: series.title }))) return
-              void act(async () => {
-                await seriesApi.remove(series.slug)
-                discardAll() // of the series that is gone
-                navigate('/')
-              })
-            }}
+            onClick={() => void act(() => removeSeries(series.slug))}
           >
             {t('series.delete')}
           </button>

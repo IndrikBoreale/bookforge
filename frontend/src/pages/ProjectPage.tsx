@@ -4,6 +4,7 @@ import { Link, Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { type Project } from '../api'
 import { projectsApi } from '../projectsApi'
 import { TABS } from '../projectTabs'
+import BackupNote from '../components/BackupNote'
 import ChapterView from '../components/ChapterView'
 import { BudgetBanner } from '../components/CostsTab'
 import { ErrorMessage } from '../components/ErrorMessage'
@@ -60,6 +61,7 @@ export default function ProjectPage() {
       <VariantBanner project={project} />
       <SeriesBanner project={project} onChanged={setProject} />
       <BudgetBanner slug={project.slug} />
+      <BackupNote slug={project.slug} />
       <Routes>
         <Route index element={<Navigate to="chapters" replace />} />
         <Route path="chapters/:number" element={<ChapterRoute project={project} />} />

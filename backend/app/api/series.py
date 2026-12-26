@@ -65,7 +65,7 @@ def next_volume(slug: str, data: NextVolume) -> Project:
 
 @router.delete("/{slug}/volumes/{project}", status_code=204)
 def remove_volume(slug: str, project: str) -> Response:
-    store.remove_volume(slug, project)
+    removal.remove_volume(slug, project)
     return Response(status_code=204)
 
 

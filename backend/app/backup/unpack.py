@@ -184,7 +184,7 @@ def restore(
     An existing project is only overwritten with `replace=True`, and with another book (see
     `read_book`) only if `other_book=True` confirms that; a safety backup of it is taken
     first."""
-    from app.backup import auto, glossary_ids, series_ids
+    from app.backup import auto, failures, glossary_ids, series_ids
     from app.generation import writing
     from app.series import store as series_store
     from app.variants import guards as variants
@@ -265,6 +265,7 @@ def restore(
             except PermissionError:
                 log.warning("Could not put the project %s in place", slug, exc_info=True)
                 raise conflict("backup.in_use", title=project.title) from None
+            failures.clear(slug)
             # The import is done. What fails for another project is tried again after the next one
             failure = "Projects waiting for another one could not be completed"
             run_safely(lambda: warnings.extend(variant_restore.map_waiting()), failure)

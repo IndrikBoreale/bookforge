@@ -224,12 +224,13 @@ def extract_entities(slug: str, number: int) -> ChapterDetail:
 
 @router.post("/{number}/approve")
 def approve(slug: str, number: int, background: BackgroundTasks) -> ChapterDetail:
-    pipeline.approve(slug, number)
-    activity.record(slug, "chapter_approved", number)
-    detail = store.get_detail(slug, number)
-    # After the response: the automatic project backup (M14) first, it is fast and must not wait
-    # for learning, then every feature's approval hook (learning, tracking, ...)
-    background.add_task(hooks.follow_up(slug, number, auto_backup_safely))
+    with hooks.approving(slug, number):
+        pipeline.approve(slug, number)
+        activity.record(slug, "chapter_approved", number)
+        detail = store.get_detail(slug, number)
+        # After the response: the automatic project backup (M14) first, it is fast and must not wait
+        # for learning, then every feature's approval hook (learning, tracking, ...)
+        background.add_task(hooks.follow_up(slug, number, auto_backup_safely))
     return detail
 
 

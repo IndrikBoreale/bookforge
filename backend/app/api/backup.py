@@ -10,6 +10,7 @@ from app.backup.models import (
     BackupInfo,
     BackupSettings,
     BackupSettingsOut,
+    BackupStatus,
     RestoreRequest,
     RestoreResult,
 )
@@ -60,6 +61,11 @@ def export_project(slug: str, background: BackgroundTasks) -> FileResponse:
 
     background.add_task(cleanup)
     return FileResponse(folder / name, media_type="application/zip", filename=name)
+
+
+@router.get("/api/projects/{slug}/backup-status")
+def backup_status(slug: str) -> BackupStatus:
+    return auto.status(slug)
 
 
 @router.get("/api/projects/{slug}/backups")
