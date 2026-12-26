@@ -6,6 +6,20 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.18.0 (2026-12-26)
+
+### Features
+
+- [9/12] Delete single backups in the app, and ask before unsaved backup settings are lost (PR #473)
+- [7/12] Ask before any unsaved input of the chapter view is lost, and refresh the chapter on return (PR #479)
+
+### Fixes
+
+- [11/12] Let genre recipes switch off single rules, with their review criteria (PR #480)
+- [8/12] Keep files whole when a write or an import is interrupted, and show errors instead of empty results (PR #475)
+- Finish backups, imports and deleting a series as a whole, and name what is in the way (PR #485)
+- Keep unsaved input when an action on the same page would close or replace its form, or ask first (PR #489)
+
 ## 1.17.0 (2026-12-25)
 
 ### Features
