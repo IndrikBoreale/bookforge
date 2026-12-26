@@ -9,6 +9,7 @@ export type Notice = Model<'Notice'>
 export type RestoreResult = Model<'RestoreResult'>
 export type BackupSettings = Model<'BackupSettingsOut'>
 export type BackupInfo = Model<'BackupInfo'>
+export type BackupStatus = Model<'BackupStatus'>
 
 /** Made before a version of a book was replaced or deleted, so perhaps the only copy of it. */
 export const isSafetyBackup = ({ reason }: BackupInfo) => reason.startsWith('pre-')
@@ -26,6 +27,8 @@ export const backupApi = {
       replace: String(replace),
       other_book: String(otherBook),
     }),
+  /** Answers at once: the backup folder is not looked at. */
+  status: (slug: string) => request<BackupStatus>(`${p(slug)}/backup-status`),
   listBackups: (slug: string) => request<BackupInfo[]>(`${p(slug)}/backups`),
   createBackup: (slug: string) => post<BackupInfo>(`${p(slug)}/backups`),
   /** For good: there is no way back. */

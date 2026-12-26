@@ -35,7 +35,8 @@ def refuse_variant(project: Project, code: str) -> None:
 def require_no_variants(slug: str) -> None:
     """Joining or leaving a series would renumber the entries the variants refer to."""
     if projects.variants_of(slug):
-        raise conflict("variants.exist", title=projects.get_project(slug).title)
+        original = projects.stored(slug)  # None: the variant is here without it
+        raise conflict("variants.exist", title=original.title if original else slug)
 
 
 def seen_entries(slug: str, entries: list[SeriesEntity]) -> list[SeriesEntity]:

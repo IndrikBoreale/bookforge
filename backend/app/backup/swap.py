@@ -26,7 +26,7 @@ from app import jsonfile
 from app.backup import instance
 from app.backup.layout import _staging_root
 from app.config import get_settings
-from app.errors import AppError
+from app.errors import AppError, conflict
 from app.jobs import threads
 from app.projects import store as projects
 
@@ -180,6 +180,12 @@ def _unfinished(slug: str) -> list[Path]:
     return [old for old in found if old.is_dir() and _marker(old).exists()]
 
 
+def require_none_waiting(slug: str) -> None:
+    """A project that comes back at the next start is not here now, but it is not missing."""
+    if _unfinished(slug):
+        raise conflict("backup.not_put_back", slug=slug)
+
+
 def _finish(old: Path) -> None:
     """From here on the new project is the valid one: `recover` needs `old` and its marker, so
     it is enough that one of them can go."""
@@ -262,7 +268,8 @@ def _recover_later(data: Path) -> None:
 def _repair_all() -> None:
     _repaired.add(get_settings().bookforge_data)
     root = _staging_root()
-    for old in sorted([*root.glob(f"{REPLACED}*"), *root.glob(f"{REMOVED}*")]):
+    # Projects first: a volume must be there when it gets what it saw of a deleted series
+    for old in [*sorted(root.glob(f"{REPLACED}*")), *sorted(root.glob(f"{REMOVED}*"))]:
         try:
             if old.is_dir():
                 _repair(old) if old.name.startswith(REPLACED) else _repair_series(old)

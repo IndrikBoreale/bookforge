@@ -7,7 +7,9 @@ import { deleteBackupQuestion } from './deleteBackupQuestion'
 import { otherBookQuestion } from './otherBookQuestion'
 import { ErrorMessage } from './ErrorMessage'
 import Skeleton from './ui/Skeleton'
+import { useAnchor } from '../useAnchor'
 import { useAction, useApiData } from '../useApi'
+import { backupStatusChanged } from '../useBackupStatus'
 import { useEdits } from '../useEdits'
 import { useFormat } from '../useFormat'
 import { useDiscardUnsavedInput, useUnsavedInput } from '../useUnsavedInput'
@@ -32,6 +34,7 @@ export default function BackupCard({ project }: { project: Project }) {
   const action = useAction()
   const saving = useAction()
   const busy = action.busy || saving.busy
+  const anchor = useAnchor('backup')
 
   const when = (value: string) => fmt.date(value, 'medium')
   const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`
@@ -51,6 +54,7 @@ export default function BackupCard({ project }: { project: Project }) {
   const backupNow = () =>
     act(async () => {
       await backupApi.createBackup(slug)
+      backupStatusChanged()
       void backupList.reload()
       setMessage(t('backup.createdNow'))
     })
@@ -101,6 +105,7 @@ export default function BackupCard({ project }: { project: Project }) {
   async function store() {
     settingsData.setData(await backupApi.saveBackupSettings({ enabled, folder, keep }))
     settings.stored(settings.values)
+    backupStatusChanged()
     setMessage(t('common.saved'))
     // The backups of another folder now
     void backupList.reload()
@@ -122,7 +127,7 @@ export default function BackupCard({ project }: { project: Project }) {
   }
 
   return (
-    <section className="card">
+    <section className="card" {...anchor}>
       <h3>{t('backup.heading')}</h3>
       <p className="muted">{t('backup.intro')}</p>
       <div className="row">

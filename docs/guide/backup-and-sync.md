@@ -21,6 +21,7 @@ Your books live in the `data/` folder on your computer. BookForge backs up each 
 ## What it does
 
 - **Automatic backup**: after every chapter approval the project is saved as an archive (`.bookforge.zip`) in a backup folder. The newest automatic and the newest manual backups of each project are kept.
+- **Note about a failed backup**: if an automatic backup fails, every page of the project says so, with the reason, until a backup works again.
 - **Manual backup and export**: back up now, or export the project as a single file.
 - **Restore**: replaces the project with a backup (the current state is backed up first), or restores it as a copy.
 - **Delete**: removes a single backup you no longer need from the backup folder, after a confirmation.
@@ -30,6 +31,7 @@ Your books live in the `data/` folder on your computer. BookForge backs up each 
 ## Where to find it
 
 - Project page → button **Settings** (*Einstellungen*) in the project header → card **Backup** (*Sicherung*): **Export project**, **Back up now**, the list of **Backups** (*Sicherungen*) and **Automatic backups** (*Automatische Sicherung*).
+- Any page of a project, above the open tab: **The automatic backup from … failed** (*Die automatische Sicherung vom … ist fehlgeschlagen*), only while there is something to tell.
 - Sidebar → **Projects** (*Projekte*) → card **Import project** (*Projekt importieren*).
 - Sidebar → **Projects** → card **Context sync** (*Kontext-Sync*).
 
@@ -56,6 +58,7 @@ You write on a desktop PC at home and a laptop on the train. With the context sy
 - Adopting a plot variant backs up both the variant and the original first, shown as **before adopting** (*vor dem Übernehmen*) in the list of backups. These backups never push out older ones.
 - Backups made before restoring, adopting or discarding (**before restore**, *vor Wiederherstellung*; **before adopting**; **before discarding**, *vor dem Verwerfen*) are never deleted automatically and do not count towards the number of backups to keep. They may be the only way back to the version that was replaced or deleted, so BookForge warns you more clearly before you delete one.
 - If the backup folder cannot be reached, for example because its drive is unplugged or the folder was moved, the **Backup** card says so and names the folder instead of showing an empty list. Your backups are still where they were: connect the drive and reload the page, or enter the new place as **Backup folder** (*Sicherungsordner*). Until then BookForge makes no new backups, also not after a chapter approval, and it restores nothing, because there would be no safety backup. If you deleted the folder yourself, click **Save** (*Speichern*) under **Automatic backups**: BookForge then creates it again.
+- If the automatic backup after an approval fails, a note with the reason appears above the open tab a moment later, and stays on every page of the project. Your approval counts all the same. Solve what the note names, click **Go to the “Backup” card** (*Zur Karte „Sicherung“*) and then **Back up now** (*Jetzt sichern*). The note goes away with the next backup of this project that works, by hand or automatic. It is not shown while **Back up after every chapter approval** is switched off.
 - If a backup cannot be made, BookForge names the reason: a file of the project that another program has open, a full drive, or a backup folder it cannot write to. Nothing in the project changes, and a restore replaces nothing without its safety backup.
 - If a backup cannot be deleted, another program has it open, often the sync program of a cloud folder, or the file is write-protected. It stays in the list; try again a little later or remove the protection.
 - The backup folder is shown in the **Backup** card under **Backups are saved in** (*Sicherungen liegen in*), with one subfolder per project. Without a folder of your own it is `data/backups/`. A damaged backup file does not appear in the list; delete it there.

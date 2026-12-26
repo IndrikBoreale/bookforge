@@ -20,7 +20,6 @@ from tests.helpers import series_delete
 from tests.helpers.files import ALWAYS, Moves, lasting
 from tests.helpers.series_delete import (
     STATES,
-    content,
     delete,
     everything,
     refused,
@@ -190,17 +189,6 @@ def test_every_volume_keeps_what_it_saw_before_the_first_one_left(client, saga):
     found = {e.name: e.description for e in bible.list_entities(second)}
     assert found == {"Mara Lindqvist": "Jetzt blind.", "Jon": ""}
     assert [e.name for e in bible.list_entities(first)] == ["Mara Lindqvist"]
-
-
-def test_a_volume_that_is_not_here_changes_nothing(client, busy):
-    series, first, second = busy
-    folder = projects.project_dir(second)
-    away = folder.rename(folder.parent.parent / "away")
-    before = content(first)
-    refused(client, busy, "project.not_found", 404)
-    assert content(first) == before
-    away.rename(folder)
-    assert series_store.get_series(series).volumes == [first, second]
 
 
 def test_a_locked_database_of_a_volume_changes_nothing(client, busy, monkeypatch):

@@ -1,5 +1,5 @@
 
-.hint { font-family: var(--font-ui); font-size: 0.88rem; color: var(--tx); background: var(--warn-bg); border: 1px solid transparent; border-left: 3px solid var(--warn); border-radius: var(--r-sm); padding: 10px 14px; margin: 12px 0 0; }
+.hint { font-family: var(--font-ui); font-size: 0.88rem; color: var(--tx); background: var(--warn-bg); border: 1px solid transparent; border-left: 3px solid var(--warn); border-radius: var(--r-sm); padding: 10px 14px; margin: 12px 0 0; overflow-wrap: break-word; }
 .chapter-list { padding-left: 0; list-style: none; margin: 0; }
 .chapter-list li { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; padding: 14px 0; border-bottom: 1px solid var(--hairline); }
 .chapter-list a { font-family: var(--font-title); font-size: 1.15rem; text-decoration: none; }

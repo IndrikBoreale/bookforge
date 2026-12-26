@@ -12,14 +12,19 @@ import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 
-from app import jsonfile
-from app.backup import archive, cause, reach
-from app.backup.models import BackupInfo, BackupReason, BackupSettings, BackupSettingsOut
+from app import hooks, jsonfile
+from app.backup import archive, cause, failures, reach
+from app.backup.models import (
+    BackupInfo,
+    BackupReason,
+    BackupSettings,
+    BackupSettingsOut,
+    BackupStatus,
+)
 from app.backup.read import read_book
 from app.config import get_settings
 from app.errors import AppError, bad_request, conflict, not_found
 from app.hooks import keeps_slug
-from app.llm.tasks import run_safely
 from app.projects import store as projects
 from app.projects.models import Project
 
@@ -151,14 +156,31 @@ def create_backup(slug: str, reason: BackupReason = "manual", prune: bool = True
         archive.write_archive(slug, target, reason)
         if prune:
             _prune(slug, project, reason, settings.keep)
-    return _info(target, project)
+    info = _info(target, project)
+    failures.clear(slug)
+    return info
 
 
 def auto_backup_safely(slug: str) -> None:
-    """Backup after a chapter approval. Never fails the caller."""
+    """Backup after a chapter approval. Never fails the caller; the author learns of a failure from
+    a note on the pages of the project (`status`)."""
+    try:
+        if load_settings().enabled:
+            create_backup(slug, "auto")
+    except Exception as exc:
+        log.exception("Automatic backup of %s failed", slug)
+        failures.record(slug, exc)
+
+
+def status(slug: str) -> BackupStatus:
+    """What the pages of a project say about its automatic backups. Never looks at the backup
+    folder: no page waits for a drive because of it."""
+    project = projects.get_project(slug)
     if not load_settings().enabled:
-        return
-    run_safely(lambda: create_backup(slug, "auto"), f"Automatic backup of {slug} failed")
+        return BackupStatus()
+    # In this order: what failed before the last step ended must not be missed
+    running = bool(hooks.following(slug))
+    return BackupStatus(running=running, failure=failures.current(project))
 
 
 def _info(path: Path, project: Project) -> BackupInfo:

@@ -1,5 +1,5 @@
-"""Deletes a series; its volumes become standalone books. Also what a volume keeps of a series it
-leaves."""
+"""Deletes a series, or removes one volume from it: volumes become standalone books and keep what
+they saw of the series. A volume that is not on this computer has nothing to keep."""
 
 import logging
 import sqlite3
@@ -9,8 +9,8 @@ from app.bible import store as volume_bible
 from app.errors import AppError, conflict
 from app.projects import store as projects
 from app.projects.models import SHARED_FIELDS, Project
-from app.series import bible, store
-from app.series.models import VolumeEntity
+from app.series import bible, recap, store
+from app.series.models import Series, VolumeEntity
 from app.variants import guards as variants
 
 log = logging.getLogger(__name__)
@@ -39,10 +39,36 @@ def standalone(project: Project) -> Project:
     return project.model_copy(update={"series": None, "volume": None, "series_overrides": []})
 
 
+def _here(volume: str) -> Project | None:
+    project = store.volume_here(volume)
+    if project is None:
+        swap.require_none_waiting(volume)
+    return project
+
+
+def remove_volume(slug: str, project_slug: str) -> Series:
+    with swap.working():  # A volume an import is replacing is not here for a moment
+        series = store.get_series(slug)
+        store.require_volume(series, project_slug)
+        project = _here(project_slug)
+        variants.require_no_variants(project_slug)
+        visible = bible.volume_entities(slug, project_slug) if project else []
+        volumes = [v for v in series.volumes if v != project_slug]
+        updated = store._touch(series, volumes=volumes)
+        if project:
+            # The project keeps the effective settings and the series entries it could see.
+            projects.replace_project(standalone(project))
+            copy_entries(visible, project_slug, [])
+        bible.forget_volume(slug, project_slug)
+        recap.forget_volume(slug, project_slug)
+        return updated
+
+
 def delete_series(slug: str) -> None:
     """Volumes become standalone books again; they keep the settings and the Bible entries they
     see at this point. The folder goes first and in one step: if a file of it stays in use, or
-    if a volume cannot be changed, the series and all its volumes are as before."""
+    if a volume cannot be read or changed, the series and all its volumes are as before. Volumes
+    that are not on this computer are left out; importing one creates the series again."""
     with swap.working():
         _delete(slug)
 
@@ -56,7 +82,8 @@ def _delete(slug: str) -> None:
         for volume in series.volumes:
             variants.require_no_variants(volume)
         # All before the first one leaves: that changes the numbers of the others
-        plan = {volume: _kept(slug, volume) for volume in series.volumes}
+        here = {volume: project for volume in series.volumes if (project := _here(volume))}
+        plan = {volume: _kept(slug, project) for volume, project in here.items()}
         folder = store.series_dir(slug)
         swap.remove(folder, plan, lambda: detach(plan, changed), lambda: _undo(changed))
     except (PermissionError, sqlite3.OperationalError) as exc:
@@ -66,10 +93,10 @@ def _delete(slug: str) -> None:
         raise conflict("series.in_use", title=title) from None
 
 
-def _kept(slug: str, volume: str) -> dict:
+def _kept(slug: str, project: Project) -> dict:
     """What the volume sees, as JSON: a start after a stop finishes with it. Every setting as
     (what is written now, what is to be written)."""
-    project = projects.get_project(volume)
+    volume = project.slug
     after = standalone(project).model_dump(mode="json", include=FROM_SERIES)
     before = (projects.stored(volume) or project).model_dump(mode="json", include=FROM_SERIES)
     settings = {field: (before[field], after[field]) for field in after}

@@ -15,11 +15,13 @@ from app.clarify import store as clarify
 from app.config import get_settings
 from app.errors import AppError, bad_request, conflict, not_found
 from app.hooks import keeps_slug
+from app.llm.tasks import error_code
 from app.projects import store as projects
 from app.projects.models import SHARED_FIELDS, BookInfo, Project, ProjectCreate, SharedField
 from app.relations import store as relations
 from app.series import glossary
 from app.series.models import (
+    MissingVolume,
     NextVolume,
     Series,
     SeriesCreate,
@@ -218,11 +220,28 @@ def update_series(slug: str, data: SeriesUpdate) -> Series:
 # --- Volumes -------------------------------------------------------------------
 
 
-def _volume(series: Series, project_slug: str) -> Project:
+def require_volume(series: Series, project_slug: str) -> None:
     variants.refuse_series_write(project_slug)
     if project_slug not in series.volumes:
         raise not_found("series.volume_not_found", slug=project_slug)
+
+
+def _volume(series: Series, project_slug: str) -> Project:
+    require_volume(series, project_slug)
     return projects.get_project(project_slug)
+
+
+def volume_here(project_slug: str) -> Project | None:
+    """None if the volume is not on this computer, or its folder is being replaced right now. One
+    that cannot be read is an error, never missing."""
+    try:
+        return projects.get_project(project_slug)
+    except FileNotFoundError:
+        return None
+    except AppError as exc:
+        if error_code(exc) != "project.not_found":
+            raise
+        return None
 
 
 def add_volume(slug: str, project_slug: str) -> Series:
@@ -240,23 +259,6 @@ def add_volume(slug: str, project_slug: str) -> Series:
         project.model_copy(update={"genre": series.genre, "series_overrides": overrides})
     )
     return _touch(series, volumes=[*series.volumes, project.slug])
-
-
-def remove_volume(slug: str, project_slug: str) -> Series:
-    from app.series import bible as series_bible
-    from app.series import recap, removal
-
-    series = get_series(slug)
-    project = _volume(series, project_slug)
-    variants.require_no_variants(project_slug)
-    visible = series_bible.volume_entities(slug, project_slug)
-    updated = _touch(series, volumes=[v for v in series.volumes if v != project_slug])
-    # The project keeps the effective settings and the series entries it could see.
-    projects.replace_project(removal.standalone(project))
-    removal.copy_entries(visible, project_slug, [])
-    series_bible.forget_volume(slug, project_slug)
-    recap.forget_volume(slug, project_slug)
-    return updated
 
 
 def append_new_volume(series: Series, title: str, project_slug: str | None = None) -> Project:
@@ -324,13 +326,11 @@ def detail(series: Series) -> SeriesDetail:
     from app.chapters import store as chapters
     from app.series import recap
 
-    infos = []
+    infos, missing = [], []
     for number, volume in enumerate(series.volumes, start=1):
-        try:
-            project = projects.get_project(volume)
-        # Not on this computer, or being replaced right now. One that cannot be read is an error.
-        except (AppError, FileNotFoundError):
-            log.warning("Volume %s of series %s is missing", volume, series.slug)
+        project = volume_here(volume)
+        if project is None:
+            missing.append(MissingVolume(number=number, slug=volume))
             continue
         chapter_list = chapters.list_chapters(volume)
         approved = sum(1 for c in chapter_list if c.status == "approved")
@@ -350,7 +350,12 @@ def detail(series: Series) -> SeriesDetail:
                 summary_outdated=bool(summary.summary) and summary.approved_chapters != approved,
             )
         )
-    return SeriesDetail(**series.model_dump(), volume_info=infos, progress=_progress(infos))
+    return SeriesDetail(
+        **series.model_dump(),
+        volume_info=infos,
+        missing_volumes=missing,
+        progress=_progress(infos),
+    )
 
 
 def _progress(infos: list[VolumeInfo]) -> float:
