@@ -1,6 +1,7 @@
 """Deletes a series, or removes one volume from it: volumes become standalone books and keep what
 they saw of the series. A volume that is not on this computer has nothing to keep."""
 
+import contextlib
 import json
 import logging
 import sqlite3
@@ -155,10 +156,11 @@ def _remove(slug: str, volume: str) -> None:
         for _, _, copied in changed:
             for series_id, own_id in copied:  # Written for an entry after it was copied
                 bible.remap(volume, -series_id, own_id)
-        jsonfile.write_json(note, OVER)
     except Exception:
         log.exception("The next start looks through %s once more", volume)
         return
+    with contextlib.suppress(OSError):  # In case the note itself cannot go
+        jsonfile.write_json(note, OVER)
     forget_removal(volume)
 
 
@@ -260,10 +262,8 @@ def _undo(changed: Changed) -> None:
                 if data[field] == after:
                     data[field] = before
             own = settings["series_overrides"][0]
-            data["series_overrides"] = [
-                *own,
-                *(f for f in project.series_overrides if f not in own),
-            ]
+            changed_since = [f for f in SHARED_FIELDS if data[f] not in settings[f]]
+            data["series_overrides"] = [*own, *(f for f in changed_since if f not in own)]
             if (restored := Project.model_validate(data)) != project:
                 projects.replace_project(restored)
         for series_id, own_id in reversed(copied):

@@ -92,6 +92,30 @@ def test_undoing_keeps_what_was_changed_meanwhile(client, trilogy, monkeypatch):
     assert views(series) == before and bible.list_entities(second) == []
 
 
+def test_a_setting_changed_while_a_deletion_fails_stays_in_use(client, trilogy, monkeypatch):
+    """The series was away, so nothing had noted that the volume changed it for itself."""
+    series, first, second, _third = trilogy
+    client.post(f"/api/series/{series}/volumes/{first}/reset", json={"fields": None})
+    real, detached = projects.replace_project, []
+
+    def locked(project) -> None:
+        if project.slug != second:
+            real(project)
+            detached.append(project.slug)
+            return
+        if detached == [first]:
+            change = {"naming_rules": ["Danach geändert"]}
+            detached.append(client.patch(f"/api/projects/{first}", json=change).status_code)
+        raise PermissionError(13, "in use")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(projects, "replace_project", locked)
+        response = client.delete(f"/api/series/{series}")
+    assert response.json()["detail"]["code"] == "series.in_use" and 200 in detached
+    project = projects.get_project(first)
+    assert (project.series, project.naming_rules) == (series, ["Danach geändert"])
+
+
 @pytest.mark.parametrize("what", ["promote", "update"])
 def test_a_number_is_read_and_written_for_the_same_list(client, trilogy, what, monkeypatch):
     """The first volume leaves between the two."""

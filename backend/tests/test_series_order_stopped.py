@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from app import jsonfile
 from app.backup import swap
 from app.bible import store as bible
 from app.config import get_settings
@@ -161,6 +162,21 @@ def test_a_volume_imported_meanwhile_stays_in_the_series(client, trilogy, monkey
     assert _upload(client, "/api/backup/import", data, replace=True).status_code == 201
     swap.recover()
     assert (views(series), content(second)[:2]) == before
+
+
+def test_a_note_that_cannot_be_changed_still_goes(client, trilogy, monkeypatch):
+    series, _first, second, _third = trilogy
+    write = jsonfile.write_json
+
+    def full_at_the_end(path, data) -> None:
+        if data == removal.OVER:
+            full()
+        write(path, data)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(jsonfile, "write_json", full_at_the_end)
+        assert client.delete(f"/api/series/{series}/volumes/{second}").status_code == 204
+    assert staging() == []
 
 
 def test_a_finished_removal_is_not_repeated(client, trilogy, monkeypatch):
