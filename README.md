@@ -12,7 +12,7 @@ The workflow: plan the book, write it chapter by chapter, check and revise it, t
 
 Claude (Anthropic's language model) writes and reviews; you decide. Nothing is approved, overwritten or published without your click. How to use each feature, where to find it and examples: [User guide](docs/guide/index.md). Status per milestone: [roadmap](docs/roadmap/index.md).
 
-<!-- features:start (generated from the frontmatter of docs/guide/*.md by backend/scripts/readme_features.py; do not edit by hand) -->
+<!-- features:start (generated from the readme: comments of docs/guide/*.md by backend/scripts/readme_features.py; do not edit by hand) -->
 
 ### Plan the book
 

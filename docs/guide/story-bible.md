@@ -1,4 +1,4 @@
----
+<!--
 readme:
 - section: plan
   order: 40
@@ -11,7 +11,7 @@ readme:
   text: Describe how a character speaks, or let Claude suggest it from the approved chapters. Claude
     writes dialogue with the profile, and a dialogue check marks lines that do not fit their speaker.
   links: '[Spec](docs/features/voices.md)'
----
+-->
 
 # Story Bible
 

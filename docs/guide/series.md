@@ -1,4 +1,4 @@
----
+<!--
 readme:
 - section: plan
   order: 80
@@ -13,7 +13,7 @@ readme:
   text: Imports an existing book (e.g. an already published volume) into a series, split into chapters
     and marked as finished, so the next volume can build on it.
   links: '[Spec](docs/features/series.md)'
----
+-->
 
 # Series and book import
 

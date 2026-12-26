@@ -1,4 +1,4 @@
----
+<!--
 readme:
 - section: publish
   order: 20
@@ -6,7 +6,7 @@ readme:
   text: Creates an English project from a finished German book, with a glossary deciding which names
     stay. Chapters are translated, checked and approved one by one.
   links: '[Spec](docs/features/translation.md)'
----
+-->
 
 # Translation
 

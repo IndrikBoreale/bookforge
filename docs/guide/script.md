@@ -1,4 +1,4 @@
----
+<!--
 readme:
 - section: plan
   order: 30
@@ -7,7 +7,7 @@ readme:
     characters, places, plot points and open gaps, and lists contradictions with suggested resolutions;
     writing starts once they are resolved.
   links: '[Spec](docs/features/script-review.md)'
----
+-->
 
 # Script and script review
 

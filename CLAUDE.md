@@ -36,7 +36,7 @@ Each rule lives in one place. Side rules: [backend/CLAUDE.md](backend/CLAUDE.md)
 - Specs: `docs/features/<area>.md`, open only the one you need. `docs/roadmap/` (index plus one file per milestone): only when planning a milestone or changing its status.
 
 ## Docs that must follow the code
-- README Features list: written by the release PR, never edited in a PR. A change that adds, removes or renames a user-visible feature edits the `readme:` frontmatter of its guide page (bold name plus 1–2 sentences for the author; format in `backend/scripts/readme_features.py`).
+- README Features list: written by the release PR, never edited in a PR. A change that adds, removes or renames a user-visible feature edits the `readme:` HTML comment above the title of its guide page (bold name plus 1–2 sentences for the author; format in `backend/scripts/readme_features.py`).
 - `README.md` by hand, in the same PR, for a new `.env` variable, requirement, start-script step or guide in `docs/`. Not for internal refactors or per slice.
 - `docs/guide/<page>.md` (user guide), in the same PR, when a change adds, removes or changes a user-visible feature, tab, page, panel, button label or workflow step. Each page keeps the sections What it does, Where to find it (English and German labels), How to use it, Example, Tips and limits, and links the specs it covers; a new page goes into `docs/guide/index.md`.
 - `docs/setup.md` when setup steps, start scripts or requirements change; `SECURITY.md` when reachability (host, ports, CORS, login), secret storage or supported versions change; `CONTRIBUTING.md` when the issue or PR process changes.

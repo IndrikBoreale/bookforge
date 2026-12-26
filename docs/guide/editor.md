@@ -1,4 +1,4 @@
----
+<!--
 readme:
 - section: check
   order: 130
@@ -7,7 +7,7 @@ readme:
     comments, and accept each change per chapter; comments become findings in the chapter text.
     Runs locally, without Claude.
   links: '[Spec](docs/features/editor-import.md)'
----
+-->
 
 # Editor round trip
 

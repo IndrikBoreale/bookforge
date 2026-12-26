@@ -1,4 +1,4 @@
----
+<!--
 readme:
 - section: plan
   order: 50
@@ -25,7 +25,7 @@ readme:
     chapter, how every plot thread runs from opening to resolution, and which setups are paid off;
     setups whose payoff is overdue are marked red, and every chapter number jumps into the chapter.'
   links: '[Spec](docs/features/story-overview.md)'
----
+-->
 
 # Outline, plot threads and story matrix
 

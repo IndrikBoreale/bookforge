@@ -1,4 +1,4 @@
----
+<!--
 readme:
 - section: plan
   order: 70
@@ -13,7 +13,7 @@ readme:
     of the book with the chapters that name them. Claude proposes new and changed relationships
     after each approval; you confirm them.
   links: '[Spec](docs/features/relations.md)'
----
+-->
 
 # Timeline and character state
 

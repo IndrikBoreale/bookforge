@@ -45,8 +45,8 @@ def local_targets(path: Path) -> list[str]:
     # The README's Features list is from the last release: its links are checked as generated.
     if path == README:
         text = text.replace(readme_features.current(), "")
-    # Frontmatter links (README features of a guide page) are relative to the README.
-    for target in LINK.findall(readme_features.strip_frontmatter(text)):
+    # Links in the readme: comment of a guide page are relative to the README.
+    for target in LINK.findall(readme_features.strip_entries(text)):
         if re.match(r"^[a-z]+:", target) or target.startswith("#"):
             continue
         targets.append(target.split("#", 1)[0])
@@ -181,7 +181,7 @@ def test_every_tab_and_sidebar_page_is_in_a_where_to_find_it_section():
 def test_every_readme_feature_links_its_guide_page():
     features = readme_features.render()
     bullets = [line for line in features.splitlines() if line.startswith("- **")]
-    assert bullets, "no guide page has a readme: block"
+    assert bullets, "no guide page has a readme: comment"
     missing = [b.split("**")[1] for b in bullets if "](docs/guide/" not in b]
     assert missing == [], "add a [Guide](docs/guide/<page>.md) link to these README features"
 
@@ -193,7 +193,7 @@ def test_the_links_of_the_generated_readme_features_resolve():
         for target in targets
         if not re.match(r"^[a-z]+:|#", target) and not (ROOT / target.split("#")[0]).exists()
     ]
-    assert broken == [], "fix these links in the readme: blocks of docs/guide/"
+    assert broken == [], "fix these links in the readme: comments of docs/guide/"
 
 
 def test_the_readme_has_the_markers_of_the_features_list():

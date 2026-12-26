@@ -1,4 +1,4 @@
----
+<!--
 readme:
 - section: style
   order: 10
@@ -20,7 +20,7 @@ readme:
     so you only train the ones you write. It can retrain automatically when enough new approved text
     exists and only replaces the active version if it performs better; older versions can be restored.
   links: 'Guide: [docs/style-model.md](docs/style-model.md)'
----
+-->
 
 # Your style
 
