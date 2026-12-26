@@ -19,7 +19,7 @@ from tests.helpers import backup as backup_helpers
 from tests.helpers import series_delete, series_order
 from tests.helpers.backup import _export, _upload
 from tests.helpers.series_delete import content, everything, staging
-from tests.helpers.series_order import begins, view, views
+from tests.helpers.series_order import begins, describe, view, views
 from tests.helpers.variants import rows
 
 saga = backup_helpers.saga
@@ -84,8 +84,8 @@ def removed(series: str, slug: str, before: dict) -> None:
         (*SETTINGS, 1, "after"),
         (*SERIES, 1, "before"),
         (*SERIES, 1, "after"),
-        (*FINISH, 1, "before"),
-        (*FINISH, 1, "after"),
+        (*FINISH, 2, "before"),
+        (*FINISH, 2, "after"),
     ],
     ids=lambda point: f"{point[1]}-{point[2]}-{point[3]}",
 )
@@ -180,6 +180,63 @@ def test_a_volume_that_joined_again_stays(client, trilogy, monkeypatch):
     client.post(f"/api/series/{series}/volumes", json={"project": second})
     swap.recover()
     assert second in series_store.get_series(series).volumes and staging() == []
+
+
+@pytest.mark.parametrize("then", ["restart", "retry"])
+def test_an_undone_removal_is_over(client, trilogy, then, monkeypatch):
+    """Its note could not go: nothing of it may be used after the author went on."""
+    series, _first, second, _third = trilogy
+    unlink = Path.unlink
+
+    def locked(path, **kwargs) -> None:
+        if path.name.startswith(removal.LEAVING):
+            raise PermissionError(errno.EACCES, "in use")
+        unlink(path, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "unlink", locked)
+        patch.setattr(projects, "replace_project", full)
+        with pytest.raises(OSError, match="disk full"):
+            client.delete(f"/api/series/{series}/volumes/{second}")
+    assert staging()
+    describe(series, "Mara Lindqvist", second, "Inzwischen anders.")
+    before = views(series)
+    if then == "restart":
+        swap.recover()
+        assert views(series) == before and staging() == []
+    else:
+        assert client.delete(f"/api/series/{series}/volumes/{second}").status_code == 204
+        removed(series, second, before)
+
+
+def test_another_damaged_file_does_not_cost_the_note(trilogy):
+    """Only the note says what the volume saw: it stays until the volume has it."""
+    series, _first, second, _third = trilogy
+    before = views(series)
+    run_until(series, second, (*ENTRY, 1, "after"))
+    file = projects.projects_root() / second / projects.PROJECT_FILE
+    whole = file.read_bytes()
+    file.write_bytes(b"")
+    swap.recover()
+    assert staging()
+    file.write_bytes(whole)
+    swap.recover()
+    removed(series, second, before)
+
+
+def test_a_locked_file_is_named(client, trilogy, monkeypatch):
+    series, _first, second, _third = trilogy
+    before = everything(trilogy)
+
+    def locked(*args) -> None:
+        raise PermissionError(errno.EACCES, "in use")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(projects, "replace_project", locked)
+        response = client.delete(f"/api/series/{series}/volumes/{second}")
+    assert response.status_code == 409
+    assert response.json()["detail"]["code"] == "series.volume_in_use"
+    assert everything(trilogy) == before and staging() == []
 
 
 def test_a_damaged_note_changes_nothing(client, trilogy):

@@ -1,7 +1,10 @@
 """A volume that is imported between others of a series that is here (#491): it sees what it saw,
 nothing that begins after it, and the others go on seeing what they saw."""
 
+import contextlib
+import random
 import shutil
+import sqlite3
 
 import pytest
 
@@ -65,6 +68,52 @@ def test_a_removed_volume_comes_back_as_it_was(client, trilogy, index, here):
     assert recap.get_summary(series, slug).summary == "So war es."
 
 
+def test_an_archive_from_before_the_order_was_noted(client, trilogy):
+    """Neither the archive nor the series here says what its numbers stand for."""
+    series, first, second, third = trilogy
+    before = views(series)
+
+    def forget() -> None:
+        with contextlib.closing(
+            sqlite3.connect(series_store.series_dir(series) / "series.db")
+        ) as c:
+            c.execute("DROP TABLE volume_order")
+            c.execute("DELETE FROM schema_migrations WHERE name LIKE '%volume_order'")
+            c.commit()
+
+    forget()
+    data = _export(client, second)
+    leave(client, series, second, here=False)
+    forget()
+    bring_back(client, data)
+    assert views(series) == before
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_leaving_and_coming_back_in_any_order(client, trilogy, seed):
+    """In the end every volume sees what it saw. Archives are from a time when all were there: only
+    those know the place among all others."""
+    series, *volumes = trilogy
+    chance = random.Random(seed)
+    before = views(series), begins(series), described(series)
+    archives = {slug: [_export(client, slug)] for slug in volumes}
+    for _ in range(8):
+        here = series_store.get_series(series).volumes
+        slug = chance.choice(volumes)
+        if slug not in here:
+            bring_back(client, chance.choice(archives[slug]))
+        elif len(here) > 1:
+            if len(here) == len(volumes):
+                archives[slug].append(_export(client, slug))
+            leave(client, series, slug, here=False)
+        now = views(series)
+        assert now == {v: before[0][v] for v in now}
+    for slug in volumes:
+        if slug not in series_store.get_series(series).volumes:
+            bring_back(client, chance.choice(archives[slug]))
+    assert (views(series), begins(series)) == before[:2]
+
+
 @pytest.mark.parametrize("order", [(0, 1), (1, 0)])
 def test_two_neighbours_come_back(client, trilogy, order):
     """The entries of both went to the third volume meanwhile."""
@@ -76,6 +125,31 @@ def test_two_neighbours_come_back(client, trilogy, order):
     for index in order:
         bring_back(client, archives[index])
     assert views(series) == before
+
+
+def test_an_entry_planned_far_ahead_keeps_its_place(client, trilogy):
+    series, *_, third = trilogy
+    add_entry(series, "Ferne", 5)
+    data = _export(client, third)
+    leave(client, series, third, here=False)
+    bring_back(client, data)
+    assert {n: b for n, b in begins(series).items() if isinstance(b, int)} == {
+        "Erbe": 1,
+        "Ferne": 2,
+    }
+
+
+def test_the_next_volume_follows_its_descriptions_again(client, trilogy):
+    """It got them while the volume was away, and never had its own."""
+    series, _first, second, third = trilogy
+    before = described(series)
+    data = _export(client, second)
+    leave(client, series, second, here=False)
+    assert ("Riff", third, "Tief.") in described(series)
+    bring_back(client, data)
+    assert described(series) == before
+    describe(series, "Riff", second, "Neu.")
+    assert view(series, third)["Riff"] == ("Neu.", {})
 
 
 def test_it_sees_no_newer_entry_that_begins_after_it(client, trilogy):
@@ -159,20 +233,21 @@ def test_a_new_series_leaves_out_the_place_of_another_book(client, trilogy):
 
 
 def everything(series: str) -> tuple:
-    return series_dump(series), series_store.get_series(series).volumes
+    return sorted(series_dump(series)), series_store.get_series(series).volumes
 
 
+@pytest.mark.parametrize("handed_on", [True, False], ids=["handed on", "gone"])
 @pytest.mark.parametrize("stopped", [True, False], ids=["stopped", "failed"])
 @pytest.mark.parametrize("index", [0, 1, 2])
 def test_an_unfinished_import_leaves_the_series_as_it_was(
-    client, trilogy, index, stopped, monkeypatch
+    client, trilogy, index, stopped, handed_on, monkeypatch
 ):
     series, *volumes = trilogy
     slug = volumes[index]
     describe(series, "Hafen", slug, "Groß.")
     data = _export(client, slug)
     leave(client, series, slug, here=True)
-    if index < 2:  # Otherwise the next volume has all that this one changed
+    if index < 2 and not handed_on:  # What this one had changed for the next volume
         for name in ("Hafen", "Mara Lindqvist"):
             series_bible.delete_override(series, entry(series, name).id, volumes[index + 1])
     add_entry(series, "Übernächster", 4)

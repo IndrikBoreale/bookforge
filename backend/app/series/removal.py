@@ -14,7 +14,7 @@ from app.bible import store as volume_bible
 from app.errors import AppError, conflict
 from app.projects import store as projects
 from app.projects.models import SHARED_FIELDS, Project
-from app.series import bible, store
+from app.series import bible, order, store
 from app.series.models import Series, VolumeEntity
 from app.variants import guards as variants
 
@@ -86,6 +86,25 @@ def _leave(slug: str, volume: str) -> None:
         store._touch(series, volumes=[v for v in series.volumes if v != volume])
 
 
+def _read_note(note: Path) -> dict | None:
+    """None if there is nothing to do any more: the removal was undone, or the note is damaged,
+    e.g. after a power loss. Then the volume stays where it is."""
+    try:
+        noted = json.loads(jsonfile.read_text(note))
+    except ValueError:
+        log.exception("%s is damaged", note)
+        return None
+    return None if noted.get("undone") else noted
+
+
+def is_leaving(volume: str) -> bool:
+    return any(_read_note(note) for note in _notes(volume))
+
+
+def _in_use(exc: Exception) -> bool:
+    return isinstance(exc, PermissionError) or cause.is_locked(exc)
+
+
 def remove_volume(slug: str, project_slug: str) -> Series:
     """The others go on seeing what they saw (`order.follow`). A volume that is here gets its
     copies and settings first; if that fails, nothing has changed, and after a stop the next
@@ -97,34 +116,46 @@ def remove_volume(slug: str, project_slug: str) -> Series:
         if project is None:
             _leave(slug, project_slug)
             return store.get_series(slug)
-        if former := _notes(project_slug):  # It has some of its copies already
-            _finish(former[0])
-            forget_removal(project_slug)
-            if project_slug not in (series := store.get_series(slug)).volumes:
-                return series
-            project = here(project_slug)
-        plan = {project_slug: _kept(slug, project)}
-        changed: list[tuple[Project, Copied]] = []
-        note = _staging_root() / f"{LEAVING}{project_slug}.{uuid.uuid4().hex[:8]}"
-        jsonfile.write_json(note, {"series": slug, "plan": plan})
-        try:
-            detach(plan, changed)
-            _leave(slug, project_slug)
-        except Exception:
-            try:
-                _undo(changed)
-            except Exception as failed:
-                log.exception("The next start finishes removing %s", project_slug)
-                title = project.title
-                raise AppError(500, "series.volume_not_finished", title=title) from failed
-            forget_removal(project_slug)
-            raise
+        for noted in filter(None, map(_read_note, _notes(project_slug))):
+            _finish(noted)  # It has some of its copies already
         forget_removal(project_slug)
+        if project_slug in store.get_series(slug).volumes:
+            _remove(slug, project_slug)
         return store.get_series(slug)
 
 
-def _finish(note: Path) -> None:
-    noted = json.loads(jsonfile.read_text(note))
+def _remove(slug: str, volume: str) -> None:
+    changed: list[tuple[Project, Copied]] = []
+    note = _staging_root() / f"{LEAVING}{volume}.{uuid.uuid4().hex[:8]}"
+    with order.lock:  # From here on nothing new of the volume goes into the series Bible
+        project = projects.get_project(volume)
+        noted = {"series": slug, "plan": {volume: _kept(slug, project)}}
+        jsonfile.write_json(note, noted)
+    try:
+        detach(noted["plan"], changed)
+        _leave(slug, volume)
+    except Exception as exc:
+        try:
+            _undo(changed)
+            jsonfile.write_json(note, {"undone": True})
+        except Exception as failed:
+            log.exception("The next start finishes removing %s", volume)
+            title = project.title
+            raise AppError(500, "series.volume_not_finished", title=title) from failed
+        forget_removal(volume)
+        if not _in_use(exc):
+            raise
+        log.warning("Could not remove %s from its series", volume, exc_info=True)
+        raise conflict("series.volume_in_use", title=project.title) from None
+    try:
+        detach(noted["plan"])  # What was written meanwhile for an entry that was copied by then
+    except Exception:
+        log.exception("The next start looks through %s once more", volume)
+        return
+    forget_removal(volume)
+
+
+def _finish(noted: dict) -> None:
     if (series := store._read(store.series_root() / noted["series"])) is not None:
         for volume in noted["plan"]:
             _leave(series.slug, volume)
@@ -136,13 +167,11 @@ def finish_removals() -> None:
     for note in _notes("*"):
         log.warning("Finishing the removal of a volume: %s", note.name)
         try:
-            _finish(note)
-        except ValueError:  # Damaged, e.g. after a power loss: the volume stays where it is
-            log.exception("%s is damaged", note)
+            if noted := _read_note(note):
+                _finish(noted)
+            note.unlink(missing_ok=True)
         except Exception:  # The others still can be
             log.exception("%s is left for the next start", note)
-            continue
-        note.unlink(missing_ok=True)
 
 
 def delete_series(slug: str) -> None:
@@ -168,7 +197,7 @@ def _delete(slug: str) -> None:
         folder = store.series_dir(slug)
         swap.remove(folder, plan, lambda: detach(plan, changed), lambda: _undo(changed))
     except (PermissionError, sqlite3.OperationalError) as exc:
-        if isinstance(exc, sqlite3.Error) and not cause.is_locked(exc):
+        if not _in_use(exc):
             raise
         log.warning("Could not delete the series %s", slug, exc_info=True)
         raise conflict("series.in_use", title=title) from None
@@ -208,7 +237,7 @@ def detach(plan: dict, changed: list[tuple[Project, Copied]] | None = None) -> N
         else:
             changed.append((project, copied))
         copy_entries(entries, volume, copied)
-        data = project.model_dump(mode="json")
+        data = (projects.stored(volume) or project).model_dump(mode="json")
         for field, (before, after) in kept["settings"].items():
             if data[field] == before:
                 data[field] = after
@@ -218,8 +247,10 @@ def detach(plan: dict, changed: list[tuple[Project, Copied]] | None = None) -> N
 def _undo(changed: list[tuple[Project, Copied]]) -> None:
     """Nothing of this is shared with the series."""
     for project, copied in reversed(changed):
-        if projects.stored(project.slug) not in (None, project):
-            projects.replace_project(project)
+        if current := projects.stored(project.slug):  # Its title may be another one by now
+            was = {field: getattr(project, field) for field in FROM_SERIES}
+            if (restored := current.model_copy(update=was)) != current:
+                projects.replace_project(restored)
         for series_id, own_id in reversed(copied):
             bible.remap(project.slug, own_id, -series_id)
             volume_bible.delete_entity(project.slug, own_id)

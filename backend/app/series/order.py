@@ -10,10 +10,12 @@ The list in series.yaml decides, and writing it is the one step that counts. ser
 list its numbers stand for; if that is another one, BookForge was stopped in between, and `settle`
 catches up as soon as the database is opened."""
 
+import functools
 import json
 import logging
 import sqlite3
 import threading
+from collections.abc import Callable
 
 from pydantic import BaseModel, Field
 
@@ -28,10 +30,23 @@ log = logging.getLogger(__name__)
 lock = threading.RLock()
 
 
+def locked[**P, T](change: Callable[P, T]) -> Callable[P, T]:
+    """For what reads the place of a volume or an entry and then writes it."""
+
+    @functools.wraps(change)
+    def run(*args: P.args, **kwargs: P.kwargs) -> T:
+        with lock:
+            return change(*args, **kwargs)
+
+    return run
+
+
 class Description(BaseModel):
     entity_id: int
     description: str
     attributes: dict[str, str]
+    # The volumes that have a description of their own in the archive
+    volumes: list[str]
 
 
 class Recap(BaseModel):
@@ -46,11 +61,15 @@ class Joining(BaseModel):
     noted before the list changes. Afterwards it says how to take the change back."""
 
     volume: str
-    sees: dict[int, bool] = Field(default_factory=dict)
+    # How many volumes after it an entry begins; 0 and less: it sees the entry
+    begins: dict[int, int] = Field(default_factory=dict)
+    last: bool = False
     described: list[Description] = Field(default_factory=list)
     recap: Recap | None = None
     # Marks the descriptions that were added
     at: str = Field(default_factory=now_iso)
+    # Descriptions the next volume had only taken over (entry, time)
+    returned: list[tuple[int, str]] = Field(default_factory=list)
     # The list and the numbers (entry, before, after) of the change
     before: list[str] = Field(default_factory=list)
     numbers: list[tuple[int, int, int]] = Field(default_factory=list)
@@ -93,6 +112,11 @@ def follow(conn: sqlite3.Connection, volumes: list[str]) -> None:
         return
     joining = _noted(conn)
     if joining and joining.take_back:
+        conn.executemany(  # The next volume takes them over again
+            "UPDATE entity_overrides SET updated_at = ? WHERE entity_id = ? AND volume = ?"
+            " AND updated_at = ?",
+            [(at, entry, joining.volume, joining.at) for entry, at in joining.returned],
+        )
         conn.execute("DELETE FROM entity_overrides WHERE updated_at = ?", (joining.at,))
     before = _numbers(conn)
     after = {e: _place(old, volumes, n) for e, n in before.items()}
@@ -137,20 +161,29 @@ def _describe(conn: sqlite3.Connection, joining: Joining, volumes: list[str]) ->
     # Left by a version that kept what a volume outside of the list had changed
     conn.execute("DELETE FROM entity_overrides WHERE volume = ?", (joining.volume,))
     for entry in bible._all(conn):
-        # The volumes before it do not see the entry, those after it do: its archive decides
-        sees = joining.sees.get(entry.id)
-        if sees and entry.first_volume == number + 1:
+        # Only where no other volume here sees a difference: its archive decides
+        begins = joining.begins.get(entry.id)
+        if begins is not None and begins <= 0 and entry.first_volume == number + 1:
             _renumber(conn, {entry.id: number})
-        elif sees is False and entry.first_volume == number:
-            _renumber(conn, {entry.id: number + 1})
+        elif begins and begins > 0 and not following:
+            # For a volume still to come. It moved up by one when this one left
+            moved_up = number + (begins if joining.last else 1) - 1
+            if entry.first_volume == moved_up:
+                _renumber(conn, {entry.id: moved_up + 1})
         if (mine := own.get(entry.id)) is None:
             continue
         if following:
             seen = bible.as_seen(entry, volumes, following)
             changed = {**entry.attributes, **mine.attributes}
-            if seen.override_from != following and (
-                (seen.description, seen.attributes) != (mine.description, changed)
-            ):
+            same = (seen.description, seen.attributes) == (mine.description, changed)
+            if same and seen.override_from == following and following not in mine.volumes:
+                [taken] = [o for o in entry.overrides if o.volume == following]
+                conn.execute(
+                    "DELETE FROM entity_overrides WHERE entity_id = ? AND volume = ?",
+                    (entry.id, following),
+                )
+                joining.returned.append((entry.id, taken.updated_at.isoformat()))
+            elif not same and seen.override_from != following:
                 kept = next((o for o in entry.overrides if o.volume == seen.override_from), None)
                 override(entry.id, following, seen.description, kept.attributes if kept else {})
         override(entry.id, joining.volume, mine.description, mine.attributes)
