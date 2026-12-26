@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Response
 
 from app.projects.models import Project
-from app.series import bible, recap, removal, store
+from app.series import bible, moving, recap, removal, store
 from app.series.models import (
     FieldsRequest,
     NextVolume,
@@ -16,6 +16,7 @@ from app.series.models import (
     SeriesEntityCreate,
     SeriesEntityUpdate,
     SeriesUpdate,
+    SeriesUpdated,
     SummaryUpdate,
     VolumeAdd,
     VolumeEntity,
@@ -40,8 +41,8 @@ def get_series(slug: str) -> SeriesDetail:
 
 
 @router.patch("/{slug}")
-def update_series(slug: str, data: SeriesUpdate) -> SeriesDetail:
-    return store.detail(store.update_series(slug, data))
+def update_series(slug: str, data: SeriesUpdate) -> SeriesUpdated:
+    return moving.update_series(slug, data)
 
 
 @router.delete("/{slug}", status_code=204)

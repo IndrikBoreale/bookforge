@@ -5,6 +5,8 @@ export type Series = Model<'Series'>
 export type VolumeInfo = Model<'VolumeInfo'>
 export type MissingVolume = Model<'MissingVolume'>
 export type SeriesDetail = Model<'SeriesDetail'>
+export type SeriesUpdated = Model<'SeriesUpdated'>
+export type NoLongerSeen = Model<'NoLongerSeen'>
 export type EntityOverride = Model<'EntityOverride'>
 export type SeriesEntity = Model<'SeriesEntity'>
 export type VolumeEntity = Model<'VolumeEntity'>
@@ -24,7 +26,7 @@ export const seriesApi = {
   }) => request<SeriesDetail>('/api/series', json('POST', data)),
   get: (slug: string) => request<SeriesDetail>(s(slug)),
   update: (slug: string, data: Partial<{ title: string; description: string; volumes: string[] }>) =>
-    request<SeriesDetail>(s(slug), json('PATCH', data)),
+    request<SeriesUpdated>(s(slug), json('PATCH', data)),
   remove: (slug: string) => del(s(slug)),
 
   addVolume: (slug: string, project: string) =>

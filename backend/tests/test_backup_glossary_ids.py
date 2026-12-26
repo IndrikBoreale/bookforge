@@ -13,6 +13,7 @@ from app.bible.models import EntityCreate
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
 from app.projects import store as projects
+from app.projects.db import connect as projects_connect
 from app.series import bible as series_bible
 from app.series import glossary as series_glossary
 from app.series.models import SeriesEntityUpdate
@@ -244,6 +245,21 @@ def test_a_renamed_entry_is_found_by_the_name_it_had_last(client, pair):
     leave(client, original)
     import_archive(client, data, replace=True)
     assert rows(translation) == before
+
+
+def test_a_name_that_went_to_another_entry_is_no_match(client, pair):
+    """Its own entry is deleted, and "Mara" was somebody else already."""
+    original, translation = pair
+    data = _export(client, original)
+    series_bible.update_entity(SERIES, 1, SeriesEntityUpdate(name="Mara Berg"))
+    series_bible.update_entity(SERIES, 2, SeriesEntityUpdate(name="Mara"))
+    with projects_connect(translation) as conn:
+        conn.execute("DELETE FROM glossary WHERE source_id = -2")
+    leave(client, original)
+    series_bible.delete_entity(SERIES, 1)
+    lost = rows(translation)["Mara"]
+    import_archive(client, data, replace=True)
+    assert rows(translation)["Mara"] == lost and lost[0] > 0
 
 
 def test_an_entry_of_the_archive_with_the_number_of_a_copy(client, pair):
