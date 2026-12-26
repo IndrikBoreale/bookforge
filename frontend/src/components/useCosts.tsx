@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFormat } from '../useFormat'
+import { ask } from '../useLoss'
 import { costsApi, type CostAction, type CostEstimate } from '../costsApi'
 
 /** USD amounts in the UI language; same as `useFormat().money`. */
@@ -11,14 +12,15 @@ export function useMoney() {
 /**
  * Cost estimate shown before an expensive Claude action (M13).
  * Returns the hint to render and a check to call before starting the action: if the
- * estimate would exceed the project budget, the author has to confirm first.
+ * estimate would exceed the project budget, the author has to confirm first. `loss` (`useLoss`)
+ * is asked in the same question, also within the budget.
  */
 export function useCostEstimate(
   slug: string,
   action: CostAction,
   chapter?: number,
   enabled = true,
-): { hint: ReactNode; confirmBudget: () => boolean } {
+): { hint: ReactNode; confirmBudget: (loss?: string) => boolean } {
   const { t } = useTranslation()
   const fmt = useFormat()
   const money = fmt.money
@@ -38,7 +40,7 @@ export function useCostEstimate(
     }
   }, [slug, action, chapter, enabled])
 
-  if (!enabled || !estimate) return { hint: null, confirmBudget: () => true }
+  if (!enabled || !estimate) return { hint: null, confirmBudget: (loss = '') => ask(loss) }
 
   const budget = {
     spent: money(estimate.budget.spent_usd),
@@ -60,26 +62,25 @@ export function useCostEstimate(
       )}
     </p>
   )
-  return { hint, confirmBudget: () => confirm(estimate) }
+  return { hint, confirmBudget: (loss) => confirm(estimate, loss) }
 }
 
 type BudgetEstimate = Pick<CostEstimate, 'cost_usd' | 'exceeds_budget' | 'budget'>
 
-/** Asks before a call whose estimate exceeds the project budget; true when it may start. */
+/** Asks before a call whose estimate exceeds the project budget or that costs input (`loss`); true when it may start. */
 export function useBudgetConfirm() {
   const { t } = useTranslation()
   const money = useMoney()
-  return (estimate: BudgetEstimate) =>
-    !estimate.exceeds_budget ||
+  return (estimate: BudgetEstimate, loss = '') => {
     // Already used up: the backend asks for its own confirmation, don't ask twice.
-    estimate.budget.state === 'exceeded' ||
-    window.confirm(
-      t('costs.estimateConfirm', {
-        cost: money(estimate.cost_usd),
-        spent: money(estimate.budget.spent_usd),
-        limit: money(estimate.budget.limit_usd ?? 0),
-      }),
-    )
+    const exceeds = estimate.exceeds_budget && estimate.budget.state !== 'exceeded'
+    const params = {
+      cost: money(estimate.cost_usd),
+      spent: money(estimate.budget.spent_usd),
+      limit: money(estimate.budget.limit_usd ?? 0),
+    }
+    return ask(exceeds ? t('costs.estimateConfirm', params) : '', loss)
+  }
 }
 
 export function useActionLabel() {

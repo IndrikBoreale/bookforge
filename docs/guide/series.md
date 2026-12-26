@@ -55,6 +55,7 @@ You published volume 1 of a trilogy before you used BookForge. Create a series "
 - A translation cannot be a volume of a series; translations of later volumes reuse the same glossary, so names stay the same across the English editions.
 - Removing a volume makes it a standalone book that keeps the Bible entries it could see; deleting a series keeps all volumes as books of their own. If a file of the series is in use at that moment, BookForge says so and nothing changes: try again shortly.
 - If you leave the series page with an unsaved description, volume summary or Series Bible entry, or the **Story Bible** tab with an unsaved description for one volume, BookForge asks: **Save and leave** (*Speichern und verlassen*), **Discard** (*Verwerfen*) or **Stay** (*Bleiben*).
+- **Edit** (*Bearbeiten*) on another entry of the Series Bible keeps the open one if you changed something in it.
 - A book import costs one summary and Bible suggestion per chapter; an interrupted import does not continue on its own, so use **Resume** (*Fortsetzen*).
 
 Technical spec: [Series](../features/series.md)

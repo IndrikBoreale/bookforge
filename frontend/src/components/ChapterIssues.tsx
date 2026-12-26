@@ -16,13 +16,15 @@ type Props = {
   dirty: boolean
   /** `choice`: the resolution picked on the decision card (M26) */
   onFix: (issue: LogicIssue, choice?: string) => void
+  /** The decision a fix was started with, until it has worked out. */
+  decision: { issue: number; choice: string } | null
   onDismiss: (issue: LogicIssue) => void
   /** A located fix was applied (M20): the chapter must be reloaded */
   onFixed: () => void
 }
 
 /** Logic issues from the whole-book check that concern this chapter, to fix or dismiss. */
-export default function ChapterIssues({ slug, issues, fixedIssues, fixParam, busy, hasDraft, dirty, onFix, onDismiss, onFixed }: Props) {
+export default function ChapterIssues({ slug, issues, fixedIssues, fixParam, busy, hasDraft, dirty, onFix, decision, onDismiss, onFixed }: Props) {
   const { t } = useTranslation()
   return (
     <section className="stack issues-card">
@@ -47,7 +49,13 @@ export default function ChapterIssues({ slug, issues, fixedIssues, fixParam, bus
               </p>
             )}
             {issue.options.length > 0 && hasDraft && (
-              <DecisionCard options={issue.options} disabled={!!busy} onDecide={(choice) => onFix(issue, choice)} />
+              <DecisionCard
+                issueId={issue.id}
+                options={issue.options}
+                initial={decision?.issue === issue.id ? decision.choice : ''}
+                disabled={!!busy}
+                onDecide={(choice) => onFix(issue, choice)}
+              />
             )}
             <div className="row">
               <button

@@ -16,7 +16,8 @@ type Props = {
  * The chapter's tools as a tab list on the right; one panel is open at a time. Arrow keys move
  * between tabs, Enter or a click opens one (a second click closes it), Esc closes the open panel.
  * Every panel stays mounted while closed, so running tools (autopilot) keep their state; while a
- * text streams into the editor the panels are removed and the tabs disabled.
+ * text streams into the editor they are hidden and the tabs disabled; once Claude
+ * writes for sure, those that depend on the text are removed and start anew with it (all but `keep`).
  */
 export default function ChapterToolRail({ ctx, requested, onOpen }: Props) {
   const { t } = useTranslation()
@@ -60,10 +61,10 @@ export default function ChapterToolRail({ ctx, requested, onOpen }: Props) {
         if (e.key === 'Escape' && openIndex >= 0 && !e.defaultPrevented) close()
       }}
     >
-      {!ctx.streaming && (
+      {(!ctx.writing || panels.some((panel) => panel.keep)) && (
         <ChapterContext value={ctx}>
-          <div className="chapter-rail-panels" hidden={openIndex < 0}>
-            {panels.map((panel) => {
+          <div className="chapter-rail-panels" hidden={openIndex < 0 || ctx.streaming}>
+            {panels.filter((panel) => panel.keep || !ctx.writing).map((panel) => {
               const title = t(panel.titleKey(ctx))
               const tip = panel.tipKey?.(ctx)
               return (

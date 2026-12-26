@@ -20,6 +20,8 @@ export type ChapterPanel = {
   tipKey?: (ctx: ChapterCtx) => string
   badge?: (ctx: ChapterCtx) => number
   when: (ctx: ChapterCtx) => boolean
+  /** Stays mounted while Claude writes: it holds input that does not depend on the text. */
+  keep?: boolean
   render: (ctx: ChapterCtx) => ReactNode
   /** Ctrl+K palette actions that open this panel while the chapter is open. */
   commands?: PaletteCommand[]

@@ -16,6 +16,8 @@ export type ChapterCtx = {
   hasDraft: boolean
   /** A draft, fix or expansion is streaming into the editor. */
   streaming: boolean
+  /** The writing has begun for sure, so the tools that depend on the text start anew with it. */
+  writing: boolean
   busy: string | null
   /** The approval of this chapter runs, or a request of `track` with `lockText`: nothing may change its text until it is done. */
   approving: boolean
@@ -43,6 +45,8 @@ export type ChapterCtx = {
   /** Issue id from `?fix=`, highlighted in the issue list. */
   fixParam: number | null
   onFixIssue: (issue: LogicIssue, choice?: string) => void
+  /** The decision a fix was started with, until it has worked out. */
+  decision: { issue: number; choice: string } | null
   onDismissIssue: (issue: LogicIssue) => void
 }
 
@@ -54,6 +58,9 @@ export function useChapter(): ChapterCtx {
   if (!ctx) throw new Error('useChapter outside of ChapterView')
   return ctx
 }
+
+/** Scope of the own decision for an issue (`useLoss`): the fix that uses it does not ask about it. */
+export const decisionScope = (issueId: number) => `decision-${issueId}`
 
 /** The plan (title, notes, scene plan) is fixed once approved. Translations have no plan step. */
 export function isPlanEditable(chapter: ChapterDetail, isTranslation: boolean) {

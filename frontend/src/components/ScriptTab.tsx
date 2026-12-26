@@ -6,8 +6,9 @@ import { Link } from 'react-router-dom'
 import { projectsApi } from '../projectsApi'
 import { scriptReviewApi, type ScriptReview } from '../scriptReviewApi'
 import { ErrorMessage } from './ErrorMessage'
-import ScriptReviewPanel from './ScriptReviewPanel'
+import ScriptReviewPanel, { ANSWERS } from './ScriptReviewPanel'
 import { useAction, useApiData } from '../useApi'
+import { ask, useLoss } from '../useLoss'
 import type { ProjectTab } from '../projectTab'
 
 export default function ScriptTab({ slug }: { slug: string }) {
@@ -22,8 +23,13 @@ export default function ScriptTab({ slug }: { slug: string }) {
   const files = data?.[0] ?? []
   const review = data?.[1] ?? null
   const setReview = (rev: ScriptReview) => setData((d) => (d ? [d[0], rev] : d))
-  const { run, error } = useAction()
+  const { run, busy: changing, error } = useAction()
+  const { run: runPreview, error: previewError } = useAction()
   const { run: runAnalysis, busy: analyzing, error: reviewError } = useAction()
+
+  // A new analysis has new contradictions, and changed files make the current ones out of date
+  const loss = useLoss()
+  const lostAnswers = () => loss('replacesAnswer', ANSWERS)
 
   async function analyze() {
     const result = await runAnalysis(() => scriptReviewApi.analyzeScript(slug))
@@ -31,14 +37,14 @@ export default function ScriptTab({ slug }: { slug: string }) {
   }
 
   async function open(name: string) {
-    await run(async () => {
+    await runPreview(async () => {
       setContent((await projectsApi.readScript(slug, name)).content)
       setSelected(name)
     })
   }
 
   async function upload(list: FileList | null) {
-    if (!list?.length) return
+    if (!list?.length || !ask(lostAnswers())) return
     await run(async () => {
       await projectsApi.uploadScript(slug, Array.from(list))
       setUploaded(true)
@@ -49,7 +55,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
   }
 
   async function remove(name: string) {
-    if (!confirm(t('script.confirmDelete', { name }))) return
+    if (!ask(t('script.confirmDelete', { name }), lostAnswers())) return
     await run(async () => {
       await projectsApi.deleteScript(slug, name)
       if (selected === name) setSelected(null)
@@ -74,7 +80,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
             }}
           />
         </label>
-        <ErrorMessage error={[error, loadError]} />
+        <ErrorMessage error={[error, previewError, loadError]} />
         {uploaded && (
           <p className="hint">
             {t('prefill.ready')} <Link to={`/projects/${encodeURIComponent(slug)}/book`}>{t('prefill.openBook')}</Link>
@@ -107,7 +113,8 @@ export default function ScriptTab({ slug }: { slug: string }) {
         slug={slug}
         review={review}
         analyzing={analyzing}
-        onAnalyze={() => void analyze()}
+        locked={analyzing || changing}
+        onAnalyze={() => ask(lostAnswers()) && void analyze()}
         onChange={setReview}
       />
     </>

@@ -24,6 +24,7 @@ export const panel: ChapterPanel = {
           hasDraft={c.hasDraft}
           dirty={c.dirtyContent}
           onFix={c.onFixIssue}
+          decision={c.decision}
           onDismiss={c.onDismissIssue}
           onFixed={c.reloadChapter}
         />

@@ -42,6 +42,8 @@ export function useChapterWriting({ slug, number, chapter, apply, showChapter, f
   const fmt = useFormat()
   const progress = useDraftProgress()
   const [streamText, setStreamText] = useState<string | null>(null)
+  // Claude writes for sure: until then a refused start still leaves everything as it was
+  const [started, setStarted] = useState(false)
   // `begun`: the job runs for sure, so this page may go away; `stopped`: cancelled before that
   const active = useRef<{ controller: AbortController; begun: boolean; stopped: boolean } | null>(null)
   const left = useRef(false)
@@ -60,11 +62,12 @@ export function useChapterWriting({ slug, number, chapter, apply, showChapter, f
     setNotice(null)
     setBusy('draft')
     setStreamText('')
+    setStarted(!own)
     progress.start()
     // Until the backend reports the job, a view opened meanwhile learns of it from here
     const reported = own ? beginLockingRequest(slug, number, 'draft') : null
     let sent = !own
-    let started = false
+    let begun = false
     let ended = false
     let failure: unknown = null
     let usage: Extract<DraftEvent, { type: 'usage' }> | null = null
@@ -79,7 +82,10 @@ export function useChapterWriting({ slug, number, chapter, apply, showChapter, f
         if (left.current) return run.controller.abort()
       }
       progress.handle(event)
-      started ||= event.type === 'started'
+      if (event.type === 'started') {
+        begun = true
+        setStarted(true)
+      }
       ended ||= event.type === 'done' || event.type === 'cancelled' || error !== null
       if (event.type === 'usage') usage = event
       else if (event.type === 'text') setStreamText((s) => (s ?? '') + event.text)
@@ -110,7 +116,7 @@ export function useChapterWriting({ slug, number, chapter, apply, showChapter, f
               : null,
         )
       } else if (error) {
-        if (!started) return fail(error)
+        if (!begun) return fail(error)
         // The job failed, maybe after the text was stored: the chapter says so (`unfinished`)
         if (own) setError(error)
         refresh()
@@ -137,6 +143,7 @@ export function useChapterWriting({ slug, number, chapter, apply, showChapter, f
       if (!run.begun) reported?.(null, failure)
       active.current = null
       setStreamText(null)
+      setStarted(false)
       setBusy(null)
     }
   }
@@ -165,5 +172,5 @@ export function useChapterWriting({ slug, number, chapter, apply, showChapter, f
   // Not before the job of an earlier view is there, nor once the text is stored
   const canStop =
     (streamText !== null || chapter?.running === 'draft') && progress.state.phase !== 'saving' && progress.state.phase !== 'extracting'
-  return { streamText, progress: progress.state, write: follow, stop: canStop ? stop : null }
+  return { streamText, started, progress: progress.state, write: follow, stop: canStop ? stop : null }
 }

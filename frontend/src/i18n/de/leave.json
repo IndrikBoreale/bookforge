@@ -8,7 +8,11 @@
     "anyway": "Trotzdem verlassen",
     "notStored": "Was du hier für Claude eingegeben hast (Rückmeldung, Anweisung, Entscheidung oder bearbeitete Korrektur), speichert BookForge nicht. Wenn du gehst, ist es verloren.",
     "stay": "Bleiben",
-    "replacesProposal": "Du bearbeitest gerade einen Vorschlag und hast ihn noch nicht gespeichert. Neue Vorschläge können ihn ersetzen, dann ist dein Text verloren. Trotzdem fortfahren?"
+    "replacesProposal": "Du bearbeitest gerade einen Vorschlag und hast ihn noch nicht gespeichert. Neue Vorschläge können ihn ersetzen, dann ist dein Text verloren. Trotzdem fortfahren?",
+    "replacesAnswer": "Du hast eine eigene Antwort eingegeben und noch nicht gespeichert. Sie geht dabei verloren. Trotzdem fortfahren?",
+    "replacesPersona": "Du bearbeitest gerade eine Persona und hast sie noch nicht gespeichert. Dein Text geht dabei verloren. Trotzdem fortfahren?",
+    "replacesTool": "Du hast in den Werkzeugen etwas für Claude eingegeben und noch nicht verwendet (Anweisung, eigene Entscheidung oder bearbeitete Korrektur). Es geht dabei verloren. Trotzdem fortfahren?",
+    "replacesSettings": "Du hast die Einstellungen des Autopiloten geändert und noch nicht gespeichert. Sie gehen dabei verloren. Trotzdem fortfahren?"
   },
   "errors": {
     "leave": {

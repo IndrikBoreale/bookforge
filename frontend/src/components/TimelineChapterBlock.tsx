@@ -4,6 +4,8 @@ import { PLAN_STATUSES } from '../chaptersApi'
 import { timelineApi, STATE_FIELDS, type ChapterTimeline, type EntityState, type StateAsOf, type StateFields, type TimelineOverview } from '../timelineApi'
 import { useAction } from '../useApi'
 import { useEditForm } from '../useEditForm'
+import { ask, useLoss } from '../useLoss'
+import { useOpenIds } from '../useOpenForms'
 import { ErrorMessage } from './ErrorMessage'
 import StateCheckPanel from './StateCheckPanel'
 
@@ -18,16 +20,22 @@ const emptyFields = (): StateFields => ({
 
 function StateForm({
   initial,
+  scope,
+  locked,
   onSave,
   onCancel,
 }: {
   initial: StateFields
+  /** Of a proposal, which new ones replace. */
+  scope?: string
+  /** Claude writes new proposals. */
+  locked: boolean
   /** Stores the values and closes the form; rejects if that failed. */
   onSave: (fields: StateFields) => Promise<unknown>
   onCancel: () => void
 }) {
   const { t } = useTranslation()
-  const { values, edit, busy, form } = useEditForm(initial, onSave)
+  const { values, edit, busy, form } = useEditForm(initial, onSave, { scope, busy: locked })
   return (
     <form {...form} className="stack entity-form">
       <p className="muted small-text">{t('timeline.fieldsHint')}</p>
@@ -62,10 +70,12 @@ const toTime = (draft: TimeDraft) => ({
 
 function TimeForm({
   entry,
+  locked,
   onSave,
   onCancel,
 }: {
   entry: ChapterTimeline['timeline']
+  locked: boolean
   onSave: (time: ReturnType<typeof toTime>) => Promise<unknown>
   onCancel: () => void
 }) {
@@ -75,7 +85,10 @@ function TimeForm({
     duration: entry?.duration ?? '',
     events: (entry?.events ?? []).join('\n'),
   }
-  const { values, edit, busy, form } = useEditForm<TimeDraft>(initial, (draft) => onSave(toTime(draft)), { comparable: toTime })
+  const { values, edit, busy, form } = useEditForm<TimeDraft>(initial, (draft) => onSave(toTime(draft)), {
+    comparable: toTime,
+    busy: locked,
+  })
   return (
     <form {...form} className="stack entity-form">
       <label>
@@ -132,11 +145,15 @@ export default function ChapterBlock({
 }) {
   const { t } = useTranslation()
   const [editingTime, setEditingTime] = useState(false)
-  const [editingState, setEditingState] = useState<number | 'new' | null>(null)
+  const states = useOpenIds<number | 'new'>()
   const [newEntity, setNewEntity] = useState<number | ''>('')
   const { attempt, busy, busyKey, error } = useAction()
   const asOfAction = useAction()
   const [asOf, setAsOf] = useState<StateAsOf | null>(null)
+  const loss = useLoss()
+  const scope = `timeline-${chapter.number}`
+  // The proposals are replaced: nothing typed into one meanwhile could stay
+  const proposing = busyKey === 'propose'
   const names = new Map(entities.map((e) => [e.id, e.name]))
   const entry = chapter.timeline
   const hasProposals =
@@ -153,6 +170,11 @@ export default function ChapterBlock({
     }, key)
 
   const run = (key: string, fn: () => Promise<unknown>) => store(key, fn).catch(() => {}) // `error` shows it
+
+  /** Confirmed changes and the time that is being edited stay. */
+  function propose() {
+    if (ask(loss('replacesProposal', scope))) void run('propose', () => timelineApi.proposeTimeline(slug, chapter.number))
+  }
 
   async function toggleAsOf() {
     if (asOf) return setAsOf(null)
@@ -174,9 +196,9 @@ export default function ChapterBlock({
             <button
               className="small secondary"
               disabled={busy}
-              onClick={() => void run('propose', () => timelineApi.proposeTimeline(slug, chapter.number))}
+              onClick={propose}
             >
-              {busyKey === 'propose' ? t('common.working') : t('timeline.propose')}
+              {proposing ? t('common.working') : t('timeline.propose')}
             </button>
           )}
           {hasProposals && (
@@ -195,6 +217,7 @@ export default function ChapterBlock({
       {editingTime ? (
         <TimeForm
           entry={entry}
+          locked={proposing}
           onCancel={() => setEditingTime(false)}
           onSave={(time) =>
             store('time', () => timelineApi.setTimelineEntry(slug, chapter.number, time), () => setEditingTime(false))
@@ -222,22 +245,24 @@ export default function ChapterBlock({
 
       <h4>{t('timeline.changes')}</h4>
       {chapter.states.length === 0 && <p className="muted">{t('timeline.noChanges')}</p>}
-      <ul className="entity-list">
+      <ul className="entity-list" inert={proposing}>
         {chapter.states.map((s: EntityState) => (
           <li key={s.id} className={s.status}>
             <div className="entity-head">
               <strong>{names.get(s.entity_id) ?? s.entity_id}</strong>
               {s.status === 'proposed' && <span className="badge proposed">{t('common.proposed')}</span>}
             </div>
-            {editingState === s.id ? (
+            {states.isOpen(s.id) ? (
               <StateForm
                 initial={s}
-                onCancel={() => setEditingState(null)}
+                scope={s.status === 'proposed' ? scope : undefined}
+                locked={proposing}
+                onCancel={() => states.close(s.id)}
                 onSave={(fields) =>
                   store(
                     'state',
                     () => timelineApi.updateState(slug, s.id, { ...fields, status: 'confirmed' }),
-                    () => setEditingState(null),
+                    () => states.close(s.id),
                   )
                 }
               />
@@ -253,7 +278,7 @@ export default function ChapterBlock({
                       {t('common.confirm')}
                     </button>
                   )}
-                  <button className="small secondary" onClick={() => setEditingState(s.id)}>
+                  <button className="small secondary" onClick={() => states.open(s.id)}>
                     {t('common.edit')}
                   </button>
                   <button
@@ -269,16 +294,17 @@ export default function ChapterBlock({
         ))}
       </ul>
 
-      {editingState === 'new' && newEntity !== '' ? (
+      {states.isOpen('new') && newEntity !== '' ? (
         <StateForm
           initial={emptyFields()}
-          onCancel={() => setEditingState(null)}
+          locked={proposing}
+          onCancel={() => states.close('new')}
           onSave={(fields) =>
             store(
               'state',
               () => timelineApi.createState(slug, chapter.number, { ...fields, entity_id: Number(newEntity) }),
               () => {
-                setEditingState(null)
+                states.close('new')
                 setNewEntity('')
               },
             )
@@ -300,7 +326,7 @@ export default function ChapterBlock({
                 </option>
               ))}
           </select>
-          <button className="small secondary" disabled={newEntity === ''} onClick={() => setEditingState('new')}>
+          <button className="small secondary" disabled={newEntity === ''} onClick={() => states.open('new')}>
             {t('timeline.addChange')}
           </button>
           <button className="small secondary" onClick={() => void toggleAsOf()}>

@@ -41,6 +41,9 @@ const LIMITS: { key: NumberKey; step: number }[] = [
 ]
 const OPTIONS: BoolKey[] = ['final_review', 'local_style_rewrite']
 
+/** Scope of the settings (`useLoss`): they stay while Claude writes and go with the approval. */
+export const AUTOPILOT = 'autopilot'
+
 export default function SettingsForm({ slug, disabled, onSaved }: { slug: string; disabled: boolean; onSaved: () => void }) {
   const { t } = useTranslation()
   const { data: stored, setData, error } = useApiData(() => autopilotApi.getAutopilotSettings(slug), [slug])
@@ -56,7 +59,7 @@ export default function SettingsForm({ slug, disabled, onSaved }: { slug: string
     onSaved()
   }
 
-  useUnsavedInput({ dirty: form.dirty, busy: disabled || save.busy, onSave: () => save.attempt(store), onDiscard: form.discard, temporary: true })
+  useUnsavedInput({ dirty: form.dirty, busy: disabled || save.busy, onSave: () => save.attempt(store), onDiscard: form.discard, temporary: true, scope: AUTOPILOT })
 
   if (!stored) return <ErrorMessage error={error} />
 
