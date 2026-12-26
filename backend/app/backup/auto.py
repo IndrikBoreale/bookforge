@@ -71,21 +71,21 @@ def save_settings(data: BackupSettings) -> BackupSettingsOut:
     return settings_out(data)
 
 
-def _reachable(settings: BackupSettings) -> bool:
+def _reachable(settings: BackupSettings, patient: bool = False) -> bool:
     """Only a folder the author set must be there: the default one is made with the first backup."""
-    return not settings.folder.strip() or reach.is_folder(backup_root(settings))
+    return not settings.folder.strip() or reach.is_folder(backup_root(settings), patient=patient)
 
 
 def _unreachable(root: Path) -> AppError:
     return conflict("backup.folder_unreachable", folder=str(root))
 
 
-def _project_folder(slug: str, settings: BackupSettings | None = None) -> Path:
+def _project_folder(slug: str, *, patient: bool = False) -> Path:
     """An error if the backup folder is not there (an unplugged drive, a cloud folder that was
     moved): nothing is known about its backups then."""
-    settings = settings or load_settings()
+    settings = load_settings()
     root = backup_root(settings)
-    if not _reachable(settings):
+    if not _reachable(settings, patient):
         raise _unreachable(root)
     return root / slug
 
@@ -144,8 +144,9 @@ def create_backup(slug: str, reason: BackupReason = "manual", prune: bool = True
     project = cause.read_project(slug)
     settings = load_settings()
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
-    # Never made anew: with an empty folder in the old place the backups would look lost
-    target = _project_folder(slug, settings) / f"{slug}_{stamp}_{reason}{SUFFIX}"
+    # Never made anew: with an empty folder in the old place the backups would look lost. A drive
+    # may take its time to wake up here: no page waits for an automatic backup
+    target = _project_folder(slug, patient=True) / f"{slug}_{stamp}_{reason}{SUFFIX}"
     with _lock:
         archive.write_archive(slug, target, reason)
         if prune:

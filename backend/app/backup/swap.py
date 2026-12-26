@@ -95,9 +95,11 @@ _repaired: set[Path] = set()
 
 
 @contextmanager
-def _working() -> Iterator[None]:
+def working() -> Iterator[None]:
+    """Around all of an import, an adoption or a deletion, from before it looks at what is there: a
+    repair the start had to leave to later is done first, and none comes in between. Otherwise it
+    could put a project back that is then replaced without being in the safety backup."""
     with _at_work:
-        # The start left the repair to later: now it must not come in between any more
         if get_settings().bookforge_data not in _repaired and instance.hold():
             _repair_all()
         yield
@@ -110,49 +112,49 @@ type Joined = Callable[[str, bool], None]
 def replacing(folder: Path, new: Path) -> Iterator[Joined]:
     """`new` is in the place of `folder`, if there is one, while the block runs. If a move or
     the block fails, everything is as before. An OSError of the moves is raised as it is.
-    Before the block makes the new project a volume, it calls `joined(series, created)`."""
-    with _working():
-        old = _move_away(folder, REPLACED) if folder.exists() else None
+    Before the block makes the new project a volume, it calls `joined(series, created)`. Only
+    within `working`."""
+    old = _move_away(folder, REPLACED) if folder.exists() else None
 
-        def joined(series: str, created: bool) -> None:
-            if old:
-                _note(old, series=series, created=created)
+    def joined(series: str, created: bool) -> None:
+        if old:
+            _note(old, series=series, created=created)
 
+    try:
+        jsonfile.retry(lambda: place(new, folder, keep=False))
+        yield joined
+        if old:
+            _finish(old)
+    except BaseException:
+        _put_back(old, folder, new)
+        raise
+    # A former attempt that could not be put back: from now on this project is the valid one
+    for former in _unfinished(folder.name):
         try:
-            jsonfile.retry(lambda: place(new, folder, keep=False))
-            yield joined
-            if old:
-                _finish(old)
-        except BaseException:
-            _put_back(old, folder, new)
-            raise
-        # A former attempt that could not be put back: from now on this project is the valid one
-        for former in _unfinished(folder.name):
-            try:
-                jsonfile.retry(lambda former=former: _keep(former))
-                _marker(former).unlink(missing_ok=True)
-            except OSError:
-                log.exception("%s would be put back at the next start", former)
+            jsonfile.retry(lambda former=former: _keep(former))
+            _marker(former).unlink(missing_ok=True)
+        except OSError:
+            log.exception("%s would be put back at the next start", former)
 
 
 def remove(folder: Path, plan: dict, detach: Callable[[], None], undo: Callable[[], None]) -> None:
     """Takes the series in `folder` away, then calls `detach()`. If that fails, `undo()` takes back
     what it did, and the series is as before. What is left undone the next start finishes from
-    `plan` (`removal.detach`): after a stop, or if there was no way back either."""
-    with _working():
-        old = _move_away(folder, REMOVED, plan=plan)
+    `plan` (`removal.detach`): after a stop, or if there was no way back either. Only within
+    `working`."""
+    old = _move_away(folder, REMOVED, plan=plan)
+    try:
+        detach()
+        _finish(old)
+    except BaseException as exc:
         try:
-            detach()
-            _finish(old)
-        except BaseException as exc:
-            try:
-                undo()
-                _note(old)
-            except Exception as failed:
-                log.exception("The next start finishes deleting the series %s", folder.name)
-                raise AppError(500, "series.not_finished", slug=folder.name) from failed
-            _put_back(old, folder, None)
-            raise exc
+            undo()
+            _note(old, plan=plan, undone=True)
+        except Exception as failed:
+            log.exception("The next start finishes deleting the series %s", folder.name)
+            raise AppError(500, "series.not_finished", slug=folder.name) from failed
+        _put_back(old, folder, None)
+        raise exc
 
 
 def _marker(old: Path) -> Path:
@@ -295,18 +297,19 @@ def _repair_series(old: Path) -> None:
         jsonfile.retry(lambda: _delete(old))
         return
     folder = series_store.series_root() / old.name.removeprefix(REMOVED).split(".")[0]
-    if plan := _noted(old).get("plan"):
-        log.warning("Finishing the deletion of the series %s", folder.name)
-        removal.detach(plan)
-        _finish(old)
-        return
-    # It could not be put back. A volume that has a series by now keeps that one
-    log.warning("Putting the series %s back in place", folder.name)
-    if series_store._read(folder):
-        jsonfile.retry(lambda: _keep(old))
-    elif series := series_store._read(old):
-        volumes = [v for v in series.volumes if not series_store.series_of_volume(v)]
-        data = series.model_copy(update={"volumes": volumes}).model_dump(mode="json")
-        jsonfile.write_yaml(old / series_store.SERIES_FILE, data)
+    noted = _noted(old)
+    if noted.get("undone") and not series_store._read(folder):
+        # It could not be put back. A volume that has a series by now keeps that one
+        log.warning("Putting the series %s back in place", folder.name)
+        if series := series_store._read(old):
+            volumes = [v for v in series.volumes if not series_store.series_of_volume(v)]
+            data = series.model_copy(update={"volumes": volumes}).model_dump(mode="json")
+            jsonfile.write_yaml(old / series_store.SERIES_FILE, data)
         jsonfile.retry(lambda: place(old, folder, keep=True))
-    _marker(old).unlink(missing_ok=True)
+        _marker(old).unlink(missing_ok=True)
+        return
+    log.warning("Finishing the deletion of the series %s", folder.name)
+    removal.detach(noted.get("plan", {}))
+    if noted.get("undone"):  # The author made a new one in its place
+        jsonfile.retry(lambda: _keep(old))
+    _finish(old)

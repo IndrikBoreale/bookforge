@@ -7,13 +7,14 @@ import subprocess
 import sys
 import threading
 import time
+import zipfile
 from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
 
 from app import jsonfile
-from app.backup import instance, swap
+from app.backup import auto, instance, swap, unpack
 from app.config import get_settings
 from app.projects import store as projects
 from tests.helpers import backup as backup_helpers
@@ -122,6 +123,57 @@ def test_the_first_replacement_repairs_what_the_start_could_not(
     now = projects.stored(slug)
     later()  # finds nothing left to do, and ends
     assert projects.stored(slug) == now
+
+
+def somewhere(text: str) -> bool:
+    """In a file of the data folder, or in a file of a backup there."""
+    paths = [p for p in get_settings().bookforge_data.rglob("*") if p.is_file()]
+    for path in paths:
+        if zipfile.is_zipfile(path):
+            with zipfile.ZipFile(path) as archive:
+                if any(text.encode() in archive.read(name) for name in archive.namelist()):
+                    return True
+        elif path.name != instance.LOCK_FILE and text.encode() in path.read_bytes():
+            return True
+    return False
+
+
+@pytest.mark.parametrize("ended", ["before", "meanwhile"])
+@pytest.mark.parametrize("place", ["empty", "other-content"])
+def test_an_import_never_deletes_what_waits_for_its_repair(
+    client, project, script, place, ended, monkeypatch
+):
+    """The same project is imported again before the old one is back in its place."""
+    slug = project["slug"]
+    data = _export(client, slug)
+    jsonfile.write_text(script, "Only in the old project")
+    old = unfinished(slug)
+    if place == "other-content":
+        shutil.copytree(old, projects.projects_root() / slug)
+        jsonfile.write_text(script, "Written since")
+    with another_bookforge() as other:
+        swap.recover()
+        # The last step before the project is replaced; without one there is no safety backup
+        owner, name = (unpack, "_extract") if place == "empty" else (auto, "create_backup")
+        real = getattr(owner, name)
+
+        def ends_now(*args, **kwargs):
+            result = real(*args, **kwargs)
+            other.kill()
+            other.wait(10)
+            time.sleep(2 * swap.LOOK_AGAIN_SECONDS)  # the repair is waiting for this moment
+            return result
+
+        if ended == "before":
+            other.kill()
+            other.wait(10)
+        else:
+            monkeypatch.setattr(owner, name, ends_now)
+        response = _upload(client, "/api/backup/import", data, replace=True)
+    assert response.status_code == 201, response.text
+    assert script.read_text("utf-8") == "The old idea"
+    assert somewhere("Only in the old project")
+    assert place == "empty" or somewhere("Written since")
 
 
 def test_a_late_repair_waits_for_a_replacement_at_work(client, project, script, monkeypatch):

@@ -1,11 +1,7 @@
 """Deleting a series (#478): it goes as a whole and its volumes keep what they saw, or nothing
 changes. Folders are locked by `Moves` as on Windows."""
 
-import errno
-import os
 import sqlite3
-import subprocess
-import sys
 import threading
 import time
 from pathlib import Path
@@ -15,72 +11,27 @@ import pytest
 from app import jsonfile
 from app.backup import swap
 from app.bible import store as bible
-from app.config import get_settings
 from app.projects import store as projects
 from app.series import bible as series_bible
 from app.series import store as series_store
 from app.series.models import OverrideInput, SeriesEntityCreate
 from tests.helpers import backup as backup_helpers
+from tests.helpers import series_delete
 from tests.helpers.files import ALWAYS, Moves, lasting
-from tests.helpers.variants import add_rows, files, rows, series_dump
+from tests.helpers.series_delete import (
+    STATES,
+    content,
+    delete,
+    everything,
+    refused,
+    staging,
+    standalone,
+)
+from tests.helpers.variants import rows
 
 saga = backup_helpers.saga
+busy = series_delete.busy
 BACKEND = Path(__file__).resolve().parents[1]
-STATES = "SELECT entity_id, location FROM entity_states"
-
-
-@pytest.fixture
-def busy(client, saga) -> tuple[str, str, str]:
-    """Both volumes have data about Mara, an entry of the series, and settings of their own."""
-    series, *volumes = saga
-    [mara] = series_bible.list_entities(series)
-    for slug in volumes:
-        client.post(f"/api/projects/{slug}/chapters", json={"title": "Eins"})
-        add_rows(slug, "entity_states", {"chapter": 1, "entity_id": -mara.id, "location": slug})
-        client.patch(f"/api/projects/{slug}", json={"naming_rules": [f"Nur {slug}"]})
-    return saga
-
-
-def content(slug: str) -> tuple:
-    """Without the counters of SQLite: an entry added and removed again may use up an ID."""
-    entries = [e.model_dump() for e in bible.list_entities(slug)]
-    texts = {k: v for k, v in files(slug).items() if not k.startswith("project.db")}
-    return entries, rows(slug, STATES), texts, projects.stored(slug)
-
-
-def everything(saga) -> tuple:
-    series, *volumes = saga
-    folder = series_store.series_dir(series)
-    return (
-        (folder / "series.yaml").read_text("utf-8"),
-        series_dump(series),
-        [content(slug) for slug in volumes],
-    )
-
-
-def staging() -> list[str]:
-    return [p.name for p in (projects.projects_root().parent / ".restore").glob("*")]
-
-
-def delete(client, series: str):
-    return client.delete(f"/api/series/{series}")
-
-
-def standalone(client, series: str, *volumes: str) -> None:
-    """The series is gone, and its volumes kept their settings, Mara and what they say of her."""
-    assert client.get("/api/series").json() == []
-    assert not (series_store.series_root() / series).exists()
-    for slug in volumes:
-        project = projects.get_project(slug)
-        assert (project.series, project.naming_rules) == (None, [f"Nur {slug}"])
-        [mara] = bible.list_entities(slug)
-        assert rows(slug, STATES) == [(mara.id, slug)]
-
-
-def refused(client, busy, code: str = "series.in_use", status: int = 409) -> None:
-    response = delete(client, busy[0])
-    assert response.status_code == status, response.text
-    assert response.json()["detail"]["code"] == code
 
 
 def broken(*args) -> None:
@@ -188,7 +139,7 @@ def test_a_series_that_cannot_come_back_does_so_at_the_next_start(client, busy, 
 
 def test_a_series_that_was_made_anew_meanwhile_is_not_replaced(client, busy, monkeypatch):
     """The author went on although the series could not come back: every volume keeps the series
-    it has by then, and the old one is kept aside."""
+    it has by then, the others keep what they saw, and the old series is kept aside."""
     series, first, second = busy
     with monkeypatch.context() as patch:
         Moves(patch, failing=range(2, 1000))
@@ -199,7 +150,11 @@ def test_a_series_that_was_made_anew_meanwhile_is_not_replaced(client, busy, mon
     swap.recover()
     assert series_store.get_series(series).volumes == [first]
     [kept] = staging()
-    assert kept.startswith(swap.DISPLACED) and projects.get_project(second).series is None
+    assert kept.startswith(swap.DISPLACED)
+    alone = projects.get_project(second)
+    assert (alone.series, alone.naming_rules) == (None, [f"Nur {second}"])
+    [mara] = bible.list_entities(second)
+    assert rows(second, STATES) == [(mara.id, second)]
 
 
 def test_a_volume_that_joined_another_series_meanwhile_stays_there(client, busy, monkeypatch):
@@ -213,106 +168,6 @@ def test_a_volume_that_joined_another_series_meanwhile_stays_there(client, busy,
     swap.recover()
     assert series_store.get_series(series).volumes == [first]
     assert series_store.get_series("andere").volumes == [second]
-
-
-# --- Stopped, or neither forth nor back ----------------------------------------------------
-
-
-@pytest.fixture
-def rich(client, busy) -> tuple[str, str, str]:
-    """What volume 2 sees depends on its number and on volume 1."""
-    series, first, _second = busy
-    [mara] = series_bible.list_entities(series)
-    override = OverrideInput(description="Jetzt blind.", attributes={})
-    series_bible.set_override(series, mara.id, first, override)
-    late = SeriesEntityCreate(type="character", name="Jon", description="Wichtig", first_volume=2)
-    series_bible.create_entity(series, late)
-    return busy
-
-
-def finished(client, rich) -> None:
-    series, first, second = rich
-    assert client.get("/api/series").json() == [] and staging() == []
-    assert not (series_store.series_root() / series).exists()
-    seen = {first: {"Mara Lindqvist": "Jetzt blind."}}
-    seen[second] = {**seen[first], "Jon": "Wichtig"}
-    for slug, entries in seen.items():
-        found = {e.name: e for e in bible.list_entities(slug)}
-        assert {name: e.description for name, e in found.items()} == entries
-        assert rows(slug, STATES) == [(found["Mara Lindqvist"].id, slug)]
-        assert projects.stored(slug).naming_rules == [f"Nur {slug}"]
-        assert projects.stored(slug).series_overrides == []
-
-
-# Deletes the series, and the process ends before or after the given call of a function
-STOPPED = """
-import os, sys
-from importlib import import_module
-from app.series import removal
-series, module, name, number, when = sys.argv[1:]
-owner = import_module(module)
-real, calls = getattr(owner, name), []
-def stop(*args, **kwargs):
-    calls.append(args)
-    last = len(calls) == int(number)
-    if last and when == "before":
-        os._exit(9)
-    result = real(*args, **kwargs)
-    if last:
-        os._exit(9)
-    return result
-setattr(owner, name, stop)
-removal.delete_series(series)
-"""
-ENTRY = ("app.bible.store", "create_entity")
-REMAP = ("app.relations.store", "remap")
-SETTINGS = ("app.projects.store", "replace_project")
-FINISH = ("app.backup.swap", "_finish")
-
-
-@pytest.mark.parametrize(
-    "point",
-    [
-        (*ENTRY, 1, "after"),
-        (*SETTINGS, 1, "before"),
-        (*SETTINGS, 1, "after"),
-        (*ENTRY, 2, "after"),
-        (*REMAP, 3, "after"),
-        (*SETTINGS, 2, "after"),
-        (*FINISH, 1, "before"),
-        (*FINISH, 1, "after"),
-    ],
-    ids=lambda point: f"{point[1]}-{point[2]}-{point[3]}",
-)
-def test_a_stop_while_deleting_is_finished_at_the_next_start(client, rich, point):
-    """Every volume gets what it saw when the author deleted the series, whatever was done."""
-    env = {**os.environ, "BOOKFORGE_DATA": str(get_settings().bookforge_data)}
-    args = [sys.executable, "-c", STOPPED, rich[0], *map(str, point)]
-    assert subprocess.run(args, cwd=BACKEND, env=env).returncode == 9
-    swap.recover()
-    finished(client, rich)
-
-
-@pytest.mark.parametrize("volume", [0, 1])
-def test_what_cannot_be_undone_is_finished_at_the_next_start(client, rich, volume, monkeypatch):
-    """A full disk: the deletion stops, and the way back does, too."""
-    real, calls = projects.replace_project, []
-
-    def full(project) -> None:
-        calls.append(project)
-        if len(calls) > volume:
-            raise OSError(errno.ENOSPC, "disk full")
-        real(project)
-
-    with monkeypatch.context() as patch:
-        patch.setattr(projects, "replace_project", full)
-        patch.setattr(bible, "delete_entity", full)
-        refused(client, rich, "series.not_finished", 500)
-    # Something the author changes in between is not taken back
-    client.patch(f"/api/projects/{rich[1]}", json={"title": "Neuer Titel"})
-    swap.recover()
-    finished(client, rich)
-    assert projects.get_project(rich[1]).title == "Neuer Titel"
 
 
 def test_a_stop_after_deleting_does_not_bring_it_back(client, busy, monkeypatch):

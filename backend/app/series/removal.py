@@ -43,6 +43,11 @@ def delete_series(slug: str) -> None:
     """Volumes become standalone books again; they keep the settings and the Bible entries they
     see at this point. The folder goes first and in one step: if a file of it stays in use, or
     if a volume cannot be changed, the series and all its volumes are as before."""
+    with swap.working():
+        _delete(slug)
+
+
+def _delete(slug: str) -> None:
     title = slug
     changed: list[tuple[Project, Copied]] = []
     try:
@@ -62,19 +67,27 @@ def delete_series(slug: str) -> None:
 
 
 def _kept(slug: str, volume: str) -> dict:
-    """What the volume sees, as JSON: a start after a stop finishes with it."""
-    settings = standalone(projects.get_project(volume)).model_dump(mode="json", include=FROM_SERIES)
+    """What the volume sees, as JSON: a start after a stop finishes with it. Every setting as
+    (what is written now, what is to be written)."""
+    project = projects.get_project(volume)
+    after = standalone(project).model_dump(mode="json", include=FROM_SERIES)
+    before = (projects.stored(volume) or project).model_dump(mode="json", include=FROM_SERIES)
+    settings = {field: (before[field], after[field]) for field in after}
     entries = [e.model_dump(mode="json") for e in bible.volume_entities(slug, volume)]
     return {"settings": settings, "entries": entries}
 
 
 def detach(plan: dict, changed: list[tuple[Project, Copied]] | None = None) -> None:
     """Gives every volume what `plan` says. Without `changed` it was begun before, and any step may
-    be done already: an entry that is there is the copy."""
+    be done already: an entry that is there is the copy, and a setting that is not as it was has
+    its new value or one the author chose since."""
     for volume, kept in plan.items():
         project = projects.stored(volume)
         if project is None:
             log.warning("%s is gone, so it keeps nothing of its series", volume)
+            continue
+        if changed is None and store.series_of_volume(volume):
+            log.warning("%s is a volume of another series by now", volume)
             continue
         entries = [VolumeEntity.model_validate(e) for e in kept["entries"]]
         copied: Copied = []
@@ -87,7 +100,10 @@ def detach(plan: dict, changed: list[tuple[Project, Copied]] | None = None) -> N
         else:
             changed.append((project, copied))
         copy_entries(entries, volume, copied)
-        data = {**project.model_dump(mode="json"), **kept["settings"]}
+        data = project.model_dump(mode="json")
+        for field, (before, after) in kept["settings"].items():
+            if data[field] == before:
+                data[field] = after
         projects.replace_project(Project.model_validate(data))
 
 

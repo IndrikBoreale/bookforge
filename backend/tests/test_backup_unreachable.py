@@ -101,6 +101,23 @@ def test_a_backup_does_not_make_a_new_folder_in_the_old_place(client, slug, driv
     assert client.post(f"/api/projects/{slug}/backups").status_code == 201
 
 
+def test_a_backup_waits_for_a_drive_that_wakes_up(client, slug, drive, monkeypatch):
+    """Only a page must not wait long: an automatic backup would otherwise never be made."""
+    monkeypatch.setattr(reach, "WAIT_SECONDS", 0.05)
+    real, awake = Path.is_dir, time.monotonic() + 1
+
+    def is_dir(path):
+        if path == drive:
+            time.sleep(max(0, awake - time.monotonic()))
+        return real(path)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "is_dir", is_dir)
+        unreachable(client.get(f"/api/projects/{slug}/backups"), drive)
+        auto.auto_backup_safely(slug)
+    assert [b.reason for b in auto.list_backups(slug)] == ["auto"]
+
+
 def test_no_backups_yet_is_no_error(client, slug, drive):
     """The folder is there, only the subfolder of the project is missing."""
     assert client.get(f"/api/projects/{slug}/backups").json() == []

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, BinaryIO
 
 from app import jsonfile
+from app.backup import swap
 from app.backup.layout import (
     DB_FILE,
     PREFIX,
@@ -41,7 +42,6 @@ from app.projects import store as projects
 from app.projects.models import SHARED_FIELDS, Project, StyleSource
 
 if TYPE_CHECKING:
-    from app.backup.swap import Joined
     from app.series.models import Series
 
 
@@ -124,10 +124,9 @@ def _exists_here(series: "Series") -> bool:
 
 
 def _attach_series(
-    series: "Series", folder: Path, manifest: ManifestSeries, slug: str, joined: "Joined"
+    series: "Series", folder: Path, manifest: ManifestSeries, slug: str, joined: swap.Joined
 ) -> list[Notice]:
     """Make the restored project a volume of its series again (see `app.backup.archive`)."""
-    from app.backup import swap
     from app.series import store as series_store
 
     order = manifest.volumes
@@ -172,6 +171,7 @@ def _require_same_book(slug: str, archived: Project, confirmed: bool) -> None:
         raise conflict("backup.other_book", title=current.title, other=archived.title)
 
 
+@swap.working()
 def restore(
     source: BinaryIO | Path,
     *,
@@ -184,7 +184,7 @@ def restore(
     An existing project is only overwritten with `replace=True`, and with another book (see
     `read_book`) only if `other_book=True` confirms that; a safety backup of it is taken
     first."""
-    from app.backup import auto, glossary_ids, series_ids, swap
+    from app.backup import auto, glossary_ids, series_ids
     from app.generation import writing
     from app.series import store as series_store
     from app.variants import guards as variants

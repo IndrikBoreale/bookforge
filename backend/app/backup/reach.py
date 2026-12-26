@@ -23,9 +23,9 @@ _looks: dict[Path, _Look] = {}
 _lock = threading.Lock()
 
 
-def is_folder(path: Path) -> bool:
-    """False also if there is no answer in time. The look then goes on in its thread, and the next
-    question waits for the same one."""
+def is_folder(path: Path, *, patient: bool = False) -> bool:
+    """False also if there is no answer in time, unless `patient`. The look then goes on in its
+    thread, and the next question waits for the same one."""
     with _lock:
         look = _looks.get(path)
         started = look is None
@@ -33,7 +33,7 @@ def is_folder(path: Path) -> bool:
             look = _looks[path] = _Look()
     if started:
         threads.spawn(lambda: _run(path, look), name="backup-folder")
-    return look.done.wait(WAIT_SECONDS) and look.found
+    return look.done.wait(None if patient else WAIT_SECONDS) and look.found
 
 
 def _run(path: Path, look: _Look) -> None:
