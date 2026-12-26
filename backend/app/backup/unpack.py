@@ -42,6 +42,7 @@ from app.projects import store as projects
 from app.projects.models import SHARED_FIELDS, Project, StyleSource
 
 if TYPE_CHECKING:
+    from app.bible.models import Entity
     from app.series.models import Series
 
 
@@ -188,9 +189,8 @@ def restore(
     An existing project is only overwritten with `replace=True`, and with another book (see
     `read_book`) only if `other_book=True` confirms that; a safety backup of it is taken
     first."""
-    from app.backup import auto, failures, glossary_ids, series_ids
+    from app.backup import auto, glossary_ids, series_ids
     from app.generation import writing
-    from app.series import removal
     from app.series import store as series_store
     from app.variants import guards as variants
     from app.variants import restore as variant_restore
@@ -258,11 +258,15 @@ def restore(
             warnings += variant_restore.map_series(work, project)
             (work / projects.SCRIPT_DIR).mkdir(exist_ok=True)
             safety = None
+            before = glossary_ids.own_entries(slug) if joins else {}
             if (destination / projects.PROJECT_FILE).is_file():
                 safety = auto.create_backup(slug, "pre-restore", prune=False).name
             try:
                 # Nothing is written again: the backup may have taken a while
-                with writing.none_running(slug), swap.replacing(destination, work) as joined:
+                with (
+                    writing.none_running(slug),
+                    swap.replacing(destination, work, joins=joins) as joined,
+                ):
                     if joins and series is not None and manifest.series is not None:
                         warnings += _attach_series(
                             series, series_work, manifest.series, slug, joined
@@ -270,12 +274,7 @@ def restore(
             except PermissionError:
                 log.warning("Could not put the project %s in place", slug, exc_info=True)
                 raise conflict("backup.in_use", title=project.title) from None
-            failures.clear(slug)
-            removal.forget_removal(slug)
-            # The import is done. What fails for another project is tried again after the next one
-            failure = "Projects waiting for another one could not be completed"
-            run_safely(lambda: warnings.extend(variant_restore.map_waiting()), failure)
-            run_safely(glossary_ids.map_waiting, failure)
+            warnings += complete(slug, joins=joins, before=before)
         finally:
             shutil.rmtree(staging, ignore_errors=True)
     return RestoreResult(
@@ -284,6 +283,24 @@ def restore(
         warnings=warnings,
         safety_backup=safety,
     )
+
+
+def complete(slug: str, *, joins: bool, before: dict[int, "Entity"] | None = None) -> list[Notice]:
+    """The project is in place, and with `joins` a volume. What fails for another project is tried
+    again after the next import."""
+    from app.backup import failures, glossary_ids
+    from app.series import removal
+    from app.variants import restore as variant_restore
+
+    notices: list[Notice] = []
+    failures.clear(slug)
+    removal.forget_removal(slug)
+    failure = "Projects waiting for another one could not be completed"
+    run_safely(lambda: notices.extend(variant_restore.map_waiting()), failure)
+    run_safely(glossary_ids.map_waiting, failure)
+    if joins:
+        run_safely(lambda: glossary_ids.map_translations(slug, before or {}), failure)
+    return notices
 
 
 def after_restore(slug: str) -> None:

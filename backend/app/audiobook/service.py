@@ -67,12 +67,15 @@ def export_script(slug: str, fmt: ScriptFormat) -> Path:
 
 
 def _other_volumes(slug: str) -> list[Pronunciation]:
+    """Without the volumes that are not on this computer; one that cannot be read is an error."""
+    from app.series import removal
     from app.series.store import find_series_of
 
     series = find_series_of(slug)
     # A plot variant (M31) leaves out its original, which is the same volume
     volumes = [v for v in series.volumes if v != projects.book_of(slug)] if series else []
-    return [entry for volume in volumes for entry in store.load(volume).lexicon]
+    here = [volume for volume in volumes if removal.here(volume)]
+    return [entry for volume in here for entry in store.load(volume).lexicon]
 
 
 def suggest(slug: str) -> list[Pronunciation]:

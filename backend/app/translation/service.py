@@ -6,6 +6,7 @@ the entry point and re-exports their names.
 
 from app.chapters import store as chapters
 from app.errors import bad_request, conflict
+from app.genres import service as genres
 from app.llm.typed import complete_model
 from app.projects import store as projects
 from app.projects.models import Project, ProjectCreate, ProjectUpdate
@@ -83,6 +84,8 @@ def create_translation(source_slug: str) -> Project:
     if find_translation(source_slug):
         raise conflict("translation.exists", slug=find_translation(source_slug).slug)
     slug = f"{source_slug}-en"[:63]
+    settings = source.genre_settings
+    rules = genres.translate_rules(settings.custom, source.language, TARGET_LANGUAGE)
 
     target = projects.create_project(
         ProjectCreate(
@@ -91,7 +94,7 @@ def create_translation(source_slug: str) -> Project:
             language=TARGET_LANGUAGE,
             genre=source.genre,
             extra_genres=source.extra_genres,
-            genre_settings=source.genre_settings,
+            genre_settings=settings.model_copy(update={"custom": rules}),
             description=source.description,
             style=source.style,
             naming_rules=source.naming_rules,
@@ -133,12 +136,19 @@ def source_text(slug: str, number: int) -> dict:
     }
 
 
+def _same(rules: list[str], original: list[str]) -> list[str]:
+    known = {rule.strip() for rule in original}
+    return [rule for rule in rules if rule.strip() and rule.strip() in known]
+
+
 def overview(slug: str) -> TranslationOverview:
-    _target, source = require_translation(slug)
+    target, source = require_translation(slug)
     return TranslationOverview(
         source=source.slug,
         source_title=source.title,
         glossary=list_glossary(slug),
         job=latest_job(slug),
         source_chapters=_approved_source_chapters(source.slug),
+        untranslated_rules=_same(target.genre_settings.custom, source.genre_settings.custom),
+        untranslated_naming_rules=_same(target.naming_rules, source.naming_rules),
     )

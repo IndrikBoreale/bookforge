@@ -149,6 +149,18 @@ def recipes(language: str) -> tuple[GenreRecipe, ...]:
     return tuple(result)
 
 
+def translate_rules(rules: list[str], language: str, target: str) -> list[str]:
+    """Custom rules with the text of a recipe get it from the recipe file of `target`. Any other
+    is the author's own and stays as it is."""
+    there = {r.id: r.settings.custom for r in recipes(target)}
+    texts = {
+        text: translated
+        for r in recipes(language)
+        for text, translated in zip(r.settings.custom, there[r.id], strict=True)
+    }
+    return [texts.get(rule.strip(), rule) for rule in rules]
+
+
 def family_of(genre: Genre) -> StyleFamily | None:
     """Style model family of a genre; None means no local style model."""
     return load(genre, "en").style_family

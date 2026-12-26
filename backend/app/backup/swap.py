@@ -10,7 +10,8 @@ and next to it a file `….running` until all is finished. Only the two together
 something is left to do, never the state of the place: a request that still ran may have written
 into it. An unfinished replacement is taken back, also the series the file names (`_note`); an
 unfinished deletion is finished from the plan in the file, which can be repeated safely. So is the
-removal of one volume, from a file `leaving-…` (`app.series.removal`)."""
+removal of one volume, from a file `leaving-…` (`app.series.removal`). An import that replaces
+nothing has a file `placed-…` (`app.backup.placed`)."""
 
 import errno
 import json
@@ -110,12 +111,16 @@ type Joined = Callable[[str, bool], None]
 
 
 @contextmanager
-def replacing(folder: Path, new: Path) -> Iterator[Joined]:
+def replacing(folder: Path, new: Path, *, joins: bool = False) -> Iterator[Joined]:
     """`new` is in the place of `folder`, if there is one, while the block runs. If a move or
     the block fails, everything is as before. An OSError of the moves is raised as it is.
-    Before the block makes the new project a volume, it calls `joined(series, created)`. Only
-    within `working`."""
+    With `joins` the block makes the new project a volume, and calls `joined(series, created)`
+    before. Only within `working`."""
+    from app.backup import placed
+
     old = _move_away(folder, REPLACED) if folder.exists() else None
+    if joins and not old:
+        placed.note(folder.name)
 
     def joined(series: str, created: bool) -> None:
         if old:
@@ -124,6 +129,7 @@ def replacing(folder: Path, new: Path) -> Iterator[Joined]:
     try:
         jsonfile.retry(lambda: place(new, folder, keep=False))
         yield joined
+        placed.forget(folder.name)
         if old:
             _finish(old)
     except BaseException:
@@ -167,12 +173,16 @@ def _note(old: Path, **facts: object) -> None:
 
 
 def _noted(old: Path) -> dict:
+    return read_facts(_marker(old))
+
+
+def read_facts(marker: Path) -> dict:
     """Empty if the file is damaged, e.g. after a power loss. One that cannot be opened is an
     error: what it says is not known yet."""
     try:
-        return json.loads(jsonfile.read_text(_marker(old)))
+        return json.loads(jsonfile.read_text(marker))
     except ValueError:
-        log.warning("%s is damaged", _marker(old), exc_info=True)
+        log.warning("%s is damaged", marker, exc_info=True)
         return {}
 
 
@@ -201,6 +211,8 @@ def _finish(old: Path) -> None:
 
 
 def _put_back(old: Path | None, folder: Path, new: Path | None) -> None:
+    from app.backup import placed
+
     try:
         if old:
             _leave_series(old, folder.name)
@@ -214,6 +226,9 @@ def _put_back(old: Path | None, folder: Path, new: Path | None) -> None:
             code = "series.not_put_back"
         # i18n-codes: backup.not_put_back backup.import_incomplete series.not_put_back
         raise AppError(500, code, slug=folder.name) from exc
+    finally:
+        if not old:  # Also if it stays without its series: the answer tells the author
+            placed.forget(folder.name)
     if old:
         try:
             _marker(old).unlink(missing_ok=True)
@@ -268,11 +283,13 @@ def _recover_later(data: Path) -> None:
 
 def _repair_all() -> None:
     _repaired.add(get_settings().bookforge_data)
+    from app.backup import placed
     from app.series import removal
 
     root = _staging_root()
     # Projects first: a volume must be there when it gets what it saw of its series
     _repair_each(sorted(root.glob(f"{REPLACED}*")))
+    placed.repair()
     removal.finish_removals()
     _repair_each(sorted(root.glob(f"{REMOVED}*")))
     for pattern in LEFTOVERS:

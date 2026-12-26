@@ -1,6 +1,7 @@
 """Audiobook preparation: lexicon, suggestions on request, recording script as a ZIP."""
 
 import io
+import shutil
 import zipfile
 
 import pytest
@@ -8,7 +9,9 @@ from lxml import etree
 
 from app.audiobook import script
 from app.audiobook.models import LexiconAnswer, Pronunciation
+from app.projects import store as projects
 from tests.helpers.book import make_book
+from tests.helpers.files import lock_reads
 from tests.helpers.llm import FakeLLM
 
 TEXTS = [
@@ -140,3 +143,39 @@ def test_words_of_another_volume_need_no_claude(client, slug):
     assert [e["term"] for e in found] == ["Skarvik"]
     # Only the new volume's recap asked Claude
     assert not fake.calls_for(LexiconAnswer)
+
+
+@pytest.fixture
+def pair(client, slug):
+    """Volume 1 knows how to say Skarvik; volume 2 uses the word."""
+    client.put(_url(slug), json={"lexicon": [SKARVIK]})
+    series = client.post("/api/series", json={"title": "Saga", "from_project": slug}).json()["slug"]
+
+    def add(title: str) -> str:
+        url = f"/api/series/{series}/volumes/next"
+        return client.post(url, json={"title": title}).json()["slug"]
+
+    second = add("Band zwei")
+    make_book(client, second, [("Eins", "Zurück in Skarvik.")])
+    return slug, second, add("Band drei")
+
+
+def test_a_volume_that_is_not_here_gives_no_words(client, pair):
+    """#496: after importing only some volumes of a series."""
+    _first, second, third = pair
+    shutil.rmtree(projects.project_dir(third))
+    found = client.post(_url(second, "/suggest"))
+    assert found.status_code == 200, found.text
+    assert [e["term"] for e in found.json()] == ["Skarvik"]
+
+
+@pytest.mark.parametrize("file", ["project.yaml", "audiobook.json"])
+def test_a_volume_that_cannot_be_read_is_not_left_out(client, pair, file, monkeypatch):
+    first, second, _third = pair
+    lock_reads(monkeypatch, file, times=1000)
+    with pytest.raises(PermissionError):
+        client.post(_url(second, "/suggest"))
+    monkeypatch.undo()
+    (projects.project_dir(first) / "project.yaml").unlink()
+    answer = client.post(_url(second, "/suggest"))
+    assert answer.json()["detail"]["code"] == "series.volume_incomplete"

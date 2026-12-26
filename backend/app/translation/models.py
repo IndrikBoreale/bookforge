@@ -48,6 +48,10 @@ class TranslationOverview(BaseModel):
     glossary: list[GlossaryEntry]
     job: TranslationJob | None
     source_chapters: list[int]
+    untranslated_rules: list[str] = Field(
+        description="The author's own genre rules that still read as in the original."
+    )
+    untranslated_naming_rules: list[str]
 
 
 class RetranslateRequest(BaseModel):

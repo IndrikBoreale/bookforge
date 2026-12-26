@@ -3,8 +3,12 @@ series entries under their negative IDs, which the copy of the series here may h
 other entries (#362).
 
 A translation is never a volume, so its archive holds no series, only the list of its entries
-(`series_entries.json`). Archives without it are mapped by the source name of each row."""
+(`series_entries.json`). Archives without it are mapped by the source name of each row.
 
+The import of the original can leave the translations here without their entries as well
+(`map_translations`, #498)."""
+
+import logging
 import sqlite3
 from pathlib import Path
 
@@ -13,6 +17,7 @@ from app.backup import series_ids
 from app.backup.layout import DB_FILE, SERIES_ENTRIES
 from app.backup.models import ArchivedEntries
 from app.bible import store as volume_bible
+from app.bible.models import Entity
 from app.db import open_sqlite
 from app.projects import store as projects
 from app.projects.db import MIGRATIONS
@@ -21,6 +26,8 @@ from app.series import bible as series_bible
 from app.series import store as series_store
 from app.series.models import SeriesEntity
 from app.variants import guards
+
+log = logging.getLogger(__name__)
 
 # Rows without an entry here are kept below this ID, which no series entry ever has: their
 # names still help the translation, but belong to nobody.
@@ -61,11 +68,10 @@ def _new_ids(
 
 
 def _rewrite(conn: sqlite3.Connection, ids: dict[int, int]) -> None:
-    conn.execute("UPDATE glossary SET source_id = source_id - ? WHERE source_id < 0", (_OFFSET,))
-    conn.executemany(
-        "UPDATE glossary SET source_id = ? WHERE source_id = ?",
-        [(new, old - _OFFSET) for old, new in ids.items()],
-    )
+    """All at once; the old and new ones may overlap."""
+    move = "UPDATE glossary SET source_id = ? WHERE source_id = ?"
+    conn.executemany(move, [(old - _OFFSET, old) for old in ids])
+    conn.executemany(move, [(new, old - _OFFSET) for old, new in ids.items()])
 
 
 def map_glossary(folder: Path, translation: Project) -> None:
@@ -107,3 +113,63 @@ def map_waiting() -> None:
         folder = projects.project_dir(project.slug)
         if project.translation_of and (folder / SERIES_ENTRIES).is_file():
             map_glossary(folder, project)
+
+
+def own_entries(slug: str) -> dict[int, Entity]:
+    """What an import is about to replace, for `map_translations`. The import may be there to
+    repair a project that cannot be read, so that is no reason to refuse it."""
+    if not (projects.projects_root() / slug / projects.PROJECT_FILE).is_file():
+        return {}
+    try:
+        return {e.id: e for e in volume_bible.list_entities(slug)}
+    except Exception:
+        log.exception("The entries of %s could not be read before it is replaced", slug)
+        return {}
+
+
+def map_translations(source: str, before: dict[int, Entity]) -> None:
+    """The volume `source` was imported. While it was not in its series, the glossaries of its
+    translations belonged to its own copies of the entries (`before`), which are gone now. A row
+    whose entry is not there any more goes to the one with its name and type; one that matches
+    nothing stays as it is."""
+    own = {e.id: e for e in volume_bible.list_entities(source)}
+    series = series_store.find_series_of(source)
+    entries = {-e.id: e for e in (series_bible.list_entities(series.slug) if series else [])}
+    here = {(e.name.casefold(), e.type): i for i, e in [*own.items(), *entries.items()]}
+    # The same number with another creation time is another entry
+    there = entries.keys() | {
+        i for i, e in own.items() if i not in before or before[i].created_at == e.created_at
+    }
+    for translation in projects.list_projects():
+        folder = projects.project_dir(translation.slug)
+        if translation.translation_of != source or (folder / SERIES_ENTRIES).is_file():
+            continue
+        with open_sqlite(folder / DB_FILE, MIGRATIONS) as conn:
+            rows = conn.execute("SELECT source_id, type, source_name FROM glossary").fetchall()
+            lost = {
+                r["source_id"]: (r["source_name"].casefold(), r["type"])
+                for r in rows
+                if r["source_id"] not in there
+            }
+            _rewrite(conn, _found(lost, {r["source_id"] for r in rows}, here, before))
+
+
+def _found(
+    lost: dict[int, tuple[str, str]],
+    rows: set[int],
+    here: dict[tuple[str, str], int],
+    before: dict[int, Entity],
+) -> dict[int, int]:
+    """New ID for each row in `lost` that has an entry `here`. What the entry was called last
+    counts; the name in the glossary may be an older one, or that of another entry by now."""
+    last = {i: (e.name.casefold(), e.type) for i, e in before.items()}
+    ids = {i: here[last[i]] for i in lost if last.get(i) in here}
+    for i, key in lost.items():
+        if i not in ids and key in here and key not in last.values():
+            ids[i] = here[key]
+    # An entry has one row: one that is in the place already, or came first, stays there
+    first = {new: old for old, new in reversed(ids.items())}
+    ids = {old: new for new, old in first.items()}
+    while taken := (rows - ids.keys()) & set(ids.values()):
+        ids = {old: new for old, new in ids.items() if new not in taken}
+    return ids
