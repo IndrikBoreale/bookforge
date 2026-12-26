@@ -18,7 +18,8 @@ from app.series import store as series_store
 from app.series.models import OverrideInput, SeriesEntityCreate
 from tests.helpers import backup as backup_helpers
 from tests.helpers import series_delete
-from tests.helpers.series_delete import STATES, content, refused, staging
+from tests.helpers.files import lock_reads
+from tests.helpers.series_delete import STATES, content, everything, refused, staging
 from tests.helpers.variants import rows
 
 saga = backup_helpers.saga
@@ -72,6 +73,14 @@ def stop(*args, **kwargs):
 setattr(owner, name, stop)
 removal.delete_series(series)
 """
+
+
+def run_until(rich, point) -> None:
+    env = {**os.environ, "BOOKFORGE_DATA": str(get_settings().bookforge_data)}
+    args = [sys.executable, "-c", STOPPED, rich[0], *map(str, point)]
+    assert subprocess.run(args, cwd=BACKEND, env=env).returncode == 9
+
+
 ENTRY = ("app.bible.store", "create_entity")
 REMAP = ("app.relations.store", "remap")
 SETTINGS = ("app.projects.store", "replace_project")
@@ -94,9 +103,44 @@ FINISH = ("app.backup.swap", "_finish")
 )
 def test_a_stop_while_deleting_is_finished_at_the_next_start(client, rich, point):
     """Every volume gets what it saw when the author deleted the series, whatever was done."""
-    env = {**os.environ, "BOOKFORGE_DATA": str(get_settings().bookforge_data)}
-    args = [sys.executable, "-c", STOPPED, rich[0], *map(str, point)]
-    assert subprocess.run(args, cwd=BACKEND, env=env).returncode == 9
+    run_until(rich, point)
+    swap.recover()
+    finished(client, rich)
+
+
+def stop_at(rich, point) -> Path:
+    """Returns the note of what was left to do."""
+    run_until(rich, point)
+    restore = get_settings().bookforge_data / ".restore"
+    return next(restore.glob(f"*{swap.RUNNING}"))
+
+
+@pytest.mark.parametrize("content_", [b"", bytes(500), b'{"plan": {"die-'])
+def test_a_damaged_note_brings_the_series_back(client, rich, content_):
+    """As after a power loss. Nothing says what the volumes saw, so nothing may be deleted."""
+    before = everything(rich)
+    stop_at(rich, (*ENTRY, 1, "before")).write_bytes(content_)
+    swap.recover()
+    assert everything(rich) == before and staging() == []
+
+
+def test_a_damaged_note_does_not_replace_a_new_series(client, rich):
+    series, first, _second = rich
+    stop_at(rich, (*ENTRY, 1, "before")).write_bytes(b"")
+    data = {"title": "Küstensaga", "from_project": first}
+    assert client.post("/api/series", json=data).json()["slug"] == series
+    swap.recover()
+    assert series_store.get_series(series).volumes == [first]
+    [kept] = staging()
+    assert kept.startswith(swap.DISPLACED)
+
+
+def test_a_locked_note_is_left_for_the_next_start(client, rich, monkeypatch):
+    note = stop_at(rich, (*ENTRY, 1, "before"))
+    with monkeypatch.context() as patch:
+        lock_reads(patch, note.name, times=float("inf"))
+        swap.recover()
+    assert note.exists() and note.with_suffix("").is_dir()
     swap.recover()
     finished(client, rich)
 

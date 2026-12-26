@@ -166,11 +166,12 @@ def _note(old: Path, **facts: object) -> None:
 
 
 def _noted(old: Path) -> dict:
-    """Empty if there is nothing to take back but the folder itself."""
+    """Empty if the file is damaged, e.g. after a power loss. One that cannot be opened is an
+    error: what it says is not known yet."""
     try:
-        return json.loads(jsonfile.read_text(_marker(old)) or "{}")
-    except (OSError, ValueError):
-        log.warning("%s could not be read", _marker(old), exc_info=True)
+        return json.loads(jsonfile.read_text(_marker(old)))
+    except ValueError:
+        log.warning("%s is damaged", _marker(old), exc_info=True)
         return {}
 
 
@@ -219,11 +220,11 @@ def _leave_series(old: Path, slug: str) -> None:
     import created goes, unless another project here is a volume of it by now."""
     from app.series import store as series_store
 
-    noted = _noted(old)
-    if "series" not in noted:
-        return
-    folder = series_store.series_root() / noted["series"]
     try:
+        noted = _noted(old)
+        if "series" not in noted:
+            return
+        folder = series_store.series_root() / noted["series"]
         series = series_store._read(folder)
         if series is None or slug not in series.volumes:
             return
@@ -233,7 +234,7 @@ def _leave_series(old: Path, slug: str) -> None:
         else:
             series_store._write(series.model_copy(update={"volumes": others}))
     except Exception:  # Whatever is wrong with the series: the project itself matters more
-        log.exception("%s is still a volume of %s", slug, folder.name)
+        log.exception("%s may still be a volume of the series of the import", slug)
 
 
 def recover() -> None:
@@ -297,19 +298,23 @@ def _repair_series(old: Path) -> None:
         jsonfile.retry(lambda: _delete(old))
         return
     folder = series_store.series_root() / old.name.removeprefix(REMOVED).split(".")[0]
-    noted = _noted(old)
-    if noted.get("undone") and not series_store._read(folder):
-        # It could not be put back. A volume that has a series by now keeps that one
-        log.warning("Putting the series %s back in place", folder.name)
-        if series := series_store._read(old):
-            volumes = [v for v in series.volumes if not series_store.series_of_volume(v)]
-            data = series.model_copy(update={"volumes": volumes}).model_dump(mode="json")
-            jsonfile.write_yaml(old / series_store.SERIES_FILE, data)
-        jsonfile.retry(lambda: place(old, folder, keep=True))
-        _marker(old).unlink(missing_ok=True)
-        return
-    log.warning("Finishing the deletion of the series %s", folder.name)
-    removal.detach(noted.get("plan", {}))
-    if noted.get("undone"):  # The author made a new one in its place
+    noted, new = _noted(old), series_store._read(folder)  # `new`: made anew by the author
+    plan, undone = noted.get("plan"), noted.get("undone")
+    if plan is not None and (new or not undone):
+        log.warning("Finishing the deletion of the series %s", folder.name)
+        removal.detach(plan)
+        if not undone:
+            _finish(old)
+            return
+    # Not deleted, or nothing says what its volumes saw: never thrown away
+    if new:
         jsonfile.retry(lambda: _keep(old))
-    _finish(old)
+    else:
+        log.warning("Putting the series %s back in place", folder.name)
+        if series := series_store._read(old):  # A volume with another series by now keeps that
+            volumes = [v for v in series.volumes if not series_store.series_of_volume(v)]
+            if volumes != series.volumes:
+                data = series.model_copy(update={"volumes": volumes}).model_dump(mode="json")
+                jsonfile.write_yaml(old / series_store.SERIES_FILE, data)
+        jsonfile.retry(lambda: place(old, folder, keep=True))
+    _marker(old).unlink(missing_ok=True)

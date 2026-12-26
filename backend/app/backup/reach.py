@@ -11,6 +11,8 @@ log = logging.getLogger(__name__)
 # A sleeping external drive needs some seconds to answer. For a network drive that is gone Windows
 # can take a minute, and the page would wait with it.
 WAIT_SECONDS = 8.0
+# For a backup, which no page waits for. Not without end: later imports wait for this one.
+PATIENT_SECONDS = 180.0
 
 
 class _Look:
@@ -24,8 +26,8 @@ _lock = threading.Lock()
 
 
 def is_folder(path: Path, *, patient: bool = False) -> bool:
-    """False also if there is no answer in time, unless `patient`. The look then goes on in its
-    thread, and the next question waits for the same one."""
+    """False also if there is no answer in time, for which `patient` waits longer. The look then
+    goes on in its thread, and the next question waits for the same one."""
     with _lock:
         look = _looks.get(path)
         started = look is None
@@ -33,7 +35,7 @@ def is_folder(path: Path, *, patient: bool = False) -> bool:
             look = _looks[path] = _Look()
     if started:
         threads.spawn(lambda: _run(path, look), name="backup-folder")
-    return look.done.wait(None if patient else WAIT_SECONDS) and look.found
+    return look.done.wait(PATIENT_SECONDS if patient else WAIT_SECONDS) and look.found
 
 
 def _run(path: Path, look: _Look) -> None:

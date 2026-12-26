@@ -91,7 +91,7 @@ def test_a_damaged_series_does_not_keep_the_project_away(client, left, monkeypat
     file.write_text("volumes: 3", "utf-8")
     swap.recover()
     file.unlink()
-    assert _state(slug) == before and "is still a volume" in caplog.text
+    assert _state(slug) == before and "may still be a volume" in caplog.text
 
 
 def test_an_import_that_cannot_be_finished_takes_its_series_back(client, left, monkeypatch):
