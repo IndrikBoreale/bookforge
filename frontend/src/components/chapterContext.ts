@@ -43,6 +43,8 @@ export type ChapterCtx = {
   /** Issue id from `?fix=`, highlighted in the issue list. */
   fixParam: number | null
   onFixIssue: (issue: LogicIssue, choice?: string) => void
+  /** The decision a fix was started with, until it has worked out. */
+  decision: { issue: number; choice: string } | null
   onDismissIssue: (issue: LogicIssue) => void
 }
 
@@ -54,6 +56,9 @@ export function useChapter(): ChapterCtx {
   if (!ctx) throw new Error('useChapter outside of ChapterView')
   return ctx
 }
+
+/** Scope of the own decision for an issue (`useLoss`): the fix that uses it does not ask about it. */
+export const decisionScope = (issueId: number) => `decision-${issueId}`
 
 /** The plan (title, notes, scene plan) is fixed once approved. Translations have no plan step. */
 export function isPlanEditable(chapter: ChapterDetail, isTranslation: boolean) {

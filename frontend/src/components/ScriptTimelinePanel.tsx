@@ -1,26 +1,36 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { timelineApi, type ScriptEvent, type ScriptEventInput, type ScriptTimeline } from '../timelineApi'
 import { useAction, useApiData } from '../useApi'
 import { useEditForm } from '../useEditForm'
+import { ask, useLoss } from '../useLoss'
+import { useOpenIds } from '../useOpenForms'
 import { ErrorMessage } from './ErrorMessage'
 
 type Draft = { time_anchor: string; event: string; chapter: string }
 
 const emptyDraft = (): Draft => ({ time_anchor: '', event: '', chapter: '' })
 
+const SCOPE = 'script-timeline'
+
 function EventForm({
   initial,
+  proposed = false,
+  locked,
   onSave,
   onCancel,
 }: {
   initial: Draft
+  /** A new timeline replaces the event. */
+  proposed?: boolean
+  /** Claude writes a new timeline. */
+  locked: boolean
   /** Stores the event and closes the form; rejects if that failed. */
   onSave: (draft: Draft) => Promise<void>
   onCancel: () => void
 }) {
   const { t } = useTranslation()
-  const { values: draft, edit, busy, form } = useEditForm(initial, onSave)
+  const { values: draft, edit, busy, form } = useEditForm(initial, onSave, { scope: proposed ? SCOPE : undefined, busy: locked })
   return (
     <form {...form} className="stack entity-form">
       <div className="row">
@@ -85,7 +95,8 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
     () => timelineApi.getScriptTimeline(slug),
     [slug],
   )
-  const [editing, setEditing] = useState<string | 'new' | null>(null)
+  const editing = useOpenIds<string>()
+  const loss = useLoss()
   const { run: act, attempt, busy, busyKey, error: actionError } = useAction<'save' | 'generate' | 'confirm'>()
   const error = [actionError, loadError]
 
@@ -97,10 +108,20 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
   }
 
   const events = timeline?.events ?? []
+  // Until Claude's answer is there nothing typed into a proposed event could stay
+  const generating = busyKey === 'generate'
 
-  async function saveForm(next: ScriptEventInput[]) {
-    setTimeline(await attempt(() => timelineApi.saveScriptTimeline(slug, next), 'save'))
-    setEditing(null)
+  // Every save sends the whole list. "Save and leave" stores several forms before the first one is
+  // rendered, so each starts from the answer to the one before
+  const latest = useRef<ScriptEvent[]>([])
+  useLayoutEffect(() => {
+    latest.current = timeline?.events ?? []
+  }, [timeline])
+  async function saveForm(id: string, change: (all: ScriptEventInput[]) => ScriptEventInput[]) {
+    const saved = await attempt(() => timelineApi.saveScriptTimeline(slug, change(latest.current)), 'save')
+    latest.current = saved.events
+    setTimeline(saved)
+    editing.close(id)
   }
 
   function save(next: ScriptEventInput[]) {
@@ -115,6 +136,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
   }
 
   async function generate() {
+    if (!ask(loss('replacesProposal', SCOPE))) return
     if (await run('generate', () => timelineApi.generateScriptTimeline(slug))) await onChaptersChanged()
   }
 
@@ -126,7 +148,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
         <h3>{t('scriptTimeline.title')}</h3>
         <div className="row">
           <button className="small secondary" disabled={busy} onClick={() => void generate()}>
-            {busyKey === 'generate'
+            {generating
               ? t('scriptTimeline.generating')
               : timeline?.generated_at
                 ? t('scriptTimeline.regenerate')
@@ -165,15 +187,17 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
         </p>
       )}
       {events.length > 0 && (
-        <ol className="entity-list">
+        <ol className="entity-list" inert={generating}>
           {events.map((ev, i) => (
             <li key={ev.id} className={ev.status}>
-              {editing === ev.id ? (
+              {editing.isOpen(ev.id) ? (
                 <EventForm
                   initial={toDraft(ev)}
-                  onCancel={() => setEditing(null)}
+                  proposed={ev.status === 'proposed'}
+                  locked={generating}
+                  onCancel={() => editing.close(ev.id)}
                   onSave={(d) =>
-                    saveForm(events.map((e) => (e.id === ev.id ? { ...e, ...fromDraft(d), status: 'confirmed' } : e)))
+                    saveForm(ev.id, (all) => all.map((e) => (e.id === ev.id ? { ...e, ...fromDraft(d), status: 'confirmed' } : e)))
                   }
                 />
               ) : (
@@ -206,7 +230,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
                         {t('common.confirm')}
                       </button>
                     )}
-                    <button className="small secondary" onClick={() => setEditing(ev.id)}>
+                    <button className="small secondary" onClick={() => editing.open(ev.id)}>
                       {t('common.edit')}
                     </button>
                     <button
@@ -242,15 +266,16 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
         </ol>
       )}
 
-      {editing === 'new' ? (
+      {editing.isOpen('new') ? (
         <EventForm
           initial={emptyDraft()}
-          onCancel={() => setEditing(null)}
-          onSave={(d) => saveForm([...events, { ...fromDraft(d), status: 'confirmed' }])}
+          locked={generating}
+          onCancel={() => editing.close('new')}
+          onSave={(d) => saveForm('new', (all) => [...all, { ...fromDraft(d), status: 'confirmed' }])}
         />
       ) : (
         <div className="row">
-          <button className="small secondary" onClick={() => setEditing('new')}>
+          <button className="small secondary" onClick={() => editing.open('new')}>
             {t('scriptTimeline.add')}
           </button>
         </div>

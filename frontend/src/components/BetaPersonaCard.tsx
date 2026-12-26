@@ -5,15 +5,20 @@ import { useAction } from '../useApi'
 import BetaPersonaForm from './BetaPersonaForm'
 import { ErrorMessage } from './ErrorMessage'
 
+/** Scope of the edited personas (`useLoss`). */
+export const PERSONAS = 'personas'
+
 type Props = {
   slug: string
   persona: Persona
+  /** All personas are being replaced. */
+  locked: boolean
   onChanged: (persona: Persona) => void
   onDeleted: (id: number) => void
 }
 
 /** One reader persona: summary, activate/deactivate, edit and delete. */
-export default function BetaPersonaCard({ slug, persona, onChanged, onDeleted }: Props) {
+export default function BetaPersonaCard({ slug, persona, locked, onChanged, onDeleted }: Props) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
   const { run, attempt, busy, error } = useAction()
@@ -42,7 +47,7 @@ export default function BetaPersonaCard({ slug, persona, onChanged, onDeleted }:
   if (editing) {
     return (
       <li className="beta-persona">
-        <BetaPersonaForm initial={persona} onSave={save} onCancel={() => setEditing(false)} />
+        <BetaPersonaForm initial={persona} scope={PERSONAS} locked={locked} onSave={save} onCancel={() => setEditing(false)} />
         <ErrorMessage error={error} />
       </li>
     )

@@ -5,10 +5,12 @@ import { ApiError } from '../api'
 import { autopilotApi, isAutopilotRunning } from '../autopilotApi'
 import { useApiData } from '../useApi'
 import { useJob } from '../useJob'
+import { ask, useLoss } from '../useLoss'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
 import { useMoney } from './useCosts'
 import SettingsForm from './AutopilotSettingsForm'
+import { QUESTIONS } from './ClarifyQuestion'
 import RoundView from './AutopilotRoundView'
 import ResultDiff from './AutopilotResultDiff'
 import AutopilotTimeline from './AutopilotTimeline'
@@ -22,6 +24,8 @@ type Props = {
   slug: string
   number: number
   hasDraft: boolean
+  /** Number of versions of the text: a new one changes the estimate. */
+  versions: number
   // Saves unsaved editor text and notes first, so the autopilot starts from what the author sees.
   ensureSaved: () => Promise<unknown>
   // Locks the text while the run starts; afterwards onRunningChange does.
@@ -34,11 +38,12 @@ type Props = {
 
 const POLL_MS = 2000
 
-export default function AutopilotPanel({ slug, number, hasDraft, ensureSaved, track, onRunningChange, onFinished, onShow }: Props) {
+export default function AutopilotPanel({ slug, number, hasDraft, versions, ensureSaved, track, onRunningChange, onFinished, onShow }: Props) {
   const { t } = useTranslation()
   const money = useMoney()
   const errorText = useErrorText()
-  const estimate = useApiData(() => autopilotApi.estimateAutopilot(slug, number), [slug, number, hasDraft])
+  const loss = useLoss()
+  const estimate = useApiData(() => autopilotApi.estimateAutopilot(slug, number), [slug, number, versions])
   const state = useJob({
     load: () => autopilotApi.getAutopilot(slug, number),
     deps: [slug, number],
@@ -47,9 +52,11 @@ export default function AutopilotPanel({ slug, number, hasDraft, ensureSaved, tr
     onFinished,
     confirm: () => {
       const e = estimate.data
-      if (!e) return true
+      // The first text ends Claude's questions, as a draft of its own does
+      const lost = loss('replacesAnswer', QUESTIONS)
+      if (!e) return ask(lost)
       const question = t('autopilot.confirmStart', { typical: money(e.typical_usd), max: money(e.max_usd) })
-      return confirm(e.exceeds_budget ? `${question}\n\n${t('autopilot.exceedsBudget')}` : question)
+      return ask(question, e.exceeds_budget ? t('autopilot.exceedsBudget') : '', lost)
     },
   })
   const run = state.job?.run ?? null

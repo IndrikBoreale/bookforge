@@ -107,20 +107,22 @@ export default function TimelineTab({ slug }: { slug: string }) {
       {overview &&
         (overview.chapters.length === 0 ? (
           <EmptyState icon={Clock} title={t('timeline.empty')} />
-        ) : view === 'chapters' ? (
-          <ul className="entity-list timeline-list">
-            {overview.chapters.map((c) => (
-              <ChapterBlock
-                key={c.number}
-                slug={slug}
-                chapter={c}
-                entities={overview.entities}
-                onChanged={reload}
-              />
-            ))}
-          </ul>
         ) : (
-          <EntityView overview={overview} />
+          <>
+            {/* Stays mounted in the other view: a form may be open in it */}
+            <ul className="entity-list timeline-list" hidden={view !== 'chapters'}>
+              {overview.chapters.map((c) => (
+                <ChapterBlock
+                  key={c.number}
+                  slug={slug}
+                  chapter={c}
+                  entities={overview.entities}
+                  onChanged={reload}
+                />
+              ))}
+            </ul>
+            {view === 'entity' && <EntityView overview={overview} />}
+          </>
         ))}
     </section>
   )

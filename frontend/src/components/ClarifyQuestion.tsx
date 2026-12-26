@@ -6,6 +6,9 @@ import { useAction } from '../useApi'
 import { useEdits } from '../useEdits'
 import { useUnsavedInput } from '../useUnsavedInput'
 
+/** Scope of the author's own answers (`useLoss`). */
+export const QUESTIONS = 'questions'
+
 type Props = {
   question: Question
   busy: boolean
@@ -33,7 +36,7 @@ export default function ClarifyQuestion({ question, busy, onAnswer, onRemove }: 
     stored(values)
   }
 
-  useUnsavedInput({ dirty, busy: busy || saving, onSave: () => attempt(store), onDiscard: discard, temporary: true })
+  useUnsavedInput({ dirty, busy: busy || saving, onSave: () => attempt(store), onDiscard: discard, temporary: true, scope: QUESTIONS })
 
   return (
     // It closes once the answer is stored: what is typed meanwhile would go with it

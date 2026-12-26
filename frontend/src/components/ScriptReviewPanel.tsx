@@ -8,15 +8,20 @@ import { useUnsavedInput } from '../useUnsavedInput'
 import { ErrorMessage } from './ErrorMessage'
 import InfoTip from './ui/InfoTip'
 
+/** Scope of the author's own answers (`useLoss`). */
+export const ANSWERS = 'script-review'
+
 type Props = {
   slug: string
   review: ScriptReview | null
   analyzing: boolean
+  /** The contradictions are being replaced: they take no answer until the new ones are there. */
+  locked: boolean
   onAnalyze: () => void
   onChange: (review: ScriptReview) => void
 }
 
-export default function ScriptReviewPanel({ slug, review, analyzing, onAnalyze, onChange }: Props) {
+export default function ScriptReviewPanel({ slug, review, analyzing, locked, onAnalyze, onChange }: Props) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const { attempt, error } = useAction()
@@ -70,6 +75,7 @@ export default function ScriptReviewPanel({ slug, review, analyzing, onAnalyze, 
               <OpenContradiction
                 key={c.id}
                 item={c}
+                locked={locked}
                 onResolve={(resolution) =>
                   store(() => scriptReviewApi.resolveContradiction(slug, c.id, resolution))
                 }
@@ -122,10 +128,12 @@ export default function ScriptReviewPanel({ slug, review, analyzing, onAnalyze, 
 
 function OpenContradiction({
   item,
+  locked,
   onResolve,
   onDismiss,
 }: {
   item: Contradiction
+  locked: boolean
   /** Rejects if the answer could not be stored. */
   onResolve: (resolution: string) => Promise<void>
   onDismiss: () => Promise<void>
@@ -135,7 +143,8 @@ function OpenContradiction({
   const { values, dirty, edit, discard, stored } = useEdits({ own: '' }, ({ own }) => own.trim())
   const { own } = values
   // Errors are shown by the parent panel; `run` only tracks `busy` here.
-  const { run: act, attempt, busy } = useAction()
+  const { run: act, attempt, busy: storing } = useAction()
+  const busy = storing || locked
   const resolution = choice === 'own' ? own.trim() : (item.options[Number(choice)] ?? '')
 
   async function store() {
@@ -143,7 +152,7 @@ function OpenContradiction({
     stored(values)
   }
 
-  useUnsavedInput({ dirty: dirty && choice === 'own', busy, onSave: () => attempt(store), onDiscard: discard })
+  useUnsavedInput({ dirty: dirty && choice === 'own', busy, onSave: () => attempt(store), onDiscard: discard, scope: ANSWERS })
 
   return (
     <li className="contradiction open">

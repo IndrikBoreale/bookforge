@@ -6,8 +6,9 @@ import { Link } from 'react-router-dom'
 import { projectsApi } from '../projectsApi'
 import { scriptReviewApi, type ScriptReview } from '../scriptReviewApi'
 import { ErrorMessage } from './ErrorMessage'
-import ScriptReviewPanel from './ScriptReviewPanel'
+import ScriptReviewPanel, { ANSWERS } from './ScriptReviewPanel'
 import { useAction, useApiData } from '../useApi'
+import { ask, useLoss } from '../useLoss'
 import type { ProjectTab } from '../projectTab'
 
 export default function ScriptTab({ slug }: { slug: string }) {
@@ -22,8 +23,12 @@ export default function ScriptTab({ slug }: { slug: string }) {
   const files = data?.[0] ?? []
   const review = data?.[1] ?? null
   const setReview = (rev: ScriptReview) => setData((d) => (d ? [d[0], rev] : d))
-  const { run, error } = useAction()
+  const { run, busyKey, error } = useAction<'files'>()
   const { run: runAnalysis, busy: analyzing, error: reviewError } = useAction()
+
+  // A new analysis has new contradictions, and changed files make the current ones out of date
+  const loss = useLoss()
+  const lostAnswers = () => loss('replacesAnswer', ANSWERS)
 
   async function analyze() {
     const result = await runAnalysis(() => scriptReviewApi.analyzeScript(slug))
@@ -38,23 +43,23 @@ export default function ScriptTab({ slug }: { slug: string }) {
   }
 
   async function upload(list: FileList | null) {
-    if (!list?.length) return
+    if (!list?.length || !ask(lostAnswers())) return
     await run(async () => {
       await projectsApi.uploadScript(slug, Array.from(list))
       setUploaded(true)
       await reload()
       // Show right away what was extracted and where the script contradicts itself
       await analyze()
-    })
+    }, 'files')
   }
 
   async function remove(name: string) {
-    if (!confirm(t('script.confirmDelete', { name }))) return
+    if (!ask(t('script.confirmDelete', { name }), lostAnswers())) return
     await run(async () => {
       await projectsApi.deleteScript(slug, name)
       if (selected === name) setSelected(null)
       await reload()
-    })
+    }, 'files')
   }
 
   return (
@@ -107,7 +112,8 @@ export default function ScriptTab({ slug }: { slug: string }) {
         slug={slug}
         review={review}
         analyzing={analyzing}
-        onAnalyze={() => void analyze()}
+        locked={analyzing || busyKey === 'files'}
+        onAnalyze={() => ask(lostAnswers()) && void analyze()}
         onChange={setReview}
       />
     </>

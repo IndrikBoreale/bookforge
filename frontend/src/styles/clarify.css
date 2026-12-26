@@ -1,6 +1,7 @@
 /* M26 clarifying questions in the chapter plan */
 .clarify-card h3.row { gap: 8px; align-items: center; }
 .clarify-card .clarify-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; counter-reset: q; }
+.clarify-card .clarify-list[hidden] { display: none; }
 .clarify-card .clarify-question {
   display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line);
   border-left: 3px solid var(--ac); border-radius: var(--r-md); background: var(--surf);

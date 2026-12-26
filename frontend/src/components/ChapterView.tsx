@@ -7,7 +7,7 @@ import { outlineApi } from '../outlineApi'
 import { translationApi } from '../translationApi'
 import { isShared } from '../variantsApi'
 import { useApiData } from '../useApi'
-import { useUnsavedInput, useUnsavedTemporary } from '../useUnsavedInput'
+import { useUnsaved, useUnsavedInput } from '../useUnsavedInput'
 import ChapterApproval from './ChapterApproval'
 import ChapterEditor from './ChapterEditor'
 import ClarifyCard from './ClarifyCard'
@@ -91,7 +91,7 @@ export default function ChapterView({ project, number }: Props) {
     [slug, number, apply],
   )
 
-  const unsavedTemporary = useUnsavedTemporary()
+  const unsaved = useUnsaved()
   // Something runs that stores or replaces the input
   const working = ownBusy !== null || requests.all > 0 || passageBusy || autopilotRunning
 
@@ -108,7 +108,7 @@ export default function ChapterView({ project, number }: Props) {
     showChapter,
     loaded,
     dropsPlan,
-    holdsInput: () => passageActive || unsavedTemporary(),
+    holdsInput: () => passageActive || unsaved((input) => !!input.temporary),
     setError,
     onEnd: (result, failure) => {
       if (ownBusy !== null) return
@@ -118,7 +118,7 @@ export default function ChapterView({ project, number }: Props) {
     },
     onNotCompleted: (request) => setNotice(t(`chapter.notCompleted.${request}`)),
   })
-  const { streamText, progress, run, saveMeta, write, stop, fixIssue, expand, dismissIssue, generateBeats, approvePlan, retranslateChapter, approve, removeChapter } =
+  const { streamText, progress, decision, run, saveMeta, write, stop, fixIssue, expand, dismissIssue, generateBeats, approvePlan, retranslateChapter, approve, removeChapter } =
     useChapterActions({
       slug,
       number,
@@ -231,6 +231,7 @@ export default function ChapterView({ project, number }: Props) {
     run,
     setError,
     fixParam,
+    decision,
     onFixIssue: (issue, choice) => void fixIssue(issue, choice),
     onDismissIssue: (issue) => void dismissIssue(issue),
   }
@@ -250,8 +251,7 @@ export default function ChapterView({ project, number }: Props) {
           onApprovePlan={() => void approvePlan()}
           onWrite={() => {
             if (isTranslation) return void retranslateChapter()
-            if (context && !confirmBudget(context.estimate)) return
-            void write(false, exclude)
+            void write(false, exclude, context ? (loss) => confirmBudget(context.estimate, loss) : undefined)
           }}
           onCheck={() => {
             openPanel('check')
@@ -295,7 +295,7 @@ ${chapter.beats}`}
             onGenerateBeats={() => void generateBeats()}
             onReopenPlan={() => void run('plan', () => chaptersApi.reopenPlan(slug, number))}
           />
-          {!isTranslation && !locked && !hasDraft && <ClarifyCard slug={slug} number={number} />}
+          {!isTranslation && !locked && !hasDraft && <ClarifyCard slug={slug} number={number} locked={busy === 'draft' || textLocked || autopilotRunning} />}
         </ChapterPlanCard>
       }
       editor={

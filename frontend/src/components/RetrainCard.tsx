@@ -55,7 +55,7 @@ export default function RetrainCard({ language, genre, onFinished }: Props) {
         {t('retrain.run.heading')} <InfoTip text={t('retrain.run.tip')} />
       </h3>
       <p className="muted">{t('retrain.run.intro')}</p>
-      <RetrainSettingsForm key={`${language}-${genre}-${history.data?.length ?? 0}`} language={language} genre={genre} />
+      <RetrainSettingsForm language={language} genre={genre} runs={history.data?.length ?? 0} />
       <ErrorMessage error={error} />
       {unavailable ? (
         <p className="muted">{errorText(new ApiError(unavailable))}</p>

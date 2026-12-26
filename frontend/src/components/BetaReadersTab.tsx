@@ -6,7 +6,8 @@ import type { Project } from '../api'
 import { betaReadersApi, MAX_PERSONAS, type Persona, type PersonaCreate } from '../betaReadersApi'
 import type { ProjectTab } from '../projectTab'
 import { useAction, useApiData } from '../useApi'
-import BetaPersonaCard from './BetaPersonaCard'
+import { ask, useLoss } from '../useLoss'
+import BetaPersonaCard, { PERSONAS } from './BetaPersonaCard'
 import BetaPersonaForm from './BetaPersonaForm'
 import BetaReportView from './BetaReportView'
 import BetaRunPanel from './BetaRunPanel'
@@ -23,14 +24,17 @@ export default function BetaReadersTab({ project }: { project: Project }) {
   const { data, setData, error: loadError } = useApiData(() => betaReadersApi.listPersonas(slug), [slug])
   const [adding, setAdding] = useState(false)
   const { run, attempt, busy, busyKey, error } = useAction<'suggest' | 'more' | 'create'>()
+  const loss = useLoss()
   const report = useApiData(() => betaReadersApi.report(slug), [slug])
 
   if (!data) return loadError ? <ErrorMessage error={loadError} /> : <Skeleton />
   const personas = data
+  // New ones replace all: nothing typed into one meanwhile could stay
+  const replacing = busyKey === 'suggest'
   const full = personas.length >= MAX_PERSONAS
 
   async function suggest() {
-    if (personas.length > 0 && !confirm(t('betaReaders.confirmReplace'))) return
+    if (!ask(personas.length > 0 ? t('betaReaders.confirmReplace') : '', loss('replacesPersona', PERSONAS))) return
     const result = await run(() => betaReadersApi.suggestPersonas(slug, DEFAULT_SUGGESTIONS, true), 'suggest')
     if (result) setData(result)
   }
@@ -58,9 +62,9 @@ export default function BetaReadersTab({ project }: { project: Project }) {
 
       <h3>{t('betaReaders.personas')}</h3>
       {personas.length === 0 && <EmptyState icon={Users} title={t('betaReaders.empty')} />}
-      <ul className="beta-personas">
+      <ul className="beta-personas" inert={replacing}>
         {personas.map((p) => (
-          <BetaPersonaCard key={p.id} slug={slug} persona={p} onChanged={replace} onDeleted={remove} />
+          <BetaPersonaCard key={p.id} slug={slug} persona={p} locked={replacing} onChanged={replace} onDeleted={remove} />
         ))}
       </ul>
 
@@ -69,7 +73,7 @@ export default function BetaReadersTab({ project }: { project: Project }) {
       ) : (
         <div className="row">
           <button type="button" disabled={busy} onClick={() => void suggest()}>
-            {busyKey === 'suggest'
+            {replacing
               ? t('betaReaders.suggesting')
               : personas.length > 0
                 ? t('betaReaders.suggestNew')

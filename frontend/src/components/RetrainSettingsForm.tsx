@@ -8,7 +8,7 @@ import { useEdits } from '../useEdits'
 import { useFormat } from '../useFormat'
 import { useUnsavedInput } from '../useUnsavedInput'
 
-type Props = { language: BookLanguage; genre: Genre }
+type Props = { language: BookLanguage; genre: Genre; /** A run that starts or ends changes what is new. */ runs: number }
 type Mode = 'off' | 'propose' | 'automatic'
 type NumberKey = 'idle_minutes' | 'min_new_words' | 'min_new_corrections' | 'min_days' | 'cost_cap_usd'
 
@@ -28,12 +28,16 @@ const comparable = (s: RetrainSettings) => ({
     .sort(),
 })
 
-/** Mode, time window, thresholds and cost cap of automatic retraining, plus new data vs. threshold (M22). */
-export default function RetrainSettingsForm({ language, genre }: Props) {
+/**
+ * Mode, time window, thresholds and cost cap of automatic retraining, plus new data vs. threshold (M22).
+ * One set of settings for all languages and genres, only the mode is per pair: the form stays with
+ * its input when the author chooses another pair or a run ends.
+ */
+export default function RetrainSettingsForm({ language, genre, runs }: Props) {
   const { t, i18n } = useTranslation()
   const fmt = useFormat()
   const settings = useApiData(() => retrainApi.settings(), [])
-  const rec = useApiData(() => retrainApi.recommendation(language, genre), [language, genre])
+  const rec = useApiData(() => retrainApi.recommendation(language, genre), [language, genre, runs])
   const {
     values: form,
     dirty,

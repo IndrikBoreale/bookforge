@@ -1,10 +1,12 @@
-import type { FormEvent, ReactNode, Ref } from 'react'
+import { useRef, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ENTITY_TYPES, type EntityType } from '../bibleApi'
 import type { EntityDraft } from '../entityDraft'
+import { useUnsavedInput, type UnsavedInput } from '../useUnsavedInput'
 
 type Props = {
-  ref?: Ref<HTMLFormElement>
+  /** `unsavedForm` of the list. */
+  unsaved: UnsavedInput
   /** The entry is being saved: the form closes then, so it takes no input meanwhile. */
   saving: boolean
   draft: EntityDraft
@@ -18,11 +20,13 @@ type Props = {
 }
 
 /**
- * The add/edit form at the top of a Story Bible list (book and series): type, name, aliases,
- * description, Save and Cancel. State from `useCrudList` (`editing.draft`).
+ * An add/edit form at the top of a Story Bible list (book and series): type, name, aliases,
+ * description, Save and Cancel. State from `useCrudList` (one of its `forms`).
  */
-export default function EntityFormFields({ ref, saving, draft, onChange, onSave, onCancel, extra, children }: Props) {
+export default function EntityFormFields({ unsaved, saving, draft, onChange, onSave, onCancel, extra, children }: Props) {
   const { t } = useTranslation()
+  const ref = useRef<HTMLFormElement>(null)
+  useUnsavedInput({ ...unsaved, form: ref })
   return (
     <form ref={ref} inert={saving} className="stack entity-form" onSubmit={onSave}>
       <div className="row">

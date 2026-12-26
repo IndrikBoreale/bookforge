@@ -12,6 +12,8 @@ import '../styles/autofix.css'
 type Props = {
   slug: string
   issue: LogicIssue
+  /** See `useUnsavedInput`. */
+  scope?: string
   /** Another action runs or the editor has unsaved changes */
   disabled: boolean
   /** The fix was applied (or verified again): the chapter must be reloaded */
@@ -23,7 +25,7 @@ type Props = {
 type Key = 'propose' | 'accept' | 'reject' | 'verify'
 
 /** Located edit proposal for one logic issue (M20): diff per passage, edit, accept, reject. */
-export default function IssueFixCard({ slug, issue, disabled, onApplied, readOnly = false }: Props) {
+export default function IssueFixCard({ slug, issue, scope, disabled, onApplied, readOnly = false }: Props) {
   const { t } = useTranslation()
   const { data: fix, setData, error: loadError } = useApiData(() => autofixApi.get(slug, issue.id), [slug, issue.id])
   const { run, busy, busyKey, error } = useAction<Key>()
@@ -75,6 +77,7 @@ export default function IssueFixCard({ slug, issue, disabled, onApplied, readOnl
       setInstruction('')
     },
     temporary: true,
+    scope,
   })
 
   return (

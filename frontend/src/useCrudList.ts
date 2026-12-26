@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useAction } from './useApi'
 import { changes, same } from './useEdits'
+import { useOpenForms, type OpenForm } from './useOpenForms'
 import type { UnsavedInput } from './useUnsavedInput'
 
 export type CrudListOptions<Item, Draft, Payload> = {
@@ -19,21 +20,16 @@ export type CrudListOptions<Item, Draft, Payload> = {
  * State of an editable list, all through one `useAction` (shared `error`):
  * - edited inline with an add form below (outline threads, setups): `draft`, `add` and
  *   `startEdit`; render it with <EditableList>.
- * - one form at the top for adding and editing (Story Bible): `startNew` opens it empty
- *   (`editing.id === 'new'`), `startEdit` with an item; `saveEdit` creates or updates.
- * `unsaved` holds the open edit form and the add form for `useUnsavedInput`; <EditableList>
- * registers both on its own.
+ * - forms at the top for adding and editing (Story Bible): `startNew` opens an empty one
+ *   (`id === 'new'`), `startEdit` one with an item; `saveEdit` creates or updates.
+ * Any number of `forms` can be open: another "edit" closes only those without a change.
+ * `unsavedForm` and `unsavedDraft` are for `useUnsavedInput`, once per form that is shown.
  */
 export function useCrudList<Item extends { id: number }, Draft extends object, Payload extends object>(options: CrudListOptions<Item, Draft, Payload>) {
   const { create, update, remove, emptyDraft, toDraft, toPayload, reload } = options
   const [draft, setDraft] = useState<Draft>(emptyDraft)
-  const [editing, setEditing] = useState<{ id: number | 'new'; draft: Draft; start: Draft } | null>(null)
+  const { forms, open, change, close, stored, changed } = useOpenForms<number | 'new', Draft>()
   const { run, attempt, busy, busyKey, error, clearError } = useAction({ reload })
-
-  function open(id: number | 'new', start: Draft) {
-    clearError()
-    setEditing({ id, draft: start, start })
-  }
 
   async function storeDraft() {
     await attempt(() => create(toPayload(draft)))
@@ -41,64 +37,64 @@ export function useCrudList<Item extends { id: number }, Draft extends object, P
     setDraft((now) => ({ ...emptyDraft(), ...changes(now, draft) }))
   }
 
-  async function storeEditing() {
-    if (!editing) return
-    const { id, draft: edited, start } = editing
+  async function storeForm(form: OpenForm<number | 'new', Draft>) {
+    const { id, draft: edited, start } = form
     // Only what was changed: the rest may be newer by now, e.g. chapter numbers after a move
     await attempt(
       () => (id === 'new' ? create(toPayload(edited)) : update(id, changes(toPayload(edited), toPayload(start)))),
-      'saveEdit',
+      `save-${id}`,
     )
-    setEditing((now) => {
-      if (now?.start !== start) return now // Another form, opened meanwhile
-      return now === editing || id === 'new' ? null : { ...now, start: edited }
-    })
+    stored(form, id === 'new')
   }
 
-  const unsaved: Record<'editing' | 'draft', UnsavedInput> = {
-    editing: {
-      dirty: editing !== null && !same(editing.draft, editing.start),
-      busy,
-      onSave: storeEditing,
-      onDiscard: () => setEditing(null),
-    },
-    draft: {
-      dirty: !same(draft, emptyDraft()),
-      busy,
-      onSave: storeDraft,
-      onDiscard: () => setDraft(emptyDraft()),
-    },
+  const unsavedDraft: UnsavedInput = {
+    dirty: !same(draft, emptyDraft()),
+    busy,
+    onSave: storeDraft,
+    onDiscard: () => setDraft(emptyDraft()),
   }
 
   return {
     draft,
-    editing,
+    forms,
     error,
     run,
     busyKey,
-    unsaved,
+    unsavedDraft,
+    unsavedForm: (form: OpenForm<number | 'new', Draft>): UnsavedInput => ({
+      dirty: changed(form),
+      busy,
+      onSave: () => storeForm(form),
+      onDiscard: () => close(form.id),
+    }),
     changeDraft: (patch: Partial<Draft>) => setDraft({ ...draft, ...patch }),
-    changeEditing: (patch: Partial<Draft>) => editing && setEditing({ ...editing, draft: { ...editing.draft, ...patch } }),
-    startNew: (initial?: Partial<Draft>) => open('new', { ...emptyDraft(), ...initial }),
-    startEdit: (item: Item) => open(item.id, toDraft(item)),
-    cancelEdit: () => {
+    changeForm: change,
+    startNew: (initial?: Partial<Draft>) => {
       clearError()
-      setEditing(null)
+      open('new', { ...emptyDraft(), ...initial })
+    },
+    startEdit: (item: Item) => {
+      clearError()
+      open(item.id, toDraft(item))
+    },
+    cancelEdit: (id: number | 'new') => {
+      clearError()
+      close(id)
     },
     add: async (e: FormEvent) => {
       e.preventDefault()
       await storeDraft().catch(() => {}) // `error` shows it
     },
-    saveEdit: async (e: FormEvent) => {
+    saveEdit: async (e: FormEvent, form: OpenForm<number | 'new', Draft>) => {
       e.preventDefault()
-      await storeEditing().catch(() => {})
+      await storeForm(form).catch(() => {})
     },
+    isSaving: (id: number | 'new') => busyKey === `save-${id}`,
     /** Saves single fields right away, e.g. a status select or "confirm". */
     patch: (item: Item, changes: Partial<Payload>) => void run(() => update(item.id, changes)),
-    /** Deletes the item; closes the form if it was open for this item. */
+    /** Deletes the item; closes its form if it was open. */
     remove: async (item: Item) => {
-      if (await run(() => remove(item.id).then(() => true)))
-        setEditing((current) => (current?.id === item.id ? null : current))
+      if (await run(() => remove(item.id).then(() => true))) close(item.id)
     },
   }
 }
@@ -107,7 +103,7 @@ export function useCrudList<Item extends { id: number }, Draft extends object, P
  * proposals that surely stay. */
 export const editsProposal = (
   items: { id: number; proposed?: boolean }[],
-  { editing, unsaved }: Pick<CrudList<{ id: number }, object, object>, 'editing' | 'unsaved'>,
-) => unsaved.editing.dirty && items.some((item) => item.proposed && item.id === editing?.id)
+  { forms }: { forms: OpenForm<number | 'new', object>[] },
+) => items.some((item) => item.proposed && forms.some((form) => form.id === item.id && !same(form.draft, form.start)))
 
 export type CrudList<Item extends { id: number }, Draft extends object, Payload extends object> = ReturnType<typeof useCrudList<Item, Draft, Payload>>

@@ -8,6 +8,7 @@ export const panel: ChapterPanel = {
   icon: Bot,
   titleKey: key('autopilot.heading'),
   tipKey: key('autopilot.tip'),
+  keep: true,
   when: (c) => !c.locked && !c.isTranslation && c.chapter.status !== 'planned',
   commands: [
     {
@@ -22,6 +23,7 @@ export const panel: ChapterPanel = {
       slug={c.slug}
       number={c.number}
       hasDraft={c.hasDraft}
+      versions={c.chapter.version_count}
       ensureSaved={c.ensureSaved}
       track={c.track}
       onRunningChange={c.setAutopilotRunning}

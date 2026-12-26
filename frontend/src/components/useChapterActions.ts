@@ -4,7 +4,10 @@ import { useNavigate } from 'react-router-dom'
 import { ApiError } from '../api'
 import { chaptersApi, type ChapterDetail, type ContextPart, type LogicIssue } from '../chaptersApi'
 import { translationApi } from '../translationApi'
+import { ask, useLoss } from '../useLoss'
 import { useDiscardUnsavedInput, useUnsavedInput } from '../useUnsavedInput'
+import { AUTOPILOT } from './AutopilotSettingsForm'
+import { decisionScope } from './chapterContext'
 import { beginLockingRequest, isLockingRequest } from './lockingRequests'
 import type { useChapterCheck } from './useChapterCheck'
 import { useChapterWriting } from './useChapterWriting'
@@ -27,7 +30,7 @@ type Options = {
   /** Shows a chapter without touching the fields. */
   showChapter: (detail: ChapterDetail) => void
   check: Pick<ReturnType<typeof useChapterCheck>, 'report' | 'setReport' | 'stale'>
-  rewriteCost: { confirmBudget: () => boolean }
+  rewriteCost: { confirmBudget: (loss?: string) => boolean }
   setBusy: Dispatch<SetStateAction<string | null>>
   setNotice: Dispatch<SetStateAction<string | null>>
   setError: Dispatch<SetStateAction<unknown>>
@@ -66,6 +69,15 @@ export function useChapterActions({
   // Nothing stores the feedback but the rewrite that uses it: once sent, it is no longer lost
   const [sent, setSent] = useState('')
   useUnsavedInput({ dirty: !!feedback.trim() && feedback !== sent, onDiscard: () => setFeedback('') })
+
+  // Kept until the fix has worked out: its card goes while Claude writes
+  const [decision, setDecision] = useState<{ issue: number; choice: string } | null>(null)
+
+  const loss = useLoss()
+  /** Warns of what goes when Claude writes: the input of the tools, before the first draft that of the
+   * questions. Not what starts the writing (`used`), and not the autopilot's settings: they stay. */
+  const lostByWriting = (used = '') =>
+    loss(chapter?.version_count ? 'replacesTool' : 'replacesAnswer', ({ temporary, scope }) => !!temporary && scope !== AUTOPILOT && scope !== used)
 
   function fail(err: unknown) {
     setError(err)
@@ -109,8 +121,9 @@ export function useChapterActions({
 
   const saveMeta = () => chaptersApi.updateChapter(slug, number, changedPlan())
 
-  async function write(withFeedback: boolean, exclude: ContextPart[] = []) {
-    if (chapter?.version_count && !rewriteCost.confirmBudget()) return
+  /** `confirmBudget`: asks for the first draft, whose estimate the page knows. */
+  async function write(withFeedback: boolean, exclude: ContextPart[] = [], confirmBudget = rewriteCost.confirmBudget) {
+    if (!confirmBudget(lostByWriting())) return
     const text = withFeedback ? feedback : ''
     setSent(text)
     await writing.write((onEvent, signal) => chaptersApi.streamDraft(slug, number, text, onEvent, signal, exclude), {
@@ -121,13 +134,17 @@ export function useChapterActions({
   }
 
   async function fixIssue(issue: LogicIssue, choice = '') {
-    if (!confirm(t('chapter.confirmFix', { number }))) return
+    if (!ask(t('chapter.confirmFix', { number }), lostByWriting(choice && decisionScope(issue.id)))) return
+    setDecision(choice ? { issue: issue.id, choice } : null)
     // Unsaved edits of an open chapter are kept as their own version first
-    await writing.write((onEvent, signal) => chaptersApi.streamFix(slug, number, issue.id, onEvent, signal, choice), { save: ensureSaved })
+    await writing.write((onEvent, signal) => chaptersApi.streamFix(slug, number, issue.id, onEvent, signal, choice), {
+      save: ensureSaved,
+      onStored: () => setDecision(null),
+    })
   }
 
   async function expand() {
-    if (!confirm(t('lengthLimits.confirmExpand', { number }))) return
+    if (!ask(t('lengthLimits.confirmExpand', { number }), lostByWriting())) return
     await writing.write((onEvent, signal) => chaptersApi.streamExpand(slug, number, onEvent, signal), { save: ensureSaved })
   }
 
@@ -171,16 +188,12 @@ export function useChapterActions({
   }
 
   async function approve() {
-    if (dirty) {
-      if (!confirm(t('chapter.saveBeforeApprove'))) return
-    } else if (
-      !confirm(
-        report && report.issues.length > 0 && !stale
-          ? t('chapter.confirmApproveWithIssues', { number, n: report.issues.length })
-          : t('chapter.confirmApprove', { number }),
-      )
-    )
-      return
+    const question = dirty
+      ? t('chapter.saveBeforeApprove')
+      : report && report.issues.length > 0 && !stale
+        ? t('chapter.confirmApproveWithIssues', { number, n: report.issues.length })
+        : t('chapter.confirmApprove', { number })
+    if (!ask(question, loss('replacesSettings', AUTOPILOT))) return
     await run('approve', async () => {
       await ensureSaved()
       return chaptersApi.approveChapter(slug, number)
@@ -196,5 +209,5 @@ export function useChapterActions({
     })
   }
 
-  return { ...writing, run, saveMeta, write, fixIssue, expand, dismissIssue, generateBeats, approvePlan, retranslateChapter, approve, removeChapter }
+  return { ...writing, decision, run, saveMeta, write, fixIssue, expand, dismissIssue, generateBeats, approvePlan, retranslateChapter, approve, removeChapter }
 }

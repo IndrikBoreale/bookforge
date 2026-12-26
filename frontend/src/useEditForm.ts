@@ -8,13 +8,13 @@ import { useUnsavedInput } from './useUnsavedInput'
  * save and the question about unsaved input in one. `save` stores the values, closes the form and
  * rejects on failure. Spread `form` into the <form>: it takes no input while it is being saved,
  * because what is typed then would go with the form. `busy`: another request runs that writes the
- * same value, so nothing can be saved until it is done.
+ * same value, so nothing can be saved until it is done. `scope`: see `useUnsavedInput`.
  * Everything that stays on the page after a save uses `useEdits` and `useUnsavedInput` itself.
  */
 export function useEditForm<T extends object>(
   saved: T,
   save: (values: T) => Promise<unknown>,
-  options: { comparable?: (values: T) => unknown; busy?: boolean } = {},
+  options: { comparable?: (values: T) => unknown; busy?: boolean; scope?: string } = {},
 ) {
   const { values, dirty, edit, discard, stored } = useEdits(saved, options.comparable)
   const { run, attempt, busy: saving, error, clearError } = useAction()
@@ -26,7 +26,7 @@ export function useEditForm<T extends object>(
     stored(values)
   }
 
-  useUnsavedInput({ dirty, busy, onSave: () => attempt(store), onDiscard: discard, form: ref })
+  useUnsavedInput({ dirty, busy, onSave: () => attempt(store), onDiscard: discard, form: ref, scope: options.scope })
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
