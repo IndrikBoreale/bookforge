@@ -203,7 +203,9 @@ export default function SeriesPage() {
 
   async function updateVolume(action: () => Promise<SeriesDetail | null>) {
     const updated = await attempt(action)
-    if (updated) seriesData.setData(updated)
+    if (!updated) return
+    seriesData.setData(updated)
+    if (moved && !updated.volumes.includes(moved.volume)) setMoved(null)
   }
 
   async function moveVolume(volume: string, volumes: string[]) {

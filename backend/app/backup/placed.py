@@ -1,53 +1,58 @@
-"""The import of a volume that replaces nothing: BookForge may be stopped after its folder is in
-place and before it is in the list of its series (#497). A book of its own would lose what it says
-about the entries of the series as soon as it is added as a volume.
+"""An import of a volume that is not finished (#497, #498). In `.restore/` lies until its end a file
 
-Meanwhile a file `placed-<slug>.<random>.running` lies in `.restore/`. At the next start the list
-of volumes decides: a book that is in a series has arrived, and the import is finished. Any other
-goes, and the author imports it again; its folder is kept, somebody may have worked in it."""
+- `placed-<slug>.<random>.running` if it replaces nothing. BookForge may be stopped after the folder
+  is in place and before the book is in the list of its series. As a book of its own it would lose
+  what it says about the entries of the series as soon as the author adds it as a volume.
+- `arrived-…` if it replaced a project: only what comes after that may be missing. It holds what
+  the entries of the old project were.
 
-import contextlib
+At the next start the lists of volumes decide. If the book is in a series, the import is finished.
+If not, a book that was only placed goes, and the author imports it again. Its folder is kept, and
+it stays where it is if somebody has worked in it since."""
+
 import logging
 import uuid
 from pathlib import Path
 
+from pydantic import TypeAdapter
+
 from app import jsonfile
 from app.backup import swap
 from app.backup.layout import _staging_root
+from app.bible.models import Entity
 from app.projects import store as projects
 
 log = logging.getLogger(__name__)
 
 PLACED = "placed-"
-OVER = {"over": True}
+ARRIVED = "arrived-"
+type Entries = dict[int, Entity]
+_ENTRIES = TypeAdapter(Entries)
 
 
-def note(slug: str) -> None:
-    name = f"{PLACED}{slug}.{uuid.uuid4().hex[:8]}{swap.RUNNING}"
-    jsonfile.write_json(_staging_root() / name, {})
+def note(slug: str, prefix: str, before: Entries) -> None:
+    path = _staging_root() / f"{prefix}{slug}.{uuid.uuid4().hex[:8]}{swap.RUNNING}"
+    jsonfile.write_json(path, _ENTRIES.dump_python(before, mode="json"))
 
 
-def _notes(slug: str) -> list[Path]:
-    return list(_staging_root().glob(f"{PLACED}{slug}.*{swap.RUNNING}"))
+def _notes(slug: str, prefix: str) -> list[Path]:
+    return list(_staging_root().glob(f"{prefix}{slug}.*{swap.RUNNING}"))
 
 
 def forget(slug: str) -> None:
     """The import is finished, or taken back."""
-    for path in _notes(slug):
+    for path in [*_notes(slug, PLACED), *_notes(slug, ARRIVED)]:
         try:
             jsonfile.retry(lambda path=path: path.unlink(missing_ok=True))
         except OSError:
             log.exception("%s goes at the next start", path)
-            with contextlib.suppress(OSError):  # The author may take the book out of its series
-                jsonfile.write_json(path, OVER)
 
 
 def repair() -> None:
-    for path in _notes("*"):
-        slug = path.name.removeprefix(PLACED).split(".")[0]
+    notes = {prefix: _notes("*", prefix) for prefix in (PLACED, ARRIVED)}
+    for slug in {p.name.removeprefix(x).split(".")[0] for x, found in notes.items() for p in found}:
         try:
-            if swap.read_facts(path) != OVER:
-                _repair(slug)
+            _repair(slug)
             forget(slug)
         except Exception:  # The others still can be; this one the next time
             log.exception("The import of %s could not be finished", slug)
@@ -60,9 +65,19 @@ def _repair(slug: str) -> None:
     folder = projects.projects_root() / slug
     if not folder.exists():
         return
+    arrived = _notes(slug, ARRIVED)
     if series_store.series_of_volume(slug):
         log.warning("Finishing the import of %s", slug)
-        unpack.complete(slug, joins=True)
-        return
-    log.warning("The import of %s was not finished: import it again", slug)
-    jsonfile.retry(lambda: swap._keep(folder))
+        before: Entries = {}
+        for path in arrived:
+            before |= _ENTRIES.validate_python(swap.read_facts(path))
+        unpack.complete(slug, before)
+    elif not arrived and not _changed_since(folder, _notes(slug, PLACED)):
+        log.warning("The import of %s was not finished: import it again", slug)
+        jsonfile.retry(lambda: swap._keep(folder))
+
+
+def _changed_since(folder: Path, notes: list[Path]) -> bool:
+    """All files of an import are written before its note, and moving the folder changes none."""
+    noted = max(path.stat().st_mtime_ns for path in notes)
+    return any(p.stat().st_mtime_ns > noted for p in folder.rglob("*") if p.is_file())

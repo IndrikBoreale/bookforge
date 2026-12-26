@@ -10,8 +10,8 @@ and next to it a file `….running` until all is finished. Only the two together
 something is left to do, never the state of the place: a request that still ran may have written
 into it. An unfinished replacement is taken back, also the series the file names (`_note`); an
 unfinished deletion is finished from the plan in the file, which can be repeated safely. So is the
-removal of one volume, from a file `leaving-…` (`app.series.removal`). An import that replaces
-nothing has a file `placed-…` (`app.backup.placed`)."""
+removal of one volume, from a file `leaving-…` (`app.series.removal`). The import of a
+volume has a file of its own, `placed-…` or `arrived-…` (`app.backup.placed`)."""
 
 import errno
 import json
@@ -23,6 +23,7 @@ import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from app import jsonfile
 from app.backup import instance
@@ -31,6 +32,9 @@ from app.config import get_settings
 from app.errors import AppError
 from app.jobs import threads
 from app.projects import store as projects
+
+if TYPE_CHECKING:
+    from app.backup import placed
 
 log = logging.getLogger(__name__)
 
@@ -111,16 +115,19 @@ type Joined = Callable[[str, bool], None]
 
 
 @contextmanager
-def replacing(folder: Path, new: Path, *, joins: bool = False) -> Iterator[Joined]:
+def replacing(
+    folder: Path, new: Path, *, volume: "placed.Entries | None" = None
+) -> Iterator[Joined]:
     """`new` is in the place of `folder`, if there is one, while the block runs. If a move or
     the block fails, everything is as before. An OSError of the moves is raised as it is.
-    With `joins` the block makes the new project a volume, and calls `joined(series, created)`
-    before. Only within `working`."""
+    Before the block makes the new project a volume, it calls `joined(series, created)`. Then
+    `volume` says what the entries of the old project are, and the caller ends with
+    `placed.forget`. Only within `working`."""
     from app.backup import placed
 
     old = _move_away(folder, REPLACED) if folder.exists() else None
-    if joins and not old:
-        placed.note(folder.name)
+    if volume is not None and not old:
+        placed.note(folder.name, placed.PLACED, {})
 
     def joined(series: str, created: bool) -> None:
         if old:
@@ -129,8 +136,9 @@ def replacing(folder: Path, new: Path, *, joins: bool = False) -> Iterator[Joine
     try:
         jsonfile.retry(lambda: place(new, folder, keep=False))
         yield joined
-        placed.forget(folder.name)
         if old:
+            if volume is not None:
+                placed.note(folder.name, placed.ARRIVED, volume)
             _finish(old)
     except BaseException:
         _put_back(old, folder, new)
@@ -227,7 +235,7 @@ def _put_back(old: Path | None, folder: Path, new: Path | None) -> None:
         # i18n-codes: backup.not_put_back backup.import_incomplete series.not_put_back
         raise AppError(500, code, slug=folder.name) from exc
     finally:
-        if not old:  # Also if it stays without its series: the answer tells the author
+        if new:  # Also if it stays without its series: the answer tells the author
             placed.forget(folder.name)
     if old:
         try:

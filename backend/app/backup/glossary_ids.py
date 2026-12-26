@@ -23,6 +23,7 @@ from app.projects import store as projects
 from app.projects.db import MIGRATIONS
 from app.projects.models import Project
 from app.series import bible as series_bible
+from app.series import glossary as series_glossary
 from app.series import store as series_store
 from app.series.models import SeriesEntity
 from app.variants import guards
@@ -136,22 +137,29 @@ def map_translations(source: str, before: dict[int, Entity]) -> None:
     series = series_store.find_series_of(source)
     entries = {-e.id: e for e in (series_bible.list_entities(series.slug) if series else [])}
     here = {(e.name.casefold(), e.type): i for i, e in [*own.items(), *entries.items()]}
-    # The same number with another creation time is another entry
-    there = entries.keys() | {
-        i for i, e in own.items() if i not in before or before[i].created_at == e.created_at
-    }
+
+    def is_there(number: int, key: tuple[str, str]) -> bool:
+        """The same number with another creation time is another entry. Without the old project,
+        it is one if the series has an entry with the name and type of the row, but not `own`."""
+        if number not in own:
+            return number in entries
+        e = own[number]
+        if number in before:
+            return before[number].created_at == e.created_at
+        return key == (e.name.casefold(), e.type) or here.get(key, 0) >= 0
+
     for translation in projects.list_projects():
         folder = projects.project_dir(translation.slug)
         if translation.translation_of != source or (folder / SERIES_ENTRIES).is_file():
             continue
         with open_sqlite(folder / DB_FILE, MIGRATIONS) as conn:
             rows = conn.execute("SELECT source_id, type, source_name FROM glossary").fetchall()
-            lost = {
-                r["source_id"]: (r["source_name"].casefold(), r["type"])
-                for r in rows
-                if r["source_id"] not in there
-            }
-            _rewrite(conn, _found(lost, {r["source_id"] for r in rows}, here, before))
+            keys = {r["source_id"]: (r["source_name"].casefold(), r["type"]) for r in rows}
+            lost = {i: key for i, key in keys.items() if not is_there(i, key)}
+            ids = _found(lost, set(keys), here, before)
+            _rewrite(conn, ids)
+        for number in ids.values():
+            series_glossary.share_new(source, translation.slug, number)
 
 
 def _found(

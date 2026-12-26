@@ -278,6 +278,35 @@ def test_an_entry_of_the_archive_with_the_number_of_a_copy(client, pair):
     assert rows(translation) == before
 
 
+def test_an_entry_with_the_number_of_a_copy_without_the_old_project(client, pair):
+    """The same, but nothing says any more what the copies were: the series has the names."""
+    original, translation = pair
+    before = rows(translation)
+    here = _export(client, original)
+    for name in ("Klippe", "Bucht", "Watt"):
+        bible.create_entity(original, EntityCreate(type="place", name=name))
+    there = _export(client, original)
+    import_archive(client, here, replace=True)
+    leave(client, original)
+    shutil.rmtree(projects.project_dir(original))
+    import_archive(client, there)
+    assert rows(translation) == before
+
+
+def test_a_name_confirmed_while_the_volume_was_away_reaches_the_series(client, pair):
+    """One the series has already stays as it is there."""
+    original, translation = pair
+    confirm(client, translation, -2)
+    data = _export(client, original)
+    leave(client, original)
+    for source, name in (("Mara", "Marie"), ("Jonas", "John")):
+        url = f"/api/projects/{translation}/translation/glossary/{rows(translation)[source][0]}"
+        client.patch(url, json={"name": name, "status": "confirmed"})
+    assert shared(original) == {}
+    import_archive(client, data, replace=True)
+    assert shared(original) == {-1: "Marie", -2: "Jonah", -3: "Rune"}
+
+
 def test_what_matches_nothing_stays(client, pair):
     original, translation = pair
     data = _export(client, original)

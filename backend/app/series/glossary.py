@@ -62,10 +62,16 @@ def remap(source_slug: str, old_id: int, new_id: int) -> None:
                 "UPDATE OR REPLACE glossary SET source_id = ? WHERE source_id = ?",
                 (new_id, old_id),
             )
-            row = conn.execute("SELECT * FROM glossary WHERE source_id = ?", (new_id,)).fetchone()
-        if row is not None and new_id not in shared_entries(source_slug):
-            data = row_to_dict(row, json_fields=("aliases", "source_aliases"))
-            share(source_slug, GlossaryEntry.model_validate(data))
+        share_new(source_slug, slug, new_id)
+
+
+def share_new(source_slug: str, translation: str, source_id: int) -> None:
+    """Shares the row of a translation unless the series has a name for the entry."""
+    with project_db.connect(translation) as conn:
+        row = conn.execute("SELECT * FROM glossary WHERE source_id = ?", (source_id,)).fetchone()
+    if row is not None and source_id not in shared_entries(source_slug):
+        data = row_to_dict(row, json_fields=("aliases", "source_aliases"))
+        share(source_slug, GlossaryEntry.model_validate(data))
 
 
 def forget_series(source_slug: str) -> None:

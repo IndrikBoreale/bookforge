@@ -13,13 +13,15 @@ from app import jsonfile
 from app.backup import swap
 from app.config import get_settings
 from app.projects import store as projects
+from app.projects.db import connect as projects_connect
 from app.series import store as series_store
 from tests.helpers import backup as backup_helpers
 from tests.helpers import series_delete, series_order
 from tests.helpers.backup import _export, _upload
-from tests.helpers.files import Moves, lasting
+from tests.helpers.files import ALWAYS, Moves, lasting, record_pauses
 from tests.helpers.series_delete import content, staging, take_away
-from tests.helpers.series_order import views
+from tests.helpers.series_order import entry, views
+from tests.helpers.variants import add_rows, rows
 
 saga = backup_helpers.saga
 busy = series_delete.busy
@@ -33,7 +35,7 @@ import os, sys
 from importlib import import_module
 from pathlib import Path
 from app.backup import archive
-file, module, name, number, when = sys.argv[1:]
+file, replace, module, name, number, when = sys.argv[1:]
 owner = import_module(module)
 real, calls = getattr(owner, name), []
 def stop(*args, **kwargs):
@@ -46,7 +48,7 @@ def stop(*args, **kwargs):
         os._exit(9)
     return result
 setattr(owner, name, stop)
-archive.restore(Path(file))
+archive.restore(Path(file), replace=replace == "True")
 """
 PLACE = ("app.backup.swap", "place")
 LIST = ("app.series.store", "_write")
@@ -57,9 +59,9 @@ def name_of(point) -> str:
     return "-".join(map(str, point[1:]))
 
 
-def run_until(file: Path, point) -> None:
+def run_until(file: Path, point, replace: bool = False) -> None:
     env = {**os.environ, "BOOKFORGE_DATA": str(get_settings().bookforge_data)}
-    args = [sys.executable, "-c", STOPPED, str(file), *map(str, point)]
+    args = [sys.executable, "-c", STOPPED, str(file), str(replace), *map(str, point)]
     assert subprocess.run(args, cwd=BACKEND, env=env).returncode == 9
 
 
@@ -158,14 +160,89 @@ def staging_is_clean() -> bool:
     return kept() == [] and not [name for name in staging() if name.endswith(swap.RUNNING)]
 
 
-def test_what_was_written_in_the_book_since_is_kept(client, gone):
+@pytest.mark.parametrize("since", ["written", "made anew"])
+def test_a_book_the_author_worked_in_since_stays(client, gone, since, monkeypatch, caplog):
+    """The start could not move it away, so it was there like any other book."""
     _series, slug, file, _before = gone
     run_until(file, (*PLACE, 1, "after"))
-    jsonfile.write_text(projects.project_dir(slug) / "script" / "neu.md", "Seitdem geschrieben")
+    with monkeypatch.context() as patch:
+        Moves(patch, failing=ALWAYS)
+        swap.recover()
+    assert projects.stored(slug) and "could not be finished" in caplog.text
+    if since == "written":
+        (projects.project_dir(slug) / "script").mkdir(exist_ok=True)
+        jsonfile.write_text(projects.project_dir(slug) / "script" / "neu.md", "Geschrieben")
+    else:
+        shutil.rmtree(projects.project_dir(slug))
+        data = {"title": "Neu", "slug": slug, "genre": "fantasy"}
+        assert client.post("/api/projects", json=data).status_code == 201
+    now = book(slug)
     swap.recover()
-    [folder] = kept()
-    assert (folder / "script" / "neu.md").read_text("utf-8") == "Seitdem geschrieben"
-    assert (folder / "project.db").is_file()
+    assert book(slug) == now and staging_is_clean()
+
+
+@pytest.mark.parametrize("then", ["volume", "series"])
+def test_a_note_that_could_not_go_takes_no_book_away(client, gone, then, monkeypatch):
+    """Another program had it open; later the author takes the book out of its series."""
+    series, slug, file, _before = gone
+    real = Path.unlink
+
+    def unlink(path, *args, **kwargs):
+        if path.name.startswith("placed-"):
+            raise PermissionError(13, "in use")
+        return real(path, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        record_pauses(patch)
+        patch.setattr(Path, "unlink", unlink)
+        bring_back(client, file.read_bytes())
+    path = f"/api/series/{series}" + (f"/volumes/{slug}" if then == "volume" else "")
+    assert client.delete(path).status_code == 204
+    now = book(slug)
+    swap.recover()
+    assert book(slug) == now and staging_is_clean()
+
+
+@pytest.mark.parametrize("replace", [False, True])
+@pytest.mark.parametrize("when", ["before", "after"])
+def test_a_stop_before_the_names_of_the_translation_are_back(
+    client, trilogy, tmp_path, replace, when
+):
+    """The volume has arrived; what comes after that is done at the next start."""
+    series, _first, second, _third = trilogy
+    translation = client.post(f"/api/projects/{second}/translations").json()["slug"]
+    mara = -entry(series, "Mara Lindqvist").id
+    row = {"source_id": mara, "type": "character", "source_name": "Mara", "name": "Mary"}
+    add_rows(translation, "glossary", {**row, "status": "confirmed"})
+    file = tmp_path / "band.zip"
+    file.write_bytes(_export(client, second))
+    before = views(series), book(second)
+    assert client.delete(f"/api/series/{series}/volumes/{second}").status_code == 204
+    if not replace:
+        # The glossary only knows the name the entry had
+        with projects_connect(translation) as conn:
+            conn.execute("UPDATE glossary SET source_name = 'Mara Lindqvist'")
+        shutil.rmtree(take_away(second))
+    run_until(file, ("app.backup.glossary_ids", "map_waiting", 1, when), replace=replace)
+    assert rows(translation, "SELECT source_id FROM glossary") != [(mara,)]
+    swap.recover()
+    assert rows(translation, "SELECT source_id, name FROM glossary") == [(mara, "Mary")]
+    assert (views(series), book(second)) == before and staging_is_clean()
+
+
+def test_a_replacement_taken_back_leaves_the_old_book_alone(client, trilogy, tmp_path):
+    """It was no volume, and it is in its place again."""
+    series, _first, second, _third = trilogy
+    file = tmp_path / "band.zip"
+    file.write_bytes(_export(client, second))
+    assert client.delete(f"/api/series/{series}/volumes/{second}").status_code == 204
+    now = views(series), book(second)
+    run_until(file, ("app.backup.swap", "_finish", 1, "before"), replace=True)
+    swap.recover()
+    assert (views(series), book(second)) == now
+    swap.recover()
+    assert (views(series), book(second)) == now
+    assert not [name for name in staging() if name.endswith(swap.RUNNING)]
 
 
 def test_a_book_that_got_a_series_since_stays(client, gone):
