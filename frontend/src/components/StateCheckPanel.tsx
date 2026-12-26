@@ -4,8 +4,12 @@ import { autofixApi } from '../autofixApi'
 import type { LogicIssue } from '../chaptersApi'
 import { timelineApi, type StateCheckReport, type StateConflict } from '../timelineApi'
 import { useAction } from '../useApi'
+import { ask, useLoss } from '../useLoss'
 import { ErrorMessage } from './ErrorMessage'
 import IssueFixCard from './IssueFixCard'
+
+/** Scope of the input for the fixes of one report (`useLoss`). */
+const FIXES = 'state-check'
 
 type Props = {
   slug: string
@@ -21,10 +25,13 @@ export default function StateCheckPanel({ slug, number, fix }: Props) {
   const [report, setReport] = useState<StateCheckReport | null>(null)
   // Conflicts turned into issues, by their index in the report
   const [issues, setIssues] = useState<Record<number, LogicIssue>>({})
-  const { run: act, busy, error } = useAction()
+  const { run: act, busy, busyKey, error } = useAction<'check'>()
+  const loss = useLoss()
 
   async function run() {
-    const result = await act(() => timelineApi.checkState(slug, number))
+    // A new report has other conflicts, and the fixes of the old one go with it
+    if (!ask(loss('replacesTool', FIXES))) return
+    const result = await act(() => timelineApi.checkState(slug, number), 'check')
     if (result) {
       setReport(result)
       setIssues({})
@@ -53,7 +60,7 @@ export default function StateCheckPanel({ slug, number, fix }: Props) {
         (report.conflicts.length === 0 ? (
           <p className="good">{t('timeline.noConflicts')}</p>
         ) : (
-          <ul className="issue-list">
+          <ul className="issue-list" inert={busyKey === 'check'}>
             {report.conflicts.map((c, i) => (
               <li key={i} className={`issue severity-${c.severity}`}>
                 <div className="issue-head">
@@ -66,7 +73,7 @@ export default function StateCheckPanel({ slug, number, fix }: Props) {
                 {c.suggestion && <span className="muted">→ {c.suggestion}</span>}
                 {fix &&
                   (issues[i] ? (
-                    <IssueFixCard slug={slug} issue={issues[i]} disabled={fix.disabled} onApplied={fix.onApplied} />
+                    <IssueFixCard slug={slug} issue={issues[i]} scope={FIXES} disabled={fix.disabled} onApplied={fix.onApplied} />
                   ) : (
                     <div className="row">
                       <button

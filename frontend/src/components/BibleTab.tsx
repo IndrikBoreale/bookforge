@@ -1,11 +1,10 @@
 import { BookMarked, BookOpen } from 'lucide-react'
 import EmptyState from './ui/EmptyState'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { bibleApi, ENTITY_TYPES, type Entity, type EntityInput, type EntityType } from '../bibleApi'
 import { useApiData } from '../useApi'
 import { useCrudList } from '../useCrudList'
-import { useUnsavedInput } from '../useUnsavedInput'
 import { aliasesToText, textToAliases, type EntityDraft } from '../entityDraft'
 import { ErrorMessage } from './ErrorMessage'
 import EntityFormFields, { EntityHead } from './EntityFormFields'
@@ -76,10 +75,8 @@ export default function BibleTab({ slug }: { slug: string }) {
     toPayload,
     reload,
   })
-  // An entry that was replaced or deleted meanwhile took its form along
-  const editing = list.editing?.id === 'new' || entities.some((e) => e.id === list.editing?.id) ? list.editing : null
-  const form = useRef<HTMLFormElement>(null)
-  useUnsavedInput({ ...list.unsaved.editing, dirty: editing !== null && list.unsaved.editing.dirty, form })
+  // An entry that was replaced or deleted meanwhile takes its form along
+  const forms = list.forms.filter(({ id }) => id === 'new' || entities.some((e) => e.id === id))
   const busy = list.busyKey === 'fromScript'
   const [notice, setNotice] = useState('')
   const [renaming, setRenaming] = useState<number | null>(null)
@@ -108,7 +105,8 @@ export default function BibleTab({ slug }: { slug: string }) {
     if (!done) await reload()
   }
 
-  const visible = entities.filter((e) => filter === 'all' || e.type === filter)
+  const shows = (e: Entity) => filter === 'all' || e.type === filter
+  const visible = entities.filter(shows)
   const proposed = visible.filter((e) => e.status === 'proposed')
 
   return (
@@ -141,14 +139,15 @@ export default function BibleTab({ slug }: { slug: string }) {
       {notice && <p className="hint">{notice}</p>}
       <ErrorMessage error={[list.error, loadError]} />
 
-      {editing && (
+      {forms.map((form) => (
         <EntityFormFields
-          ref={form}
-          saving={list.busyKey === 'saveEdit'}
-          draft={editing.draft}
-          onChange={list.changeEditing}
-          onSave={(e) => void list.saveEdit(e)}
-          onCancel={list.cancelEdit}
+          key={form.id}
+          unsaved={list.unsavedForm(form)}
+          saving={list.isSaving(form.id)}
+          draft={form.draft}
+          onChange={(patch) => list.changeForm(form.id, patch)}
+          onSave={(e) => void list.saveEdit(e, form)}
+          onCancel={() => list.cancelEdit(form.id)}
           extra={
             <>
               <label>
@@ -156,15 +155,15 @@ export default function BibleTab({ slug }: { slug: string }) {
                 <input
                   type="number"
                   min={1}
-                  value={editing.draft.first_chapter ?? ''}
-                  onChange={(e) => list.changeEditing({ first_chapter: e.target.value ? Number(e.target.value) : null })}
+                  value={form.draft.first_chapter ?? ''}
+                  onChange={(e) => list.changeForm(form.id, { first_chapter: e.target.value ? Number(e.target.value) : null })}
                 />
               </label>
               <label className="inline" title={t('bible.alwaysIncludeHint')}>
                 <input
                   type="checkbox"
-                  checked={editing.draft.always_include ?? false}
-                  onChange={(e) => list.changeEditing({ always_include: e.target.checked })}
+                  checked={form.draft.always_include ?? false}
+                  onChange={(e) => list.changeForm(form.id, { always_include: e.target.checked })}
                 />
                 {t('bible.alwaysInclude')}
               </label>
@@ -176,19 +175,19 @@ export default function BibleTab({ slug }: { slug: string }) {
             <textarea
               rows={3}
               placeholder={t('bible.attributesPlaceholder')}
-              value={editing.draft.attrText}
-              onChange={(e) => list.changeEditing({ attrText: e.target.value })}
+              value={form.draft.attrText}
+              onChange={(e) => list.changeForm(form.id, { attrText: e.target.value })}
             />
           </label>
         </EntityFormFields>
-      )}
+      ))}
 
-      {visible.length === 0 ? (
-        <EmptyState icon={BookMarked} title={t('bible.empty')} />
-      ) : (
+      {visible.length === 0 && <EmptyState icon={BookMarked} title={t('bible.empty')} />}
+      {entities.length > 0 && (
         <ul className="entity-list">
-          {visible.map((entity) => (
-            <li key={entity.id} className={entity.status}>
+          {/* What the filter hides stays mounted: a voice profile may be open in it */}
+          {entities.map((entity) => (
+            <li key={entity.id} className={entity.status} hidden={!shows(entity)}>
               <EntityHead entity={entity}>
                 {entity.status === 'proposed' && <span className="badge proposed">{t('common.proposed')}</span>}
                 {entity.always_include && <span className="badge">{t('bible.alwaysIncluded')}</span>}

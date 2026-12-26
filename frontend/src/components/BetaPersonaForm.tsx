@@ -11,6 +11,10 @@ import { useEditForm } from '../useEditForm'
 
 type Props = {
   initial?: Persona
+  /** See `useUnsavedInput`. */
+  scope?: string
+  /** Another request replaces the persona. */
+  locked?: boolean
   /** Stores the persona and closes the form; rejects if that failed. */
   onSave: (data: PersonaCreate) => Promise<unknown>
   onCancel: () => void
@@ -40,12 +44,12 @@ const toPersona = ({ peeves, ...draft }: ReturnType<typeof toDraft>) => ({
 })
 
 /** Form for creating or editing a reader persona. */
-export default function BetaPersonaForm({ initial, onSave, onCancel }: Props) {
+export default function BetaPersonaForm({ initial, scope, locked, onSave, onCancel }: Props) {
   const { t } = useTranslation()
   const { values, edit, busy, form } = useEditForm(
     toDraft(initial),
     (draft) => onSave({ ...toPersona(draft), active: initial?.active ?? true }),
-    { comparable: toPersona },
+    { comparable: toPersona, scope, busy: locked },
   )
 
   function toggleFocus(value: Focus) {

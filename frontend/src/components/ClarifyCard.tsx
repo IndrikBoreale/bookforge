@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next'
 import { MessageCircleQuestion, X } from 'lucide-react'
 import { clarifyApi } from '../clarifyApi'
 import { useAction, useApiData } from '../useApi'
-import ClarifyQuestion from './ClarifyQuestion'
+import { useLoss } from '../useLoss'
+import ClarifyQuestion, { QUESTIONS } from './ClarifyQuestion'
 import { ErrorMessage } from './ErrorMessage'
 import Skeleton from './ui/Skeleton'
 import { useCostEstimate } from './useCosts'
@@ -10,10 +11,15 @@ import { draftContextChanged } from './useDraftContext'
 import '../styles/clarify.css'
 import InfoTip from './ui/InfoTip'
 
-type Props = { slug: string; number: number }
+type Props = {
+  slug: string
+  number: number
+  /** Claude writes the first draft, and the questions go with it. */
+  locked: boolean
+}
 
 /** M26: Claude's clarifying questions for the chapter plan, answered before the first draft. */
-export default function ClarifyCard({ slug, number }: Props) {
+export default function ClarifyCard({ slug, number, locked }: Props) {
   const { t } = useTranslation()
   const questions = useApiData(() => clarifyApi.list(slug, number), [slug, number])
   const { run, attempt, busyKey, busy, error } = useAction<'ask' | 'answer'>({
@@ -24,13 +30,14 @@ export default function ClarifyCard({ slug, number }: Props) {
     },
   })
   const cost = useCostEstimate(slug, 'clarify', number)
+  const loss = useLoss()
   const list = questions.data ?? []
   const open = list.filter((q) => !q.answer)
   const answered = list.filter((q) => q.answer)
   const asking = busyKey === 'ask'
 
   async function ask() {
-    if (!cost.confirmBudget()) return
+    if (!cost.confirmBudget(loss('replacesAnswer', QUESTIONS))) return
     await run(() => clarifyApi.ask(slug, number), 'ask')
   }
 
@@ -42,31 +49,31 @@ export default function ClarifyCard({ slug, number }: Props) {
           {t('clarify.title')}
           <InfoTip text={t('clarify.tip')} />
         </h3>
-        <button className="secondary" disabled={busy} onClick={() => void ask()}>
+        <button className="secondary" disabled={busy || locked} onClick={() => void ask()}>
           {asking ? t('clarify.asking') : list.length ? t('clarify.askAgain') : t('clarify.ask')}
         </button>
       </div>
       {!list.length && !asking && <p className="muted">{t('clarify.intro')}</p>}
       {!asking && cost.hint}
-      {asking ? (
+      {asking && (
         <div className="clarify-thinking" aria-live="polite">
           <p className="muted">{t('clarify.thinking')}</p>
           <Skeleton lines={4} />
         </div>
-      ) : (
-        open.length > 0 && (
-          <ol className="clarify-list">
-            {open.map((q) => (
-              <ClarifyQuestion
-                key={q.id}
-                question={q}
-                busy={busy}
-                onAnswer={(data) => attempt(() => clarifyApi.answer(slug, number, q.id, data), 'answer')}
-                onRemove={() => void run(() => clarifyApi.remove(slug, number, q.id))}
-              />
-            ))}
-          </ol>
-        )
+      )}
+      {open.length > 0 && (
+        // Hidden, not gone, while Claude thinks: if that fails, the answers are still there
+        <ol className="clarify-list" hidden={asking} inert={locked}>
+          {open.map((q) => (
+            <ClarifyQuestion
+              key={q.id}
+              question={q}
+              busy={busy || locked}
+              onAnswer={(data) => attempt(() => clarifyApi.answer(slug, number, q.id, data), 'answer')}
+              onRemove={() => void run(() => clarifyApi.remove(slug, number, q.id))}
+            />
+          ))}
+        </ol>
       )}
       {!asking && questions.data && list.length > 0 && open.length === 0 && (
         <p className="hint">{t('clarify.allAnswered')}</p>

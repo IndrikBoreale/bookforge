@@ -8,7 +8,11 @@
     "anyway": "Leave anyway",
     "notStored": "What you entered for Claude here (feedback, an instruction, a decision or an edited fix) is not stored by BookForge. If you leave, it is lost.",
     "stay": "Stay",
-    "replacesProposal": "You are editing a proposal and have not saved it yet. New proposals can replace it, and your text is lost then. Continue anyway?"
+    "replacesProposal": "You are editing a proposal and have not saved it yet. New proposals can replace it, and your text is lost then. Continue anyway?",
+    "replacesAnswer": "You entered an answer of your own and have not saved it yet. It will be lost. Continue anyway?",
+    "replacesPersona": "You are editing a persona and have not saved it yet. Your text will be lost. Continue anyway?",
+    "replacesTool": "You entered something for Claude in the tools and have not used it yet (an instruction, a decision of your own or an edited fix). It will be lost. Continue anyway?",
+    "replacesSettings": "You changed the settings of the autopilot and have not saved them yet. They will be lost. Continue anyway?"
   },
   "errors": {
     "leave": {

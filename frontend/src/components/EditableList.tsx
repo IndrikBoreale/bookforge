@@ -1,7 +1,7 @@
-import { useRef, type ReactNode } from 'react'
+import { useRef, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { CrudList } from '../useCrudList'
-import { useUnsavedInput } from '../useUnsavedInput'
+import { useUnsavedInput, type UnsavedInput } from '../useUnsavedInput'
 import { ErrorMessage } from './ErrorMessage'
 
 type Props<Item extends { id: number; proposed?: boolean }, Draft extends object, Payload extends object> = {
@@ -25,6 +25,32 @@ type Props<Item extends { id: number; proposed?: boolean }, Draft extends object
   deleteKey: string
 }
 
+/** The form of one entry; there may be several. */
+function EditForm({ unsaved, locked, onSave, onCancel, children }: {
+  unsaved: UnsavedInput
+  locked: boolean
+  onSave: (e: FormEvent) => void
+  onCancel: () => void
+  children: ReactNode
+}) {
+  const { t } = useTranslation()
+  const ref = useRef<HTMLFormElement>(null)
+  useUnsavedInput({ ...unsaved, busy: unsaved.busy || locked, form: ref })
+  return (
+    <form ref={ref} className="stack" onSubmit={onSave}>
+      {children}
+      <div className="row">
+        <button type="submit" className="small">
+          {t('common.save')}
+        </button>
+        <button type="button" className="small secondary" onClick={onCancel}>
+          {t('common.cancel')}
+        </button>
+      </div>
+    </form>
+  )
+}
+
 /**
  * A list of items with inline edit, delete (after a question), a "proposed" badge with
  * Confirm and an add form below; the state comes from `useCrudList`.
@@ -43,14 +69,10 @@ export default function EditableList<Item extends { id: number; proposed?: boole
   deleteKey,
 }: Props<Item, Draft, Payload>) {
   const { t } = useTranslation()
-  const { editing } = list
-  const editForm = useRef<HTMLFormElement>(null)
   const addForm = useRef<HTMLFormElement>(null)
-  // An entry that was replaced meanwhile took its form along
-  const open = items.some((item) => item.id === editing?.id)
-  const edit = list.unsaved.editing
-  useUnsavedInput({ ...edit, dirty: open && edit.dirty, busy: edit.busy || locked, form: editForm })
-  useUnsavedInput({ ...list.unsaved.draft, form: addForm })
+  useUnsavedInput({ ...list.unsavedDraft, form: addForm })
+  // An entry that was replaced meanwhile takes its form along
+  const rows = items.map((item) => ({ item, editing: list.forms.find((open) => open.id === item.id) }))
   return (
     <>
       <ErrorMessage error={list.error} />
@@ -58,20 +80,17 @@ export default function EditableList<Item extends { id: number; proposed?: boole
         <p className="muted">{empty}</p>
       ) : (
         <ul className="entity-list">
-          {items.map((item) => (
+          {rows.map(({ item, editing }) => (
             <li key={item.id} className={item.proposed ? 'proposed' : ''}>
-              {editing?.id === item.id ? (
-                <form ref={editForm} className="stack" onSubmit={(e) => void list.saveEdit(e)}>
-                  {form(editing.draft, list.changeEditing)}
-                  <div className="row">
-                    <button type="submit" className="small">
-                      {t('common.save')}
-                    </button>
-                    <button type="button" className="small secondary" onClick={list.cancelEdit}>
-                      {t('common.cancel')}
-                    </button>
-                  </div>
-                </form>
+              {editing ? (
+                <EditForm
+                  unsaved={list.unsavedForm(editing)}
+                  locked={locked}
+                  onSave={(e) => void list.saveEdit(e, editing)}
+                  onCancel={() => list.cancelEdit(item.id)}
+                >
+                  {form(editing.draft, (patch) => list.changeForm(item.id, patch))}
+                </EditForm>
               ) : (
                 <>
                   <div className="entity-head">

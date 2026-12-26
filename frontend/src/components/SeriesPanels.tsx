@@ -6,6 +6,7 @@ import { projectsApi } from '../projectsApi'
 import { seriesApi } from '../seriesApi'
 import { useAction, useApiData } from '../useApi'
 import { useEditForm } from '../useEditForm'
+import { useOpenIds } from '../useOpenForms'
 import { ErrorMessage } from './ErrorMessage'
 import { ImportProgress } from './SeriesImportForm'
 import VoiceProfile from './VoiceProfile'
@@ -95,7 +96,7 @@ function OverrideForm({ description, onSave, onCancel }: { description: string; 
 /** Series Bible entries as a volume sees them, with per-volume overrides. */
 export function SeriesBiblePanel({ project }: { project: Project }) {
   const { t } = useTranslation()
-  const [editing, setEditing] = useState<number | null>(null)
+  const editing = useOpenIds<number>()
   const [notice, setNotice] = useState('')
   const series = project.series
   // A plot variant sees the entries but changes none of them
@@ -150,14 +151,14 @@ export function SeriesBiblePanel({ project }: { project: Project }) {
                   </span>
                 )}
               </div>
-              {editing === e.id ? (
+              {editing.isOpen(e.id) ? (
                 <OverrideForm
                   description={e.description}
                   onSave={async (text) => {
                     await attempt(() => seriesApi.setOverride(series, e.id, project.slug, text))
-                    setEditing(null)
+                    editing.close(e.id)
                   }}
-                  onCancel={() => setEditing(null)}
+                  onCancel={() => editing.close(e.id)}
                 />
               ) : (
                 <>
@@ -169,7 +170,7 @@ export function SeriesBiblePanel({ project }: { project: Project }) {
                   )}
                   {!readOnly && (
                     <div className="row">
-                      <button className="small secondary" onClick={() => setEditing(e.id)}>
+                      <button className="small secondary" onClick={() => editing.open(e.id)}>
                         {t('series.overrideForVolume')}
                       </button>
                       {e.override_from === project.slug && (

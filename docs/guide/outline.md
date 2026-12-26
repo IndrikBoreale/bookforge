@@ -70,6 +70,7 @@ A publisher asks for 80,000 to 90,000 words in 24 to 30 chapters of at most 4,00
 - Each outline entry becomes a chapter with **Create chapters from the outline** in the **Chapters** tab; see [Writing chapters](chapters.md).
 - **Unsaved changes** (*Ungespeicherte Änderungen*): if you leave the tab with changes to the outline, the length limits, a thread or a setup that are not saved yet, BookForge asks. **Save and leave** (*Speichern und verlassen*) saves all of them, **Discard** (*Verwerfen*) drops them, **Stay** (*Bleiben*) keeps you on the page. If a part cannot be saved, you stay with that input and see why, e.g. a new thread without a title. Your instructions for **Propose outline** are not saved and do not count.
 - While you edit a proposed thread or setup and have not saved it, **Propose outline** and **Derive from the script** say so before they replace it. Both lists take no input until the new proposals are there.
+- You can edit several threads and setups at once. **Edit** (*Bearbeiten*) on another entry keeps the open one if you changed something in it.
 - Translation projects have no outline of their own.
 
 Technical spec: [Outline](../features/outline.md)

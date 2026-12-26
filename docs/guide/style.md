@@ -63,6 +63,7 @@ You have published two thrillers yourself and admire the pacing of a well-known 
 
 - Library texts and reference books never leave your computer and are not part of the repository. Only short excerpts are sent to Claude as style examples.
 - If you leave the **Style** tab (*Stil*) with unsaved sources, word lists or style guide, BookForge asks: **Save and leave** (*Speichern und verlassen*), **Discard** (*Verwerfen*) or **Stay** (*Bleiben*).
+- On the pages **Learning** and **Style model** nothing you typed is lost while you stay there: you can edit several rules at once, and the retraining settings stay when you choose another language or genre or when a training run ends.
 - The learned rules and the settings for automatic retraining ask the same way when you leave their pages. A new rule you typed but did not add counts as well.
 - The first upload downloads an embedding model once (about 220 MB). Without internet the example search is disabled; everything else works.
 - Scanned PDFs without a text layer cannot be read.
