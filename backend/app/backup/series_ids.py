@@ -18,6 +18,8 @@ from app.db import open_sqlite
 from app.errors import bad_request
 from app.projects.db import MIGRATIONS
 from app.series import bible as series_bible
+from app.series import order
+from app.series.db import MIGRATIONS as SERIES_MIGRATIONS
 from app.series.models import Series, SeriesEntity
 
 # Every column of project.db that holds IDs of series entries. A row whose entry the archive
@@ -164,7 +166,44 @@ def _archived_entries(series_folder: Path, archived: Series) -> ArchivedEntries:
     return ArchivedEntries(
         title=archived.title,
         volumes=archived.volumes,
-        entries=series_bible.read_file(series_folder / SERIES_DB),
+        entries=series_bible.read_file(series_folder / SERIES_DB, archived.volumes),
+    )
+
+
+def joining(series_folder: Path, archived: Series, local: Series, slug: str) -> order.Joining:
+    """What the archive says about the volume itself, for its series here (`local`). What a volume
+    changed that is not in the list here counts as its own: here it went to a later one."""
+    entries = _archived_entries(series_folder, archived).entries
+    ids = match(entries, series_bible.list_entities(local.slug))
+    number = archived.volumes.index(slug) + 1
+    begins, described = {}, []
+    for e in entries:
+        if e.id not in ids:
+            continue
+        begins[ids[e.id]] = e.first_volume - number
+        source = series_bible.as_seen(e, archived.volumes, slug).override_from
+        if source == slug or source not in [None, *local.volumes]:
+            [own] = [o for o in e.overrides if o.volume == source]
+            described.append(
+                order.Description(
+                    entity_id=ids[e.id],
+                    description=own.description,
+                    attributes=own.attributes,
+                    volumes=[o.volume for o in e.overrides],
+                )
+            )
+    recap = None
+    if (series_folder / SERIES_DB).is_file():
+        with open_sqlite(series_folder / SERIES_DB, SERIES_MIGRATIONS) as conn:
+            recap = conn.execute(
+                "SELECT * FROM volume_summaries WHERE volume = ?", (slug,)
+            ).fetchone()
+    return order.Joining(
+        volume=slug,
+        begins=begins,
+        last=number == len(archived.volumes),
+        described=described,
+        recap=order.Recap.model_validate(dict(recap)) if recap else None,
     )
 
 

@@ -20,7 +20,7 @@ from app.db import open_sqlite, row_to_dict
 from app.errors import AppError, bad_request, conflict, not_found
 from app.projects import store as projects
 from app.relations import store as relations
-from app.series import glossary
+from app.series import glossary, order
 from app.series.db import MIGRATIONS, connect
 from app.series.models import (
     EntityOverride,
@@ -79,11 +79,12 @@ def list_entities(slug: str) -> list[SeriesEntity]:
         return _all(conn)
 
 
-def read_file(path: Path) -> list[SeriesEntity]:
+def read_file(path: Path, volumes: list[str]) -> list[SeriesEntity]:
     """Entities of a series.db outside the series folders (an extracted backup)."""
     if not path.is_file():
         return []
     with open_sqlite(path, MIGRATIONS) as conn:
+        order.follow(conn, volumes)
         return _all(conn)
 
 
@@ -121,6 +122,7 @@ def create_entity(slug: str, data: SeriesEntityCreate, origin: str | None = None
     return get_entity(slug, entity_id)
 
 
+@order.locked
 def update_entity(slug: str, entity_id: int, data: SeriesEntityUpdate) -> SeriesEntity:
     current = get_entity(slug, entity_id)
     merged = SeriesEntityCreate.model_validate(
@@ -157,18 +159,21 @@ def delete_entity(slug: str, entity_id: int) -> None:
 # --- Overrides per volume -------------------------------------------------------
 
 
-def _require_volume(slug: str, project_slug: str) -> list[str]:
+def _require_volume(slug: str, project_slug: str, writing: bool = False) -> list[str]:
+    """Writing also refuses a volume that is leaving: it has got its copies by now."""
+    from app.series import removal
     from app.series.store import get_series
 
     volumes = get_series(slug).volumes
-    if project_slug not in volumes:
+    if project_slug not in volumes or (writing and removal.is_leaving(project_slug)):
         raise not_found("series.volume_not_found", slug=project_slug)
     return volumes
 
 
+@order.locked
 def set_override(slug: str, entity_id: int, project_slug: str, data: OverrideInput) -> SeriesEntity:
     variants.refuse_series_write(project_slug)
-    _require_volume(slug, project_slug)
+    _require_volume(slug, project_slug, writing=True)
     get_entity(slug, entity_id)
     with connect(slug) as conn:
         conn.execute(
@@ -196,6 +201,7 @@ def delete_override(slug: str, entity_id: int, project_slug: str) -> SeriesEntit
     return get_entity(slug, entity_id)
 
 
+@order.locked
 def add_note(project_slug: str, entity_id: int, note: str) -> None:
     """Appends a line to an entry's description as of this volume. Earlier volumes keep
     theirs: where they see the entry too, the volume gets its own override."""
@@ -205,6 +211,7 @@ def add_note(project_slug: str, entity_id: int, note: str) -> None:
     series = find_series_of(project_slug)
     if series is None:
         raise not_found("bible.entity_not_found", id=entity_id)
+    _require_volume(series.slug, project_slug, writing=True)
     seen = next((e for e in volume_entities(series.slug, project_slug) if e.id == entity_id), None)
     if seen is None:
         raise not_found("bible.entity_not_found", id=entity_id)
@@ -218,11 +225,6 @@ def add_note(project_slug: str, entity_id: int, note: str) -> None:
         description=description, attributes=applied.attributes if applied else {}
     )
     set_override(series.slug, entity_id, project_slug, override)
-
-
-def forget_volume(slug: str, project_slug: str) -> None:
-    with connect(slug) as conn:
-        conn.execute("DELETE FROM entity_overrides WHERE volume = ?", (project_slug,))
 
 
 # --- View of a volume -------------------------------------------------------------
@@ -307,10 +309,11 @@ def remap(project_slug: str, old_id: int, new_id: int) -> None:
         feature.remap(project_slug, old_id, new_id)
 
 
+@order.locked
 def promote(slug: str, project_slug: str, entity_id: int) -> SeriesEntity:
     """Move a confirmed entity of a volume's own Bible into the series Bible."""
     variants.refuse_series_write(project_slug)
-    volumes = _require_volume(slug, project_slug)
+    volumes = _require_volume(slug, project_slug, writing=True)
     entity = volume_bible.get_entity(project_slug, entity_id)
     if entity.status != "confirmed":
         raise bad_request("series.promote_unconfirmed", name=entity.name)

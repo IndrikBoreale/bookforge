@@ -9,7 +9,8 @@ In `.restore/` meanwhile: `replaced-<slug>.<random>`, the old project, or `remov
 and next to it a file `….running` until all is finished. Only the two together tell `recover` that
 something is left to do, never the state of the place: a request that still ran may have written
 into it. An unfinished replacement is taken back, also the series the file names (`_note`); an
-unfinished deletion is finished from the plan in the file, which can be repeated safely."""
+unfinished deletion is finished from the plan in the file, which can be repeated safely. So is the
+removal of one volume, from a file `leaving-…` (`app.series.removal`)."""
 
 import errno
 import json
@@ -223,6 +224,7 @@ def _put_back(old: Path | None, folder: Path, new: Path | None) -> None:
 def _leave_series(old: Path, slug: str) -> None:
     """The new project had become a volume, the old one was none of that series. A series the
     import created goes, unless another project here is a volume of it by now."""
+    from app.series import order
     from app.series import store as series_store
 
     try:
@@ -237,7 +239,7 @@ def _leave_series(old: Path, slug: str) -> None:
         if noted["created"] and not any(projects.stored(volume) for volume in others):
             jsonfile.retry(lambda: _keep(folder))
         else:
-            series_store._write(series.model_copy(update={"volumes": others}))
+            order.take_back(series, slug)
     except Exception:  # Whatever is wrong with the series: the project itself matters more
         log.exception("%s may still be a volume of the series of the import", slug)
 
@@ -266,9 +268,21 @@ def _recover_later(data: Path) -> None:
 
 def _repair_all() -> None:
     _repaired.add(get_settings().bookforge_data)
+    from app.series import removal
+
     root = _staging_root()
-    # Projects first: a volume must be there when it gets what it saw of a deleted series
-    for old in [*sorted(root.glob(f"{REPLACED}*")), *sorted(root.glob(f"{REMOVED}*"))]:
+    # Projects first: a volume must be there when it gets what it saw of its series
+    _repair_each(sorted(root.glob(f"{REPLACED}*")))
+    removal.finish_removals()
+    _repair_each(sorted(root.glob(f"{REMOVED}*")))
+    for pattern in LEFTOVERS:
+        for path in root.glob(pattern):
+            if time.time() - path.stat().st_mtime > LEFTOVER_SECONDS:
+                shutil.rmtree(path, ignore_errors=True)
+
+
+def _repair_each(paths: list[Path]) -> None:
+    for old in paths:
         try:
             if old.is_dir():
                 _repair(old) if old.name.startswith(REPLACED) else _repair_series(old)
@@ -276,10 +290,6 @@ def _repair_all() -> None:
                 old.unlink(missing_ok=True)
         except Exception:  # The others still can be
             log.exception("Could not repair %s", old)
-    for pattern in LEFTOVERS:
-        for path in root.glob(pattern):
-            if time.time() - path.stat().st_mtime > LEFTOVER_SECONDS:
-                shutil.rmtree(path, ignore_errors=True)
 
 
 def _repair(old: Path) -> None:

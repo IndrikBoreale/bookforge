@@ -68,6 +68,11 @@ def get_entity(slug: str, entity_id: int) -> Entity:
 
 def create_entity(slug: str, data: EntityCreate) -> Entity:
     _check_series_names(slug, [data.name, *data.aliases])
+    return add_entity(slug, data)
+
+
+def add_entity(slug: str, data: EntityCreate) -> Entity:
+    """Also with a name of the series Bible: for a volume that is about to leave the series."""
     with connect(slug) as conn:
         _check_names(conn, [data.name, *data.aliases], exclude_id=None)
         return entities.insert(conn, data.model_dump())
