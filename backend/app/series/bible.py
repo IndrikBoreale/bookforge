@@ -300,7 +300,7 @@ def series_names(project_slug: str) -> list[str]:
 # --- Promotion ----------------------------------------------------------------------
 
 
-def _remap(project_slug: str, old_id: int, new_id: int) -> None:
+def remap(project_slug: str, old_id: int, new_id: int) -> None:
     """What the volume stores for an entry follows it to the other Bible. The places are those
     `app.backup.series_ids` lists, and the glossary of its translation."""
     for feature in (relations, timeline, clarify, appendix, glossary):
@@ -329,7 +329,7 @@ def promote(slug: str, project_slug: str, entity_id: int) -> SeriesEntity:
         ),
         origin=project_slug,
     )
-    _remap(project_slug, entity_id, -created.id)
+    remap(project_slug, entity_id, -created.id)
     volume_bible.delete_entity(project_slug, entity_id)
     return created
 
@@ -379,13 +379,3 @@ def as_own(e: VolumeEntity, project_slug: str) -> EntityCreate:
         always_include=e.always_include,
         voice=e.voice,
     )
-
-
-def copy_to_project(entities: list[VolumeEntity], project_slug: str) -> None:
-    """When a volume leaves the series it keeps the entries it could see."""
-    for e in entities:
-        try:
-            created = volume_bible.create_entity(project_slug, as_own(e, project_slug))
-            _remap(project_slug, -e.id, created.id)
-        except AppError:
-            log.info("Series entry %s already exists in %s", e.name, project_slug)

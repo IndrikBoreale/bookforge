@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from app import jsonfile
-from app.backup import archive, auto
+from app.backup import archive, auto, pack
 from app.backup.models import BackupSettings
 from app.chapters import store as chapters
 from app.costs import tracker
@@ -102,9 +102,9 @@ def test_a_failed_backup_deletes_nothing(client, variant, error, monkeypatch):
     def fail(*args):
         raise error
 
-    monkeypatch.setattr(archive, "write_archive", fail)
+    monkeypatch.setattr(pack, "_copy_files", fail)
     if error is OSError:
-        discard(client, variant, "backup.folder_invalid")
+        discard(client, variant, "backup.unreadable")
     else:
         with pytest.raises(error):
             discard(client, variant)

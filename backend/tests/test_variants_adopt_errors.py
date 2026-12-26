@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from app import jsonfile
-from app.backup import archive, auto, swap
+from app.backup import auto, pack, swap
 from app.backup.models import BackupSettings
 from app.chapters import store as chapters
 from app.editor_import import service as editor_import
@@ -114,7 +114,7 @@ def test_no_backup_inside_one_of_the_folders(client, book, variant):
 @pytest.mark.parametrize("failing", [1, 2])
 @pytest.mark.parametrize("error", [OSError, RuntimeError])
 def test_a_failed_backup_changes_nothing(client, book, variant, failing, error, monkeypatch):
-    before, calls, real = state(book, variant), [], archive.write_archive
+    before, calls, real = state(book, variant), [], pack._copy_files
 
     def fail(*args):
         calls.append(args)
@@ -122,9 +122,9 @@ def test_a_failed_backup_changes_nothing(client, book, variant, failing, error, 
             raise error
         return real(*args)
 
-    monkeypatch.setattr(archive, "write_archive", fail)
+    monkeypatch.setattr(pack, "_copy_files", fail)
     if error is OSError:
-        adopt(client, variant, "backup.folder_invalid")
+        adopt(client, variant, "backup.unreadable")
     else:
         with pytest.raises(error):
             adopt(client, variant)

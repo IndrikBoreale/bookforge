@@ -11,6 +11,7 @@ import pytest
 
 from app import jsonfile
 from app.backup import archive, auto
+from app.errors import AppError
 from app.projects import store as projects
 from tests.helpers import backup as backup_helpers
 from tests.helpers.backup import _export
@@ -80,8 +81,8 @@ def test_a_folder_that_cannot_be_read_makes_no_backup(client, project, script, m
         return real(path)
 
     monkeypatch.setattr(os, "scandir", scandir)
-    with pytest.raises(PermissionError):
-        client.post(f"/api/projects/{project['slug']}/backup/export")
+    response = client.post(f"/api/projects/{project['slug']}/backup/export")
+    assert response.json()["detail"]["code"] == "backup.unreadable"
 
 
 def test_the_longest_path_a_project_can_have_is_archived(client, project, script):
@@ -100,7 +101,7 @@ def test_a_file_that_stays_locked_makes_no_backup(client, project, script, monke
         jsonfile.shutil, "copy2", lambda s, t: _locked() if Path(s) == script else real(s, t)
     )
     target = auto.backup_root() / "x" / "x.bookforge.zip"
-    with pytest.raises(PermissionError):
+    with pytest.raises(AppError, match="backup.unreadable"):
         archive.write_archive(project["slug"], target)
     assert list(target.parent.iterdir()) == []
     assert list((projects.projects_root().parent / ".restore").iterdir()) == []

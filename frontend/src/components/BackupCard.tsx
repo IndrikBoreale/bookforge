@@ -6,6 +6,7 @@ import { backupApi, type BackupInfo, type BackupSettings } from '../backupApi'
 import { deleteBackupQuestion } from './deleteBackupQuestion'
 import { otherBookQuestion } from './otherBookQuestion'
 import { ErrorMessage } from './ErrorMessage'
+import Skeleton from './ui/Skeleton'
 import { useAction, useApiData } from '../useApi'
 import { useEdits } from '../useEdits'
 import { useFormat } from '../useFormat'
@@ -135,7 +136,11 @@ export default function BackupCard({ project }: { project: Project }) {
       </div>
 
       <h4>{t('backup.listHeading')}</h4>
-      {backups.length === 0 ? (
+      <ErrorMessage error={backupList.error} />
+      {!backupList.data ? (
+        // Not "no backups yet": nothing is known so far, or they could not be read
+        !backupList.error && <Skeleton lines={2} />
+      ) : backups.length === 0 ? (
         <p className="muted">{t('backup.none')}</p>
       ) : (
         <ul className="project-list">
@@ -167,7 +172,7 @@ export default function BackupCard({ project }: { project: Project }) {
         </ul>
       )}
 
-      <ErrorMessage error={[action.error, backupList.error]} />
+      <ErrorMessage error={action.error} />
 
       {settingsData.data && (
         <form ref={form} className="stack" onSubmit={saveSettings}>
