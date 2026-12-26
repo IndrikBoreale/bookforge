@@ -1,4 +1,4 @@
----
+<!--
 readme:
 - section: write
   order: 80
@@ -7,7 +7,7 @@ readme:
     quality gates pass or a round or cost limit stops it. It never approves; you review the result
     and the diff.
   links: '[Spec](docs/features/autopilot.md)'
----
+-->
 
 # Autopilot
 

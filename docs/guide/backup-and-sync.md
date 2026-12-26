@@ -1,4 +1,4 @@
----
+<!--
 readme:
 - section: around
   order: 40
@@ -12,7 +12,7 @@ readme:
   text: Shares learned rules, your own texts and style templates between your computers through a
     private Git repository.
   links: 'Guide: [docs/sync.md](docs/sync.md)'
----
+-->
 
 # Backup and sync
 

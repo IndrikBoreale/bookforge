@@ -1,4 +1,4 @@
----
+<!--
 readme:
 - section: check
   order: 130
@@ -7,7 +7,7 @@ readme:
     confusing, which characters don't work and whether the twists and the ending land, with an engagement
     curve per reader.
   links: '[Spec](docs/features/beta-readers.md)'
----
+-->
 
 # Beta readers
 

@@ -63,7 +63,7 @@ GitHub Release that exists is not made again, the release PR always comes from t
 commit, and `stable` only moves to a higher version.
 
 The script writes the version into the version files and into both lock files itself, and
-the README's Features list from the `readme:` blocks of the guide pages
+the README's Features list from the `readme:` comments at the top of the guide pages
 (`backend/scripts/readme_features.py`, needs PyYAML). So the list on `main` shows the
 features of the last release. A change of a guide page alone makes no release PR. Before it
 pushes the release PR, it compares the commit with `main` and stops if it contains anything
@@ -78,7 +78,7 @@ older `main` runs the full suite until the release run has rebuilt the PR. So do
 difference, or an error in the comparison. After the merge, the full suite runs on `main` in
 any case.
 
-A PR that leaves `README.md` alone passes the light check even if a `readme:` block changed on
+A PR that leaves `README.md` alone passes the light check even if a `readme:` comment changed on
 `main` after the PR was built. The next release run rebuilds it with the new list. If it is
 merged before that, the README keeps the old list until the next release.
 

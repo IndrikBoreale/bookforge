@@ -1,4 +1,4 @@
----
+<!--
 readme:
 - section: write
   order: 90
@@ -6,7 +6,7 @@ readme:
   text: Finds a word or phrase in every chapter and replaces it throughout the book. Renaming a
     Story Bible entry changes the name in all chapters, summaries, plans and the timeline at once.
   links: '[Spec](docs/features/search.md)'
----
+-->
 
 # Search, replace and rename
 

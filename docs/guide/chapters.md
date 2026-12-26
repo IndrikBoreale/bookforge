@@ -1,4 +1,4 @@
----
+<!--
 readme:
 - section: write
   order: 10
@@ -64,7 +64,7 @@ readme:
     and setups are due or overdue here, where the chapter's characters stand according to the timeline,
     and what happened to the chapter lately.
   links: '[Spec](docs/features/story-overview.md)'
----
+-->
 
 # Writing chapters
 

@@ -1,4 +1,4 @@
----
+<!--
 readme:
 - section: plan
   order: 10
@@ -28,7 +28,7 @@ readme:
   text: A dashboard with key figures per project, project tabs grouped by Write, Review and Publish
     with labelled Settings and Costs buttons, breadcrumbs back up from any chapter, and a `Ctrl+K`
     command palette that finds pages, chapters and actions such as "Check chapter" or "Export book".
----
+-->
 
 # Projects, genres and settings
 

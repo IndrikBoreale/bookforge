@@ -1,4 +1,4 @@
----
+<!--
 readme:
 - section: check
   order: 100
@@ -22,7 +22,7 @@ readme:
     Claude's prompt cache for an hour, so working through several drafts in one sitting is cheaper;
     the cost tables show how much of each action was read from the cache.
   links: '[Spec](docs/features/costs.md)'
----
+-->
 
 # Costs, jobs and activity
 

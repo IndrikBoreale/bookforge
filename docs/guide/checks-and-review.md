@@ -1,4 +1,4 @@
----
+<!--
 readme:
 - section: check
   order: 10
@@ -46,7 +46,7 @@ readme:
   text: Turns findings from the reviews into located edit proposals, also across several chapters.
     You accept or reject each one as a diff with one click.
   links: '[Spec](docs/features/autofix.md)'
----
+-->
 
 # Checks and review
 

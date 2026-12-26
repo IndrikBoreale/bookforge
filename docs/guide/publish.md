@@ -1,4 +1,4 @@
----
+<!--
 readme:
 - section: publish
   order: 10
@@ -47,7 +47,7 @@ readme:
     colours, lettering, genre conventions, an image prompt) and image-and-text modules for Amazon
     A+ content; both are editable.
   links: '[Spec](docs/features/marketing.md#cover-briefing-and-a-content-extends-m15)'
----
+-->
 
 # Publishing
 

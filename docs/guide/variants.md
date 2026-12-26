@@ -1,4 +1,4 @@
----
+<!--
 readme:
 - section: write
   order: 95
@@ -10,7 +10,7 @@ readme:
     versions, or discard it after a backup. All of this runs locally,
     without Claude.
   links: '[Spec](docs/features/variants.md)'
----
+-->
 
 # Plot variants
 
