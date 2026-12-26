@@ -6,7 +6,7 @@ so no backup, copy or variant takes it along."""
 
 import logging
 import threading
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 
 from app import jsonfile
@@ -33,22 +33,25 @@ def _path(slug: str) -> Path:
     return get_settings().bookforge_data / "backup-failures" / f"{slug}.json"
 
 
-def _store(slug: str, failure: _Stored | None) -> None:
-    path = _path(slug)
-    with _lock:
-        try:
-            if failure:
-                jsonfile.write_model(path, failure)
-            else:
-                jsonfile.retry(lambda: path.unlink(missing_ok=True))
-            _unwritten.pop(path, None)
-        except OSError:
-            log.warning("%s is kept in memory only", path, exc_info=True)
-            _unwritten[path] = failure
+def _known(path: Path) -> _Stored | None:
+    return _unwritten[path] if path in _unwritten else jsonfile.read_model(path, _Stored)
 
 
-def record(slug: str, exc: Exception) -> None:
-    """Nothing for a project that went meanwhile, e.g. a discarded variant."""
+def _store(path: Path, failure: _Stored | None) -> None:
+    try:
+        if failure:
+            jsonfile.write_model(path, failure)
+        else:
+            jsonfile.retry(lambda: path.unlink(missing_ok=True))
+        _unwritten.pop(path, None)
+    except OSError:
+        log.warning("%s is kept in memory only", path, exc_info=True)
+        _unwritten[path] = failure
+
+
+def record(slug: str, started: datetime, exc: Exception) -> None:
+    """The backup begun at `started` failed. Nothing for a project that went meanwhile, e.g. a
+    discarded variant."""
     detail = exc.detail if isinstance(exc, AppError) else {"code": "unknown", "params": {}}
     created_at = None
     try:
@@ -58,18 +61,27 @@ def record(slug: str, exc: Exception) -> None:
         created_at = project.created_at
     except Exception:  # It is there, and perhaps this is why there is no backup
         log.warning("%s cannot be read", slug, exc_info=True)
-    _store(slug, _Stored(at=datetime.now(UTC), book_created_at=created_at, **detail))
+    with _lock:
+        _store(_path(slug), _Stored(at=started, book_created_at=created_at, **detail))
 
 
-def clear(slug: str) -> None:
-    """A backup worked, or another state of the project is in its place."""
-    _store(slug, None)
+def clear(slug: str, started: datetime | None = None) -> None:
+    """The backup begun at `started` worked; one begun later that failed stays, as it was for a
+    newer state. Without a time: another project is in the place of the former one."""
+    path = _path(slug)
+    with _lock:
+        if started:
+            try:
+                if (known := _known(path)) and known.at > started:
+                    return
+            except OSError:
+                log.warning("%s cannot be read", path, exc_info=True)
+        _store(path, None)
 
 
 def current(project: Project) -> BackupFailure | None:
-    path = _path(project.slug)
     with _lock:
-        failure = _unwritten[path] if path in _unwritten else jsonfile.read_model(path, _Stored)
+        failure = _known(_path(project.slug))
     # Of a former project with this slug, whose folder was deleted by hand
     if failure and failure.book_created_at not in (None, project.created_at):
         return None

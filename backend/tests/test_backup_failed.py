@@ -1,8 +1,6 @@
 """An automatic backup that failed is remembered and told until a backup works again (#488)."""
 
 import shutil
-import threading
-import time
 from pathlib import Path
 
 import pytest
@@ -240,14 +238,33 @@ def test_a_project_that_went_meanwhile_leaves_no_record(client, slug, drive):
 
 
 def test_the_failure_is_there_once_nothing_runs_any_more(client, slug, drive, monkeypatch):
-    """The page stops asking then, so it must not miss it."""
+    """The page stops asking then. Here the last step ends while the page is being answered."""
     shutil.rmtree(drive)
-    monkeypatch.setattr(hooks, "_approved", [])
-    step = hooks.follow_up(slug, 1, auto.auto_backup_safely)
-    thread = threading.Thread(target=step)
-    thread.start()
-    deadline = time.monotonic() + 10
-    while (now := status(client, slug))["running"]:
-        assert time.monotonic() < deadline
-    thread.join()
-    assert now["failure"]
+
+    def ends(slug):
+        auto.auto_backup_safely(slug)
+        return []
+
+    monkeypatch.setattr(hooks, "following", ends)
+    now = status(client, slug)
+    assert now["failure"] and not now["running"]
+
+
+def test_a_backup_begun_before_an_approval_does_not_end_its_failure(
+    client, slug, drive, monkeypatch
+):
+    """The approved chapter is not in the backup that works, only in the one that failed."""
+    real = auto._info
+
+    def late(*args):
+        monkeypatch.setattr(auto, "_info", real)
+        with monkeypatch.context() as patch:
+            patch.setattr(auto, "_reachable", lambda *args: False)
+            auto.auto_backup_safely(slug)
+        return real(*args)
+
+    monkeypatch.setattr(auto, "_info", late)
+    auto.create_backup(slug)
+    assert failure(client, slug)
+    auto.create_backup(slug)
+    assert failure(client, slug) is None

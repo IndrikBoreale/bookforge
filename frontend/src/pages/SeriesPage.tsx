@@ -178,7 +178,9 @@ export default function SeriesPage() {
 
   async function removeSeries(series: string) {
     // Which volumes are here may have changed since the page was loaded
-    const { title, missing_volumes: missing } = await seriesApi.get(series)
+    const { title, missing_volumes } = await seriesApi.get(series)
+    // The others are here but cannot be opened: the answer to the deletion says what to do
+    const missing = missing_volumes.filter((v) => !v.files_here)
     const question = [t('series.confirmDelete', { title })]
     const volumes = missing.map((v) => v.slug).join(', ')
     if (missing.length) question.push(t('series.confirmDeleteMissing', { count: missing.length, volumes }))

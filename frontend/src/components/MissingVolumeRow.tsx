@@ -8,7 +8,7 @@ type Props = {
   onRemove: () => Promise<void>
 }
 
-/** A volume of the series that is not on this computer, known only by the name of its folder. */
+/** A volume of the series that is not on this computer or cannot be opened, known only by the name of its folder. */
 export default function MissingVolumeRow({ volume, onRemove }: Props) {
   const { t } = useTranslation()
   const { run, busy } = useAction()
@@ -18,18 +18,20 @@ export default function MissingVolumeRow({ volume, onRemove }: Props) {
         <span className="badge">{t('series.volumeNumber', { number: volume.number })}</span>
         <span>{volume.slug}</span>
       </div>
-      <p className="muted">{t('series.notHere')}</p>
-      <div className="row">
-        <button
-          className="small danger"
-          disabled={busy}
-          onClick={() => {
-            if (confirm(t('series.confirmRemoveMissing', { volume: volume.slug }))) void run(onRemove)
-          }}
-        >
-          {t('series.removeVolume')}
-        </button>
-      </div>
+      <p className="muted">{t(volume.files_here ? 'series.cannotOpen' : 'series.notHere')}</p>
+      {!volume.files_here && (
+        <div className="row">
+          <button
+            className="small danger"
+            disabled={busy}
+            onClick={() => {
+              if (confirm(t('series.confirmRemoveMissing', { volume: volume.slug }))) void run(onRemove)
+            }}
+          >
+            {t('series.removeVolume')}
+          </button>
+        </div>
+      )}
     </li>
   )
 }

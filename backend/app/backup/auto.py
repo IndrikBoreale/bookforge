@@ -146,9 +146,10 @@ def _is_of(path: Path, project: Project) -> bool:
 def create_backup(slug: str, reason: BackupReason = "manual", prune: bool = True) -> BackupInfo:
     """Write a backup, then delete older ones of the same reason (see `PRUNED_REASONS`);
     `prune=False` deletes nothing (used before a restore or a deletion)."""
+    started = datetime.now(UTC)
     project = cause.read_project(slug)
     settings = load_settings()
-    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
+    stamp = started.strftime("%Y%m%d-%H%M%S-%f")
     # Never made anew: with an empty folder in the old place the backups would look lost. A drive
     # may take its time to wake up here: no page waits for an automatic backup
     target = _project_folder(slug, patient=True) / f"{slug}_{stamp}_{reason}{SUFFIX}"
@@ -157,19 +158,20 @@ def create_backup(slug: str, reason: BackupReason = "manual", prune: bool = True
         if prune:
             _prune(slug, project, reason, settings.keep)
     info = _info(target, project)
-    failures.clear(slug)
+    failures.clear(slug, started)
     return info
 
 
 def auto_backup_safely(slug: str) -> None:
     """Backup after a chapter approval. Never fails the caller; the author learns of a failure from
     a note on the pages of the project (`status`)."""
+    started = datetime.now(UTC)
     try:
         if load_settings().enabled:
             create_backup(slug, "auto")
     except Exception as exc:
         log.exception("Automatic backup of %s failed", slug)
-        failures.record(slug, exc)
+        failures.record(slug, started, exc)
 
 
 def status(slug: str) -> BackupStatus:

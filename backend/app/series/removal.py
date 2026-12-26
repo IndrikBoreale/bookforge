@@ -10,6 +10,7 @@ from app.errors import AppError, conflict
 from app.projects import store as projects
 from app.projects.models import SHARED_FIELDS, Project
 from app.series import bible, recap, store
+from app.series.db import connect
 from app.series.models import Series, VolumeEntity
 from app.variants import guards as variants
 
@@ -39,11 +40,42 @@ def standalone(project: Project) -> Project:
     return project.model_copy(update={"series": None, "volume": None, "series_overrides": []})
 
 
+def files_here(volume: str) -> bool:
+    """For a volume that cannot be opened: it is on this computer all the same."""
+    try:
+        return swap.is_waiting(volume) or any((projects.projects_root() / volume).iterdir())
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+
+
 def _here(volume: str) -> Project | None:
+    """None only for a volume that is really not on this computer: any other one would come back
+    without what it saw of the series."""
+    if swap.is_waiting(volume):
+        raise conflict("backup.not_put_back", slug=volume)
     project = store.volume_here(volume)
-    if project is None:
-        swap.require_none_waiting(volume)
+    if project is None and files_here(volume):
+        raise conflict("series.volume_incomplete", slug=volume)
     return project
+
+
+def _without(series: Series, volume: str) -> Series:
+    """The series without a volume that is not here. The others see what they saw before: entries
+    for later volumes follow their new numbers, and what the volume changed for the later ones
+    goes to the next one."""
+    index = series.volumes.index(volume)
+    others = [v for v in series.volumes if v != volume]
+    with connect(series.slug) as conn:
+        conn.execute(
+            "UPDATE entities SET first_volume = first_volume - 1 WHERE first_volume > ?",
+            (index + 1,),
+        )
+        if index < len(others):  # A description of its own is the newer one there
+            conn.execute(
+                "UPDATE OR IGNORE entity_overrides SET volume = ? WHERE volume = ?",
+                (others[index], volume),
+            )
+        return store._touch(series, volumes=others)
 
 
 def remove_volume(slug: str, project_slug: str) -> Series:
@@ -52,13 +84,15 @@ def remove_volume(slug: str, project_slug: str) -> Series:
         store.require_volume(series, project_slug)
         project = _here(project_slug)
         variants.require_no_variants(project_slug)
-        visible = bible.volume_entities(slug, project_slug) if project else []
-        volumes = [v for v in series.volumes if v != project_slug]
-        updated = store._touch(series, volumes=volumes)
         if project:
+            visible = bible.volume_entities(slug, project_slug)
+            volumes = [v for v in series.volumes if v != project_slug]
+            updated = store._touch(series, volumes=volumes)
             # The project keeps the effective settings and the series entries it could see.
             projects.replace_project(standalone(project))
             copy_entries(visible, project_slug, [])
+        else:
+            updated = _without(series, project_slug)
         bible.forget_volume(slug, project_slug)
         recap.forget_volume(slug, project_slug)
         return updated

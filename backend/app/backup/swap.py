@@ -26,7 +26,7 @@ from app import jsonfile
 from app.backup import instance
 from app.backup.layout import _staging_root
 from app.config import get_settings
-from app.errors import AppError, conflict
+from app.errors import AppError
 from app.jobs import threads
 from app.projects import store as projects
 
@@ -180,10 +180,9 @@ def _unfinished(slug: str) -> list[Path]:
     return [old for old in found if old.is_dir() and _marker(old).exists()]
 
 
-def require_none_waiting(slug: str) -> None:
-    """A project that comes back at the next start is not here now, but it is not missing."""
-    if _unfinished(slug):
-        raise conflict("backup.not_put_back", slug=slug)
+def is_waiting(slug: str) -> bool:
+    """The project, or a former state of it, is put back at the next start."""
+    return bool(_unfinished(slug))
 
 
 def _finish(old: Path) -> None:

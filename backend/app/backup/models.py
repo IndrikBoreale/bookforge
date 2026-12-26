@@ -92,7 +92,7 @@ class Notice(BaseModel):
 class BackupFailure(Notice):
     """An automatic backup that failed; code and parameters are those of the error."""
 
-    at: datetime
+    at: datetime = Field(description="When it began.")
 
 
 class BackupStatus(BaseModel):
