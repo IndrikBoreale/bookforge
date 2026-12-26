@@ -2,6 +2,7 @@
 
 import json
 import shutil
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -53,6 +54,11 @@ def fail(slug: str, drive: Path) -> None:
     """The drive is unplugged, and an approval wants its backup."""
     shutil.rmtree(drive)
     auto.auto_backup_safely(slug)
+
+
+def tick() -> None:
+    """The clock of Windows moves in steps of up to 16 ms: the next backup begins later."""
+    time.sleep(0.03)
 
 
 def test_an_approval_without_its_backup_is_told_until_one_works(client, slug, drive):
@@ -261,6 +267,7 @@ def test_a_backup_begun_before_an_approval_does_not_end_its_failure(
 
     def late(*args):
         monkeypatch.setattr(auto, "_info", real)
+        tick()
         with monkeypatch.context() as patch:
             patch.setattr(auto, "_reachable", lambda *args: False)
             auto.auto_backup_safely(slug)
@@ -269,6 +276,7 @@ def test_a_backup_begun_before_an_approval_does_not_end_its_failure(
     monkeypatch.setattr(auto, "_info", late)
     auto.create_backup(slug)
     assert failure(client, slug)
+    tick()
     auto.create_backup(slug)
     assert failure(client, slug) is None
 
@@ -280,6 +288,7 @@ def test_a_failure_that_comes_late_is_not_told_if_a_newer_backup_worked(
     real = auto.create_backup
 
     def late(*args):
+        tick()
         real(slug)
         raise conflict("backup.folder_unreachable", folder="E:")
 
@@ -287,6 +296,7 @@ def test_a_failure_that_comes_late_is_not_told_if_a_newer_backup_worked(
         patch.setattr(auto, "create_backup", late)
         auto.auto_backup_safely(slug)
     assert failure(client, slug) is None
+    tick()
     before = datetime.now(UTC)
     fail(slug, drive)
     assert datetime.fromisoformat(failure(client, slug)["at"]) >= before
@@ -307,6 +317,7 @@ def test_the_note_says_when_the_backup_began(client, slug, monkeypatch):
 
     def broken(*args):
         begun.append(datetime.now(UTC))
+        tick()
         raise RuntimeError("broken")
 
     monkeypatch.setattr(auto, "create_backup", broken)
