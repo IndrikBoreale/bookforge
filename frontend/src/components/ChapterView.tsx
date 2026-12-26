@@ -118,7 +118,7 @@ export default function ChapterView({ project, number }: Props) {
     },
     onNotCompleted: (request) => setNotice(t(`chapter.notCompleted.${request}`)),
   })
-  const { streamText, progress, decision, run, saveMeta, write, stop, fixIssue, expand, dismissIssue, generateBeats, approvePlan, retranslateChapter, approve, removeChapter } =
+  const { streamText, started, progress, decision, run, saveMeta, write, stop, fixIssue, expand, dismissIssue, generateBeats, approvePlan, reopenPlan, retranslateChapter, approve, removeChapter } =
     useChapterActions({
       slug,
       number,
@@ -213,6 +213,7 @@ export default function ChapterView({ project, number }: Props) {
     isTranslation,
     hasDraft,
     streaming: streamText !== null,
+    writing: started,
     busy,
     approving: approving || textLocked,
     dirtyContent,
@@ -293,7 +294,7 @@ ${chapter.beats}`}
             source={source}
             onSave={() => void run('meta', saveMeta)}
             onGenerateBeats={() => void generateBeats()}
-            onReopenPlan={() => void run('plan', () => chaptersApi.reopenPlan(slug, number))}
+            onReopenPlan={() => void reopenPlan()}
           />
           {!isTranslation && !locked && !hasDraft && <ClarifyCard slug={slug} number={number} locked={busy === 'draft' || textLocked || autopilotRunning} />}
         </ChapterPlanCard>

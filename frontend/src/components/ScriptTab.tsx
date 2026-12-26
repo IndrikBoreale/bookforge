@@ -23,7 +23,8 @@ export default function ScriptTab({ slug }: { slug: string }) {
   const files = data?.[0] ?? []
   const review = data?.[1] ?? null
   const setReview = (rev: ScriptReview) => setData((d) => (d ? [d[0], rev] : d))
-  const { run, busyKey, error } = useAction<'files'>()
+  const { run, busy: changing, error } = useAction()
+  const { run: runPreview, error: previewError } = useAction()
   const { run: runAnalysis, busy: analyzing, error: reviewError } = useAction()
 
   // A new analysis has new contradictions, and changed files make the current ones out of date
@@ -36,7 +37,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
   }
 
   async function open(name: string) {
-    await run(async () => {
+    await runPreview(async () => {
       setContent((await projectsApi.readScript(slug, name)).content)
       setSelected(name)
     })
@@ -50,7 +51,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
       await reload()
       // Show right away what was extracted and where the script contradicts itself
       await analyze()
-    }, 'files')
+    })
   }
 
   async function remove(name: string) {
@@ -59,7 +60,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
       await projectsApi.deleteScript(slug, name)
       if (selected === name) setSelected(null)
       await reload()
-    }, 'files')
+    })
   }
 
   return (
@@ -79,7 +80,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
             }}
           />
         </label>
-        <ErrorMessage error={[error, loadError]} />
+        <ErrorMessage error={[error, previewError, loadError]} />
         {uploaded && (
           <p className="hint">
             {t('prefill.ready')} <Link to={`/projects/${encodeURIComponent(slug)}/book`}>{t('prefill.openBook')}</Link>
@@ -112,7 +113,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
         slug={slug}
         review={review}
         analyzing={analyzing}
-        locked={analyzing || busyKey === 'files'}
+        locked={analyzing || changing}
         onAnalyze={() => ask(lostAnswers()) && void analyze()}
         onChange={setReview}
       />

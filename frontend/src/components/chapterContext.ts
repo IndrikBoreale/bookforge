@@ -16,6 +16,8 @@ export type ChapterCtx = {
   hasDraft: boolean
   /** A draft, fix or expansion is streaming into the editor. */
   streaming: boolean
+  /** The writing has begun for sure, so the tools that depend on the text start anew with it. */
+  writing: boolean
   busy: string | null
   /** The approval of this chapter runs, or a request of `track` with `lockText`: nothing may change its text until it is done. */
   approving: boolean

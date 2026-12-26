@@ -1,6 +1,6 @@
 // Actions on the same page (#469): unsaved input of a form stays when the author opens another one or
 // changes the view; before Claude replaces it, one question names the loss, and none is asked without it.
-import type { Locator, Page } from '@playwright/test'
+import type { Locator, Page, Route } from '@playwright/test'
 import { type Api, expect, hold, t, test } from './fixtures.ts'
 
 const TYPED = 'Ungespeichert'
@@ -172,6 +172,47 @@ test('timeline from the script: several open events are all kept and all saved',
   expect(asked).toEqual([])
 })
 
+test('timeline from the script: a second event cannot be saved before the first one is', async ({ page, api }) => {
+  const slug = await api.newProject('Schnell gespeichert')
+  await api.call('PUT', `/projects/${slug}/script-timeline`, { events: [{ event: 'Alt eins' }, { event: 'Alt zwei' }] })
+  await page.goto(`/projects/${slug}/timeline`)
+  const list = page.locator('ol.entity-list')
+  const events = field(list, 'scriptTimeline.event')
+  for (const text of ['Alt eins', 'Alt zwei']) await button(item(list, text), 'common.edit').click()
+  await events.first().fill('Neu eins')
+  await events.last().fill('Neu zwei')
+  const save = button(list, 'common.save')
+  // Every save sends the whole list: the second one would bring the first event's old text back
+  const held = await hold(page, 'PUT', `/projects/${slug}/script-timeline`)
+  await save.first().click()
+  await held.arrived
+  await expect(save.last()).toBeDisabled()
+  await held.release()
+  await expect(events).toHaveCount(1)
+  await save.click()
+  await expect(events).toHaveCount(0)
+  const { events: stored } = await api.call<{ events: { event: string }[] }>('GET', `/projects/${slug}/script-timeline`)
+  expect(stored.map((e) => e.event)).toEqual(['Neu eins', 'Neu zwei'])
+})
+
+test('Story Bible: a new entry takes no input until it is stored, also if another one is stored first', async ({ page, api }) => {
+  const slug = await timelineProject(api)
+  await page.goto(`/projects/${slug}/bible`)
+  const forms = page.locator('form.entity-form')
+  await button(page.locator('.entity-list > li').filter({ hasText: 'Mara' }), 'common.edit').click()
+  await field(forms, 'bible.description').fill('Neu Mara')
+  await button(page, 'bible.add').click()
+  await field(forms.first(), 'bible.name').fill('Skarvik')
+  const created = await hold(page, 'POST', `/projects/${slug}/bible`)
+  await button(forms.first(), 'common.save').click()
+  await created.arrived
+  await button(forms.last(), 'common.save').click()
+  await expect(forms).toHaveCount(1)
+  await expect(forms).toHaveAttribute('inert')
+  await created.release()
+  await expect(forms).toHaveCount(0)
+})
+
 test('learning rules: "Edit" on another rule keeps the open one', async ({ page, api }) => {
   const ids: number[] = []
   for (const text of ['Regel A', 'Regel B']) ids.push((await api.call<{ id: number }>('POST', '/learning/rules', { language: 'en', text })).id)
@@ -306,16 +347,25 @@ test('script review: a new analysis, an upload and a deleted file ask before an 
   await expect(open.getByRole('group')).toHaveAttribute('inert')
   await held.fail()
   await expect(own).toHaveValue(TYPED)
+  // The same during an upload, whatever else is clicked
+  const uploading = await hold(page, 'POST', `/projects/${slug}/script`)
+  await upload('mehr.md')
+  await uploading.arrived
+  await page.getByRole('button', { name: 'plot.md', exact: true }).click()
+  await expect(page.locator('pre.preview')).toBeVisible()
+  await expect(open.getByRole('group')).toHaveAttribute('inert')
+  await uploading.fail()
+  await expect(own).toHaveValue(TYPED)
   // An upload analyses the script right away: still one question
   await upload('mehr.md')
   await expect(page.locator('.file-list')).toContainText('mehr.md')
   await expect(analyze).toBeEnabled()
   await expect(own).toBeHidden()
-  expect(answers.asked).toHaveLength(5)
+  expect(answers.asked).toHaveLength(6)
   // Nothing typed: nothing asked
   await analyze.click()
   await expect(analyze).toBeEnabled()
-  expect(answers.asked).toHaveLength(5)
+  expect(answers.asked).toHaveLength(6)
 })
 
 test('beta readers: the question before new personas names the one that is being edited', async ({ page, api }) => {
@@ -416,6 +466,53 @@ test('a fix never asks about the decision that starts it, and gives it back if i
   await button(page, 'clarify.fixWithDecision').first().click()
   await expect.poll(() => versions(api, chapter)).toBe(2)
   expect(answers.asked.slice(2)).toEqual([question])
+})
+
+test('writing that cannot start costs no input of the tools, and an old decision never comes back', async ({ page, api }) => {
+  const { chapter, decision, answers } = await openTools(page, api)
+  answers.yes = true
+  const refuse = (route: Route) => route.fulfill({ status: 502, json: { detail: { code: 'llm.empty', params: {} } } })
+  await page.route('**/issues/*/fix', refuse)
+  await decision.fill('Alte Entscheidung')
+  await button(page, 'clarify.fixWithDecision').first().click()
+  await expect(page.getByText(t('errors.llm.empty'))).toBeVisible()
+  await decision.fill(TYPED)
+  await tool(page, 'chapter.revise')
+  await page.route('**/draft', refuse)
+  const rewrite = button(page, 'chapter.rewriteFresh')
+  await rewrite.click()
+  await expect(page.getByText(t('errors.llm.empty'))).toBeVisible()
+  await expect(rewrite).toBeEnabled()
+  await tool(page, 'check.heading')
+  await expect(decision).toHaveValue(TYPED)
+
+  await page.unrouteAll()
+  await tool(page, 'chapter.revise')
+  await rewrite.click()
+  await expect.poll(() => versions(api, chapter)).toBe(2)
+  await tool(page, 'check.heading')
+  await expect(decision).toHaveValue('')
+})
+
+test('editing the plan again asks before the settings of the autopilot are lost', async ({ page, api }) => {
+  const slug = await api.newProject('Plan wieder öffnen')
+  const chapter = `/projects/${slug}/chapters/1`
+  await api.call('POST', `/projects/${slug}/chapters`, { title: 'Eins', brief: 'Notizen' })
+  await api.call('POST', `${chapter}/plan/approve`)
+  const answers = questions(page)
+  await page.goto(`${chapter}?panel=autopilot`)
+  await button(page, 'autopilot.settings.heading').click()
+  const cap = page.getByRole('spinbutton', { name: t('autopilot.settings.max_cost_usd'), exact: true })
+  await cap.fill('7.5')
+  const reopen = button(page, 'chapter.reopenPlan')
+  await reopen.click()
+  expect(answers.asked).toEqual([t('leave.replacesSettings')])
+  await button(page, 'autopilot.settings.heading').click()
+  await expect(cap).toHaveValue('7.5')
+  answers.yes = true
+  await reopen.click()
+  await expect(reopen).toBeHidden()
+  expect(answers.asked).toHaveLength(2)
 })
 
 test('an expansion names the input that is lost in its own question', async ({ page, api }) => {

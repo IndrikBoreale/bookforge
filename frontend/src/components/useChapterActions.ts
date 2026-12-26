@@ -124,6 +124,7 @@ export function useChapterActions({
   /** `confirmBudget`: asks for the first draft, whose estimate the page knows. */
   async function write(withFeedback: boolean, exclude: ContextPart[] = [], confirmBudget = rewriteCost.confirmBudget) {
     if (!confirmBudget(lostByWriting())) return
+    setDecision(null)
     const text = withFeedback ? feedback : ''
     setSent(text)
     await writing.write((onEvent, signal) => chaptersApi.streamDraft(slug, number, text, onEvent, signal, exclude), {
@@ -145,6 +146,7 @@ export function useChapterActions({
 
   async function expand() {
     if (!ask(t('lengthLimits.confirmExpand', { number }), lostByWriting())) return
+    setDecision(null)
     await writing.write((onEvent, signal) => chaptersApi.streamExpand(slug, number, onEvent, signal), { save: ensureSaved })
   }
 
@@ -172,6 +174,11 @@ export function useChapterActions({
       await ensureSaved()
       return chaptersApi.approvePlan(slug, number)
     })
+  }
+
+  async function reopenPlan() {
+    // The autopilot needs an approved plan: its settings go until then
+    if (ask(loss('replacesSettings', AUTOPILOT))) await run('plan', () => chaptersApi.reopenPlan(slug, number))
   }
 
   async function retranslateChapter() {
@@ -209,5 +216,5 @@ export function useChapterActions({
     })
   }
 
-  return { ...writing, decision, run, saveMeta, write, fixIssue, expand, dismissIssue, generateBeats, approvePlan, retranslateChapter, approve, removeChapter }
+  return { ...writing, decision, run, saveMeta, write, fixIssue, expand, dismissIssue, generateBeats, approvePlan, reopenPlan, retranslateChapter, approve, removeChapter }
 }

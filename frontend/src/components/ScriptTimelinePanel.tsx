@@ -23,7 +23,7 @@ function EventForm({
   initial: Draft
   /** A new timeline replaces the event. */
   proposed?: boolean
-  /** Claude writes a new timeline. */
+  /** Another request stores the list, or Claude writes a new one: a save now would send an old list. */
   locked: boolean
   /** Stores the event and closes the form; rejects if that failed. */
   onSave: (draft: Draft) => Promise<void>
@@ -194,7 +194,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
                 <EventForm
                   initial={toDraft(ev)}
                   proposed={ev.status === 'proposed'}
-                  locked={generating}
+                  locked={busy}
                   onCancel={() => editing.close(ev.id)}
                   onSave={(d) =>
                     saveForm(ev.id, (all) => all.map((e) => (e.id === ev.id ? { ...e, ...fromDraft(d), status: 'confirmed' } : e)))
@@ -269,7 +269,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
       {editing.isOpen('new') ? (
         <EventForm
           initial={emptyDraft()}
-          locked={generating}
+          locked={busy}
           onCancel={() => editing.close('new')}
           onSave={(d) => saveForm('new', (all) => [...all, { ...fromDraft(d), status: 'confirmed' }])}
         />

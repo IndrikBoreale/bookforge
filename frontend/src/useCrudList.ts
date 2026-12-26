@@ -30,6 +30,8 @@ export function useCrudList<Item extends { id: number }, Draft extends object, P
   const [draft, setDraft] = useState<Draft>(emptyDraft)
   const { forms, open, change, close, stored, changed } = useOpenForms<number | 'new', Draft>()
   const { run, attempt, busy, busyKey, error, clearError } = useAction({ reload })
+  // Several can be under way, and `busyKey` ends with the first one
+  const [saving, setSaving] = useState<(number | 'new')[]>([])
 
   async function storeDraft() {
     await attempt(() => create(toPayload(draft)))
@@ -40,10 +42,12 @@ export function useCrudList<Item extends { id: number }, Draft extends object, P
   async function storeForm(form: OpenForm<number | 'new', Draft>) {
     const { id, draft: edited, start } = form
     // Only what was changed: the rest may be newer by now, e.g. chapter numbers after a move
-    await attempt(
-      () => (id === 'new' ? create(toPayload(edited)) : update(id, changes(toPayload(edited), toPayload(start)))),
-      `save-${id}`,
-    )
+    setSaving((all) => [...all, id])
+    try {
+      await attempt(() => (id === 'new' ? create(toPayload(edited)) : update(id, changes(toPayload(edited), toPayload(start)))))
+    } finally {
+      setSaving((all) => all.filter((other) => other !== id))
+    }
     stored(form, id === 'new')
   }
 
@@ -89,7 +93,7 @@ export function useCrudList<Item extends { id: number }, Draft extends object, P
       e.preventDefault()
       await storeForm(form).catch(() => {})
     },
-    isSaving: (id: number | 'new') => busyKey === `save-${id}`,
+    isSaving: (id: number | 'new') => saving.includes(id),
     /** Saves single fields right away, e.g. a status select or "confirm". */
     patch: (item: Item, changes: Partial<Payload>) => void run(() => update(item.id, changes)),
     /** Deletes the item; closes its form if it was open. */
