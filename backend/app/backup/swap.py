@@ -318,6 +318,8 @@ def _repair_each(paths: list[Path]) -> None:
 
 
 def _repair(old: Path) -> None:
+    from app.backup import placed
+
     folder = projects.projects_root() / old.name.removeprefix(REPLACED).split(".")[0]
     if not _marker(old).exists():
         # Finished, or left by a version up to 1.17, which put back only what was missing
@@ -326,6 +328,7 @@ def _repair(old: Path) -> None:
             jsonfile.retry(lambda: _delete(old))
             return
     log.warning("Putting the project %s back in place", folder.name)
+    placed.forget(folder.name)  # First: it is about the project that goes, not about this one
     _leave_series(old, folder.name)
     jsonfile.retry(lambda: place(old, folder, keep=True))
     _marker(old).unlink(missing_ok=True)

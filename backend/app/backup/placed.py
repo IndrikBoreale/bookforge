@@ -7,8 +7,9 @@
   the entries of the old project were.
 
 At the next start the lists of volumes decide. If the book is in a series, the import is finished.
-If not, a book that was only placed goes, and the author imports it again. Its folder is kept, and
-it stays where it is if somebody has worked in it since."""
+If not, a book that was only placed goes, and the author imports it again; its folder is kept.
+Neither happens if somebody has worked in the book since: then the note is an old one that could
+not go, and says nothing about the book any more."""
 
 import logging
 import uuid
@@ -65,14 +66,16 @@ def _repair(slug: str) -> None:
     folder = projects.projects_root() / slug
     if not folder.exists():
         return
-    arrived = _notes(slug, ARRIVED)
+    placed, arrived = _notes(slug, PLACED), _notes(slug, ARRIVED)
+    if _changed_since(folder, [*placed, *arrived]):
+        return
     if series_store.series_of_volume(slug):
         log.warning("Finishing the import of %s", slug)
         before: Entries = {}
         for path in arrived:
             before |= _ENTRIES.validate_python(swap.read_facts(path))
         unpack.complete(slug, before)
-    elif not arrived and not _changed_since(folder, _notes(slug, PLACED)):
+    elif not arrived:
         log.warning("The import of %s was not finished: import it again", slug)
         jsonfile.retry(lambda: swap._keep(folder))
 

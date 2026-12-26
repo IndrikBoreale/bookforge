@@ -1,6 +1,7 @@
 """An import that replaces nothing and is not finished (#497): the book is a volume at its place
 with all its data, or it is not there at all, and importing it again works."""
 
+import contextlib
 import os
 import shutil
 import subprocess
@@ -11,9 +12,12 @@ import pytest
 
 from app import jsonfile
 from app.backup import swap
+from app.bible import store as bible
+from app.bible.models import EntityCreate
 from app.config import get_settings
 from app.projects import store as projects
 from app.projects.db import connect as projects_connect
+from app.series import removal
 from app.series import store as series_store
 from tests.helpers import backup as backup_helpers
 from tests.helpers import series_delete, series_order
@@ -181,20 +185,33 @@ def test_a_book_the_author_worked_in_since_stays(client, gone, since, monkeypatc
     assert book(slug) == now and staging_is_clean()
 
 
+@pytest.fixture
+def note_stays(monkeypatch):
+    """Meanwhile another program has the note of the import open."""
+
+    @contextlib.contextmanager
+    def locked():
+        real = Path.unlink
+
+        def unlink(path, *args, **kwargs):
+            if path.name.startswith(("placed-", "arrived-")):
+                raise PermissionError(13, "in use")
+            return real(path, *args, **kwargs)
+
+        with monkeypatch.context() as patch:
+            record_pauses(patch)
+            patch.setattr(Path, "unlink", unlink)
+            yield
+        assert [name for name in staging() if name.startswith(("placed-", "arrived-"))]
+
+    return locked
+
+
 @pytest.mark.parametrize("then", ["volume", "series"])
-def test_a_note_that_could_not_go_takes_no_book_away(client, gone, then, monkeypatch):
-    """Another program had it open; later the author takes the book out of its series."""
+def test_a_note_that_could_not_go_takes_no_book_away(client, gone, then, note_stays):
+    """Later the author takes the book out of its series."""
     series, slug, file, _before = gone
-    real = Path.unlink
-
-    def unlink(path, *args, **kwargs):
-        if path.name.startswith("placed-"):
-            raise PermissionError(13, "in use")
-        return real(path, *args, **kwargs)
-
-    with monkeypatch.context() as patch:
-        record_pauses(patch)
-        patch.setattr(Path, "unlink", unlink)
+    with note_stays():
         bring_back(client, file.read_bytes())
     path = f"/api/series/{series}" + (f"/volumes/{slug}" if then == "volume" else "")
     assert client.delete(path).status_code == 204
@@ -228,6 +245,79 @@ def test_a_stop_before_the_names_of_the_translation_are_back(
     swap.recover()
     assert rows(translation, "SELECT source_id, name FROM glossary") == [(mara, "Mary")]
     assert (views(series), book(second)) == before and staging_is_clean()
+
+
+def test_a_note_that_could_not_go_does_not_undo_a_removal(client, gone, note_stays, monkeypatch):
+    """BookForge is stopped while the author removes the volume again: that is newer."""
+    series, slug, file, _before = gone
+    with note_stays():
+        bring_back(client, file.read_bytes())
+
+    class Stopped(BaseException):
+        pass
+
+    def stop(*args) -> None:
+        raise Stopped
+
+    with monkeypatch.context() as patch:
+        patch.setattr(removal, "_leave", stop)
+        with pytest.raises(Stopped):
+            removal.remove_volume(series, slug)
+    swap.recover()
+    assert slug not in series_store.get_series(series).volumes
+    assert projects.stored(slug) and staging_is_clean()
+
+
+def test_a_note_that_could_not_go_moves_no_newer_name(client, trilogy, tmp_path, note_stays):
+    """What the numbers meant before the import says nothing about entries made since."""
+    series, _first, second, _third = trilogy
+    translation = client.post(f"/api/projects/{second}/translations").json()["slug"]
+    data = _export(client, second)
+    assert client.delete(f"/api/series/{series}/volumes/{second}").status_code == 204
+    copies = {e.id for e in bible.list_entities(second)}
+    with note_stays():
+        response = _upload(client, "/api/backup/import", data, replace=True)
+    assert response.status_code == 201, response.text
+    new = bible.create_entity(second, EntityCreate(type="place", name="Klippe")).id
+    assert new in copies
+    row = {"source_id": new, "type": "place", "source_name": "Klippe", "name": "Cliff"}
+    add_rows(translation, "glossary", {**row, "status": "confirmed"})
+    swap.recover()
+    assert rows(translation, "SELECT source_id FROM glossary") == [(new,)]
+    assert staging_is_clean()
+
+
+@pytest.mark.parametrize("starts", [1, 2])
+def test_an_old_book_that_came_back_is_not_taken_away(
+    client, trilogy, tmp_path, starts, monkeypatch
+):
+    """Its replacement failed and it could not come back; then the second try was stopped."""
+    series, _first, second, _third = trilogy
+    file = tmp_path / "band.zip"
+    file.write_bytes(_export(client, second))
+    assert client.delete(f"/api/series/{series}/volumes/{second}").status_code == 204
+    now = views(series), book(second)
+    with monkeypatch.context() as patch:
+        Moves(patch, failing=range(2, 1000))
+        response = _upload(client, "/api/backup/import", file.read_bytes(), replace=True)
+    assert response.json()["detail"]["code"] == "backup.not_put_back"
+    run_until(file, (*PLACE, 1, "after"))
+    if starts == 2:  # The first one is stopped, too
+        real = swap.place
+
+        class Stopped(BaseException):
+            pass
+
+        def stop(*args, **kwargs) -> None:
+            real(*args, **kwargs)
+            raise Stopped
+
+        with monkeypatch.context() as patch:
+            patch.setattr(swap, "place", stop)
+            with pytest.raises(Stopped):
+                swap.recover()
+    swap.recover()
+    assert (views(series), book(second)) == now
 
 
 def test_a_replacement_taken_back_leaves_the_old_book_alone(client, trilogy, tmp_path):
