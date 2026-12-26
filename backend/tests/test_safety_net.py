@@ -104,8 +104,8 @@ def test_a_restore_without_a_safety_backup_changes_nothing(client, written, back
     before = state(written)
     with unusable(backup_folder):
         response = _upload(client, "/api/backup/import", archive, replace=True)
-        assert response.status_code == 400, response.text
-        assert response.json()["detail"]["code"] == "backup.folder_invalid"
+        assert response.status_code == 409, response.text
+        assert response.json()["detail"]["code"] == "backup.folder_unreachable"
         assert state(written) == before
 
     # The missing folder was the only obstacle
@@ -123,7 +123,8 @@ def test_an_approval_succeeds_without_a_usable_backup_folder(client, book, claud
     with unusable(backup_folder):
         response = accept(client, book, 1)
         assert response.status_code == 200, response.text
-        assert client.get(f"/api/projects/{book}/backups").json() == []
+        listed = client.get(f"/api/projects/{book}/backups")
+        assert listed.json()["detail"]["code"] == "backup.folder_unreachable"
     chapter = client.get(f"/api/projects/{book}/chapters/1").json()
     assert (chapter["status"], chapter["content"]) == ("approved", "Eins.")
 

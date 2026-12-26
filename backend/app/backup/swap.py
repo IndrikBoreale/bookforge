@@ -1,30 +1,39 @@
-"""Puts a finished project folder in the place of a project (import, adopting a plot variant).
+"""Puts a finished project folder in the place of a project (import, adopting a plot variant), and
+takes a series away for good.
 
-Either the new project is there as a whole or the old one is. Windows refuses to move a folder
-while a file in it is open, usually for a moment only, so every move is tried again briefly.
+Either the new project is there as a whole or the old one is; either the series is gone or it is
+as before. Windows refuses to move a folder while a file in it is open, usually for a moment
+only, so every move is tried again briefly.
 
-In `.restore/` meanwhile: `replaced-<slug>.<random>`, the old project, and next to it a file
-`….running` until the replacement is finished. Only the two together tell `recover` to put the
-old project back, never the state of the project folder: a request that still ran may have
-written into it."""
+In `.restore/` meanwhile: `replaced-<slug>.<random>`, the old project, or `removed-…`, the series,
+and next to it a file `….running` until all is finished. Only the two together tell `recover` that
+something is left to do, never the state of the place: a request that still ran may have written
+into it. An unfinished replacement is taken back, also the series the file names (`_note`); an
+unfinished deletion is finished from the plan in the file, which can be repeated safely."""
 
 import errno
+import json
 import logging
 import shutil
+import threading
 import time
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
 from app import jsonfile
+from app.backup import instance
 from app.backup.layout import _staging_root
+from app.config import get_settings
 from app.errors import AppError
+from app.jobs import threads
 from app.projects import store as projects
 
 log = logging.getLogger(__name__)
 
 REPLACED = "replaced-"
+REMOVED = "removed-"
 RUNNING = ".running"
 # What was in a place and is kept, because it may be all there is of something
 DISPLACED = "displaced-"
@@ -34,6 +43,7 @@ STRAY = "stray-"
 LEFTOVERS = ("export-*", "import-*", "adopt-*", "variant-*", "discarded-*", f"{STRAY}*")
 # Younger ones may belong to a BookForge that runs: a second one cleans up before it notices
 LEFTOVER_SECONDS = 24 * 3600
+LOOK_AGAIN_SECONDS = 1.0
 
 
 def _aside(folder: Path, prefix: str) -> Path:
@@ -67,26 +77,56 @@ def place(new: Path, folder: Path, *, keep: bool) -> None:
         raise
 
 
+def _move_away(folder: Path, prefix: str, **facts: object) -> Path:
+    """From here on, and until `_finish`, the next start would find something to do."""
+    old = _staging_root() / f"{prefix}{folder.name}.{uuid.uuid4().hex[:8]}"
+    _note(old, **facts)
+    try:
+        jsonfile.retry(lambda: folder.replace(old))
+    except BaseException:
+        _marker(old).unlink(missing_ok=True)
+        raise
+    return old
+
+
+# One replacement, deletion or repair at a time
+_at_work = threading.RLock()
+_repaired: set[Path] = set()
+
+
 @contextmanager
-def replacing(folder: Path, new: Path) -> Iterator[None]:
+def working() -> Iterator[None]:
+    """Around all of an import, an adoption or a deletion, from before it looks at what is there: a
+    repair the start had to leave to later is done first, and none comes in between. Otherwise it
+    could put a project back that is then replaced without being in the safety backup."""
+    with _at_work:
+        if get_settings().bookforge_data not in _repaired and instance.hold():
+            _repair_all()
+        yield
+
+
+type Joined = Callable[[str, bool], None]
+
+
+@contextmanager
+def replacing(folder: Path, new: Path) -> Iterator[Joined]:
     """`new` is in the place of `folder`, if there is one, while the block runs. If a move or
-    the block fails, everything is as before. An OSError of the moves is raised as it is."""
-    old = _staging_root() / f"{REPLACED}{folder.name}.{uuid.uuid4().hex[:8]}"
-    exists = folder.exists()
-    if exists:
-        _marker(old).touch()
-        try:
-            jsonfile.retry(lambda: folder.replace(old))
-        except BaseException:
-            _marker(old).unlink(missing_ok=True)
-            raise
+    the block fails, everything is as before. An OSError of the moves is raised as it is.
+    Before the block makes the new project a volume, it calls `joined(series, created)`. Only
+    within `working`."""
+    old = _move_away(folder, REPLACED) if folder.exists() else None
+
+    def joined(series: str, created: bool) -> None:
+        if old:
+            _note(old, series=series, created=created)
+
     try:
         jsonfile.retry(lambda: place(new, folder, keep=False))
-        yield
-        if exists:
+        yield joined
+        if old:
             _finish(old)
     except BaseException:
-        _put_back(old if exists else None, folder, new)
+        _put_back(old, folder, new)
         raise
     # A former attempt that could not be put back: from now on this project is the valid one
     for former in _unfinished(folder.name):
@@ -97,8 +137,42 @@ def replacing(folder: Path, new: Path) -> Iterator[None]:
             log.exception("%s would be put back at the next start", former)
 
 
+def remove(folder: Path, plan: dict, detach: Callable[[], None], undo: Callable[[], None]) -> None:
+    """Takes the series in `folder` away, then calls `detach()`. If that fails, `undo()` takes back
+    what it did, and the series is as before. What is left undone the next start finishes from
+    `plan` (`removal.detach`): after a stop, or if there was no way back either. Only within
+    `working`."""
+    old = _move_away(folder, REMOVED, plan=plan)
+    try:
+        detach()
+        _finish(old)
+    except BaseException as exc:
+        try:
+            undo()
+            _note(old, plan=plan, undone=True)
+        except Exception as failed:
+            log.exception("The next start finishes deleting the series %s", folder.name)
+            raise AppError(500, "series.not_finished", slug=folder.name) from failed
+        _put_back(old, folder, None)
+        raise exc
+
+
 def _marker(old: Path) -> Path:
     return old.with_name(old.name + RUNNING)
+
+
+def _note(old: Path, **facts: object) -> None:
+    jsonfile.write_json(_marker(old), facts)
+
+
+def _noted(old: Path) -> dict:
+    """Empty if the file is damaged, e.g. after a power loss. One that cannot be opened is an
+    error: what it says is not known yet."""
+    try:
+        return json.loads(jsonfile.read_text(_marker(old)))
+    except ValueError:
+        log.warning("%s is damaged", _marker(old), exc_info=True)
+        return {}
 
 
 def _unfinished(slug: str) -> list[Path]:
@@ -120,16 +194,19 @@ def _finish(old: Path) -> None:
         log.warning("%s goes at the next start", old, exc_info=True)
 
 
-def _put_back(old: Path | None, folder: Path, new: Path) -> None:
+def _put_back(old: Path | None, folder: Path, new: Path | None) -> None:
     try:
         if old:
+            _leave_series(old, folder.name)
             jsonfile.retry(lambda: place(old, folder, keep=False))
-        elif folder.exists():
+        elif new and folder.exists():
             jsonfile.retry(lambda: folder.replace(new))
     except OSError as exc:
         log.exception("%s could not be put back", folder.name)
         code = "backup.not_put_back" if old else "backup.import_incomplete"
-        # i18n-codes: backup.not_put_back backup.import_incomplete
+        if old and old.name.startswith(REMOVED):
+            code = "series.not_put_back"
+        # i18n-codes: backup.not_put_back backup.import_incomplete series.not_put_back
         raise AppError(500, code, slug=folder.name) from exc
     if old:
         try:
@@ -138,16 +215,60 @@ def _put_back(old: Path | None, folder: Path, new: Path) -> None:
             log.warning("%s could not be deleted", _marker(old), exc_info=True)
 
 
+def _leave_series(old: Path, slug: str) -> None:
+    """The new project had become a volume, the old one was none of that series. A series the
+    import created goes, unless another project here is a volume of it by now."""
+    from app.series import store as series_store
+
+    try:
+        noted = _noted(old)
+        if "series" not in noted:
+            return
+        folder = series_store.series_root() / noted["series"]
+        series = series_store._read(folder)
+        if series is None or slug not in series.volumes:
+            return
+        others = [volume for volume in series.volumes if volume != slug]
+        if noted["created"] and not any(projects.stored(volume) for volume in others):
+            jsonfile.retry(lambda: _keep(folder))
+        else:
+            series_store._write(series.model_copy(update={"volumes": others}))
+    except Exception:  # Whatever is wrong with the series: the project itself matters more
+        log.exception("%s may still be a volume of the series of the import", slug)
+
+
 def recover() -> None:
-    """At the start: BookForge was stopped while a project was being replaced."""
+    """At the start: BookForge was stopped while a project was being replaced or a series deleted.
+    Not while another BookForge runs, which may be at work, but as soon as it has ended: after a
+    quick restart the old one can take a while."""
+    with _at_work:
+        if instance.hold():
+            _repair_all()
+            return
+    log.warning("Another BookForge uses the data folder: nothing is repaired until it has ended")
+    data = get_settings().bookforge_data
+    threads.spawn(lambda: _recover_later(data), name="recover")
+
+
+def _recover_later(data: Path) -> None:
+    while data not in _repaired:
+        with _at_work:
+            if data not in _repaired and instance.hold():
+                _repair_all()
+                return
+        time.sleep(LOOK_AGAIN_SECONDS)
+
+
+def _repair_all() -> None:
+    _repaired.add(get_settings().bookforge_data)
     root = _staging_root()
-    for old in sorted(root.glob(f"{REPLACED}*")):
+    for old in sorted([*root.glob(f"{REPLACED}*"), *root.glob(f"{REMOVED}*")]):
         try:
             if old.is_dir():
-                _repair(old)
-            elif not old.with_name(old.name.removesuffix(RUNNING)).exists():
-                old.unlink()
-        except OSError:
+                _repair(old) if old.name.startswith(REPLACED) else _repair_series(old)
+            elif not old.name.endswith(RUNNING) or not old.with_suffix("").exists():
+                old.unlink(missing_ok=True)
+        except Exception:  # The others still can be
             log.exception("Could not repair %s", old)
     for pattern in LEFTOVERS:
         for path in root.glob(pattern):
@@ -164,5 +285,36 @@ def _repair(old: Path) -> None:
             jsonfile.retry(lambda: _delete(old))
             return
     log.warning("Putting the project %s back in place", folder.name)
+    _leave_series(old, folder.name)
     jsonfile.retry(lambda: place(old, folder, keep=True))
+    _marker(old).unlink(missing_ok=True)
+
+
+def _repair_series(old: Path) -> None:
+    from app.series import removal
+    from app.series import store as series_store
+
+    if not _marker(old).exists():  # The series was deleted
+        jsonfile.retry(lambda: _delete(old))
+        return
+    folder = series_store.series_root() / old.name.removeprefix(REMOVED).split(".")[0]
+    noted, new = _noted(old), series_store._read(folder)  # `new`: made anew by the author
+    plan, undone = noted.get("plan"), noted.get("undone")
+    if plan is not None and (new or not undone):
+        log.warning("Finishing the deletion of the series %s", folder.name)
+        removal.detach(plan)
+        if not undone:
+            _finish(old)
+            return
+    # Not deleted, or nothing says what its volumes saw: never thrown away
+    if new:
+        jsonfile.retry(lambda: _keep(old))
+    else:
+        log.warning("Putting the series %s back in place", folder.name)
+        if series := series_store._read(old):  # A volume with another series by now keeps that
+            volumes = [v for v in series.volumes if not series_store.series_of_volume(v)]
+            if volumes != series.volumes:
+                data = series.model_copy(update={"volumes": volumes}).model_dump(mode="json")
+                jsonfile.write_yaml(old / series_store.SERIES_FILE, data)
+        jsonfile.retry(lambda: place(old, folder, keep=True))
     _marker(old).unlink(missing_ok=True)

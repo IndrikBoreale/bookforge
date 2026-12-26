@@ -5,6 +5,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from app.backup import instance
 from app.config import get_settings
 from app.generation import writing
 from app.llm import client as llm
@@ -62,6 +63,7 @@ def _isolate(tmp_path, monkeypatch):
     llm.reset_llm()
     writing.RUNS.clear()  # Projects of different tests share their slugs
     yield
+    instance.release()
     get_settings.cache_clear()
     passages.set_embedder(passages.fastembed_embedder)
     llm.reset_llm()

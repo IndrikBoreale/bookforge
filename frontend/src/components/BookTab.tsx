@@ -2,7 +2,7 @@ import { BookCheck, Download } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import type { Project } from '../api'
+import { saveBlob, type Project } from '../api'
 import { bookApi, type ExportFormat } from '../bookApi'
 import { projectsApi, type BookInfo } from '../projectsApi'
 import { translationApi } from '../translationApi'
@@ -79,12 +79,7 @@ export default function BookTab({ project, onSaved }: Props) {
   async function download(fmt: ExportFormat) {
     await exportAction.run(async () => {
       const { blob, filename } = await bookApi.exportBook(slug, fmt)
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = filename
-      a.click()
-      URL.revokeObjectURL(url)
+      saveBlob(blob, filename)
     }, fmt)
   }
 

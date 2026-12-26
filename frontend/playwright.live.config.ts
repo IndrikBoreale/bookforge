@@ -1,13 +1,11 @@
 import { defineConfig, devices } from '@playwright/test'
 import { createRunFolder } from './e2e/runFolder.ts'
+import { liveServers, UI_URL } from './e2e-live/servers.ts'
 
 // Opt-in live suite (e2e-live/): a few flows against the real Claude, to judge output quality that
 // the offline fake cannot show. Costs real money, so it runs only with BOOKFORGE_LIVE_CLAUDE=1 and
 // never in CI or scripts/check (docs/setup.md, "Live Claude tests"). Without the flag no server
 // starts and every test is skipped.
-// Ports differ from the normal 8000/5173 and from the offline suite's 8100/5180.
-const API_PORT = 8200
-const UI_PORT = 5190
 const LIVE = process.env.BOOKFORGE_LIVE_CLAUDE === '1'
 
 if (LIVE) createRunFolder()
@@ -25,28 +23,10 @@ export default defineConfig({
   expect: { timeout: 30_000 },
   reporter: 'list',
   use: {
-    baseURL: `http://127.0.0.1:${UI_PORT}`,
+    baseURL: UI_URL,
     locale: 'de-DE',
     trace: 'retain-on-failure',
   },
   projects: [{ name: 'live', use: { ...devices['Desktop Chrome'] } }],
-  webServer: LIVE
-    ? [
-        {
-          command: `node e2e/backend.mjs ${API_PORT} --live`,
-          url: `http://127.0.0.1:${API_PORT}/api/health`,
-          timeout: 180_000,
-          reuseExistingServer: false,
-          stdout: 'ignore',
-          stderr: 'pipe',
-        },
-        {
-          command: `npx vite --port ${UI_PORT} --strictPort --host 127.0.0.1`,
-          url: `http://127.0.0.1:${UI_PORT}`,
-          env: { BOOKFORGE_API_PROXY: `http://127.0.0.1:${API_PORT}` },
-          timeout: 60_000,
-          reuseExistingServer: false,
-        },
-      ]
-    : undefined,
+  webServer: LIVE ? liveServers('real') : undefined,
 })

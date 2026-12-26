@@ -1,4 +1,4 @@
-import { request, json, p, type Model, post, del } from './api'
+import { request, json, p, type Model, del } from './api'
 
 // Book outline, plot threads, setups (M11).
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -15,7 +15,6 @@ export type SetupStatus = Setup['status']
 export const SETUP_STATUSES: SetupStatus[] = ['planted', 'paid_off', 'dropped']
 export type SetupInput = Model<'SetupInput'>
 export type DeriveResult = Model<'DeriveResult'>
-export type PlanStatus = Model<'PlanStatus'>
 export type StoryMatrix = Model<'StoryMatrix'>
 export type ThreadLane = Model<'ThreadLane'>
 export type SetupMark = Model<'SetupMark'>
@@ -30,9 +29,6 @@ export const outlineApi = {
     request<Outline>(`${p(slug)}/outline/generate`, json('POST', { target_chapters, instructions })),
   derivePlan: (slug: string, instructions: string) =>
     request<DeriveResult>(`${p(slug)}/outline/derive`, json('POST', { instructions })),
-  getPlanStatus: (slug: string) => request<PlanStatus>(`${p(slug)}/outline/status`),
-  trackChapter: (slug: string, n: number) =>
-    post<unknown>(`${p(slug)}/outline/track/${n}`),
   listThreads: (slug: string) => request<PlotThread[]>(`${p(slug)}/threads`),
   createThread: (slug: string, data: Partial<PlotThread>) =>
     request<PlotThread>(`${p(slug)}/threads`, json('POST', data)),

@@ -1,6 +1,7 @@
 """Export: write a project (and its series folder) as an archive."""
 
 import hashlib
+import logging
 import os
 import shutil
 import sqlite3
@@ -10,6 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from app import __version__, jsonfile
+from app.backup import cause
 from app.backup.layout import (
     DB_FILE,
     MANIFEST,
@@ -38,6 +40,8 @@ from app.config import get_settings
 from app.errors import not_found
 from app.projects import store as projects
 from app.projects.models import StyleProfile
+
+log = logging.getLogger(__name__)
 
 # A folder is copied again when a file vanished meanwhile
 COPY_ATTEMPTS = 5
@@ -140,7 +144,11 @@ def _copy_files(folder: Path, db_name: str, copies: Path) -> list[tuple[str, Pat
         if path.name == db_name or path.name.endswith(SKIP_SUFFIXES) or name in SKIP_FILES:
             continue
         copy = copies / str(len(entries))
-        jsonfile.copy(path, copy)
+        try:
+            jsonfile.copy(path, copy)
+        except OSError as exc:
+            exc.filename = exc.filename or str(path)  # Windows leaves it out for a locked file
+            raise
         entries.append((name, copy))
     return entries
 
@@ -161,7 +169,10 @@ def _folder_entries(folder: Path, db_name: str, work: Path) -> list[tuple[str, P
             shutil.rmtree(copies, ignore_errors=True)
     if (folder / db_name).is_file():
         work.mkdir(parents=True, exist_ok=True)
-        _snapshot_db(folder / db_name, work / db_name)
+        try:
+            _snapshot_db(folder / db_name, work / db_name)
+        except sqlite3.Error as exc:
+            raise cause.database_error(exc, folder / db_name) from exc
         entries.append((db_name, work / db_name))
     return entries
 
@@ -217,20 +228,25 @@ def _seen_entries(slug: str, work: Path) -> list[tuple[str, Path]]:
 
 
 def write_archive(slug: str, target: Path, reason: BackupReason = "manual") -> Manifest:
-    """Write the project as an archive to `target` (written via a temp file)."""
+    """Write the project as an archive to `target` (written via a temp file). An error names what
+    is in the way (`backup/cause.py`)."""
     if not SLUG_RE.fullmatch(slug):
         raise not_found("project.not_found", slug=slug)
-    project = projects.get_project(slug)
+    project = cause.read_project(slug)
     folder = projects.project_dir(slug)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    work = _staging_root() / f"export-{uuid.uuid4().hex}"
-    work.mkdir()
+    with cause.writing(target.parent):
+        target.parent.mkdir(parents=True, exist_ok=True)
+    with cause.reading(project.title, folder):
+        work = _staging_root() / f"export-{uuid.uuid4().hex}"
+        work.mkdir()
     partial = target.with_name(target.name + ".part")
     try:
-        entries = _folder_entries(folder, DB_FILE, work / "project")
-        entries += _seen_entries(slug, work / "project")
-        tables, stats = _db_summary(work / "project" / DB_FILE)
-        series, series_entries = _series_entries(slug, work / "series")
+        with cause.reading(project.title, folder):
+            entries = _folder_entries(folder, DB_FILE, work / "project")
+            entries += _seen_entries(slug, work / "project")
+            tables, stats = _db_summary(work / "project" / DB_FILE)
+            series, series_entries = _series_entries(slug, work / "series")
+            files = _file_list(entries)
         manifest = Manifest(
             format=ARCHIVE_FORMAT,
             format_version=FORMAT_VERSION,
@@ -248,17 +264,21 @@ def write_archive(slug: str, target: Path, reason: BackupReason = "manual") -> M
             stats=stats,
             tables=tables,
             style_sources=_style_sources(project.style_profile),
-            files=_file_list(entries),
+            files=files,
             series=series,
         )
-        with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED) as zf:
-            zf.writestr(MANIFEST, manifest.model_dump_json(indent=2))
-            for name, path in entries:
-                zf.write(path, PREFIX + name)
-            for name, path in series_entries:
-                zf.write(path, SERIES_PREFIX + name)
-        partial.replace(target)
+        with cause.writing(target.parent):
+            with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED) as zf:
+                zf.writestr(MANIFEST, manifest.model_dump_json(indent=2))
+                for name, path in entries:
+                    zf.write(path, PREFIX + name)
+                for name, path in series_entries:
+                    zf.write(path, SERIES_PREFIX + name)
+            jsonfile.retry(lambda: partial.replace(target))
         return manifest
     finally:
-        partial.unlink(missing_ok=True)
+        try:
+            partial.unlink(missing_ok=True)
+        except OSError:  # The drive is gone: must not hide the error that tells so
+            log.warning("%s could not be deleted", partial, exc_info=True)
         shutil.rmtree(work, ignore_errors=True)

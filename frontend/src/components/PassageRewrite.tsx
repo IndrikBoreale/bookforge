@@ -2,16 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api'
 import { chaptersApi, type ChapterDetail, type DiffSegment } from '../chaptersApi'
+import { countWords } from '../countWords'
 import { DiffText } from './DiffView'
 import { ErrorMessage } from './ErrorMessage'
 import PassageVariants from './PassageVariants'
 import '../styles/diff.css'
 import '../styles/clarify.css'
 import InfoTip from './ui/InfoTip'
-
-function countWords(text: string) {
-  return (text.match(/[\p{L}]+(?:[-'’][\p{L}]+)*/gu) ?? []).length
-}
 
 type Request = { content: string; start: number; end: number; instruction: string; variants: number }
 type Proposal = { text: string; diff: DiffSegment[] | null }

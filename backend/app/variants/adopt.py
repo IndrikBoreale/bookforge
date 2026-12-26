@@ -105,7 +105,7 @@ def preview(slug: str) -> AdoptionPreview:
 
 
 def adopt(slug: str) -> AdoptedVariant:
-    with LOCK:
+    with LOCK, swap.working():
         variant, original = _ready(slug)
         versions = (original.slug, slug)
         for version in versions:

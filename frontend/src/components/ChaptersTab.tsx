@@ -3,7 +3,7 @@ import { Fragment, useState, type FormEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import { ApiError, type Project } from '../api'
+import { storedError, type Project } from '../api'
 import { chaptersApi, type ChapterStatus } from '../chaptersApi'
 import { useAction, useApiData } from '../useApi'
 import { useEdits } from '../useEdits'
@@ -165,7 +165,7 @@ export default function ChaptersTab({ project }: { project: Project }) {
           {notice && <p className="hint">{notice}</p>}
           {job && !beatsBusy && job.status === 'done' && <p className="hint">{t('planning.done')}</p>}
           {job?.status === 'interrupted' && <p className="hint">{t('planning.interrupted')}</p>}
-          {job?.error && <ErrorMessage error={new ApiError(job.error.code as string, (job.error.params ?? {}) as Record<string, unknown>)} />}
+          {job?.error && <ErrorMessage error={storedError(job.error)} />}
           <ErrorMessage error={pollError} />
         </div>
       )}

@@ -132,6 +132,7 @@
       "in_use": "„{{title}}“ wird noch benutzt und wurde deshalb nicht gelöscht. Die Sicherung ist angelegt. Schließe Dateien des Projekts, die in anderen Programmen offen sind, und versuche es noch einmal.",
       "editor_import_pending": "In „{{title}}“ ist eine Lektoratsdatei noch nicht fertig durchgesehen. Nimm ihre Änderungen zuerst an oder lehne sie ab.",
       "changed_meanwhile": "Eine der beiden Fassungen wurde während des Übernehmens geändert. Es wurde nichts ersetzt. Versuche es noch einmal.",
+      "path_too_long": "Die Variante wurde nicht angelegt, weil „{{path}}“ in ihr einen zu langen Pfad für diesen Computer hätte. Gib der Datei einen kürzeren Namen, oder lege den Ordner von BookForge an einen Ort mit kürzerem Pfad.",
       "original_in_use": "„{{title}}“ wird noch benutzt, deshalb wurde nichts ersetzt. Die Sicherungen sind angelegt. Schließe Dateien des Projekts, die in anderen Programmen offen sind, und versuche es noch einmal.",
       "backup_gone": "Eine der beiden Sicherungen wurde während des Übernehmens gelöscht. Es wurde nichts ersetzt. Versuche es noch einmal."
     }

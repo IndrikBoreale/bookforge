@@ -1,4 +1,4 @@
-import { request, json, p, type Model, post, del } from './api'
+import { request, json, p, type Model, post } from './api'
 
 // Context sync and style templates (M10).
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -12,8 +12,6 @@ export const syncApi = {
   syncPull: () => post<SyncResult>('/api/sync/pull'),
   syncPush: () => post<SyncResult>('/api/sync/push'),
   listTemplates: () => request<StyleTemplate[]>('/api/style-templates'),
-  deleteTemplate: (id: string) =>
-    del(`/api/style-templates/${encodeURIComponent(id)}`),
   saveTemplate: (slug: string, name: string) =>
     request<StyleTemplate>(`${p(slug)}/style-template`, json('POST', { name })),
 }
