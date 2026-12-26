@@ -29,7 +29,8 @@ function run(data, ...args) {
       BOOKFORGE_DATA: data,
       BOOKFORGE_FAKE_LLM: live ? 'false' : 'true',
       // No real Claude (unless live), sync, spell check or style model in the tests.
-      ...(live ? {} : { ANTHROPIC_API_KEY: '' }),
+      // Empty wins over a key in .env; the address keeps even a call past the fake on this computer.
+      ...(live ? {} : { ANTHROPIC_API_KEY: '', ANTHROPIC_BASE_URL: NOWHERE }),
       BOOKFORGE_SYNC_REPO: '',
       LANGUAGETOOL_URL: NOWHERE,
       STYLE_MODEL_URL: NOWHERE,

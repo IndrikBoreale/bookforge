@@ -328,6 +328,7 @@ BOOKFORGE_LIVE_CLAUDE=1 npm run e2e:live
 - **Time:** 20 to 40 minutes; the translation waits for the Batch API (usually minutes, at most an hour).
 - **One spec only:** add its name, e.g. `npm run e2e:live -- 03-book`.
 - **Your books are safe:** the suite works in a fresh temporary folder and on ports 8200 and 5190, so it never touches `data` and a running BookForge can stay open.
+- **Checking the start without cost:** `npm run check:live-servers` in the `frontend` folder starts the suite's two servers with the offline fake and without an API key, waits until both answer and stops them. It runs none of the live tests and never calls Claude, also if `BOOKFORGE_LIVE_CLAUDE` is set.
 - The tests check structure (names, word counts, scene breaks, language), not wording. A failure on a quality assertion means Claude's answer missed it; run that spec again before reporting it.
 
 ## Back up your books
