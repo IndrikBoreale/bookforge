@@ -44,6 +44,7 @@ Your script says in chapter notes that Mara is 17, but the character sheet says 
 - Scanned PDFs without a text layer cannot be read.
 - Files must be UTF-8 encoded text; Word documents must be saved as text, Markdown or PDF first.
 - If you leave the tab with an answer of your own to a contradiction that is not saved yet, BookForge asks: **Save and leave** (*Speichern und verlassen*), **Discard** (*Verwerfen*) or **Stay** (*Bleiben*).
+- **Analyse again** (*Erneut analysieren*), an upload and deleting a file replace the contradictions. If you typed an answer of your own and have not saved it, BookForge says so first; **Cancel** (*Abbrechen*) keeps it. Until the new analysis is there you cannot type an answer.
 - Translation projects have no script of their own; their tab is hidden.
 - Book info found in the script (author, imprint, acknowledgements) appears as suggestions in the **Book** tab; see [Projects, genres and settings](projects.md).
 

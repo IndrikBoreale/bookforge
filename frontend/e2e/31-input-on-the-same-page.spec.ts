@@ -463,7 +463,8 @@ test('the first draft and new questions ask before an own answer is lost', async
   await button(page, 'chapter.write').click()
   await tool(page, 'autopilot.heading')
   await button(page, 'autopilot.startDraft').click()
-  expect(answers.asked).toEqual([loss, loss, expect.stringMatching(new RegExp(`\n\n${loss.replace(/[?.]/g, '\\$&')}$`))])
+  // The autopilot also asks about the costs, once their estimate is there
+  expect(answers.asked).toEqual([loss, loss, expect.stringContaining(loss)])
   await expect(own).toHaveValue(TYPED)
 
   // A request that fails replaces nothing
