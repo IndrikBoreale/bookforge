@@ -246,6 +246,7 @@ def write_archive(slug: str, target: Path, reason: BackupReason = "manual") -> M
             entries += _seen_entries(slug, work / "project")
             tables, stats = _db_summary(work / "project" / DB_FILE)
             series, series_entries = _series_entries(slug, work / "series")
+            files = _file_list(entries)
         manifest = Manifest(
             format=ARCHIVE_FORMAT,
             format_version=FORMAT_VERSION,
@@ -263,7 +264,7 @@ def write_archive(slug: str, target: Path, reason: BackupReason = "manual") -> M
             stats=stats,
             tables=tables,
             style_sources=_style_sources(project.style_profile),
-            files=_file_list(entries),
+            files=files,
             series=series,
         )
         with cause.writing(target.parent):

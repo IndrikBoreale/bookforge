@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from app.backup import auto, reach
+from app.errors import AppError
 from app.projects import store as projects
 
 
@@ -80,6 +81,24 @@ def test_a_folder_that_cannot_be_looked_at_is_unreachable(client, slug, drive, e
     monkeypatch.setattr(Path, "iterdir", fail)
     (drive / slug).mkdir()
     unreachable(client.get(f"/api/projects/{slug}/backups"), drive)
+
+
+@pytest.mark.parametrize("reason", ["auto", "manual", "pre-restore"])
+def test_a_backup_does_not_make_a_new_folder_in_the_old_place(client, slug, drive, reason):
+    """The folder was moved: with an empty new one the backups would look lost again."""
+    auto.create_backup(slug)
+    unplug(drive)
+    if reason == "auto":
+        auto.auto_backup_safely(slug)
+    else:
+        with pytest.raises(AppError, match="backup.folder_unreachable"):
+            auto.create_backup(slug, reason)
+    assert not drive.exists()
+    unreachable(client.get(f"/api/projects/{slug}/backups"), drive)
+    # Saving the settings makes it again: the author wants it there
+    data = {"enabled": True, "folder": str(drive), "keep": 5}
+    assert client.put("/api/backup/settings", json=data).status_code == 200
+    assert client.post(f"/api/projects/{slug}/backups").status_code == 201
 
 
 def test_no_backups_yet_is_no_error(client, slug, drive):

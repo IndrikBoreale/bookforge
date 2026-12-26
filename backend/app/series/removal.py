@@ -2,18 +2,21 @@
 leaves."""
 
 import logging
+import sqlite3
 
-from app.backup import swap
+from app.backup import cause, swap
 from app.bible import store as volume_bible
 from app.errors import AppError, conflict
 from app.projects import store as projects
-from app.projects.models import Project
+from app.projects.models import SHARED_FIELDS, Project
 from app.series import bible, store
 from app.series.models import VolumeEntity
 from app.variants import guards as variants
 
 log = logging.getLogger(__name__)
 
+# What a volume gets from its series, see `store.resolve`
+FROM_SERIES = {"series", "volume", "series_overrides", "language", "genre", *SHARED_FIELDS}
 # Entries copied to a volume: ID in the series, ID in the volume's own Bible
 type Copied = list[tuple[int, int]]
 
@@ -40,51 +43,59 @@ def delete_series(slug: str) -> None:
     """Volumes become standalone books again; they keep the settings and the Bible entries they
     see at this point. The folder goes first and in one step: if a file of it stays in use, or
     if a volume cannot be changed, the series and all its volumes are as before."""
+    title = slug
+    changed: list[tuple[Project, Copied]] = []
     try:
         series = store.get_series(slug)
+        title = series.title
         for volume in series.volumes:
             variants.require_no_variants(volume)
         # All before the first one leaves: that changes the numbers of the others
-        seen = [
-            (projects.get_project(volume), bible.volume_entities(slug, volume))
-            for volume in series.volumes
-        ]
-        # As written, without the settings of the series
-        stored = {volume: projects.stored(volume) for volume in series.volumes}
-    except PermissionError:
-        log.warning("The series %s cannot be read", slug, exc_info=True)
-        raise conflict("series.in_use", title=slug) from None
-    changed: list[tuple[Project | None, Copied]] = []
-
-    def detach(done) -> None:
-        for project, entities in seen:
-            copied: Copied = []
-            changed.append((stored[project.slug], copied))
-            copy_entries(entities, project.slug, copied)
-            projects.replace_project(standalone(project))
-            done(project.slug)
-
-    try:
-        swap.remove(store.series_dir(slug), detach, lambda: _undo(changed))
-    except PermissionError:
+        plan = {volume: _kept(slug, volume) for volume in series.volumes}
+        folder = store.series_dir(slug)
+        swap.remove(folder, plan, lambda: detach(plan, changed), lambda: _undo(changed))
+    except (PermissionError, sqlite3.OperationalError) as exc:
+        if isinstance(exc, sqlite3.Error) and not cause.is_locked(exc):
+            raise
         log.warning("Could not delete the series %s", slug, exc_info=True)
-        raise conflict("series.in_use", title=series.title) from None
+        raise conflict("series.in_use", title=title) from None
 
 
-def _undo(changed: list[tuple[Project | None, Copied]]) -> None:
-    """While the series is still away: nothing of this is shared with it."""
-    failed = []
-    for project, copied in reversed(changed):
+def _kept(slug: str, volume: str) -> dict:
+    """What the volume sees, as JSON: a start after a stop finishes with it."""
+    settings = standalone(projects.get_project(volume)).model_dump(mode="json", include=FROM_SERIES)
+    entries = [e.model_dump(mode="json") for e in bible.volume_entities(slug, volume)]
+    return {"settings": settings, "entries": entries}
+
+
+def detach(plan: dict, changed: list[tuple[Project, Copied]] | None = None) -> None:
+    """Gives every volume what `plan` says. Without `changed` it was begun before, and any step may
+    be done already: an entry that is there is the copy."""
+    for volume, kept in plan.items():
+        project = projects.stored(volume)
         if project is None:
+            log.warning("%s is gone, so it keeps nothing of its series", volume)
             continue
-        try:
-            for series_id, own_id in reversed(copied):
-                bible.remap(project.slug, own_id, -series_id)
-                volume_bible.delete_entity(project.slug, own_id)
-            if projects.stored(project.slug) not in (None, project):
-                projects.replace_project(project)
-        except Exception:
-            log.exception("%s could not be made a volume again", project.slug)
-            failed.append(project.slug)
-    if failed:
-        raise RuntimeError(f"Volumes no longer as before: {', '.join(failed)}")
+        entries = [VolumeEntity.model_validate(e) for e in kept["entries"]]
+        copied: Copied = []
+        if changed is None:
+            own = {(e.type, e.name): e.id for e in volume_bible.list_entities(volume)}
+            for e in entries:
+                if (e.type, e.name) in own:
+                    bible.remap(volume, -e.id, own[e.type, e.name])
+            entries = [e for e in entries if (e.type, e.name) not in own]
+        else:
+            changed.append((project, copied))
+        copy_entries(entries, volume, copied)
+        data = {**project.model_dump(mode="json"), **kept["settings"]}
+        projects.replace_project(Project.model_validate(data))
+
+
+def _undo(changed: list[tuple[Project, Copied]]) -> None:
+    """While the series is still away: nothing of this is shared with it."""
+    for project, copied in reversed(changed):
+        if projects.stored(project.slug) not in (None, project):
+            projects.replace_project(project)
+        for series_id, own_id in reversed(copied):
+            bible.remap(project.slug, own_id, -series_id)
+            volume_bible.delete_entity(project.slug, own_id)

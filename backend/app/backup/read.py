@@ -7,6 +7,7 @@ import logging
 import os
 import sqlite3
 import zipfile
+from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO
@@ -147,9 +148,9 @@ def _extract(zf: zipfile.ZipFile, groups: dict[str, tuple[list[ManifestFile], Pa
         if total > MAX_UNPACKED_BYTES:
             raise bad_request("backup.too_large")
         destination = target / key[1]
-        destination.parent.mkdir(parents=True, exist_ok=True)
         digest = hashlib.sha256()
         try:
+            destination.parent.mkdir(parents=True, exist_ok=True)
             with zf.open(info) as src, destination.open("wb") as dst:
                 for block in iter(lambda: src.read(1024 * 1024), b""):
                     digest.update(block)
@@ -170,17 +171,18 @@ def _extract(zf: zipfile.ZipFile, groups: dict[str, tuple[list[ManifestFile], Pa
         raise bad_request("backup.corrupt", path=SERIES_PREFIX + SERIES_FILE)
 
 
-def require_short_paths(files: list[ManifestFile], folder: Path) -> None:
-    """Refuses files whose path in `folder` this computer could not open."""
+def require_short_paths(names: Iterable[str], folder: Path, code: str) -> None:
+    """Refuses, with the error `code`, files whose path in `folder` this computer could not open."""
     longest = layout.longest_path()
     if longest is None:
         return
     root = len(os.path.abspath(folder)) + 1
-    for file in files:
+    for name in names:
         # Windows counts UTF-16 units, and a part of a path has a limit of its own
-        parts = [len(part.encode("utf-16-le", "replace")) // 2 for part in file.path.split("/")]
+        parts = [len(part.encode("utf-16-le", "replace")) // 2 for part in name.split("/")]
         if root + sum(parts) + len(parts) - 1 > longest or max(parts) > 255:
-            raise bad_request("backup.path_too_long", path=file.path)
+            # i18n-codes: backup.path_too_long variants.path_too_long
+            raise bad_request(code, path=name)
 
 
 def _check_db(path: Path, migrations: list[Step]) -> None:

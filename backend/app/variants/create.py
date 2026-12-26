@@ -14,6 +14,7 @@ from pathlib import Path
 from app import jsonfile
 from app.backup.layout import DB_FILE, SKIP_SUFFIXES, _staging_root
 from app.backup.pack import _snapshot_db
+from app.backup.read import require_short_paths
 from app.chapters import store as chapters
 from app.content_notes.models import StoredNotes
 from app.costs import tracker
@@ -75,7 +76,10 @@ def create(slug: str, data: VariantCreate) -> Project:
             _copy_files(projects.project_dir(slug), staging, data.branch_from)
             _copy_database(slug, staging, data.branch_from)
             jsonfile.write_yaml(staging / projects.PROJECT_FILE, variant.model_dump(mode="json"))
-            staging.replace(projects.projects_root() / variant.slug)
+            folder = projects.projects_root() / variant.slug
+            names = (p.relative_to(staging).as_posix() for p in staging.rglob("*"))
+            require_short_paths(names, folder, "variants.path_too_long")
+            staging.replace(folder)
         finally:
             shutil.rmtree(staging, ignore_errors=True)
     return projects.get_project(variant.slug)

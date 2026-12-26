@@ -104,8 +104,8 @@ def test_a_restore_without_a_safety_backup_changes_nothing(client, written, back
     before = state(written)
     with unusable(backup_folder):
         response = _upload(client, "/api/backup/import", archive, replace=True)
-        assert response.status_code == 400, response.text
-        assert response.json()["detail"]["code"] == "backup.folder_invalid"
+        assert response.status_code == 409, response.text
+        assert response.json()["detail"]["code"] == "backup.folder_unreachable"
         assert state(written) == before
 
     # The missing folder was the only obstacle

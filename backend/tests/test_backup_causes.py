@@ -134,6 +134,28 @@ def test_a_work_folder_that_cannot_be_written_is_not_the_projects_fault(client, 
     assert params == {"folder": str(get_settings().bookforge_data)}
 
 
+@pytest.mark.parametrize("name", ["_file_list", "_db_summary"])
+def test_a_copy_that_cannot_be_read_is_not_blamed_on_the_folder(client, slug, name, monkeypatch):
+    def fail(*args):
+        raise PermissionError(errno.EACCES, "scanned", str(pack._staging_root() / "export-1" / "0"))
+
+    monkeypatch.setattr(pack, name, fail)
+    detail(back_up(client, slug), 500, "backup.work_folder")
+
+
+def test_a_copy_that_cannot_be_archived_is_not_blamed_on_the_folder(client, slug, monkeypatch):
+    def fail(archive, path, *args):
+        raise PermissionError(errno.EACCES, "scanned", str(path))
+
+    monkeypatch.setattr(zipfile.ZipFile, "write", fail)
+    detail(back_up(client, slug), 500, "backup.work_folder")
+
+
+def test_a_work_folder_that_cannot_be_made_is_named(client, slug, monkeypatch):
+    (get_settings().bookforge_data / ".restore").write_text("in the way", "utf-8")
+    detail(back_up(client, slug), 500, "backup.work_folder")
+
+
 def test_a_finished_archive_that_is_scanned_for_a_moment_is_waited_for(client, slug, monkeypatch):
     """A virus scanner or a sync program opens a new file at once."""
     pauses, real, failed = record_pauses(monkeypatch), Path.replace, []

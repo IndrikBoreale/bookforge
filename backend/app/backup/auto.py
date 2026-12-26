@@ -80,10 +80,10 @@ def _unreachable(root: Path) -> AppError:
     return conflict("backup.folder_unreachable", folder=str(root))
 
 
-def _project_folder(slug: str) -> Path:
+def _project_folder(slug: str, settings: BackupSettings | None = None) -> Path:
     """An error if the backup folder is not there (an unplugged drive, a cloud folder that was
     moved): nothing is known about its backups then."""
-    settings = load_settings()
+    settings = settings or load_settings()
     root = backup_root(settings)
     if not _reachable(settings):
         raise _unreachable(root)
@@ -144,7 +144,8 @@ def create_backup(slug: str, reason: BackupReason = "manual", prune: bool = True
     project = cause.read_project(slug)
     settings = load_settings()
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
-    target = backup_root(settings) / slug / f"{slug}_{stamp}_{reason}{SUFFIX}"
+    # Never made anew: with an empty folder in the old place the backups would look lost
+    target = _project_folder(slug, settings) / f"{slug}_{stamp}_{reason}{SUFFIX}"
     with _lock:
         archive.write_archive(slug, target, reason)
         if prune:

@@ -10,7 +10,6 @@ import threading
 from pathlib import Path
 from typing import IO
 
-from app import jsonfile
 from app.config import get_settings
 
 log = logging.getLogger(__name__)
@@ -39,10 +38,10 @@ def _lock(file: IO[bytes]) -> None:
         raise PermissionError(exc.errno, exc.strerror) from exc
 
 
-def hold(*, wait: bool = False) -> bool:
-    """Whether the data folder is this process's, from now on until it ends. `wait` gives one that
-    is just ending a second. Where there are no locks (some network drives) it counts as ours:
-    not repairing at all would be worse than the rare second start."""
+def hold() -> bool:
+    """Whether the data folder is this process's, from now on until it ends. Where there
+    are no locks (some network drives) it counts as ours: not repairing at all would be worse than
+    the rare second start."""
     path = get_settings().bookforge_data.absolute() / LOCK_FILE
     with _guard:
         if path in _held:
@@ -50,7 +49,7 @@ def hold(*, wait: bool = False) -> bool:
         file = None
         try:
             file = path.open("ab")
-            jsonfile.retry(lambda: _lock(file)) if wait else _lock(file)
+            _lock(file)
         except OSError as exc:
             if file:
                 file.close()

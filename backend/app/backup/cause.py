@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-from app.backup.layout import _staging_root, extended
+from app.backup.layout import extended
 from app.config import get_settings
 from app.errors import AppError, bad_request, conflict
 from app.projects import store as projects
@@ -25,12 +25,15 @@ SQLITE_FULL = 13
 SQLITE_IN_THE_WAY = (3, 5, 6, 8, 10, 14)
 
 
+def is_locked(exc: sqlite3.Error) -> bool:
+    return getattr(exc, "sqlite_errorcode", 0) & 0xFF in SQLITE_IN_THE_WAY
+
+
 def database_error(exc: sqlite3.Error, source: Path) -> Exception:
     """The error of a database copy as the OSError it stands for, which names the file."""
-    code = getattr(exc, "sqlite_errorcode", 0) & 0xFF
-    if code == SQLITE_FULL:
+    if getattr(exc, "sqlite_errorcode", 0) & 0xFF == SQLITE_FULL:
         return OSError(errno.ENOSPC, str(exc))
-    if code in SQLITE_IN_THE_WAY:
+    if is_locked(exc):
         return PermissionError(errno.EACCES, str(exc), str(source))
     return exc
 
@@ -41,6 +44,14 @@ def _is_full(exc: OSError) -> bool:
 
 def _disk_full(folder: Path) -> AppError:
     return AppError(507, "backup.disk_full", folder=str(folder))
+
+
+def _work_folder(exc: OSError) -> AppError | None:
+    """If the file in the way is one of BookForge's own copies, not one of the project."""
+    data = get_settings().bookforge_data
+    if exc.filename and extended(Path(exc.filename)).is_relative_to(extended(data / ".restore")):
+        return AppError(500, "backup.work_folder", folder=str(data))
+    return None
 
 
 @contextmanager
@@ -54,9 +65,9 @@ def reading(title: str, source: Path) -> Iterator[None]:
         data = get_settings().bookforge_data
         if _is_full(exc):
             raise _disk_full(data) from exc
+        if error := _work_folder(exc):
+            raise error from exc
         file = extended(Path(exc.filename or source))
-        if file.is_relative_to(_staging_root()):
-            raise AppError(500, "backup.work_folder", folder=str(data)) from exc
         root = extended(data)
         name = file.relative_to(root).as_posix() if file.is_relative_to(root) else file.name
         raise conflict("backup.unreadable", title=title, file=name) from exc
@@ -77,4 +88,4 @@ def writing(folder: Path) -> Iterator[None]:
         log.warning("No backup could be written to %s", folder, exc_info=True)
         if _is_full(exc):
             raise _disk_full(folder) from exc
-        raise bad_request("backup.folder_invalid", folder=str(folder)) from exc
+        raise _work_folder(exc) or bad_request("backup.folder_invalid", folder=str(folder)) from exc

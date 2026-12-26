@@ -199,7 +199,7 @@ def restore(
         exists = destination.exists()
         if exists and not replace:
             raise conflict("backup.slug_taken", slug=slug, suggestion=free_slug(slug))
-        require_short_paths(manifest.files, destination)
+        require_short_paths((f.path for f in manifest.files), destination, "backup.path_too_long")
         writing.require_none(slug)  # Its text would end up in the restored book
         staging = _staging_root() / f"import-{uuid.uuid4().hex[:8]}"
         work, series_work = staging / "p", staging / "s"

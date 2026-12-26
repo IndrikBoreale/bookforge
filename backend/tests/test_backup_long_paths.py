@@ -78,6 +78,20 @@ def test_a_path_that_is_too_long_here_is_named(client, slug, limited):
     assert files(slug) == before and staging() == []
 
 
+def test_a_variant_with_a_file_nobody_could_open_is_not_made(client, slug, limited):
+    """Its slug is longer than that of the original, and it could never be discarded."""
+    file = long_file(slug, LONGEST - 2)
+    before = files(slug)
+    data = {"title": "Anders", "branch_from": 1}
+    response = client.post(f"/api/projects/{slug}/variants", json=data)
+    assert response.status_code == 400, response.text
+    params = {"path": f"script/{file.name}"}
+    assert response.json()["detail"] == {"code": "variants.path_too_long", "params": params}
+    assert projects.variants_of(slug) == [] and files(slug) == before and staging() == []
+    file.rename(file.with_name(file.name[2:]))
+    assert client.post(f"/api/projects/{slug}/variants", json=data).status_code == 201
+
+
 def test_the_longest_path_is_not_too_long(client, slug, limited):
     file = long_file(slug, LONGEST - 2)
     data = _export(client, slug)

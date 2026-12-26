@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -16,6 +17,7 @@ from app.backup import instance, swap
 from app.config import get_settings
 from app.projects import store as projects
 from tests.helpers import backup as backup_helpers
+from tests.helpers import threads
 from tests.helpers.backup import _export, _upload
 from tests.helpers.files import Moves
 
@@ -82,18 +84,70 @@ def test_a_second_start_leaves_a_running_replacement_alone(
     assert script.read_text("utf-8") == "The old idea" and list(restore.iterdir()) == []
 
 
-def test_repairs_once_the_other_one_was_killed(client, project, caplog):
-    """As after a crash: the file is still there, the lock is not."""
+def test_repairs_as_soon_as_the_other_one_has_ended(client, project, caplog):
+    """Also after a quick restart, when the old process still finishes a request. A crash leaves
+    the file, but not the lock."""
     slug = project["slug"]
     old = unfinished(slug)
     with another_bookforge() as process:
+        started = time.monotonic()
         swap.recover()
+        assert time.monotonic() - started < 1  # the start does not wait for it
         assert old.is_dir() and "Another BookForge" in caplog.text
         process.kill()
         process.wait(10)
         assert (get_settings().bookforge_data / instance.LOCK_FILE).exists()
+        deadline = time.monotonic() + 20
+        while old.exists():
+            assert time.monotonic() < deadline
+            time.sleep(0.1)
+    assert projects.stored(slug)
+
+
+def test_the_first_replacement_repairs_what_the_start_could_not(
+    client, project, script, monkeypatch
+):
+    """Never later, while a replacement of its own is at work."""
+    slug = project["slug"]
+    data = _export(client, slug)
+    pending = threads.hold(monkeypatch)
+    old = unfinished(slug)
+    with another_bookforge():
         swap.recover()
+    assert old.is_dir()
+    response = _upload(client, "/api/backup/import", data, slug="kopie")
+    assert response.status_code == 201, response.text
     assert projects.stored(slug) and not old.exists()
+    [later] = pending
+    now = projects.stored(slug)
+    later()  # finds nothing left to do, and ends
+    assert projects.stored(slug) == now
+
+
+def test_a_late_repair_waits_for_a_replacement_at_work(client, project, script, monkeypatch):
+    slug = project["slug"]
+    data = _export(client, slug)
+    pending = threads.hold(monkeypatch)
+    finish, repairs = swap._finish, []
+
+    def finishing(old) -> None:
+        other.kill()
+        other.wait(10)
+        repair = threading.Thread(target=pending[0])
+        repair.start()
+        repair.join(1)
+        repairs.append((repair, repair.is_alive(), old.is_dir()))
+        finish(old)
+
+    with another_bookforge() as other:
+        swap.recover()
+        with monkeypatch.context() as patch:
+            patch.setattr(swap, "_finish", finishing)
+            response = _upload(client, "/api/backup/import", data, replace=True)
+    assert response.status_code == 201, response.text
+    [(repair, waited, kept)] = repairs
+    repair.join(10)
+    assert waited and kept and not repair.is_alive()
 
 
 def test_a_bookforge_on_another_data_folder_does_not_matter(client, project, tmp_path, monkeypatch):
@@ -126,7 +180,7 @@ def test_a_folder_without_locks_is_repaired_as_before(client, project, monkeypat
 
 def test_the_first_start_waits_for_nothing_and_the_folder_can_be_copied(client, tmp_path):
     started = time.monotonic()
-    assert instance.hold(wait=True) and instance.hold(wait=True)
+    assert instance.hold() and instance.hold()
     assert time.monotonic() - started < 0.5
     # Windows refuses to read a locked part of a file
     copy = shutil.copytree(get_settings().bookforge_data, tmp_path / "copy")
