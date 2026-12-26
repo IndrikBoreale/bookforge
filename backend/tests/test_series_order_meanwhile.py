@@ -73,6 +73,25 @@ def test_what_happens_to_a_volume_while_it_is_removed_stays(client, trilogy, mon
     assert view(series, third) == before[third]
 
 
+def test_undoing_keeps_what_was_changed_meanwhile(client, trilogy, monkeypatch):
+    """The volume cannot leave the list in the end."""
+    series, _first, second, _third = trilogy
+    before = views(series)
+
+    def locked(*args) -> None:
+        change = {"title": "Neuer Titel", "naming_rules": ["Danach geändert"]}
+        assert client.patch(f"/api/projects/{second}", json=change).status_code == 200
+        raise PermissionError(13, "in use")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(removal, "_leave", locked)
+        response = client.delete(f"/api/series/{series}/volumes/{second}")
+    assert response.json()["detail"]["code"] == "series.volume_in_use"
+    project = projects.get_project(second)
+    assert (project.title, project.naming_rules) == ("Neuer Titel", ["Danach geändert"])
+    assert views(series) == before and bible.list_entities(second) == []
+
+
 @pytest.mark.parametrize("what", ["promote", "update"])
 def test_a_number_is_read_and_written_for_the_same_list(client, trilogy, what, monkeypatch):
     """The first volume leaves between the two."""

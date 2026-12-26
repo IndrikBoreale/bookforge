@@ -139,6 +139,18 @@ def test_an_entry_planned_far_ahead_keeps_its_place(client, trilogy):
     }
 
 
+def test_an_entry_planned_far_ahead_that_came_closer(client, trilogy):
+    """Another volume came and went meanwhile: at least it still begins after the returning one."""
+    series, *_, third = trilogy
+    add_entry(series, "Ferne", 5)
+    data = _export(client, third)
+    leave(client, series, third, here=False)
+    fourth = client.post(f"/api/series/{series}/volumes/next", json={"title": "Vier"}).json()
+    leave(client, series, fourth["slug"], here=False)
+    bring_back(client, data)
+    assert not view(series, third).keys() & {"Erbe", "Ferne"}
+
+
 def test_the_next_volume_follows_its_descriptions_again(client, trilogy):
     """It got them while the volume was away, and never had its own."""
     series, _first, second, third = trilogy

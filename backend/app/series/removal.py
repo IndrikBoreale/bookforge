@@ -22,11 +22,15 @@ log = logging.getLogger(__name__)
 
 # In `.restore/`: what a volume gets that is about to leave its series
 LEAVING = "leaving-"
+OVER = {"over": True}
 
 # What a volume gets from its series, see `store.resolve`
 FROM_SERIES = {"series", "volume", "series_overrides", "language", "genre", *SHARED_FIELDS}
 # Entries copied to a volume: ID in the series, ID in the volume's own Bible
 type Copied = list[tuple[int, int]]
+# Setting: what was written before, what is written then
+type Settings = dict[str, tuple[object, object]]
+type Changed = list[tuple[str, Settings, Copied]]
 
 
 def copy_entries(entities: list[VolumeEntity], project_slug: str, copied: Copied) -> None:
@@ -87,14 +91,14 @@ def _leave(slug: str, volume: str) -> None:
 
 
 def _read_note(note: Path) -> dict | None:
-    """None if there is nothing to do any more: the removal was undone, or the note is damaged,
-    e.g. after a power loss. Then the volume stays where it is."""
+    """None if there is nothing to do any more: the removal is finished or undone, or the note is
+    damaged, e.g. after a power loss. Then the volume stays where it is."""
     try:
         noted = json.loads(jsonfile.read_text(note))
     except ValueError:
         log.exception("%s is damaged", note)
         return None
-    return None if noted.get("undone") else noted
+    return None if noted == OVER else noted
 
 
 def is_leaving(volume: str) -> bool:
@@ -125,7 +129,7 @@ def remove_volume(slug: str, project_slug: str) -> Series:
 
 
 def _remove(slug: str, volume: str) -> None:
-    changed: list[tuple[Project, Copied]] = []
+    changed: Changed = []
     note = _staging_root() / f"{LEAVING}{volume}.{uuid.uuid4().hex[:8]}"
     with order.lock:  # From here on nothing new of the volume goes into the series Bible
         project = projects.get_project(volume)
@@ -137,7 +141,7 @@ def _remove(slug: str, volume: str) -> None:
     except Exception as exc:
         try:
             _undo(changed)
-            jsonfile.write_json(note, {"undone": True})
+            jsonfile.write_json(note, OVER)  # Even if the note itself cannot go
         except Exception as failed:
             log.exception("The next start finishes removing %s", volume)
             title = project.title
@@ -148,9 +152,10 @@ def _remove(slug: str, volume: str) -> None:
         log.warning("Could not remove %s from its series", volume, exc_info=True)
         raise conflict("series.volume_in_use", title=project.title) from None
     try:
-        for _, copied in changed:
+        for _, _, copied in changed:
             for series_id, own_id in copied:  # Written for an entry after it was copied
                 bible.remap(volume, -series_id, own_id)
+        jsonfile.write_json(note, OVER)
     except Exception:
         log.exception("The next start looks through %s once more", volume)
         return
@@ -187,7 +192,7 @@ def delete_series(slug: str) -> None:
 
 def _delete(slug: str) -> None:
     title = slug
-    changed: list[tuple[Project, Copied]] = []
+    changed: Changed = []
     try:
         series = store.get_series(slug)
         title = series.title
@@ -216,7 +221,7 @@ def _kept(slug: str, project: Project) -> dict:
     return {"settings": settings, "entries": entries}
 
 
-def detach(plan: dict, changed: list[tuple[Project, Copied]] | None = None) -> None:
+def detach(plan: dict, changed: Changed | None = None) -> None:
     """Gives every volume what `plan` says. Without `changed` it was begun before, and any step may
     be done already: an entry that is there is the copy, and a setting that is not as it was has
     its new value or one the author chose since."""
@@ -237,7 +242,7 @@ def detach(plan: dict, changed: list[tuple[Project, Copied]] | None = None) -> N
                     bible.remap(volume, -e.id, own[e.type, e.name])
             entries = [e for e in entries if (e.type, e.name) not in own]
         else:
-            changed.append((project, copied))
+            changed.append((volume, kept["settings"], copied))
         copy_entries(entries, volume, copied)
         data = (projects.stored(volume) or project).model_dump(mode="json")
         for field, (before, after) in kept["settings"].items():
@@ -246,13 +251,21 @@ def detach(plan: dict, changed: list[tuple[Project, Copied]] | None = None) -> N
         projects.replace_project(Project.model_validate(data))
 
 
-def _undo(changed: list[tuple[Project, Copied]]) -> None:
-    """Nothing of this is shared with the series."""
-    for project, copied in reversed(changed):
-        if current := projects.stored(project.slug):  # Its title may be another one by now
-            was = {field: getattr(project, field) for field in FROM_SERIES}
-            if (restored := current.model_copy(update=was)) != current:
+def _undo(changed: Changed) -> None:
+    """Nothing of this is shared with the series. What the author changed since stays."""
+    for volume, settings, copied in reversed(changed):
+        if project := projects.stored(volume):
+            data = project.model_dump(mode="json")
+            for field, (before, after) in settings.items():
+                if data[field] == after:
+                    data[field] = before
+            own = settings["series_overrides"][0]
+            data["series_overrides"] = [
+                *own,
+                *(f for f in project.series_overrides if f not in own),
+            ]
+            if (restored := Project.model_validate(data)) != project:
                 projects.replace_project(restored)
         for series_id, own_id in reversed(copied):
-            bible.remap(project.slug, own_id, -series_id)
-            volume_bible.delete_entity(project.slug, own_id)
+            bible.remap(volume, own_id, -series_id)
+            volume_bible.delete_entity(volume, own_id)

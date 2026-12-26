@@ -163,6 +163,28 @@ def test_a_volume_imported_meanwhile_stays_in_the_series(client, trilogy, monkey
     assert (views(series), content(second)[:2]) == before
 
 
+def test_a_finished_removal_is_not_repeated(client, trilogy, monkeypatch):
+    """Its note could not go: what the author did with the copies since stays."""
+    series, _first, second, _third = trilogy
+    unlink = Path.unlink
+
+    def locked(path, **kwargs) -> None:
+        if path.name.startswith(removal.LEAVING):
+            raise PermissionError(errno.EACCES, "in use")
+        unlink(path, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "unlink", locked)
+        assert client.delete(f"/api/series/{series}/volumes/{second}").status_code == 204
+    assert staging()
+    own = {e.name: e.id for e in bible.list_entities(second)}
+    bible.delete_entity(second, own["Riff"])
+    client.patch(f"/api/projects/{second}/bible/{own['Hafen']}", json={"name": "Hafen neu"})
+    swap.recover()
+    names = {e.name for e in bible.list_entities(second)}
+    assert names == {"Mara Lindqvist", "Hafen neu"} and staging() == []
+
+
 def test_a_volume_that_joined_again_stays(client, trilogy, monkeypatch):
     """The note of its removal could not go, e.g. because of a virus scanner."""
     series, _first, second, _third = trilogy

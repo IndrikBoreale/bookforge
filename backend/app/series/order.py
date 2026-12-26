@@ -168,8 +168,8 @@ def _describe(conn: sqlite3.Connection, joining: Joining, volumes: list[str]) ->
         elif begins and begins > 0 and not following:
             # For a volume still to come. It moved up by one when this one left
             moved_up = number + (begins if joining.last else 1) - 1
-            if entry.first_volume == moved_up:
-                _renumber(conn, {entry.id: moved_up + 1})
+            if entry.first_volume in (moved_up, number):
+                _renumber(conn, {entry.id: entry.first_volume + 1})
         if (mine := own.get(entry.id)) is None:
             continue
         if following:
