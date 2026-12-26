@@ -2,7 +2,6 @@
   "editorInsight": {
     "strip": "{{count}} findings in the chapter",
     "logic": "Logic error",
-    "legend": "Marked passages in the text: click into one to see what was found.",
     "drift": {
       "pick": "Put the cursor into a paragraph to see how close it is to the style profile.",
       "chart": "How far the paragraph deviates from the style profile, per feature",

@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefOb
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import type { ChapterDetail, ContextPart, LogicIssue } from '../chaptersApi'
+import { countWords } from '../countWords'
 import ContextInspector from './ContextInspector'
 import EditorMarkCard, { type MarkActions } from './EditorMarkCard'
 import EditorOverlay from './EditorOverlay'
@@ -62,10 +63,6 @@ type Props = {
   /** A passage is being rewritten or waits to be accepted: the text must not change. */
   passageActive: boolean
   setPassageActive: (active: boolean) => void
-}
-
-function countWords(text: string) {
-  return (text.match(/[\p{L}]+(?:[-'’][\p{L}]+)*/gu) ?? []).length
 }
 
 /** The chapter text card: live draft, editor with selection, draft/save buttons and passage rewrite. */

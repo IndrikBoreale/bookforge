@@ -67,6 +67,11 @@ export class ApiError extends Error {
   }
 }
 
+/** The error `{code, params}` that a job or run has stored; the API schema leaves its fields open. */
+export function storedError(error: Record<string, unknown>): ApiError {
+  return new ApiError(error.code as string, (error.params ?? {}) as Record<string, unknown>)
+}
+
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     return await send<T>(path, init)

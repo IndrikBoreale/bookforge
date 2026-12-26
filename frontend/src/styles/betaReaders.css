@@ -13,9 +13,6 @@
 .beta-run-settings { flex-wrap: wrap; gap: 16px; }
 .beta-run-settings label { display: flex; flex-direction: column; gap: 4px; font-family: var(--font-ui); font-size: 0.85rem; }
 .beta-run-settings input { width: 6em; }
-.beta-phases { display: flex; gap: 16px; list-style: none; padding: 0; margin: 4px 0; font-family: var(--font-ui); font-size: 0.85rem; color: var(--mu); }
-.beta-phases li.active { color: var(--tx); font-weight: 600; }
-.beta-phases li.done { color: var(--ok); }
 .beta-report { margin-top: 24px; }
 .beta-chart { margin: 0; }
 .beta-chart svg { width: 100%; height: auto; display: block; font-family: var(--font-ui); }

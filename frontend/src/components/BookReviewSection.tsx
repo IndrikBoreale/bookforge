@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import { ApiError } from '../api'
+import { ApiError, storedError } from '../api'
 import { bookApi } from '../bookApi'
 import { useApiData, type useAction } from '../useApi'
 import { useJob } from '../useJob'
@@ -48,7 +48,7 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
   })
   const { job, running } = reviewJob
   const busy = reviewAction.busy || exportBusy || running
-  const jobError = job?.error ? new ApiError(job.error.code as string, (job.error.params ?? {}) as Record<string, unknown>) : null
+  const jobError = job?.error ? storedError(job.error) : null
   const reviewError = [reviewAction.error, reviewData.error, reviewJob.pollError, jobError]
 
   async function review() {

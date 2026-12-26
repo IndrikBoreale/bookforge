@@ -43,9 +43,12 @@ test('check a drafted chapter and approve it', async ({ page, api }) => {
   slug = await newBook(api)
   await chapter(page, 1)
   const approve = steps(page).getByRole('button', { name: t('chapter.approve') })
+  const check = steps(page).getByRole('button', { name: t('workspace.steps.runCheck') })
+  // Either button shows that the chapter has loaded: before that, both are missing anyway
+  await expect(check.or(approve)).toBeVisible()
   await expect(approve).toBeHidden()
   // The step action opens the check panel and runs the check; approval is the next step
-  await steps(page).getByRole('button', { name: t('workspace.steps.runCheck') }).click()
+  await check.click()
   await expect(page.getByRole('button', { name: t('check.again') })).toBeVisible()
   await expect(page).toHaveURL(/panel=check/)
   await approve.click()

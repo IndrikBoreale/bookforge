@@ -15,8 +15,6 @@ export type PrintInfo = Model<'PrintInfo'>
 
 export const bookApi = {
   getBookReview: (slug: string) => request<BookReport | null>(`${p(slug)}/book/review`),
-  runBookReview: (slug: string, continuity: boolean) =>
-    request<BookReport>(`${p(slug)}/book/review`, json('POST', { continuity })),
   /** M27: the review as a background job with progress; the report is stored as before */
   startReviewJob: (slug: string, continuity: boolean, batch = false) =>
     request<ServerJob>(`${p(slug)}/book/review/job`, json('POST', { continuity, batch })),
