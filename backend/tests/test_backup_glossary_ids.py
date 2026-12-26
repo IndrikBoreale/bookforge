@@ -13,6 +13,7 @@ from app.bible.models import EntityCreate
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
 from app.projects import store as projects
+from app.projects.db import connect as projects_connect
 from app.series import bible as series_bible
 from app.series import glossary as series_glossary
 from app.series.models import SeriesEntityUpdate
@@ -208,3 +209,151 @@ def test_failed_mapping_is_done_later(client, pair, archives, other_device, monk
     assert rows(translation) == before and is_waiting(translation)
     import_archive(client, archives[0], replace=True, other_book=True)
     assert is_right(translation, ids)
+
+
+# --- The original is imported, the translation is here (#498) ----------------------
+
+
+def leave(client, slug: str) -> None:
+    assert client.delete(f"/api/series/{SERIES}/volumes/{slug}").status_code == 204
+
+
+def test_names_come_back_to_the_series_with_the_volume(client, pair):
+    """Away from the series they belonged to the copies the volume had got."""
+    original, translation = pair
+    for source_id in (-1, -2, -3):
+        confirm(client, translation, source_id)
+    before, names = rows(translation), shared(original)
+    data = _export(client, original)
+    leave(client, original)
+    assert min(source_id for source_id, _ in rows(translation).values()) > 0
+    import_archive(client, data, replace=True)
+    assert rows(translation) == before and shared(original) == names
+    # A change reaches the other translations of the series again
+    url = f"/api/projects/{translation}/translation/glossary/-1"
+    assert client.patch(url, json={"name": "Marie"}).status_code == 200
+    assert shared(original)[-1] == "Marie"
+
+
+def test_a_renamed_entry_is_found_by_the_name_it_had_last(client, pair):
+    """The glossary still says "Mara", which is another entry by now."""
+    original, translation = pair
+    data = _export(client, original)
+    series_bible.update_entity(SERIES, 1, SeriesEntityUpdate(name="Mara Berg"))
+    series_bible.update_entity(SERIES, 2, SeriesEntityUpdate(name="Mara"))
+    before = rows(translation)
+    leave(client, original)
+    import_archive(client, data, replace=True)
+    assert rows(translation) == before
+
+
+def test_a_name_that_went_to_another_entry_is_no_match(client, pair):
+    """Its own entry is deleted, and "Mara" was somebody else already."""
+    original, translation = pair
+    data = _export(client, original)
+    series_bible.update_entity(SERIES, 1, SeriesEntityUpdate(name="Mara Berg"))
+    series_bible.update_entity(SERIES, 2, SeriesEntityUpdate(name="Mara"))
+    with projects_connect(translation) as conn:
+        conn.execute("DELETE FROM glossary WHERE source_id = -2")
+    leave(client, original)
+    series_bible.delete_entity(SERIES, 1)
+    lost = rows(translation)["Mara"]
+    import_archive(client, data, replace=True)
+    assert rows(translation)["Mara"] == lost and lost[0] > 0
+
+
+def test_an_entry_of_the_archive_with_the_number_of_a_copy(client, pair):
+    """The archive is from another computer, where the number went to something else."""
+    original, translation = pair
+    before = rows(translation)
+    here = _export(client, original)
+    for name in ("Klippe", "Bucht", "Watt"):
+        bible.create_entity(original, EntityCreate(type="place", name=name))
+    there = _export(client, original)
+    import_archive(client, here, replace=True)
+    leave(client, original)
+    copies = {source_id for source_id, _ in rows(translation).values()}
+    import_archive(client, there, replace=True)
+    assert copies == {e.id for e in bible.list_entities(original)}
+    assert rows(translation) == before
+
+
+def test_an_entry_with_the_number_of_a_copy_without_the_old_project(client, pair):
+    """The same, but nothing says any more what the copies were: the series has the names."""
+    original, translation = pair
+    before = rows(translation)
+    here = _export(client, original)
+    for name in ("Klippe", "Bucht", "Watt"):
+        bible.create_entity(original, EntityCreate(type="place", name=name))
+    there = _export(client, original)
+    import_archive(client, here, replace=True)
+    leave(client, original)
+    shutil.rmtree(projects.project_dir(original))
+    import_archive(client, there)
+    assert rows(translation) == before
+
+
+def test_a_name_confirmed_while_the_volume_was_away_reaches_the_series(client, pair):
+    """One the series has already stays as it is there."""
+    original, translation = pair
+    confirm(client, translation, -2)
+    data = _export(client, original)
+    leave(client, original)
+    for source, name in (("Mara", "Marie"), ("Jonas", "John")):
+        url = f"/api/projects/{translation}/translation/glossary/{rows(translation)[source][0]}"
+        client.patch(url, json={"name": name, "status": "confirmed"})
+    assert shared(original) == {}
+    import_archive(client, data, replace=True)
+    assert shared(original) == {-1: "Marie", -2: "Jonah", -3: "Rune"}
+
+
+def test_what_matches_nothing_stays(client, pair):
+    original, translation = pair
+    data = _export(client, original)
+    late = bible.create_entity(original, EntityCreate(type="term", name="Weben")).id
+    row = {"source_id": late, "type": "term", "source_name": "Weben", "name": "Weaving"}
+    add_rows(translation, "glossary", {**row, "status": "confirmed"})
+    before = rows(translation)
+    leave(client, original)
+    import_archive(client, data, replace=True)
+    assert rows(translation) == before
+
+
+def test_without_the_old_project_the_glossary_says_the_names(client, pair):
+    original, translation = pair
+    data, before = _export(client, original), rows(translation)
+    leave(client, original)
+    shutil.rmtree(projects.project_dir(original))
+    import_archive(client, data)
+    assert rows(translation) == before
+
+
+def test_a_name_confirmed_again_meanwhile_is_kept(client, pair):
+    """One row per entry: the one that belongs to it already stays."""
+    original, translation = pair
+    data = _export(client, original)
+    leave(client, original)
+    lost = rows(translation)["Jonas"][0]
+    row = {"source_id": -2, "type": "character", "source_name": "Jonas", "name": "John"}
+    add_rows(translation, "glossary", {**row, "status": "confirmed"})
+    import_archive(client, data, replace=True)
+    found = {e.source_id: e.name for e in glossary.list_glossary(translation)}
+    assert (found[-2], found[lost], found[-1]) == ("John", "Jonah", "Mary")
+
+
+def test_a_translation_that_cannot_be_changed_does_not_fail_the_import(
+    client, pair, monkeypatch, caplog
+):
+    original, translation = pair
+    data, before = _export(client, original), rows(translation)
+    leave(client, original)
+
+    def fail(*_):
+        raise OSError("glossary locked")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(glossary_ids, "_rewrite", fail)
+        import_archive(client, data, replace=True)
+    assert "glossary locked" in caplog.text
+    import_archive(client, data, replace=True)  # Another import catches up
+    assert rows(translation) == before

@@ -1,0 +1,160 @@
+"""An import that replaces nothing and is not finished (#497): the book is a volume at its place
+with all its data, or it is not there at all, and importing it again works."""
+
+import shutil
+
+import pytest
+
+from app import jsonfile
+from app.backup import swap
+from app.projects import store as projects
+from app.series import store as series_store
+from tests.helpers import backup as backup_helpers
+from tests.helpers import placing, series_delete, series_order
+from tests.helpers.backup import _export, _upload
+from tests.helpers.files import Moves, lasting
+from tests.helpers.placing import (
+    FINISHED,
+    LIST,
+    PLACE,
+    book,
+    bring_back,
+    kept,
+    name_of,
+    run_until,
+    staging_is_clean,
+)
+from tests.helpers.series_delete import staging, take_away
+from tests.helpers.series_order import views
+
+saga = backup_helpers.saga
+busy = series_delete.busy
+three = series_delete.three
+trilogy = series_order.trilogy
+gone = placing.gone
+
+
+@pytest.mark.parametrize(
+    "point,joined",
+    [
+        ((*PLACE, 1, "before"), False),
+        ((*PLACE, 1, "after"), False),
+        ((*LIST, 1, "before"), False),
+        ((*LIST, 1, "after"), True),
+        ((*FINISHED, 1, "before"), True),
+        ((*FINISHED, 1, "after"), True),
+    ],
+    ids=lambda value: name_of(value) if isinstance(value, tuple) else "",
+)
+def test_a_stop_before_a_missing_volume_has_joined(client, gone, point, joined):
+    series, slug, file, before = gone
+    others = views(series)
+    run_until(file, point)
+    swap.recover()
+    if joined:
+        assert (views(series), book(slug)) == before and kept() == []
+    else:
+        assert views(series) == others and projects.stored(slug) is None
+        assert slug not in [p["slug"] for p in client.get("/api/projects").json()]
+        assert len(kept()) == int(point != (*PLACE, 1, "before"))
+        bring_back(client, file.read_bytes())
+        assert (views(series), book(slug)) == before
+    now = views(series), book(slug)
+    swap.recover()  # Nothing is left to do
+    assert (views(series), book(slug)) == now
+    assert not [name for name in staging() if name.endswith(swap.RUNNING)]
+
+
+@pytest.mark.parametrize(
+    "point,joined", [((*PLACE, 2, "before"), False), ((*PLACE, 2, "after"), True)]
+)
+def test_a_stop_before_the_series_is_made(client, gone, point, joined):
+    """The series of the archive is not on this computer."""
+    series, slug, file, before = gone
+    client.delete(f"/api/series/{series}")
+    for other in list(before[0]):
+        if other != slug:
+            shutil.rmtree(projects.project_dir(other))
+    run_until(file, point)
+    swap.recover()
+    if not joined:
+        assert client.get("/api/series").json() == [] and projects.stored(slug) is None
+        bring_back(client, file.read_bytes())
+    assert book(slug) == before[1]
+    assert views(series)[slug] == before[0][slug]
+
+
+def test_a_stop_while_a_volume_of_the_list_is_imported(client, trilogy, tmp_path):
+    """It never left the series, so it is a volume as soon as it is in place."""
+    series, _first, second, _third = trilogy
+    file = tmp_path / "band.zip"
+    file.write_bytes(_export(client, second))
+    before = views(series), book(second)
+    shutil.rmtree(take_away(second))
+    run_until(file, (*PLACE, 1, "after"))
+    swap.recover()
+    assert (views(series), book(second)) == before and staging_is_clean()
+
+
+def test_a_book_that_got_a_series_since_stays(client, gone):
+    """Another BookForge was still running, so the repair had to wait."""
+    series, slug, file, _before = gone
+    run_until(file, (*PLACE, 1, "after"))
+    assert client.post(f"/api/series/{series}/volumes", json={"project": slug}).status_code == 201
+    now = book(slug)
+    swap.recover()
+    assert book(slug) == now and slug in series_store.get_series(series).volumes
+    assert staging_is_clean()
+
+
+def test_a_series_that_cannot_be_read_does_not_cost_the_book(client, gone, caplog):
+    """Nothing says whether it is a volume: the next start looks again."""
+    series, slug, file, before = gone
+    run_until(file, (*LIST, 1, "after"))
+    path = series_store.series_dir(series) / "series.yaml"
+    text = path.read_text("utf-8")
+    path.write_text("volumes: 3", "utf-8")
+    swap.recover()
+    assert projects.stored(slug) and kept() == []
+    path.write_text(text, "utf-8")
+    swap.recover()
+    assert (views(series), book(slug)) == before and staging_is_clean()
+
+
+def test_a_book_that_stays_without_its_series_is_not_taken_away_later(client, gone, monkeypatch):
+    """The author was told so, and to import it again; until then it is a book like any other."""
+    _series, slug, file, _before = gone
+
+    def full(updated) -> None:
+        raise PermissionError(13, "in use")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(series_store, "_write", full)
+        Moves(patch, failing=lasting(2))
+        response = _upload(client, "/api/backup/import", file.read_bytes())
+    assert response.json()["detail"]["code"] == "backup.import_incomplete"
+    now = book(slug)
+    swap.recover()
+    assert book(slug) == now and staging_is_clean()
+
+
+def test_a_book_without_a_series_needs_no_note(client, project, tmp_path):
+    slug = project["slug"]
+    file = tmp_path / "buch.zip"
+    file.write_bytes(_export(client, slug))
+    before = book(slug)
+    shutil.rmtree(projects.project_dir(slug))
+    run_until(file, (*PLACE, 1, "after"))
+    swap.recover()
+    assert book(slug) == before and staging_is_clean()
+
+
+def test_a_finished_removal_does_not_catch_the_book_that_came_back(client, gone):
+    """The note of the removal is older than the import."""
+    series, slug, file, before = gone
+    root = projects.projects_root().parent / ".restore"
+    run_until(file, (*LIST, 1, "after"))
+    plan = {slug: {"settings": {}, "entries": []}}
+    jsonfile.write_json(root / f"leaving-{slug}.1", {"series": series, "plan": plan})
+    swap.recover()
+    assert (views(series), book(slug)) == before

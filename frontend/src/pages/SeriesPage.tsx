@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { projectsApi } from '../projectsApi'
@@ -10,8 +10,9 @@ import { useEdits } from '../useEdits'
 import { useDiscardUnsavedInput, useUnsavedInput } from '../useUnsavedInput'
 import { useFormat } from '../useFormat'
 import Skeleton from '../components/ui/Skeleton'
-import { seriesApi, type SeriesDetail, type VolumeInfo } from '../seriesApi'
+import { seriesApi, type NoLongerSeen, type SeriesDetail, type VolumeInfo } from '../seriesApi'
 import MissingVolumeRow from '../components/MissingVolumeRow'
+import MovedVolumeNote from '../components/MovedVolumeNote'
 import SeriesBible from '../components/SeriesBible'
 import type { Page } from '../page'
 
@@ -24,11 +25,17 @@ function VolumeRow({
   series,
   volume,
   onUpdate,
+  onMove,
+  note,
 }: {
   series: SeriesDetail
   volume: VolumeInfo
   /** Runs the action and shows its result; rejects if it failed. */
   onUpdate: (action: () => Promise<SeriesDetail | null>) => Promise<void>
+  /** Stores the new order of the volumes. */
+  onMove: (volumes: string[]) => Promise<void>
+  /** What its last move changed for the author. */
+  note?: ReactNode
 }) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
@@ -53,7 +60,7 @@ function VolumeRow({
     const order = [...series.volumes]
     const i = volume.number - 1
     ;[order[i], order[i + delta]] = [order[i + delta], order[i]]
-    void run(() => seriesApi.update(series.slug, { volumes: order }))
+    void track(() => onMove(order))
   }
 
   return (
@@ -135,6 +142,7 @@ function VolumeRow({
           {t('series.removeVolume')}
         </button>
       </div>
+      {note}
     </li>
   )
 }
@@ -148,6 +156,9 @@ export default function SeriesPage() {
   const navigate = useNavigate()
   const [addSlug, setAddSlug] = useState('')
   const [nextTitle, setNextTitle] = useState('')
+  // Of the last move on this page
+  const [moved, setMoved] = useState<{ series: string; volume: string; hidden: NoLongerSeen[] } | null>(null)
+  if (moved && moved.series !== slug) setMoved(null)
   const seriesData = useApiData(() => seriesApi.get(slug), [slug])
   const series = seriesData.data
   const { values, dirty, edit, discard, stored } = useEdits({ description: series?.description ?? '' })
@@ -192,7 +203,15 @@ export default function SeriesPage() {
 
   async function updateVolume(action: () => Promise<SeriesDetail | null>) {
     const updated = await attempt(action)
-    if (updated) seriesData.setData(updated)
+    if (!updated) return
+    seriesData.setData(updated)
+    if (moved && !updated.volumes.includes(moved.volume)) setMoved(null)
+  }
+
+  async function moveVolume(volume: string, volumes: string[]) {
+    const updated = await attempt(() => seriesApi.update(slug, { volumes }))
+    seriesData.setData(updated)
+    setMoved({ series: slug, volume, hidden: updated.no_longer_seen })
   }
 
   return (
@@ -226,7 +245,17 @@ export default function SeriesPage() {
           <ul className="library-list">
             {series.volumes.map((name) => {
               const volume = series.volume_info.find((v) => v.slug === name)
-              if (volume) return <VolumeRow key={name} series={series} volume={volume} onUpdate={updateVolume} />
+              if (volume)
+                return (
+                  <VolumeRow
+                    key={name}
+                    series={series}
+                    volume={volume}
+                    onUpdate={updateVolume}
+                    onMove={(volumes) => moveVolume(name, volumes)}
+                    note={moved?.volume === name && <MovedVolumeNote series={series} hidden={moved.hidden} onClose={() => setMoved(null)} />}
+                  />
+                )
               const missing = series.missing_volumes.find((v) => v.slug === name)
               return missing && <MissingVolumeRow key={name} volume={missing} onRemove={() => updateVolume(removeVolume(series.slug, name))} />
             })}

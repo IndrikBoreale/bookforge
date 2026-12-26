@@ -68,6 +68,10 @@
     "baseDescription": "Series description",
     "overrideForVolume": "Describe for this volume",
     "removeOverride": "Remove change",
+    "movedHidden": "After the move, some entries of the Series Bible are no longer visible everywhere:",
+    "movedHiddenIn": "Volume {{number}} “{{title}}” no longer sees: {{names}}",
+    "movedHiddenHelp": "An entry belongs to the book it begins in and is visible from that volume on. If an earlier volume should see it, click “Edit” on the entry in the Series Bible below and set “From volume” to the number of that earlier volume.",
+    "closeNote": "Close note",
     "finished": "Finished",
     "progress": "{{percent}} of the series done ({{finished}} of {{total}} volumes finished)"
   },

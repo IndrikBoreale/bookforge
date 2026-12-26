@@ -11,6 +11,7 @@ import { useErrorText } from './useErrorText'
 import type { ProjectTab } from '../projectTab'
 import { useFormat } from '../useFormat'
 import JobProgress from './ui/JobProgress'
+import UntranslatedRules from './UntranslatedRules'
 import InfoTip from './ui/InfoTip'
 
 const POLL_MS = 30_000
@@ -49,6 +50,7 @@ export default function TranslationTab({ project }: { project: Project }) {
 
   return (
     <div className="stack">
+      <UntranslatedRules overview={data} settings={`${base}/settings`} />
       <section className="card stack">
         <h3>
           1. {t('translation.glossary')} <InfoTip text={t('translation.glossaryTip')} />

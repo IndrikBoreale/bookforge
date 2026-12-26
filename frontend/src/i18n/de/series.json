@@ -68,6 +68,10 @@
     "baseDescription": "Beschreibung der Reihe",
     "overrideForVolume": "Für diesen Band beschreiben",
     "removeOverride": "Änderung entfernen",
+    "movedHidden": "Durch das Verschieben sind Einträge der Reihen-Bible nicht mehr überall zu sehen:",
+    "movedHiddenIn": "Band {{number}} „{{title}}“ sieht nicht mehr: {{names}}",
+    "movedHiddenHelp": "Ein Eintrag gehört zu dem Buch, mit dem er beginnt, und ist erst ab diesem Band sichtbar. Soll ihn ein früherer Band sehen, klicke unten in der Reihen-Bible bei dem Eintrag auf „Bearbeiten“ und setze „Ab Band“ auf die Nummer dieses früheren Bands.",
+    "closeNote": "Hinweis schließen",
     "finished": "Fertig",
     "progress": "{{percent}} der Reihe fertig ({{finished}} von {{total}} Bänden abgeschlossen)"
   },

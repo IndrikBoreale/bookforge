@@ -90,6 +90,17 @@ class SeriesDetail(Series):
     progress: float = 0.0
 
 
+class NoLongerSeen(BaseModel):
+    """A volume and the names of the entries it saw until the volumes were put in another order."""
+
+    slug: str
+    entries: list[str]
+
+
+class SeriesUpdated(SeriesDetail):
+    no_longer_seen: list[NoLongerSeen]
+
+
 class VolumeAdd(BaseModel):
     project: str = Field(pattern=SLUG_PATTERN)
 
