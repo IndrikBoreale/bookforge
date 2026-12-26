@@ -12,7 +12,7 @@ from app.bible import store as bible
 from app.config import get_settings
 from app.projects import store as projects
 from app.series import bible as series_bible
-from app.series import removal
+from app.series import order
 from app.series import store as series_store
 from app.series.db import connect as series_connect
 from app.series.models import OverrideInput, SeriesEntityCreate
@@ -121,8 +121,16 @@ def test_a_removal_that_fails_changes_nothing(client, three, fails, monkeypatch)
     def full(*args, **kwargs):
         raise OSError(28, "disk full")
 
+    connected = []
+
     @contextmanager
     def uncommitted(slug):
+        """The second one: the list is written by then."""
+        connected.append(slug)
+        if len(connected) == 1:
+            with series_connect(slug) as conn:
+                yield conn
+            return
         with contextlib.suppress(ZeroDivisionError), series_connect(slug) as conn:
             yield conn
             raise ZeroDivisionError  # rolls back
@@ -130,9 +138,9 @@ def test_a_removal_that_fails_changes_nothing(client, three, fails, monkeypatch)
 
     with monkeypatch.context() as patch:
         if fails == "list":
-            patch.setattr(series_store, "_touch", full)
+            patch.setattr(series_store, "_write", full)
         else:
-            patch.setattr(removal, "connect", uncommitted)
+            patch.setattr(order, "connect", uncommitted)
         with pytest.raises(OSError, match="disk full"):
             client.delete(f"/api/series/{series}/volumes/{volumes[1]}")
     assert series_store.get_series(series).volumes == volumes

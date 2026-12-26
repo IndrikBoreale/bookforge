@@ -54,7 +54,8 @@ def _translations(source_slug: str) -> list[str]:
 
 def remap(source_slug: str, old_id: int, new_id: int) -> None:
     """An entry of the original moved to another Bible (series promotion or back) and has a new
-    ID. A row already there belongs to an entry that no longer exists and is replaced."""
+    ID. A row already there belongs to an entry that no longer exists and is replaced. The series
+    keeps a name it has: the entry only came back to it (`removal._undo`)."""
     for slug in _translations(source_slug):
         with project_db.connect(slug) as conn:
             conn.execute(
@@ -62,7 +63,7 @@ def remap(source_slug: str, old_id: int, new_id: int) -> None:
                 (new_id, old_id),
             )
             row = conn.execute("SELECT * FROM glossary WHERE source_id = ?", (new_id,)).fetchone()
-        if row is not None:
+        if row is not None and new_id not in shared_entries(source_slug):
             data = row_to_dict(row, json_fields=("aliases", "source_aliases"))
             share(source_slug, GlossaryEntry.model_validate(data))
 

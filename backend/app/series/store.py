@@ -19,7 +19,7 @@ from app.llm.tasks import error_code
 from app.projects import store as projects
 from app.projects.models import SHARED_FIELDS, BookInfo, Project, ProjectCreate, SharedField
 from app.relations import store as relations
-from app.series import glossary
+from app.series import glossary, order
 from app.series.models import (
     MissingVolume,
     NextVolume,
@@ -97,10 +97,24 @@ def find_series_of(project_slug: str) -> Series | None:
     return series_of_volume(projects.book_of(project_slug))
 
 
+def save(series: Series, updated: Series, joining: order.Joining | None = None) -> None:
+    """With another list of volumes the series Bible follows it."""
+    if updated.volumes == series.volumes:
+        _write(updated)
+    else:
+        order.reorder(series, updated, joining)
+
+
 def _touch(series: Series, **update: object) -> Series:
     updated = series.model_copy(update={**update, "updated_at": datetime.now(UTC)})
-    _write(updated)
+    save(series, updated)
     return updated
+
+
+def _append(slug: str, project_slug: str) -> Series:
+    with order.lock:  # Making the project may have taken a while
+        series = get_series(slug)
+        return _touch(series, volumes=[*series.volumes, project_slug])
 
 
 # --- Resolving volumes --------------------------------------------------------
@@ -164,6 +178,9 @@ def _standalone(project: Project) -> None:
 
 def _forget_former_series(slug: str) -> None:
     """The new series reuses the IDs of the former one."""
+    from app.series import removal
+
+    removal.forget_removal(slug)  # It would leave the new series at the next start
     timeline.forget_series_states(slug)
     for feature in (relations, clarify, appendix, glossary):
         feature.forget_series(slug)
@@ -213,7 +230,7 @@ def update_series(slug: str, data: SeriesUpdate) -> Series:
     extras = [g for g in merged.extra_genres if g != merged.genre]
     merged.extra_genres = [g for i, g in enumerate(extras) if g not in extras[:i]]
     validate_settings(merged.genre, merged.genre_settings, merged.language, merged.extra_genres)
-    _write(merged)
+    save(series, merged)
     return merged
 
 
@@ -258,13 +275,20 @@ def add_volume(slug: str, project_slug: str) -> Series:
     projects.replace_project(
         project.model_copy(update={"genre": series.genre, "series_overrides": overrides})
     )
-    return _touch(series, volumes=[*series.volumes, project.slug])
+    return _append(slug, project.slug)
+
+
+def _previous(series: Series) -> Project | None:
+    """The last volume that is on this computer."""
+    from app.series import removal
+
+    return next((p for v in reversed(series.volumes) if (p := removal.here(v))), None)
 
 
 def append_new_volume(series: Series, title: str, project_slug: str | None = None) -> Project:
     """Create a project after the last volume: series settings, author details of the
     previous volume."""
-    previous = projects.get_project(series.volumes[-1]) if series.volumes else None
+    previous = _previous(series)
     project = projects.create_project(
         ProjectCreate(
             title=title,
@@ -282,7 +306,7 @@ def append_new_volume(series: Series, title: str, project_slug: str | None = Non
             dictionary=previous.dictionary if previous else [],
         )
     )
-    _touch(series, volumes=[*series.volumes, project.slug])
+    _append(series.slug, project.slug)
     return project
 
 
@@ -291,7 +315,7 @@ def next_volume(slug: str, data: NextVolume) -> Project:
     from app.series import recap
 
     series = get_series(slug)
-    previous = projects.get_project(series.volumes[-1]) if series.volumes else None
+    previous = _previous(series)
     project = append_new_volume(series, data.title, data.slug)
     if previous is not None and not recap.get_summary(slug, previous.slug).summary:
         try:

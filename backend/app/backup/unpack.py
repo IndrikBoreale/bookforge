@@ -127,6 +127,8 @@ def _attach_series(
     series: "Series", folder: Path, manifest: ManifestSeries, slug: str, joined: swap.Joined
 ) -> list[Notice]:
     """Make the restored project a volume of its series again (see `app.backup.archive`)."""
+    from app.backup import series_ids
+    from app.series import bible as series_bible
     from app.series import store as series_store
 
     order = manifest.volumes
@@ -137,14 +139,16 @@ def _attach_series(
             return []
         volumes = list(local.volumes)
         later = [v for v in order[order.index(slug) + 1 :] if v in volumes]
+        joining = series_ids.joining(folder, series, local, slug)
         joined(series.slug, False)
         volumes.insert(volumes.index(later[0]) if later else len(volumes), slug)
-        series_store._write(local.model_copy(update={"volumes": volumes}))
+        series_store.save(local, local.model_copy(update={"volumes": volumes}), joining)
         return []
     # New on this device: other volumes keep their place, unless their slug belongs to an
     # unrelated project here.
     root = projects.projects_root()
     volumes = [v for v in order if v == slug or not (root / v / projects.PROJECT_FILE).is_file()]
+    series_bible.read_file(folder / SERIES_DB, series.volumes)  # Notes what the numbers stand for
     _write_yaml(
         folder / SERIES_FILE, series.model_copy(update={"volumes": volumes}).model_dump(mode="json")
     )
@@ -186,6 +190,7 @@ def restore(
     first."""
     from app.backup import auto, failures, glossary_ids, series_ids
     from app.generation import writing
+    from app.series import removal
     from app.series import store as series_store
     from app.variants import guards as variants
     from app.variants import restore as variant_restore
@@ -266,6 +271,7 @@ def restore(
                 log.warning("Could not put the project %s in place", slug, exc_info=True)
                 raise conflict("backup.in_use", title=project.title) from None
             failures.clear(slug)
+            removal.forget_removal(slug)
             # The import is done. What fails for another project is tried again after the next one
             failure = "Projects waiting for another one could not be completed"
             run_safely(lambda: warnings.extend(variant_restore.map_waiting()), failure)

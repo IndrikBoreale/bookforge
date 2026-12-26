@@ -20,7 +20,7 @@ from app.db import open_sqlite, row_to_dict
 from app.errors import AppError, bad_request, conflict, not_found
 from app.projects import store as projects
 from app.relations import store as relations
-from app.series import glossary
+from app.series import glossary, order
 from app.series.db import MIGRATIONS, connect
 from app.series.models import (
     EntityOverride,
@@ -79,11 +79,12 @@ def list_entities(slug: str) -> list[SeriesEntity]:
         return _all(conn)
 
 
-def read_file(path: Path) -> list[SeriesEntity]:
+def read_file(path: Path, volumes: list[str]) -> list[SeriesEntity]:
     """Entities of a series.db outside the series folders (an extracted backup)."""
     if not path.is_file():
         return []
     with open_sqlite(path, MIGRATIONS) as conn:
+        order.follow(conn, volumes)
         return _all(conn)
 
 
@@ -218,11 +219,6 @@ def add_note(project_slug: str, entity_id: int, note: str) -> None:
         description=description, attributes=applied.attributes if applied else {}
     )
     set_override(series.slug, entity_id, project_slug, override)
-
-
-def forget_volume(slug: str, project_slug: str) -> None:
-    with connect(slug) as conn:
-        conn.execute("DELETE FROM entity_overrides WHERE volume = ?", (project_slug,))
 
 
 # --- View of a volume -------------------------------------------------------------

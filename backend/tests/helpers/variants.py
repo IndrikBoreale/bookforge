@@ -28,9 +28,10 @@ def make_variant(original: str, slug: str = "variante", branch_from: int = 2) ->
 
 
 def series_dump(series: str) -> list[str]:
-    """The whole series database, to show that nothing wrote to it."""
+    """The whole series database, to show that nothing wrote to it. Without the note which list of
+    volumes the numbers stand for (`app.series.order`): that list is in series.yaml."""
     with connect(series) as conn:
-        return list(conn.iterdump())
+        return [line for line in conn.iterdump() if 'INTO "volume_order"' not in line]
 
 
 def rows(slug: str, sql: str, *params) -> list[tuple]:
