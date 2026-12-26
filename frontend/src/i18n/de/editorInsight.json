@@ -2,7 +2,6 @@
   "editorInsight": {
     "strip": "{{count}} Befunde im Kapitel",
     "logic": "Logikfehler",
-    "legend": "Markierte Stellen im Text: Klicke hinein, um zu sehen, was gefunden wurde.",
     "drift": {
       "pick": "Setze den Cursor in einen Absatz, um zu sehen, wie nah er am Stilprofil ist.",
       "chart": "Abweichung des Absatzes vom Stilprofil je Merkmal",

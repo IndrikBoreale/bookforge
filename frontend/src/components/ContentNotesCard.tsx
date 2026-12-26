@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '../api'
+import { storedError } from '../api'
 import { CONTENT_CATEGORIES, contentNotesApi, type ContentNotes } from '../contentNotesApi'
 import { isServerJobRunning } from '../jobsApi'
 import { useAction, useApiData } from '../useApi'
@@ -48,9 +48,7 @@ export default function ContentNotesCard({ slug }: { slug: string }) {
     onFinished: () => void data.reload(),
   })
   const notes = data.data
-  const jobError = job.job?.error
-    ? new ApiError(job.job.error.code as string, (job.job.error.params ?? {}) as Record<string, unknown>)
-    : null
+  const jobError = job.job?.error ? storedError(job.job.error) : null
   const steps = (['batch', 'store'] as const).map((key) => ({ key, label: t(`contentNotes.steps.${key}`) }))
 
   async function update(change: { export?: boolean; text?: string }) {

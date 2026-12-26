@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Settings } from 'lucide-react'
-import { ApiError } from '../api'
+import { ApiError, storedError } from '../api'
 import { autopilotApi, isAutopilotRunning } from '../autopilotApi'
 import { useApiData } from '../useApi'
 import { useJob } from '../useJob'
@@ -129,7 +129,7 @@ export default function AutopilotPanel({ slug, number, hasDraft, ensureSaved, tr
               </span>
             </p>
           )}
-          {run.error && <p className="bad">{errorText(new ApiError(String(run.error.code), (run.error.params ?? {}) as Record<string, unknown>))}</p>}
+          {run.error && <p className="bad">{errorText(storedError(run.error))}</p>}
           {!running && <p className="muted">{t('autopilot.approveHint')}</p>}
           <AutopilotTimeline run={run} selected={selected} onSelect={(i) => setSelected((s) => (s === i ? null : i))} />
           <AutopilotGateChart rounds={run.rounds} selected={selected} />

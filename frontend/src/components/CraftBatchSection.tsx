@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { ApiError } from '../api'
+import { storedError } from '../api'
 import { craftApi } from '../craftApi'
 import { isServerJobRunning } from '../jobsApi'
 import { useJob } from '../useJob'
@@ -21,9 +21,7 @@ export default function CraftBatchSection({ slug }: { slug: string }) {
     cost: { slug, action: 'craft_batch' },
   })
   const { job, running, busy } = craftJob
-  const jobError = job?.error
-    ? new ApiError(job.error.code as string, (job.error.params ?? {}) as Record<string, unknown>)
-    : null
+  const jobError = job?.error ? storedError(job.error) : null
 
   async function stop() {
     const stopped = await craftJob.run(() => craftApi.cancelBatchJob(slug))

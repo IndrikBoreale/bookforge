@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { Project } from '../api'
+import { saveBlob, type Project } from '../api'
 import { bookApi } from '../bookApi'
 import { projectsApi, type BookInfo } from '../projectsApi'
 import { useAction, useApiData } from '../useApi'
@@ -35,12 +35,7 @@ export default function PrintCard({ project, onSaved, ready }: Props) {
   async function exportPdf() {
     const done = await build.run(async () => {
       const { blob, filename } = await bookApi.exportBook(slug, 'pdf')
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = filename
-      a.click()
-      URL.revokeObjectURL(url)
+      saveBlob(blob, filename)
       return true
     })
     if (done) await info.reload()
