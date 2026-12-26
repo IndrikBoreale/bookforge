@@ -12,7 +12,8 @@ test('a series with a missing volume is deleted after a question that names it',
   // With the default backup folder this is the data folder of this worker's backend
   const { resolved_folder } = await api.call<{ resolved_folder: string }>('GET', '/backup/settings')
   const data = dirname(resolved_folder)
-  renameSync(join(data, 'projects', missing), join(data, missing))
+  const folder = join(data, 'projects', missing)
+  const file = join(folder, 'project.yaml')
 
   const asked: string[] = []
   page.removeAllListeners('dialog')
@@ -20,7 +21,14 @@ test('a series with a missing volume is deleted after a question that names it',
     asked.push(dialog.message())
     void dialog.accept()
   })
+  // Its folder is here, only the file is gone: not missing, so it cannot be removed as if it were
+  renameSync(file, `${file}.away`)
   await page.goto(`/series/${slug}`)
+  const closed = page.getByRole('listitem').filter({ hasText: t('series.cannotOpen') })
+  await expect(closed).toContainText(missing)
+  await expect(closed.getByRole('button')).toHaveCount(0)
+  renameSync(folder, join(data, missing))
+  await page.reload()
   const row = page.getByRole('listitem').filter({ hasText: t('series.notHere') })
   await expect(row).toContainText(missing)
   await expect(row.getByRole('button', { name: t('series.removeVolume') })).toBeEnabled()

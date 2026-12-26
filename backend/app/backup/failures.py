@@ -6,7 +6,7 @@ so no backup, copy or variant takes it along."""
 
 import logging
 import threading
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 from app import jsonfile
@@ -27,10 +27,17 @@ _lock = threading.Lock()
 # What a file should say but does not, because it could not be written or deleted: a full drive
 # stops the backup and this record alike
 _unwritten: dict[Path, _Stored | None] = {}
+# When the last backup that worked began: one that waited long for a drive may fail after it
+_worked: dict[Path, datetime] = {}
 
 
 def _path(slug: str) -> Path:
     return get_settings().bookforge_data / "backup-failures" / f"{slug}.json"
+
+
+def _newer(time: datetime | None, than: datetime) -> bool:
+    """A time in the future is from a clock that was wrong: it would count as newer for long."""
+    return time is not None and than < time <= datetime.now(UTC)
 
 
 def _known(path: Path) -> _Stored | None:
@@ -61,8 +68,10 @@ def record(slug: str, started: datetime, exc: Exception) -> None:
         created_at = project.created_at
     except Exception:  # It is there, and perhaps this is why there is no backup
         log.warning("%s cannot be read", slug, exc_info=True)
+    path = _path(slug)
     with _lock:
-        _store(_path(slug), _Stored(at=started, book_created_at=created_at, **detail))
+        if not _newer(_worked.get(path), started):
+            _store(path, _Stored(at=started, book_created_at=created_at, **detail))
 
 
 def clear(slug: str, started: datetime | None = None) -> None:
@@ -71,8 +80,9 @@ def clear(slug: str, started: datetime | None = None) -> None:
     path = _path(slug)
     with _lock:
         if started:
+            _worked[path] = started
             try:
-                if (known := _known(path)) and known.at > started:
+                if (known := _known(path)) and _newer(known.at, started):
                     return
             except OSError:
                 log.warning("%s cannot be read", path, exc_info=True)

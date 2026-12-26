@@ -1,9 +1,11 @@
 """A series with a volume that is not on this computer (#486): it can be deleted, and that volume
 can be removed. One that is here but cannot be read is an error, never missing."""
 
+import contextlib
 import shutil
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -15,7 +17,9 @@ from app.config import get_settings
 from app.errors import AppError, conflict
 from app.projects import store as projects
 from app.series import bible as series_bible
+from app.series import removal
 from app.series import store as series_store
+from app.series.db import connect as series_connect
 from app.series.models import OverrideInput, SeriesEntityCreate
 from tests.helpers import backup as backup_helpers
 from tests.helpers import series_delete
@@ -266,11 +270,41 @@ def test_the_others_see_the_same_without_it(client, three):
     def view(slug: str) -> dict[str, str]:
         return {e.name: e.description for e in series_bible.volume_entities(series, slug)}
 
+    begins = SeriesEntityCreate(type="place", name="Riff", description="Tief", first_volume=2)
+    series_bible.create_entity(series, begins)
     before = {slug: view(slug) for slug in (first, third)}
-    assert before[third] == {"Mara Lindqvist": "Jetzt blind.", "Jon": "Neu"}
+    assert before[first] == {"Mara Lindqvist": ""}
+    assert before[third] == {"Mara Lindqvist": "Jetzt blind.", "Jon": "Neu", "Riff": "Tief"}
     take_away(second)
     assert client.delete(f"/api/series/{series}/volumes/{second}").status_code == 204
     assert {slug: view(slug) for slug in (first, third)} == before
+
+
+@pytest.mark.parametrize("fails", ["list", "commit"])
+def test_a_removal_that_fails_changes_nothing(client, three, fails, monkeypatch):
+    series, *volumes = three
+    take_away(volumes[1])
+    before = series_dump(series)
+
+    def full(*args, **kwargs):
+        raise OSError(28, "disk full")
+
+    @contextmanager
+    def uncommitted(slug):
+        with contextlib.suppress(ZeroDivisionError), series_connect(slug) as conn:
+            yield conn
+            raise ZeroDivisionError  # rolls back
+        full()
+
+    with monkeypatch.context() as patch:
+        if fails == "list":
+            patch.setattr(series_store, "_touch", full)
+        else:
+            patch.setattr(removal, "connect", uncommitted)
+        with pytest.raises(OSError, match="disk full"):
+            client.delete(f"/api/series/{series}/volumes/{volumes[1]}")
+    assert series_store.get_series(series).volumes == volumes
+    assert series_dump(series) == before
 
 
 def test_an_own_description_of_the_next_volume_stays(client, three):

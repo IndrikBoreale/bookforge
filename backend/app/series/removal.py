@@ -65,17 +65,21 @@ def _without(series: Series, volume: str) -> Series:
     goes to the next one."""
     index = series.volumes.index(volume)
     others = [v for v in series.volumes if v != volume]
-    with connect(series.slug) as conn:
-        conn.execute(
-            "UPDATE entities SET first_volume = first_volume - 1 WHERE first_volume > ?",
-            (index + 1,),
-        )
-        if index < len(others):  # A description of its own is the newer one there
+    try:
+        with connect(series.slug) as conn:
             conn.execute(
-                "UPDATE OR IGNORE entity_overrides SET volume = ? WHERE volume = ?",
-                (others[index], volume),
+                "UPDATE entities SET first_volume = first_volume - 1 WHERE first_volume > ?",
+                (index + 1,),
             )
-        return store._touch(series, volumes=others)
+            if index < len(others):  # A description of its own is the newer one there
+                conn.execute(
+                    "UPDATE OR IGNORE entity_overrides SET volume = ? WHERE volume = ?",
+                    (others[index], volume),
+                )
+            return store._touch(series, volumes=others)
+    except BaseException:
+        store._write(series)  # The list was shorter already if only the commit failed
+        raise
 
 
 def remove_volume(slug: str, project_slug: str) -> Series:

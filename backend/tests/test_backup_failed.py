@@ -1,6 +1,8 @@
 """An automatic backup that failed is remembered and told until a backup works again (#488)."""
 
+import json
 import shutil
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -9,6 +11,7 @@ from app import hooks, jsonfile
 from app.api import chapters as chapter_routes
 from app.backup import auto, reach
 from app.config import get_settings
+from app.errors import conflict
 from app.projects import store as projects
 from tests.helpers.backup import _export, _upload
 from tests.helpers.files import record_pauses
@@ -268,3 +271,44 @@ def test_a_backup_begun_before_an_approval_does_not_end_its_failure(
     assert failure(client, slug)
     auto.create_backup(slug)
     assert failure(client, slug) is None
+
+
+def test_a_failure_that_comes_late_is_not_told_if_a_newer_backup_worked(
+    client, slug, drive, monkeypatch
+):
+    """The approval waited for a drive that does not answer; meanwhile one by hand worked."""
+    real = auto.create_backup
+
+    def late(*args):
+        real(slug)
+        raise conflict("backup.folder_unreachable", folder="E:")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(auto, "create_backup", late)
+        auto.auto_backup_safely(slug)
+    assert failure(client, slug) is None
+    before = datetime.now(UTC)
+    fail(slug, drive)
+    assert datetime.fromisoformat(failure(client, slug)["at"]) >= before
+
+
+def test_a_clock_that_was_ahead_does_not_keep_the_failure(client, slug, drive, monkeypatch):
+    fail(slug, drive)
+    [path] = records()
+    data = json.loads(path.read_text("utf-8")) | {"at": "2999-01-01T00:00:00Z"}
+    path.write_text(json.dumps(data), "utf-8")
+    drive.mkdir()
+    auto.create_backup(slug)
+    assert failure(client, slug) is None
+
+
+def test_the_note_says_when_the_backup_began(client, slug, monkeypatch):
+    begun = []
+
+    def broken(*args):
+        begun.append(datetime.now(UTC))
+        raise RuntimeError("broken")
+
+    monkeypatch.setattr(auto, "create_backup", broken)
+    auto.auto_backup_safely(slug)
+    assert datetime.fromisoformat(failure(client, slug)["at"]) <= begun[0]
