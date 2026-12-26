@@ -148,7 +148,9 @@ def _remove(slug: str, volume: str) -> None:
         log.warning("Could not remove %s from its series", volume, exc_info=True)
         raise conflict("series.volume_in_use", title=project.title) from None
     try:
-        detach(noted["plan"])  # What was written meanwhile for an entry that was copied by then
+        for _, copied in changed:
+            for series_id, own_id in copied:  # Written for an entry after it was copied
+                bible.remap(volume, -series_id, own_id)
     except Exception:
         log.exception("The next start looks through %s once more", volume)
         return
