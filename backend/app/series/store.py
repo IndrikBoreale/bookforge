@@ -100,7 +100,9 @@ def find_series_of(project_slug: str) -> Series | None:
 def save(series: Series, updated: Series, joining: order.Joining | None = None) -> None:
     """With another list of volumes the series Bible follows it."""
     if updated.volumes == series.volumes:
-        _write(updated)
+        with order.lock:  # A volume may have joined or left since `series` was read
+            volumes = get_series(series.slug).volumes
+            _write(updated.model_copy(update={"volumes": volumes}))
     else:
         order.reorder(series, updated, joining)
 

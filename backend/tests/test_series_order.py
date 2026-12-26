@@ -110,6 +110,18 @@ def test_a_volume_at_the_end_changes_nothing(client, trilogy):
     assert after[fourth] == before[third] | {"Erbe": ("Neu", {})} == after[book]
 
 
+def test_saving_settings_keeps_a_volume_that_came_meanwhile(client, trilogy):
+    """The series was read before the volume joined, and is written after it."""
+    series, *volumes = trilogy
+    read = series_store.get_series(series)
+    fourth = next_volume(client, series, "Vier")
+    before = views(series)
+    series_store._touch(read, description="Neu beschrieben")
+    now = series_store.get_series(series)
+    assert (now.volumes, now.description) == ([*volumes, fourth], "Neu beschrieben")
+    assert views(series) == before
+
+
 def test_the_place_after_the_last_volume_moves_along(client, trilogy):
     """An entry for a volume that is still to come does not appear in one that is there."""
     series, first, second, third = trilogy
