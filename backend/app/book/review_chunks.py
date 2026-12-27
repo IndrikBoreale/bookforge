@@ -12,9 +12,8 @@ against each other and the summaries, which finds contradictions across parts. I
 has the same shape as the single call's, so the report does not change.
 
 No call carries the whole manuscript, so a long book stays below the long-context price
-tier. With `wait`, both steps go over the Batch API (review_batch.py)."""
+tier. With `batch`, both steps go over the Batch API (review_batch.py)."""
 
-from collections.abc import Callable
 from typing import Any
 
 from pydantic import BaseModel
@@ -149,7 +148,7 @@ def _synthesis_prompt(project: Project, answers: list[_PartReview]) -> str:
     return "\n\n".join(s for s in sections if s)
 
 
-def review(project: Project, book: Book, wait: Callable[[], None] | None) -> list[Finding]:
+def review(project: Project, book: Book, batch: review_batch.Waiting | None) -> list[Finding]:
     """Findings of the map-reduce logic check for a book of several parts."""
     r = R[project.language]
     system: Any = [r["system"], _shared(project)]
@@ -162,10 +161,8 @@ def review(project: Project, book: Book, wait: Callable[[], None] | None) -> lis
         }
         for i, part in enumerate(parts(book), start=1)
     }
-    if wait is not None:
-        answered = review_batch.answers(
-            project.slug, requests, _PartReview, wait=wait, phase="_parts", keep=True
-        )
+    if batch is not None:
+        answered = review_batch.answers(project.slug, requests, _PartReview, batch, phase="_parts")
     else:
         answered = {
             custom_id: complete_model(_PartReview, profile="book_review", **request)
@@ -177,9 +174,8 @@ def review(project: Project, book: Book, wait: Callable[[], None] | None) -> lis
         "schema": REVIEW_SCHEMA,
         "max_tokens": REVIEW_MAX_TOKENS,
     }
-    if wait is not None:
-        result = review_batch.findings(project.slug, _Findings, **synthesis, wait=wait)
-        review_batch.forget(project.slug, "_parts")
+    if batch is not None:
+        result = review_batch.findings(project.slug, _Findings, batch, **synthesis)
     else:
         result = complete_model(_Findings, profile="book_review", **synthesis)
     return result.findings

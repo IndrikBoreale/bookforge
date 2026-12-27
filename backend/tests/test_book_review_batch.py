@@ -56,7 +56,6 @@ def test_batch_review_waits_for_the_batch_and_stores_the_report(client, written,
 
 def test_cancelled_batch_is_picked_up_by_the_next_run_of_the_same_text(written):
     batch = FakeBatch(_findings, status="in_progress").install()
-    kwargs = {"system": "s", "prompt": "Buch", "schema": {}, "max_tokens": 10}
 
     class Stop(Exception):
         pass
@@ -64,15 +63,34 @@ def test_cancelled_batch_is_picked_up_by_the_next_run_of_the_same_text(written):
     def stop():
         raise Stop
 
+    def ask(prompt="Buch"):
+        waiting = review_batch.waiting(lambda phase, done: stop(), lambda custom_id: True)
+        request = {"system": "s", "prompt": prompt, "schema": {}, "max_tokens": 10}
+        return review_batch.findings(written, dict, waiting, **request)
+
     with pytest.raises(Stop):
-        review_batch.findings(written, dict, **kwargs, wait=stop)
+        ask()
     assert review_batch._pending.load(written).batch_id == "batch-1"
     batch.status = "ended"
-    assert review_batch.findings(written, dict, **kwargs, wait=stop) == {"findings": []}
+    for _ in range(2):  # Also as long as nobody said the answer is stored
+        assert ask() == {"findings": []}
     assert len(batch.batches) == 1
-    # A changed text is a new request
-    review_batch.findings(written, dict, **{**kwargs, "prompt": "Neu"}, wait=stop)
-    assert len(batch.batches) == 2
+    # A changed text is a new request, and so is the same one after its answer was stored
+    ask("Neu")
+    review_batch.done(written)
+    ask("Neu")
+    assert len(batch.batches) == 3
+
+
+def test_a_batch_from_before_the_requests_were_remembered_is_still_used(written):
+    batch = FakeBatch(_findings).install()
+    request = {"system": "s", "prompt": "Buch", "schema": {}, "max_tokens": 10}
+    waiting = review_batch.waiting(lambda phase, done: None, lambda custom_id: True)
+    review_batch.findings(written, dict, waiting, **request)
+    with tracker.connect() as conn:
+        conn.execute("UPDATE llm_batch_calls SET request_hash = NULL")
+    review_batch.findings(written, dict, waiting, **request)
+    assert len(batch.batches) == 1
 
 
 def test_a_cancelled_review_stops_at_once_and_is_no_error(written, caplog):

@@ -2,11 +2,10 @@
 repetitions. The result is stored in project.db."""
 
 import logging
-import time
 from collections import Counter, defaultdict
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, Field
 
@@ -29,6 +28,9 @@ from app.prompts import load_prompts
 from app.style.metrics import compute_metrics
 from app.text.analysis import words
 from app.text.stopwords import BY_LANGUAGE
+
+if TYPE_CHECKING:
+    from app.book import review_batch
 
 log = logging.getLogger(__name__)
 
@@ -124,15 +126,15 @@ R = load_prompts("book_review")
 REVIEW_MAX_TOKENS = 16000
 
 
-def _batch_wait(step: Callable[[str, int], None]) -> Callable[[], None]:
-    """Between polls of the batch: report the step (stops a cancelled run), then pause."""
+def _waiting(slug: str, book: list[tuple[int, str, str]], step: Callable[[str, int], None]):
+    """How the logic check waits for its batch. Every request of it reads chapters and Bible."""
     from app.book import review_batch
 
-    def wait() -> None:
-        step("continuity", 0)
-        time.sleep(review_batch.POLL_SECONDS)
+    def sent() -> tuple:
+        return _book_chapters(slug), context.bible_text(slug, projects.get_project(slug).language)
 
-    return wait
+    before = book, sent()[1]
+    return review_batch.waiting(step, lambda _custom_id: sent() == before, "continuity")
 
 
 def _book_chapters(slug: str) -> list[tuple[int, str, str]]:
@@ -145,17 +147,17 @@ def _book_chapters(slug: str) -> list[tuple[int, str, str]]:
 
 
 def continuity(
-    slug: str, book: list[tuple[int, str, str]], wait: Callable[[], None] | None = None
+    slug: str, book: list[tuple[int, str, str]], batch: "review_batch.Waiting | None" = None
 ) -> list[Finding]:
     """Claude's continuity findings for the whole book. A finding that does not fit
     `Finding` is dropped; the other findings still count (it used to fail the check).
-    With `wait`, the check goes over the Batch API at half the price (review_batch.py)."""
+    With `batch`, the check goes over the Batch API at half the price (review_batch.py)."""
     project = projects.get_project(slug)
     from app.book import review_chunks
 
     if review_chunks.needs_parts(book, context.bible_text(slug, project.language)):
         # A long book: map-reduce below the long-context tier, same findings shape
-        return review_chunks.review(project, book, wait)
+        return review_chunks.review(project, book, batch)
     lang = project.language
     t = T[lang]
     manuscript = "\n\n".join(
@@ -179,17 +181,17 @@ def continuity(
         ]
         if part
     )
-    if wait is not None:
+    if batch is not None:
         from app.book import review_batch
 
         return review_batch.findings(
             slug,
             _Findings,
+            batch,
             system=R[lang]["system"],
             prompt=prompt,
             schema=REVIEW_SCHEMA,
             max_tokens=REVIEW_MAX_TOKENS,
-            wait=wait,
         ).findings
     result = complete_model(
         _Findings,
@@ -333,7 +335,7 @@ def run_review(
     if with_continuity:
         step("continuity", 0)
         try:
-            findings = continuity(slug, book, _batch_wait(step) if batch else None)
+            findings = continuity(slug, book, _waiting(slug, book, step) if batch else None)
         except Cancelled:
             raise
         except AppError as exc:  # Claude errors must not prevent the rest of the check
@@ -385,6 +387,11 @@ def run_review(
             "INSERT INTO book_reports (data, created_at) VALUES (?, ?)",
             (report.model_dump_json(), report.created_at.isoformat()),
         )
+    if batch and findings is not None:
+        from app.book import review_batch
+
+        for phase in ("", "_parts"):
+            review_batch.done(slug, phase)
     return report
 
 

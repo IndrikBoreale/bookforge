@@ -2,21 +2,23 @@
 minutes up to a day. The review job waits for it (`wait` reports progress and stops on
 cancel).
 
-The submitted batch is kept in `book_review_batch.json`. A job that was cancelled or cut off
-by a restart left it there: the next batch review of the same text polls that batch
-instead of paying for a second one. A changed text submits a new batch."""
+The submitted batch is kept in `book_review_batch.json` until its results are stored (`done`). A
+job that was cancelled, cut off by a restart or stopped by the budget left it there: the next
+batch review of the same text goes on with it instead of paying for a second one. A changed text
+submits a new batch."""
 
 import hashlib
 import json
+import time
 from collections.abc import Callable
-from typing import Any
+from typing import Any, TypedDict
 
 from pydantic import BaseModel
 
 from app.errors import AppError
 from app.jsonfile import JsonDoc
+from app.llm import batch_calls, profiles
 from app.llm import client as llm
-from app.llm import profiles
 from app.llm.typed import batch_result
 from app.projects import store as projects
 
@@ -36,69 +38,110 @@ _pending = JsonDoc(
 )
 
 
+# Results the next run of the same batch asks for directly; any other failure needs a new batch
+ASKED_AGAIN = ("llm.refused", "costs.budget_exceeded")
+
+
+class Waiting(TypedDict):
+    """What a run does while its batch is out. `wait` is called between polls, `asking` before
+    each refused request that is asked again (llm/batch_repeat.py): both raise to stop a cancelled
+    run. `unchanged`: whether the text of a custom ID still is the one that was sent."""
+
+    wait: Callable[[], None]
+    asking: Callable[[], None]
+    unchanged: Callable[[str], bool]
+
+
+def waiting(
+    step: Callable[[str, int], None], unchanged: Callable[[str], bool], phase: str = "batch"
+) -> Waiting:
+    """Reports `phase`, or "repeat" while refused requests are asked again, with `step`."""
+
+    def wait() -> None:
+        step(phase, 0)
+        time.sleep(POLL_SECONDS)
+
+    return {"wait": wait, "asking": lambda: step("repeat", 0), "unchanged": unchanged}
+
+
 def findings[M: BaseModel](
     slug: str,
     answer: type[M],
+    batch: Waiting,
     *,
     system: Any,
     prompt: str,
     schema: dict,
     max_tokens: int,
-    wait: Callable[[], None],
 ) -> M:
-    """The answer to the logic check, waiting for the batch with `wait()` between polls."""
+    """The answer to the logic check."""
     request = {"system": system, "prompt": prompt, "schema": schema, "max_tokens": max_tokens}
-    return answers(slug, {CUSTOM_ID: request}, answer, wait=wait)[CUSTOM_ID]
+    return answers(slug, {CUSTOM_ID: request}, answer, batch)[CUSTOM_ID]
 
 
 def answers[M: BaseModel](
     slug: str,
     requests: dict[str, dict],
     answer: type[M],
+    batch: Waiting,
     *,
-    wait: Callable[[], None],
     phase: str = "",
     profile: str = "book_review",
-    keep: bool = False,
-    rebuild: Callable[[str], dict] | None = None,
     errors: dict[str, AppError] | None = None,
 ) -> dict[str, M]:
     """One batch with a request per custom ID (`system`, `prompt`, `schema`, `max_tokens`),
-    answered as `answer`. `keep`: leave the pending file until `forget(slug, phase)`, so a
-    run cut off in a later phase reuses this batch. `errors`: a failed result is put there
-    and left out instead of raising. A refused one is asked once more as a direct call
-    (llm/batch_repeat.py) if `rebuild(custom_id)`, the request as it would be made now, still
-    is the one that was sent; without `rebuild`, the request of `requests`."""
+    answered as `answer`. The batch stays pending: call `done` once the results are stored.
+    `errors`: a failed result is put there and left out instead of raising."""
+
+    def built(custom_id: str) -> dict:
+        request = requests[custom_id]
+        return llm.batch_request(custom_id, **request, **profiles.kwargs(profile))
+
+    def again(custom_id: str) -> dict | None:
+        return built(custom_id) if batch["unchanged"](custom_id) else None
+
+    sent = [built(custom_id) for custom_id in requests]
     fingerprint = hashlib.sha256(
         json.dumps(requests, sort_keys=True, ensure_ascii=False).encode()
     ).hexdigest()
-
-    def built(custom_id: str, request: dict) -> dict:
-        return llm.batch_request(custom_id, **request, **profiles.kwargs(profile))
-
-    def again(custom_id: str) -> dict:
-        return built(custom_id, rebuild(custom_id) if rebuild else requests[custom_id])
-
     pending = _pending.load(slug, phase)
-    if pending is None or pending.fingerprint != fingerprint:
-        batch = [built(custom_id, request) for custom_id, request in requests.items()]
-        pending = Pending(batch_id=llm.batch_submit(batch), fingerprint=fingerprint)
+    if pending is not None and _holds(pending, sent, fingerprint):
+        batch_calls.reopen(pending.batch_id)
+    else:
+        pending = Pending(batch_id=llm.batch_submit(sent), fingerprint=fingerprint)
         _pending.save(slug, phase, pending)
-    while (info := llm.batch_poll(pending.batch_id, again))["status"] != "ended":
-        wait()
-    if not keep:
-        forget(slug, phase)
+
+    while (info := llm.batch_poll(pending.batch_id, again, batch["asking"]))["status"] != "ended":
+        batch["wait"]()
     results = info.get("results") or {}
-    answered = {}
+    answered, failed = {}, {}
     for custom_id in requests:
         try:
             answered[custom_id] = batch_result(results.get(custom_id), answer)
         except AppError as exc:
-            if errors is None:
-                raise
-            errors[custom_id] = exc
+            failed[custom_id] = exc
+    if errors is not None:
+        errors.update(failed)
+    elif failed:
+        done(slug, phase, failed)
+        raise next(iter(failed.values()))
     return answered
 
 
-def forget(slug: str, phase: str = "") -> None:
+def _holds(pending: Pending, requests: list[dict], fingerprint: str) -> bool:
+    """Whether the pending batch has all these requests, exactly as they would be sent now."""
+    sent = batch_calls.sent_hashes(pending.batch_id)
+    if not sent:  # Submitted before the requests were remembered
+        return pending.fingerprint == fingerprint
+    return all(sent.get(r["custom_id"]) == batch_calls.request_hash(r["params"]) for r in requests)
+
+
+def done(slug: str, phase: str = "", failed: dict[str, AppError] | None = None) -> None:
+    """The results are stored: the next run submits a new batch. If all that `failed` can still
+    be asked directly, it goes on with this one instead, so nothing is paid twice."""
+    codes = {exc.detail["code"] for exc in (failed or {}).values()}
+    pending = _pending.load(slug, phase)
+    if pending is None or (codes and codes <= set(ASKED_AGAIN)):
+        return
     _pending.path(slug, phase).unlink(missing_ok=True)
+    llm.batch_done(pending.batch_id)

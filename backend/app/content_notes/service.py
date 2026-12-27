@@ -7,7 +7,6 @@ are computed locally from the stored ratings.
 """
 
 import threading
-import time
 from collections.abc import Callable, Collection
 from datetime import UTC, datetime
 
@@ -152,7 +151,7 @@ def _store(slug: str, number: int, hash_: str, answer: RatingAnswer) -> None:
         store.save(slug, stored)
 
 
-def run(slug: str, progress: Callable[[str, int], None], wait: Callable[[], None]) -> int:
+def run(slug: str, progress: Callable[[str, int], None]) -> int:
     """Rates every chapter of `todo`; returns how many ratings were stored. A chapter whose
     result failed or whose text changed while the batch ran is left for a later run."""
     from app.book import review_batch
@@ -163,19 +162,18 @@ def run(slug: str, progress: Callable[[str, int], None], wait: Callable[[], None
     progress("batch", 0)
     errors: dict[str, AppError] = {}
 
-    def as_now(custom_id: str) -> dict:
+    def unchanged(custom_id: str) -> bool:
         number = int(custom_id.removeprefix("ch-"))
-        return _request(slug, chapters.current_content(slug, number))
+        return content_hash(chapters.current_content(slug, number)) == hashes[number]
 
     answers = review_batch.answers(
         slug,
         {f"ch-{n}": _request(slug, texts[n]) for n in numbers},
         RatingAnswer,
-        wait=wait,
+        review_batch.waiting(progress, unchanged),
         phase=PHASE,
         profile="content_notes",
         errors=errors,
-        rebuild=as_now,
     )
     stored = 0
     for i, number in enumerate(numbers):
@@ -183,28 +181,23 @@ def run(slug: str, progress: Callable[[str, int], None], wait: Callable[[], None
         answer = answers.get(f"ch-{number}")
         if answer is None:
             continue
-        if content_hash(chapters.current_content(slug, number)) != hashes[number]:
+        if not unchanged(f"ch-{number}"):
             continue
         _store(slug, number, hashes[number], answer)
         stored += 1
+    review_batch.done(slug, PHASE, errors)
     progress("store", stored)
     return stored
 
 
 def start(slug: str) -> ServerJob:
     """Rates every chapter whose rating is missing or stale; only on the author's request."""
-    from app.book import review_batch
-
     total = len(todo(slug))
     if not total:
         raise bad_request("content_notes.nothing_to_rate")
 
     def work(handle: JobHandle) -> None:
-        def wait() -> None:
-            handle.step("batch", 0)
-            time.sleep(review_batch.POLL_SECONDS)
-
-        run(slug, progress=lambda phase, done: handle.step(phase, done), wait=wait)
+        run(slug, progress=lambda phase, done: handle.step(phase, done))
 
     return runner.start("content_notes", slug, total, "content_notes", work)
 
