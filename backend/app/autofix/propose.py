@@ -1,6 +1,7 @@
 """Propose located edits for one finding (M20): one writer-model call covering all passages
 in all chapters involved, so the edits fit together. Only the replacement texts come back."""
 
+import re
 import sqlite3
 
 from pydantic import BaseModel
@@ -51,16 +52,32 @@ class _Proposal(BaseModel):
 SCHEMA = strict_schema(_Proposal)
 
 
+# "p1", "P1 ", "Passage p1", 'id="p1"' or just "1"; not "p1, p2" and not "chapter 1"
+_PASSAGE_ID = re.compile(r"\W*(?:passage\W*)?(?:id\W*)?(?:p\W*)?0*(\d+)\W*", re.IGNORECASE)
+
+
+def _passage_id(named: object) -> str:
+    """The ID Claude means, or "" if it is unclear."""
+    match = _PASSAGE_ID.fullmatch(named) if isinstance(named, str) else None
+    return f"p{match[1]}" if match else ""
+
+
 def known_passages(result: dict, passages: list[Passage]) -> dict:
-    """The answer, if its edits name only the given passages. The edits belong together, so an
-    unknown ID makes the whole answer invalid instead of leaving half of a fix."""
+    """The answer with the IDs as given to Claude, if its edits name only these passages. The
+    edits belong together, so an unknown one makes the whole answer invalid instead of leaving
+    half of a fix."""
     ids = {p.id for p in passages}
     edits = result.get("edits", []) if isinstance(result, dict) else None
-    if not isinstance(edits, list) or any(
-        isinstance(e, dict) and e.get("passage_id") not in ids for e in edits
-    ):
+    if not isinstance(edits, list):
         raise AppError(502, "llm.invalid_json")
-    return result
+    read = []
+    for raw in edits:
+        if isinstance(raw, dict):
+            raw = {**raw, "passage_id": _passage_id(raw.get("passage_id"))}
+            if raw["passage_id"] not in ids:
+                raise AppError(502, "llm.invalid_json")
+        read.append(raw)
+    return {**result, "edits": read}
 
 
 def _tail(text: str) -> str:

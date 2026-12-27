@@ -1,5 +1,10 @@
 """M20 slices 2a and 2b: located passage fixes for logic issues of the whole-book review."""
 
+import pytest
+
+from app.autofix import propose
+from app.autofix.models import Passage
+from app.errors import AppError
 from tests.helpers.autofix import CALL, LAMP, NOWHERE, edit, finding, review
 from tests.helpers.chapters import CHAPTER_ONE, draft
 from tests.workflow import accept
@@ -59,18 +64,45 @@ def test_fix_across_chapters_is_proposed_and_accepted(client, book, claude):
     assert again.json()["detail"]["code"] == "autofix.not_pending"
 
 
+PASSAGES = [Passage(id=f"p{n}", chapter=n, start=0, end=1, text="x") for n in (1, 2, 10)]
+
+
+@pytest.mark.parametrize(
+    ("named", "meant"),
+    [
+        *(("p1", "p1"), ("P1", "p1"), ("p1 ", "p1"), ("Passage p1", "p1"), ("1", "p1")),
+        *(("passage 2", "p2"), ('id="p2"', "p2"), ("<p10>", "p10"), ("[P 2]", "p2"), ("p01", "p1")),
+        *(("p9", None), ("9", None), ("", None), ("p", None), (None, None), (1, None)),
+        # Two numbers, or one that may count something else
+        *(("p1, p2", None), ("p1-p2", None), ("p1.5", None), ("Kapitel 1", None), ("p12", None)),
+    ],
+)
+def test_a_passage_id_is_understood_or_the_answer_is_invalid(named, meant):
+    answer = {"edits": [edit("p1", "a"), edit(named, "b")], "question": ""}
+    if meant is None:
+        with pytest.raises(AppError, match="llm.invalid_json"):
+            propose.known_passages(answer, PASSAGES)
+        return
+    read = propose.known_passages(answer, PASSAGES)
+    assert [e["passage_id"] for e in read["edits"]] == ["p1", meant]
+    assert read["question"] == "" and answer["edits"][1]["passage_id"] == named
+
+
 def test_an_edit_of_an_unknown_passage_makes_the_answer_invalid(client, book, claude):
     """The API schema used to rule it out. The edits belong together, so no part is kept."""
     client.post(f"/api/projects/{book}/chapters", json={"title": "T", "brief": "Abend"})
     draft(client, book, 1)
     fixer, issues = review(client, book, claude, [finding([1])])
     url = f"/api/projects/{book}/autofix/issues/{issues[0]['id']}"
-    for unknown in ("p9", "P1", "", None):
-        fixer.edits = [edit("p1", "Sie schaltete das Licht ein."), edit(unknown, "Mara wartete.")]
-        answer = client.post(f"{url}/propose", json={})
-        assert answer.status_code == 502
-        assert answer.json()["detail"]["code"] == "llm.invalid_json"
-        assert client.get(url).json() is None  # nothing stored
+    fixer.edits = [edit("p1", "Sie schaltete das Licht ein."), edit("p9", "Mara wartete.")]
+    answer = client.post(f"{url}/propose", json={})
+    assert answer.status_code == 502
+    assert answer.json()["detail"]["code"] == "llm.invalid_json"
+    assert client.get(url).json() is None  # nothing stored
+
+    fixer.edits = [edit("Passage P1", "Sie schaltete das Licht ein.")]
+    fix = client.post(f"{url}/propose", json={}).json()
+    assert [e["passage_id"] for e in fix["edits"]] == ["p1"]
 
 
 def test_unlocated_stale_and_rejected_fixes(client, book, claude):
