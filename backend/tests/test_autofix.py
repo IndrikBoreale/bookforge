@@ -20,7 +20,6 @@ def test_fix_across_chapters_is_proposed_and_accepted(client, book, claude):
     fixer.edits = [
         edit("p1", "Sie schaltete das Licht ein."),
         edit("p2", "Mara winkte zurück.", op="insert_after"),
-        edit("p9", "unknown passage is dropped"),
     ]
     url = f"/api/projects/{book}/autofix/issues/{issue['id']}/propose"
     fix = client.post(url, json={"instruction": "Kurz halten"}).json()
@@ -58,6 +57,20 @@ def test_fix_across_chapters_is_proposed_and_accepted(client, book, claude):
 
     again = client.post(f"/api/projects/{book}/autofix/fixes/{fix['id']}/accept", json={})
     assert again.json()["detail"]["code"] == "autofix.not_pending"
+
+
+def test_an_edit_of_an_unknown_passage_makes_the_answer_invalid(client, book, claude):
+    """The API schema used to rule it out. The edits belong together, so no part is kept."""
+    client.post(f"/api/projects/{book}/chapters", json={"title": "T", "brief": "Abend"})
+    draft(client, book, 1)
+    fixer, issues = review(client, book, claude, [finding([1])])
+    url = f"/api/projects/{book}/autofix/issues/{issues[0]['id']}"
+    for unknown in ("p9", "P1", "", None):
+        fixer.edits = [edit("p1", "Sie schaltete das Licht ein."), edit(unknown, "Mara wartete.")]
+        answer = client.post(f"{url}/propose", json={})
+        assert answer.status_code == 502
+        assert answer.json()["detail"]["code"] == "llm.invalid_json"
+        assert client.get(url).json() is None  # nothing stored
 
 
 def test_unlocated_stale_and_rejected_fixes(client, book, claude):
