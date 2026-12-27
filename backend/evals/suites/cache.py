@@ -27,7 +27,9 @@ from evals.suites.passages import passage_text
 
 MIN_SHARE = 0.90
 STEPS = ("questions", "scenes", "draft", "passage", "variant")
-# These read what the draft wrote: the book block, the chapter context and the Bible
+# These can read what the draft wrote: book block, chapter context and Bible block. Book block and
+# context alone are 97 % of that in the built-in case, so the pass mark says nothing about the Bible
+# block; the report names the parts that were read (`part_read`).
 AFTER_DRAFT = ("passage", "variant")
 
 
@@ -46,6 +48,19 @@ LAYOUTS = [
     Layout(Arm(OPUS_55, "as shipped", CUT_AT, "today-layout"), partial(plan_shares_cache, False)),
     Layout(Arm(OPUS_55, "as shipped", CUT_AT, "new-layout"), partial(plan_shares_cache, True)),
 ]
+
+
+def part_read(usage: dict[str, int], draft: dict[str, int]) -> str:
+    """Which of the draft's cached parts a later call read. It reads up to one of its markers:
+    behind the book block (one hour), the chapter context or the Bible block (five minutes)."""
+    book = draft["cache_read"] + draft["cache_write_1h"]
+    read = usage["cache_read"]
+    if read < book or not read:
+        return "nothing"
+    if read == book:
+        return "book block"
+    whole = book + draft["cache_write_5m"]
+    return "book block, context, Bible" if read >= whole else "book block, context"
 
 
 class CacheSuite(Suite):
@@ -120,28 +135,34 @@ class CacheSuite(Suite):
 
     def evaluate(self, run: RunDir, cases: list[Case]) -> Result:
         result = Result(
-            details=["| Layout | Round | Call | Read of the book block | of the draft |"]
+            details=[
+                "| Layout | Round | Call | Read of the book block | of the draft | Parts read |"
+            ]
         )
-        result.details.append("|---|---|---|---|---|")
+        result.details.append("|---|---|---|---|---|---|")
         for layout in self.layouts:
             name = layout.arm.name
             rounds = [
-                (n, self._shares(run, key_of(name, c.id, n)))
+                (key_of(name, c.id, n), n, self._shares(run, key_of(name, c.id, n)))
                 for c in cases
                 for n in range(1, self.runs + 1)
             ]
-            for n, shares in rounds:
+            for key, n, shares in rounds:
                 book, whole = (
                     dict(zip(steps, (shares or {}).get(mark, []), strict=False))
                     for steps, mark in zip((STEPS[1:], AFTER_DRAFT), self.pass_marks, strict=True)
                 )
                 for step in book:
-                    draft = percent(whole[step]) if step in whole else "–"
+                    draft = parts = "–"
+                    if step in whole:
+                        draft = percent(whole[step])
+                        usage = (run.answers[f"{key}/{s}"].usage for s in (step, "draft"))
+                        parts = part_read(*usage)
                     result.details.append(
-                        f"| {name} | {n} | {step} | {percent(book[step])} | {draft} |"
+                        f"| {name} | {n} | {step} | {percent(book[step])} | {draft} | {parts} |"
                     )
             result.criteria += [
-                self._criterion(name, mark, [s and s[mark] for _n, s in rounds])
+                self._criterion(name, mark, [s and s[mark] for _k, _n, s in rounds])
                 for mark in self.pass_marks
             ]
         return result

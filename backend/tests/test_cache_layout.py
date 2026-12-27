@@ -76,7 +76,7 @@ def call(client, slug: str, kind: str) -> None:
         ("rewrite", False, ([M1H], CONTEXT)),
         ("passage", False, ([M1H], CONTEXT)),
         ("autopilot passage", False, ([M1H], CONTEXT)),
-        # One-off calls: nobody reads their cache entry, so no one-hour write
+        # Rarely generated again within the hour, and no other call can read their cache entry
         ("outline", False, ([M5], [None])),
         ("derive", False, ([M5], [None])),
     ],

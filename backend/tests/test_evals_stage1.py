@@ -14,7 +14,7 @@ from evals.scoring import (
     PASS,
 )
 from evals.suites import SUITES
-from evals.suites.cache import STEPS, CacheSuite, Layout
+from evals.suites.cache import STEPS, CacheSuite, Layout, part_read
 from evals.wire import Answer
 from evals.workspace import open_workspace
 from tests.helpers.evals import NO_JSON, FakeClient
@@ -102,6 +102,21 @@ def test_cache_marks(tmp_path, share, after_draft, states):
     suite = CacheSuite([Layout(Arm(OPUS_55, "as shipped", 1500, "new-layout"), switch_on)])
     assert cache_run(tmp_path, suite, share, after_draft) == states
     assert entered
+
+
+def test_cache_report_names_the_parts_that_were_read():
+    """The Bible block is so small in the built-in case that the pass mark does not notice it."""
+    for draft in (
+        {"cache_read": 2000, "cache_write_1h": 0, "cache_write_5m": 600},  # new layout
+        {"cache_read": 0, "cache_write_1h": 2000, "cache_write_5m": 600},  # today's
+    ):
+        found = [part_read({"cache_read": n}, draft) for n in (0, 2000, 2540, 2600)]
+        assert found == [
+            "nothing",
+            "book block",
+            "book block, context",
+            "book block, context, Bible",
+        ]
 
 
 def json_run(tmp_path, answer) -> str:

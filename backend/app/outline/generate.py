@@ -145,7 +145,8 @@ def generate_outline(
     parts.append(t["outline_task"].format(count=count, length=length_text))
 
     # The book context of the chapter pipeline, but as one text: with its own schema this call
-    # shares no cache entry with others, so the blocks would only cost a one-hour write.
+    # shares no cache entry with others, and a one-hour write pays off only if the outline is
+    # generated again 5 to 60 minutes later in more than six of ten cases.
     result = complete_model(
         _Outline,
         profile="outline_generate",
