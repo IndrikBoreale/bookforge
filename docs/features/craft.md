@@ -15,7 +15,7 @@ Spec for M17. Status and decisions: [roadmap](../roadmap/index.md).
 ## Craft reviews of all chapters as a batch (#304)
 - On the Book tab, one button writes the editorial comment for every chapter with text whose review is missing or stale (`content_hash` differs from the current text). Chapters with a current review are skipped; with none left the start fails with `craft.nothing_to_review`.
 - Runs as the server job `craft_reviews` over the Batch API at half the price: one request per chapter with custom ID `ch-<n>`, so the cost is booked per chapter (action `craft_batch`). The request is the same as the single review (`service.review_request`); each answer is stored the same way (`service.store_review`).
-- The batch goes through `book/review_batch.answers` with the phase `_craft` (`book_review_batch_craft.json`): a cancelled or restarted run of the same texts polls the submitted batch instead of paying twice.
+- The batch goes through `book/review_batch.answers` with the phase `_craft` (`book_review_batch_craft.json`): a cancelled or restarted run of the same texts goes on with the submitted batch instead of paying twice, and so does the next run if Claude refused chapters or the budget was used up ([refused parts](costs.md#refused-parts-of-a-batch)).
 - A failed result is left out and does not stop the others; a chapter whose text changed while the batch ran is not stored. Both stay open for the next run. The finished job's `done` is the number of stored reviews.
 - Estimate `craft_batch` from the real prompt sizes, at the batch price.
 - API: `POST /api/projects/{slug}/craft/job` (start), `GET` (state, `ServerJob` or null), `POST .../craft/job/cancel`.

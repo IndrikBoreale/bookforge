@@ -31,8 +31,8 @@ readme:
   order: 90
   name: Whole-book review
   text: Checks continuity across all chapters (contradictions, open threads, characters knowing too
-    much), style drift, repetitions and chapter lengths. When you can wait, the logic review runs as
-    a batch at half the price.
+    much), style drift, repetitions and chapter lengths. The logic review runs as a batch at half the
+    price; switch that off when you need the result at once.
   links: '[Spec](docs/features/export.md)'
 - section: check
   order: 110
@@ -80,7 +80,7 @@ BookForge checks your text on several levels, from spelling to continuity across
 3. **Style deviation.** Put the cursor into a paragraph; the chart shows how far it is from your profile and why. A deviation can be intended (a fast action scene); even in your own style, about one paragraph in ten is shaded.
 4. **Editorial review.** Open **Editorial review**, click **Measure chapter** (*Kapitel messen*) (free), and if you want Claude's view, **Editorial comment from Claude** (*Lektoratskommentar von Claude*). Click a passage to select it in the text. **Use as feedback** (*Als Feedback übernehmen*) or **Use all findings as feedback** copies findings into the **Revise** field.
 5. **Editorial comments for all chapters.** In **Book**, click **Review all chapters** (*Alle Kapitel lektorieren*) under **Editorial review of all chapters**. Only chapters without a current comment are sent, as one batch at half the price; it usually arrives within an hour (at most 24 hours) and waits in the background, so you can leave the page. **Stop** cancels the wait; the next run picks up the same batch without paying again. Afterwards each chapter's **Editorial review** tool shows its comment after **Measure chapter**.
-6. **Whole-book review.** In **Book**, click **Start full review** (*Gesamtprüfung starten*). Keep **Logic review with Claude** (*Logik-Prüfung mit Claude*) on for continuity (about 0.30 to 1.50 USD depending on book length) or switch it off for a free run of the local checks only. Tick **Batch (half price)** (*Batch (halber Preis)*) when you don't need the result right away: the logic review then costs half and usually arrives within an hour (at most 24 hours); it waits in the background, and a cancelled batch review is picked up by the next one of the same text.
+6. **Whole-book review.** In **Book**, click **Start full review** (*Gesamtprüfung starten*). Keep **Logic review with Claude** (*Logik-Prüfung mit Claude*) on for continuity or switch it off for a free run of the local checks only. **Batch (half price)** (*Batch (halber Preis)*) is ticked by default: the logic review then costs about 0.15 to 0.75 USD depending on book length and usually arrives within an hour (at most 24 hours); it waits in the background, and a cancelled batch review is picked up by the next one of the same text. Untick it when you need the result right away, at twice the price; this browser remembers your choice.
 7. **Decide findings.** Open the chapter with the badge. Each logic error shows **How should this be resolved?** (*Wie soll das aufgelöst werden?*): pick an option or write **Or your own decision …**, then **Fix with this decision** (*Mit dieser Entscheidung beheben*). If it is deliberate, click **Intended** (*Ist so gewollt*).
 8. **Auto-fix.** Instead of revising the whole chapter, click **Propose fix** (*Korrektur vorschlagen*), optionally with an instruction. Review the diff, edit the text if needed, then **Accept fix** (*Korrektur übernehmen*) or **Reject** (*Verwerfen*). The result shows **Checked: resolved** or that it needs another try.
 9. **Many findings at once.** In **Book** → **Fixes**, click **Propose all (n)** (*Alle vorschlagen*). From a certain number of findings they run as a batch at half price, usually within an hour. Then click **Review** (*Prüfen*) to open each proposal in its chapter.

@@ -92,7 +92,8 @@ export default function ContentNotesCard({ slug }: { slug: string }) {
             total={job.job.total}
             unit={t('contentNotes.unit')}
             steps={steps}
-            current={job.job.phase}
+            current={job.job.phase === 'repeat' ? 'batch' : job.job.phase}
+            repeating={job.job.phase === 'repeat'}
             onCancel={() => void stop()}
           />
         )}

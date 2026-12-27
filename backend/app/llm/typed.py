@@ -126,11 +126,14 @@ def batch_result[M: BaseModel](outcome: dict | None, model: type[M]) -> M: ...
 def batch_result(outcome, model=None):
     """One result of `llm.batch_poll` (`{"ok", "text"}` or `{"ok": False, "error"}`).
 
-    A failed or missing outcome raises its error code (`batch.missing` if none). Without a
+    A failed or missing outcome raises its error code with its `params`, if any
+    (`batch.missing` if there is no code). Without a
     model the stripped text is returned (`llm.empty` if there is none); with `dict` the JSON
     object; with a model the answer parsed like `complete_model` (`llm.invalid_json`)."""
     if not outcome or not outcome.get("ok"):
-        raise AppError(502, (outcome or {}).get("error") or "batch.missing")
+        outcome = outcome or {}
+        code = outcome.get("error") or "batch.missing"
+        raise AppError(502, code, **outcome.get("params", {}))
     text = str(outcome.get("text") or "")
     if model is None:
         if not text.strip():

@@ -3,7 +3,7 @@
 review is missing or stale (written for another text) are sent.
 
 The batch goes through `book.review_batch.answers` (phase `_craft`): a run that was cancelled
-or cut off by a restart polls the same batch on the next run instead of paying twice."""
+or cut off by a restart goes on with the same batch on the next run instead of paying twice."""
 
 from collections.abc import Callable, Collection
 
@@ -35,15 +35,31 @@ def todo(slug: str) -> list[int]:
     return numbers
 
 
-def run(slug: str, progress: Callable[[str, int], None], wait: Callable[[], None]) -> int:
+def run(slug: str, progress: Callable[[str, int], None]) -> int:
     """Reviews every chapter of `todo`; returns how many reviews were stored. A chapter
     whose result failed or whose text changed while the batch ran is left for a later run.
-    `progress(phase, done)`: "batch" while waiting, then "store" per chapter."""
+    `progress(phase, done)`: "batch" while waiting ("repeat" while refused
+    ones are asked again), then "store" per chapter."""
+    from app.book import review_batch
+
     numbers = todo(slug)
     requests = {n: service.review_request(slug, n) for n in numbers}
     progress("batch", 0)
     errors: dict[str, AppError] = {}
-    answers = _answers(slug, requests, wait, errors)
+
+    def unchanged(custom_id: str) -> bool:
+        number = int(custom_id.removeprefix("ch-"))
+        return _is_current(slug, number, requests[number])
+
+    answers = review_batch.answers(
+        slug,
+        {f"ch-{n}": _args(r) for n, r in requests.items()},
+        service._Answer,
+        review_batch.waiting(progress, unchanged),
+        phase=PHASE,
+        profile="craft",
+        errors=errors,
+    )
     stored = 0
     for i, number in enumerate(numbers):
         progress("store", i)
@@ -51,35 +67,27 @@ def run(slug: str, progress: Callable[[str, int], None], wait: Callable[[], None
         answer = answers.get(f"ch-{number}")
         if answer is None:
             continue
-        if content_hash(chapters.current_content(slug, number)) != request.view.content_hash:
+        if not _is_current(slug, number, request):
             continue
         service.store_review(slug, number, request.text, request.view, answer)
         stored += 1
+    review_batch.done(slug, PHASE, errors)
     # The finished job's count is the number of stored reviews, not of chapters sent
     progress("store", stored)
     return stored
 
 
-def _answers(slug, requests, wait, errors):
-    from app.book import review_batch
+def _is_current(slug: str, number: int, request) -> bool:
+    return content_hash(chapters.current_content(slug, number)) == request.view.content_hash
 
-    return review_batch.answers(
-        slug,
-        {
-            f"ch-{n}": {
-                "system": r.system,
-                "prompt": r.prompt,
-                "schema": service.REVIEW_SCHEMA,
-                "max_tokens": MAX_TOKENS,
-            }
-            for n, r in requests.items()
-        },
-        service._Answer,
-        wait=wait,
-        phase=PHASE,
-        profile="craft",
-        errors=errors,
-    )
+
+def _args(request) -> dict:
+    return {
+        "system": request.system,
+        "prompt": request.prompt,
+        "schema": service.REVIEW_SCHEMA,
+        "max_tokens": MAX_TOKENS,
+    }
 
 
 def estimate(slug: str, _chapter: int | None = None, _exclude: Collection[str] = ()):

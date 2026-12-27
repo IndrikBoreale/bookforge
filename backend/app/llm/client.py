@@ -17,6 +17,7 @@ from app.llm import profiles
 from app.llm.batch import (  # noqa: F401 (re-exported)
     anthropic_batch_poll,
     anthropic_batch_submit,
+    batch_done,
     batch_poll,
     batch_request,
     batch_submit,
@@ -48,10 +49,19 @@ from app.llm.usage import (  # noqa: F401 (re-exported)
 log = logging.getLogger(__name__)
 
 
-def _text_of(message) -> str:
+def _text_of(message, structured: bool) -> str:
+    """The answer's text. After a refusal partway through, the refusing model's text comes first,
+    then a `fallback` block. The fallback model continues a plain text, but starts a structured
+    answer anew behind the unfinished JSON."""
     if error := stop_error(message.stop_reason):
         raise error
-    return "".join(block.text for block in message.content if block.type == "text").strip()
+    texts: list[str] = []
+    for block in message.content:
+        if block.type == "text":
+            texts.append(block.text)
+        elif block.type == "fallback" and structured:
+            texts.clear()
+    return "".join(texts).strip()
 
 
 def _final_message(stream):
@@ -78,7 +88,7 @@ def anthropic_llm(*, model: str, **request: Any) -> str:
             _report_partial(stream, model)
             raise
     _report_message(message, model)
-    return _text_of(message)
+    return _text_of(message, structured=request.get("schema") is not None)
 
 
 def _hang_up(stream) -> None:

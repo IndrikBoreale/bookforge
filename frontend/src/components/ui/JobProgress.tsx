@@ -19,6 +19,8 @@ type Props = {
   current?: string | null
   /** Extra line under the bar (counts, errors) */
   detail?: ReactNode
+  /** Parts of a batch that Claude declined are being asked again, which can take minutes */
+  repeating?: boolean
   onCancel?: () => void
   cancelLabel?: string
   compact?: boolean
@@ -33,7 +35,7 @@ function clock(seconds: number) {
 
 /** M27: progress of a long-running job: optional phase steps, a bar, elapsed time, time left, cancel. */
 export default function JobProgress({
-  running, startedAt, done = 0, total = 0, unit, etaSeconds, steps, current, detail, onCancel, cancelLabel, compact,
+  running, startedAt, done = 0, total = 0, unit, etaSeconds, steps, current, detail, repeating, onCancel, cancelLabel, compact,
 }: Props) {
   const { t } = useTranslation()
   const [now, setNow] = useState(() => Date.now())
@@ -96,6 +98,7 @@ export default function JobProgress({
           </button>
         )}
       </div>
+      {repeating && <p className="hint">{t('ui.job.repeating')}</p>}
       {detail}
     </div>
   )

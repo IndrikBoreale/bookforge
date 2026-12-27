@@ -13,7 +13,7 @@
       "credits_exhausted": "Dein Anthropic-Guthaben ist aufgebraucht. Kaufe neue Credits auf console.anthropic.com unter Settings → Billing und versuche es dann erneut. Anleitung: docs/troubleshooting.md",
       "overloaded": "Claude ist gerade überlastet. Bitte in ein paar Minuten erneut versuchen.",
       "connection_error": "Keine Verbindung zur Claude API.",
-      "refused": "Claude hat die Anfrage abgelehnt.",
+      "refused": "Claude hat die Anfrage abgelehnt, zum Beispiel wegen einer Stelle im Text. Starte sie erneut, um noch einmal zu fragen; hilft das nicht, ändere die Stelle.",
       "too_long": "Claudes Antwort hat die maximale Länge erreicht und wurde abgeschnitten, deshalb wurde sie nicht verwendet. Bitte erneut versuchen. War es ein Kapiteltext, kürze die Kapitellänge in den Einstellungen.",
       "empty": "Claude hat keinen Text geliefert.",
       "invalid_json": "Claude hat eine ungültige Antwort geliefert. Bitte erneut versuchen."
@@ -22,7 +22,8 @@
       "errored": "Fehler bei der Batch-Verarbeitung.",
       "canceled": "Abgebrochen.",
       "expired": "Zeitlimit überschritten.",
-      "missing": "Kein Ergebnis erhalten."
+      "missing": "Kein Ergebnis erhalten.",
+      "budget_exceeded": "Das Projektbudget ist aufgebraucht, deshalb wurde das von Claude abgelehnte Kapitel nicht noch einmal angefragt. Erhöhe das Budget und übersetze dieses Kapitel dann einzeln."
     },
     "learning": {
       "rule_not_found": "Regel nicht gefunden."

@@ -34,6 +34,8 @@
       "tray_one": "1 job running",
       "tray_other": "{{count}} jobs running",
       "tray_zero": "Background jobs",
+      "repeating": "Claude declined parts of the batch. BookForge is asking for them again one by one, which can take a few minutes.",
+      "phaseRepeat": "Asking again",
       "listLabel": "Background jobs",
       "chapter": "ch. {{n}}",
       "status": {
