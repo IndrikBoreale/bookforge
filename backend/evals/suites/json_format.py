@@ -100,6 +100,7 @@ class JsonSuite(Suite):
             MIN_VALID,
             True,
             percent,
+            plain=True,
         )
         result.criteria.append(judge(mark, stats, stats, [c.id for c in cases]))
         return result

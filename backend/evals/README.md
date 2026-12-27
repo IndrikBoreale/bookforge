@@ -39,7 +39,7 @@ The sets are small: 12 to 16 chapters, 6 for the approval, 8 to 12 for the blind
 - **incomplete**: answers are missing, or today's arm has no usable answer for three or more chapters.
 - **decides nothing**: only some cases (`--only`) or your own ones. The pass marks were fixed for the full built-in set.
 
-Marks that count these very cases are decided by the plain count, as the spec words them: at most 1 false alarm on the clean timeline chapters, 9 of 12 passages, 6 of 8 drafts, the error box, and in the approval suite both marks once you have answered. The interval next to them is only information.
+Marks that count these very cases are decided by the plain count, as the spec words them: at most 1 false alarm on the clean timeline chapters, 19 of 20 valid answers in `json`, 9 of 12 passages, 6 of 8 drafts, the error box, and in the approval suite both marks once you have answered. The interval next to them is only information.
 
 If today's arm has an answer that cannot be used (refused, cut off, invalid), counting it as empty would lower the bar for the candidate. That chapter is therefore left out of the comparisons with today's arm, for both arms, and the report says so. `resume` asks for such an answer once more if the limit allows.
 

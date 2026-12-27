@@ -107,3 +107,18 @@ def test_json_moves_the_schema_into_the_prompt_and_counts_valid_answers(tmp_path
     assert json_run(tmp_path / "good", answer) == PASS
     bad[0] = True
     assert json_run(tmp_path / "bad", answer) == FAIL
+
+
+@pytest.mark.parametrize(("broken", "state"), [(1, PASS), (2, FAIL)])
+def test_json_is_decided_by_the_plain_count(tmp_path, broken, state):
+    left = [broken]
+
+    def answer(params):
+        if left[0]:
+            left[0] -= 1
+            return NO_JSON
+        task = params["messages"][-1]["content"][-1]["text"]
+        key = "questions" if '"questions"' in task else "scenes"
+        return json.dumps({key: GOOD[key]})
+
+    assert json_run(tmp_path, answer) == state
