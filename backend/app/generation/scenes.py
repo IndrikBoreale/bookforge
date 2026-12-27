@@ -16,8 +16,7 @@ from pydantic import BaseModel, Field
 from app.chapters import store as chapters
 from app.chapters.models import Chapter, ChapterUpdate
 from app.errors import AppError
-from app.generation import context
-from app.llm.typed import complete_model
+from app.generation import plan_call
 from app.projects.models import Project
 from app.prompts import load_prompts
 
@@ -64,12 +63,11 @@ def render(scenes: list[Scene], language: str) -> str:
 def generate(project: Project, number: int) -> Chapter:
     """Asks Claude for the scenes of chapter `number` and stores them as its scene plan.
     The caller checks that the plan is editable and holds the chapter guard."""
-    # The chapter context goes out as a cached prefix, so a new scene plan reads it again
-    scenes = complete_model(
+    scenes = plan_call.ask(
         ScenePlan,
+        project,
+        number,
         profile="scene_plan",
-        system=context.system_blocks(project, number),
-        prefix=context.chapter_context(project, number, include_examples=False),
         prompt=S[project.language]["task"].format(number=number),
     ).scenes
     if not scenes:

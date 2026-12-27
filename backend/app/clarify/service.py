@@ -14,9 +14,8 @@ from app.chapters import store as chapters
 from app.clarify import store
 from app.clarify.models import MAX_QUESTIONS, AnswerRequest, ProposedQuestion, Question
 from app.errors import bad_request, conflict
-from app.generation import context
+from app.generation import plan_call
 from app.llm.schema import strict_schema
-from app.llm.typed import complete_model
 from app.projects import store as projects
 from app.projects.models import Project
 from app.prompts import load_prompts
@@ -65,12 +64,12 @@ def ask(slug: str, number: int) -> list[Question]:
     require_no_text(slug, number)
     t = T[project.language]
     # The chapter context already lists earlier answers, so Claude does not ask them again
-    answer = complete_model(
+    answer = plan_call.ask(
         _Questions,
+        project,
+        number,
         profile="clarify",
         action="clarify",
-        system=context.system_blocks(project, number),
-        prefix=context.chapter_context(project, number, include_examples=False),
         prompt=t["task"].format(number=number, max=MAX_QUESTIONS),
         # A few questions with options; costs/estimate.py counts CLARIFY_OUTPUT of it
         max_tokens=6000,
