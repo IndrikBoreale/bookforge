@@ -59,8 +59,8 @@ What a grader cannot decide goes into `doubtful.yaml` in the folder of the run, 
 
 | Stage | Suite | Requests | Expected | Default limit |
 |---|---|---|---|---|
-| 1 | `cache` | 8 per layout | $0.35 per layout | $1.50 |
-| 1 | `json` | 20 | $1.18 | $2.00 |
+| 1 | `cache` | 10 per layout | $0.45 per layout | $1.50 |
+| 1 | `json` | 20 | $1.17 | $2.00 |
 | 2 | `entities` | 96, batch | $0.49 | $2.50 |
 | 2 | `craft` | 72, batch | $2.71 | $6.00 |
 | 2 | `timeline` | 96, batch | $1.76 | $6.00 |
@@ -105,6 +105,6 @@ Your own chapters go into `data/evals/cases/` in the same form. That folder is o
 
 Changing a case, a prompt or an arm makes older runs incomparable. Fix a pass mark before a run, never after.
 
-## Plugging in the new cache layout
+## Cache layouts
 
-`suites/cache.py` has the list `LAYOUTS`. The arm `new-layout` has no `activate` yet and is reported as "not available". Give it a function that returns a context manager which turns the new layout on (and give `today-layout` one that turns it off, if the new one is the default by then).
+`suites/cache.py` compares the entries of `LAYOUTS`: the app with `BOOKFORGE_PLAN_SHARES_CACHE` off and on, whatever `.env` says. Both send passages the way the app does now, so the first pass mark is the one that tells the layouts apart (today's layout is expected to fail it), and the second one checks that a passage and its second variant read what the draft wrote. Another layout is one more entry with a function that returns a context manager. The `json` suite always runs with the switch on.

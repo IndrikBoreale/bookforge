@@ -8,6 +8,7 @@ the app's own functions.
 """
 
 import copy
+import logging
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager, suppress
 from dataclasses import asdict, dataclass, field
@@ -83,16 +84,17 @@ class NoSecondAnswer(Exception):
 
 
 class StubClient:
-    """Stands in for `anthropic.Anthropic`: notes each request, answers the first one."""
+    """Stands in for `anthropic.Anthropic`: notes each request, answers the first `answers`."""
 
-    def __init__(self, text: str) -> None:
+    def __init__(self, text: str, answers: int = 1) -> None:
         self.text = text
+        self.answers = answers
         self.requests: list[dict[str, Any]] = []
         self.beta = self.messages = self
 
     def _message(self, params: dict[str, Any]) -> SimpleNamespace:
         self.requests.append(copy.deepcopy(params))
-        if len(self.requests) > 1:
+        if len(self.requests) > self.answers:
             raise NoSecondAnswer
         usage = SimpleNamespace(input_tokens=0, output_tokens=0)
         block = SimpleNamespace(type="text", text=self.text)
@@ -121,20 +123,31 @@ class _StubStream:
 
 
 @contextmanager
-def replay(text: str) -> Iterator[StubClient]:
-    """Inside the block the app's next Claude call is answered with `text`; nothing is sent."""
-    stub = StubClient(text)
+def replay(text: str, answers: int = 1) -> Iterator[StubClient]:
+    """Inside the block the app's next Claude call (or the next `answers`) is answered with
+    `text`; nothing is sent."""
+    stub = StubClient(text, answers)
     with patch.object(anthropic, "Anthropic", lambda **_: stub):
         yield stub
 
 
 def capture(task: Callable[[], object]) -> dict[str, Any]:
     """The first request `task` would send. The app may refuse the stub's empty answer."""
-    with replay("{}") as stub, suppress(AppError, NoSecondAnswer):
-        task()
-    if not stub.requests:
-        raise RuntimeError("The app function did not call Claude.")
-    params = stub.requests[0]
-    # A refusal must show up as one, not as the answer of another model
-    params.pop("fallbacks", None)
-    return params
+    return capture_all(task, 1)[0]
+
+
+def capture_all(task: Callable[[], object], count: int) -> list[dict[str, Any]]:
+    """The first `count` requests `task` would send."""
+    logging.disable(logging.WARNING)  # what the app says about the empty answer is of no interest
+    try:
+        with replay("{}", count) as stub, suppress(AppError, NoSecondAnswer):
+            task()
+    finally:
+        logging.disable(logging.NOTSET)
+    if len(stub.requests) < count:
+        raise RuntimeError(f"The app function did not call Claude ({count} calls expected).")
+    requests = stub.requests[:count]
+    for params in requests:
+        # A refusal must show up as one, not as the answer of another model
+        params.pop("fallbacks", None)
+    return requests
