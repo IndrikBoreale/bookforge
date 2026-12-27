@@ -210,17 +210,45 @@ def test_doubtful_matches_are_decided_in_a_file_and_applied_by_score(real_data, 
     paid.answer = answer
     cli.main(["run", "entities", "--only", "c01", "--confirm", "--limit-usd", "5"])
     folder = only_run(real_data).path
-    assert "1 doubtful matches wait" in capsys.readouterr().out
+    assert "3 questions wait" in capsys.readouterr().out
+    # Which arm they are about could influence the answers
+    report = (folder / "report.md").read_text("utf-8")
+    assert "3 questions are open" in report and "Bruder Gerrits Voss" not in report
     file = folder / "doubtful.yaml"
     sent = len(paid.sent)
     file.write_text(file.read_text("utf-8").replace("answer:", "answer: yes"), "utf-8")
     assert cli.main(["score", str(folder)]) == 0
-    assert "matches wait" not in capsys.readouterr().out
+    assert "questions wait" not in capsys.readouterr().out
     assert "FAIL" not in (folder / "report.md").read_text("utf-8")
     file.write_text(file.read_text("utf-8").replace("answer: 'yes'", "answer: no"), "utf-8")
     cli.main(["score", str(folder)])
     assert "Bruder Gerrits Voss" in (folder / "report.md").read_text("utf-8")
     assert len(paid.sent) == sent
+
+
+def test_resume_asks_once_more_for_a_useless_answer_of_todays_arm(real_data, paid, capsys):
+    perfect, cut = paid.answer, [1]
+
+    def answer(params):
+        if "sonnet" in params["model"] and cut[0]:
+            cut[0] -= 1
+            return message("{", params["model"], stop="max_tokens")
+        return perfect(params)
+
+    paid.answer = answer
+    cli.main(["run", "entities", "--only", "c01", "--confirm", "--limit-usd", "5"])
+    folder = str(only_run(real_data).path)
+    assert "no usable answer for c01-werft" in capsys.readouterr().out
+    assert cli.main(["resume", folder, "--confirm", "--limit-usd", "0.01"]) == 0
+    assert "would need a limit of" in capsys.readouterr().out
+    assert len(paid.sent) == 6
+    cut[0] = 1  # and it is no use again
+    assert cli.main(["resume", folder, "--confirm", "--limit-usd", "5"]) == 0
+    assert "Asked again" in capsys.readouterr().out
+    assert len(paid.sent) == 7
+    assert cli.main(["resume", folder, "--confirm", "--limit-usd", "5"]) == 0
+    assert len(paid.sent) == 7
+    assert "Asked a second time" in (Path(folder) / "report.md").read_text("utf-8")
 
 
 def test_a_case_changed_after_the_run_is_noted_in_the_report(real_data, paid):

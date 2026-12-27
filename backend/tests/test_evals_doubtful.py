@@ -1,11 +1,13 @@
 """The owner's answers to doubtful matches, and what a result rests on."""
 
+from dataclasses import replace
+
 import pytest
 import yaml
 
 from evals import basis, doubtful
-from evals.cases import load
-from evals.doubtful import FILE, Question, apply, question_id, read, write
+from evals.cases import Case, load
+from evals.doubtful import FILE, RESTING, Question, apply, read, write
 from evals.graders.matching import Grade
 from evals.report import qualify
 from evals.scoring import PASS, Criterion
@@ -22,16 +24,52 @@ def answer(folder, value) -> None:
 
 
 def test_a_question_is_asked_once_and_names_no_model(tmp_path):
-    assert write(tmp_path, [QUESTION, QUESTION]) == 1
+    write(tmp_path, [QUESTION, QUESTION])
     text = (tmp_path / FILE).read_text("utf-8")
     assert text.count("Der Brief ist verbrannt.") == 1
     assert "opus" not in text and "sonnet" not in text
     assert read(tmp_path) == {QUESTION.id: ""}
-    assert write(tmp_path / "x", []) == 0  # nothing to ask, no file
+
+
+def test_nothing_to_ask_needs_no_file(tmp_path):
+    write(tmp_path, [])
+    assert not (tmp_path / FILE).exists()
+
+
+def test_an_answer_is_kept_while_its_question_is_not_asked(tmp_path):
+    other = Question("c01", "arm", "Der Arm ist gebrochen.", "„der Arm“")
+    write(tmp_path, [QUESTION])
+    answer(tmp_path, "yes")
+    write(tmp_path, [other])
+    assert read(tmp_path) == {QUESTION.id: "yes", other.id: ""}
+    assert RESTING in (tmp_path / FILE).read_text("utf-8")
+    write(tmp_path, [QUESTION])
+    # The open question of before is gone, the answered one is asked again and still answered
+    assert read(tmp_path) == {QUESTION.id: "yes"}
+    assert RESTING not in (tmp_path / FILE).read_text("utf-8")
+
+
+def test_an_answer_does_not_carry_over_to_another_text_case_or_expectation():
+    other = [
+        replace(QUESTION, said="„ein anderer Satz“"),
+        replace(QUESTION, scope="changed case or fact"),
+        replace(QUESTION, case="c02"),
+        replace(QUESTION, expected="arm"),
+    ]
+    assert len({q.id for q in [QUESTION, *other]}) == 5
+
+
+@pytest.mark.parametrize("name", ["craft", "approval"])
+def test_a_changed_expectation_asks_again(name):
+    """Every suite puts the whole case into the identity of its questions."""
+    case = load(SUITES[name].section)[0]
+    changed = case.book.model_copy(deep=True)
+    setattr(getattr(changed, name)[0], "fact" if name == "approval" else "note", "x")
+    assert basis.case_hash(case) != basis.case_hash(Case(case.id, changed, case.text))
 
 
 @pytest.mark.parametrize(
-    ("value", "kept"), [(True, "yes"), ("ja", "yes"), (False, "no"), ("No ", "no"), ("?", "")]
+    ("value", "kept"), [(True, "yes"), ("ja", "yes"), (False, "no"), ("No ", "no"), ("?", "?")]
 )
 def test_answers_are_read_and_kept_when_the_file_is_written_again(tmp_path, value, kept):
     write(tmp_path, [QUESTION])
@@ -45,11 +83,12 @@ GRADE = Grade(
     doubtful=[("brief", "said"), ("arm", "said")],
     critical_missed=["brief"],
 )
-BRIEF, ARM = (question_id("c01", e, "said") for e in ("brief", "arm"))
+ASKED = {(e, "said"): Question("c01", e, "x", "said") for e in ("brief", "arm")}
+BRIEF, ARM = (q.id for q in ASKED.values())
 
 
 def test_yes_means_found():
-    grade = apply(GRADE, "c01", {BRIEF: "yes"}, reports=True)
+    grade = apply(GRADE, ASKED, {BRIEF: "yes"}, reports=True)
     assert (grade.found, grade.missed, grade.critical_missed) == (["brief"], ["arm"], [])
     assert grade.doubtful == [("arm", "said")]
     assert grade.false_alarms == []
@@ -57,15 +96,15 @@ def test_yes_means_found():
 
 def test_no_to_everything_makes_a_report_a_false_alarm_but_not_a_summary():
     answers = {BRIEF: "no", ARM: "no"}
-    grade = apply(GRADE, "c01", answers, reports=True)
+    grade = apply(GRADE, ASKED, answers, reports=True)
     assert (grade.false_alarms, grade.doubtful, grade.found) == (["said"], [], [])
-    assert apply(GRADE, "c01", answers, reports=False).false_alarms == []
-    assert apply(GRADE, "c01", {BRIEF: "no"}, reports=True).false_alarms == []
+    assert apply(GRADE, ASKED, answers, reports=False).false_alarms == []
+    assert apply(GRADE, ASKED, {BRIEF: "no"}, reports=True).false_alarms == []
 
 
 def test_without_an_answer_nothing_changes():
-    assert apply(GRADE, "c01", {BRIEF: ""}, reports=True) == GRADE
-    assert apply(GRADE, "c02", {BRIEF: "yes"}, reports=True) == GRADE
+    for answers in ({}, {BRIEF: ""}, {BRIEF: "perhaps"}):
+        assert apply(GRADE, ASKED, answers, reports=True) == replace(GRADE, open=2)
 
 
 def test_every_question_can_be_put_into_words():

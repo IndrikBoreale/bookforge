@@ -100,28 +100,20 @@ def test_nothing_is_scored_before_it_is_rated(finished):
     assert {c.state for c in score(finished.path, SUITE)} == {INCOMPLETE}
 
 
-def test_the_share_of_good_ratings_is_judged_like_everything_else(finished):
-    """All good: nothing speaks against the candidate. Six of eight reaches the mark, but eight
-    cases cannot tell it from five. One of eight is a fail."""
+def test_the_plain_count_decides_as_in_the_spec(finished):
+    """Six of eight are enough and five are not. The interval is there to read, no more."""
     numbers = {c.id: n for n, c in enumerate(load("draft"))}
     share, errors = SUITE.pass_marks
-    for limit, state in ((8, PASS), (6, LOOK), (1, FAIL)):
+    for limit, state in ((8, PASS), (6, PASS), (5, FAIL)):
 
         def rating(pair: Pair, limit=limit) -> str:
             good = numbers[pair.case] < limit
             return ("better" if numbers[pair.case] % 2 else "equal") if good else "worse"
 
         rate(finished, rating)
-        found = [(c.name, c.state) for c in score(finished.path, SUITE)]
-        assert found == [(share, state), (errors, PASS)] * 2
-    assert "mark reached" not in score(finished.path, SUITE)[0].value
-
-
-def test_a_reached_mark_says_so_although_the_interval_crosses_it(finished):
-    numbers = {c.id: n for n, c in enumerate(load("draft"))}
-    rate(finished, lambda p: "better" if numbers[p.case] < 6 else "worse")
-    assert "6 of 8" in score(finished.path, SUITE)[0].value
-    assert "mark reached" in score(finished.path, SUITE)[0].value
+        found = score(finished.path, SUITE)
+        assert [(c.name, c.state) for c in found] == [(share, state), (errors, PASS)] * 2
+        assert f"{limit} of 8" in found[0].value and "for information" in found[0].value
 
 
 def test_one_factual_error_fails_a_candidate(finished):
@@ -133,13 +125,13 @@ def test_one_factual_error_fails_a_candidate(finished):
     assert all(t.today_errors == [] for t in tally(finished.path))
 
 
-def gaps(tmp_path, arm: str, status: str) -> RunDir:
-    """A run in which `arm` has no usable text for the first three cases."""
+def gaps(tmp_path, arm: str, status: str, count: int = 3) -> RunDir:
+    """A run in which `arm` has no usable text for the first `count` cases."""
     run = RunDir.create(tmp_path, "drafts", {})
     cases = load("draft")
     for a in SUITE.arms:
         for n, case in enumerate(cases):
-            bad = a.name == arm and n < 3
+            bad = a.name == arm and n < count
             run.save(key_of(a.name, case.id, 1), Answer(status) if bad else Answer("ok", "Text"))
     with open_workspace():
         SUITE.evaluate(run, cases)
@@ -152,16 +144,38 @@ def test_an_answer_that_never_came_counts_against_the_candidate(tmp_path):
     rate(run, lambda p: "better")
     found = score(run.path, SUITE)
     assert "5 of 8" in found[0].value
-    assert [c.state for c in found] == [LOOK, PASS, PASS, PASS]
+    assert [c.state for c in found] == [FAIL, PASS, PASS, PASS]
 
 
 @pytest.mark.parametrize("status", ["refused", "truncated"])
-def test_a_missing_text_of_todays_version_is_not_the_candidates_fault(tmp_path, status):
-    run = gaps(tmp_path, TODAY, status)
+def test_a_missing_text_of_todays_version_is_left_out_for_both(tmp_path, status):
+    run = gaps(tmp_path, TODAY, status, count=2)
+    assert len(read_key(run.path)) == 12
     rate(run, lambda p: "better")
     found = score(run.path, SUITE)
-    assert {c.state for c in found} == {INCOMPLETE}
-    assert "today's version" in found[0].value
+    assert {c.state for c in found} == {PASS}
+    assert "6 of 6" in found[0].value and "without p01-imkerin" in found[0].value
+
+
+def test_three_missing_texts_of_todays_version_are_too_many(tmp_path):
+    run = gaps(tmp_path, TODAY, "refused", count=3)
+    rate(run, lambda p: "better")
+    assert {c.state for c in score(run.path, SUITE)} == {INCOMPLETE}
+
+
+def test_a_text_that_came_later_joins_the_page_unless_ratings_are_there(tmp_path):
+    cases = load("draft")
+    for rated in (False, True):
+        run = gaps(tmp_path / str(rated), TODAY, "refused", count=1)
+        with open_workspace():
+            SUITE.items(cases, "x")  # as `resume` does before it looks
+            assert SUITE.worth_asking_again(run, cases) == [key_of(TODAY, cases[0].id, 1)]
+        if rated:
+            rate(run, lambda p: "better")
+        run.save(key_of(TODAY, cases[0].id, 1), Answer("ok", "Text"))
+        with open_workspace():
+            SUITE.evaluate(run, cases)
+        assert len(read_key(run.path)) == (14 if rated else 16)
 
 
 def test_the_owners_error_box():

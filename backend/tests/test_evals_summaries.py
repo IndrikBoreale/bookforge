@@ -1,8 +1,8 @@
 """The facts grader on summaries written by hand (tests/data/evals_summaries.yaml): right ones in
 several wordings, and wrong ones that deny a fact, turn it round or leave it out.
 
-A right summary may leave something doubtful, but it must not miss a fact. What a wrong one lost
-must never be found."""
+The grader never decides alone: what it does not find is a question. These summaries only show
+that it does not ask about everything, and that the plain ways to get a fact wrong are asked."""
 
 from pathlib import Path
 
@@ -27,10 +27,9 @@ def test_every_case_has_its_summaries():
 
 
 @pytest.mark.parametrize(("name", "n"), RIGHT)
-def test_a_right_summary_misses_no_fact(name, n):
+def test_a_right_summary_leaves_few_questions(name, n):
     grade = facts.grade(CASES[name].book.approval, SUMMARIES[name]["right"][n])
     assert set(grade.missed) <= grade.doubtful_ids
-    # Few enough for the owner to look at
     assert len(grade.doubtful) <= 2
 
 
@@ -41,7 +40,7 @@ def test_a_wrong_summary_has_none_of_what_it_lost(name, n):
     assert row["lost"]
     assert not set(row["lost"]) & set(grade.found)
     critical = {f.id for f in CASES[name].book.approval if f.critical}
-    assert set(row["lost"]) & critical <= set(grade.critical_missed)
+    assert set(row["lost"]) & critical <= set(grade.critical_missed) <= grade.doubtful_ids
 
 
 @pytest.mark.parametrize("name", CASES)

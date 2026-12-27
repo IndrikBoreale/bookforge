@@ -34,20 +34,26 @@ uv run python -m evals judge <folder>   # optional opinion of Claude, dry withou
 The sets are small: 12 to 16 chapters, 6 for the approval, 8 to 12 for the blind comparisons. That is enough to notice a gross loss and not enough to prove that there is none.
 
 - **no gross loss found**: the figure is on the right side of its mark, and so is its whole interval. It does not mean "equally good".
-- **FAIL**: clearly on the wrong side, or a mark about these very cases is missed (a critical fact, a factual error).
-- **look by hand**: the mark lies inside the interval, or it hangs on doubtful matches. This is the normal outcome of a close result. The report says whether the mark itself was reached.
-- **incomplete**: answers are missing, or today's arm has an answer that cannot be used (refused, cut off, invalid). Counted as empty it would lower the bar for the candidate, so nothing is compared. Start a new run.
+- **FAIL**: clearly on the wrong side.
+- **look by hand**: the mark lies inside the interval, or it hangs on questions you have not answered. This is the normal outcome of a close result. The report says whether the mark itself was reached.
+- **incomplete**: answers are missing, or today's arm has no usable answer for three or more chapters.
 - **decides nothing**: only some cases (`--only`) or your own ones. The pass marks were fixed for the full built-in set.
+
+Marks that count these very cases are decided by the plain count, as the spec words them: at most 1 false alarm on the clean timeline chapters, 9 of 12 passages, 6 of 8 drafts, the error box, and in the approval suite both marks once you have answered. The interval next to them is only information.
+
+If today's arm has an answer that cannot be used (refused, cut off, invalid), counting it as empty would lower the bar for the candidate. That chapter is therefore left out of the comparisons with today's arm, for both arms, and the report says so. `resume` asks for such an answer once more if the limit allows.
 
 The interval (95 %) comes from drawing the cases again at random. The case is the unit: three runs of one chapter show how much an answer varies, but they are not three chapters. If all cases agree the interval has no width. Even then a problem in up to 22 % of all chapters can go unseen with 12 cases, and in up to 39 % with 6.
 
 How sharp that is, from a simulation with made-up hit rates (60 comparisons each) for the recall mark of `craft` and `timeline`: a candidate 30 points worse always failed, one 15 points worse failed in about every second case and never passed, and one that is exactly as good as today passed in only 30 % (`craft`) and 10 % (`timeline`) of the comparisons. The rest was "look by hand". So a pass means something, and its absence does not mean that a model is worse.
 
-All texts are invented, by the same author as the graders and the expected results, and shorter than real chapters. Every craft chapter has planted weaknesses, so the set cannot show how often a model finds fault with a clean one; the timeline suite has four clean chapters for that. The facts grader compares words: it notices a negation or the wrong person in a sentence and then asks you, but not every way to turn a fact round. Read a few answers yourself before you switch anything.
+All texts are invented, by the same author as the graders and the expected results, and shorter than real chapters. Every craft chapter has planted weaknesses, so the set cannot show how often a model finds fault with a clean one; the timeline suite has four clean chapters for that. Read a few answers yourself before you switch anything.
 
-## Doubtful matches
+## Your part: questions and summaries
 
-What a grader cannot decide goes into `doubtful.yaml` in the folder of the run, each question once and without the name of the model. Write `yes` or `no` after `answer:` and run `score`. A yes counts as found, a no as missed, and in the craft, timeline and entities suites also as a false alarm. Open questions count against a candidate and for it, and if a mark hangs on that, the result stays "look by hand".
+What a grader cannot decide goes into `doubtful.yaml` in the folder of the run, without the name of the model. Write `yes` or `no` after `answer:` and run `score`. A yes counts as found, a no as missed, and in the craft, timeline and entities suites also as a false alarm. As long as questions are open, `report.md` only gives their number, so that it cannot influence your answers. Answers are kept when a question is not asked for a while. After a change to the case or to what is expected in it the question is asked anew.
+
+**The approval suite is decided by you.** Its grader only compares words, and a false sentence can have all the right ones. So a fact it does not find is a question and never a fail, and what it does find has to be confirmed. Read every summary in `approval.md` against the list of facts printed above it (54 summaries of about 200 words in a full run). For each one `doubtful.yaml` has a question: answer `yes` if everything marked as found is there and right, or name the facts that are not, for example `ilja-fliegt, funken`. Until all questions about an arm are answered its result is "look by hand". Only an answer the app could not use at all, or a missing timeline or tracking part, fails a candidate without you.
 
 ## Suites and costs
 
@@ -74,14 +80,14 @@ All amounts are estimates: 3.5 characters per token and an assumed answer length
 - `workspace.py` points the app at a temporary data folder before it reads its settings, and refuses to go on if the folder is, contains or lies in a real one. Every case becomes a project there.
 - `wire.py` runs the app's own function (for example `extract_entities`) against a stub of the SDK and keeps the request it builds. The request is sent as it is, only without the fallback to another model, so a refusal shows up as one. The answer is then handed back to the same function, and what the app makes of it is graded. A prompt change is tested as shipped.
 - An arm (`arms.py`) replaces model and effort of one call profile in this process. A request that does not carry its arm stops the run.
-- Stage 2 grading is plain code (`graders/`), the verdicts are in `scoring.py`.
-- Only an answer Claude ended itself is one. Refused, cut off and invalid answers of a candidate count as empty and are listed. Errors of the API are not answers and leave the result "incomplete".
+- Stage 2 grading is plain code (`graders/`), the verdicts are in `scoring.py`. The bounds of the pass marks are constants at the top of each suite file, and the names of the marks follow them. `FALSE_ALARMS_DECIDE` in `suites/craft.py` turns the false alarms of the craft suite into mere information.
+- Only an answer Claude ended itself is one. Refused, cut off and invalid answers of a candidate count as empty and are listed; those of today's arm take the chapter out of the comparison. Errors of the API are not answers and leave the result "incomplete".
 - The approval call also returns the timeline, tracking and relationship parts. If today's arm delivers a timeline or tracking part and a candidate does not, the candidate fails. The parts are in `parts.md` to look through.
 - A run keeps hashes of its prompts, cases, graders and pass marks. `resume` refuses to mix prompts, and the report says if cases or marks changed afterwards. Two processes cannot work on one run.
 
 ## Where results go
 
-`data/evals/results/<timestamp>-<suite>/` in your data folder, which git ignores: `report.md`, `doubtful.yaml`, every answer with its usage (`answers.jsonl`), what was sent and paid (`events.jsonl`), and for stage 3 the page, your ratings and the key.
+`data/evals/results/<timestamp>-<suite>/` in your data folder, which git ignores: `report.md`, `doubtful.yaml`, for the approval suite `approval.md` and `parts.md`, every answer with its usage (`answers.jsonl`), what was sent and paid (`events.jsonl`), and for stage 3 the page, your ratings and the key.
 
 ## Cases
 
@@ -91,8 +97,8 @@ To add one, write `<name>.md` (the chapter, 900 to 1,500 words) and `<name>.yaml
 
 - the book: `title`, `language`, `genre`, `style`, `script`, `bible`, `earlier` (accepted chapters with summary, time and states), `chapter_title`, `brief`, `time_anchor`
 - `entities`: `expected` names (any of `names` counts) and `tolerated` ones, which are neither found nor false alarms
-- `craft` and `timeline`: `start` and `end` quote the first and last words of the place, each exactly once in the text; `categories` lists every category a careful reader could choose; `subtle: true` marks what is not visible at a glance (about half); `also` names other figures a contradiction could be reported for; `timeline: []` marks a clean chapter. Write the recorded state as short as the app's own proposal would, without a hint at the contradiction
-- `approval`: facts with `wordings`, a list of groups. A sentence states the fact if it has one wording of every group. A wording matches the beginning of a word, with `~` in front also the inside. `unless` lists words that make the match doubtful, such as the wrong person before the verb. Add right and wrong summaries for it to `tests/data/evals_summaries.yaml`
+- `craft` and `timeline`: `start` and `end` quote the first and last words of the place, each exactly once in the text; `categories` lists every category a careful reader could choose; `subtle: true` marks what is not visible at a glance (about half); `arguable: true` marks what a good editor could let pass: it counts, but misses of it are listed on their own; `also` names other figures a contradiction could be reported for; `timeline: []` marks a clean chapter. Write the recorded state as short as the app's own proposal would, without a hint at the contradiction
+- `approval`: facts with `wordings`, a list of groups. A sentence states the fact if it has one wording of every group. A wording matches the beginning of a word, with `~` in front also the inside. `unless` lists words that make the match doubtful, such as the wrong person before the verb. The lists only decide what is asked, so do not refine them for ever. Add right and wrong summaries for it to `tests/data/evals_summaries.yaml`
 - `passage`: the place and the instruction; `plan`: what the plan leaves open; `draft`: the scene plan
 
 Your own chapters go into `data/evals/cases/` in the same form. That folder is only read. Built-in cases also need to keep the numbers of the spec: run `uv run pytest tests/test_evals_cases.py tests/test_evals_summaries.py`.

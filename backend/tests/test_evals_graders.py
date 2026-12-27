@@ -230,7 +230,7 @@ def test_facts_an_empty_or_wrong_summary_misses_them(summary):
 def test_facts_a_denied_fact_is_not_found(summary):
     grade = facts.grade(FACTS, summary)
     assert grade.critical_missed == ["brief"]
-    assert [e for e, _said in grade.doubtful] == ["brief"]
+    assert dict(grade.doubtful)["brief"] == f"„{summary}“"
 
 
 def test_facts_a_negation_of_the_fact_itself_is_fine():
@@ -244,11 +244,25 @@ def test_facts_the_wrong_one_who_acts_is_doubtful():
     assert facts.grade([fact], "Kaveh fliegt mit der Kapsel, Ilja bleibt.").doubtful
 
 
-def test_facts_words_far_apart_are_doubtful():
-    text = "Der Brief kam an. Es war Mai. Ruth lachte. Das Haus ist verbrannt."
-    grade = facts.grade(FACTS, text)
-    assert grade.missed[0] == "brief"
-    assert [e for e, _why in grade.doubtful] == ["brief"]
+def test_facts_words_far_apart_are_asked_with_their_sentences():
+    """Two summaries that say it differently are two questions."""
+    said = []
+    for end in ("Das Haus ist verbrannt.", "Alle Bäume sind verbrannt."):
+        grade = facts.grade(FACTS, f"Der Brief kam an. Es war Mai. Ruth lachte. {end}")
+        assert grade.missed[0] == "brief"
+        said.append(dict(grade.doubtful)["brief"])
+    assert said == [
+        "„Der Brief kam an.“ … „Das Haus ist verbrannt.“",
+        "„Der Brief kam an.“ … „Alle Bäume sind verbrannt.“",
+    ]
+
+
+def test_facts_a_missing_fact_is_a_question_too():
+    grade = facts.grade(FACTS, "Es war Mai.")
+    assert grade.doubtful == [("brief", facts.NOTHING_CLOSE), ("arm", facts.NOTHING_CLOSE)]
+    # Without a summary there is nothing to ask
+    assert facts.none_of(FACTS).critical_missed == ["brief"]
+    assert facts.none_of(FACTS).doubtful == []
 
 
 QUESTION = {

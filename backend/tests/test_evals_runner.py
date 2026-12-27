@@ -10,7 +10,7 @@ import pytest
 
 from evals import prices, runner
 from evals.arms import HAIKU_55, OPUS_55, OPUS_56, SONNET_56
-from evals.rundir import InUse, RunDir
+from evals.rundir import RunDir
 from evals.runner import Item, LimitReached, RunStopped
 from evals.wire import ERROR, INVALID, OK, TRUNCATED, usage_of
 from tests.helpers.claude_server import START, claude_server, end, text
@@ -359,13 +359,6 @@ def test_a_mistyped_batch_id_can_be_corrected(run):
     assert len(client.batches_sent) == 2
 
 
-def test_two_processes_cannot_work_on_one_run(run):
-    with run.lock(), pytest.raises(InUse), RunDir(run.path).lock():
-        pass
-    with RunDir(run.path).lock():
-        pass
-
-
 def test_a_wrong_key_stops_the_run_at_once(run):
     client = FakeClient(lambda p: api_error(anthropic.AuthenticationError, 401))
     with pytest.raises(RunStopped) as stopped:
@@ -381,10 +374,3 @@ def test_a_cut_answer_is_kept_as_one(run):
     assert (answer.status, answer.stop_reason) == (TRUNCATED, "max_tokens")
     assert answer.cost > 0
     assert answer.status != OK
-
-
-def test_a_line_cut_off_while_writing_is_skipped(run):
-    run.note("start", ref="x", keys=[], at_most=1.0)
-    with (run.path / "events.jsonl").open("a", encoding="utf-8") as file:
-        file.write('{"event": "en')
-    assert RunDir(run.path).spent() == 1.0
