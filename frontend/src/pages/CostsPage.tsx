@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { costsApi, type ModelPrice, type Pricing } from '../costsApi'
 import { ErrorMessage } from '../components/ErrorMessage'
 import { UsageTable } from '../components/UsageTable'
-import { useActionLabel, useMoney } from '../components/useCosts'
+import { useActionLabel, useMoney, useProfileLabel } from '../components/useCosts'
+import AiProfilesCard from '../components/AiProfilesCard'
+import CalibrationNote from '../components/CalibrationNote'
 import { useAction, useApiData } from '../useApi'
 import { useEdits } from '../useEdits'
 import { useUnsavedInput } from '../useUnsavedInput'
@@ -34,6 +36,8 @@ export default function CostsPage() {
   const { t } = useTranslation()
   const money = useMoney()
   const actionLabel = useActionLabel()
+  const profileLabel = useProfileLabel()
+  const insight = useApiData(() => costsApi.overallInsight(), [])
   const usageData = useApiData(() => costsApi.overallCosts(), [])
   const usage = usageData.data
   const pricingData = useApiData(() => costsApi.getPricing(), [])
@@ -44,7 +48,7 @@ export default function CostsPage() {
   const discount = useEdits({ batch_discount: pricing?.batch_discount ?? 0 })
   const [newModel, setNewModel] = useState('')
   const { run, attempt, busy, error: actionError } = useAction()
-  const error = [actionError, usageData.error, pricingData.error]
+  const error = [actionError, usageData.error, insight.error, pricingData.error]
   const [saved, setSaved] = useState(false)
   const [refreshed, setRefreshed] = useState<string[] | null>(null)
 
@@ -114,6 +118,13 @@ export default function CostsPage() {
           <UsageTable rows={usage.by_project} label={(k) => k || t('costs.noProject')} />
           <h4>{t('costs.byAction')}</h4>
           <UsageTable rows={usage.by_action} label={actionLabel} />
+          {insight.data && (
+            <>
+              <h4>{t('costs.byProfile')}</h4>
+              <UsageTable rows={insight.data.by_profile} label={profileLabel} />
+              <CalibrationNote calibration={insight.data.calibration} />
+            </>
+          )}
           <h4>{t('costs.byModel')}</h4>
           <UsageTable rows={usage.by_model} label={(k) => k} />
         </section>
@@ -204,6 +215,8 @@ export default function CostsPage() {
           </div>
         </section>
       )}
+
+      <AiProfilesCard pricing={pricing} />
     </main>
   )
 }

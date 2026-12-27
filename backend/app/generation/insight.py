@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from app.chapters import store as chapters
+from app.costs import calibration
 from app.costs import estimate as costs
 from app.errors import bad_request
 from app.generation import context, pipeline
@@ -40,6 +41,7 @@ def _item(key: str, part: Part, text: str) -> ContextSection:
     )
 
 
+@calibration.once()
 def report(slug: str, number: int, exclude: Collection[str] = ()) -> ContextReport:
     """The draft prompt split into its parts. The system part is cached between calls;
     excluded per-chapter parts are listed but not counted."""
