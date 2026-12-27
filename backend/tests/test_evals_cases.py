@@ -33,6 +33,13 @@ def test_the_numbers_match_the_spec():
     assert len(load("cache")) == 1
 
 
+def test_about_half_of_the_planted_items_are_subtle():
+    for section in ("craft", "timeline"):
+        planted = [p for c in load(section) for p in getattr(c.book, section)]
+        share = sum(p.subtle for p in planted) / len(planted)
+        assert 0.45 <= share <= 0.65
+
+
 def test_the_stage_three_cases_are_german():
     assert {c.book.language for s in ("passage", "draft") for c in load(s)} == {"de"}
 
@@ -41,13 +48,13 @@ def test_the_runs_and_limits_match_the_spec():
     found = {s.name: (s.runs, len(s.arms), s.limit_usd) for s in SUITES.values()}
     assert found == {
         "cache": (2, 2, 1.5),
-        "json": (1, 1, 1.5),
-        "entities": (3, 2, 1.0),
-        "craft": (3, 2, 3.0),
-        "timeline": (3, 2, 2.5),
-        "approval": (3, 3, 1.5),
-        "passages": (1, 4, 4.0),
-        "drafts": (1, 3, 4.0),
+        "json": (1, 1, 2.0),
+        "entities": (3, 2, 2.5),
+        "craft": (3, 2, 6.0),
+        "timeline": (3, 2, 6.0),
+        "approval": (3, 3, 5.0),
+        "passages": (1, 4, 6.0),
+        "drafts": (1, 3, 6.0),
     }
 
 
@@ -115,6 +122,7 @@ def test_the_figure_of_a_contradiction_has_a_recorded_state(case):
     names = {b.name for b in case.book.bible}
     assert states <= names
     assert {c.entity for c in case.book.timeline} <= states
+    assert {name for c in case.book.timeline for name in c.also} <= names
     assert case.book.time_anchor and all(e.time_anchor for e in case.book.earlier)
 
 

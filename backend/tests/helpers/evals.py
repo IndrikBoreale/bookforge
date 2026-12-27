@@ -7,9 +7,31 @@ from contextlib import contextmanager
 from types import SimpleNamespace
 from typing import Any
 
-from evals.cases import Case
+import anthropic
+import httpx
+
+from evals.cases import Case, Fact
+from evals.graders import facts
 
 NO_JSON = "Das kann ich leider nicht."
+# The other parts of an approval answer, with something in them
+PARTS = {
+    "timeline": {"time_anchor": "Montag", "duration": "", "events": ["x"], "states": []},
+    "tracking": {
+        "thread_events": [],
+        "new_threads": [{"title": "Wer war es?", "description": "x", "note": "x"}],
+        "new_setups": [],
+        "payoffs": [],
+    },
+}
+
+
+def _in_wordings(fact: Fact) -> str:
+    return " ".join(group[0].lstrip("~") for group in fact.wordings)
+
+
+def _plain_fact(fact: Fact) -> bool:
+    return facts.grade([fact], fact.fact).found == [fact.id]
 
 
 def ideal(suite: str, case: Case) -> str:
@@ -47,7 +69,9 @@ def ideal(suite: str, case: Case) -> str:
         ]
         return json.dumps({"conflicts": conflicts})
     if suite == "approval":
-        return json.dumps({"summary": "\n".join(f"- {f.fact}" for f in book.approval)})
+        # The fact as it stands, or with words the grader surely takes for it
+        said = [f.fact if _plain_fact(f) else _in_wordings(f) for f in book.approval]
+        return json.dumps({"summary": "\n".join(f"- {s}" for s in said), **PARTS})
     raise ValueError(suite)
 
 
@@ -71,6 +95,11 @@ def message(text: str, model: str, stop: str = "end_turn", **usage: int) -> Simp
     )
 
 
+def api_error(kind: type, status: int, text: str = "x") -> Exception:
+    request = httpx.Request("POST", "https://api.anthropic.com")
+    return kind(text, response=httpx.Response(status, request=request), body=None)
+
+
 class FakeClient:
     """`answer(params)` gives a text, a message (see `message`) or an exception to raise.
     Batches end on the second look; `sent` has every request that would have been paid."""
@@ -86,10 +115,6 @@ class FakeClient:
             create=self._create, retrieve=self._retrieve, results=self._results
         )
         self.messages = SimpleNamespace(batches=batches)
-
-    def with_options(self, **options: Any) -> "FakeClient":
-        assert options == {"max_retries": 0}
-        return self
 
     def _message(self, params: dict) -> SimpleNamespace:
         found = self.answer(params)
@@ -111,6 +136,8 @@ class FakeClient:
         return SimpleNamespace(id=f"msgbatch_{len(self.batches_sent)}")
 
     def _retrieve(self, batch_id: str) -> SimpleNamespace:
+        if batch_id not in [f"msgbatch_{n + 1}" for n in range(len(self.batches_sent))]:
+            raise api_error(anthropic.NotFoundError, 404)
         self.looks += 1
         return SimpleNamespace(
             processing_status="ended" if self.looks % 2 == 0 else "in_progress",

@@ -13,7 +13,20 @@ from evals.cases import load, pick
 from evals.graders.matching import Grade
 from evals.report import markdown, other_models
 from evals.rundir import RunDir, fingerprint
-from evals.scoring import FAIL, INCOMPLETE, LOOK, PASS, ArmStats, Graded, decide
+from evals.scoring import (
+    FAIL,
+    INCOMPLETE,
+    LOOK,
+    PASS,
+    ArmStats,
+    Graded,
+    Mark,
+    interval,
+    judge,
+    number,
+    percent,
+    unseen,
+)
 from evals.suites import SUITES
 from evals.suites.cache import NOT_AVAILABLE, STEPS, CacheSuite, Layout
 from evals.wire import OK, Answer, capture, replay
@@ -48,13 +61,14 @@ def states(name: str, tmp_path, answer) -> list[str]:
     for item in items:
         arm, case, run = item.key.split("/")
         texts.setdefault(fingerprint(item.params), []).append(answer(arm, by_id[case], int(run)))
-    client = FakeClient(lambda p: texts[fingerprint({**p, "betas": betas})].pop(0))
+    # The fake batch hands its results back in reverse order
+    client = FakeClient(lambda p: texts[fingerprint({**p, "betas": betas})].pop())
     betas = items[0].params["betas"]
     run = RunDir.create(tmp_path, name, {})
     runner.run_batches(run, items, 50, client, lambda _t: None, sleep=lambda _s: None)
     with open_workspace():
         result = suite.evaluate(run, cases)
-    text = markdown(run, suite, result.criteria, result.details, items)
+    text = markdown(run, suite, result.criteria, result.details, items, cases)
     assert "| Arm |" in text
     return [c.state for c in result.criteria]
 
@@ -67,7 +81,6 @@ def test_every_request_carries_its_arm(name):
     by_name = {a.name: a for a in suite.arms}
     for item in items:
         check(item.params, by_name[item.key.split("/")[0]])
-        assert item.params["max_tokens"] <= suite.ceiling
         assert "fallbacks" not in item.params
 
 
@@ -107,7 +120,9 @@ def test_one_bad_run_is_enough_to_lose_a_critical_fact(tmp_path):
         return ideal("approval", case) if good else nothing("approval")
 
     found = states("approval", tmp_path, answer)
-    assert found == [PASS, PASS, FAIL, FAIL]
+    # First candidate: both marks and the other parts, second one: the critical facts fail
+    assert found[:3] == [PASS, PASS, PASS]
+    assert found[3] == FAIL
 
 
 def test_conflicts_on_clean_chapters_fail(tmp_path):
@@ -118,7 +133,7 @@ def test_conflicts_on_clean_chapters_fail(tmp_path):
             return json.dumps({"conflicts": [conflict]})
         return ideal("timeline", case)
 
-    assert states("timeline", tmp_path, answer) == [PASS, FAIL]
+    assert states("timeline", tmp_path, answer) == [PASS, FAIL, PASS]
 
 
 def test_missing_answers_give_no_verdict(tmp_path):
@@ -127,19 +142,119 @@ def test_missing_answers_give_no_verdict(tmp_path):
     assert {c.state for c in result.criteria} == {INCOMPLETE}
 
 
-def test_a_verdict_that_hangs_on_a_doubtful_match_is_left_to_the_owner():
-    def arm(*grades: Grade) -> ArmStats:
-        return ArmStats("x", [Graded("c", n, g) for n, g in enumerate(grades, 1)])
+def test_more_false_alarms_on_planted_chapters_call_for_a_look(tmp_path):
+    def answer(arm, case, run):
+        found = json.loads(ideal("timeline", case))
+        if arm == "sonnet-5.6-medium" and case.id == "t02-almhof":
+            extra = {"category": "time", "severity": "low", "entity": "Bussard", "quote": "Bussard"}
+            found["conflicts"].append(extra | {"explanation": "x", "suggestion": "x"})
+        return json.dumps(found)
 
+    assert states("timeline", tmp_path, answer) == [PASS, PASS, LOOK]
+
+
+@pytest.mark.parametrize("part", ["timeline", "tracking"])
+@pytest.mark.parametrize("loss", ["missing", "empty"])
+def test_an_approval_part_that_is_gone_fails_the_arm(part, loss, tmp_path):
+    def answer(arm, case, run):
+        found = json.loads(ideal("approval", case))
+        if arm == "opus-5.5-low" and run == 1 and case.id.startswith("k01"):
+            if loss == "missing":
+                del found[part]
+            else:
+                found[part] = {k: type(v)() for k, v in found[part].items()}
+        return json.dumps(found)
+
+    found = states("approval", tmp_path, answer)
+    assert found == [PASS, PASS, PASS, PASS, PASS, FAIL]
+    (folder,) = tmp_path.iterdir()
+    parts = (folder / "parts.md").read_text("utf-8")
+    assert "Wer war es?" in parts
+    assert ("k01-leuchtfeuer, opus-5.5-low, run 1: " + part) not in parts
+
+
+def test_an_approval_part_the_app_cannot_read_costs_the_whole_answer(tmp_path):
+    def answer(arm, case, run):
+        found = json.loads(ideal("approval", case))
+        if arm == "opus-5.5-low" and run == 1:
+            found["timeline"] = "?"
+        return json.dumps(found)
+
+    critical, _share, parts = states("approval", tmp_path, answer)[3:]
+    assert (critical, parts) == (FAIL, FAIL)
+
+
+def test_a_part_todays_arm_does_not_deliver_either_is_no_loss(tmp_path):
+    def answer(arm, case, run):
+        return json.dumps({"summary": json.loads(ideal("approval", case))["summary"]})
+
+    assert set(states("approval", tmp_path, answer)) == {PASS}
+
+
+@pytest.mark.parametrize("stop", ["max_tokens", "refusal", "schema_enforcement_failed"])
+def test_an_unusable_answer_of_todays_arm_does_not_lower_the_bar(stop, tmp_path):
+    today = SUITES["craft"].arms[0].name
+
+    def answer(arm, case, run):
+        if arm == today and run == 1:
+            return message("", "claude", stop=stop)
+        return ideal("craft", case) if arm == today else nothing("craft")
+
+    assert set(states("craft", tmp_path, answer)) == {INCOMPLETE}
+
+
+def arm(*grades: Grade) -> ArmStats:
+    return ArmStats("x", [Graded(f"c{n}", 1, g) for n, g in enumerate(grades)])
+
+
+def recall(stats: ArmStats, least: float) -> Mark:
+    return Mark("recall", "", lambda k, c: stats.recall(k, None, c), least, True, percent)
+
+
+def verdict(stats: ArmStats, least: float = 0.95) -> str:
+    return judge(recall(stats, least), stats, stats, stats.cases()).state
+
+
+def test_a_verdict_that_hangs_on_a_doubtful_match_is_left_to_the_owner():
     sure = Grade(found=["a", "b"])
     doubtful = Grade(found=["a"], missed=["b"], doubtful=[("b", "?")])
-    today = arm(sure)
-    for stats, state in (
-        (arm(sure), PASS),
-        (arm(doubtful), LOOK),
-        (arm(Grade(missed=["a"])), FAIL),
-    ):
-        assert decide(stats, today, lambda k, s=stats: s.recall(k) >= 0.95) == state
+    assert verdict(arm(sure, sure)) == PASS
+    assert verdict(arm(doubtful, doubtful)) == LOOK
+    assert verdict(arm(Grade(missed=["a"]), Grade(missed=["a"]))) == FAIL
+
+
+def test_a_mark_inside_the_interval_is_left_to_the_owner():
+    """Eleven perfect chapters and one with nothing: 91.7 % on average, but it depends on which
+    chapters one happens to have."""
+    good, bad = Grade(found=["a"]), Grade(missed=["a"])
+    stats = arm(*[good] * 11, bad)
+    assert verdict(stats, 0.90) == LOOK
+    assert verdict(stats, 0.60) == PASS
+    low, high = interval(recall(stats, 0).measure, stats.cases())
+    assert low < 11 / 12 < high <= 1
+
+
+def test_three_runs_of_a_chapter_do_not_count_as_three_chapters():
+    good, bad = Grade(found=["a"]), Grade(missed=["a"])
+    once = arm(*[good] * 5, bad)
+    thrice = ArmStats("x", [Graded(r.case, n, r.grade) for r in once.rows for n in (1, 2, 3)])
+    measured = [interval(recall(s, 0).measure, once.cases()) for s in (once, thrice)]
+    assert measured[0] == measured[1]
+
+
+def test_what_a_set_without_a_difference_can_still_hide():
+    assert unseen(12) == pytest.approx(0.221, abs=0.001)
+    assert unseen(6) > unseen(12) > unseen(1000)
+
+
+def test_a_strict_mark_fails_whatever_the_sample_says():
+    stats = arm(*[Grade(found=["a"])] * 11, Grade(missed=["a"], critical_missed=["a"]))
+    lost = [case for case, _text in stats.critical_missed(True)]
+    for strict, state in ((True, FAIL), (False, LOOK)):
+        mark = Mark(
+            "x", "", lambda _k, c: sum(lost.count(x) for x in c), 0, False, number, strict=strict
+        )
+        assert judge(mark, stats, stats, stats.cases()).state == state
 
 
 def test_an_arm_changes_only_this_process_and_only_inside_the_block():
@@ -171,6 +286,21 @@ def test_capture_and_replay_never_reach_the_sdk():
 
 
 # --- Stage 1 -------------------------------------------------------------------------
+
+
+def test_the_app_decides_how_long_an_answer_may_be():
+    """Only the cache suite cuts its answers, which nobody reads."""
+    found = {}
+    for name in STAGE_2:
+        with open_workspace():
+            items = SUITES[name].items(few(name), "x")
+        found[name] = {i.params["max_tokens"] for i in items}
+    assert found == {
+        "entities": {8000},
+        "craft": {16000},
+        "timeline": {16000},
+        "approval": {12000},
+    }
 
 
 def cache_run(tmp_path, suite: CacheSuite, share: float) -> list[str]:

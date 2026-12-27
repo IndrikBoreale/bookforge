@@ -34,6 +34,24 @@ def test_names_are_compared_without_case_article_and_punctuation():
     assert not same_name(["Mahler"], ["Jette"])
 
 
+def test_numbers_and_brackets_do_not_make_another_name():
+    assert name_key("Ring zwei") == name_key("Ring 2")
+    assert name_key("Bay Four") == name_key("bay 4")
+    assert name_key("Hektor (Holzpferd)") == name_key("Hektor")
+    assert name_key("(ohne Namen)") == "ohne namen"
+
+
+def test_a_family_name_among_the_aliases_does_not_lead_to_a_relative():
+    expected = Entities(
+        expected=[
+            {"type": "character", "names": ["Ansgar Rehm", "Ansgar", "Rehm"]},
+            {"type": "character", "names": ["Liv", "Liv Rehm"]},
+        ]
+    )
+    grade = entities.grade(expected, [entity("Liv", "Rehm"), entity("Ansgar Rehm")])
+    assert (sorted(grade.found), grade.false_alarms) == (["Ansgar Rehm", "Liv"], [])
+
+
 def test_entities_all_found_by_name_or_alias():
     found = [
         entity("Kommissarin Mahler", "Jette Mahler"),
@@ -110,7 +128,7 @@ def test_craft_an_empty_answer_misses_everything(findings):
 def test_craft_a_complaint_about_a_sound_place_is_a_false_alarm():
     last = "auf die Dächer. Der Regen fiel weiter auf die Dächer. Der Regen fiel weiter"
     text = TEXT + "Am Ende stand das Tor offen."
-    found = _anchored(text, [finding("dialogue", "stand das Tor offen"), finding("other", "")])
+    found = [finding("dialogue", "stand das Tor offen"), finding("other", "")]
     grade = spots.grade_craft(text, PLANTED, found)
     assert last in text
     assert len(grade.false_alarms) == 2
@@ -124,10 +142,13 @@ def test_craft_the_right_place_with_another_category_is_doubtful():
     assert grade.false_alarms == []
 
 
-def test_craft_an_invented_quote_proves_nothing():
-    grade = craft(finding("show_tell", "Das steht hier nirgends im Text"))
-    assert grade.found == []
-    assert len(grade.false_alarms) == 1
+@pytest.mark.parametrize("quote", ["Das steht hier nirgends im Text", "", TEXT])
+def test_craft_without_a_place_only_the_category_speaks_for_it(quote):
+    """An invented quote, none, or one that covers the whole chapter."""
+    grade = craft(finding("show_tell", quote))
+    assert (grade.found, grade.false_alarms) == ([], [])
+    assert [e for e, _said in grade.doubtful] == ["tell"]
+    assert len(craft(finding("scene_goal", quote)).false_alarms) == 1
 
 
 STATE = [
@@ -163,6 +184,16 @@ def test_timeline_found_missed_and_false():
     assert len(spots.grade_timeline(TEXT, [], [right]).false_alarms) == 1
 
 
+def test_timeline_another_figure_at_the_right_place_is_doubtful():
+    wrong = conflict("injury", "Jette", "Gerrit dachte an das Geld")
+    grade = spots.grade_timeline(TEXT, STATE, [wrong])
+    assert (grade.found, grade.false_alarms, len(grade.doubtful)) == ([], [], 1)
+    named = conflict("injury", "Voss", "Gerrit dachte an das Geld")
+    assert spots.grade_timeline(TEXT, STATE, [named], {"Gerrit": ["Voss"]}).found == ["arm"]
+    also = [STATE[0].model_copy(update={"also": ["Jette"]})]
+    assert spots.grade_timeline(TEXT, also, [wrong]).found == ["arm"]
+
+
 def test_timeline_the_same_figure_at_another_place_is_doubtful():
     grade = spots.grade_timeline(TEXT, STATE, [conflict("injury", "Gerrit", "nicht im Text")])
     assert (grade.found, grade.false_alarms) == ([], [])
@@ -185,6 +216,32 @@ def test_facts_an_empty_or_wrong_summary_misses_them(summary):
     grade = facts.grade(FACTS, summary)
     assert grade.found == []
     assert grade.critical_missed == ["brief"]
+
+
+@pytest.mark.parametrize(
+    "summary",
+    [
+        "Der Brief ist nicht verbrannt.",
+        "Niemand hat den Brief verbrannt.",
+        "Ruth weigert sich, dass der Brief verbrannt wird.",
+        "Es stimmt nicht, dass der Brief verbrannt ist.",
+    ],
+)
+def test_facts_a_denied_fact_is_not_found(summary):
+    grade = facts.grade(FACTS, summary)
+    assert grade.critical_missed == ["brief"]
+    assert [e for e, _said in grade.doubtful] == ["brief"]
+
+
+def test_facts_a_negation_of_the_fact_itself_is_fine():
+    fact = Fact(id="x", fact="Der Tank ist nicht voll.", wordings=[["Tank"], ["nicht voll"]])
+    assert facts.grade([fact], "Der Tank ist leider nicht voll.").found == ["x"]
+
+
+def test_facts_the_wrong_one_who_acts_is_doubtful():
+    fact = Fact(id="x", fact="x", wordings=[["Ilja"], ["~kapsel"]], unless=["Kaveh fliegt"])
+    assert facts.grade([fact], "Ilja fliegt mit der Notkapsel.").found == ["x"]
+    assert facts.grade([fact], "Kaveh fliegt mit der Kapsel, Ilja bleibt.").doubtful
 
 
 def test_facts_words_far_apart_are_doubtful():

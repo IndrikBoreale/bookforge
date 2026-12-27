@@ -100,23 +100,28 @@ def test_nothing_is_scored_before_it_is_rated(finished):
     assert {c.state for c in score(finished.path, SUITE)} == {INCOMPLETE}
 
 
-def test_the_pass_mark_is_six_of_eight(finished):
-    good, bad = CANDIDATES
-
-    def rating(pair: Pair) -> str:
-        number = sorted(c.id for c in load("draft")).index(pair.case)
-        limit = 6 if pair.candidate == good else 5
-        return ("better" if number % 2 else "equal") if number < limit else "worse"
-
-    rate(finished, rating)
-    states = {(c.arm, c.name): c.state for c in score(finished.path, SUITE)}
+def test_the_share_of_good_ratings_is_judged_like_everything_else(finished):
+    """All good: nothing speaks against the candidate. Six of eight reaches the mark, but eight
+    cases cannot tell it from five. One of eight is a fail."""
+    numbers = {c.id: n for n, c in enumerate(load("draft"))}
     share, errors = SUITE.pass_marks
-    assert states == {
-        (good, share): PASS,
-        (good, errors): PASS,
-        (bad, share): FAIL,
-        (bad, errors): PASS,
-    }
+    for limit, state in ((8, PASS), (6, LOOK), (1, FAIL)):
+
+        def rating(pair: Pair, limit=limit) -> str:
+            good = numbers[pair.case] < limit
+            return ("better" if numbers[pair.case] % 2 else "equal") if good else "worse"
+
+        rate(finished, rating)
+        found = [(c.name, c.state) for c in score(finished.path, SUITE)]
+        assert found == [(share, state), (errors, PASS)] * 2
+    assert "mark reached" not in score(finished.path, SUITE)[0].value
+
+
+def test_a_reached_mark_says_so_although_the_interval_crosses_it(finished):
+    numbers = {c.id: n for n, c in enumerate(load("draft"))}
+    rate(finished, lambda p: "better" if numbers[p.case] < 6 else "worse")
+    assert "6 of 8" in score(finished.path, SUITE)[0].value
+    assert "mark reached" in score(finished.path, SUITE)[0].value
 
 
 def test_one_factual_error_fails_a_candidate(finished):
@@ -128,19 +133,35 @@ def test_one_factual_error_fails_a_candidate(finished):
     assert all(t.today_errors == [] for t in tally(finished.path))
 
 
-def test_an_answer_that_never_came_counts_against_the_candidate(tmp_path):
+def gaps(tmp_path, arm: str, status: str) -> RunDir:
+    """A run in which `arm` has no usable text for the first three cases."""
     run = RunDir.create(tmp_path, "drafts", {})
     cases = load("draft")
-    for arm in SUITE.arms:
+    for a in SUITE.arms:
         for n, case in enumerate(cases):
-            refused = arm.name == CANDIDATES[0] and n < 3
-            answer = Answer("refused") if refused else Answer("ok", "Text")
-            run.save(key_of(arm.name, case.id, 1), answer)
+            bad = a.name == arm and n < 3
+            run.save(key_of(a.name, case.id, 1), Answer(status) if bad else Answer("ok", "Text"))
     with open_workspace():
         SUITE.evaluate(run, cases)
+    return run
+
+
+def test_an_answer_that_never_came_counts_against_the_candidate(tmp_path):
+    run = gaps(tmp_path, CANDIDATES[0], "refused")
     assert len(read_key(run.path)) == 13
     rate(run, lambda p: "better")
-    assert [c.state for c in score(run.path, SUITE)] == [FAIL, PASS, PASS, PASS]
+    found = score(run.path, SUITE)
+    assert "5 of 8" in found[0].value
+    assert [c.state for c in found] == [LOOK, PASS, PASS, PASS]
+
+
+@pytest.mark.parametrize("status", ["refused", "truncated"])
+def test_a_missing_text_of_todays_version_is_not_the_candidates_fault(tmp_path, status):
+    run = gaps(tmp_path, TODAY, status)
+    rate(run, lambda p: "better")
+    found = score(run.path, SUITE)
+    assert {c.state for c in found} == {INCOMPLETE}
+    assert "today's version" in found[0].value
 
 
 def test_the_owners_error_box():

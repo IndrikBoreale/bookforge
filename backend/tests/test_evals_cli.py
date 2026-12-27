@@ -151,7 +151,8 @@ def test_a_paid_run_from_start_to_report(real_data, paid, capsys):
     report = (run.path / "report.md").read_text("utf-8")
     assert "Only some of the cases ran" in report
     assert "100.0 %" in report and "end_turn 6" in report
-    assert "pass, part" in report
+    assert "decides nothing (no gross loss found)" in report
+    assert "Changed since" not in report
     everything = "".join(p.read_text("utf-8") for p in run.path.iterdir())
     assert SECRET not in everything + capsys.readouterr().out
     sent = len(paid.sent)
@@ -188,11 +189,71 @@ def test_a_run_with_other_prompts_is_not_continued(real_data, paid, capsys):
     assert "start a new run" in capsys.readouterr().out
 
 
-def test_blind_and_score_need_a_blind_run(real_data, paid, capsys):
+def test_blind_and_judge_need_a_blind_run(real_data, paid, capsys):
     cli.main(["run", "entities", "--only", "c01", "--confirm", "--limit-usd", "5"])
     folder = str(only_run(real_data).path)
-    assert cli.main(["blind", folder]) == cli.main(["score", folder]) == 2
+    assert cli.main(["blind", folder]) == 2
     assert cli.main(["judge", folder]) == 2
+
+
+def test_doubtful_matches_are_decided_in_a_file_and_applied_by_score(real_data, paid, capsys):
+    perfect = paid.answer
+
+    def answer(params):
+        text = perfect(params)
+        return (
+            text.replace("Gerrit Voss", "Bruder Gerrits Voss")
+            if "haiku" in params["model"]
+            else text
+        )
+
+    paid.answer = answer
+    cli.main(["run", "entities", "--only", "c01", "--confirm", "--limit-usd", "5"])
+    folder = only_run(real_data).path
+    assert "1 doubtful matches wait" in capsys.readouterr().out
+    file = folder / "doubtful.yaml"
+    sent = len(paid.sent)
+    file.write_text(file.read_text("utf-8").replace("answer:", "answer: yes"), "utf-8")
+    assert cli.main(["score", str(folder)]) == 0
+    assert "matches wait" not in capsys.readouterr().out
+    assert "FAIL" not in (folder / "report.md").read_text("utf-8")
+    file.write_text(file.read_text("utf-8").replace("answer: 'yes'", "answer: no"), "utf-8")
+    cli.main(["score", str(folder)])
+    assert "Bruder Gerrits Voss" in (folder / "report.md").read_text("utf-8")
+    assert len(paid.sent) == sent
+
+
+def test_a_case_changed_after_the_run_is_noted_in_the_report(real_data, paid):
+    cli.main(["run", "entities", "--only", "c01", "--confirm", "--limit-usd", "5"])
+    run = only_run(real_data)
+    run.meta["basis"]["cases"]["c01-werft"] = "before"
+    run.write_json(run.path / "run.json", run.meta)
+    cli.main(["report", str(run.path)])
+    report = (run.path / "report.md").read_text("utf-8")
+    assert "Changed since this run began: the cases c01-werft." in report
+
+
+def test_a_run_in_use_is_left_alone(real_data, paid, capsys):
+    cli.main(["run", "entities", "--only", "c01", "--confirm", "--limit-usd", "0.06"])
+    run = only_run(real_data)
+    sent = len(paid.sent)
+    (run.path / "answers.jsonl").unlink()
+    with run.lock():
+        assert cli.main(["resume", str(run.path), "--confirm"]) == 1
+    assert "Another process" in capsys.readouterr().out
+    assert len(paid.sent) == sent
+
+
+@pytest.mark.parametrize("amount", ["nan", "inf", "-1", "0", "much"])
+def test_a_limit_has_to_be_an_amount(amount, capsys):
+    with pytest.raises(SystemExit):
+        cli.main(["run", "craft", f"--limit-usd={amount}"])
+
+
+def test_the_sdk_never_repeats_a_request_by_itself(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", SECRET)
+    get_settings.cache_clear()
+    assert runner.real_client().max_retries == 0
 
 
 def test_a_blind_run_from_start_to_score(real_data, paid, monkeypatch, capsys):
@@ -205,7 +266,7 @@ def test_a_blind_run_from_start_to_score(real_data, paid, monkeypatch, capsys):
     assert cli.main(["blind", str(folder)]) == 0
     assert opened and opened[0].startswith("file:")
     assert cli.main(["score", str(folder)]) == 0
-    assert "not rated yet" in capsys.readouterr().out
+    assert "decides nothing (incomplete)" in capsys.readouterr().out
     assert cli.main(["judge", str(folder)]) == 0
     assert "judge: dry run" in capsys.readouterr().out
     assert not (folder / "judge").exists()
