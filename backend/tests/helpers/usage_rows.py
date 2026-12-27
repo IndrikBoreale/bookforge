@@ -6,6 +6,8 @@ from app.costs import tracker
 from app.costs.tracker import CallInfo, UsageContext
 from app.outline import store as outlines
 from app.outline.models import OutlineEntryInput
+from app.projects import store as projects
+from app.projects.models import ProjectCreate
 
 # claude-opus-5-5: USD 20 per million output tokens
 MODEL = "claude-opus-5-5"
@@ -53,3 +55,11 @@ def written_chapters(slug: str, count: int) -> None:
 def outline(slug: str, count: int) -> None:
     entries = [OutlineEntryInput(title=f"Chapter {n}") for n in range(1, count + 1)]
     outlines.save_outline(slug, entries)
+
+
+def translation_of(source: str) -> str:
+    """An empty translation project of `source`."""
+    book = projects.get_project(source)
+    data = ProjectCreate(slug=f"{source}-en", title=book.title, language="en", genre=book.genre)
+    projects.create_project(data)
+    return projects.set_translation_of(data.slug, source).slug

@@ -1,6 +1,9 @@
 import pytest
 
-from tests.helpers.usage_rows import call, outline, written_chapters
+from app.chapters import store as chapters
+from app.db import connect
+from tests.helpers.usage_rows import call, outline, translation_of, written_chapters
+from tests.helpers.variants import make_variant
 
 
 def insight(client, slug):
@@ -144,9 +147,82 @@ def test_no_note_on_little_data_or_small_amounts(client, slug):
 
 
 def test_batch_calls_are_compared_among_themselves(client, slug):
+    # Together, the many cheap batch calls would make every direct one stand out
+    for _ in range(20):
+        call(slug, 0.1, profile="craft", batch=True)
     for _ in range(8):
-        call(slug, 0.5, profile="craft", batch=True)
-    for _ in range(8):
-        call(slug, 1.0, profile="craft")
+        call(slug, 0.6, profile="craft")
 
     assert insight(client, slug)["unusual"] == []
+
+
+def test_each_model_is_compared_by_itself(client, slug):
+    for _ in range(8):
+        call(slug, 0.2)
+    for _ in range(3):
+        call(slug, 2.0, model="claude-fable-5-2")
+
+    assert insight(client, slug)["unusual"] == []
+
+
+def test_a_fresh_cache_entry_makes_no_note(client, slug):
+    for _ in range(8):
+        call(slug, 0.1, cache_read_tokens=100_000)
+    # The first draft of a session writes the entry instead of reading it: USD 0.80 more
+    call(slug, 0.1, cache_write_tokens=100_000)
+
+    assert insight(client, slug)["unusual"] == []
+
+
+def test_only_recent_calls_are_noted(client, slug):
+    for _ in range(8):
+        call(slug, 0.5)
+    call(slug, 2.5, chapter=2)
+    with connect() as conn:
+        conn.execute("UPDATE llm_usage SET created_at = '2020-01-01' WHERE chapter = 2")
+
+    assert insight(client, slug)["unusual"] == []
+
+
+# --- Variants, translations and accepted chapters --------------------------------------
+
+
+def test_a_variant_is_named_and_its_outlook_says_what_it_covers(client, slug):
+    variant = make_variant(slug).slug
+    for _ in range(8):
+        call(slug, 0.5)
+    call(variant, 2.5)
+
+    book, own = insight(client, slug), insight(client, variant)
+
+    assert [n["variant"] for n in book["unusual"]] == [variant]
+    assert sum(r["calls"] for r in book["by_profile"]) == 9
+    assert sum(r["calls"] for r in own["by_profile"]) == 1
+    assert (book["projection"]["variant"], own["projection"]["variant"]) == (False, True)
+
+
+def test_a_translation_is_projected_from_the_originals_chapters(client, slug):
+    written_chapters(slug, 8)
+    translation = translation_of(slug)
+    for n in (1, 2, 3):
+        chapters.ensure_chapter(translation, n)
+        chapters.add_version(translation, n, "Mara climbed up to the lighthouse.", "translated")
+        call(translation, 0.5, chapter=n, profile="translation_chapter", action="translation")
+
+    result = insight(client, translation)["projection"]
+
+    assert (result["state"], result["basis_chapters"], result["remaining_chapters"]) == ("ok", 3, 5)
+
+
+def test_accepted_chapters_come_first(client, slug):
+    written_chapters(slug, 4)
+    outline(slug, 6)
+    for n, usd in enumerate((2.0, 2.0, 2.0, 0.1), start=1):
+        call(slug, usd, chapter=n)
+    for n in (1, 2, 3):
+        chapters.mark_approved(slug, n, "Summary.")
+
+    result = insight(client, slug)["projection"]
+
+    assert result["basis_chapters"] == 3
+    assert result["per_chapter_usd"] == pytest.approx(2.0)

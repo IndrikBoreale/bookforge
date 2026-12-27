@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from app.chapters import store as chapters
 from app.db import connect
 from app.outline import store as outlines
+from app.projects import store as projects
 
 MIN_CHAPTERS = 3
 # A chapter counts only if writing it was recorded: one written before the app recorded costs
@@ -43,6 +44,7 @@ class Projection(BaseModel):
     spent_usd: float = 0.0
     total_low_usd: float | None = None  # Spent plus remaining
     total_high_usd: float | None = None
+    variant: bool = False  # Then spent and total cover the variant's own calls only
 
 
 def _chapter_costs(slug: str) -> dict[int, float]:
@@ -61,8 +63,17 @@ def _chapter_costs(slug: str) -> dict[int, float]:
     return {r["chapter"]: r["cost"] for r in rows if r["written"]}
 
 
+def _planned(slug: str) -> list[int]:
+    """The chapters the book shall have: those of the outline; for a translation those the
+    original has text for."""
+    source = projects.get_project(slug).translation_of
+    if source:
+        return [c.number for c in chapters.list_chapters(source) if c.word_count]
+    return [e.number for e in outlines.get_outline(slug).entries]
+
+
 def project(slug: str, spent_usd: float) -> Projection:
-    planned = [e.number for e in outlines.get_outline(slug).entries]
+    planned = _planned(slug)
     written = {c.number: c.status for c in chapters.list_chapters(slug) if c.word_count}
     costs = {n: c for n, c in _chapter_costs(slug).items() if n in written}
     # A chapter still being worked on has not cost all it will: left out if enough are done
@@ -74,6 +85,7 @@ def project(slug: str, spent_usd: float) -> Projection:
         basis_chapters=len(basis),
         remaining_chapters=remaining,
         spent_usd=spent_usd,
+        variant=projects.book_of(slug) != slug,
     )
     if not planned:
         result.state = "no_outline"

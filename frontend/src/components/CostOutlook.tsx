@@ -26,6 +26,7 @@ export default function CostOutlook({ insight }: { insight: ProjectInsight }) {
                   cost: money(c.cost_usd),
                   usual: money(c.usual_usd),
                 })}
+                {c.variant && ` ${t('costs.unusualVariant', { name: c.variant })}`}
               </li>
             ))}
           </ul>
@@ -64,6 +65,7 @@ function ProjectionText({ projection }: { projection: Projection }) {
           perChapter: money(projection.per_chapter_usd ?? 0),
         })}
       </p>
+      {projection.variant && <p className="muted">{t('costs.projectionVariant')}</p>}
     </>
   )
 }
