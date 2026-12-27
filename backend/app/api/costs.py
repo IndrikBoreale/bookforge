@@ -3,8 +3,9 @@ from datetime import datetime
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
+from app.costs import ai_settings, calibration, insight, price_fetch, pricing, projection, tracker
 from app.costs import estimate as estimates
-from app.costs import price_fetch, pricing, tracker
+from app.llm.overrides import ProfileOverrides
 from app.projects import store as projects
 
 router = APIRouter(tags=["costs"])
@@ -14,10 +15,47 @@ class BudgetUpdate(BaseModel):
     limit_usd: float | None = Field(default=None, ge=0)
 
 
+class OverallInsight(BaseModel):
+    by_profile: list[insight.ProfileUsage]
+    calibration: calibration.Calibration
+
+
+class ProjectInsight(OverallInsight):
+    projection: projection.Projection
+    unusual: list[insight.UnusualCall]
+
+
 @router.get("/api/costs")
 def overall(since: datetime | None = None) -> tracker.OverallUsage:
     """since: only calls from this moment on (e.g. the start of the month)."""
     return tracker.overall_usage(since)
+
+
+@router.get("/api/costs/insight")
+def overall_insight() -> OverallInsight:
+    return OverallInsight(
+        by_profile=insight.by_profile(), calibration=calibration.chars_per_token()
+    )
+
+
+@router.get("/api/costs/ai-profiles")
+def get_ai_profiles() -> ai_settings.AiSettings:
+    return ai_settings.view()
+
+
+@router.put("/api/costs/ai-profiles")
+def save_ai_profiles(data: ProfileOverrides) -> ai_settings.AiSettings:
+    return ai_settings.save(data)
+
+
+@router.delete("/api/costs/ai-profiles")
+def reset_ai_profiles() -> ai_settings.AiSettings:
+    return ai_settings.reset()
+
+
+@router.delete("/api/costs/ai-profiles/{profile}")
+def reset_ai_profile(profile: str) -> ai_settings.AiSettings:
+    return ai_settings.reset(profile)
 
 
 @router.get("/api/costs/pricing")
@@ -44,6 +82,20 @@ def reset_pricing() -> pricing.Pricing:
 def project_costs(slug: str) -> tracker.ProjectUsage:
     projects.get_project(slug)  # 404 for unknown projects
     return tracker.project_usage(slug)
+
+
+@router.get("/api/projects/{slug}/costs/insight")
+def project_insight(slug: str) -> ProjectInsight:
+    projects.get_project(slug)
+    usage = tracker.project_usage(slug)
+    # As in the totals: a book includes its plot variants
+    where = "WHERE book = ?" if projects.book_of(slug) == slug else "WHERE project = ?"
+    return ProjectInsight(
+        by_profile=insight.by_profile(where, (slug,)),
+        calibration=calibration.chars_per_token(project=slug),
+        projection=projection.project(slug, usage.total.cost_usd),
+        unusual=insight.unusual_calls(where, (slug,)),
+    )
 
 
 @router.put("/api/projects/{slug}/costs/budget")
