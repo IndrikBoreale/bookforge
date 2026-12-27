@@ -106,6 +106,7 @@ def rewrite_passage(
     number: int,
     data: PassageRequest,
     *,
+    profile: str = "rewrite_passage",
     model: str | None = None,
     effort: llm.Effort | None = None,
 ) -> str:
@@ -119,8 +120,9 @@ def rewrite_passage(
             prompt=rest,
             prefix=chapter_context,
             max_tokens=16000,
-            model=model or profiles.model("rewrite_passage"),
-            effort=effort or profiles.effort("rewrite_passage"),
+            profile=profile,
+            model=model or profiles.model(profile),
+            effort=effort or profiles.effort(profile),
         )
     )
     if not text:

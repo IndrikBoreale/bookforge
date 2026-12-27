@@ -5,6 +5,7 @@ UsageMiddleware sets it per HTTP request from the URL, so feature code does not 
 it through; code can refine it with usage_context(action=...).
 """
 
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Literal
 
@@ -63,6 +64,17 @@ def usage_dict(usage: Any) -> dict[str, int]:
     }
 
 
+@dataclass(frozen=True)
+class CallInfo:
+    """What a call was beyond its tokens (M32); whatever is not known stays None."""
+
+    profile: str | None = None
+    effort: str | None = None
+    duration_ms: int | None = None
+    stop_reason: str | None = None
+    prompt_chars: int | None = None
+
+
 def _book(slug: str) -> str:
     """The book whose budget a project spends: a plot variant (M31) that of its original."""
     from app.projects.store import book_of
@@ -77,17 +89,20 @@ def record(
     batch: bool = False,
     chapter: int | None = None,
     ctx: UsageContext | None = None,
+    info: CallInfo | None = None,
 ) -> float:
-    """Store one call. Returns its cost in USD. The table keeps the total of cache writes;
-    the 1-hour part only changes the cost, which is computed here."""
+    """Store one call. Returns its cost in USD. cache_write_tokens is the total of cache
+    writes, cache_write_1h_tokens the 1-hour part of it."""
+    info = info or CallInfo()
     ctx = ctx or current()
     tokens = usage_dict(usage)
     cost = pricing.cost_usd(model, batch=batch, **tokens)
     with connect() as conn:
         conn.execute(
             "INSERT INTO llm_usage (project, book, chapter, action, model, batch, input_tokens,"
-            " output_tokens, cache_read_tokens, cache_write_tokens, cost_usd, created_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " output_tokens, cache_read_tokens, cache_write_tokens, cost_usd, created_at, profile,"
+            " effort, duration_ms, stop_reason, cache_write_1h_tokens, prompt_chars)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 ctx.project,
                 _book(ctx.project) if ctx.project else None,
@@ -101,6 +116,12 @@ def record(
                 tokens["cache_write_tokens"],
                 cost,
                 datetime.now(UTC).isoformat(),
+                info.profile,
+                info.effort,
+                info.duration_ms,
+                info.stop_reason,
+                tokens["cache_write_1h_tokens"],
+                info.prompt_chars,
             ),
         )
     return cost

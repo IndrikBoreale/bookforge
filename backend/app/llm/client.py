@@ -4,6 +4,7 @@ Request building lives in request.py, usage reporting in usage.py and the Batch 
 batch.py; their public names are re-exported here, so callers keep using `client`."""
 
 import json
+import logging
 import socket
 from collections.abc import Callable, Generator, Iterator
 from contextlib import suppress
@@ -12,6 +13,7 @@ from typing import Any
 
 from app.config import get_settings
 from app.errors import AppError
+from app.llm import profiles
 from app.llm.batch import (  # noqa: F401 (re-exported)
     anthropic_batch_poll,
     anthropic_batch_submit,
@@ -30,7 +32,9 @@ from app.llm.request import (  # noqa: F401 (re-exported)
     _content,
     _request,
     _translate_errors,
+    prompt_chars,
     status_error,
+    stop_error,
 )
 from app.llm.usage import (  # noqa: F401 (re-exported)
     OMITTED_THINKING_TOKENS,
@@ -38,12 +42,15 @@ from app.llm.usage import (  # noqa: F401 (re-exported)
     _report_partial,
     _thinking_tokens,
     report_usage,
+    running_call,
 )
+
+log = logging.getLogger(__name__)
 
 
 def _text_of(message) -> str:
-    if message.stop_reason == "refusal":
-        raise AppError(422, "llm.refused")
+    if error := stop_error(message.stop_reason):
+        raise error
     return "".join(block.text for block in message.content if block.type == "text").strip()
 
 
@@ -94,10 +101,8 @@ def anthropic_stream_llm(*, model: str, **request: Any) -> Iterator[str]:
             # Aborted by the reader (generator closed) or failed mid-way: book what was used.
             if not recorded:
                 _report_partial(stream, model, "".join(received))
-    if final.stop_reason == "refusal":
-        raise AppError(422, "llm.refused")
-    if final.stop_reason == "max_tokens":
-        raise AppError(422, "llm.too_long")
+    if error := stop_error(final.stop_reason):
+        raise error
 
 
 _llm: Callable[..., str] = anthropic_llm
@@ -121,6 +126,31 @@ def reset_llm() -> None:
     set_batch(anthropic_batch_submit, anthropic_batch_poll)
 
 
+def _ask(
+    system: System,
+    prompt: str,
+    model: str | None,
+    max_tokens: int,
+    effort: Effort,
+    prefix: str | None,
+    profile: str | None,
+    schema: dict | None = None,
+) -> str:
+    _check_key(_llm is anthropic_llm)
+    extra: dict[str, Any] = {"prefix": prefix} if prefix else {}
+    if schema is not None:
+        extra["schema"] = schema
+    with running_call(profile, effort, prompt_chars(system, prompt, prefix)):
+        return _llm(
+            system=system,
+            prompt=prompt,
+            model=model or get_settings().bookforge_model_analysis,
+            max_tokens=max_tokens,
+            effort=effort,
+            **extra,
+        )
+
+
 def complete(
     *,
     system: System,
@@ -129,18 +159,11 @@ def complete(
     max_tokens: int = 16000,
     effort: Effort = "medium",
     prefix: str | None = None,
+    profile: str | None = None,
 ) -> str:
-    """prefix: optional stable start of the user prompt, cached separately (see _content)."""
-    _check_key(_llm is anthropic_llm)
-    extra = {"prefix": prefix} if prefix else {}
-    return _llm(
-        system=system,
-        prompt=prompt,
-        model=model or get_settings().bookforge_model_analysis,
-        max_tokens=max_tokens,
-        effort=effort,
-        **extra,
-    )
+    """prefix: optional stable start of the user prompt, cached separately (see _content).
+    profile: the call profile the usage is booked with; it comes with `**profiles.kwargs(...)`."""
+    return _ask(system, prompt, model, max_tokens, effort, prefix, profile)
 
 
 def complete_json(
@@ -152,24 +175,30 @@ def complete_json(
     max_tokens: int = 16000,
     effort: Effort = "medium",
     prefix: str | None = None,
+    profile: str | None = None,
 ) -> Any:
-    """Response as JSON, guaranteed schema-conformant by output_config.format.
-    prefix: as for complete()."""
-    _check_key(_llm is anthropic_llm)
-    extra = {"prefix": prefix} if prefix else {}
-    text = _llm(
-        system=system,
-        prompt=prompt,
-        model=model or get_settings().bookforge_model_analysis,
-        max_tokens=max_tokens,
-        effort=effort,
-        schema=schema,
-        **extra,
-    )
+    """Response as JSON, guaranteed schema-conformant by output_config.format; an invalid one is
+    asked again once from the next stronger model (`profiles.stronger_model`).
+    prefix, profile: as for complete()."""
+
+    def ask(model: str) -> Any:
+        text = _ask(system, prompt, model, max_tokens, effort, prefix, profile, schema)
+        try:
+            return json.loads(text)
+        except json.JSONDecodeError:
+            raise AppError(502, "llm.invalid_json") from None
+
+    first = model or get_settings().bookforge_model_analysis
     try:
-        return json.loads(text)
-    except json.JSONDecodeError:
-        raise AppError(502, "llm.invalid_json") from None
+        return ask(first)
+    except AppError as exc:
+        if profile is None or exc.detail["code"] != "llm.invalid_json":
+            raise
+        stronger = profiles.stronger_model(profile, first)
+        if stronger is None:
+            raise
+    log.warning("Invalid answer from %s for %s, asking %s", first, profile, stronger)
+    return ask(stronger)
 
 
 def stream(
@@ -180,18 +209,21 @@ def stream(
     max_tokens: int = 64000,
     effort: Effort = "high",
     prefix: str | None = None,
+    profile: str | None = None,
 ) -> Generator[str]:
     """The pieces of the answer. While Claude is silent, an empty piece comes every tenth of a
     second: the moment to cancel, by closing the generator (see reading.py). The usage is booked
-    to what `usage_context` says now, wherever the generator is read or closed."""
+    to what `usage_context` says now, wherever the generator is read or closed.
+    profile: as for complete()."""
     _check_key(_stream_llm is anthropic_stream_llm)
     extra = {"prefix": prefix} if prefix else {}
-    inner = _stream_llm(
-        system=system,
-        prompt=prompt,
-        model=model or get_settings().bookforge_model_writer,
-        max_tokens=max_tokens,
-        effort=effort,
-        **extra,
-    )
-    return read_in_thread(inner, copy_context())
+    with running_call(profile, effort, prompt_chars(system, prompt, prefix)):
+        inner = _stream_llm(
+            system=system,
+            prompt=prompt,
+            model=model or get_settings().bookforge_model_writer,
+            max_tokens=max_tokens,
+            effort=effort,
+            **extra,
+        )
+        return read_in_thread(inner, copy_context())
