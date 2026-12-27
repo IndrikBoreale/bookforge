@@ -45,7 +45,7 @@ def _task(sheet: Sheet) -> str:
 
 
 def items(folder: Path, suite: BlindSuite, cases: list[Case], texts: Texts) -> list[Item]:
-    """Two requests per pair: `<pair>/today-first` and `<pair>/candidate-first`."""
+    """Two requests per pair: `judge/<pair>/today-first` and `.../candidate-first`."""
     by_id = {c.id: c for c in cases}
     found = []
     for pair in blind.read_key(folder):
@@ -53,7 +53,7 @@ def items(folder: Path, suite: BlindSuite, cases: list[Case], texts: Texts) -> l
         new = texts.found[(pair.candidate, pair.case)]
         task = _task(suite.sheet(by_id[pair.case]))
         for order, first, second in (("today-first", old, new), ("candidate-first", new, old)):
-            key = f"{pair.id}/{order}"
+            key = f"judge/{pair.id}/{order}"
             request = llm.batch_request(
                 key,
                 system=TEXTS["judge_system"],
@@ -91,8 +91,8 @@ def report(run: RunDir, folder: Path) -> str:
     errors: list[str] = []
     for pair in blind.read_key(folder):
         row = table.setdefault(pair.candidate, dict.fromkeys(names, 0))
-        first = _verdict(run, f"{pair.id}/today-first")
-        second = _verdict(run, f"{pair.id}/candidate-first")
+        first = _verdict(run, f"judge/{pair.id}/today-first")
+        second = _verdict(run, f"judge/{pair.id}/candidate-first")
         if first is None or second is None:
             row["no answer"] += 1
             continue

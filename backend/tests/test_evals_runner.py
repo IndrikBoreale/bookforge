@@ -1,5 +1,8 @@
 """Money and interruptions: the dollar limit, batches, and going on after a stop."""
 
+from contextlib import contextmanager
+from types import SimpleNamespace
+
 import anthropic
 import httpx
 import pytest
@@ -201,6 +204,33 @@ def test_a_direct_call_that_breaks_off_is_booked_at_its_most(run):
     assert RunDir(run.path).spent() == item.at_most
     runner.run_direct(run, [item], 1, client, quiet)
     assert run.spent() > item.at_most
+
+
+def test_a_connection_that_breaks_in_the_middle_is_an_error_not_a_crash(run, monkeypatch):
+    client = FakeClient(lambda p: "gut")
+    stream = client.beta.messages.stream
+
+    @contextmanager
+    def broken(**kwargs):
+        with stream(**kwargs):
+            yield SimpleNamespace(get_final_message=lambda: (_ for _ in ()).throw(OSError("cut")))
+
+    client.beta.messages.stream = broken
+    item = items(1, batch=False)[0]
+    runner.run_direct(run, [item], 1, client, quiet)
+    assert run.answers[item.key].status == ERROR
+    assert len(client.sent) == 2
+    assert run.spent() == pytest.approx(2 * item.at_most)
+
+
+def test_a_batch_that_cannot_be_read_is_kept_for_resume(run):
+    client = FakeClient(lambda p: "gut")
+    client.messages.batches.retrieve = lambda _id: (_ for _ in ()).throw(
+        api_error(anthropic.InternalServerError, 500)
+    )
+    with pytest.raises(RunStopped, match="resume"):
+        batches(run, items(2, batch=True), 5, client)
+    assert RunDir(run.path).open_batch()["id"] == "msgbatch_1"
 
 
 def test_a_wrong_key_stops_the_run_at_once(run):

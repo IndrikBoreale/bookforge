@@ -39,7 +39,7 @@ def dry_run(name: str, items: list[Item], limit: float) -> str:
         parts = runner.parts_needed(items, limit)
         lines.append(
             f"The limit is held against the most a batch could cost (${most:.2f} for all), so the"
-            + (f" run goes out in about {parts} batches." if parts else " run would stop early.")
+            + (f" run goes out in about {parts} batch(es)." if parts else " run would stop early.")
             + " A higher --limit-usd means fewer batches, not a higher cost."
         )
     lines.append("Nothing was sent. Add --confirm to run it.")

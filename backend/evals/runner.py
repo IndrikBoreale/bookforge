@@ -92,6 +92,11 @@ def _send(client: Any, item: Item) -> tuple[Answer, float | None]:
             raise RunStopped(f"The API refused the key or the account: {_reason(exc)}") from None
         # An answer that broke off was billed, but nobody says how much
         return Answer(ERROR, error=_reason(exc)), item.at_most if started else 0.0
+    except Exception as exc:
+        # A connection that breaks in the middle of a stream is not always an APIError
+        if not started:
+            raise
+        return Answer(ERROR, error=type(exc).__name__), item.at_most
     return answer_of(message, time.monotonic() - began), None
 
 
@@ -234,8 +239,13 @@ def run_batches(
         if batch is not None:
             if batch["id"] is None:
                 raise RunStopped(LOST.format(reason="interrupted while sending"))
-            _wait(batch["id"], client, say, sleep)
-            _collect(run, batch, models, client)
+            try:
+                _wait(batch["id"], client, say, sleep)
+                _collect(run, batch, models, client)
+            except anthropic.APIError as exc:
+                raise RunStopped(
+                    f"Batch {batch['id']} could not be read: {_reason(exc)}. `resume` tries again."
+                ) from None
             say(f"Batch done, about ${run.spent():.2f} spent so far.")
             continue
         todo = _todo(run, items)

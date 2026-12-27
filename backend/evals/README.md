@@ -40,7 +40,7 @@ uv run python -m evals judge <folder>   # optional opinion of Claude, dry withou
 | 2 | `approval` | 54, batch | $1.14 | $1.50 |
 | 3 | `passages` | 48 | $2.72 | $4.00 |
 | 3 | `drafts` | 24 | $2.94 | $4.00 |
-| 3 | `judge` | 2 per pair, batch | see its dry run | $2.00 |
+| 3 | `judge` | 72 or 32, batch | $0.87 (passages), $0.59 (drafts) | $2.00 |
 
 All amounts are estimates: 3.5 characters per token and an assumed answer length per arm (`output` in the suite), thinking included. The report shows the real usage values of the API and the cost they add up to by the app's price table. Your bill in the Claude Console is what counts.
 
