@@ -1,9 +1,15 @@
 """Series (M7): review across volumes, removing volumes, shared glossary and genre mix."""
 
 import json
+import shutil
+
+import pytest
 
 from app.chapters import store as chapters
+from app.errors import AppError
 from app.llm import client as llm
+from app.projects import store as projects
+from app.series import removal
 from tests.helpers import series as series_helpers
 from tests.helpers.series import write_book
 
@@ -60,6 +66,15 @@ def test_remove_volume_and_delete_series(client, series, project):
     ]
     assert client.delete(f"/api/series/{s}").status_code == 204
     assert client.get(f"/api/series/{s}").json()["detail"]["code"] == "series.not_found"
+
+
+def test_a_volume_name_never_leads_out_of_the_projects_folder(series, project):
+    root = projects.projects_root()
+    shutil.copytree(root / project["slug"], root.parent / "outside")
+    assert projects.stored("../outside") is None
+    with pytest.raises(AppError) as error:
+        removal.remove_volume(series["slug"], "../outside")
+    assert error.value.detail["code"] == "series.volume_not_found"
 
 
 def test_translation_glossary_shared_across_series(client, series, project):

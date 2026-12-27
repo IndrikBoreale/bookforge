@@ -131,9 +131,10 @@ def remove_volume(slug: str, project_slug: str) -> Series:
 
 def _remove(slug: str, volume: str) -> None:
     changed: Changed = []
-    note = _staging_root() / f"{LEAVING}{volume}.{uuid.uuid4().hex[:8]}"
     with order.lock:  # From here on nothing new of the volume goes into the series Bible
         project = projects.get_project(volume)
+        name = projects.project_dir(volume).name  # The checked name, never the one of the request
+        note = _staging_root() / f"{LEAVING}{name}.{uuid.uuid4().hex[:8]}"
         noted = {"series": slug, "plan": {volume: _kept(slug, project)}}
         jsonfile.write_json(note, noted)
     try:
