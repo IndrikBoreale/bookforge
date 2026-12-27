@@ -89,8 +89,6 @@ class _Steps:
                 max_tokens=64000,
                 **profiles.kwargs("autopilot_draft"),
             ).strip()
-        if not text:
-            raise AppError(502, "llm.empty")
         version = self.commit(text, "", kind="generated")
         self.run.start_version = version
         try:

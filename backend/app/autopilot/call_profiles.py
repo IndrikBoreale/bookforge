@@ -7,5 +7,5 @@ PROFILES = {
     "autopilot_draft": Profile("writer", "high"),
     "autopilot_passage": Profile("writer", "medium"),
     "autopilot_review": Profile("review", "medium"),
-    "autopilot_verify": Profile("review", "low"),
+    "autopilot_verify": Profile("fast", "low"),
 }

@@ -14,7 +14,7 @@
       "overloaded": "Claude is currently overloaded. Please try again in a few minutes.",
       "connection_error": "No connection to the Claude API.",
       "refused": "Claude declined the request.",
-      "too_long": "Claude hit the maximum length. Reduce the chapter length in the settings.",
+      "too_long": "Claude's answer reached the maximum length and was cut off, so it was not used. Please try again. If it was a chapter text, reduce the chapter length in the settings.",
       "empty": "Claude returned no text.",
       "invalid_json": "Claude returned an invalid answer. Please try again."
     },

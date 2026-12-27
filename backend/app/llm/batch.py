@@ -2,14 +2,24 @@
 
 import re
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 from app.config import get_settings
 from app.costs import tracker
+from app.costs.tracker import CallInfo
 from app.errors import AppError
+from app.llm import batch_calls
 from app.llm.blocks import System
-from app.llm.request import Effort, _check_key, _client, _request, _translate_errors
-from app.llm.usage import report_usage
+from app.llm.request import (
+    Effort,
+    _check_key,
+    _client,
+    _request,
+    _translate_errors,
+    stop_error,
+)
+from app.llm.usage import ABORTED, report_usage
 
 
 def batch_request(
@@ -22,9 +32,11 @@ def batch_request(
     max_tokens: int = 32000,
     effort: Effort = "medium",
     prefix: str | None = None,
+    profile: str | None = None,
 ) -> dict[str, Any]:
     """One request for the Batch API. Without betas/fallbacks: the Batch API rejects them.
-    prefix: as for complete(); the Batch API reads cached prefixes too."""
+    prefix: as for complete(); the Batch API reads cached prefixes too.
+    profile: as for complete(); it travels next to the request, `batch_submit` takes it out."""
     params = _request(
         system=system,
         prompt=prompt,
@@ -36,7 +48,7 @@ def batch_request(
     )
     params.pop("betas")
     params.pop("fallbacks")
-    return {"custom_id": custom_id, "params": params}
+    return {"custom_id": custom_id, "params": params, "profile": profile}
 
 
 def anthropic_batch_submit(requests: list[dict[str, Any]]) -> str:
@@ -68,21 +80,23 @@ def anthropic_batch_poll(batch_id: str) -> dict[str, Any]:
             result = item.result
             if result.type == "succeeded":
                 message = result.message
-                if message.stop_reason == "refusal":
-                    entry = {"ok": False, "error": "llm.refused"}
-                elif message.stop_reason == "max_tokens":
-                    entry = {"ok": False, "error": "llm.too_long"}
+                if error := stop_error(message.stop_reason):
+                    entry = {"ok": False, "error": error.detail["code"]}
                 else:
                     text = "".join(b.text for b in message.content if b.type == "text")
                     entry = {"ok": True, "text": text}
                 # Billed in every case, so the usage travels along for cost tracking.
                 entry["model"] = message.model
                 entry["usage"] = tracker.usage_dict(message.usage)
+                entry["stop_reason"] = message.stop_reason or ABORTED
                 results[item.custom_id] = entry
             else:
                 # i18n-codes: batch.errored batch.canceled batch.expired
                 results[item.custom_id] = {"ok": False, "error": f"batch.{result.type}"}
         info["results"] = results
+        if batch.ended_at is not None:
+            taken = batch.ended_at - batch.created_at
+            info["duration_ms"] = round(taken.total_seconds() * 1000)
         return info
 
 
@@ -98,17 +112,23 @@ def set_batch(submit: Callable[..., str], poll: Callable[..., dict[str, Any]]) -
 
 def batch_submit(requests: list[dict[str, Any]]) -> str:
     _check_key(_batch_submit is anthropic_batch_submit)
-    return _batch_submit(requests)
+    batch_id = _batch_submit(
+        [{"custom_id": r["custom_id"], "params": r["params"]} for r in requests]
+    )
+    batch_calls.remember(batch_id, requests)
+    return batch_id
 
 
 _CHAPTER_ID = re.compile(r"^ch-(\d+)$")
 
 
 def batch_poll(batch_id: str) -> dict[str, Any]:
-    """Results are fetched once when the batch has ended; their usage is recorded then."""
+    """Results are fetched once when the batch has ended; their usage is recorded then.
+    Each one's duration is that of the whole batch: the API has no other."""
     if _batch_poll is anthropic_batch_poll and not get_settings().api_key_configured:
         raise AppError(400, "llm.no_api_key")
     info = _batch_poll(batch_id)
+    calls = batch_calls.recall(batch_id) if info.get("results") else {}
     for custom_id, result in (info.get("results") or {}).items():
         if result.get("usage"):
             match = _CHAPTER_ID.match(custom_id)
@@ -117,5 +137,7 @@ def batch_poll(batch_id: str) -> dict[str, Any]:
                 result["usage"],
                 batch=True,
                 chapter=int(match[1]) if match else None,
+                stop_reason=result.get("stop_reason"),
+                info=replace(calls.get(custom_id, CallInfo()), duration_ms=info.get("duration_ms")),
             )
     return info

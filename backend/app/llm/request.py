@@ -51,6 +51,11 @@ def _request(
     )
 
 
+def prompt_chars(system: System, prompt: str, prefix: str | None) -> int:
+    blocks = [system] if isinstance(system, str) else system
+    return sum(map(len, blocks)) + len(prefix or "") + len(prompt)
+
+
 def _content(prompt: str, prefix: str | None, changing: str = "") -> str | list[dict[str, Any]]:
     """User message. A stable prefix (e.g. the chapter context) gets its own cache marker,
     so several calls that only differ in the rest of the prompt read it from the cache. The
@@ -92,6 +97,21 @@ def status_error(status: int, message: str) -> AppError:
     if status == 529:
         return AppError(503, "llm.overloaded")
     return AppError(502, "llm.api_error", status=status)
+
+
+def stop_error(stop_reason: str | None) -> AppError | None:
+    """The error of an answer that must not be used although the API call succeeded; None for a
+    complete one. Whatever is not known to be complete is not."""
+    if stop_reason in ("end_turn", "stop_sequence"):
+        return None
+    if stop_reason is None:  # The answer just ended: the connection was closed in the middle
+        return AppError(502, "llm.connection_error")
+    if stop_reason == "refusal":
+        return AppError(422, "llm.refused")
+    if stop_reason in ("max_tokens", "model_context_window_exceeded"):  # Cut off
+        return AppError(422, "llm.too_long")
+    # schema_enforcement_failed (models after 5.5), or a reason this app does not know
+    return AppError(502, "llm.invalid_json")
 
 
 def _check_key(real: bool) -> None:

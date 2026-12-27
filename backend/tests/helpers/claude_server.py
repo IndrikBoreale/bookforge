@@ -54,14 +54,16 @@ def end(stop_reason: str) -> list[dict]:
 
 class ClaudeServer(ThreadingHTTPServer):
     """Answers every call with `events`, then says nothing more until the caller hangs up, unless
-    the events end the message. `silent` counts the calls that wait, `hung_up` those that ended.
-    Clearing `answering` holds back even the response headers, `starting` what follows them."""
+    the events end the message or `ends_early`: then the answer just stops, without an error.
+    `silent` counts the calls that wait, `hung_up` those that ended. Clearing `answering` holds
+    back even the response headers, `starting` what follows them."""
 
     daemon_threads = True
 
-    def __init__(self, events: Sequence[dict]) -> None:
+    def __init__(self, events: Sequence[dict], ends_early: bool = False) -> None:
         super().__init__(("127.0.0.1", 0), _Handler)
         self.events = events
+        self.ends_early = ends_early
         self.answering = threading.Event()
         self.answering.set()
         self.starting = threading.Event()
@@ -99,7 +101,8 @@ class _Handler(BaseHTTPRequestHandler):
                 self.server.starting.wait(10)
             for event in self.server.events:
                 self._send(f"event: {event['type']}\ndata: {json.dumps(event)}\n\n".encode())
-            if self.server.events[-1]["type"] in ("message_stop", "error"):
+            last = self.server.events[-1]["type"] if self.server.events else ""
+            if self.server.ends_early or last in ("message_stop", "error"):
                 self._send(b"")
                 return
             self.server.silent.release()
@@ -115,12 +118,15 @@ class _Handler(BaseHTTPRequestHandler):
 
 
 @contextmanager
-def claude_server(monkeypatch, events: Sequence[dict]) -> Iterator[ClaudeServer]:
-    """Every streamed call goes through the real client code and SDK to a local server."""
-    with ClaudeServer(events) as server:
+def claude_server(
+    monkeypatch, events: Sequence[dict], ends_early: bool = False
+) -> Iterator[ClaudeServer]:
+    """Every call goes through the real client code and SDK to a local server."""
+    with ClaudeServer(events, ends_early) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         sdk = anthropic.Anthropic(api_key="offline", base_url=server.url)
         monkeypatch.setattr(llm, "_client", lambda: sdk)
+        llm.set_llm(lambda **kwargs: llm.anthropic_llm(**kwargs))
         llm.set_stream_llm(lambda **kwargs: llm.anthropic_stream_llm(**kwargs))
         try:
             yield server

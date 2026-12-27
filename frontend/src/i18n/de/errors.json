@@ -14,7 +14,7 @@
       "overloaded": "Claude ist gerade überlastet. Bitte in ein paar Minuten erneut versuchen.",
       "connection_error": "Keine Verbindung zur Claude API.",
       "refused": "Claude hat die Anfrage abgelehnt.",
-      "too_long": "Claude hat die maximale Länge erreicht. Kürze die Kapitellänge in den Einstellungen.",
+      "too_long": "Claudes Antwort hat die maximale Länge erreicht und wurde abgeschnitten, deshalb wurde sie nicht verwendet. Bitte erneut versuchen. War es ein Kapiteltext, kürze die Kapitellänge in den Einstellungen.",
       "empty": "Claude hat keinen Text geliefert.",
       "invalid_json": "Claude hat eine ungültige Antwort geliefert. Bitte erneut versuchen."
     },

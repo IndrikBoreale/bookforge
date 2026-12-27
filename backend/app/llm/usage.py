@@ -1,25 +1,78 @@
 """Usage reporting of LLM calls, including the estimate for streams that end early."""
 
 import logging
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass, replace
 from typing import Any
 
 from app.costs import tracker
+from app.costs.tracker import CallInfo
 
 log = logging.getLogger(__name__)
 
 
-def report_usage(
-    model: str, usage: Any, *, batch: bool = False, chapter: int | None = None
-) -> None:
-    """Record the tokens of one call (M13). Tracking errors never break the actual call."""
+# Stop reason of an answer that was cancelled or failed before Claude ended it
+ABORTED = "aborted"
+
+
+@dataclass(frozen=True)
+class _Running:
+    info: CallInfo
+    started: float
+
+
+_running: ContextVar[_Running | None] = ContextVar("bookforge_llm_call", default=None)
+
+
+@contextmanager
+def running_call(profile: str | None, effort: str, prompt_chars: int) -> Iterator[None]:
+    """Whatever is reported within belongs to this call, so its profile need not be passed
+    through the functions that make the call (real or fake)."""
+    if profile is None:
+        log.warning("A Claude call without a call profile")
+    info = CallInfo(profile=profile, effort=effort, prompt_chars=prompt_chars)
+    token = _running.set(_Running(info, time.monotonic()))
     try:
-        tracker.record(model, usage, batch=batch, chapter=chapter)
+        yield
+    finally:
+        _running.reset(token)
+
+
+def _current_info() -> CallInfo:
+    running = _running.get()
+    if running is None:
+        return CallInfo()
+    milliseconds = round((time.monotonic() - running.started) * 1000)
+    return replace(running.info, duration_ms=milliseconds)
+
+
+def report_usage(
+    model: str,
+    usage: Any,
+    *,
+    batch: bool = False,
+    chapter: int | None = None,
+    stop_reason: str | None = None,
+    info: CallInfo | None = None,
+) -> None:
+    """Record the tokens of one call (M13). `info` defaults to the running call's. Tracking
+    errors never break the actual call."""
+    try:
+        info = info or _current_info()
+        if stop_reason is not None:
+            info = replace(info, stop_reason=stop_reason)
+        tracker.record(model, usage, batch=batch, chapter=chapter, info=info)
     except Exception:
         log.exception("Recording LLM usage failed")
 
 
 def _report_message(message, model: str) -> None:
-    report_usage(getattr(message, "model", None) or model, message.usage)
+    report_usage(
+        getattr(message, "model", None) or model, message.usage, stop_reason=message.stop_reason
+    )
 
 
 # Thinking tokens assumed for a thinking block whose text is not returned (display "omitted",
@@ -56,4 +109,4 @@ def _report_partial(stream, model: str, text: str | None = None) -> None:
     usage = tracker.usage_dict(snapshot.usage)
     estimate = -(-len(text) // 4) + _thinking_tokens(blocks)
     usage["output_tokens"] = max(usage["output_tokens"], estimate)
-    report_usage(getattr(snapshot, "model", None) or model, usage)
+    report_usage(getattr(snapshot, "model", None) or model, usage, stop_reason=ABORTED)

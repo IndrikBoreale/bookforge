@@ -26,7 +26,8 @@ from app.projects.db import connect
 from app.projects.models import Project
 
 log = logging.getLogger(__name__)
-MAX_TOKENS = 2500
+# About 900 words; thinking counts towards the ceiling too
+MAX_TOKENS = 6000
 
 
 def boundary(project: Project, number: int) -> int:

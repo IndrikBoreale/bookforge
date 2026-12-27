@@ -32,6 +32,7 @@ def test_every_profile_resolves_to_a_configured_model_and_valid_effort():
         else:
             assert profiles.model(name) in configured, name
             assert profiles.kwargs(name) == {
+                "profile": name,
                 "model": profiles.model(name),
                 "effort": profile.effort,
             }

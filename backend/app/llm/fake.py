@@ -21,6 +21,7 @@ import numpy as np
 from app.llm import client
 from app.llm.blocks import System, system_text
 from app.llm.reading import current_cancel
+from app.llm.usage import ABORTED
 
 log = logging.getLogger(__name__)
 
@@ -177,7 +178,7 @@ def fake_llm(
 ) -> str:
     _think(prefix, prompt)
     text = _answer(schema, prefix, prompt)
-    client.report_usage(model, _usage(system, prompt, prefix, text))
+    client.report_usage(model, _usage(system, prompt, prefix, text), stop_reason="end_turn")
     return text
 
 
@@ -193,6 +194,7 @@ def fake_stream_llm(
     text = prose()
     pause = 0.1 if SLOW_MARK in prompt else 0.0
     sent = 0
+    stop_reason = ABORTED
     try:
         if _think(prefix, prompt):
             return
@@ -201,9 +203,11 @@ def fake_stream_llm(
             sent += len(piece)
             yield piece
             time.sleep(pause)
+        stop_reason = "end_turn"
     finally:
         # Also books an aborted stream, with the text sent so far.
-        client.report_usage(model, _usage(system, prompt, prefix, text[:sent]))
+        usage = _usage(system, prompt, prefix, text[:sent])
+        client.report_usage(model, usage, stop_reason=stop_reason)
 
 
 _batches: dict[str, list[dict[str, Any]]] = {}
@@ -231,12 +235,14 @@ def fake_batch_poll(batch_id: str) -> dict[str, Any]:
             "text": text,
             "model": params["model"],
             "usage": _usage(system, prompt, None, text),
+            "stop_reason": "end_turn",
         }
     done = len(results)
     return {
         "status": "ended",
         "counts": {"processing": 0, "succeeded": done, "errored": 0},
         "results": results,
+        "duration_ms": 0,
     }
 
 
