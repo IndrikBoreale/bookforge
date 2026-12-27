@@ -16,7 +16,7 @@ Tarek knipste. »Sein Bruder wartet draußen. Gerrit Voss. Er hat ihn gefunden, 
 
 »Er hat zuerst seinen Anwalt angerufen und dann uns.«
 
-Sie richtete sich auf. Das Knie knackte. Durch die schmutzigen Scheiben sah sie den Mann auf einem Poller sitzen, den Rücken zur Halle, die Hände zwischen den Knien. Jette war wütend auf ihn. Sie war auch traurig, denn der Tote erinnerte sie an ihren Vater, und sie fühlte sich hilflos und sehr allein.
+Sie richtete sich auf. Das Knie knackte. Durch die schmutzigen Scheiben sah sie den Mann auf einem Poller sitzen, den Rücken zur Halle, die Hände zwischen den Knien. Jette presste die Lippen zusammen, denn es ärgerte sie, dass der Anwalt vor der Polizei an der Reihe gewesen war.
 
 Sie trat hinaus. Der Wind kam von Osten und trieb den Geruch der Räucherei über das Becken.
 
@@ -34,7 +34,7 @@ Gerrits Kopf fuhr herum, dann sah er wieder aufs Wasser. »Nichts. Der Kutter kr
 
 »An wen?«
 
-Er rieb mit dem Daumen über einen Riss in seiner Handfläche. Gerrit überlegte, ob sie von dem Geld wusste, und beschloss, ihr nur die halbe Wahrheit zu sagen. »An einen aus Hamburg. Fragen Sie Frau Kröger, die macht die Bücher.«
+Er rieb mit dem Daumen über einen Riss in seiner Handfläche. Von dem Geld durfte sie nichts erfahren, die Hälfte musste reichen. »An einen aus Hamburg. Fragen Sie Frau Kröger, die macht die Bücher.«
 
 Jette stand auf. Unter seinem linken Daumennagel saß ein schmaler Rand, der blau sein konnte oder schwarz. Sie sagte nichts dazu. Sie bat ihn nur, in der Stadt zu bleiben, und er nickte, als hätte er mit mehr gerechnet.
 
@@ -42,9 +42,9 @@ Jette stand auf. Unter seinem linken Daumennagel saß ein schmaler Rand, der bla
 
 Das Büro lag über der Halle, eine Kammer mit Gasofen und einem Kalender der Sparkasse. Frieda Kröger hatte Kaffee gekocht, den niemand trank. Sie saß sehr gerade hinter einer Schreibmaschine, die sie seit Jahren nicht mehr brauchte.
 
-»Wie du weißt, Tarek«, sagte Jette auf der Treppe, »arbeiten wir beide seit sechs Jahren zusammen bei der Kripo, und wie du ebenfalls weißt, gehört die Werft seit drei Generationen der Familie Voss, die in Wieksund sehr angesehen ist.«
+»Sechs Jahre machen wir das jetzt zusammen«, sagte Jette auf der Treppe, »und mit so einer alten Familie hatten wir noch nie zu tun. Drei Generationen Voss, und ganz Wieksund zieht den Hut.«
 
-»Ja, und ihr Vater Hinrich hat sie nach dem Krieg wieder aufgebaut, das wissen wir ja beide«, sagte Tarek.
+»Der Vater, Hinrich, hat die Werft nach dem Krieg wieder aufgebaut«, sagte Tarek.
 
 Frau Kröger rückte die Zuckerdose zurecht, als die beiden eintraten. »Sie wollen das Kassenbuch.«
 

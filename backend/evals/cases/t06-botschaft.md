@@ -18,7 +18,7 @@ Ines lächelte nicht, aber sie prägte es sich ein. Mittwochs, hatte Weller gesa
 
 »Dann haben wir uns umsonst schön angezogen.«
 
-Sie stiegen aus. Die Garage roch nach Gummi und feuchtem Beton. Irgendwo tropfte etwas in eine Pfütze, in genau dem Takt, in dem Ines' Vater früher beim Nachdenken mit dem Kugelschreiber geklopft hatte.
+Sie stiegen aus. Die Garage roch nach Gummi und feuchtem Beton. Irgendwo in der Dunkelheit tropfte etwas in eine Pfütze, in genau dem Takt, in dem Ines' Vater früher beim Nachdenken mit dem Kugelschreiber geklopft hatte.
 
 * * *
 
@@ -38,7 +38,7 @@ Die Tür mit dem Messingschild hatte ein altes Schloss, das ein neues vortäusch
 
 »*Krieg und Frieden*, in Pappe«, flüsterte Feline. »Barbaren.«
 
-Sie legte das Stethoskop bereit, strich über das Drehrad und hielt inne. Dann stellte sie, ohne zu horchen, die Zahlen ein: vier, siebzehn, einunddreißig, neun. »Die Kombination ist das Datum, an dem seine Frau gestorben ist, rückwärts«, flüsterte Feline. »Das hat er noch nie jemandem erzählt.« Der Riegel gab nach.
+Sie strich über das Drehrad, legte das Ohr an den Stahl und schloss die Augen. Es dauerte lange. Ines hörte nur den eigenen Puls und irgendwo im Haus eine Uhr. Einmal schüttelte Feline den Kopf und fing von vorn an. Dann gab der Riegel nach.
 
 Ines schaute in das offene Fach. Mappen, eine Schachtel mit Manschettenknöpfen, ein Umschlag. Kein Archiv, jedenfalls keines von der Größe, die man ihnen beschrieben hatte. Nur ganz hinten, flach wie eine Scheibe Brot, lag eine schwarze Kassette, und daran klebte ein Zettel mit einem einzigen Buchstaben.
 
@@ -64,7 +64,7 @@ Unten war eine Brandschutztür, und hinter der Brandschutztür war der Lieferant
 
 »Bruno«, sagte sie. »Wo ist Okoro?«
 
-Rauschen.
+Rauschen, sonst nichts.
 
 »Bruno?«
 

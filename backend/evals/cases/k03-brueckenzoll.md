@@ -64,7 +64,7 @@ Rika blieb stehen. Aus einem Fenster über ihnen schüttelte jemand ein Tischtuc
 
 »In Quellhaven. Seit einer Woche. Er wollte zum Markttag zurück sein.« Tjark rieb sich über die Narbe. »Ich hab es bis heute keinem erzählt. Er ist mein Bruder. Aber wenn vier Leute auf die Brücke fahren, und ich hab es gewusst ...«
 
-Er führte den Satz nicht zu Ende. Rika tat es auch nicht. Sie dachte an das Lot, das eine Handbreit neben der Marke gehangen hatte, und daran, dass Wasser nicht so gerade arbeitet.
+Er führte den Satz nicht zu Ende. Rika tat es auch nicht. Sie dachte an das Lot, das anderthalb Handbreit neben der Marke gehangen hatte, und daran, dass Wasser nicht so gerade arbeitet.
 
 »Komm mit«, sagte sie. »Und bring eine Laterne.«
 
@@ -88,11 +88,9 @@ Sie zog eine kleine Truhe heraus. Der Deckel war mit einem Siegel verschlossen, 
 
 »Das ist das Siegel des Gildenmeisters«, sagte Rika. »Die Gilde hat zwei Wellen.«
 
-Grumm nahm die Pfeife aus dem Mund. In vierzig Jahren Ruhestand hatte ihn, das sah man, nicht viel überrascht. »Er hat die Probe unterschrieben, ehe du etwas gesagt hast«, brummte er.
+»Er hat die Probe unterschrieben, ehe ich etwas gesagt habe«, fügte sie nach einer Weile hinzu.
 
-»Woher weißt du das?«
-
-»Unter Brücken hört man alles.«
+Grumm nahm die Pfeife aus dem Mund. In vierzig Jahren Ruhestand hatte ihn, das sah man, nicht viel überrascht.
 
 Rika stellte die Truhe auf den Boden des Bootes. Sie brach das Siegel nicht auf. Wenn sie es brach, hatte sie eine Truhe. Wenn sie es ganz ließ, hatte sie Osterkamp.
 

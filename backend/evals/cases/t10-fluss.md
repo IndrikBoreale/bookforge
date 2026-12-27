@@ -8,17 +8,17 @@ Bei der dritten Biegung unterhalb von Porto Alvorada hörte der Fluss auf, so zu
 
 Matilde, die im Heck saß und steuerte, sagte nichts. Sie sagte selten etwas, wenn sie arbeitete. Sie legte den Motor quer, das Boot rutschte seitwärts an dem Felsen vorbei, so nahe, dass Teresa die Flechten darauf zählen konnte, und lag dann in ruhigem, braunem Wasser, als wäre nichts gewesen.
 
-»Das war die kleine Schwelle«, sagte Matilde. »Danach kommt die große.«
+»Das war die kleine Schwelle«, sagte Matilde. »Die große merkt man dann schon.«
 
-Jasper Holm wischte seine Kamera ab. Er war Fotograf, Däne und seit dem Frühstück seekrank, was er den Eiern zuschrieb. »Wann danach?«
+Jasper Holm wischte seine Kamera ab. Er war Fotograf, Däne und seit dem Frühstück seekrank, was er den Eiern zuschrieb. »Woran?«
 
-»Morgen.«
+»Man hört auf zu reden.«
 
 Sie trieben. Links und rechts standen die Bäume bis ins Wasser, und auf jedem zweiten Ast saß etwas, das wegsah, wenn man hinsah. Es war kurz nach acht Uhr früh. Die Luft hatte schon das Gewicht einer nassen Decke.
 
-»Bis zur Missionsstation sind es noch zweihundertachtzig Kilometer«, sagte Teresa. »Und danach fangen die Karten an zu lügen.«
+»Bis zur Missionsstation stimmen die Karten«, sagte Teresa. »Danach fangen sie an zu lügen.«
 
-»Dann ist es gut, dass wir keine brauchen«, sagte Matilde.
+»Dann schauen wir eben auf den Fluss«, sagte Matilde.
 
 * * *
 
@@ -70,7 +70,7 @@ Teresa sah die nasse Schraube im Heck an und dann das Ufer, das viel zu dicht wa
 
 Matilde sah kurz auf die Machete und dann wieder nach vorn. »Mit dem Ding können Sie Ananas schneiden«, sagte sie. »Für das andere ist der Fluss da.«
 
-Zu Mittag, die Sonne stand noch senkrecht, machten sie das Boot am Steg der Missionsstation fest. »Zweihundertachtzig Kilometer seit dem Frühstück«, sagte Jasper zufrieden und streckte die Beine. »Und der Motor schafft keine zehn in der Stunde.«
+Zu Mittag, die Sonne stand noch senkrecht, machten sie das Boot am Steg der Missionsstation fest. Jasper stieg als Erster aus, streckte die Beine und schwankte noch ein wenig weiter.
 
 Die Station bestand aus einer Kapelle ohne Dach, einem Haus mit Dach und einem alten Mann, der unter dem Dach in einer Hängematte lag und eine Schallplatte hörte. Er hob den Arm der Nadel, sehr vorsichtig, und setzte sich auf.
 

@@ -30,35 +30,37 @@ approval:
   - id: licht-aus
     critical: true
     fact: Das Licht des Leuchtturms war in der Todesnacht absichtlich aus, weil Flett dafür bezahlt wurde.
-    wordings: [[bezahl, gezahlt, bestoch, bestech, Geld, Pfund], [Licht, Leuchtfeuer, gelöscht, abgeschaltet, ausgeschaltet]]
+    wordings: [["~bezahl", "~gezahl", "~zahlt", "~bestoch", "~bestech", Geld, Pfund, gekauft], ["~licht", Leuchtfeuer, Feuer, dunkel, gelöscht, abgeschaltet, ausgeschaltet]]
   - id: sinclair
     critical: true
     fact: Edwin Sinclair hat bezahlt, der Vater des Mannes im Rathaus.
-    wordings: [[Sinclair], [Vater, Sohn, Rathaus, Edwin, bezahl, Auftrag, Hintermann, Drahtzieher]]
+    wordings: [[Sinclair], [Vater, Sohn, Rathaus, Edwin, "~zahl", "~auftrag", Hintermann, Drahtzieher, dahinter, bestoch]]
+    unless: ["Sinclair damals bezahlt", "Sinclair bezahlt damit", "bezahlt Sinclair", "bezahlte Sinclair"]
   - id: drei-boote
     critical: true
     fact: Der Großvater fuhr bewusst hinaus, um andere zu warnen, und rettete drei Boote.
-    wordings: [[Boot], [warn, rette, heim, zurück, verdank]]
+    wordings: [["~boot"], ["~warn", "~rett", heim, zurück, verdank, sicher, Hafen]]
+    unless: ["um Robert zu", "rettet Robert", "retten Robert", "Robert zu warnen", "Robert zu retten"]
   - id: gestaendnis
     critical: true
     fact: Flett schreibt bis Sonntag ein Geständnis, Isla darf es erst nach seinem Tod dem Rathaus geben.
-    wordings: [[Tod, tot, stirbt, sterben, Ableben], [aufschreib, aufzuschreiben, schriftlich, schreib, unterzeichn, unterschr, Geständnis, Aussage, Bericht, niederschr, übergeb, verwend, veröffentlich]]
+    wordings: [[Tod, tot, stirbt, sterben, Ableben, lebt, Lebzeiten], ["~schreib", "~schrieb", schriftlich, unterzeichn, unterschr, "~geständnis", Aussage, Bericht, Papier, Erklärung, übergeb, Verschluss]]
   - id: mutter
     critical: false
     fact: Isla will es ihrer Mutter am selben Abend sagen.
-    wordings: [[Mutter], [Abend, heute, noch am, sagen, erzählen, einweihen, informier, erfahren]]
+    wordings: [[Mutter], [Abend, heute, "noch am", sagen, erzähl, einweih, informier, erfahren, spricht]]
   - id: knie
     critical: false
     fact: Islas Knie ist verletzt, sie geht am Stock.
-    wordings: [[Knie], [verletz, verstauch, Stock, humpel, schon]]
+    wordings: [[Knie], ["~letz", "~stauch", Stock, humpel, schon, schaffen, angeschlagen]]
   - id: uhr-und-brief
     critical: false
     fact: Isla hat die Uhr (zehn nach zwei) und den Brief in der Blechschachtel.
-    wordings: [[Uhr, Taschenuhr], [Brief, Schachtel, Blechschachtel, "zehn nach zwei", "2:10", "02:10", "2.10"]]
+    wordings: [["~uhr"], [Brief, "~schachtel", "zehn nach zwei", "2:10", "02:10", "2.10"]]
   - id: callum-sucht
     critical: false
     fact: Callum will herausfinden, welche drei Boote es waren.
-    wordings: [[Callum], [herausfinden, ermittel, such, recherch, nachforsch, finden], [Boot, welche]]
+    wordings: [[Callum], [herausfinden, ermittel, "~such", recherch, "~forsch", finden, klären], ["~boot", welche]]
   - id: krankes-kind
     critical: false
     fact: Flett nahm das Geld, weil er ein krankes Kind hatte.

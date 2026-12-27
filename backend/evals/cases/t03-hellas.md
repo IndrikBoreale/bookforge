@@ -8,15 +8,11 @@ Yuna Petrow lag auf dem Rücken unter dem Verteiler und leuchtete in ein Rohr. �
 
 »Und halt die Klappe und gib mir die Zange.«
 
-Er gab ihr die Zange. Über ihnen, hinter zwölf Zentimetern Verbundglas, war es Morgen, wenn man es so nennen wollte: ein Fleck, der heller war als der übrige Staub. Der Sturm hielt an. Die Scheinwerfer der Halle brannten auf halber Kraft, und die Kartoffeln sahen aus, als hätten sie Heimweh.
+Er gab ihr die Zange. Über ihnen, hinter zwölf Zentimetern Verbundglas, war es Morgen, wenn man es so nennen wollte: ein Fleck, der heller war als der übrige Staub. Der Sturm hielt an. Die Scheinwerfer der Halle brannten auf halber Kraft, und die Kartoffeln sahen aus, als hätten sie Heimweh nach einer Erde, die sie nie gesehen hatten.
 
-»Wann ist er losgegangen?«, fragte Yuna aus dem Rohr. »Der Sturm.«
+»Wie lange dauert so einer?«, fragte Yuna aus dem Rohr. »Der Sturm.«
 
-»Sol 88.«
-
-»Und jetzt ist?«
-
-»Sol 91.« Mirko rieb sich den Nacken. »Drei Tage. Die langen dauern sechzig.«
+»Die kurzen eine Woche.« Mirko rieb sich den Nacken. »Die langen sechzig Sol.«
 
 »Danke, Mirko. Sehr hilfreich.«
 
@@ -88,11 +84,11 @@ Mirko trat an das kleine Bullauge. Draußen riss der Staub für einen Moment auf
 
 Yuna hatte schon einen Anzug vom Haken genommen. Sie stieg hinein, ein Bein, das andere, und Mirko hielt ihr die Rückenklappe auf. Er sah, dass ihre Hände ruhig waren. Das war immer so bei ihr. Es fing erst hinterher an.
 
-»Seit der Explosion sind es jetzt auf den Tag genau fünf Wochen«, sagte sie, während er den Verschluss prüfte. »Fünf Wochen, und seitdem habe ich keinen Anzug mehr angehabt.«
+»Zwei Wochen seit der Explosion«, sagte sie, während er den Verschluss prüfte. »Und seitdem habe ich keinen Anzug mehr angehabt.«
 
 »Ich komme mit«, sagte er.
 
-»Du bleibst hier und hörst auf die Töne.«
+»Du bleibst hier an der Wand und hörst auf die Töne.«
 
 »Yuna.«
 

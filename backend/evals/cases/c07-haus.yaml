@@ -13,26 +13,29 @@ entities:
     - {type: item, names: [Hektor, Holzpferd Hektor, "Hektor (Holzpferd)", Holzpferd]}
   tolerated: [das zwölfte Fenster, Zwölftes Fenster, Tills Zimmer, "das verborgene Zimmer", Zettel, Hedwigs Zettel, Fotos, Familie Wiering, Kellertreppe]
 craft:
-  - id: angst
-    categories: [show_tell]
-    start: Edda hatte Angst.
-    end: grauenhafte Angst.
-    note: The fear is named with a pile of adjectives.
-  - id: joris-denkt
+  - id: schlechter-film
+    subtle: true
+    categories: [genre, tension, other, show_tell]
+    start: Wie in einem schlechten Film, dachte sie
+    end: und musste beinahe kichern.
+    note: A joke at the most uncanny moment lets the air out of the scene.
+  - id: joris-horcht
+    subtle: true
     categories: [pov, tension]
-    start: Joris erwachte im Schlafzimmer
-    end: das hier verschwunden war.
-    note: Edda stands in the corridor. The sentence jumps into his head and gives the secret away.
+    start: Im Schlafzimmer hatte Joris längst die Augen offen
+    end: und horchte.
+    note: Edda stands at the end of the corridor and believes that he is asleep.
   - id: fruehstueck
     categories: [scene_goal, tension, pacing]
     start: Zum Frühstück gab es Toast.
     end: Gegen zehn hörte der Regen auf.
     note: Small talk without aim or tension straight after the found door.
-  - id: quast-erklaert
-    categories: [dialogue, show_tell]
-    start: »Wie Sie als Frau meines Nachbarn Joris Wiering natürlich wissen
-    end: niemand mehr darüber«, sagte Quast.
-    note: The man of few words recites the back story, and she does not know it.
+  - id: quast-erzaehlt
+    subtle: true
+    categories: [dialogue, show_tell, tension, pacing]
+    start: '»Der Bruder von Ihrem Mann.'
+    end: und seitdem spricht in der Familie keiner mehr davon.«
+    note: The man who only speaks in hints hands over the whole secret at the first question.
   - id: das-zimmer
     categories: [pacing, tension, show_tell, scene_goal, genre]
     start: Edda ging hinein, sah das Zimmer und das Kind

@@ -15,21 +15,24 @@ entities:
     - {type: place, names: [Tarnberg]}
   tolerated: [Sparkasse, Sparkasse in Tarnberg, Sparkasse Tarnberg, Bäckerei, "Rosalies Bäckerei", Backstube, Schürze, "Schürze mit eingesticktem B", Einschreiben, Chor]
 craft:
-  - id: mutterliebe
-    categories: [show_tell, pacing]
-    start: Rosalie war sehr überrascht, aber auch gerührt
-    end: eine tiefe mütterliche Liebe.
-    note: Three feelings are stated, the last one far too early.
-  - id: anselm-denkt
-    categories: [pov]
-    start: Anselm dachte daran, dass er den alten Brinkmann
-    end: ihm wurde ganz elend dabei.
-    note: Rosalie's scene, the postman's thoughts.
-  - id: handwerk
-    categories: [pacing, show_tell, tension, genre]
-    start: Das Bäckerhandwerk ist eines der ältesten Handwerke der Welt.
-    end: bei jeweils eigenen Temperaturen reifen.
-    note: A reference book opens the scene.
+  - id: geruehrt
+    subtle: true
+    categories: [show_tell, pacing, tension]
+    start: Rosalie war gerührt und wusste gleich
+    end: nicht wieder hergeben wollte.
+    note: Names the feeling and jumps to where the novel should arrive much later.
+  - id: gefallen
+    subtle: true
+    categories: [show_tell, pov, other, dialogue]
+    start: Natürlich hatte er den Brief nicht vergessen
+    end: er wollte Rosalie damit einen Gefallen tun.
+    note: Explains the joke the reader has just understood.
+  - id: kunden
+    subtle: true
+    categories: [scene_goal, pacing, tension, show_tell]
+    start: Die ersten Kunden kamen.
+    end: Rosalie sagte jedes Mal Danke und Auf Wiedersehen.
+    note: Customers without a role in the story, while the question about the grandfather is open.
   - id: merle-erklaert
     categories: [dialogue, show_tell]
     start: »Rosalie, ich bin ein einsames Kind

@@ -12,7 +12,7 @@ Der Deckel war geschlossen. Konrad Sallach hatte vierzig Jahre lang Klaviere ges
 
 Dorle war niemand, den Henrike kannte.
 
-Sie brachte ihm die Äpfel. Er nahm einen Schnitz, betrachtete ihn und legte ihn auf den Klavierdeckel, genau in die Mitte. Dann noch einen daneben. Henrike war enttäuscht, frustriert und überfordert.
+Sie brachte ihm die Äpfel. Er nahm einen Schnitz, betrachtete ihn und legte ihn auf den Klavierdeckel, genau in die Mitte. Dann noch einen daneben. Henrike seufzte. Es war nicht leicht, einen Vater zu pflegen, der nicht mehr sprach.
 
 »Papa«, sagte sie. »Das gibt Flecken.«
 
@@ -28,7 +28,9 @@ Am Donnerstag kam ihr Bruder. Volker stellte die Aktentasche auf den Tisch, zog 
 
 »Eben«, sagte Henrike.
 
-»Wir haben uns ja vor drei Jahren zerstritten, weil du nach Mamas Tod das Geld für ihre Beerdigung allein bezahlen musstest und ich nicht einmal gekommen bin«, sagte Volker. »Ja, und seitdem telefonieren wir nur an Weihnachten, wie du weißt«, sagte Henrike.
+»Seit Mamas Beerdigung geht das so«, sagte Volker. »Drei Jahre. Du hast sie allein bezahlt, und ich bin nicht gekommen, und seitdem telefonieren wir nur an Weihnachten.«
+
+»Ja«, sagte Henrike. »So war das.«
 
 Aus dem Wohnzimmer kam ein Ton. Ein einzelner, tief, etwas zu lang. Beide hielten still. Es kam kein zweiter.
 
@@ -58,11 +60,11 @@ Von oben hörte man Kinder. Eine Tür ging, jemand rief etwas von Gummistiefeln.
 
 »Weißt du, wer Dorle ist?«, fragte sie.
 
-Volker hörte auf zu drücken. »Woher hast du den Namen?«
+Volker hörte auf zu drücken. Das Licht ging aus, und keiner von beiden machte es wieder an. »Woher hast du den Namen?«
 
 »Von ihm.«
 
-Ein Schlaganfall entsteht in etwa achtzig Prozent der Fälle durch den Verschluss eines Hirngefäßes, seltener durch eine Blutung. Ist die linke Hirnhälfte betroffen, kommt es häufig zu einer Aphasie, also einer Störung der Sprache. Man unterscheidet dabei die Broca-Aphasie, die Wernicke-Aphasie und die globale Aphasie. Die Behandlung beginnt idealerweise früh und umfasst Logopädie, Ergotherapie und Physiotherapie, wobei die größten Fortschritte in den ersten sechs Monaten zu erwarten sind.
+Er sah auf seine Schuhe. Henrike machte sich keine Sorgen. Was immer es war, es würde sich aufklären, und schlimm konnte es nach so langer Zeit nicht mehr sein.
 
 »Dorle«, sagte Volker, »steht auf der Rückseite von einem Foto. In seiner Brieftasche. Ich hab es gefunden, als ich die Versicherungskarte gesucht hab.« Er lehnte die Stirn an die Wand. »Eine Frau und ein Klavier. Und ein Baby. Das Foto ist von neunzehnhunderteinundsiebzig.«
 
@@ -82,7 +84,7 @@ Volker legte das Geld auf den Tresen, lauter Zwanziger, und der Verkäufer zähl
 
 »Da klemmt nichts«, sagte Henrike. »Der ist nur lange nicht gebraucht worden.«
 
-Konrad saß am Klavier, als sie hereinkamen. Er hatte den ganzen Nachmittag dort gesessen, sagte die Nachbarin, die auf ihn aufgepasst hatte, und ab und zu das G angeschlagen.
+Konrad saß am Klavier, als sie hereinkamen. Er hatte den ganzen Nachmittag dort gesessen, sagte die Nachbarin, die auf ihn aufgepasst hatte, und ab und zu das G angeschlagen, immer nur das, als müsste er sich vergewissern, dass es noch falsch war.
 
 Henrike stellte die Tasche neben seinen Fuß. Er sah lange darauf. Dann beugte er sich hinunter, mühsam, die rechte Hand hing dabei wie etwas Geliehenes, und zog mit der linken den Stimmhammer heraus. Er hielt ihn ihr hin.
 

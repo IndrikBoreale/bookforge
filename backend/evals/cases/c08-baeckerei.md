@@ -16,7 +16,7 @@ Rosalie ließ den Schlüsselbund fallen. Das Mädchen fuhr hoch, eine Decke ruts
 
 Das Mädchen dachte nach. »Ich kann abwaschen.«
 
-Es mochte neun sein oder zehn. Es hatte einen geraden Scheitel und nasse Socken. Rosalie war sehr überrascht, aber auch gerührt, und sie fühlte sofort eine tiefe mütterliche Liebe.
+Es mochte neun sein oder zehn. Es hatte einen geraden Scheitel und nasse Socken. Rosalie war gerührt und wusste gleich, dass sie dieses Kind nicht wieder hergeben wollte.
 
 »Erst die Socken«, sagte sie. »Auf die Ofenstange. Wie heißt du?«
 
@@ -48,7 +48,7 @@ Die Ladentür klingelte. Das war Anselm Tidemann, Briefträger, der jeden Morgen
 
 »Na so was«, sagte er. »Die Kleine vom Brinkhof.«
 
-Merle rutschte vom Hocker und stellte sich hinter den Mehlsack. Anselm dachte daran, dass er den alten Brinkmann seit Tagen nicht am Briefkasten gesehen hatte, und ihm wurde ganz elend dabei.
+Merle rutschte vom Hocker und stellte sich hinter den Mehlsack. »Den alten Brinkmann«, sagte Anselm, »hab ich auch schon länger nicht am Kasten gesehen.«
 
 »Sie hilft mir heute«, sagte Rosalie.
 
@@ -60,11 +60,11 @@ Merle rutschte vom Hocker und stellte sich hinter den Mehlsack. Anselm dachte da
 
 »Dann vergiss es hier.«
 
-Er sah auf den Mehlsack, unter dem zwei nackte Füße hervorschauten. Dann zog er einen Umschlag aus der Tasche, legte ihn neben die Kasse und betrachtete sehr aufmerksam die Decke. »Ich werde alt«, sagte er. »Ich vergesse andauernd was.«
+Er sah auf den Mehlsack, unter dem zwei nackte Füße hervorschauten. Dann zog er einen Umschlag aus der Tasche, legte ihn neben die Kasse und betrachtete sehr aufmerksam die Decke. »Ich werde alt«, sagte er. »Ich vergesse andauernd was.« Natürlich hatte er den Brief nicht vergessen, er wollte Rosalie damit einen Gefallen tun.
 
 * * *
 
-Das Bäckerhandwerk ist eines der ältesten Handwerke der Welt. Schon die Ägypter kannten gesäuertes Brot, und im Mittelalter schlossen sich die Bäcker zu Zünften zusammen, die Gewicht und Preis überwachten. Ein Roggensauerteig enthält Milchsäurebakterien und wilde Hefen in einem Verhältnis von etwa hundert zu eins. Bei der Führung unterscheidet man Anfrischsauer, Grundsauer und Vollsauer, die bei jeweils eigenen Temperaturen reifen.
+Die ersten Kunden kamen. Eine Frau kaufte zwei Roggenbrote. Ein Mann im Arbeitsanzug kaufte vier Semmeln und eine Brezel, dann kaufte er noch eine Brezel. Ein Schüler zahlte mit Kleingeld. Eine andere Frau wollte wissen, ob es auch Dinkel gebe, und nahm dann doch Weizen. Rosalie sagte jedes Mal Danke und Auf Wiedersehen.
 
 Um halb sieben war der Laden voll. Frau Oppermann vom Chor wollte sechs Mohnbrötchen und wissen, wessen Kind das sei. Rosalie sagte, es sei ihres, für heute. Merle packte Tüten. Sie faltete den Rand zweimal um und strich ihn glatt, und die Leute, die sonst redeten, sahen ihr dabei zu und wurden ein wenig leiser.
 

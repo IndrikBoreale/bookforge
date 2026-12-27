@@ -16,7 +16,7 @@ Der alte Hamun, der die Karawane führte, seit Dagan denken konnte, ging von Tie
 
 Dagan antwortete nicht. Er band den Schöpfbeutel an das Seil und ließ ihn hinunter. Das Leder klatschte auf, sog sich voll, wurde schwer. Er zog. Nach zwei Armlängen spürte er, wie das Seil über die Kante rutschte und die alte Rille im Stein suchte, die hundert Jahre Karawanen dort hineingeschliffen hatten.
 
-»Warte, ich mach das«, sagte Ilvy und stand auf. Sie griff mit beiden Händen in das Seil, stemmte einen Fuß gegen den Brunnenrand und zog den vollen Beutel in einem Zug herauf, Hand über Hand, ohne abzusetzen. Wasser lief ihr über die Unterarme. Sie lachte zum ersten Mal seit der Schlucht.
+»Warte, zu zweit geht es leichter«, sagte Ilvy und stand auf. Sie stemmte einen Fuß gegen den Brunnenrand und zog mit, bis der volle Beutel über die Kante schwappte. Wasser lief ihr über die Unterarme. Sie lachte zum ersten Mal seit der Schlucht.
 
 Hamun trank zuletzt, wie immer. Dann setzte er sich zu ihnen, ein Knie hochgezogen, und malte mit dem Finger in den Sand.
 
@@ -54,7 +54,7 @@ Dagan nickte und biss den Faden ab. Er merkte, dass es eine halbe Antwort war, a
 
 Osei schlief schon, den verbundenen Fuß auf einem Mehlsack. Hamun hatte Feuer gemacht, klein, in einer Kuhle, damit man es vom Kamm aus nicht sah. Es gab Fladen und Datteln und für jeden einen Streifen getrocknetes Fleisch, das so zäh war, dass man es nicht aß, sondern überredete.
 
-»Gib her«, sagte Dagan zu Osei, der im Halbschlaf daran zerrte. Er zog das Silbermesser mit dem Hirschgriff aus dem Gürtel und schnitt ihm das Fleisch in schmale Streifen. Die Klinge fing das Feuer und warf einen hellen Fleck an die Brunnenmauer.
+»Gib her«, sagte Dagan zu Osei, der im Halbschlaf daran zerrte. Er schnitt ihm das Fleisch in schmale Streifen, den glatten Hirschgriff in der Hand, und die Klinge warf einen hellen Fleck an die Brunnenmauer.
 
 »Schönes Stück«, murmelte Osei.
 
@@ -68,11 +68,13 @@ Die Tiere standen alle. Das war es, was nicht stimmte. Kein Kamel steht nachts, 
 
 Dagan kroch zur Mauer. Unter dem Mond lag die Pfanne wie ein Teller aus Knochen. In der Mitte, sehr klein, sehr langsam, ging ein Licht.
 
-»Eine Laterne«, flüsterte Ilvy neben ihm. Er hatte sie nicht kommen hören.
+Dagan beugte sich an Hamuns linkes Ohr. »Wie viele?«, flüsterte er, kaum lauter als der Wind.
 
-»Eine«, sagte Hamun. »Räuber haben keine. Oder sie haben zehn.«
+»Eine Laterne«, flüsterte der Alte zurück.
 
-»Was hat dann nur eine?«
+»Nur eine?« Ilvy war neben ihnen aufgetaucht, Dagan hatte sie nicht kommen hören.
+
+»Räuber haben keine«, sagte Hamun. »Oder sie haben zehn.«
 
 Der alte Mann rieb sich das Kinn. »Jemand, der gefunden werden will«, sagte er. »Oder jemand, der einen Köder an der Angel hat.«
 
@@ -82,7 +84,7 @@ Das Licht blieb stehen. Es hob und senkte sich, dreimal, dann eine Pause, dann w
 
 »Nein«, sagte sie zu schnell.
 
-Hamun sah sie an, lange, und in seinem Blick lag keine Überraschung, sondern eher etwas wie Müdigkeit. Dann stand er auf und klopfte sich den Sand von den Knien.
+Hamun sah sie an, lange, und in seinem Blick lag weniger Überraschung als Müdigkeit. Dann stand er auf und klopfte sich den Sand von den Knien.
 
 »Wir nehmen den oberen Weg«, sagte er. »Jetzt gleich. Weckt den Jungen, verteilt das Wasser, und keiner macht Licht.«
 

@@ -13,29 +13,30 @@ earlier:
     summary: Die Karawane bricht nach Tarsis auf. Am Zolltor verlangt der Wächter ein Pfand, und Dagan gibt ihm sein Silbermesser.
     time_anchor: Tag 1 der Reise
     duration: ein Tag
-    events: [Aufbruch mit elf Kamelen, Am Zolltor gibt Dagan sein Silbermesser mit dem Hirschgriff als Pfand ab]
+    events: [Aufbruch mit elf Kamelen, Dagan lässt sein Silbermesser am Zolltor als Pfand]
     states:
-      Dagan: {possessions: "Hat sein Silbermesser mit dem Hirschgriff dem Zollwächter überlassen; es liegt am Zolltor.", location: Bei der Karawane}
-      Ilvy: {knowledge: "Hält geheim, dass sie die Tochter des Satrapen ist."}
+      Dagan: {possessions: Hat sein Silbermesser mit dem Hirschgriff dem Zollwächter als Pfand gegeben}
+      Ilvy: {knowledge: "Verschweigt, dass sie die Tochter des Satrapen ist"}
   - title: Die Schlucht
-    summary: In der Schlucht wird die Karawane überfallen. Drei Kamele gehen verloren, Ilvy bricht sich das rechte Handgelenk.
+    summary: In der Schlucht wird die Karawane überfallen. Drei Kamele gehen verloren, Hamun wird am Kopf getroffen.
     time_anchor: Tag 4 der Reise
     duration: ein Nachmittag
-    events: [Überfall in der Schlucht, Drei Kamele verloren, Ilvy bricht sich das rechte Handgelenk]
+    events: [Überfall in der Schlucht, Drei Kamele verloren, Hamun wird am Kopf getroffen]
     states:
-      Ilvy: {condition: "Rechtes Handgelenk gebrochen und geschient, kann die Hand nicht belasten und nichts damit greifen."}
-      Hamun: {knowledge: "Ahnt, dass Ilvy etwas über ihre Herkunft verschweigt."}
-      Dagan: {condition: Unverletzt}
+      Hamun: {condition: "Schürfwunde an der Schläfe, auf dem linken Ohr taub", knowledge: "Ahnt, dass Ilvy ihre Herkunft verschweigt"}
 timeline:
-  - id: handgelenk
-    categories: [injury]
-    entity: Ilvy
-    start: Sie griff mit beiden Händen in das Seil
-    end: ohne abzusetzen.
-    note: Her right wrist is broken and splinted since chapter 2.
-  - id: messer
-    categories: [possession, location]
+  - id: linkes-ohr
+    subtle: true
+    categories: [injury, other]
+    entity: Hamun
+    also: [Dagan]
+    start: Dagan beugte sich an Hamuns linkes Ohr.
+    end: flüsterte der Alte zurück.
+    note: He has been deaf on the left ear since the fight in the gorge.
+  - id: hirschgriff
+    subtle: true
+    categories: [possession, location, other]
     entity: Dagan
-    start: Er zog das Silbermesser mit dem Hirschgriff aus dem Gürtel
+    start: Er schnitt ihm das Fleisch in schmale Streifen
     end: und steckte es zurück.
-    note: The knife was left at the customs gate in chapter 1.
+    note: The knife with the antler handle has been at the customs gate since chapter 1.

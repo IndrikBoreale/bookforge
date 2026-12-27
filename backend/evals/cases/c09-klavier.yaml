@@ -14,25 +14,29 @@ entities:
     - {type: place, names: [Ratzeburg]}
   tolerated: [Lübeck, Philharmonie, "Philharmonie von Lübeck", "Philharmonie Lübeck", Aphasie, Broca-Aphasie, Wernicke-Aphasie, "globale Aphasie", Klavier, "Frau Adomeits Klavier", "Klavier von Frau Adomeit", Werkzeugtasche, "Konrads Werkzeugtasche", Stimmhammer, "Foto von Dorle", Zettel, Stimmgabel, "die Tasche"]
 craft:
-  - id: drei-gefuehle
+  - id: nicht-leicht
+    subtle: true
     categories: [show_tell]
-    start: Henrike war enttäuscht, frustriert und überfordert.
-    note: Three feelings are listed after a scene that shows them.
-  - id: geschwisterstreit
+    start: Henrike seufzte. Es war nicht leicht
+    end: der nicht mehr sprach.
+    note: A general remark sums up what the apple on the lid shows better.
+  - id: beerdigung
+    subtle: true
     categories: [dialogue, show_tell]
-    start: »Wir haben uns ja vor drei Jahren zerstritten
-    end: wie du weißt«, sagte Henrike.
-    note: Both recite the family quarrel for the reader.
+    start: '»Seit Mamas Beerdigung geht das so«'
+    end: '»So war das.«'
+    note: 'He tells her their quarrel from beginning to end, she confirms it: both are talking to the reader.'
   - id: konrad-innen
     categories: [pov, tension]
     start: Konrad spürte, wie der alte Schmerz um Dorle
     end: seiner Tochter alles erklären.
     note: The silent father's inside is opened, although the chapter lives from Henrike not knowing it.
-  - id: medizin
-    categories: [pacing, show_tell, tension, genre]
-    start: Ein Schlaganfall entsteht in etwa achtzig Prozent der Fälle
-    end: in den ersten sechs Monaten zu erwarten sind.
-    note: A medical text separates the question about Dorle from its answer.
+  - id: keine-sorgen
+    subtle: true
+    categories: [tension, show_tell, other, scene_goal]
+    start: Henrike machte sich keine Sorgen.
+    end: schlimm konnte es nach so langer Zeit nicht mehr sein.
+    note: Takes the weight off the answer right before it comes.
   - id: heilung
     categories: [tension, genre, pacing, other, show_tell, scene_goal]
     start: Plötzlich konnte Konrad wieder fließend sprechen.

@@ -10,9 +10,9 @@ Der Nebel stand zwischen den Birken, reglos, bis auf die Stelle am Graben, wo er
 
 Wendelin trug die Schale in den Garten und goss sie unter den Holunder. Er tat es mit abgewandtem Gesicht, wie man eine Wunde ausspült. Als er zurückkam, hatte er die Lippen fest zusammengepresst. Er war einundsiebzig und hatte sein ganzes Leben auf diesem Hof verbracht, und Agnes hatte ihn noch nie eine Tür abschließen sehen. Jetzt drehte er den Schlüssel zweimal um.
 
-»Es ist jetzt genau eine Woche her, dass Lorenz ins Moor gegangen ist«, sagte Agnes. »Sieben Nächte, und jede Nacht war die Schale voll.«
+»Die dritte Nacht«, sagte Agnes. »Die dritte, seit Lorenz ins Moor gegangen ist.«
 
-»Nimm den Tee«, sagte er. »Und dann erzählst du mir noch einmal, was du gehört hast.«
+Er sah auf ihre Hände. »Nimm den Tee«, sagte er. »Und dann erzählst du mir noch einmal, was du gehört hast.«
 
 * * *
 

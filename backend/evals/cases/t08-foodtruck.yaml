@@ -6,32 +6,36 @@ bible:
   - {type: character, name: Pietro Lanza, aliases: [Pietro], description: "Betreibt einen kleinen Limonadenladen."}
   - {type: character, name: Chiara Lanza, aliases: [Chiara], description: "Seine Tochter, aus München zurück."}
   - {type: character, name: Frau Demirel, description: "Nachbarin aus dem ersten Stock."}
+  - {type: item, name: Das Schild, aliases: [Schild], description: "Schild des Limonadenstands."}
   - {type: item, name: Beppo, description: "Pietros alter Lieferwagen."}
   - {type: place, name: Fellheim, description: "Kleinstadt."}
 earlier:
   - title: Der Schrottplatz
-    summary: Pietro verkauft seinen Lieferwagen Beppo, um den Stand zu bezahlen. Der Händler lässt ihn noch am selben Tag verschrotten.
-    time_anchor: Mittwoch vor dem Stadtfest
+    summary: Pietro verkauft seinen Lieferwagen Beppo, um den Stand zu bezahlen. Der Wagen kommt in die Presse. Chiara malt ein neues Schild.
+    time_anchor: Donnerstag vor dem Stadtfest
     duration: ein Tag
-    events: ["Pietro verkauft den Lieferwagen Beppo", "Beppo wird am selben Tag in der Presse verschrottet"]
+    events: [Pietro verkauft Beppo an den Schrotthändler, Beppo wird verschrottet, "Chiara malt das Schild neu, das umgekippte N steht jetzt gerade"]
     states:
-      Beppo: {condition: "Am Mittwoch in der Schrottpresse zerstört."}
-      Pietro Lanza: {possessions: "Hat keinen Lieferwagen und auch kein anderes Auto mehr."}
+      Beppo: {condition: Verschrottet}
+      Das Schild: {condition: "Neu gemalt, das N steht richtig herum"}
+      Pietro Lanza: {possessions: Hat keinen Lieferwagen mehr}
   - title: Beim Notar
-    summary: Pietro lässt bei Notar Seiler eine Urkunde aufsetzen. Er will Chiara den Laden beim Stadtfest überschreiben, sie soll es erst auf der Bühne erfahren.
+    summary: Notar Seiler kommt ins Haus und setzt die Urkunde auf, mit der Pietro seiner Tochter den Laden überschreiben will. Chiara hört an der offenen Tür mit.
     time_anchor: Freitag vor dem Stadtfest
     duration: ein Nachmittag
-    events: ["Pietro lässt die Überschreibung des Ladens beurkunden", "Nur Pietro, Frau Demirel und Notar Seiler wissen davon"]
+    events: [Pietro lässt die Überschreibung des Ladens beurkunden]
     states:
-      Chiara Lanza: {knowledge: "Weiß nichts von der Urkunde, nichts vom Notar und ahnt nicht, dass ihr Vater ihr den Laden überschreiben will."}
-      Pietro Lanza: {knowledge: "Hält die Überschreibung vor Chiara geheim."}
+      Chiara Lanza: {knowledge: "Hat gehört, dass sie den Laden bekommen soll"}
+      Pietro Lanza: {knowledge: Will Chiara auf dem Stadtfest damit überraschen}
 timeline:
-  - id: ueberraschung
-    categories: [knowledge]
-    entity: Chiara Lanza
-    start: »Ich weiß übrigens von der Überraschung, Papa«
-    end: Ich habe bis jetzt nur nichts gesagt.«
-    note: She has no idea of the transfer, and the chapter gives no source for it.
+  - id: schild
+    subtle: true
+    categories: [other, possession, time]
+    entity: Das Schild
+    also: [Pietro Lanza, Chiara Lanza]
+    start: das Schild, *Limonade wie bei Nonna*, mit dem umgekippten N
+    end: wieder jemand beschwerte.
+    note: Chiara painted a new sign on Thursday, on which the N stands upright.
   - id: beppo
     categories: [possession, other, location, injury]
     entity: Beppo

@@ -13,23 +13,25 @@ earlier:
     summary: Merit löst die Verlobung. Sie wirft Jontes Ring vom Anleger ins Wattenmeer.
     time_anchor: Mitte August
     duration: ein Abend
-    events: ["Merit löst die Verlobung", "Sie wirft Jontes Ring mit dem blauen Stein vom Anleger ins Meer; er ist verloren"]
+    events: [Merit löst die Verlobung, Sie wirft den Ring vom Anleger ins Meer]
     states:
-      Merit Boysen: {possessions: "Hat Jontes Ring mit dem blauen Stein ins Meer geworfen, er ist unwiederbringlich verloren.", relationships: "Hat sich von Jonte getrennt, liebt ihn aber noch."}
+      Merit Boysen: {possessions: "Hat Jontes Ring mit dem blauen Stein ins Meer geworfen", relationships: "Von Jonte getrennt, liebt ihn noch"}
   - title: Halifax
-    summary: Jonte nimmt eine Stelle auf einer Werft in Kanada an und fliegt am Freitag ab. Er ruft aus Halifax an, Merit geht nicht ans Telefon.
-    time_anchor: Freitag, der letzte Tag vor dem Fest
+    summary: Jonte nimmt eine Stelle auf einer Werft in Kanada an und fliegt ab. Er ruft aus Halifax an, Merit geht nicht ans Telefon.
+    time_anchor: "Freitag, der Tag vor dem Fest"
     duration: ein Tag
-    events: ["Jonte fliegt nach Kanada", "Freitagnacht ruft er aus seiner neuen Wohnung in Halifax an"]
+    events: [Jonte fliegt nach Kanada, Nachts ruft er aus Halifax an]
     states:
-      Jonte Petersen: {location: "Halifax in Kanada, seit Freitagabend. Er hat dort einen Vertrag für zwei Jahre unterschrieben und kommt nicht zum Fest."}
+      Jonte Petersen: {location: "Halifax, Kanada"}
 timeline:
-  - id: ring
+  - id: blauer-stein
+    subtle: true
     categories: [possession, other]
     entity: Merit Boysen
-    start: Am Ringfinger ihrer linken Hand blitzte Jontes Ring
-    end: war schon wieder nach innen gerutscht.
-    note: She threw the ring into the sea in chapter 1.
+    also: [Jonte Petersen]
+    start: Eine Strähne verfing sich an dem kleinen blauen Stein
+    end: bis sie loskam.
+    note: The ring with the blue stone has been in the sea since chapter 1.
   - id: jonte-am-anleger
     categories: [location, travel]
     entity: Jonte Petersen

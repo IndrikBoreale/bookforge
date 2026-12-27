@@ -11,20 +11,21 @@ bible:
 earlier:
   - title: Neumond
     summary: In der Neumondnacht vergeigt Walpurga einen Zauber, weil es zu dunkel ist.
-    time_anchor: "Montag, 14. Oktober, die Nacht des Neumonds"
+    time_anchor: "Montag, 14. Oktober, nachts"
     duration: eine Nacht
-    events: ["In der Nacht auf Dienstag, den 15. Oktober, ist Neumond", "Bis zum nächsten Vollmond sind es zwei Wochen, er ist am 29. Oktober"]
+    events: ["Neumond, Walpurgas Zauber misslingt im Dunkeln"]
     states:
-      Walpurga Kröt: {condition: "Gesund, aber gekränkt"}
+      Walpurga Kröt: {condition: Gekränkt}
   - title: Der Turm
-    summary: Das Amt für Zauberwesen verhaftet Kunigunde und sperrt sie in den Bannturm der Hauptstadt. Flucht und Besuch sind unmöglich.
+    summary: Das Amt für Zauberwesen verhaftet Kunigunde und sperrt sie in den Bannturm der Hauptstadt.
     time_anchor: "Dienstag, 15. Oktober"
     duration: ein Tag
-    events: ["Kunigunde wird verhaftet und im Bannturm der Hauptstadt eingesperrt", "Das Urteil: ein Jahr und ein Tag"]
+    events: ["Kunigunde wird verhaftet, das Urteil lautet ein Jahr und ein Tag"]
     states:
-      Kunigunde Kröt: {location: "Im Bannturm der Hauptstadt, drei Tagesreisen von Unterwald, eingesperrt für ein Jahr und einen Tag. Zauberei wirkt dort nicht."}
+      Kunigunde Kröt: {location: Eingesperrt im Bannturm der Hauptstadt}
 timeline:
   - id: vollmond
+    subtle: true
     categories: [time]
     entity: Walpurga Kröt
     start: »Heute ist ja Vollmond, das passt«

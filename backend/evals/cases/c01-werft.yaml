@@ -51,21 +51,23 @@ entities:
     - {type: place, names: [Ostkai]}
   tolerated: [Kripo Wieksund, Kripo, Hamburg, Südbecken, Sparkasse, Sund, Kalfathammer, Kassenbuch, "Beiboot der Swantje", Familie Voss]
 craft:
-  - id: gefuehle
+  - id: lippen
+    subtle: true
     categories: [show_tell]
-    start: Jette war wütend auf ihn.
-    end: hilflos und sehr allein.
-    note: Four emotions in a row are named instead of shown.
+    start: Jette presste die Lippen zusammen, denn es ärgerte sie
+    end: vor der Polizei an der Reihe gewesen war.
+    note: The gesture is explained although it speaks for itself.
   - id: gerrits-gedanken
-    categories: [pov]
-    start: Gerrit überlegte, ob sie von dem Geld wusste
-    end: nur die halbe Wahrheit zu sagen.
-    note: The chapter is told from Jette's view, this is what Gerrit thinks.
-  - id: wie-du-weisst
+    subtle: true
+    categories: [pov, tension, show_tell]
+    start: Von dem Geld durfte sie nichts erfahren, die Hälfte musste reichen.
+    note: One sentence of Gerrit's thoughts, unmarked, in a scene told from Jette's view. It also gives him away.
+  - id: treppe
+    subtle: true
     categories: [dialogue, show_tell, pacing]
-    start: »Wie du weißt, Tarek«
-    end: das wissen wir ja beide«, sagte Tarek.
-    note: Two colleagues tell each other what both know.
+    start: '»Sechs Jahre machen wir das jetzt zusammen«'
+    end: nach dem Krieg wieder aufgebaut«, sagte Tarek.
+    note: Two colleagues tell each other what both know, for the reader.
   - id: holding
     categories: [pacing, show_tell, tension, genre]
     start: Die Ostkai Holding war 1994

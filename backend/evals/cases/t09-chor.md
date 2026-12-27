@@ -48,7 +48,7 @@ Danach spülten sie, zu dritt nebeneinander, wie früher, die Mutter in der Mitt
 
 »Euer Vater wollte auch nicht weg«, sagte Hildegard in das Wasser hinein. »Aus dem anderen Haus damals. Er hat drei Tage auf der Treppe gesessen.«
 
-»Das hast du nie erzählt«, sagte Almut.
+»Das hast du nie erzählt«, sagte Gesa.
 
 »Ihr habt ja nie gefragt. Ihr habt gefragt, ob ihr eigene Zimmer bekommt.«
 
@@ -58,9 +58,9 @@ Draußen gingen die Laternen an. Auf dem Nachbardach saß eine Krähe und versuc
 
 Es war fast sieben, als sie die Mäntel anzogen. Im Treppenhaus roch es nach Kohl. Zwischen dem dritten und dem zweiten Stock blieb Almut stehen und hielt sich am Geländer fest.
 
-»Sing was«, sagte sie. »Nur kurz. So wie früher im Treppenhaus, weil es da so hallt.«
+»Hier haben wir immer gesungen«, sagte sie. »Weil es so hallt.«
 
-Gesa stellte sich auf den Absatz, holte Luft und sang die erste Strophe von *Der Mond ist aufgegangen*, laut und klar, bis in den vierten Stock hinauf. Der letzte Ton stand noch im Treppenhaus, als oben eine Tür aufging.
+Sie stellte sich auf den Absatz, holte Luft und sang die erste Strophe von *Der Mond ist aufgegangen*, dünn und viel zu schnell. Gesa klopfte den Takt auf das Geländer. Der letzte Ton stand noch im Treppenhaus, als oben eine Tür aufging.
 
 »Das zweite Fis war zu tief«, rief die Mutter hinunter.
 

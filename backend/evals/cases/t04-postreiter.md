@@ -8,7 +8,7 @@ Sie zog das Tuch enger um die Schultern und ging hinunter.
 
 Es lag wirklich Staub auf ihm, grauer, feiner, bis in die Wimpern. Friederike führte ihn in das Gartenzimmer, weil dort noch kein Feuer brannte und niemand sie dort suchen würde. Durch die Scheiben sah man die Lindenallee, die ihr Großvater gepflanzt hatte, und an deren Ende die Straße.
 
-»Ich komme aus Königsberg«, sagte er. »Gestern Abend nach dem Souper bin ich dort in den Sattel gestiegen, und heute zum Frühstück stehe ich vor Ihnen.«
+»Ich bin die Nacht durchgeritten«, sagte er. »Nach dem Souper bin ich in den Sattel gestiegen, und zum Frühstück stehe ich vor Ihnen.«
 
 »Und dafür haben Sie einen Grund.«
 

@@ -15,24 +15,25 @@ entities:
     - {type: organization, names: [Haus Dovrin, "Haus der Dovrin", Dovrin]}
     - {type: place, names: [Saal der Stillen Waage]}
     - {type: place, names: [Vhar]}
-    - {type: term, names: [Salzmagie]}
   tolerated: [Salzprobe, Wäger, Wägerin, Hohe Wägerin, Stille Waage, Körner, Korn, Kupferring, Knochenmehl, Knochenmehl aus Vhar, Salz, graues Salz, Gründerin, Geist der Gründerin, weißes Wasser, Eid, Erster Eid, Prüfling, Prüflinge, Gruben von Ondrach, Becken, Brunnen, "Sieben Grade", Grade]
 craft:
-  - id: angst-um-korvin
-    categories: [show_tell]
-    start: Ysra hatte große Angst um Korvin
-    end: sehr enttäuscht von sich selbst.
-    note: Names two feelings and explains them.
-  - id: sieben-koerner
-    categories: [pacing, show_tell, tension, genre]
-    start: Die Salzmagie beruht auf sieben Graden
-    end: eine lange und eine kurze Form.
-    note: A lecture on the magic system in the tensest moment of the scene.
-  - id: sorels-gedanken
-    categories: [pov]
-    start: Der Mann in Rot, der Sorel Dovrin hieß
-    end: dass dieser reden würde.
-    note: Ysra does not know him, and the sentence gives the culprit away from inside his head.
+  - id: erschrak
+    subtle: true
+    categories: [show_tell, tension, pacing]
+    start: Ysra erschrak. Dann beruhigte sie sich wieder.
+    note: Her best friend is to be poisoned, and the shock is named and gone in two short sentences.
+  - id: rueckblick
+    subtle: true
+    categories: [pacing, tension, show_tell, scene_goal, other]
+    start: Ysra ging in Gedanken noch einmal alles durch.
+    end: Und nun hatte sie die Schalen hineingebracht.
+    note: Repeats the scene the reader has just come from, while the poisoned bowl stands before Korvin.
+  - id: sorels-finger
+    subtle: true
+    categories: [pov, tension, show_tell]
+    start: Er hieß Sorel Dovrin, und unter den Handschuhen
+    end: waren seine Finger feucht.
+    note: 'Ysra has never seen him: she can know neither his name nor what is under his gloves.'
   - id: gefuehle-im-dialog
     categories: [dialogue, show_tell]
     start: »Ich bin böse auf dich, weil du mir nicht vertraust

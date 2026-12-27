@@ -30,23 +30,25 @@ approval:
   - id: probe
     critical: true
     fact: Übermorgen bei Sonnenaufgang gibt es eine Belastungsprobe mit vier beladenen Ochsenwagen. Davon hängt der Markt ab.
-    wordings: [[Belastungsprobe, Probe, Test], [übermorgen, "zwei Tagen", Sonnenaufgang, Ochsenwagen, Wagen]]
+    wordings: [["~probe", "~test"], [übermorgen, "zwei Tagen", Sonnenaufgang, "~ochsenwagen", "~wagen"]]
   - id: truhe
     critical: true
     fact: Im dritten Pfeiler war eine versiegelte Truhe versteckt.
-    wordings: [[Truhe, Kiste, Kästchen], [Pfeiler, Loch, Hohlraum, Versteck, versteck]]
+    wordings: [["~truhe", "~kiste", Kästchen], [Pfeiler, Loch, "~hohlraum", "~versteck"]]
   - id: siegel
     critical: true
     fact: Das Siegel ist das des Gildenmeisters Osterkamp, Rika lässt es ungebrochen.
-    wordings: [[Siegel, versiegel], [Osterkamp, Gildenmeister]]
+    wordings: [["~siegel"], [Osterkamp, Gildenmeister]]
   - id: troll-verwahrt
     critical: true
     fact: Grumm verwahrt die Truhe bis übermorgen.
-    wordings: [[Grumm, Troll], [verwahr, versteck, bewahr, aufbewahr, verbirg, behält, "in Verwahrung", hüte, obhut], [Truhe, Kiste, sie, Kästchen]]
+    wordings: [[Grumm, Troll], ["~wahr", "~versteck", verbirg, behält, hüte, "~obhut", vertraut, anvertraut, übergibt, "bei Grumm", liegt, nimmt], ["~truhe", "~kiste", sie, Kästchen]]
+    unless: ["Grumm gibt", "Troll gibt", "Rika versteckt", "bei sich zu Hause"]
   - id: bruder
     critical: true
     fact: Tjarks Bruder hat am Pfeiler gearbeitet, viel Geld bekommen und Tjark vor der Brücke gewarnt.
-    wordings: [[Bruder], [Pfeiler, Brücke], [Geld, bezahlt, gewarnt, warnte, Warnung, Furt, gearbeitet, arbeitete]]
+    wordings: [[Bruder], [Pfeiler, Brücke], [Geld, bezahlt, "~warn", Furt, "~arbeite"]]
+    unless: ["seinen Bruder gewarnt", "seinen Bruder vor", "warnt seinen Bruder", "Tjark hat am Pfeiler"]
   - id: quellhaven
     critical: false
     fact: Der Bruder ist in Quellhaven und will zum Markttag zurück sein.
@@ -54,16 +56,16 @@ approval:
   - id: tjark-faehrt
     critical: false
     fact: Tjark hat sich freiwillig als Fahrer gemeldet.
-    wordings: [[Tjark], [freiwillig, meldet, gemeldet, fahre, fährt, Wagen, lenk]]
+    wordings: [[Tjark], [freiwillig, "~meldet", fahre, fährt, "~wagen", lenk]]
   - id: abmachung
     critical: false
     fact: Hält die Brücke nicht, fällt der Markt aus, und die Gilde zahlt Rika die Reparatur (drei Wochen, sechs Leute).
-    wordings: [[Gilde, Osterkamp], [zahl, bezahl, finanzier, Kosten], [Reparatur, Neugründung, "drei Wochen", "sechs Leute", Arbeit, Instandsetzung, Sanierung, gründen]]
+    wordings: [[Gilde, Osterkamp], ["~zahl", finanzier, Kosten, "kommt für"], ["~reparatur", "~gründ", "drei Wochen", "sechs Leute", Arbeit, Instandsetzung, Sanierung, Umbau]]
   - id: vorab-unterschrieben
     critical: false
     fact: Osterkamp hatte die Probe unterschrieben, bevor Rika etwas gesagt hatte.
-    wordings: [[unterschrieb, unterzeichnet, Unterschrift, vorbereitet, aufgesetzt], [bevor, ehe, schon, bereits, vorab, vorher, im Voraus]]
+    wordings: [["~unterschrieb", "~unterzeichn", Unterschrift, vorbereitet, aufgesetzt], [bevor, ehe, schon, bereits, vorab, vorher, "im Voraus"]]
   - id: pfeiler-schief
     critical: false
     fact: Der dritte Pfeiler steht seit dem Hochwasser anderthalb Handbreit schief.
-    wordings: [[Pfeiler], [schief, verschoben, verrutscht, "aus dem Lot", Handbreit, versetzt, Neigung, neigt, weicht]]
+    wordings: [[Pfeiler], [schief, verschoben, verrutscht, "aus dem Lot", "~handbreit", versetzt, neig, weicht]]

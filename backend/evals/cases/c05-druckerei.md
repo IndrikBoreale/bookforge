@@ -32,7 +32,7 @@ Ihr Bruder Matthias brachte die Kälte mit herein und einen Geruch nach Pferd. H
 
 »Mit meinem«, sagte der Mann. »Niemand durchsucht meinen Wagen, Fräulein Riedl.«
 
-Leopold sah, dass sie ihren Namen nicht genannt hatte und dass Matthias es nicht bemerkte. Er stellte sich vor den Papierstoß. Trautenau amüsierte sich insgeheim über den mageren Setzer und erinnerte sich an die Belohnung, die der Polizeipräsident ihm zugesagt hatte.
+Leopold sah, dass sie ihren Namen nicht genannt hatte und dass Matthias es nicht bemerkte. Er stellte sich vor den Papierstoß. Trautenau musterte den mageren Setzer, den er für den Harmloseren von beiden hielt.
 
 »Tausend waren vereinbart«, sagte Trautenau freundlich.
 
@@ -56,7 +56,7 @@ Er gab ihr den Schlüssel. Sie wog ihn in der Hand, länger als nötig, und trat
 
 * * *
 
-»Als dein älterer Bruder, der nach dem Tod unserer Eltern die Verantwortung für dich übernommen hat, muss ich dir sagen, dass du vorsichtig sein sollst«, sagte Matthias im Nebenraum zu ihr. »Ich weiß, dass du die Verantwortung für mich übernommen hast, als unsere Eltern vor neun Jahren an der Cholera starben«, antwortete Josefine.
+»Als dein älterer Bruder, der nach dem Tod unserer Eltern die Verantwortung für dich übernommen hat, muss ich dir sagen, dass du vorsichtig sein sollst«, sagte Matthias im Nebenraum zu ihr. »Ich weiß, dass du die Verantwortung für mich übernommen hast, als unsere Eltern vor drei Jahren am Fieber starben«, antwortete Josefine.
 
 Dann drückte sie ihm den Korb mit den Lumpen in die Arme und schob ihn zur Kohlenluke.
 
@@ -80,12 +80,12 @@ Als Josefine zurückkam, saß Trautenau noch immer auf dem Schemel. Er hatte ein
 
 Trautenau faltete den Bogen zweimal und steckte ihn ein. Er stand auf. Von oben, aus der Weberstraße, kam wieder das Geräusch der Stiefel, und diesmal gingen sie nicht vorbei.
 
-Josefine war verzweifelt. Leopold war ebenfalls verzweifelt, und zugleich empfand er tiefe Zuneigung für sie.
+»Wir brauchen einen Plan B«, sagte Josefine leise. »Das Zeitfenster ist gleich zu.«
 
 Er sah auf das Schwungrad. Er sah auf den Schlüssel in ihrer Hand, dann auf die Petroleumlampe über den Bögen. Sie folgte seinem Blick und schüttelte den Kopf, kaum merklich, und dann, nach einem Atemzug, nickte sie.
 
-Zum Glück stürzte in diesem Augenblick das Treppenhaus ein, weil das Haus schon sehr alt war, und kein Soldat kam mehr herunter.
+Oben rief jemand einen Befehl. Die Stiefel machten kehrt, entfernten sich und kamen nicht wieder. Anscheinend wurden sie anderswo dringender gebraucht.
 
-»Herr von Trautenau«, sagte Leopold in den Staub hinein. Er hatte die Lampe vom Haken genommen. Seine Stimme klang fremd, sehr höflich. »Ich glaube, Sie werden uns jetzt doch Ihren Wagen leihen müssen.«
+»Herr von Trautenau«, sagte Leopold in die Stille hinein. Er hatte die Lampe vom Haken genommen. Seine Stimme klang fremd, sehr höflich. »Ich glaube, Sie werden uns jetzt doch Ihren Wagen leihen müssen.«
 
 Trautenau sah auf die Flamme und dann auf seine sauberen Handschuhe. Langsam begann er, sie auszuziehen.

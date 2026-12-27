@@ -34,7 +34,7 @@ Um eins klingelte das Telefon im Flur, das alte mit der Schnur. Es war die Reede
 
 Sie legte auf und blieb stehen, die Hand noch auf dem Hörer. Neben der Garderobe hing das Bild vom letzten Sommer: Jonte mit nassen Haaren, sie mit der Mütze, dahinter viel Himmel. Sie hätte es abnehmen können. Sie hatte es drei Wochen lang jeden Tag abnehmen können.
 
-Dann band sie sich die Haare hoch. Am Ringfinger ihrer linken Hand blitzte Jontes Ring, und sie drehte ihn einmal herum, wie sie es immer tat, wenn sie nachdachte. Der kleine blaue Stein war schon wieder nach innen gerutscht.
+Dann band sie sich die Haare hoch. Eine Strähne verfing sich an dem kleinen blauen Stein, wie immer, und sie musste den Ring erst drehen, bis sie loskam.
 
 Aus der Küche roch es nach Butterkuchen. Sie hatte Theda versprochen, dass es genau der von damals würde, und Theda hatte gesagt, der von damals sei verbrannt gewesen, aber man könne es ja einmal ohne versuchen.
 
@@ -46,7 +46,7 @@ Aus der Küche roch es nach Butterkuchen. Sie hatte Theda versprochen, dass es g
 
 Sie zog die Gummistiefel an und ging hinaus. Der Wind hatte gedreht, das merkte sie sofort, er kam jetzt von Nordwest und schob das Wasser vor sich her, schneller, als die Tabelle es wollte. Im Schuppen hustete der Generator. Sie schlug zweimal mit der Faust gegen den Filter, an die Stelle, die Jonte ihr gezeigt hatte, und das Husten hörte auf.
 
-Sie ärgerte sich, dass es half.
+Sie ärgerte sich, dass es half, und schlug noch einmal zu.
 
 * * *
 

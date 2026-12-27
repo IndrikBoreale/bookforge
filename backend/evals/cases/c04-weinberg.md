@@ -22,7 +22,7 @@ Milena hatte sich im Auto drei Sätze zurechtgelegt, alle höflich. Sie handelte
 
 »Ich bin die andere Hälfte«, sagte sie.
 
-Der Hut rutschte ihm in den Nacken. Bastian dachte, dass sie die schönsten Augen hatte, die er je gesehen hatte, und dass er verloren war. Das Schaf stieg herunter, Rad, Trittbrett, Kies, und ging davon.
+Der Hut rutschte ihm in den Nacken. Milena mochte ihn sofort, und etwas sagte ihr, dass sie sich am Ende schon einig würden. Das Schaf stieg herunter, Rad, Trittbrett, Kies, und ging davon.
 
 »Dann«, sagte er, »können Sie ja schieben helfen.«
 
@@ -64,7 +64,7 @@ Am Nachmittag zeigte er ihr die Rieden. Er ging voraus, die Hände in den Tasche
 
 Sie standen vor zwölf Reihen alter Stöcke, dick wie Unterarme. Am Ende jeder Reihe wuchs eine Rose. Milena berührte eine, und die Blätter fielen ihr in die Hand.
 
-Der Welschriesling ist eine weiße Rebsorte, die spät reift und mittlere bis hohe Erträge bringt. Sie bevorzugt warme, windgeschützte Lagen mit guter Wasserversorgung und ist empfindlich gegen Trockenheit. In der Region macht sie rund ein Sechstel der Rebfläche aus. Mit dem Rheinriesling ist sie trotz des Namens nicht verwandt, und ihre genaue Herkunft ist bis heute nicht geklärt.
+Bastian erklärte ihr den Weinbau. Er erklärte ihr den Schnitt im Februar, das Binden im April und das Auslauben im Juni. Dann erklärte er ihr, worauf man bei der Lese achten musste. Milena stellte Fragen, und er beantwortete sie, und so gingen sie die Reihen hinauf und wieder hinunter.
 
 »Wie viel ist der Hang wert?«, fragte sie.
 
@@ -76,7 +76,13 @@ Bastian nahm den Hut ab. Er drehte ihn, als läse er etwas im Futter. »Die Kell
 
 Sie wollte etwas sagen. Sie wusste nicht, was, und das war ihr lange nicht passiert. Unten schlug die Uhr, einmal, obwohl es vier sein musste.
 
-Da stritten sie heftig wegen des Verkaufs. Aber dann entschuldigten sich beide sofort, und alles war wieder gut.
+»Du hättest mir schreiben können«, sagte Bastian.
+
+»Du hättest fragen können, wem die Hälfte gehört.«
+
+»Stimmt«, sagte er. »Entschuldige.«
+
+»Nein, du hast ja recht. Entschuldige du.«
 
 »Die Uhr geht falsch«, sagte Milena.
 

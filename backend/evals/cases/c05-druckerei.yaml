@@ -18,26 +18,29 @@ craft:
     start: Die Revolution von 1848 hatte ihre Ursachen
     end: binnen weniger Monate vervielfachten.
     note: A history lesson between the stopped press and its repair.
-  - id: trautenaus-gedanken
-    categories: [pov, tension]
-    start: Trautenau amüsierte sich insgeheim über den mageren Setzer
-    end: die der Polizeipräsident ihm zugesagt hatte.
-    note: Leaves Leopold's view and gives the informer away from inside.
+  - id: trautenaus-urteil
+    subtle: true
+    categories: [pov, tension, show_tell]
+    start: Trautenau musterte den mageren Setzer
+    end: den er für den Harmloseren von beiden hielt.
+    note: Leopold cannot know what the visitor takes him for.
   - id: geschwister
     categories: [dialogue, show_tell]
     start: »Als dein älterer Bruder, der nach dem Tod unserer Eltern
-    end: an der Cholera starben«, antwortete Josefine.
+    end: am Fieber starben«, antwortete Josefine.
     note: Brother and sister recite their own family history.
-  - id: verzweifelt
-    categories: [show_tell]
-    start: Josefine war verzweifelt.
-    end: empfand er tiefe Zuneigung für sie.
-    note: Feelings are labelled at the moment of danger.
-  - id: treppenhaus
+  - id: plan-b
+    subtle: true
+    categories: [genre, dialogue, other]
+    start: '»Wir brauchen einen Plan B«'
+    end: '»Das Zeitfenster ist gleich zu.«'
+    note: Office language of today in a cellar of 1848.
+  - id: stiefel-kehrt
+    subtle: true
     categories: [tension, genre, scene_goal, other, pacing]
-    start: Zum Glück stürzte in diesem Augenblick das Treppenhaus ein
-    end: kein Soldat kam mehr herunter.
-    note: Pure chance takes the danger away.
+    start: Oben rief jemand einen Befehl.
+    end: Anscheinend wurden sie anderswo dringender gebraucht.
+    note: The threat of the whole chapter leaves by chance, nobody has done anything for it.
 passage:
   start: Leopold legte die fertigen Bögen auf Stoß.
   end: deren Auflagen sich binnen weniger Monate vervielfachten.

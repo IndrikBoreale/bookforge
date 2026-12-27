@@ -8,29 +8,33 @@ entities:
     - {type: character, names: [Naledi Dube, Naledi, Dube]}
     - {type: character, names: [Oyelaran, Kapitänin Oyelaran]}
     - {type: character, names: [Marrow]}
-    - {type: character, names: [Liv]}
+    - {type: character, names: [Liv, Liv Rehm]}
     - {type: place, names: [Kessler Neun, Station Kessler Neun]}
   tolerated: [Ring A, Ring B, Ring C, "Ring A, B und C", Schleuse zwei, Brücke, Splitter, der Splitter, schwarzer Splitter, Konsortium, Schmelze, Erde, Kantine, Stationsintelligenz, Nachtseite, "Ringe A, B und C"]
 craft:
-  - id: nervoes
-    categories: [show_tell]
-    start: Noch vierzig Minuten. Ansgar war nervös.
-    note: A bare statement where the body and the airlock could carry the fear.
-  - id: stationsgeschichte
-    categories: [pacing, show_tell, tension, genre]
-    start: Die Station Kessler Neun wurde vor dreiundsechzig Jahren
-    end: durch Solarflächen gedeckt.
-    note: Figures about the station while the hero runs out of air.
+  - id: mehr-als-genug
+    subtle: true
+    categories: [tension, pacing, genre, other, scene_goal]
+    start: Das war mehr als genug, und Naledi
+    end: hatte bisher jede Schleuse aufbekommen.
+    note: Takes the danger out of the scene at the moment it begins.
+  - id: erster-tag
+    subtle: true
+    categories: [pacing, tension, show_tell, scene_goal]
+    start: Er musste an seinen ersten Tag auf Kessler Neun denken.
+    end: Er hatte gut geschlafen in jener Nacht.
+    note: A leisurely memory while the air runs out.
   - id: streit-mit-marrow
     categories: [show_tell, pacing, tension, scene_goal, dialogue]
     start: Naledi widersprach heftig, es gab eine lange Auseinandersetzung
     end: am Ende setzte sie sich durch.
     note: The decisive argument with the station's mind is only summed up.
-  - id: tochter
+  - id: liv
+    subtle: true
     categories: [dialogue, show_tell]
-    start: »Du weißt ja, dass ich seit dem Tod meiner Tochter Liv
-    end: weil ich mir die Schuld gebe«, sagte Ansgar.
-    note: Backstory and motive explained to a friend who knows them.
+    start: '»Seit Liv tot ist, denke ich bei jedem Kind'
+    end: '»Deshalb kann ich nicht anders.«'
+    note: He explains his own motive, which his refusal in the airlock had already shown.
   - id: kantine
     categories: [scene_goal, tension, pacing]
     start: In der Kantine gab es an diesem Abend Linsen.

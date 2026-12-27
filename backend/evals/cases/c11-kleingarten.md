@@ -14,7 +14,7 @@ Alle drehten sich zu Edeltraud Sommer um. Edeltraud Sommer häkelte.
 
 »Was denn?«, sagte sie. »Meine Dahlien sind immer so.«
 
-Wanda ärgerte sich. Piepenbrink ärgerte sich ebenfalls. Edeltraud war beleidigt, und die anderen waren aufgeregt.
+Wanda schloss kurz die Augen. Das tat sie immer, wenn sie etwas für unter ihrer Würde hielt, und sie hielt diese Verdächtigung für unter ihrer Würde.
 
 * * *
 
@@ -50,7 +50,7 @@ Sie sahen einander an. Wanda schlug den Ordner auf und schrieb: *Karre. Eiert.* 
 
 * * *
 
-»Horst, du bist der Vorsitzende dieses Vereins und außerdem seit neun Jahren Witwer, und ich bin die Kassenprüferin, die dich heimlich mag, und deshalb fällt mir diese Frage schwer«, sagte Wanda.
+»Seit neun Jahren bist du jetzt Witwer, Horst, und seit neun Jahren prüfe ich deine Kasse«, sagte Wanda. »Da fällt einem so eine Frage nicht leicht, wenn man jemanden gernhat.«
 
 Piepenbrink stand auf der Leiter und schnitt einen Apfelbaum, der es nicht nötig hatte. »Welche Frage?«
 
@@ -60,7 +60,7 @@ Piepenbrink stand auf der Leiter und schnitt einen Apfelbaum, der es nicht nöti
 
 »Da ist sie nicht. Da ist ein Loch im Staub, in Form einer Schubkarre.«
 
-Er stieg eine Sprosse hinunter. Er stieg sie wieder hinauf. Piepenbrink dachte fieberhaft darüber nach, wie er verheimlichen könnte, dass er den Kompost nachts an die Rosenfreunde Süd verkauft hatte. »Verliehen«, sagte er.
+Er stieg eine Sprosse hinunter. Er stieg sie wieder hinauf. Von den Rosenfreunden musste sie ja nicht unbedingt erfahren. »Verliehen«, sagte er.
 
 »An wen?«
 

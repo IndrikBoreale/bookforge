@@ -42,7 +42,7 @@ Henk dachte nach. Man sah ihm das immer an, er kaute dann auf der Kordel seines 
 
 Jule ging schneller. Es half ihr nicht, denn Henk hatte die längeren Beine und an diesem Tag auch die besseren Argumente, und sie wusste es, und er wusste, dass sie es wusste.
 
-Vor der Cafeteria trafen sie auf Silas aus der Elften, der den König spielte und so ging, als wäre er es. Silas sagte, er habe es immer gewusst, ohne Mona sei das Stück tot, und es gebe ja noch den Zauberer. Er sagte es sehr freundlich. Jule hatte noch nie jemandem so gern Klebeband auf den Mund geklebt.
+Vor der Cafeteria trafen sie auf Silas aus der Elften, der den König spielte und so ging, als wäre er es. Silas sagte, er habe es immer gewusst, ohne Mona sei das Stück tot, und es gebe ja noch den Zauberer. Er sagte es sehr freundlich und ohne Atem zu holen. Jule hatte noch nie jemandem so gern Klebeband auf den Mund geklebt.
 
 »Donnerstag«, sagte sie. »Fünfzehn Uhr. Sei pünktlich, Majestät.«
 
@@ -72,17 +72,15 @@ Silas stand vom Boden auf.
 
 * * *
 
-Um halb sechs schloss der Hausmeister den Musikraum ab. Draußen roch es nach gemähtem Gras. Henk musste zum Bus, und Silas war schon weg, ohne sich zu verabschieden, aber er hatte an der Tür gezögert, und das zählte bei ihm vermutlich als Umarmung.
+Um halb sechs schloss der Hausmeister den Musikraum ab. Draußen roch es nach gemähtem Gras, und irgendwo übte jemand Trompete, immer dieselben vier Töne, und beim vierten hoffte man jedes Mal mit. Henk musste zum Bus, und Silas war schon weg, ohne sich zu verabschieden, aber er hatte an der Tür gezögert, und das zählte bei ihm vermutlich als Umarmung.
 
-Jule nahm die Abkürzung über den Sportplatz. Das Tor war zu, wie immer ab fünf.
-
-Sie warf den Rucksack hinüber, packte die Querstange mit beiden Händen und zog sich mit zwei kräftigen Klimmzügen über das Tor. Auf der anderen Seite ließ sie sich fallen, federte ab und stützte sich mit dem linken Arm auf dem Rasen ab, dass es nur so klatschte.
+Jule nahm die Abkürzung über den Sportplatz. Im Gehen flocht sie sich den Zopf neu, drei Strähnen, stramm, ohne hinzusehen, wie jeden Abend. Das Tor quietschte. Sie schob es mit der Hüfte auf und mit dem Fuß wieder zu.
 
 Der Platz war leer. Jemand hatte einen Ball vergessen, er lag im Mittelkreis wie ein Punkt am Ende eines sehr kurzen Satzes. Jule blieb daneben stehen. Sie sah zur Tribüne, drei Reihen Beton, niemand darauf, nur eine Plastiktüte, die sich bei jedem Windstoß ein wenig aufrichtete, als wollte sie etwas fragen.
 
 »Ihr habt mich gerufen«, sagte Jule zu der Tüte. Das war der erste Satz der Königin.
 
-Die Tüte raschelte.
+Die Tüte raschelte. Sie hatte offenbar nichts dagegen.
 
 »Ihr hättet es lassen sollen.« Das war der zweite.
 

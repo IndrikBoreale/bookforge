@@ -14,26 +14,28 @@ entities:
     - {type: organization, names: [Rosenfreunde Süd, Rosenfreunde]}
   tolerated: [La Paloma, Gemeinschaftskompost, Kompost, "Gemeinschaftskompost von Abendfrieden", Bundeskleingartengesetz, Vereinsheim, Schubkarre, "Piepenbrinks Schubkarre", Mathe verstehen leicht gemacht, Mittelweg, "Parzelle vierzehn", "Parzelle sieben", "Parzelle neun", Teelöffel]
 craft:
-  - id: alle-fuehlen
+  - id: augen-zu
+    subtle: true
     categories: [show_tell]
-    start: Wanda ärgerte sich. Piepenbrink ärgerte sich ebenfalls.
-    end: und die anderen waren aufgeregt.
-    note: Everybody's mood is listed right after a scene that shows it.
+    start: Wanda schloss kurz die Augen.
+    end: und sie hielt diese Verdächtigung für unter ihrer Würde.
+    note: The gesture is translated for the reader, twice.
   - id: gesetz
     categories: [pacing, show_tell, tension, genre]
     start: Das Bundeskleingartengesetz trat 1983 in Kraft
     end: im erwerbsmäßigen Obst- und Gemüseanbau.
     note: The text of a law without a joke stops the investigation.
-  - id: wanda-erklaert
-    categories: [dialogue, show_tell]
-    start: »Horst, du bist der Vorsitzende dieses Vereins
-    end: und deshalb fällt mir diese Frage schwer«, sagte Wanda.
-    note: She tells him his own life and her secret in one breath.
-  - id: piepenbrink-denkt
+  - id: gernhat
+    subtle: true
+    categories: [dialogue, show_tell, tension]
+    start: '»Seit neun Jahren bist du jetzt Witwer, Horst'
+    end: wenn man jemanden gernhat.«
+    note: She tells him his own life and gives away her secret in passing.
+  - id: rosenfreunde
+    subtle: true
     categories: [pov, tension]
-    start: Piepenbrink dachte fieberhaft darüber nach
-    end: an die Rosenfreunde Süd verkauft hatte.
-    note: The solution is given from the suspect's head, just before Wanda gets it out of him.
+    start: Von den Rosenfreunden musste sie ja nicht unbedingt erfahren.
+    note: His thought in a scene told from Wanda's view, and it gives the solution away.
   - id: wortgefecht
     categories: [show_tell, pacing, dialogue, tension, genre, scene_goal]
     start: Es kam zu einem langen Wortgefecht

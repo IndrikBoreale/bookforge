@@ -14,8 +14,6 @@ Haus Morgenrain hatte Joris' Tante gehört, bis man Tante Hedwig im September au
 
 Drinnen roch es nach Bohnerwachs. Edda stellte den Koffer ab. In der Diele hingen die Fotos noch, zwei Reihen, Menschen in Sonntagskleidern vor derselben Tür. Auf jedem Bild stand jemand, der nicht in die Kamera sah, sondern hinauf, nach oben links.
 
-Edda hatte Angst. Es war eine schreckliche, unheimliche, grauenhafte Angst.
-
 »Schau mal«, sagte Joris. Er hielt einen Zettel hoch, der am Spiegel gesteckt hatte. In Hedwigs steiler Schrift stand darauf: *Nicht heizen, wo keiner wohnt.*
 
 »Sparsam war sie«, sagte er.
@@ -32,9 +30,9 @@ Im Flur zählte sie Türen. Bad. Kammer. Das Zimmer mit den Kisten. Das Schlafzi
 
 Aus dem Spalt kam Wärme.
 
-Joris erwachte im Schlafzimmer, tastete nach ihr und dachte, dass er ihr endlich von dem Kind erzählen müsse, das hier verschwunden war. Edda schob die Hand in den Spalt.
+Im Schlafzimmer hatte Joris längst die Augen offen und horchte. Edda schob die Hand in den Spalt.
 
-Sie fühlte einen Türknauf. Er war glatt und klein, für eine kleine Hand gemacht, und als sie ihn berührte, drehte er sich von selbst.
+Sie fühlte einen Türknauf. Er war glatt und klein, für eine kleine Hand gemacht, und als sie ihn berührte, drehte er sich von selbst. Wie in einem schlechten Film, dachte sie und musste beinahe kichern.
 
 »Edda?«
 
@@ -58,7 +56,7 @@ Edda ging hinüber zu Herrn Quast. Sie musste nicht klingeln, er stand schon in 
 
 Sie hielt sich am Geländer fest. »Und wer hat zuletzt drin gewohnt?«
 
-»Wie Sie als Frau meines Nachbarn Joris Wiering natürlich wissen, verschwand im Jahr 1987 dessen Bruder Till im Alter von sechs Jahren in diesem Haus, und seitdem spricht in Ihrer Familie niemand mehr darüber«, sagte Quast.
+»Der Till«, sagte Quast. »Der Bruder von Ihrem Mann. Sechs Jahre war er alt, und es war der siebzehnte November siebenundachtzig, ein Dienstag. Die Mutter hat ihn zum Essen gerufen, und er ist nicht gekommen. Elf Tage hat die Polizei gesucht. Dann haben sie das Zimmer zugemacht, und seitdem spricht in der Familie keiner mehr davon.«
 
 Hinter ihr, auf der anderen Seite der Straße, schlug ein Fenster zu. Sie drehte sich nicht um. Sie sah es in Quasts Brille: das Haus, klein und doppelt, und oben links eine Bewegung hinter dem Vorhang.
 

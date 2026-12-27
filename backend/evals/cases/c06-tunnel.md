@@ -12,7 +12,7 @@ Es rauschte. Dann meldete sich Dario Lenz, der jüngste der Nachtschicht, und sa
 
 Ruben zog das Protokoll heran. Er schrieb die Uhrzeit auf, mit der Hand, wie sein Vorgänger es ihm geraten hatte. Computer vergessen, hatte Hollmann gesagt, Papier nicht. Hollmann war seit Mai tot, und niemand hatte Ruben je erklären können, was er um drei Uhr nachts im Betriebstunnel gesucht hatte.
 
-Ruben war traurig wegen Hollmann.
+Ruben drückte den Stift so fest auf, dass die Mine brach. Der Tod seines Vorgängers ging ihm noch immer sehr nah.
 
 Auf dem Bildschirm lief Dario ins Bild, die Mütze im Nacken. Er blieb vor dem Kinderwagen stehen. Er beugte sich vor, und dann tat er etwas, das Ruben erst nicht verstand: Er wich zurück, einen Schritt, noch einen, die Hände vom Körper weg, wie auf Eis.
 
@@ -54,7 +54,7 @@ Paulina antwortete nicht gleich, und das war Antwort genug. »Ich hab ihn Dario 
 
 »Jetzt fragst du.«
 
-Der U-Bahn-Tunnel gehört zu den ältesten der Stadt. Er wurde in offener Bauweise begonnen, später in bergmännischer Bauweise fortgeführt und misst zwischen den Stationen Rotmarkt und Alter Hafen genau 1.340 Meter. Die Tübbinge bestehen aus Gusseisen, das Lichtraumprofil beträgt 4,10 Meter. Täglich verkehren hier 312 Züge der Linien 2 und 7, die zusammen etwa 90.000 Fahrgäste befördern.
+Zwischen Rotmarkt und Alter Hafen lagen gut tausend Meter Tunnel. Ruben schob den Stuhl zurück, stand auf und ging zum Schrank. Er öffnete die Tür. Er nahm die große Lampe heraus, schaltete sie ein, schaltete sie wieder aus und legte sie auf den Tisch. Dann nahm er seine Jacke vom Haken, zog erst den linken und dann den rechten Ärmel an und schloss den Reißverschluss. Er machte die Schranktür zu. Er griff nach der Lampe.
 
 Am Funk knackte es. »Leitstelle, hier Dario. Ich geh da jetzt rein.«
 
@@ -96,7 +96,7 @@ Im Ohr war nur Rauschen.
 
 »Paulina.«
 
-»Ich bin außer mir vor Sorge um euch und fühle mich schuldig, weil ich den Schlüssel weitergegeben habe, ohne nachzudenken«, sagte Paulina. »Bitte verzeih mir diesen Fehler, der aus meinem Bedürfnis kommt, gemocht zu werden.«
+»Ich hab ihm den Schlüssel gegeben, weil ich wollte, dass er mich mag«, sagte Paulina. »Ich will immer, dass mich alle mögen. Das ist mein Fehler.«
 
 Ruben stützte sich an der Wand ab und kam hoch. Etwas knirschte unter seinem Schuh. Er leuchtete hin. Es war ein Namensschild, wie sie alle eines trugen, das Plastik gesprungen, der Verschluss abgerissen.
 

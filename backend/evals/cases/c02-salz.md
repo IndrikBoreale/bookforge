@@ -20,7 +20,7 @@ Er griff nach ihrem Handgelenk, nicht hart. »Wessen Platz ist der fünfte?«
 
 »Korvins.«
 
-Ein Vogel schlug irgendwo im Gebälk. Thelwin ließ sie los. Ysra hatte große Angst um Korvin, denn er war ihr bester Freund, und außerdem war sie sehr enttäuscht von sich selbst.
+Ein Vogel schlug irgendwo im Gebälk. Thelwin ließ sie los. Ysra erschrak. Dann beruhigte sie sich wieder.
 
 »Bring sie hinein«, sagte der Meister. »So, wie sie sind.«
 
@@ -38,7 +38,7 @@ Korvins Finger schlossen sich um den Ring.
 
 Auf der Empore raschelte Stoff. Dort saß die Hohe Wägerin Maelis, und neben ihr, in Rot, ein Mann, den Ysra noch nie gesehen hatte. Sein Mantel trug das Zeichen des Hauses Dovrin, eine geschlossene Hand.
 
-Die Salzmagie beruht auf sieben Graden, die man Körner nennt. Das erste Korn erlaubt es, Wasser zu binden, das zweite, es zu lösen. Das dritte wirkt auf Blut, das vierte auf Knochen, und erst ab dem fünften spricht man von einem Wäger. Das sechste Korn haben in vierhundert Jahren nur elf Menschen erreicht, das siebte ist umstritten. Jeder Grad verlangt eine Probe, eine Fastenzeit und einen Eid, und jeder Eid hat eine lange und eine kurze Form.
+Ysra ging in Gedanken noch einmal alles durch. Da war der Brunnen, der trocken gewesen war. Da waren die neun Schalen auf ihrem Brett und in der fünften das hellere Salz. Thelwin hatte es gesehen, und sie hatte es auch gesehen. Er hatte gesagt, sie solle die Schalen hineinbringen, so, wie sie waren. Und nun hatte sie die Schalen hineingebracht.
 
 »Beginnt«, sagte Maelis.
 
@@ -48,7 +48,7 @@ Acht Hände griffen in acht Schalen. Korvin rührte sich nicht. Das Becken zisch
 
 Korvin hob den Kopf. Er schaute nicht zu Maelis, sondern zu dem Mann in Rot. »Mir fehlt das Salz«, sagte er. »Das hier ist Knochenmehl.«
 
-Der Mann in Rot, der Sorel Dovrin hieß, erschrak, denn er hatte den Küchenjungen bezahlt und fürchtete nun, dass dieser reden würde. Er lächelte.
+Der Mann in Rot lächelte. Er hieß Sorel Dovrin, und unter den Handschuhen waren seine Finger feucht.
 
 Niemand sprach. Dann stand Maelis auf, und ihr Stuhl schrammte über den Stein.
 
@@ -70,7 +70,7 @@ Sie dachte an die Küche, an die Säcke, an die Hand, die im Morgengrauen die T�
 
 »Er hält sonst nie jemandem die Tür auf.«
 
-Thelwin blickte zur Empore. Maelis hatte sich nicht gerührt, der Mann neben ihr auch nicht, nur seine Hand lag jetzt auf ihrem Arm, als stützte er sie. Oder als hielte er sie fest.
+Thelwin blickte zur Empore. Maelis stand noch immer da, der Mann neben ihr auch, nur lag seine Hand jetzt auf ihrem Arm, als stützte er sie. Oder als hielte er sie fest.
 
 »Ich bin böse auf dich, weil du mir nicht vertraust, und ich habe Angst, dich zu verlieren«, sagte Korvin zu ihr, als sie neben ihm kniete. »Ich bin dir auch dankbar, weil du mich gerettet hast.«
 

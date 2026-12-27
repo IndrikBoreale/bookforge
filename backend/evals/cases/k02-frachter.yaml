@@ -31,31 +31,33 @@ approval:
   - id: ilja-fliegt
     critical: true
     fact: Ilja ist allein mit der Notkapsel zur Boje 4471 unterwegs.
-    wordings: [[Ilja, Junge, Lehrling], [Kapsel, Notkapsel], [Boje, "4471", Orlow, Unterstand]]
+    wordings: [[Ilja, Junge, Lehrling], ["~kapsel"], [Boje, "4471", Orlow, Unterstand]]
+    unless: ["Kaveh fliegt", "Solveig fliegt", "Kaveh steigt", "Solveig steigt", "Kaveh startet", "Ilja bleibt"]
   - id: tank-ungewiss
     critical: true
     fact: Ob der Tank dort noch Luft enthält, weiß niemand.
-    wordings: [[Tank, Vorrat, Luft], [ungewiss, unklar, unbekannt, unsicher, fraglich, offen, "weiß", ob, möglicherweise, vielleicht]]
+    wordings: [[Tank, Unterstand, Boje], [ungewiss, unklar, unbekannt, unsicher, fraglich, möglicherweise, vielleicht, "weiß niemand", "niemand weiß", keiner, "offen ob", "weiß keiner"]]
   - id: luft-reicht
     critical: true
     fact: Für die beiden an Bord reicht die Luft jetzt 24 Tage, die Fahrt nach Ceres dauert 19.
-    wordings: [[Luft, Sauerstoff, Atemluft], [vierundzwanzig, "24", reicht, ausreich, genug, genügt, genügend]]
+    wordings: [[Luft, Sauerstoff, "~luft"], ["24", vierundzwanzig, genug, genügt, reicht, ausreich], [beide, zwei, "zu zweit", jetzt, nun, "ohne ihn", "Solveig und Kaveh", "Kaveh und Solveig"]]
   - id: funken
     critical: false
     fact: Ilja soll alle sechs Stunden funken.
-    wordings: [[sechs, "6"], [Stunden], [funk, meld, Funk, Signal, Kontakt]]
+    wordings: [[sechs, "6"], [Stunden], ["~funk", "~meld", Signal, Kontakt]]
   - id: notruf
     critical: false
     fact: Ein Notruf nach Ceres ist erst in vier Tagen möglich, weil der Sender beschädigt ist.
-    wordings: [[Notruf, Sender, Funk, funk, Ceres], [vier, "4"], [Tag]]
+    wordings: [["~notruf", "~sender", "~funk", Ceres], [vier, "4"], [Tag]]
   - id: schluessel
     critical: true
     fact: Ilja hat Solveigs Schlüssel für die Medikamentenbox.
-    wordings: [[Schlüssel], [Medikament, Medizin, Arznei, Box]]
+    wordings: [["~schlüssel"], ["~medikament", Medizin, Arznei, Box]]
+    unless: ["Ilja gibt", "Schlüssel zurück", "gibt Solveig den"]
   - id: buch-zettel
     critical: false
     fact: Kaveh hat Iljas Buch mit einem Zettel auf Seite hundert, den er nur im Notfall lesen soll.
-    wordings: [[Buch], [Zettel, Nachricht, Botschaft, Notiz, "Seite hundert", "Seite 100"]]
+    wordings: [["~buch"], ["~zettel", Nachricht, Botschaft, Notiz, "Seite hundert", "Seite 100"]]
   - id: versprechen
     critical: false
     fact: Solveig hat Iljas Mutter versprochen, ihn zurückzubringen.
@@ -63,8 +65,8 @@ approval:
   - id: verletzung
     critical: false
     fact: Solveig ist verletzt, der linke Arm ist in der Schlinge, drei Rippen sind gebrochen.
-    wordings: [[Solveig, Kapitänin, ihr], [Arm, Rippen], [verletz, Schlinge, ausgekugelt, gebrochen, Verletzung]]
+    wordings: [[Arm, Rippen], ["~letz", Schlinge, ausgekugelt, gebrochen]]
   - id: ladung
     critical: false
     fact: Das Saatgut wird nicht abgeworfen, weil Ceres es braucht.
-    wordings: [[Saatgut, Ladung, Fracht], [abwerf, abgeworfen, behalt, behält, "an Bord", opfer, "nicht", weigert, lehnt]]
+    wordings: [["~saatgut", Ladung, Fracht], [abwerf, abzuwerfen, abgeworfen, "~behalt", "~behält", "an Bord", opfer, nicht, weigert, lehnt, aufgeben]]

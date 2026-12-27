@@ -13,16 +13,16 @@ earlier:
     summary: Unter dem Eis finden Mirko, Yuna, Ferreira und Bao eine Zisterne und nehmen einen Bohrkern mit. Sie vereinbaren zu schweigen.
     time_anchor: Sol 79
     duration: ein Tag
-    events: [Fund der Zisterne unter dem Eis, Bohrkern kommt ins Kühlfach, Vereinbarung über das Schweigen]
+    events: [Fund der Zisterne unter dem Eis, Bohrkern kommt ins Kühlfach]
     states:
-      Bao: {knowledge: "Weiß wie die drei anderen von der Zisterne."}
+      Bao: {knowledge: "Weiß von der Zisterne, hat Schweigen vereinbart"}
   - title: Druckabfall
     summary: Im Besprechungsraum explodiert ein Tank. Mirko verliert durch einen Splitter das linke Auge. Am selben Tag beginnt der Sturm.
     time_anchor: Sol 88
     duration: ein Tag
-    events: ["Explosion im Besprechungsraum an Sol 88", "Mirko verliert das linke Auge", "Am selben Tag beginnt der Staubsturm, die Antenne fällt aus"]
+    events: [Explosion im Besprechungsraum, "Der Staubsturm beginnt, die Antenne fällt aus"]
     states:
-      Mirko Adeyemi: {condition: "Linkes Auge durch einen Splitter verloren, trägt eine Augenklappe. Das rechte Auge ist gesund."}
+      Mirko Adeyemi: {condition: "Linkes Auge verloren, trägt eine Klappe"}
       Yuna Petrow: {condition: Unverletzt}
 timeline:
   - id: linkes-auge
@@ -31,9 +31,11 @@ timeline:
     start: Er kniff das rechte Auge zu, um schärfer zu sehen
     end: bis zu einem Punkt, der blinkte.
     note: He lost the left eye, with the right one closed he sees nothing.
-  - id: fuenf-wochen
+  - id: zwei-wochen
+    subtle: true
     categories: [time]
     entity: Yuna Petrow
-    start: »Seit der Explosion sind es jetzt auf den Tag genau fünf Wochen«
+    also: [Mirko Adeyemi]
+    start: '»Zwei Wochen seit der Explosion«'
     end: habe ich keinen Anzug mehr angehabt.«
-    note: Explosion on Sol 88, the text itself says it is Sol 91.
+    note: Explosion on Sol 88, the chapter is set on Sol 91.

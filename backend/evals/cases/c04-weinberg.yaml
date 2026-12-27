@@ -6,7 +6,7 @@ entities:
   expected:
     - {type: character, names: [Milena Horvat, Milena]}
     - {type: character, names: [Bastian Lorber, Bastian]}
-    - {type: character, names: [Resi, die Resi]}
+    - {type: character, names: [Resi, die Resi, Resi Lorber]}
     - {type: character, names: [Agathe, Tante Agathe]}
     - {type: character, names: [Franz, Franz Lorber]}
     - {type: character, names: [Frau Doktor]}
@@ -18,26 +18,29 @@ entities:
     - {type: organization, names: [Kellerei Strohmaier, Strohmaier]}
   tolerated: [Notariat Pichler, Pichler, Graz, Welschriesling, Rheinriesling, Rieden, Ried, Schlüssel, Schlüssel an einem blauen Band, Briefe, Agathes Briefe, Zwetschkenmus, "Schlüssel mit A"]
 craft:
-  - id: bastian-denkt
-    categories: [pov]
-    start: Bastian dachte, dass sie die schönsten Augen hatte
-    end: und dass er verloren war.
-    note: The chapter stays with Milena, this is his thought.
+  - id: am-ende-einig
+    subtle: true
+    categories: [tension, show_tell, genre, pacing, other]
+    start: Milena mochte ihn sofort
+    end: dass sie sich am Ende schon einig würden.
+    note: The conflict of the novel is taken back in the sentence after it was opened.
   - id: therapiegespraech
     categories: [dialogue, show_tell]
     start: »Ich bin sehr verletzt, weil mein Vater ein Geheimnis vor mir hatte
     end: dass wir über unsere Gefühle reden müssen.«
     note: He explains his feelings like a textbook, against his own way of speaking.
-  - id: rebsorte
-    categories: [pacing, show_tell, tension, genre]
-    start: Der Welschriesling ist eine weiße Rebsorte
-    end: bis heute nicht geklärt.
-    note: Encyclopedia text in the middle of the walk.
-  - id: streit
-    categories: [tension, pacing, show_tell, scene_goal, genre]
-    start: Da stritten sie heftig wegen des Verkaufs.
-    end: und alles war wieder gut.
-    note: The central conflict breaks out and is settled in two sentences.
+  - id: weinbau
+    subtle: true
+    categories: [pacing, show_tell, scene_goal, tension, dialogue]
+    start: Bastian erklärte ihr den Weinbau.
+    end: und so gingen sie die Reihen hinauf und wieder hinunter.
+    note: A conversation in summary, in which neither wants anything from the other.
+  - id: entschuldige
+    subtle: true
+    categories: [tension, dialogue, pacing, scene_goal, genre, show_tell]
+    start: '»Du hättest mir schreiben können«'
+    end: Entschuldige du.«
+    note: The quarrel over the sale starts and is over after two lines, nobody has to give way.
   - id: vorgriff
     categories: [tension, pov, other]
     start: Hätte sie gewusst, was der Herbst ihr noch bringen würde
@@ -51,35 +54,37 @@ approval:
   - id: haelfte
     critical: true
     fact: Milena hat die Hälfte des Weinguts Lorber von ihrer Großtante Agathe geerbt.
-    wordings: [[Hälfte, halbe, halben, halbes], [erb, geerbt, vermacht, Erbin, Erbe, Agathe]]
+    wordings: [[Hälfte, halbe], ["~erb", vermacht, hinterlassen, hinterließ, Agathe]]
+    unless: ["Bastian erbt", "von Milena"]
   - id: verkaufen
     critical: true
     fact: Milena will ihre Hälfte bis Ende September verkaufen.
-    wordings: [[verkauf, Verkauf], [September, Milena, will, wollte, möchte, plant]]
+    wordings: [["~verkauf", loswerden, veräußer, abstoßen], [September]]
+    unless: ["sie wehrt sich", "Bastian will bis", "Milena wehrt sich"]
   - id: angebot
     critical: true
     fact: Die Kellerei Strohmaier bietet vierhunderttausend für alles, Bastian hat abgelehnt.
-    wordings: [[Strohmaier, Kellerei], [vierhunderttausend, "400.000", "400000", "400 000", geboten, bietet, Angebot, bot]]
+    wordings: [[Strohmaier, Kellerei], [vierhunderttausend, "400.000", "400000", geboten, bietet, "~angebot", bot]]
   - id: agathe-franz
     critical: true
     fact: Agathe und Bastians Vater Franz verband eine Liebe, davon wusste Bastian nichts.
-    wordings: [[Franz, Vater], [Agathe, Großtante, Tante]]
+    wordings: [[Franz, Vater], [Agathe, Großtante, Tante], ["~lieb", mochte, Beziehung, Verhältnis, verband, Paar, Romanze]]
   - id: briefe
     critical: true
     fact: Milena hat in einer Truhe Agathes Briefe und ein Foto gefunden.
-    wordings: [[Brief], [Truhe, Foto, gefunden, findet, entdeckt, fand]]
+    wordings: [["~brief"], ["~truhe", Foto, gefunden, findet, entdeckt, fand]]
   - id: schluessel
     critical: false
     fact: Der Schlüssel mit dem A lag am blauen Band auf dem Nachtkästchen.
-    wordings: [[Schlüssel]]
+    wordings: [["~schlüssel"]]
   - id: inschrift
     critical: false
     fact: Auf der Rückseite des Fotos steht, es sei für die, die nach ihnen zankt.
-    wordings: [[Foto, Rückseite, Bild], [zankt, zanken, Aufschrift, Widmung, beschriftet, steht, Inschrift, Notiz]]
+    wordings: [[Foto, Rückseite, Bild], [zank, Aufschrift, Widmung, beschriftet, steht, Inschrift, Notiz, Satz]]
   - id: auto
     critical: false
     fact: Milena übernachtet auf dem Weingut, weil ihr Auto nicht mehr fährt.
-    wordings: [[Auto, Wagen, Kaffee, übernacht, Nacht], [bleibt, übernacht, kaputt, defekt, Panne, bleiben, blieb]]
+    wordings: [[Auto, Wagen, Kaffee, Nacht, "~nachtet"], [bleibt, "~nachtet", kaputt, defekt, Panne, bleiben, blieb, streikt, springt]]
   - id: agathl
     critical: false
     fact: Die alten Reben ganz oben heißen Agathl, benannt nach Agathe.

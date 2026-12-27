@@ -10,7 +10,7 @@ Hinter ihr schlossen die anderen auf. Professor Lindqvist keuchte. Er war einund
 
 »Weil wir sonst fallen.«
 
-Der Vatnagletscher bedeckt eine Fläche von rund achttausend Quadratkilometern und ist im Mittel vierhundert Meter dick. Gletscherspalten entstehen, wenn das Eis über Unebenheiten des Untergrunds fließt und die Zugspannung seine Festigkeit übersteigt. Man unterscheidet Querspalten, Längsspalten und Randspalten. Die tiefsten erreichen etwa vierzig Meter, da das Eis darunter plastisch wird und sich wieder schließt.
+Eine Spalte auf dem Vatnagletscher war gefährlich. Wer hineinfiel, konnte sich verletzen oder sterben, und wenn man angeseilt war, konnten auch die anderen mitgerissen werden. Deshalb musste man hier sehr vorsichtig sein und durfte keinen falschen Schritt tun.
 
 »Außen herum kostet uns einen Tag«, sagte Tomasz. Er sah nach Westen, wo der Himmel die Farbe von altem Zinn hatte. »Den haben wir nicht.«
 
@@ -44,7 +44,7 @@ Tomasz war der Schwerste. Er hatte sich den Riemen des zweiten Schlittens über 
 
 * * *
 
-Sie bauten das Zelt im Windschatten eines Eisrückens auf. Jemand kochte Tee. Es gab auch Zwieback. Tomasz erzählte, wie man in Krakau Piroggen macht, und Runa sagte, dass sie lieber Fisch esse. Dann putzten sie sich die Zähne mit Schnee.
+Sie bauten das Zelt im Windschatten eines Eisrückens auf. Beim Tee ging es um Krakau und um Piroggen. Tomasz wusste viele Rezepte, und Runa kannte auch eines, mit Fisch. So verging der Abend.
 
 Später breitete Lindqvist die Karte auf den Schlafsäcken aus. Mit dem Bleistift machte er ein kleines Kreuz, dort, wo der Stab gesteckt hatte.
 
@@ -62,7 +62,7 @@ Runa hatte den roten Stoff in der Hand. Er war an drei Seiten gesäumt und an de
 
 Draußen hob Skadi den Kopf. Man hörte es an der Kette.
 
-»Ich als erfahrene Bergführerin, die schon mit acht Jahren von ihrem Großvater das Spurenlesen gelernt hat und seitdem nie einen Gast verloren hat, sage euch: Wir müssen vorsichtig sein«, erklärte Runa.
+»Mein Großvater hat mir das Spurenlesen beigebracht, da war ich acht«, sagte Runa. »Ich führe seit zwanzig Jahren und habe noch nie einen Gast verloren. Wir müssen vorsichtig sein.«
 
 »Vorsichtig nach Süden oder vorsichtig nach Norden?«, fragte Tomasz.
 
@@ -78,7 +78,7 @@ Lindqvist zog den Handschuh aus und hielt die Hand davor. »Das ist nicht mögli
 
 »Riecht ihr das?«, fragte Runa.
 
-Es roch nach Rauch. Nicht nach altem. Nach Torf, nach Fett, nach einem Feuer, das jemand gerade eben mit Asche zugedeckt hatte, damit es bis zum Abend hielt.
+Es roch nach Rauch. Runa sog die Luft noch einmal ein, um sicher zu sein. Nicht nach altem. Nach Torf, nach Fett, nach einem Feuer, das jemand gerade eben mit Asche zugedeckt hatte, damit es bis zum Abend hielt.
 
 Runa merkte, dass sie den Skistock mit beiden Händen hielt. Sie nahm eine Hand weg, dann stellte sie den Stock ganz ab.
 

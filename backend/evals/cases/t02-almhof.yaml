@@ -10,25 +10,23 @@ bible:
   - {type: character, name: Hallhuber, description: "Jäger im Revier."}
 earlier:
   - title: Montag
-    summary: Bauer Josef Zirngibl liegt tot an der Zirbe. Im Dorf spricht man von einem Jagdunfall durch einen Schuss.
+    summary: Bauer Josef Zirngibl liegt tot an der Zirbe. Im Dorf spricht man von einem Jagdunfall.
     time_anchor: Montag, früher Morgen
     duration: ein Vormittag
-    events: [Josef Zirngibl wird tot an der Zirbe gefunden, Das Dorf spricht von einem einzelnen Schuss und einem Jagdunfall]
+    events: [Josef Zirngibl wird tot an der Zirbe gefunden, Im Dorf ist von einem Schuss und einem Jagdunfall die Rede]
     states:
       Josef Zirngibl: {condition: Tot}
-      Lukas Feichtl: {knowledge: "Kennt nur die Aussage des Dorfes, dass ein einziger Schuss gefallen ist."}
+      Lukas Feichtl: {knowledge: "Geht wie das Dorf von einem Schuss aus"}
   - title: Das Gutachten
     summary: Die Gerichtsmedizinerin stellt fest, dass zweimal geschossen wurde, erreicht Feichtl aber nicht. Vroni bricht zusammen und kommt ins Krankenhaus nach Kempten.
     time_anchor: Dienstag, Abend
     duration: wenige Stunden
-    events:
-      - Nur die Gerichtsmedizinerin weiß, dass es zwei Schüsse im Abstand von etwa einer Minute waren; sie erreicht die Ermittler nicht
-      - "Vroni kommt mit Nierenversagen auf die Intensivstation in Kempten und muss dort mindestens eine Woche bleiben"
+    events: ["Die Gerichtsmedizinerin findet Spuren zweier Schüsse und erreicht Feichtl nicht", "Vroni bricht zusammen, Rettungswagen nach Kempten"]
     states:
-      Vroni Zirngibl: {location: "Intensivstation im Krankenhaus Kempten, mindestens eine Woche lang", condition: "Akutes Nierenversagen, nicht ansprechbar"}
-      Lukas Feichtl: {knowledge: "Glaubt weiter an einen einzigen Schuss. Vom zweiten Schuss und vom Abstand hat ihm niemand erzählt."}
+      Vroni Zirngibl: {location: Krankenhaus in Kempten, condition: "Nierenversagen, auf der Intensivstation"}
 timeline:
   - id: zwei-schuesse
+    subtle: true
     categories: [knowledge]
     entity: Lukas Feichtl
     start: »Es waren ja auch zwei Schüsse«, sagte er.

@@ -14,7 +14,7 @@ Fips schob den Kopf unter seinem Arm durch. Er hieß eigentlich Philipp Rautenbe
 
 Nuri erkannte sie am Zopf. Sie hieß Tamsin, war seit elf Tagen in ihrer Klasse und hatte in elf Tagen vier Sätze gesagt. Er hatte drei davon mitbekommen, und einer davon war »Hier« gewesen.
 
-Nuri war verliebt in sie. Er war außerdem eifersüchtig, unsicher und besorgt.
+Es war ihm in diesem Moment nicht möglich, seine Emotionen angemessen einzuordnen.
 
 »Die springt«, sagte Fips.
 
@@ -24,7 +24,7 @@ Sie setzte sich hin. Sie ließ die Beine über die Kante hängen und biss in etw
 
 * * *
 
-Zehn Meter sind viel, wenn man die Leiter nimmt. Nuri zählte die Sprossen und hörte bei vierzig auf, weil Zählen nichts besser machte. Oben war das Brett noch warm vom Tag. Es roch nach Gummi und Chlor.
+Zehn Meter sind viel, wenn man die Leiter nimmt. Nuri zählte die Sprossen und hörte bei vierzig auf, weil Zählen nichts besser machte. Oben war das Brett noch warm vom Tag. Es roch nach Gummi und Chlor und ein wenig nach Käse.
 
 »Besetzt«, sagte Tamsin.
 
@@ -46,7 +46,7 @@ Er schaute rüber. Da war der Fernsehturm. Er blinkte, rot, Pause, rot, und nach
 
 Sie kaute.
 
-Tamsin dachte an Eliot, an das Krankenhauszimmer in Bremen und daran, dass sie Nuri gern vertraut hätte, sich aber nicht traute. Unten im Gebüsch machte Fips ein Geräusch, das er wahrscheinlich für eine Eule hielt.
+In Bremen war jetzt Besuchszeit, und Eliot würde wieder auf die Tür schauen. Unten im Gebüsch machte Fips ein Geräusch, das er wahrscheinlich für eine Eule hielt.
 
 »Ist das deiner?«, fragte sie.
 
@@ -70,9 +70,9 @@ Der Strahl einer Lampe fuhr über das Becken, über die Startblöcke, die Leiter
 
 »Weil es Leon ist.«
 
-Als ob sie es nicht verstehe, sah sie ihn an. Er merkte, dass er es selbst nicht verstand, wenn man es so laut sagte.
+Sie sah ihn an, als verstünde sie es nicht. Er merkte, dass er es selbst nicht verstand, wenn man es so laut sagte.
 
-»Weißt du, Nuri, wir Jugendlichen müssen lernen, zu uns selbst zu stehen und gegen Mobbing und Ungerechtigkeit die Stimme zu erheben, auch wenn der Gruppendruck groß ist«, sagte Tamsin.
+»Wenn alle wissen, dass etwas unrecht ist, und keiner macht den Mund auf, dann sind am Ende alle ein bisschen schuld«, sagte Tamsin. »Das muss man sich einmal klarmachen.«
 
 »Runterkommen!«, brüllte Kowalke. »Aber sofort! Und zwar über die Leiter!«
 

@@ -22,9 +22,9 @@ Er lachte kurz. Vor ihm war das innere Schott, hinter ihm das äußere, dazwisch
 
 »Nicht aus dem Vorrat.«
 
-In seinem Helm blinkte die Anzeige von Grün auf Gelb. Noch vierzig Minuten. Ansgar war nervös.
+In seinem Helm blinkte die Anzeige von Grün auf Gelb. Noch vierzig Minuten. Das war mehr als genug, und Naledi hatte bisher jede Schleuse aufbekommen.
 
-Die Station Kessler Neun wurde vor dreiundsechzig Jahren von einem Konsortium aus neun Staaten errichtet, um Trümmer aus niedrigen Umlaufbahnen einzusammeln und wiederzuverwerten. Sie besteht aus drei Ringen, von denen Ring A die Schmelze, Ring B die Werkstätten und Ring C die Wohnquartiere enthält. Die Rotation erzeugt etwa sechzig Prozent der Erdschwerkraft. Vierhundertzwölf Menschen leben an Bord, die Fluktuation beträgt rund neun Prozent im Jahr, und der Energiebedarf wird zu vier Fünfteln durch Solarflächen gedeckt.
+Er musste an seinen ersten Tag auf Kessler Neun denken. Ein Mann von der Verwaltung hatte ihn durch alle drei Ringe geführt, erst durch die Schmelze in Ring A, dann durch die Werkstätten in Ring B und zuletzt durch die Wohnungen in Ring C. Der Mann hatte ein Klemmbrett gehabt und viel geredet. Am Abend hatte Ansgar seine Koje bezogen, die Kiste ausgepackt und das Bild aufgehängt, das heute noch dort hing. Er hatte gut geschlafen in jener Nacht.
 
 Ein Schlag ging durch die Wand, kurz und trocken. Dann stand die Pumpe still.
 
@@ -78,7 +78,7 @@ Als das innere Schott aufglitt, fiel Ansgar mehr, als dass er ging. Hände finge
 
 »Vier Minuten übrig.« Sie wischte ihm mit dem Ärmel über die Stirn. »Du Idiot. Nicht aus dem Vorrat.«
 
-»Du weißt ja, dass ich seit dem Tod meiner Tochter Liv vor zwei Jahren Kinder um jeden Preis schützen will, weil ich mir die Schuld gebe«, sagte Ansgar.
+»Seit Liv tot ist, denke ich bei jedem Kind, dass ich besser hätte aufpassen müssen«, sagte Ansgar. »Deshalb kann ich nicht anders.«
 
 Sie half ihm auf die Bank. Dann blickte sie auf die Tasche an seinem Gürtel. Der Stoff war dunkel geworden, als hätte er geschwitzt.
 

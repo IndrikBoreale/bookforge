@@ -13,25 +13,27 @@ earlier:
     summary: Lorenz bessert den Bohlenweg aus. Agnes stellt abends Milch vor die Tür, weil Wendelin es so will.
     time_anchor: Sonntag, 3. November
     duration: ein Tag
-    events: ["Lorenz arbeitet am Bohlenweg"]
+    events: [Lorenz arbeitet am Bohlenweg]
     states:
-      Lorenz: {location: Auf dem Moorhof}
+      Lorenz: {location: Moorhof}
   - title: Das Licht im Moor
-    summary: Lorenz geht am Montagabend einem Licht nach und verschwindet. Seine Sturmlaterne versinkt vor Agnes' Augen im Moor.
+    summary: Lorenz geht einem Licht nach und verschwindet. Agnes sieht seine Sturmlaterne im Moor versinken.
     time_anchor: Montag, 4. November, abends
     duration: wenige Stunden
-    events: ["Lorenz geht am Montagabend ins Moor und kommt nicht zurück", "Die Sturmlaterne versinkt im Moor"]
+    events: [Lorenz geht ins Moor und kommt nicht zurück, Seine Sturmlaterne versinkt]
     states:
-      Lorenz: {location: Im Moor verschwunden seit Montagabend}
-      Sturmlaterne: {location: "Am Montagabend im Moor versunken, vor Agnes' Augen. Es gibt keine zweite."}
-      Agnes: {condition: "Übernächtigt, unverletzt"}
+      Lorenz: {location: Im Moor verschwunden}
+      Sturmlaterne: {location: Im Moor versunken}
+      Agnes: {condition: Übernächtigt}
 timeline:
-  - id: eine-woche
+  - id: dritte-nacht
+    subtle: true
     categories: [time]
     entity: Agnes
-    start: »Es ist jetzt genau eine Woche her
-    end: und jede Nacht war die Schale voll.«
-    note: He disappeared on Monday evening, this chapter is set on the Tuesday morning after.
+    also: [Lorenz]
+    start: '»Die dritte Nacht«, sagte Agnes.'
+    end: seit Lorenz ins Moor gegangen ist.«
+    note: He disappeared on Monday evening, this is the Tuesday morning after.
   - id: laterne
     categories: [possession, location, other]
     entity: Agnes

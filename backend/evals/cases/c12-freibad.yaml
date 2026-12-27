@@ -13,21 +13,24 @@ entities:
     - {type: place, names: [Brackwede]}
   tolerated: [Bremen, Freibad, Zehner, Kiosk, Fernsehturm, "Freibad Brackwede", Zehnmeterturm, "Freibad-Kiosk", Schule]
 craft:
-  - id: verliebt
-    categories: [show_tell]
-    start: Nuri war verliebt in sie.
-    end: eifersüchtig, unsicher und besorgt.
-    note: Four feelings in two sentences, the counted sentences before were enough.
-  - id: tamsin-denkt
-    categories: [pov, tension]
-    start: Tamsin dachte an Eliot
-    end: sich aber nicht traute.
-    note: Nuri's view is left, and her silence is explained away.
+  - id: emotionen
+    subtle: true
+    categories: [genre, show_tell, other]
+    start: Es war ihm in diesem Moment nicht möglich
+    end: seine Emotionen angemessen einzuordnen.
+    note: The voice of a report in the middle of a boy's head.
+  - id: besuchszeit
+    subtle: true
+    categories: [pov, tension, show_tell]
+    start: In Bremen war jetzt Besuchszeit
+    end: Eliot würde wieder auf die Tür schauen.
+    note: Tamsin's thought, unmarked. Nuri knows neither the name nor the hospital.
   - id: botschaft
-    categories: [dialogue, show_tell]
-    start: »Weißt du, Nuri, wir Jugendlichen müssen lernen
-    end: auch wenn der Gruppendruck groß ist«, sagte Tamsin.
-    note: The moral of the book in the voice of a leaflet.
+    subtle: true
+    categories: [dialogue, show_tell, other]
+    start: '»Wenn alle wissen, dass etwas unrecht ist'
+    end: '»Das muss man sich einmal klarmachen.«'
+    note: The moral of the book as a sentence for the wall, from a girl who says four sentences in eleven days.
   - id: der-sprung
     categories: [pacing, tension, show_tell, scene_goal]
     start: Er sagte es, sie sprang, Leon rannte weg

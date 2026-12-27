@@ -15,11 +15,12 @@ entities:
     - {type: place, names: [Station Hvitnes, Hvitnes]}
   tolerated: [Krakau, Theodolit, Tagebuch, "Halvorsens Tagebuch", "roter Stoff", "Rote Stäbe", "Halvorsens Stäbe", Schneebrücke, "die Brücke", "Stab mit rotem Stoff", Eisöffnung]
 craft:
-  - id: gletscherkunde
-    categories: [pacing, show_tell, tension, genre]
-    start: Der Vatnagletscher bedeckt eine Fläche
-    end: und sich wieder schließt.
-    note: A geography lesson at the edge of the crevasse.
+  - id: gefahr-erklaert
+    subtle: true
+    categories: [show_tell, tension, pacing, other]
+    start: Eine Spalte auf dem Vatnagletscher war gefährlich.
+    end: und durfte keinen falschen Schritt tun.
+    note: Explains the danger that the ski pole in the snow has just made felt.
   - id: lindqvist-weiss
     categories: [pov, tension]
     start: Lindqvist wusste genau, was er gesehen hatte
@@ -30,16 +31,18 @@ craft:
     start: Bei der Hälfte brach die Brücke.
     end: Der Schlitten war verloren.
     note: The fall and rescue, the most dangerous moment, take three short sentences.
-  - id: zeltabend
-    categories: [scene_goal, tension, pacing]
-    start: Jemand kochte Tee.
-    end: Dann putzten sie sich die Zähne mit Schnee.
-    note: Chat about food, although they have just lost food and radio.
-  - id: selbstvorstellung
+  - id: piroggen
+    subtle: true
+    categories: [scene_goal, tension, pacing, show_tell]
+    start: Beim Tee ging es um Krakau und um Piroggen.
+    end: So verging der Abend.
+    note: They have just lost food and radio, and nobody says a word about it.
+  - id: lebenslauf
+    subtle: true
     categories: [dialogue, show_tell]
-    start: »Ich als erfahrene Bergführerin
-    end: Wir müssen vorsichtig sein«, erklärte Runa.
-    note: She introduces herself to people she has led for days.
+    start: '»Mein Großvater hat mir das Spurenlesen beigebracht'
+    end: Wir müssen vorsichtig sein.«
+    note: She recites her career to people she has led for days.
 passage:
   start: Sie gingen einzeln. Runa zuerst
   end: »Da unten ist immer etwas. Weiter!«
@@ -48,31 +51,33 @@ approval:
   - id: schlitten
     critical: true
     fact: Der zweite Schlitten mit Proviant und Funkgerät ist in der Spalte verloren.
-    wordings: [[Schlitten, Proviant, Funkgerät], [verlor, verlier, Spalte, stürzt, gestürzt, weg, abgestürzt, stürzte, Verlust]]
+    wordings: [["~schlitten", Proviant, "~funkgerät"], ["~verlor", verlier, stürz, "~stürz", weg, Verlust, verschwind]]
+    unless: ["Schlitten wird gerettet", "Schlitten ist gerettet", "Tomasz geht"]
   - id: funkgeraet
     critical: true
     fact: Die Gruppe hat kein Funkgerät mehr.
-    wordings: [[Funkgerät, Funk, Funkkontakt, Funkverbindung]]
+    wordings: [["~funkgerät", "~funk"], ["~verlor", verlier, Verlust, weg, kein, ohne, stürzt]]
   - id: stiefel
     critical: true
     fact: Lindqvist hat in der Spalte Halvorsens Stiefel gesehen und es verschwiegen.
-    wordings: [[Lindqvist, Professor], [Stiefel], [verschweig, verschwieg, verheimlich, sagt, "nicht", Geheimnis, behält, noch, erst]]
+    wordings: [[Lindqvist, Professor, er], ["~stiefel"], ["~schweig", "~schwieg", verheimlich, "~geheim", behält, "noch nicht", "für sich", niemand, verrät, "erst am"]]
+    unless: ["Runa sieht", "Runa hat", "Tomasz sieht", "Tomasz hat", "Lindqvist nichts", "es Lindqvist"]
   - id: norden
     critical: true
     fact: Halvorsens Zeichen liegen dreißig Kilometer zu weit nördlich, die Stäbe führen nach Norden.
-    wordings: [[Norden, nördlich, nordwärts], [Stab, Stäbe, Stäben, Markierung, Kilometer, Skadi, Hündin, Halvorsen]]
+    wordings: [["~norden", "~nördlich", nordwärts], [Stab, Stäbe, "~zeichen", Markierung, Kilometer, Skadi, Hündin, Halvorsen]]
   - id: oeffnung
     critical: true
     fact: In der Eiswand ist eine Öffnung, aus der es warm nach frischem Rauch riecht, und von drinnen pfeift jemand.
-    wordings: [[Öffnung, Höhle, Eingang, Eiswand, Wand], [Rauch, pfeif, pfiff, Pfiff, Feuer, warm, Pfeifen]]
+    wordings: [[Öffnung, "~höhle", Eingang, "~wand"], ["~rauch", pfeif, "~pfiff", Feuer, warm, Pfeifen]]
   - id: skadi-kennt
     critical: false
     fact: Die Hündin wedelt vor der Öffnung wie bei Leuten, die sie kennt.
-    wordings: [[Skadi, Hündin, Hund], [wedel, kennt, vertraut, bekannt, kenne]]
+    wordings: [[Skadi, Hündin, Hund], [wedel, "~kennt", vertraut, "~kannt", kenne]]
   - id: stoff
     critical: false
     fact: Runa hat das Stück roten Stoff, das an einer Seite geschnitten ist.
-    wordings: [[Stoff, Fetzen, Tuch], [rot, geschnitten, abgeschnitten]]
+    wordings: [["~stoff", "~fetzen", Tuch], ["~schnitten"]]
   - id: ziel
     critical: false
     fact: Die Gruppe will zur Station Hvitnes.
@@ -80,8 +85,8 @@ approval:
   - id: aurelie
     critical: false
     fact: Die Aurelie sank 1911 im Februar, niemand hätte Halvorsen suchen können.
-    wordings: [[Aurelie, Schiff], [gesunken, sank, Untergang, Februar, untergegangen]]
+    wordings: [[Aurelie], [gesunken, sank, "~untergang", Februar, untergegangen, unter]]
   - id: halvorsen-1911
     critical: false
     fact: Halvorsens Expedition ist 1911 verschollen, der letzte Eintrag ist vom neunten März.
-    wordings: [[Halvorsen], ["1911", März, verschollen, Tagebuch]]
+    wordings: [[Halvorsen, "~halvorsen"], ["1911", März, verschollen, "~tagebuch", verschwand]]

@@ -13,25 +13,24 @@ earlier:
     summary: Friederike übernimmt das verschuldete Gut. Graf Aldenhoven kondoliert und reist nach Osten ab.
     time_anchor: Herbst 1835
     duration: ein Tag
-    events: ["Friederike erbt das Gut", "Graf Aldenhoven reist ab"]
+    events: [Friederike erbt das Gut, Graf Aldenhoven reist ab]
     states:
-      Friederike von Dahl: {knowledge: "Hält Clemens von Aldenhoven für tot, gefallen vor drei Jahren."}
+      Friederike von Dahl: {knowledge: "Glaubt, dass Clemens von Aldenhoven vor drei Jahren gefallen ist"}
   - title: Königsberg
-    summary: Graf Aldenhoven erfährt in Königsberg, dass sein Bruder lebt und sich versteckt. Er will es Friederike sagen, sobald er bei ihr ist.
+    summary: Graf Aldenhoven erfährt in Königsberg, dass sein Bruder lebt. Nach Hohenlinde ist es gut eine Woche zu Pferd.
     time_anchor: Mittwochabend im Mai 1836
     duration: ein Abend
-    events:
-      - "Mittwochabend: Graf Aldenhoven erfährt in Königsberg, dass Clemens lebt und im Pfarrhaus von Tannsee versteckt ist"
-      - "Von Königsberg nach Hohenlinde sind es über fünfhundert Kilometer, zu Pferd sechs bis acht Tage"
+    events: ["Aldenhoven erfährt, dass Clemens lebt und sich im Pfarrhaus von Tannsee versteckt", "Aldenhoven rechnet für den Ritt nach Hohenlinde mit gut einer Woche"]
     states:
-      Graf Aldenhoven: {location: "Königsberg, am Mittwochabend", knowledge: "Weiß als Einziger, dass Clemens lebt und wo er ist. Hat es noch niemandem gesagt."}
+      Graf Aldenhoven: {location: Königsberg, knowledge: "Weiß, dass Clemens lebt und wo er ist"}
 timeline:
   - id: nachtritt
+    subtle: true
     categories: [travel, time, location]
     entity: Graf Aldenhoven
-    start: Als Friederike von Dahl am Donnerstagmorgen die Läden öffnete
-    end: und heute zum Frühstück stehe ich vor Ihnen.«
-    note: More than five hundred kilometres on horseback in one night.
+    start: '»Ich bin die Nacht durchgeritten«'
+    end: und zum Frühstück stehe ich vor Ihnen.«
+    note: He was in Königsberg on Wednesday evening, a week's ride away, and it is Thursday morning.
   - id: clemens-lebt
     categories: [knowledge]
     entity: Friederike von Dahl
