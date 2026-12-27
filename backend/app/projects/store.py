@@ -46,8 +46,13 @@ def slugify(text: str) -> str:
     return text[:63] or "projekt"
 
 
+def _is_slug(slug: str) -> bool:
+    """Anything else could lead out of the projects folder, e.g. `..`."""
+    return re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", slug) is not None
+
+
 def project_dir(slug: str) -> Path:
-    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", slug):
+    if not _is_slug(slug):
         raise not_found("project.not_found", slug=slug)
     path = projects_root() / slug
     if not (path / PROJECT_FILE).is_file():
@@ -113,6 +118,8 @@ def variants_of(slug: str) -> list[Project]:
 
 def stored(slug: str) -> Project | None:
     """The project as written, without its series settings; None if there is none."""
+    if not _is_slug(slug):
+        return None
     path = projects_root() / slug
     return _stored(path) if (path / PROJECT_FILE).is_file() else None
 
