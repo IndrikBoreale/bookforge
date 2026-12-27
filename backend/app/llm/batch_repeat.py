@@ -75,8 +75,8 @@ def settle(
                 finally:
                     _busy.release(batch_id)
 
-            handed_over = True
             threads.spawn(work, name="batch-repeat")
+            handed_over = True
         return answered, len(due)
     finally:
         if not handed_over:
