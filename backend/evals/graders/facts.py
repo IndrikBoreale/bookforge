@@ -1,7 +1,9 @@
 """Approval: which listed facts the summary passes on to later chapters.
 
-Words are compared, not meaning. So a sentence that has the right words but also denies something,
-or names the wrong person as the one who acts (`unless`), is doubtful: the owner decides."""
+Words are compared, not meaning, so this grader never decides alone. A fact it does not find for
+sure becomes a question to the owner, with the sentences that come closest. And because a false
+sentence can have all the right words, the owner also reads what it takes for found
+(suites/approval.py)."""
 
 import re
 
@@ -23,8 +25,13 @@ _NEGATIONS = {
 }
 
 
-def _sentences(text: str) -> list[str]:
-    return [plain(s) for s in _END.split(text) if s.strip()]
+MAX_SHOWN = 3
+NOTHING_CLOSE = "no sentence comes close"
+
+
+def _split(text: str) -> list[str]:
+    """The sentences as they were written, each on one line."""
+    return [" ".join(s.split()) for s in _END.split(text) if s.strip()]
 
 
 def _negations(text: str) -> set[str]:
@@ -51,23 +58,35 @@ def _sound(sentence: str, fact: Fact) -> bool:
     return not any(_has(sentence, w) for w in fact.unless)
 
 
+def _closest(raw: list[str], fact: Fact) -> str:
+    """For every group of wordings the first sentence that has one of them."""
+    keys = [plain(s) for s in raw]
+    hits = []
+    for group in fact.wordings:
+        hits += [i for i, s in enumerate(keys) if any(_has(s, w) for w in group)][:1]
+    shown = [raw[i] for i in sorted(set(hits))[:MAX_SHOWN]]
+    return " … ".join(f"„{s}“" for s in shown) or NOTHING_CLOSE
+
+
 def grade(facts: list[Fact], summary: str) -> Grade:
     """Found: one sentence states the fact, or two neighbouring ones do together (a list item
-    after its name). Doubtful: such a sentence also denies something, or the wordings are only
-    spread over the whole text."""
+    after its name). Everything else is doubtful, with what the owner needs to decide it."""
     result = Grade()
-    sentences = _sentences(summary)
-    pairs = [f"{a} {b}" for a, b in zip(sentences, sentences[1:], strict=False)]
+    raw = _split(summary)
+    windows = [*raw, *(f"{a} {b}" for a, b in zip(raw, raw[1:], strict=False))]
     for fact in facts:
-        stating = [s for s in [*sentences, *pairs] if _states(s, fact)]
-        if any(_sound(s, fact) for s in stating):
+        stating = [w for w in windows if _states(plain(w), fact)]
+        if any(_sound(plain(w), fact) for w in stating):
             result.found.append(fact.id)
             continue
         result.missed.append(fact.id)
         if fact.critical:
             result.critical_missed.append(fact.id)
-        if stating:
-            result.doubtful.append((fact.id, f"„{stating[0]}“"))
-        elif _states(" ".join(sentences), fact):
-            result.doubtful.append((fact.id, "its words are there, but far apart"))
+        said = f"„{stating[0]}“" if stating else _closest(raw, fact)
+        result.doubtful.append((fact.id, said))
     return result
+
+
+def none_of(facts: list[Fact]) -> Grade:
+    """There is no summary, so there is nothing to ask either."""
+    return Grade(missed=[f.id for f in facts], critical_missed=[f.id for f in facts if f.critical])

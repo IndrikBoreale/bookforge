@@ -8,14 +8,18 @@ from typing import Any
 
 from evals import scoring
 from evals.cases import Case
-from evals.suites.base import Suite
 
 
 def _hash(*texts: str) -> str:
     return hashlib.sha256("\n".join(texts).encode()).hexdigest()[:16]
 
 
-def _marks(suite: Suite) -> str:
+def case_hash(case: Case) -> str:
+    """The text and everything that is expected of it."""
+    return _hash(case.book.model_dump_json(), case.text)
+
+
+def _marks(suite: object) -> str:
     """The code that turns answers into verdicts. Any edit there counts, also one that changes
     no result: better one note too many."""
     files = [
@@ -27,9 +31,9 @@ def _marks(suite: Suite) -> str:
     return _hash(*(f.read_text("utf-8") for f in files))
 
 
-def of(suite: Suite, cases: list[Case]) -> dict[str, Any]:
+def of(suite: object, cases: list[Case]) -> dict[str, Any]:
     return {
-        "cases": {c.id: _hash(c.book.model_dump_json(), c.text) for c in cases},
+        "cases": {c.id: case_hash(c) for c in cases},
         "marks": _marks(suite),
     }
 

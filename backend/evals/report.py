@@ -8,7 +8,7 @@ from evals.cases import Case
 from evals.rundir import RunDir
 from evals.runner import Item
 from evals.scoring import INCOMPLETE, Criterion, percent, unseen
-from evals.suites.base import Suite
+from evals.suites.base import Result, Suite
 from evals.wire import NO_USAGE, Answer
 
 ESTIMATE = "All amounts are estimates (3.5 characters per token, assumed answer lengths)."
@@ -104,7 +104,7 @@ def markdown(
     run: RunDir,
     suite: Suite,
     criteria: list[Criterion],
-    details: list[str],
+    result: Result,
     items: list[Item],
     cases: list[Case],
 ) -> str:
@@ -119,6 +119,7 @@ def markdown(
     ]
     if notes := basis.changes(run.meta.get("basis"), basis.of(suite, cases)):
         lines += [*(f"**{n}** The figures below follow the present ones." for n in notes), ""]
+    lines += [line for notice in result.notices for line in (f"**{notice}**", "")]
     lines += [
         *criteria_table(criteria),
         "",
@@ -134,5 +135,5 @@ def markdown(
         lines += [f"**{INCOMPLETE}**: {len(missing)} answers are missing, see `resume`.", ""]
     if strangers := other_models(run.answers, items):
         lines += ["## Answered by another model", "", *strangers, ""]
-    lines += ["## Usage", "", *usage_table(run.answers), "", "## Details", "", *details]
+    lines += ["## Usage", "", *usage_table(run.answers), "", "## Details", "", *result.details]
     return "\n".join(lines) + "\n"

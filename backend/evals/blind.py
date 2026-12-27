@@ -8,7 +8,7 @@ once, which keeps the repeats of a case as far apart as possible.
 import html
 import json
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -21,6 +21,7 @@ from evals.scoring import (
     FAIL,
     INCOMPLETE,
     PASS,
+    TOO_MANY_LEFT_OUT,
     ArmStats,
     Criterion,
     Graded,
@@ -115,9 +116,19 @@ def _page(body: str) -> str:
     )
 
 
+def _filled_gap(folder: Path, suite: "BlindSuite", texts: "Texts") -> bool:
+    """`resume` brought a text of today's version that was missing, and nothing is rated yet."""
+    today = suite.arms[0].name
+    gone = json.loads((folder / KEY).read_text("utf-8"))["no_today"]
+    if not any((today, case) in texts.found for case in gone):
+        return False
+    ratings = yaml.safe_load((folder / RATINGS).read_text("utf-8")) or {}
+    return not any(value for row in ratings.values() for value in (row or {}).values())
+
+
 def write(run: RunDir, suite: "BlindSuite", cases: list[Case], texts: "Texts") -> list[Pair]:
     """Page, key and an empty rating file. Existing ones stay: they may hold ratings."""
-    if (run.path / KEY).exists():
+    if (run.path / KEY).exists() and not _filled_gap(run.path, suite, texts):
         return read_key(run.path)
     today, *candidates = (a.name for a in suite.arms)
     pairs = make_pairs([c.id for c in cases], candidates, random.SystemRandom())
@@ -193,7 +204,7 @@ def tally(folder: Path) -> list[Tally]:
 
 
 def _share(t: Tally, mark: str, cases: list[str], least: float) -> Criterion:
-    """The share of good ratings with an interval over the cases, as in stage 2."""
+    """The plain count decides, as in the spec. The interval over the cases is only shown."""
     good = {case for case, value in t.ratings.items() if value != "worse"}
     split = ", ".join(
         f"{sum(1 for v in t.ratings.values() if v == name)} {name}"
@@ -202,7 +213,13 @@ def _share(t: Tally, mark: str, cases: list[str], least: float) -> Criterion:
     shown = f"{len(good)} of {len(cases)} ({split})"
     stats = ArmStats(t.candidate, rows=[Graded(c, 1, Grade()) for c in cases])
     share = Mark(
-        mark, shown, lambda _k, c: sum(x in good for x in c) / len(c), least, True, percent
+        mark,
+        lambda _c: shown,
+        lambda _k, c: sum(x in good for x in c) / len(c),
+        least,
+        True,
+        percent,
+        plain=True,
     )
     return judge(share, stats, stats, cases)
 
@@ -210,18 +227,22 @@ def _share(t: Tally, mark: str, cases: list[str], least: float) -> Criterion:
 def score(folder: Path, suite: "BlindSuite") -> list[Criterion]:
     key = json.loads((folder / KEY).read_text("utf-8"))
     by_name = {t.candidate: t for t in tally(folder)}
+    gone = key["no_today"]
+    cases = [c for c in key["cases"] if c not in gone]
+    left_out = f"; without {', '.join(gone)}: no text of today's version" if gone else ""
     result = []
     for arm in suite.arms[1:]:
         t = by_name.get(arm.name) or Tally(arm.name, {}, [], [], [])
         gap = ""
         if t.unrated:
             gap = f"not rated yet: {', '.join(t.unrated)}"
-        elif key["no_today"]:
-            gap = f"no text of today's version: {', '.join(key['no_today'])}"
+        elif len(gone) >= TOO_MANY_LEFT_OUT:
+            gap = f"no text of today's version: {', '.join(gone)}"
         if gap:
             result += [Criterion(arm.name, m, gap, INCOMPLETE) for m in suite.pass_marks]
             continue
-        result.append(_share(t, suite.pass_marks[0], key["cases"], suite.min_share))
+        share = _share(t, suite.pass_marks[0], cases, suite.min_share)
+        result.append(replace(share, value=share.value + left_out))
         errors = "; ".join(t.errors)
         state = FAIL if errors else PASS
         result.append(Criterion(arm.name, suite.pass_marks[1], errors or "none", state))

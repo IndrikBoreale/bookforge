@@ -95,7 +95,7 @@ class JsonSuite(Suite):
         result.details.append(f"- {fenced} answers came in a code block (read as valid here)")
         mark = Mark(
             self.pass_marks[0],
-            f"{valid.total()} of {len(stats.rows)}",
+            lambda _c: f"{valid.total()} of {len(stats.rows)}",
             lambda _k, c: sum(valid[case] for case in c) / (len(STEPS) * len(c)),
             MIN_VALID,
             True,

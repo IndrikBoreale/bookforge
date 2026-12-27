@@ -88,17 +88,23 @@ def _finish(run: "RunDir", suite: "Suite", cases: "list[Case]", items: "list[Ite
 
     result = suite.evaluate(run, cases)
     criteria = report.qualify(result.criteria, run.meta)
-    text = report.markdown(run, suite, criteria, result.details, items, cases)
+    text = report.markdown(run, suite, criteria, result, items, cases)
     (run.path / "report.md").write_text(text, "utf-8", newline="\n")
     run.write_json(run.path / "criteria.json", [vars(c) for c in criteria])
+    print("".join(f"\n{notice}" for notice in result.notices))
     print("\n" + "\n".join(report.criteria_table(criteria)))
     print(f"\nReport: {run.path / 'report.md'}")
-    open_ = sum(not answer for answer in doubtful.read(run.path).values())
-    if open_:
-        print(f"{open_} doubtful matches wait for you in {run.path / doubtful.FILE}, then `score`.")
+    if result.open:
+        print(f"{result.open} questions wait for you in {run.path / doubtful.FILE}, then `score`.")
 
 
-def _go(folder: Path, items: "list[Item]", limit: float, batch_id: str = "") -> int:
+def _go(
+    folder: Path,
+    items: "list[Item]",
+    limit: float,
+    batch_id: str = "",
+    again: "list[str] | None" = None,
+) -> int:
     """Sends what is missing; a stop still leaves a report of what is there."""
     from evals import runner
     from evals.rundir import InUse, RunDir
@@ -110,6 +116,8 @@ def _go(folder: Path, items: "list[Item]", limit: float, batch_id: str = "") -> 
             run = RunDir(folder)  # as the process before left it
             if batch_id:
                 runner.adopt(run, batch_id, runner.real_client())
+            if again:
+                run.ask_again([k for k in again if k not in run.asked_again()])
             _send(run, items, limit)
     except (LimitReached, RunStopped, InUse) as exc:
         print(f"\n{exc}\nFolder: {run.path}")
@@ -167,22 +175,40 @@ def _changed(run: "RunDir", items: "list[Item]") -> bool:
     return run.meta.get("prompts") != {i.key: fingerprint(i.params) for i in items}
 
 
+def _again(
+    run: "RunDir", suite: "Suite", cases: "list[Case]", items: "list[Item]", limit: float
+) -> list[str]:
+    """Unusable answers of today's arm that are asked for once more, if that and everything
+    still missing fits into the limit even at its most."""
+    keys = suite.worth_asking_again(run, cases)
+    if not keys:
+        return []
+    missing = {*run.missing([i.key for i in items]), *keys}
+    needed = run.spent() + sum(i.at_most for i in items if i.key in missing)
+    if needed > limit:
+        print(f"Not asked again, that would need a limit of ${needed:.2f}: {', '.join(keys)}")
+        return []
+    print(f"Asked again, today's arm gave no usable answer: {', '.join(keys)}")
+    return keys
+
+
 def _resume(args: argparse.Namespace) -> int:
     with open_workspace(paid=args.confirm) as work:
         from evals import report
 
-        run, suite, _cases_, items = _open(args.folder, work)
+        run, suite, cases, items = _open(args.folder, work)
         if _changed(run, items):
             print("Prompts, cases or arms changed since this run began: start a new run.")
             return 2
         limit = suite.limit_usd if args.limit_usd is None else args.limit_usd
+        missing = set(run.missing([i.key for i in items]))
+        again = _again(run, suite, cases, items, limit)
         if not args.confirm:
-            missing = set(run.missing([i.key for i in items]))
-            left = [i for i in items if i.key in missing]
+            left = [i for i in items if i.key in missing or i.key in again]
             print(f"Spent so far: about ${run.spent():.2f}. Still to send:\n")
             print(report.dry_run(suite.name, left, limit - run.spent()))
             return 0
-        code = _go(run.path, items, limit, args.batch_id or "")
+        code = _go(run.path, items, limit, args.batch_id or "", again)
     _report(args.folder)
     return code
 

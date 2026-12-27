@@ -18,6 +18,10 @@ from evals.wire import OK
 
 # "no gross loss found" and not "pass": a set of this size cannot show that there is none
 PASS, FAIL, LOOK, INCOMPLETE = "no gross loss found", "FAIL", "look by hand", "incomplete"
+INFO = "for information"
+# Chapters today's arm has no usable answer for are left out of a comparison. From this many on
+# there is not enough left of it.
+TOO_MANY_LEFT_OUT = 3
 # Rounding of a share must not decide a pass mark
 EPSILON = 1e-9
 DRAWS, SEED = 1000, 32
@@ -104,6 +108,10 @@ class ArmStats:
         found = sum(c.found for c in self._of(cases, run))
         return false / (false + found) if false + found else 0.0
 
+    def open(self) -> int:
+        """Questions the owner has not answered yet."""
+        return sum(r.grade.open for r in self.rows)
+
     def critical_missed(self, kind: bool) -> list[tuple[str, str]]:
         """(case, "fact (run n)") of every critical fact that is not there."""
         return [
@@ -123,14 +131,15 @@ class Mark:
     or below it. A relative one compares with today's arm, `measure` is then the difference."""
 
     name: str
-    shown: str  # the figures behind it, for the report
+    shown: Callable[[Sequence[str]], str]  # the figures behind it, for the report
     measure: Measure
     bound: float
     at_least: bool
     show: Callable[[float], str]
     relative: bool = False
-    # About these very cases ("every critical fact"): missing it is a fail, whatever a sample says
-    strict: bool = False
+    # A mark about these very cases ("at most 1", "9 of 12"): the plain count decides it, and the
+    # interval is only shown
+    plain: bool = False
 
     def met(self, value: float) -> bool:
         if self.at_least:
@@ -158,33 +167,42 @@ def unseen(cases: int) -> float:
     return 1 - (1 - CONFIDENCE) ** (1 / cases)
 
 
-def judge(mark: Mark, arm: ArmStats, today: ArmStats, cases: Sequence[str]) -> Criterion:
-    def result(state: str, value: str = "") -> Criterion:
-        return Criterion(arm.arm, mark.name, value or mark.shown, state)
+def left_out(today: ArmStats, cases: Sequence[str]) -> list[str]:
+    """The cases without a usable answer of today's arm. Counted as empty they would lower the
+    bar for the candidate."""
+    gone = {r.case for r in today.unusable()}
+    return [c for c in cases if c in gone]
 
+
+def judge(mark: Mark, arm: ArmStats, today: ArmStats, cases: Sequence[str]) -> Criterion:
+    note = ""
+    if mark.relative and (gone := left_out(today, cases)):
+        cases = [c for c in cases if c not in gone]
+        note = f"; without {', '.join(gone)}: no usable answer of today's arm"
+        if len(gone) >= TOO_MANY_LEFT_OUT:
+            return Criterion(arm.arm, mark.name, note.removeprefix("; "), INCOMPLETE)
     if arm.missing or not arm.rows or not cases or (mark.relative and today.missing):
-        return result(INCOMPLETE)
-    if mark.relative and today.unusable():
-        # Counted as empty they would lower the bar for the candidate
-        count = len(today.unusable())
-        return result(INCOMPLETE, f"{count} unusable answers of today's arm: nothing to compare")
+        return Criterion(arm.arm, mark.name, "answers missing" + note, INCOMPLETE)
     worst, best = mark.measure(False, cases), mark.measure(True, cases)
     low, high = interval(mark.measure, cases)
-    value = f"{mark.shown}; 95 % interval {mark.show(low)} to {mark.show(high)}"
+    kind = f"{CONFIDENCE:.0%} interval" + (", for information," if mark.plain else "")
+    value = f"{mark.shown(cases)}; {kind} {mark.show(low)} to {mark.show(high)}"
     if high - low < EPSILON:
         value += f" (all {len(cases)} cases agree)"
-    if mark.strict and not mark.met(worst) and not mark.met(best):
-        return result(FAIL, value)
-    inside = {mark.met(v) for v in (low, high, worst, best)}
+    values = (worst, best) if mark.plain else (low, high, worst, best)
+    inside = {mark.met(v) for v in values}
     if inside == {True}:
-        return result(PASS, value)
-    if inside == {False}:
-        return result(FAIL, value)
-    if mark.met(worst) == mark.met(best):
-        value += f"; mark {'reached' if mark.met(best) else 'missed'}, but inside the interval"
+        state = PASS
+    elif inside == {False}:
+        state = FAIL
     else:
-        value += "; hangs on doubtful matches"
-    return result(LOOK, value)
+        state = LOOK
+        if mark.met(worst) != mark.met(best):
+            value += "; hangs on doubtful matches"
+        else:
+            reached = "reached" if mark.met(best) else "missed"
+            value += f"; mark {reached}, but inside the interval"
+    return Criterion(arm.arm, mark.name, value + note, state)
 
 
 def percent(value: float) -> str:

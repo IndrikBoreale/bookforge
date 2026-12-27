@@ -77,6 +77,8 @@ class Spot(_Strict):
 class Weakness(Spot):
     id: str
     subtle: bool = False  # not visible at a glance; reported apart from the plain ones
+    # A good editor could let it pass. It counts, but misses of it are listed on their own.
+    arguable: bool = False
     categories: list[CraftCategory] = Field(min_length=1)
     note: str
 
@@ -84,6 +86,7 @@ class Weakness(Spot):
 class Contradiction(Spot):
     id: str
     subtle: bool = False
+    arguable: bool = False
     categories: list[ConflictCategory] = Field(min_length=1)
     entity: str
     also: list[str] = []  # other figures a careful reader could name for it

@@ -9,10 +9,23 @@ from evals.arms import OPUS_55, SONNET_56, Arm
 from evals.cases import Case
 from evals.graders import spots
 from evals.graders.matching import Grade
-from evals.scoring import INCOMPLETE, LOOK, PASS, ArmStats, Criterion, Mark, counts, number
+from evals.scoring import (
+    INCOMPLETE,
+    LOOK,
+    PASS,
+    TOO_MANY_LEFT_OUT,
+    ArmStats,
+    Criterion,
+    Mark,
+    counts,
+    left_out,
+    number,
+)
 from evals.suites.base import GradedSuite
-from evals.suites.craft import by_kind, recall_mark
+from evals.suites.craft import by_kind, recall_mark, recall_name
 
+# Pass marks of the spec; the name of the first one follows its value
+MAX_LOSS = 0.05
 MAX_FALSE_ON_CLEAN = 1
 # Not a pass mark of the spec: more false alarms than today only call for a look
 WATCH = "false alarms on the chapters with contradictions not above today"
@@ -35,7 +48,7 @@ class TimelineSuite(GradedSuite):
     arms = [Arm(OPUS_55, "medium", output=2000), Arm(SONNET_56, "medium", output=2000)]
     limit_usd = 6.0
     pass_marks = [
-        "recall at most 5 points below today",
+        recall_name(MAX_LOSS),
         "at most 1 false alarm on the clean chapters, all runs together",
     ]
 
@@ -59,25 +72,29 @@ class TimelineSuite(GradedSuite):
         return _planted(cases) if mark.relative else _clean(cases)
 
     def marks(self, arm: ArmStats, today: ArmStats) -> list[Mark]:
-        clean = [r.case for r in arm.rows if not r.grade.expected]
-        runs = [arm.false_alarms(True, r, list(dict.fromkeys(clean))) for r in arm.runs()]
+        def on_clean(cases: Sequence[str]) -> str:
+            runs = [arm.false_alarms(True, r, cases) for r in arm.runs()]
+            return counts(sum(runs), runs)
+
         return [
-            recall_mark(self.pass_marks[0], arm, today),
+            recall_mark(self.pass_marks[0], MAX_LOSS, arm, today),
             Mark(
                 self.pass_marks[1],
-                counts(sum(runs), runs),
+                on_clean,
                 lambda k, c: arm.false_alarms(k, None, c),
                 MAX_FALSE_ON_CLEAN,
                 False,
                 number,
+                plain=True,
             ),
         ]
 
     def judge(self, arm: ArmStats, today: ArmStats, cases: list[Case]) -> list[Criterion]:
-        planted = _planted(cases)
+        planted, gone = _planted(cases), left_out(today, _planted(cases))
+        planted = [c for c in planted if c not in gone]
         own, before = (s.false_alarms(True, None, planted) for s in (arm, today))
         state = PASS if own <= before else LOOK
-        if arm.missing or today.missing or today.unusable():
+        if arm.missing or today.missing or len(gone) >= TOO_MANY_LEFT_OUT:
             state = INCOMPLETE
         watch = Criterion(arm.arm, WATCH, f"{own}, today {before}", state)
         return [*super().judge(arm, today, cases), watch]

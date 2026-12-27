@@ -2,7 +2,7 @@
 
 run.json      what was started (suite, cases, prompts as hashes)
 events.jsonl  money: every call or batch is noted before it is sent and again when it ended
-answers.jsonl every answer with its usage, the last line per key counts
+answers.jsonl every answer with its usage, the last one per key counts
 
 Both logs are append-only, so an interruption at any moment loses nothing that was paid.
 """
@@ -36,8 +36,10 @@ class RunDir:
         self.events = self._read("events.jsonl")
         self.answers: dict[str, Answer] = {}
         for row in self._read("answers.jsonl"):
-            key = row.pop("key")
-            self.answers[key] = Answer(**row)
+            key, answer = row.pop("key"), Answer(**row)
+            # A failed attempt to ask again does not take back the answer there was
+            if answer.status != ERROR or key not in self.answers:
+                self.answers[key] = answer
 
     @classmethod
     def create(cls, results: Path, suite: str, meta: dict[str, Any]) -> "RunDir":
@@ -105,6 +107,16 @@ class RunDir:
 
     def attempts(self, key: str) -> int:
         return sum(1 for r in self.events if r["event"] == "start" and key in r["keys"])
+
+    def asked_again(self) -> set[str]:
+        return {k for r in self.events if r["event"] == "again" for k in r["keys"]}
+
+    def ask_again(self, keys: list[str]) -> None:
+        """Only this process forgets the answers. If no new one comes the old ones stand, and
+        they are not asked a third time."""
+        self.note("again", keys=keys)
+        for key in keys:
+            self.answers.pop(key, None)
 
     def missing(self, keys: list[str]) -> list[str]:
         """Keys without an answer that says something about the model."""

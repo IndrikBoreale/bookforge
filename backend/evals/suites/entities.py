@@ -1,5 +1,6 @@
 """Entity extraction after a draft (app/generation/extract.py)."""
 
+from collections.abc import Sequence
 from typing import Any
 
 from app.bible import store as bible
@@ -47,13 +48,22 @@ class EntitySuite(GradedSuite):
 
     def marks(self, arm: ArmStats, today: ArmStats) -> list[Mark]:
         absolute, loss, false, lowest = self.pass_marks
-        runs = [arm.recall(False, r) for r in arm.runs()]
-        recalls = f"{percent(arm.recall(False))}, today {percent(today.recall(False))}"
-        shares = f"{percent(arm.false_share(True))}, today {percent(today.false_share(True))}"
+
+        def recalls(c: Sequence[str]) -> str:
+            own, before = arm.recall(False, None, c), today.recall(False, None, c)
+            return f"{percent(own)}, today {percent(before)}"
+
+        def shares(c: Sequence[str]) -> str:
+            own, before = arm.false_share(True, None, c), today.false_share(True, None, c)
+            return f"{percent(own)}, today {percent(before)}"
+
+        def runs(c: Sequence[str]) -> list[float]:
+            return [arm.recall(False, r, c) for r in arm.runs()]
+
         return [
             Mark(
                 absolute,
-                spread(arm.recall(False), runs),
+                lambda c: spread(arm.recall(False, None, c), runs(c)),
                 lambda k, c: arm.recall(k, None, c),
                 MIN_RECALL,
                 True,
@@ -79,7 +89,7 @@ class EntitySuite(GradedSuite):
             ),
             Mark(
                 lowest,
-                f"lowest {percent(min(runs, default=0))}",
+                lambda c: f"lowest {percent(min(runs(c), default=0))}",
                 lambda k, c: min(arm.recall(k, r, c) for r in arm.runs()),
                 MIN_RUN,
                 True,

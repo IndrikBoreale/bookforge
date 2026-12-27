@@ -29,6 +29,9 @@ class Grade:
     notes: list[str] = field(default_factory=list)
     # Other parts of the same answer (approval): whether there was anything in them
     parts: dict[str, bool] = field(default_factory=dict)
+    # Questions about this answer: how many are open, and what the owner decided
+    open: int = 0
+    decided: list[str] = field(default_factory=list)
 
     @property
     def expected(self) -> int:
