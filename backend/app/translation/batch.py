@@ -173,6 +173,8 @@ def _take_over(slug: str, row: dict) -> None:
         elif book:
             errors["book"] = book.get("error", "unknown")
     JOBS.close(slug, job.id, info["status"], chapters=states, results=errors, counts=counts)
+    if info["status"] == "ended":
+        llm.batch_done(job.batch_id)
 
 
 def _stored_code(code: str) -> str:

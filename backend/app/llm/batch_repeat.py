@@ -1,36 +1,49 @@
 """A refused part of a batch is asked once more as a direct call: only that has the server-side
 fallback, the Batch API rejects it.
 
-Exactly once per part: a poll of the same batch that arrives meanwhile is told to wait (`sole`),
-and the repeat is claimed in `global.db` before the call, so no later poll, also after a
-restart, starts a second one. Its answer is kept there and handed out again. A repeat that
-fails in any way, or was cut off, leaves the part refused as before.
+Direct calls can take minutes, so a poll never makes them: it starts a background thread, and
+until that is done every poll reports the batch as still in progress. The feature then takes over
+all results in one short step, as without refused parts. A server job (jobs/runner.py) already
+runs in the background: it passes `asking` and the repeats run in its own thread, with `asking()`
+before each, which may raise to stop.
+
+A part is claimed in `global.db` before its call, so it is never asked twice, also after a
+restart. The answer is kept there until the feature has stored it (`llm.batch_done`). Only an
+error that passes (`TEMPORARY`) gives the claim back, `MAX_TRIES` times in all; after any other
+one the part stays refused.
 
 The request is rebuilt by the feature (`rebuild`) and sent only if it is the one of the batch:
 if the text or a setting changed since, the part stays refused."""
 
+import json
 import logging
 import re
-import threading
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Callable
+from contextvars import copy_context
 from typing import Any
 
+from app.busy import Busy
 from app.costs import tracker
 from app.errors import AppError
-from app.llm import batch_calls
+from app.jobs import threads
+from app.llm import batch_calls, profiles
 
 log = logging.getLogger(__name__)
 
 REFUSED = "llm.refused"
+TEMPORARY = ("llm.rate_limited", "llm.overloaded", "llm.connection_error")
+MAX_TRIES = 3
+# Models the API offers no server-side fallback for: the repeat goes to the next stronger role
+WITHOUT_FALLBACK = ("claude-haiku-",)
 
 # The request of a custom ID, built anew with `llm.batch_request`; None: do not repeat it
 type Rebuild = Callable[[str], dict[str, Any] | None]
+type Results = dict[str, dict[str, Any]]
 
 _CHAPTER_ID = re.compile(r"^ch-(\d+)$")
 
-_busy: set[str] = set()
-_lock = threading.Lock()
+# Batches whose refused parts are being asked again
+_busy = Busy()
 
 
 def chapter_of(custom_id: str) -> int | None:
@@ -38,56 +51,107 @@ def chapter_of(custom_id: str) -> int | None:
     return int(match[1]) if match else None
 
 
-@contextmanager
-def sole(batch_id: str) -> Iterator[bool]:
-    """Yields whether no other thread is taking over the results of this batch."""
-    with _lock:
-        mine = batch_id not in _busy
-        _busy.add(batch_id)
+def settle(
+    batch_id: str, results: Results, rebuild: Rebuild, asking: Callable[[], None] | None
+) -> tuple[Results, int]:
+    """`results` with the answers of the repeats, and how many parts are still being asked."""
+    refused = [cid for cid, result in results.items() if result.get("error") == REFUSED]
+    if not refused:
+        return results, 0
+    if not _busy.claim(batch_id):
+        return results, len(refused)
+    handed_over = False
     try:
-        yield mine
+        answered, due = _state(batch_id, results, refused, rebuild)
+        if due and asking is not None:
+            _ask_all(batch_id, due, rebuild, asking)
+            answered, due = _state(batch_id, results, refused, rebuild)
+        elif due:
+            context = copy_context()  # Books the calls like this poll's
+
+            def work() -> None:
+                try:
+                    context.run(_ask_all, batch_id, due, rebuild)
+                finally:
+                    _busy.release(batch_id)
+
+            handed_over = True
+            threads.spawn(work, name="batch-repeat")
+        return answered, len(due)
     finally:
-        if mine:
-            with _lock:
-                _busy.discard(batch_id)
+        if not handed_over:
+            _busy.release(batch_id)
 
 
-def repeat_refused(batch_id: str, results: dict[str, dict], rebuild: Rebuild) -> dict[str, dict]:
-    """`results` with every refused part replaced by the answer of its repeat, if there is one."""
-    answered = dict(results)
-    for custom_id, result in results.items():
-        if result.get("error") != REFUSED:
+def _state(
+    batch_id: str, results: Results, refused: list[str], rebuild: Rebuild
+) -> tuple[Results, list[str]]:
+    """`results` as far as they are settled, and the parts still to be asked."""
+    answered, due = dict(results), []
+    for custom_id in refused:
+        text = batch_calls.repeat_state(batch_id, custom_id).text
+        if text is not None:
+            answered[custom_id] = {"ok": True, "text": text}
+        elif _due(batch_id, custom_id, rebuild) is not None:
+            due.append(custom_id)
+    if due:
+        try:
+            tracker.check_budget()
+        except AppError as exc:  # Unclaimed: with a higher budget a later poll may ask
+            failed = {"ok": False, "error": exc.detail["code"], "params": exc.detail["params"]}
+            return answered | dict.fromkeys(due, failed), []
+    return answered, due
+
+
+def _due(batch_id: str, custom_id: str, rebuild: Rebuild) -> dict[str, Any] | None:
+    """The request to repeat, or None if the part is not to be asked (again)."""
+    state = batch_calls.repeat_state(batch_id, custom_id)
+    if state.request_hash is None or state.started is not None or state.tries >= MAX_TRIES:
+        return None
+    try:
+        request = rebuild(custom_id)
+    except Exception:  # E.g. its chapter is gone: the part stays refused
+        log.info("Part %s of batch %s cannot be built again", custom_id, batch_id, exc_info=True)
+        return None
+    if request and batch_calls.request_hash(request["params"]) == state.request_hash:
+        return request
+    return None
+
+
+def _ask_all(
+    batch_id: str, due: list[str], rebuild: Rebuild, asking: Callable[[], None] | None = None
+) -> None:
+    for custom_id in due:
+        if asking is not None:
+            asking()
+        request = _due(batch_id, custom_id, rebuild)  # Earlier repeats took their time
+        if request is None:
             continue
         try:
-            answered[custom_id] = _repeat(batch_id, custom_id, rebuild) or result
+            _ask(batch_id, custom_id, request)
         except Exception:  # The part stays refused; the other parts are not affected
-            log.exception("Repeating %s of batch %s failed", custom_id, batch_id)
-    return answered
+            log.warning("Repeating %s of %s failed", custom_id, batch_id, exc_info=True)
 
 
-def _repeat(batch_id: str, custom_id: str, rebuild: Rebuild) -> dict | None:
-    """The outcome of the repeat, or None if the part stays refused."""
-    sent, started, text = batch_calls.repeat_state(batch_id, custom_id)
-    if text is not None:
-        return {"ok": True, "text": text}
-    if sent is None or started is not None:
-        return None
-    request = rebuild(custom_id)
-    if request is None or batch_calls.request_hash(request["params"]) != sent:
-        return None
-    try:
-        tracker.check_budget()  # Before the claim: with a higher budget a later poll may try
-    except AppError as exc:
-        return {"ok": False, "error": exc.detail["code"], "params": exc.detail["params"]}
-    if not batch_calls.claim_repeat(batch_id, custom_id):
-        return None
+def _ask(batch_id: str, custom_id: str, request: dict[str, Any]) -> None:
     from app.llm import client
 
+    tracker.check_budget()  # Before the claim, see _state
+    if not batch_calls.claim_repeat(batch_id, custom_id):
+        return
+    args, profile = dict(request["args"]), request["profile"]
+    if profile and args["model"].startswith(WITHOUT_FALLBACK):
+        args["model"] = profiles.stronger_model(profile, args["model"]) or args["model"]
     number = chapter_of(custom_id)
     changes = {} if number is None else {"chapter": number}
-    with tracker.usage_context(**changes):
-        text = client._ask(**request["args"], profile=request["profile"])
-    if not text.strip():
-        return None
-    batch_calls.store_repeat(batch_id, custom_id, text)
-    return {"ok": True, "text": text}
+    try:
+        with tracker.usage_context(**changes):
+            text = client._ask(**args, profile=profile)
+    except AppError as exc:
+        if exc.detail["code"] in TEMPORARY:
+            batch_calls.give_back(batch_id, custom_id)
+        raise
+    if args["schema"] is not None:
+        json.loads(text)  # Raises: no answer to hand out
+    if text.strip():
+        batch_calls.store_repeat(batch_id, custom_id, text)

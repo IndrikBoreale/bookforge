@@ -151,22 +151,23 @@ def poll(slug: str) -> BetaJob | None:
     job = latest_job(slug)
     if job is None or job.status != "in_progress":
         return job
-    if not batch_jobs.claim(slug, TABLE, job.id):
+    mine = batch_jobs.claim(slug, TABLE, job.id)
+    if mine is None:
         return job  # another poll or the report thread holds the job
     try:
         with usage_context(action=ACTION):
             report_due = _advance(slug, job.id)
         if report_due:  # the report thread takes over the claim and releases it
-            threads.spawn(lambda: _build_report(slug, job.id), name="beta-report")
+            threads.spawn(lambda: _build_report(slug, job.id, mine), name="beta-report")
     except BaseException:
-        batch_jobs.release(slug, TABLE, job.id)
+        batch_jobs.release(slug, TABLE, job.id, mine)
         raise
     if not report_due:
-        batch_jobs.release(slug, TABLE, job.id)
+        batch_jobs.release(slug, TABLE, job.id, mine)
     return latest_job(slug)
 
 
-def _build_report(slug: str, job_id: int) -> None:
+def _build_report(slug: str, job_id: int, mine: str) -> None:
     """Phase C in a background thread; it holds the poll's claim until it is done, so the
     polls return at once. A failure ends the job instead of retrying a paid call per poll."""
     try:
@@ -181,7 +182,7 @@ def _build_report(slug: str, job_id: int) -> None:
         errors = {**_row(slug, job_id)["errors"], "report": error}
         _update(slug, job_id, status="failed", errors=errors, finished_at=now_iso())
     finally:
-        batch_jobs.release(slug, TABLE, job_id)
+        batch_jobs.release(slug, TABLE, job_id, mine)
 
 
 def _store_recaps(slug: str, job: dict, results: dict) -> dict[str, str]:
@@ -259,6 +260,7 @@ def _advance(slug: str, job_id: int) -> bool:
             else:
                 states, errors = _store_reactions(slug, job, results)
                 _update(slug, job_id, states=states, errors=errors, phase="report", counts={})
+            llm.batch_done(batch_id)
             continue
         return phase == "report"
 

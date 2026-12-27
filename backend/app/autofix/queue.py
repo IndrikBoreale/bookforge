@@ -180,6 +180,8 @@ def _apply(slug: str, row: dict) -> None:
             _take_over(slug, job, int(key), item, results.get(f"issue-{key}"))
     # Without the states: a chapter deleted since `row` was read has changed them
     JOBS.close(slug, job.id, info["status"], counts=info.get("counts", {}))
+    if info["status"] == "ended":
+        llm.batch_done(job.batch_id)
 
 
 def _take_over(slug: str, job: FixJob, issue_id: int, item: dict, outcome: dict | None) -> None:

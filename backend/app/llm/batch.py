@@ -120,24 +120,36 @@ def batch_submit(requests: list[dict[str, Any]]) -> str:
     return batch_id
 
 
-def batch_poll(batch_id: str, rebuild: batch_repeat.Rebuild | None = None) -> dict[str, Any]:
-    """Results are fetched once when the batch has ended; their usage is recorded then.
+def batch_poll(
+    batch_id: str,
+    rebuild: batch_repeat.Rebuild | None = None,
+    asking: Callable[[], None] | None = None,
+) -> dict[str, Any]:
+    """The results come once the batch has ended; each one's usage is recorded the first time.
     Each one's duration is that of the whole batch: the API has no other.
-    `rebuild`: ask a refused part once more as a direct call (batch_repeat.py). While another
-    poll of this batch is doing so, this one reports it as still in progress."""
+    `rebuild`: ask a refused part once more as a direct call (batch_repeat.py). That runs in the
+    background; until it is done the batch is reported as still in progress, with the number of
+    these parts as `repeating` in its counts. `asking`: the caller may wait, so ask right here
+    and call `asking()` before each part. Call `batch_done` once the results are stored."""
     if _batch_poll is anthropic_batch_poll and not get_settings().api_key_configured:
         raise AppError(400, "llm.no_api_key")
     info = _batch_poll(batch_id)
     if not info.get("results"):
         return info
-    with batch_repeat.sole(batch_id) as mine:
-        if not mine:
-            return {"status": "in_progress", "counts": info.get("counts", {})}
-        _report_results(batch_id, info)
-        if rebuild is not None:
-            results = batch_repeat.repeat_refused(batch_id, info["results"], rebuild)
-            info = {**info, "results": results}
-    return info
+    _report_results(batch_id, info)
+    if rebuild is None:
+        return info
+    results, repeating = batch_repeat.settle(batch_id, info["results"], rebuild, asking)
+    if repeating:
+        counts = info.get("counts", {})  # A refused part counts as succeeded there
+        counts = counts | {"succeeded": counts.get("succeeded", 0) - repeating}
+        return {"status": "in_progress", "counts": counts | {"repeating": repeating}}
+    return {**info, "results": results}
+
+
+def batch_done(batch_id: str) -> None:
+    """The results are stored: drops the answers kept for them."""
+    batch_calls.forget_answers(batch_id)
 
 
 def _report_results(batch_id: str, info: dict[str, Any]) -> None:
@@ -151,4 +163,5 @@ def _report_results(batch_id: str, info: dict[str, Any]) -> None:
                 chapter=batch_repeat.chapter_of(custom_id),
                 stop_reason=result.get("stop_reason"),
                 info=replace(calls.get(custom_id, CallInfo()), duration_ms=info.get("duration_ms")),
+                once=lambda conn, cid=custom_id: batch_calls.book_once(conn, batch_id, cid),
             )

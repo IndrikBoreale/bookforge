@@ -9,9 +9,10 @@ from typing import Any
 from app.llm import batch, client
 
 USAGE = {"input_tokens": 1000, "output_tokens": 50}
-type Answer = tuple[str, str | None]
-"""The text and the stop reason; None: the answer ended early, as when the connection is closed
-in the middle of a stream. The SDK then hands out what it has got as if it were all."""
+type Answer = tuple[str | list[str | None], str | None]
+"""The text (or its blocks, None for the handover to a fallback model) and the stop reason;
+None: the answer ended early, as when the connection is closed in the middle of a stream. The SDK
+then hands out what it has got as if it were all."""
 
 
 def _message(model: str, answer: Answer) -> SimpleNamespace:
@@ -20,7 +21,12 @@ def _message(model: str, answer: Answer) -> SimpleNamespace:
         model=model,
         stop_reason=stop_reason,
         usage={**USAGE, "cache_creation": {"ephemeral_1h_input_tokens": 300}},
-        content=[SimpleNamespace(type="text", text=text)],
+        content=[
+            SimpleNamespace(type="fallback")
+            if part is None
+            else SimpleNamespace(type="text", text=part)
+            for part in ([text] if isinstance(text, str) else text)
+        ],
     )
 
 
