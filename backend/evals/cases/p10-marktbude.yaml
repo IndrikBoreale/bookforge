@@ -1,0 +1,22 @@
+title: Suppe für alle
+genre: feelgood
+style: Warm, mit Humor und viel Essen. Präteritum, nah an Marisol.
+script: |
+  Marisol Vega verliert ihre Stelle in einer Großküche und übernimmt für einen Winter die
+  Suppenbude ihres kranken Onkels Emilio auf dem Kölner Eigelstein. Sie kocht nach einem Heft
+  ohne Mengenangaben. Die Stammgäste, allen voran der frühere Richter Hartwig Bode, bringen ihr
+  bei, wofür die Bude eigentlich da ist. Im Frühling muss sie entscheiden, ob sie bleibt.
+bible:
+  - {type: character, name: Marisol Vega, aliases: [Marisol], description: "31, Köchin, misst alles ab, seit einer Kündigung ohne Selbstvertrauen."}
+  - {type: character, name: Emilio Vega, aliases: [Emilio], description: "68, Marisols Onkel, nach einer Herzoperation in der Reha. Telefoniert gern zur falschen Zeit."}
+  - {type: character, name: Hartwig Bode, aliases: [Bode], description: "74, pensionierter Richter, kommt jeden Tag um zwölf, bezahlt immer zu viel."}
+  - {type: item, name: Das Heft, description: "Emilios Rezeptheft ohne Mengenangaben, mit Bemerkungen über Gäste am Rand."}
+earlier:
+  - title: Ohne Mengen
+    summary: Marisol öffnet die Bude zum ersten Mal und versalzt die Linsensuppe. Bode isst zwei Teller und sagt, Emilio habe am ersten Tag die Bude angezündet.
+chapter_title: Mittwoch ist Umsonsttag
+brief: |
+  Marisol entdeckt im Heft eine Regel, von der Emilio nichts gesagt hat. An diesem Mittwoch
+  stehen mehr Leute an als sonst. Das Geld reicht nicht. Jemand hilft, mit dem sie nicht
+  gerechnet hat.
+plan: Offen sind, wer hilft und wie, ob Marisol die Regel beibehält und was Emilio dazu sagt.

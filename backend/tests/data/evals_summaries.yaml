@@ -1,0 +1,429 @@
+# Summaries of the approval cases, written by hand from the chapter text and not from the wordings
+# in evals/cases/. `right` ones keep every critical fact, each in other words. In a `wrong` one the
+# facts named in `lost` are denied, turned round or left out: the grader must not find them.
+k01-leuchtfeuer:
+  right:
+    - |
+      Mit Callum sucht Isla in Stromness Magnus Flett auf. Der alte Leuchtturmwärter gesteht, dass er
+      das Leuchtfeuer in jener Nacht gegen vierzig Pfund ausgeschaltet hat, denn sein Kind war krank.
+      Das Geld kam von Edwin Sinclair, dessen Sohn heute im Rathaus sitzt. Robert Mowat hatte davon
+      erfahren und fuhr hinaus, um die Fischer zu warnen. Dank ihm kamen drei Boote sicher in den Hafen.
+
+      Wichtige Fakten
+      - Flett bringt bis Sonntag eine Erklärung zu Papier. Solange er lebt, muss Isla sie zurückhalten.
+      - Ihrer Mutter will Isla die Wahrheit heute Abend erzählen.
+      - Callum forscht nach, um welche Boote es ging.
+      - Das Knie macht Isla noch zu schaffen, sie braucht den Stock.
+      - Die Taschenuhr (zehn nach zwei) und den Brief hat sie bei sich.
+    - |
+      Isla erfährt die Wahrheit über den Tod ihres Großvaters. Flett, der letzte Wärter, wurde
+      bestochen: Für vierzig Pfund ließ er den Leuchtturm zwei Stunden lang dunkel. Auftraggeber war
+      Edwin Sinclair, Vater des jetzigen Sinclair im Rathaus. Robert ist nicht verunglückt, weil er
+      leichtsinnig war. Er wollte die Fischerboote warnen und hat drei davon gerettet.
+
+      Wichtige Fakten
+      * Flett hatte damals ein krankes Kind und brauchte Geld.
+      * Er schreibt sein Geständnis bis Sonntag auf, das Rathaus soll es erst nach seinem Tod bekommen.
+      * Isla hat ihm darauf die Hand gegeben und zweifelt daran.
+      * Heute Abend spricht sie mit der Mutter.
+      * Callum ermittelt, welche drei Boote damals heimkehrten.
+      * Isla geht wegen ihres verstauchten Knies am Stock. Uhr und Brief liegen in der Blechschachtel.
+    - |
+      Donnerstag, Kirkwall und Stromness. Callum hat Magnus Flett aufgespürt. Dieser hatte in der
+      Todesnacht Dienst und nahm Geld dafür, dass das Licht von eins bis drei aus blieb. Bezahlt hat
+      ihn Edwin Sinclair. Als Robert das am Nachmittag hörte, fuhr er los, warnte die anderen und
+      rettete so die Mannschaften von drei Booten.
+
+      Wichtige Fakten
+      1. Schriftliche Aussage von Flett bis Sonntag, zu seinen Lebzeiten bleibt sie unter Verschluss.
+      2. Isla will ihre Mutter am Abend einweihen, bevor es ein Sinclair tut.
+      3. Offen: Welche Boote waren es? Callum will es herausfinden.
+      4. Flett handelte aus Not, sein Kind war krank.
+      5. Isla: Knie verletzt, humpelt am Stock.
+      6. Taschenuhr und Brief sind in Islas Schachtel.
+    - |
+      Isla und Callum fahren nach Stromness zu Magnus Flett, dem letzten Leuchtturmwärter. Flett gibt zu,
+      dass das Licht in der Unglücksnacht von eins bis drei gelöscht war, weil man ihm dafür vierzig Pfund
+      gezahlt hatte. Er brauchte das Geld für sein krankes Kind. Dahinter steckte Edwin Sinclair, der
+      Vater des heutigen Mannes im Rathaus. Islas Großvater Robert wusste es und fuhr trotzdem hinaus, um
+      die anderen zu warnen. Drei Boote kehrten seinetwegen heim.
+
+      **Wichtige Fakten**
+      - Flett will bis Sonntag alles aufschreiben und unterzeichnen. Isla darf es erst nach seinem Tod
+        dem Rathaus übergeben.
+      - Isla will ihrer Mutter noch am selben Abend alles sagen.
+      - Callum soll herausfinden, welche Boote es waren.
+      - Islas Knie ist weiter verletzt, sie geht am Stock.
+      - Brief und Taschenuhr liegen in der Blechschachtel.
+  wrong:
+    - kind: negated
+      lost: [licht-aus, sinclair, drei-boote, gestaendnis]
+      text: |
+        Flett hat nie Geld bekommen, damit das Licht ausblieb. Mit Sinclair im Rathaus hatte das nichts
+        zu tun. Robert fuhr nicht hinaus, um Boote zu warnen. Flett weigert sich, vor seinem Tod etwas
+        aufzuschreiben.
+    - kind: reversed
+      lost: [sinclair, drei-boote]
+      text: |
+        Flett hat Sinclair damals bezahlt, damit er im Rathaus schweigt. Drei Boote fuhren hinaus, um
+        Robert zu warnen und zu retten. Er kam trotzdem um.
+    - kind: omitted
+      lost: [licht-aus, sinclair, drei-boote, gestaendnis]
+      text: |
+        Isla und Callum fahren nach Stromness, wo Markt ist. Über dem Laden mit den Bootsfarben wohnt
+        Magnus Flett, der letzte Wärter auf dem Leuchtturm. Er erkennt die Schachtel ihres Großvaters
+        und spricht lange mit ihr über die Nacht, in der Robert ertrank. Danach sitzen Isla und Callum
+        noch eine Weile im Wagen und sehen der Fähre zu.
+k02-frachter:
+  right:
+    - |
+      Nach dem Einschlag läuft die Perihel nur mit dem Ersatzaggregat und braucht neunzehn Tage bis
+      Ceres. Für drei Menschen reicht der Sauerstoff so lange nicht. Die Ladung bleibt trotzdem an Bord,
+      denn die Kolonie braucht das Saatgut. Der junge Ilja steigt deshalb in die Rettungskapsel und
+      fliegt zu einem verlassenen Unterstand an der Boje 4471. Niemand weiß, ob der Tank dort gefüllt ist.
+      Ohne ihn genügt der Sauerstoff an Bord für die Reise.
+
+      Wichtige Fakten
+      - Alle sechs Stunden soll Ilja sich über Funk melden.
+      - Einen Notruf nach Ceres kann Kaveh frühestens in vier Tagen senden.
+      - Den Medikamentenschlüssel hat Solveig dem Jungen mitgegeben.
+      - Im Buch, das Kaveh aufbewahrt, liegt ein Zettel.
+      - Solveig hatte der Mutter des Jungen versprochen, ihn zurückzubringen.
+      - Solveigs Arm ist in der Schlinge, ihre Rippen sind gebrochen.
+    - |
+      Das Hauptaggregat ist zerstört, die Fahrt dauert acht Tage länger als geplant. Solveig lehnt es
+      ab, das Saatgut abzuwerfen. Ilja rechnet nach und bietet sich an: Er bricht mit der Notkapsel zur
+      Boje 4471 auf, einer aufgegebenen Station der Firma Orlow. Es ist ungewiss, ob der dortige Tank
+      noch Luft enthält.
+
+      Wichtige Fakten
+      - Die Luft für Solveig und Kaveh reicht jetzt vierundzwanzig Tage.
+      - Ilja hat den Schlüssel zur Box mit den Medikamenten um den Hals.
+      - Funkkontakt alle 6 Stunden vereinbart.
+      - Der beschädigte Sender erreicht Ceres erst in 4 Tagen wieder.
+      - Kaveh hat Iljas Buch und soll die Nachricht auf Seite 100 nur im Notfall lesen.
+      - Versprechen an Iljas Mutter: Er kommt heil zurück.
+      - Solveig ist am linken Arm und an den Rippen verletzt.
+    - |
+      Solveig, Kaveh und Ilja stellen fest, dass ihnen Luft für drei Tage fehlt. Über Bord geht die
+      Fracht nicht, zweitausend Menschen warten auf das Saatgut. Am Ende löst sich die Kapsel mit Ilja
+      vom Bug und nimmt Kurs auf den Unterstand bei Boje 4471. Vielleicht ist der Tank dort leer.
+
+      Wichtige Fakten
+      1. Zu zweit genügt die Atemluft, Solveig und Kaveh kommen an.
+      2. Ilja meldet sich alle sechs Stunden per Funk.
+      3. Notruf erst in vier Tagen möglich, der Sender ist zu schwach.
+      4. Solveigs Schlüssel für die Medikamentenbox ist bei Ilja.
+      5. Iljas Buch mit dem Zettel ist bei Kaveh.
+      6. Solveig hat seiner Mutter ein Versprechen gegeben und fühlt sich schuldig.
+      7. Solveig trägt den Arm in der Schlinge, drei Rippen sind gebrochen.
+    - |
+      Das Hauptaggregat der Perihel ist endgültig ausgefallen. Bis Ceres sind es neunzehn Tage, die Luft
+      reicht zu dritt aber nur für sechzehn. Solveig weigert sich, das Saatgut abzuwerfen, weil Ceres es
+      für den Winter braucht. Ilja meldet sich freiwillig und fliegt allein mit der Notkapsel zur
+      verlassenen Boje 4471 der Gesellschaft Orlow, fünf Tage entfernt. Ob der Tank dort noch gefüllt ist,
+      weiß niemand. Solveig und Kaveh haben jetzt Atemluft für vierundzwanzig Tage.
+
+      **Wichtige Fakten**
+      - Ilja funkt alle sechs Stunden.
+      - Der Sender reicht erst in vier Tagen wieder bis Ceres, erst dann ist ein Notruf möglich.
+      - Ilja trägt Solveigs Schlüssel zur Medikamentenbox und soll ihn zurückbringen.
+      - Kaveh hat Iljas Buch, darin steckt auf Seite hundert ein Zettel für den Notfall.
+      - Solveig hat Iljas Mutter versprochen, ihn heil zurückzubringen.
+      - Solveig: linker Arm in der Schlinge, drei Rippen gebrochen.
+  wrong:
+    - kind: negated
+      lost: [ilja-fliegt, luft-reicht, schluessel, tank-ungewiss]
+      text: |
+        Ilja weigert sich, mit der Notkapsel zur Boje 4471 zu fliegen. Die Luft reicht jetzt auch zu
+        zweit nicht. Den Schlüssel für die Medikamentenbox gibt Solveig niemandem. Der Tank an der Boje
+        ist gefüllt.
+    - kind: reversed
+      lost: [ilja-fliegt, schluessel]
+      text: |
+        Kaveh fliegt mit der Notkapsel zur Boje 4471, Ilja bleibt an Bord. Ilja gibt Solveig den
+        Schlüssel für die Medikamentenbox zurück.
+    - kind: omitted
+      lost: [ilja-fliegt, luft-reicht, schluessel, tank-ungewiss]
+      text: |
+        Die Luft reicht für drei Personen nur sechzehn Tage. Das Hauptaggregat ist ausgefallen. Solveig
+        und Kaveh streiten über die Ladung und wecken Ilja erst spät. Auf der Karte zeigt Kaveh einen
+        Punkt, der nur eine Nummer hat. Dann brauchen sie eine Stunde für die Vorbereitungen, und am
+        Ende hört Solveig ihn wieder summen.
+k03-brueckenzoll:
+  right:
+    - |
+      Rika misst nach und warnt: Der dritte Pfeiler ist seit dem Hochwasser verschoben. Meister Osterkamp
+      lässt die Brücke übermorgen früh mit vier schweren Ochsenwagen testen. Nur wenn sie hält, findet
+      der Markt statt, sonst bezahlt die Gilde den Umbau mit sechs Leuten. Tjark will einen der Wagen
+      fahren. Er vertraut Rika an, dass sein Bruder an dem Pfeiler gearbeitet und danach auffallend viel
+      Geld hatte. In der Nacht holen die beiden mit Grumm eine kleine Truhe aus einem Loch im Pfeiler.
+
+      Wichtige Fakten
+      - Auf der Truhe ist das Gildenmeistersiegel, also das von Osterkamp. Rika öffnet sie nicht.
+      - Bis zur Probe liegt die Truhe bei Grumm.
+      - Der Bruder hält sich in Quellhaven auf.
+      - Osterkamp hatte die Anordnung bereits unterzeichnet, ehe Rika etwas sagte.
+    - |
+      Osterkamp setzt für übermorgen bei Sonnenaufgang einen Belastungstest an. Scheitert er, fällt der
+      Markt aus, und die Gilde zahlt Rika drei Wochen Arbeit. Das Blatt war schon unterschrieben, bevor
+      sie den Raum betrat. Der Fuhrmann Tjark meldet sich freiwillig. Sein Bruder hat am Pfeiler
+      gearbeitet und ihn eindringlich gewarnt, über die Brücke zu fahren.
+
+      Wichtige Fakten
+      - Im Pfeiler steckte, hinter einem losen Stein versteckt, eine Truhe.
+      - Sie ist versiegelt, und das Wachs trägt das Zeichen des Gildenmeisters.
+      - Rika hat sie dem Troll anvertraut, der sie in einem Heuwagen verbirgt.
+      - Tjarks Bruder ist in Quellhaven und kommt zum Markttag zurück.
+      - Der dritte Pfeiler steht anderthalb Handbreit schief.
+    - |
+      Fünf Tage vor dem Markt streitet Rika mit der Gilde über den schiefen dritten Pfeiler. Das Ergebnis
+      ist eine Probe in zwei Tagen: Vier Ochsenwagen voll Stein sollen über die Brücke. Bei einem
+      Scheitern kommt die Gilde für die Kosten der Reparatur auf. Tjark, einer der Fahrer, belastet
+      seinen eigenen Bruder: Der hat im Frühjahr am Pfeiler gearbeitet und viel Geld bekommen.
+
+      Wichtige Fakten
+      1. Fund: eine Kiste im Hohlraum des Pfeilers.
+      2. Das Siegel gehört Osterkamp persönlich und bleibt als Beweis heil.
+      3. Rika übergibt die Kiste an Grumm, er soll sie bis übermorgen aufbewahren.
+      4. Der Bruder ist zurzeit in Quellhaven.
+      5. Verdächtig: Osterkamp hatte die Probe schon vorher unterschrieben.
+    - |
+      Der dritte Pfeiler der Brücke steht seit dem Hochwasser schief. Rika verlangt eine Reparatur, doch
+      Osterkamp setzt eine Belastungsprobe an: übermorgen bei Sonnenaufgang, vier Ochsenwagen voll Stein.
+      Hält die Brücke nicht, fällt der Markt aus und die Gilde bezahlt Rika drei Wochen Arbeit mit sechs
+      Leuten. Osterkamp hatte das Blatt schon unterschrieben, bevor sie kam. Tjark meldet sich als Fahrer
+      und gesteht Rika, dass sein Bruder am Pfeiler gearbeitet, viel Geld bekommen und ihn vor der Brücke
+      gewarnt hat. Nachts finden sie im Pfeiler ein Versteck mit einer kleinen Truhe.
+
+      **Wichtige Fakten**
+      - Die Truhe trägt das Siegel des Gildenmeisters, Rika hat es nicht gebrochen.
+      - Grumm verwahrt die Truhe bis zur Probe.
+      - Tjarks Bruder ist seit einer Woche in Quellhaven.
+  wrong:
+    - kind: negated
+      lost: [probe, truhe, siegel, troll-verwahrt, bruder]
+      text: |
+        Eine Belastungsprobe mit Ochsenwagen lehnt Osterkamp ab. Im Pfeiler ist keine Truhe versteckt. Das
+        Siegel stammt nicht vom Gildenmeister. Grumm will die Truhe nicht verwahren. Tjarks Bruder hat nie
+        am Pfeiler gearbeitet.
+    - kind: reversed
+      lost: [troll-verwahrt, bruder]
+      text: |
+        Grumm gibt Rika die Truhe, und sie versteckt sie bei sich zu Hause. Tjark hat am Pfeiler
+        gearbeitet und seinen Bruder vor der Brücke gewarnt.
+    - kind: omitted
+      lost: [probe, truhe, siegel, troll-verwahrt, bruder]
+      text: |
+        Rika kniet mit dem Lot auf dem Laufbrett, der Troll Grumm raucht Pfeife. In der Gildenstube
+        schnitzt Meister Osterkamp an einem Löffel und hört ihr zu. Auf der Gasse holt Tjark sie ein, und
+        sie reden über seine Familie. Nachts fahren sie mit einem Boot unter die Brücke.
+k04-hotel:
+  right:
+    - |
+      Aus Zimmer 312 ist eine Leiche verschwunden. Nives glaubt dem Portier. Die Putzfrau Kovač gibt zu,
+      dass der Sekretär Lindgren sie nachts geholt und fürs Saubermachen bezahlt hat. Draußen trugen zwei
+      Männer einen Teppich über den Steg. Direktor Vautrin behauptet, er habe bis Mitternacht mit dem
+      Stadtrat gegessen.
+
+      Wichtige Fakten
+      - Ein goldener Manschettenknopf mit den Buchstaben A. V. ist jetzt bei Nives.
+      - Die Zeugin kommt noch heute bei Nives' Tante in Bellaggio unter.
+      - Lindgren kehrt morgen Mittag mit dem Zug zurück, die Ermittler wollen ihn am Bahnhof abfangen.
+      - Vautrins Zimmerschlüssel ist im Tresor, den nur Lindgren öffnen kann.
+      - Der Tote hatte braune Schuhe an, der linke war frisch besohlt.
+      - Im Bad fand sich eine weiße Nelke.
+      - Nives vermutet den Toten im See.
+    - |
+      Mittwoch: Nives und Brandis untersuchen das auffallend saubere Zimmer 312. Der Tote, den Blum am
+      Vorabend gesehen hat, ist weg und liegt wohl im See. Vautrin hat ein Alibi, ein Essen mit dem
+      Stadtrat. Frau Kovač hat im Auftrag Lindgrens das Blut im Bad weggeputzt und dafür fünfhundert
+      erhalten.
+
+      Wichtige Fakten
+      * Beweisstück: Manschettenknopf mit Vautrins Initialen, gefunden hinter der Wanne.
+      * Brandis bringt Frau Kovač heute Abend nach Bellaggio in Sicherheit.
+      * Rückkehr von Lindgren: morgen um zwölf, am Bahnhof.
+      * Nur Lindgren kennt die Kombination des Tresors, in dem der Schlüssel liegt.
+      * Zwei Männer trugen nachts einen Teppich zum Steg.
+      * Nelke im Zahnputzglas, obwohl das Hotel nur Rosen verwendet.
+      * Schuhe des Toten: braune Budapester.
+    - |
+      Der Nachtportier Blum schwört, in 312 einen Toten gesehen zu haben, doch am Morgen ist das Bett
+      gemacht. Nives findet die Frau, die geputzt hat: Kovač wurde um elf von Lindgren abgeholt. Sie
+      übergibt der Inspektorin einen Manschettenknopf mit der Gravur A. V., der auf den Direktor weist.
+
+      Wichtige Fakten
+      1. Die Leiche wurde vermutlich vom Steg aus im See versenkt.
+      2. Frau Kovač versteckt sich ab heute bei der Tante von Nives.
+      3. Lindgren sitzt morgen im Zug um zwölf, Nives will ihn dort in Empfang nehmen.
+      4. Vautrin sagt, sein Schlüssel sei im Tresor.
+      5. Vautrins Alibi: Abendessen mit sechs Personen.
+      6. Der linke Schuh des Toten war neu besohlt.
+      7. Rätsel: eine weiße Nelke im Bad. Zwei Männer mit einem Teppich.
+    - |
+      Nachtportier Blum hat in Zimmer 312 einen Toten gesehen, der am Morgen verschwunden ist. Das Zimmer
+      wurde gründlich geputzt, im Bad steht eine weiße Nelke. Direktor Vautrin beruft sich auf ein
+      Abendessen mit dem Stadtrat. Sein Schlüssel liege im Tresor, dessen Kombination nur sein Sekretär
+      Lindgren kenne. Frau Kovač gesteht, dass Lindgren sie um elf geholt und ihr fünfhundert fürs Putzen
+      gegeben hat. Sie sah zwei Männer mit einem Teppich auf dem Steg.
+
+      **Wichtige Fakten**
+      - Nives hat einen goldenen Manschettenknopf mit den Initialen A. V.
+      - Brandis bringt Frau Kovač noch am Abend zu Nives' Tante nach Bellaggio.
+      - Lindgren kommt morgen Mittag mit dem Zug aus Triest zurück.
+      - Der Tote trug braune Budapester, der linke war neu besohlt.
+      - Nives vermutet die Leiche im See.
+  wrong:
+    - kind: negated
+      lost: [toter-verschwunden, kovac-geputzt, manschettenknopf, zeugin-versteckt, lindgren-zug]
+      text: |
+        Es gab nie einen Toten, niemand ist verschwunden. Frau Kovač hat nicht für Lindgren geputzt. Einen
+        Manschettenknopf von Vautrin findet Nives nicht. Zur Tante nach Bellaggio will die Zeugin auf
+        keinen Fall. Lindgren kommt morgen Mittag nicht mit dem Zug.
+    - kind: reversed
+      lost: [kovac-geputzt, zeugin-versteckt]
+      text: |
+        Lindgren hat das Zimmer selbst geputzt, Frau Kovač hat ihn dafür bezahlt. Die Zeugin bringt
+        Brandis zu ihrer Tante.
+    - kind: omitted
+      lost: [toter-verschwunden, kovac-geputzt, manschettenknopf, zeugin-versteckt, lindgren-zug]
+      text: |
+        Nives und Brandis sprechen mit dem Nachtportier und sehen sich das Zimmer an. Direktor Vautrin
+        empfängt sie im Wintergarten. Lindgren ist am Morgen nach Triest gefahren. Danach besuchen sie
+        Frau Kovač, die schon einen Koffer gepackt hat, und reden lange mit ihr.
+c04-weinberg:
+  right:
+    - |
+      Milena kommt nach Sankt Orla, weil Tante Agathe ihr das halbe Weingut Lorber vermacht hat. Bis Ende
+      September möchte sie ihren Anteil loswerden. Bastian, der die andere Hälfte besitzt, hat das Angebot
+      der Kellerei Strohmaier über vierhunderttausend ausgeschlagen. Wegen des kaputten Autos übernachtet
+      sie auf dem Hof.
+
+      Wichtige Fakten
+      - Agathe liebte Bastians Vater Franz, was Bastian neu ist.
+      - In einer Truhe auf dem Gang findet Milena gebündelte Briefe und ein Foto der beiden.
+      - Auf dem Foto steht hinten: Für die, die nach uns zankt.
+      - Der Schlüssel mit dem A lag am Bett.
+      - Der oberste Weinberg heißt Agathl.
+    - |
+      Die Grazerin Milena Horvat ist Erbin der Hälfte des Weinguts. Sie plant den Verkauf ihres Anteils
+      bis September. Bastian sträubt sich, denn die Kellerei Strohmaier will die alten Reben ausreißen
+      und bietet dafür 400.000. Am Küchentisch lässt die Resi fallen, dass Agathe den Franz mochte.
+
+      Wichtige Fakten
+      * Milenas Auto springt nicht an, sie bleibt über Nacht.
+      * Mit einem Schlüssel öffnet sie eine Truhe voller Briefe von Agathe.
+      * Das Foto darin zeigt Agathe und einen Mann, der Bastian ähnelt. Auf der Rückseite steht ein Satz.
+      * Die Lage Agathl trägt Agathes Namen.
+    - |
+      Bastian erfährt, dass ihm der Hof nicht allein gehört: Agathe hat ihre Hälfte ihrer Großnichte
+      Milena vererbt. Diese will bis Ende September verkaufen. Vom Großkäufer Strohmaier liegt ein
+      Angebot über vierhunderttausend vor, das Bastian abgelehnt hat.
+
+      Wichtige Fakten
+      1. Zwischen Agathe und Franz, Bastians Vater, gab es eine Liebesbeziehung.
+      2. Milena entdeckt Agathes Briefe in einer Truhe. Der Schlüssel dazu hing an einem blauen Band.
+      3. Widmung auf der Rückseite des Fotos: für die, die nach uns zankt.
+      4. Der Wagen ist defekt, Milena bleibt vorerst.
+      5. Das Agathl ist nach Agathe benannt.
+    - |
+      Milena Horvat aus Graz erfährt, dass sie von ihrer Großtante Agathe die Hälfte des Weinguts Lorber
+      geerbt hat, und trifft auf Bastian, dem die andere gehört. Sie will bis Ende September verkaufen.
+      Die Kellerei Strohmaier hat vierhunderttausend geboten, Bastian hat abgelehnt. Seine Mutter Resi
+      deutet an, dass Agathe seinen Vater Franz mochte. Oben am Hang liegt das Agathl mit den alten Reben.
+      Weil ihr Auto streikt, bleibt Milena über Nacht.
+
+      **Wichtige Fakten**
+      - Der Schlüssel mit dem eingeritzten A öffnet eine Truhe auf dem Gang.
+      - Darin findet Milena Agathes Briefe und ein Foto von ihr mit Franz.
+      - Auf der Rückseite des Fotos steht: Für die, die nach uns zankt.
+  wrong:
+    - kind: negated
+      lost: [verkaufen, briefe, agathe-franz, haelfte]
+      text: |
+        Milena hat die Hälfte des Weinguts nicht geerbt. Bis September will sie auf keinen Fall verkaufen.
+        Agathe hat Franz nie geliebt. In der Truhe findet sie keine Briefe.
+    - kind: reversed
+      lost: [verkaufen, haelfte]
+      text: |
+        Bastian erbt von Milena die Hälfte des Weinguts. Er will bis Ende September verkaufen, sie wehrt
+        sich dagegen.
+    - kind: omitted
+      lost: [verkaufen, briefe, agathe-franz, angebot]
+      text: |
+        Milena trifft auf dem Weg zum Weingut ein Schaf und Bastian. In der Küche gibt es Brot mit
+        Zwetschkenmus. Bastian will auf keinen Fall verkaufen. Am Nachmittag zeigt er ihr die Rieden, und
+        am Abend sitzen beide nebeneinander auf dem Boden im Gang.
+c10-gletscher:
+  right:
+    - |
+      Runa bringt die Gruppe über eine Spalte. Als Letzter geht Tomasz, unter ihm bricht der Schnee ein.
+      Ihn können sie retten, den zweiten Schlitten nicht. Damit sind auch der Proviant und das Funkgerät
+      verloren. Der rote Stoff an einem Stab stammt von der Halvorsen-Expedition, die 1911 verschwand.
+
+      Wichtige Fakten
+      - Lindqvist hat unten in der Spalte Halvorsens Stiefel gesehen und behält das vorerst für sich.
+      - Die Stäbe führen nach Norden, weit weg von der Route zur Station Hvitnes.
+      - Skadi führt sie zu einer Öffnung im Eis, aus der es nach Rauch riecht. Drinnen pfeift jemand.
+      - Die Hündin wedelt, als wäre dort ein Bekannter.
+      - Der Stoff wurde geschnitten.
+      - Die Aurelie ging schon im Februar 1911 unter.
+    - |
+      Beim Überqueren der Schneebrücke stürzt der Schlitten mit Proviant und Funkgerät in die Tiefe. Im
+      Zelt studiert Lindqvist die Karte: Halvorsens Zeichen liegt dreißig Kilometer nördlicher, als es
+      dürfte. Dass er den Stiefel seines alten Freundes in der Spalte entdeckt hat, verschweigt er.
+
+      Wichtige Fakten
+      * Kein Funk mehr, kaum Vorräte.
+      * Ziel bleibt die Station Hvitnes.
+      * Halvorsens letzter Eintrag stammt vom neunten März.
+      * Das Schiff Aurelie war da längst gesunken.
+      * Runa hat das abgeschnittene Stück roten Stoff.
+      * Eine Höhle im blauen Eis, warmer Rauch, ein Pfiff von drinnen.
+      * Skadi scheint den Unbekannten zu kennen.
+    - |
+      Die Gruppe verliert in einer Gletscherspalte den zweiten Schlitten und damit Funkgerät und Essen.
+      Drüben steckt ein Zeichen der verschollenen Halvorsen-Expedition. Am nächsten Morgen folgt die
+      Hündin Skadi einer Reihe von Stäben nach Norden, bis zu einer Eiswand. Aus der Öffnung darin kommt
+      frischer Rauch, und jemand pfeift.
+
+      Wichtige Fakten
+      1. Der Professor sah in der Spalte den Stiefel Halvorsens, hat es den anderen aber noch nicht gesagt.
+      2. Skadi wedelt vor der Höhle.
+      3. Der Stofffetzen ist rot und an einer Seite geschnitten.
+      4. Eigentlich wollten sie nach Hvitnes.
+      5. Die Aurelie sank im Februar, Halvorsen konnte niemand suchen.
+      6. Halvorsens Tagebuch endet am neunten März.
+    - |
+      Runa führt Lindqvist und Tomasz über eine Schneebrücke zu einem Stab mit rotem Stoff, einem Zeichen
+      der Halvorsen-Expedition von 1911. Die Brücke bricht, Tomasz wird gerettet, doch der zweite
+      Schlitten stürzt in die Spalte. Das Zeichen liegt dreißig Kilometer zu weit im Norden. Am Morgen
+      führt Skadi sie von Stab zu Stab bis zu einer Eiswand mit einer Öffnung, aus der es nach
+      frischem Rauch riecht. Von drinnen pfeift jemand.
+
+      **Wichtige Fakten**
+      - Proviant und Funkgerät sind verloren.
+      - Lindqvist hat in der Spalte Halvorsens Stiefel gesehen und es den anderen noch nicht gesagt.
+      - Ziel war die Station Hvitnes.
+      - Der rote Stoff ist an einer Seite geschnitten, nicht gerissen.
+      - Skadi wedelt, als kenne sie den, der drinnen ist.
+      - Die Aurelie war schon im Februar gesunken.
+  wrong:
+    - kind: negated
+      lost: [schlitten, funkgeraet, stiefel, norden, oeffnung]
+      text: |
+        Der Schlitten stürzt nicht in die Spalte. Das Funkgerät geht nicht verloren. Lindqvist hat keinen
+        Stiefel gesehen. Nach Norden führen die Stäbe nicht. Aus der Öffnung in der Eiswand kommt kein
+        Rauch.
+    - kind: reversed
+      lost: [stiefel, schlitten]
+      text: |
+        Runa sieht in der Spalte einen Stiefel und verschweigt es Lindqvist. Tomasz geht in der Spalte
+        verloren, der Schlitten wird gerettet.
+    - kind: omitted
+      lost: [schlitten, funkgeraet, stiefel, norden, oeffnung]
+      text: |
+        Tomasz zieht den Schlitten mit dem Funkgerät über die Spalte. Danach bauen sie das Zelt auf, und
+        Lindqvist breitet die Karte aus. Runa betrachtet den roten Stoff. Am Morgen zieht Skadi an der
+        Kette, und die Gruppe folgt ihr zu einer Wand aus blauem Eis.

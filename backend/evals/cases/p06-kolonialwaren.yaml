@@ -1,0 +1,25 @@
+title: Kaffee für Bremen
+genre: historical
+style: Gediegen, mit leisem Witz. Sprache der Zeit ohne Verstaubtheit. Präteritum, nah an Dorothea.
+script: |
+  Bremen, 1892. Dorothea Meinken führt nach dem Tod ihres Mannes dessen Kaffeehandel, obwohl
+  die Kaufmannschaft keine Frau an der Börse duldet. Sie handelt über einen Strohmann, den
+  Prokuristen Albert Focke. Als eine Ladung aus Santos verdirbt, droht der Ruin. Dorothea muss
+  sich zu erkennen geben oder alles verlieren. Der Roman endet mit ihrem ersten eigenen Gebot.
+bible:
+  - {type: character, name: Dorothea Meinken, aliases: [Dorothea], description: "44, Witwe, rechnet schneller als ihre Buchhalter. Trägt noch Trauer, weil es sie unsichtbar macht."}
+  - {type: character, name: Albert Focke, aliases: [Focke], description: "51, Prokurist und Strohmann. Loyal, kurzsichtig, spielt heimlich Karten."}
+  - {type: character, name: Konsul Hagedorn, aliases: [Hagedorn], description: "Mächtigster Kaffeehändler der Stadt, bietet Dorothea an, das Geschäft zu übernehmen."}
+  - {type: item, name: Anna Rebecca, description: "Der Segler mit der Ladung aus Santos, tausend Sack."}
+earlier:
+  - title: Trauerflor
+    summary: Dorothea kauft über Focke tausend Sack Kaffee auf der Anna Rebecca, mit fast dem ganzen Kapital. Hagedorn macht ihr ein Angebot für die Firma, sie lehnt freundlich ab.
+chapter_title: Die Anna Rebecca
+brief: |
+  Das Schiff kommt an, die Ladung ist nass geworden. Dorothea prüft sie selbst. Focke gesteht
+  etwas. Hagedorn weiß früher Bescheid, als er dürfte. Dorothea fasst einen Plan.
+plan: Offen sind, wie viel verdorben ist, was Focke gesteht, woher Hagedorn es weiß und worin der Plan besteht.
+draft: |
+  1. **Im Lagerhaus**
+     POV: Dorothea | Ort: Lagerhaus an der Schlachte in Bremen | Zeit: früher Morgen im November | Figuren: Dorothea, Focke
+     Dorothea schneidet eigenhändig Säcke auf, riecht und kaut Bohnen, während Focke mit der Laterne daneben steht. Sechshundert der tausend Sack sind verschimmelt, vierhundert sind gut. Focke gesteht, dass er die Versicherung für die Ladung nicht bezahlt hat, weil er das Geld verspielt hatte. Dorothea sagt lange nichts und rechnet. Dann trägt sie ihm auf, an der Börse zu verbreiten, die ganze Ladung sei verloren, damit der Preis steigt und die vierhundert guten Sack mehr bringen. Emotionaler Kern: Sie braucht ausgerechnet den Mann, der sie ruiniert hat, und beide wissen es.

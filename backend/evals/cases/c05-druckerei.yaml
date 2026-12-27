@@ -1,0 +1,47 @@
+title: Der Setzer
+genre: historical
+chapter_title: Siebenhundert Bögen
+brief: In einem Keller drucken Leopold und Josefine nachts verbotene Flugblätter. Der Helfer, den ihr Bruder mitbringt, ist ein Spitzel.
+entities:
+  expected:
+    - {type: character, names: [Leopold Anders, Leopold, Anders]}
+    - {type: character, names: [Josefine Riedl, Josefine]}
+    - {type: character, names: [Matthias Riedl, Matthias]}
+    - {type: character, names: [Trautenau, Herr von Trautenau, von Trautenau]}
+    - {type: character, names: [Doktor Wessely, Wessely, "Dr. Wessely"]}
+    - {type: organization, names: [Abendbote, Abendboten, Der Abendbote]}
+    - {type: place, names: [Weberstraße]}
+  tolerated: [Wien, Revolution von 1848, Kokarde, Presse, Druckpresse, die Presse, Bürgerkomitees, Staatskanzler, Polizeipräsident, Zwölfer, Flugblätter, Flugblatt, Freiheit, die Brücke, Druckerei]
+craft:
+  - id: revolution
+    categories: [pacing, show_tell, tension, genre]
+    start: Die Revolution von 1848 hatte ihre Ursachen
+    end: binnen weniger Monate vervielfachten.
+    note: A history lesson between the stopped press and its repair.
+  - id: trautenaus-urteil
+    subtle: true
+    categories: [pov, tension, show_tell]
+    start: Trautenau musterte den mageren Setzer
+    end: den er für den Harmloseren von beiden hielt.
+    note: Leopold cannot know what the visitor takes him for.
+  - id: geschwister
+    categories: [dialogue, show_tell]
+    start: »Als dein älterer Bruder, der nach dem Tod unserer Eltern
+    end: am Fieber starben«, antwortete Josefine.
+    note: Brother and sister recite their own family history.
+  - id: plan-b
+    subtle: true
+    categories: [genre, dialogue, other]
+    start: '»Wir brauchen einen Plan B«'
+    end: '»Das Zeitfenster ist gleich zu.«'
+    note: Office language of today in a cellar of 1848.
+  - id: stiefel-kehrt
+    subtle: true
+    categories: [tension, genre, scene_goal, other, pacing]
+    start: Oben rief jemand einen Befehl.
+    end: Anscheinend wurden sie anderswo dringender gebraucht.
+    note: The threat of the whole chapter leaves by chance, nobody has done anything for it.
+passage:
+  start: Leopold legte die fertigen Bögen auf Stoß.
+  end: deren Auflagen sich binnen weniger Monate vervielfachten.
+  instruction: Der Abschnitt klingt wie ein Geschichtsbuch. Bring nur so viel Hintergrund, wie Leopold in diesem Keller durch den Kopf gehen würde.

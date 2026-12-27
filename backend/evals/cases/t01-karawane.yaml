@@ -1,0 +1,42 @@
+title: Der Weg nach Tarsis
+genre: fantasy
+chapter_title: Ash-Kelem
+time_anchor: Tag 6 der Reise
+bible:
+  - {type: character, name: Dagan, description: "Treiber der Karawane."}
+  - {type: character, name: Ilvy, description: "Heilerin, reist mit der Karawane."}
+  - {type: character, name: Hamun, description: "Alter Führer der Karawane."}
+  - {type: character, name: Osei, description: "Junger Treiber."}
+  - {type: place, name: Tarsis, description: "Hafenstadt, Ziel der Reise."}
+earlier:
+  - title: Aufbruch
+    summary: Die Karawane bricht nach Tarsis auf. Am Zolltor verlangt der Wächter ein Pfand, und Dagan gibt ihm sein Silbermesser.
+    time_anchor: Tag 1 der Reise
+    duration: ein Tag
+    events: [Aufbruch mit elf Kamelen, Dagan lässt sein Silbermesser am Zolltor als Pfand]
+    states:
+      Dagan: {possessions: Hat sein Silbermesser mit dem Hirschgriff dem Zollwächter als Pfand gegeben}
+      Ilvy: {knowledge: "Verschweigt, dass sie die Tochter des Satrapen ist"}
+  - title: Die Schlucht
+    summary: In der Schlucht wird die Karawane überfallen. Drei Kamele gehen verloren, Hamun wird am Kopf getroffen.
+    time_anchor: Tag 4 der Reise
+    duration: ein Nachmittag
+    events: [Überfall in der Schlucht, Drei Kamele verloren, Hamun wird am Kopf getroffen]
+    states:
+      Hamun: {condition: "Schürfwunde an der Schläfe, auf dem linken Ohr taub", knowledge: "Ahnt, dass Ilvy ihre Herkunft verschweigt"}
+timeline:
+  - id: linkes-ohr
+    subtle: true
+    categories: [injury, other]
+    entity: Hamun
+    also: [Dagan]
+    start: Dagan beugte sich an Hamuns linkes Ohr.
+    end: flüsterte der Alte zurück.
+    note: He has been deaf on the left ear since the fight in the gorge.
+  - id: hirschgriff
+    subtle: true
+    categories: [possession, location, other]
+    entity: Dagan
+    start: Er schnitt ihm das Fleisch in schmale Streifen
+    end: und steckte es zurück.
+    note: The knife with the antler handle has been at the customs gate since chapter 1.

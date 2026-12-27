@@ -1,0 +1,26 @@
+title: Die Nacht der Laternen
+genre: youth
+style: Ich-Erzähler Bela, 13, ehrlich, witzig, kurze Sätze. Präteritum.
+script: |
+  Bela Orban, 13, fährt gegen seinen Willen ins Ferienlager am Krähensee. Dort glaubt jeder an
+  die Geschichte vom ertrunkenen Bademeister. Bela glaubt nicht daran, bis nachts Laternen auf
+  dem See treiben. Mit Yasemin und dem Heimwehkind Emil findet er heraus, dass jemand das Lager
+  schließen lassen will und die alte Geschichte dafür benutzt.
+bible:
+  - {type: character, name: Bela Orban, aliases: [Bela], description: "13, Ich-Erzähler. Kann nicht schwimmen und hat es niemandem gesagt."}
+  - {type: character, name: Yasemin, description: "13, mutig, sammelt Knoten. Ihre Mutter arbeitet in der Lagerküche."}
+  - {type: character, name: Emil, description: "10, hat Heimweh, kann sehr gut zeichnen. Trägt immer eine Stirnlampe."}
+  - {type: character, name: Krischan, description: "Lagerleiter, Anfang dreißig, trägt immer Pfeife und Klemmbrett."}
+  - {type: place, name: Krähensee, description: "See mit Steg, Bootshaus und einer kleinen Insel."}
+earlier:
+  - title: Ankunft
+    summary: Bela kommt an und bekommt das Bett neben Emil. Am Lagerfeuer erzählt Krischan vom ertrunkenen Bademeister. In der Nacht sieht Bela auf dem See drei Lichter.
+chapter_title: Drei Lichter
+brief: |
+  Bela erzählt Yasemin von den Lichtern. In der nächsten Nacht warten sie am Bootshaus. Emil
+  kommt nach. Die Lichter kommen wieder. Einer von ihnen geht aufs Wasser.
+plan: Offen sind, wer aufs Wasser geht, ob Bela sein Geheimnis verrät und was sie entdecken.
+draft: |
+  1. **Am Bootshaus**
+     POV: Bela, Ich-Erzähler | Ort: Steg und Bootshaus am Krähensee | Zeit: kurz vor Mitternacht | Figuren: Bela, Yasemin, Emil
+     Bela und Yasemin liegen im Schilf und flüstern über Knoten, Mücken und den Bademeister. Emil ist ihnen nachgelaufen und will nicht zurück. Drei Laternen treiben vom Bootshaus her über das Wasser. Yasemin will mit dem Ruderboot hin. Bela sucht Ausreden, bis er zugibt, dass er nicht schwimmen kann. Yasemin lacht nicht, sondern bindet ihm mit einem ihrer Knoten die einzige Schwimmweste um. Im Boot ziehen sie eine Laterne heraus: Sie steht auf einem Brett, und auf dem Brett klebt das Preisschild eines Baumarkts. Emotionaler Kern: Das Zugeben kostet Bela mehr Mut als der See.
