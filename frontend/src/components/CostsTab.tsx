@@ -7,7 +7,8 @@ import { useEdits } from '../useEdits'
 import { useUnsavedInput } from '../useUnsavedInput'
 import { ErrorMessage } from './ErrorMessage'
 import { UsageTable } from './UsageTable'
-import { useActionLabel, useMoney } from './useCosts'
+import { useActionLabel, useMoney, useProfileLabel } from './useCosts'
+import CostOutlook from './CostOutlook'
 import type { ProjectTab } from '../projectTab'
 import Skeleton from './ui/Skeleton'
 import InfoTip from './ui/InfoTip'
@@ -33,6 +34,8 @@ export default function CostsTab({ slug }: { slug: string }) {
   const { t } = useTranslation()
   const money = useMoney()
   const actionLabel = useActionLabel()
+  const profileLabel = useProfileLabel()
+  const insight = useApiData(() => costsApi.projectInsight(slug), [slug])
   const { data: usage, setData: setUsage, error: loadError } = useApiData(() => costsApi.projectCosts(slug), [slug])
   const { values, dirty, edit, discard, stored } = useEdits({ limit: String(usage?.budget.limit_usd ?? '') }, toLimit)
   const form = useRef<HTMLFormElement>(null)
@@ -69,6 +72,12 @@ export default function CostsTab({ slug }: { slug: string }) {
         </p>
         <h4>{t('costs.byAction')}</h4>
         <UsageTable rows={usage.by_action} label={actionLabel} />
+        {insight.data && (
+          <>
+            <h4>{t('costs.byProfile')}</h4>
+            <UsageTable rows={insight.data.by_profile} label={profileLabel} />
+          </>
+        )}
         {usage.variants.length > 0 && (
           <>
             <h4>{t('variants.costs')}</h4>
@@ -79,6 +88,9 @@ export default function CostsTab({ slug }: { slug: string }) {
         <h4>{t('costs.byModel')}</h4>
         <UsageTable rows={usage.by_model} label={(k) => k} />
       </section>
+
+      <ErrorMessage error={insight.error} />
+      {insight.data && <CostOutlook insight={insight.data} />}
 
       <section className="card stack">
         <h3>{t('costs.byChapter')}</h3>
