@@ -58,8 +58,8 @@ Every Claude call costs money on your own Anthropic account. BookForge records e
 2. Before an expensive action, read the estimate ("Estimated cost: about …"). If it would exceed the budget, BookForge asks for confirmation.
 3. Check the **Costs** page from time to time: **By action** (*Nach Aktion*) shows where the money goes, **By chapter** (*Nach Kapitel*) which chapters needed many rewrites. The **Cache hits** (*Cache-Treffer*) column shows how much of the prompt was read from Claude's cache; reads cost a tenth of normal input or less.
 4. When Anthropic changes prices or you use a new model, click **Fetch current prices** (*Aktuelle Preise abrufen*) or edit the price table by hand.
-5. Read the outlook as a range, not a price: it needs an outline and at least three written chapters whose costs were recorded, and leaves out one-off work such as the outline or the whole-book review.
-6. To try another model, open **Advanced: model and effort per function**, type a model ID into **Model** (*Modell*) or pick an **Effort** (*Aufwand*), and click **Save** (*Speichern*). **Reset** (*Zurücksetzen*) returns one function to the default, **Reset all** (*Alle zurücksetzen*) all of them.
+5. Read the outlook as a range, not a price: it needs an outline (a translation uses the original's chapters) and at least three written chapters whose costs were recorded, and leaves out one-off work such as the outline or the whole-book review.
+6. To try another model, open **Advanced: model and effort per function**, type a model ID into **Model** (*Modell*) or pick an **Effort** (*Aufwand*), and click **Save** (*Speichern*). If a choice is refused, the message stands below the button and the function is marked: an effort can be too high for functions with short answers. **Reset** (*Zurücksetzen*) returns one function to the default, **Reset all** (*Alle zurücksetzen*) all of them.
 7. Click the jobs tray to see what runs; click a job to open its page, or **Cancel** (*Abbrechen*) to stop it.
 8. Press `Ctrl+K`, type "ch 12" or a tab name, and press Enter to jump there.
 9. In a chapter, press `Ctrl+K` and type "check" (*prüfen*): **Check chapter** opens the chapter's **Check** (*Prüfung*) panel on the right. Actions come first in the list while nothing is typed.
@@ -71,7 +71,7 @@ You set a 40 USD budget for your novel. After chapter 20, the sidebar meter show
 ## Tips and limits
 
 - BookForge itself costs nothing; Anthropic bills your API key directly.
-- Estimates turn characters into tokens. After about ten drafts BookForge measures this from your own calls; the line under the outlook says which value is in use.
+- Estimates turn characters into tokens. At first it assumes a value on the high side; after about ten drafts BookForge measures it from your own calls; the line under the outlook says which value is in use.
 - A lower model or effort saves money and may lower quality. Be careful with functions marked "Mistakes here carry into later chapters" (*Fehler hier wirken in spätere Kapitel hinein*), such as summaries and learning. A model ID that does not exist gives an error at the next call: reset the function.
 - The Batch API (translation, "Propose all" fixes, neutral versions for the style model, the whole-book review with **Batch (half price)**) costs about half.
 - A low **Cache hits** rate for drafts usually means long pauses between calls: the book context stays cached for an hour, the chapter context for five minutes.
