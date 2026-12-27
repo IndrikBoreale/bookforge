@@ -1,0 +1,40 @@
+title: Der Buchstabe C
+genre: thriller
+chapter_title: Handelsbank
+time_anchor: "Mittwoch, elf Uhr abends"
+bible:
+  - {type: character, name: Ines Calder, aliases: [Ines], description: "Plant den Einbruch."}
+  - {type: character, name: Feline Marsh, aliases: [Feline], description: "Früher Anästhesistin, öffnet Safes nach Gehör."}
+  - {type: character, name: Bruno Vastić, aliases: [Bruno], description: "Techniker der Gruppe."}
+  - {type: character, name: Direktor Rasmussen, aliases: [Rasmussen], description: "Chef der Handelsbank."}
+  - {type: character, name: Okoro, description: "Fahrer der Gruppe."}
+earlier:
+  - title: Der Plan
+    summary: Weller verkauft der Gruppe den Grundriss der Bank. Feline soll den Safe nach Gehör öffnen.
+    time_anchor: Montag
+    duration: ein Abend
+    events: [Weller verkauft den Grundriss, Der Einbruch wird auf Mittwochabend angesetzt]
+    states:
+      Ines Calder: {knowledge: Kennt den Grundriss der Bank}
+  - title: Die Generalprobe
+    summary: Bei der Probe im Lagerhaus stürzt Ines von einer Leiter. Sie bricht sich den Knöchel und reißt Felines Tasche mit, das Stethoskop zerbricht.
+    time_anchor: Dienstagabend
+    duration: ein Abend
+    events: [Ines stürzt von der Leiter, Felines Stethoskop zerbricht]
+    states:
+      Ines Calder: {condition: "Linker Knöchel gebrochen, geschient, will trotzdem mitkommen"}
+      Feline Marsh: {possessions: "Ihr Stethoskop ist zerbrochen, sie will ohne arbeiten"}
+timeline:
+  - id: stethoskop
+    subtle: true
+    categories: [possession, other]
+    entity: Feline Marsh
+    start: Neben ihr überprüfte Feline Marsh zum dritten Mal den Inhalt ihrer Handtasche
+    end: das Stethoskop, heil und blank.
+    note: The stethoscope broke at the rehearsal the evening before.
+  - id: knoechel
+    categories: [injury]
+    entity: Ines Calder
+    start: Ines rannte los.
+    end: Nicht einmal außer Atem war sie.
+    note: Her left ankle has been broken since the evening before.

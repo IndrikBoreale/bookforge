@@ -1,0 +1,39 @@
+title: Die Königin holt keine Luft
+genre: youth
+chapter_title: Zweiundneunzig Zeilen
+time_anchor: "Montag, 12. Mai"
+bible:
+  - {type: character, name: Jule Marquardt, aliases: [Jule], description: "Technik der Theater-AG, zehnte Klasse."}
+  - {type: character, name: Mona Reiter, aliases: [Mona], description: "Jules beste Freundin, spielt die Königin."}
+  - {type: character, name: Henk, description: "Regisseur der Theater-AG."}
+  - {type: character, name: Silas, description: "Spielt den König, elfte Klasse."}
+  - {type: character, name: Frau Olbrich, description: "Lehrerin."}
+earlier:
+  - title: Abschied am Bahnsteig
+    summary: Mona fährt für ein Schulhalbjahr zum Austausch nach Sevilla. Jule bringt sie zum Zug.
+    time_anchor: Freitag, 2. Mai
+    duration: ein Tag
+    events: [Mona fährt für ein halbes Jahr zum Austausch nach Spanien]
+    states:
+      Mona Reiter: {location: Sevilla}
+  - title: Der Sturz
+    summary: Jule fällt beim Aufbau von der Leiter und bricht sich den linken Unterarm.
+    time_anchor: Donnerstag, 8. Mai
+    duration: ein Nachmittag
+    events: [Jule stürzt von der Leiter]
+    states:
+      Jule Marquardt: {condition: "Linker Unterarm gebrochen, Gips bis zu den Fingern"}
+timeline:
+  - id: mona-im-musikraum
+    categories: [location, travel]
+    entity: Mona Reiter
+    start: Da ging die Tür auf, und Mona kam herein
+    end: Der Heizkörper ist Frankreich.«
+    note: She has been in Seville for ten days and stays until September.
+  - id: zopf
+    subtle: true
+    categories: [injury, other]
+    entity: Jule Marquardt
+    start: Im Gehen flocht sie sich den Zopf neu
+    end: ohne hinzusehen, wie jeden Abend.
+    note: It takes two hands, and her left one has been in plaster for four days.

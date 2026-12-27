@@ -1,0 +1,41 @@
+title: Rio Escuro
+genre: adventure
+chapter_title: Die kleine Schwelle
+time_anchor: "10. März, von acht Uhr früh bis zum Mittag"
+bible:
+  - {type: character, name: Teresa Quint, aliases: [Teresa], description: "Sucht ihre verschollene Schwester Livia."}
+  - {type: character, name: Livia Quint, aliases: [Livia], description: "Seit sechs Jahren verschollen."}
+  - {type: character, name: Jasper Holm, aliases: [Jasper], description: "Dänischer Fotograf."}
+  - {type: character, name: Matilde, description: "Bootsführerin."}
+  - {type: item, name: Livias Karte, description: "Handgezeichnete Karte mit blauer Tinte und einem Kreuz."}
+earlier:
+  - title: Porto Alvorada
+    summary: Teresa heuert Matilde und ihr Boot an. Bis zur Missionsstation rechnet Matilde mit vier Tagen Fahrt.
+    time_anchor: 8. März
+    duration: ein Tag
+    events: [Teresa heuert Matilde an, Matilde rechnet mit vier Tagen Fahrt bis zur Missionsstation]
+    states:
+      Matilde: {location: Porto Alvorada}
+  - title: Das Feuer im Hotel
+    summary: In der Nacht brennt das Hotel. Teresa rettet ihren Rucksack, Livias Karte verbrennt. Am Morgen wollen sie ablegen.
+    time_anchor: "9. März, nachts"
+    duration: eine Nacht
+    events: [Das Hotel in Porto Alvorada brennt, Livias Karte verbrennt, Abfahrt für den Morgen des 10. März beschlossen]
+    states:
+      Livias Karte: {condition: Verbrannt}
+      Teresa Quint: {location: Porto Alvorada, knowledge: Erinnert sich an das Kreuz auf der Karte}
+timeline:
+  - id: karte
+    categories: [possession, other]
+    entity: Teresa Quint
+    start: Teresa zog die alte Karte ihrer Schwester aus der Brusttasche
+    end: Das Papier war an den Falten weich wie Stoff.
+    note: The map burned in the hotel the night before.
+  - id: missionsstation
+    subtle: true
+    categories: [travel, time, location]
+    entity: Matilde
+    also: [Teresa Quint, Jasper Holm]
+    start: Zu Mittag, die Sonne stand noch senkrecht
+    end: und schwankte noch ein wenig weiter.
+    note: They left Porto Alvorada that morning, and Matilde reckons with four days to the mission.

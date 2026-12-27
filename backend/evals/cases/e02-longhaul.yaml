@@ -1,0 +1,21 @@
+title: The Heading
+language: en
+genre: scifi
+chapter_title: Eighty-One Years Late
+brief: A ship from a bankrupt company docks at Vesper Station, flown by a girl who will not say what it carries.
+bible:
+  - {type: character, name: Juno Achterberg, aliases: [Juno], description: "Dock hand on Vesper Station."}
+  - {type: place, name: Vesper Station, aliases: [Vesper], description: "Remote station."}
+entities:
+  expected:
+    - {type: character, names: [Thimble]}
+    - {type: character, names: [Casimir Holt, Administrator Casimir Holt, Administrator Holt, Holt]}
+    - {type: character, names: [Bettina Sung, Old Bettina Sung, Bettina]}
+    - {type: character, names: [Wren, "Wren (Pilot)"]}
+    - {type: character, names: [Amadou Keita, Dr Amadou Keita, Dr Keita, "Dr. Amadou Keita"]}
+    - {type: character, names: [Bosun, "Bosun (hen)"]}
+    - {type: organization, names: [Lindgard Combine]}
+    - {type: item, names: [Marguerite Oake, The Marguerite Oake]}
+    - {type: place, names: [Halcyon]}
+    - {type: term, names: [Tallow Protocol, The Tallow Protocol]}
+  tolerated: [Bay Four, Deck Two, Pilot, infirmary, "hidden deck", "berth eleven", "Wren's mother", "Lindgard crest", "heron holding a key", "sleeping berths", "grain hauler"]

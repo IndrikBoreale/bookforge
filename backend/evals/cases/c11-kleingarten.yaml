@@ -1,0 +1,47 @@
+title: Abendfrieden
+genre: humor
+chapter_title: Elf Kubikmeter
+brief: Der Gemeinschaftskompost des Kleingartenvereins ist verschwunden. Wanda ermittelt mit dem Enkel des Vorsitzenden, und die Spur führt zum Vorsitzenden selbst.
+entities:
+  expected:
+    - {type: character, names: [Horst Piepenbrink, Piepenbrink, Horst]}
+    - {type: character, names: [Wanda Kosinski, Wanda]}
+    - {type: character, names: [Edeltraud Sommer, Edeltraud]}
+    - {type: character, names: [Jannis, Jannis Piepenbrink]}
+    - {type: character, names: [Yildirim, der alte Yildirim, "Herr Yildirim", "alter Yildirim"]}
+    - {type: character, names: [Freifrau von Uhl, von Uhl]}
+    - {type: organization, names: [Kleingartenverein Abendfrieden, Abendfrieden]}
+    - {type: organization, names: [Rosenfreunde Süd, Rosenfreunde]}
+  tolerated: [La Paloma, Gemeinschaftskompost, Kompost, "Gemeinschaftskompost von Abendfrieden", Bundeskleingartengesetz, Vereinsheim, Schubkarre, "Piepenbrinks Schubkarre", Mathe verstehen leicht gemacht, Mittelweg, "Parzelle vierzehn", "Parzelle sieben", "Parzelle neun", Teelöffel]
+craft:
+  - id: augen-zu
+    subtle: true
+    categories: [show_tell]
+    start: Wanda schloss kurz die Augen.
+    end: und sie hielt diese Verdächtigung für unter ihrer Würde.
+    note: The gesture is translated for the reader, twice.
+  - id: gesetz
+    categories: [pacing, show_tell, tension, genre]
+    start: Das Bundeskleingartengesetz trat 1983 in Kraft
+    end: im erwerbsmäßigen Obst- und Gemüseanbau.
+    note: The text of a law without a joke stops the investigation.
+  - id: gernhat
+    subtle: true
+    categories: [dialogue, show_tell, tension]
+    start: '»Seit neun Jahren bist du jetzt Witwer, Horst'
+    end: wenn man jemanden gernhat.«
+    note: She tells him his own life and gives away her secret in passing.
+  - id: rosenfreunde
+    subtle: true
+    categories: [pov, tension]
+    start: Von den Rosenfreunden musste sie ja nicht unbedingt erfahren.
+    note: His thought in a scene told from Wanda's view, and it gives the solution away.
+  - id: wortgefecht
+    categories: [show_tell, pacing, dialogue, tension, genre, scene_goal]
+    start: Es kam zu einem langen Wortgefecht
+    end: Am Ende gab die Freifrau nach.
+    note: The text claims a funny argument instead of having one.
+passage:
+  start: Zwischen zwei Beeten, unter einer nagelneuen Plane, dampfte es.
+  end: Am Ende gab die Freifrau nach.
+  instruction: Schreib das Wortgefecht aus, mit vier bis acht Repliken. Trocken, keine Kalauer. Die Freifrau gibt am Ende nach, aber nicht gern.
