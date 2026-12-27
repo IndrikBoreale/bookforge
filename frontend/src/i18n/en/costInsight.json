@@ -13,7 +13,7 @@
     "projectionTooFew": "No outlook yet: it needs {{needed}} written chapters whose costs were recorded, so far there are {{basis}}.",
     "projectionComplete": "Every planned chapter is written.",
     "unusual": "Unusually expensive calls",
-    "unusualIntro": "Each call is compared with what this project usually pays for the same function on the same model, over all recorded calls; only calls of the last 30 days are listed. What a fresh cache entry costs does not count. Only a note: nothing is blocked.",
+    "unusualIntro": "Each call is compared with what this project usually pays for the same function on the same model, over all recorded calls; only calls of the last 30 days are listed. Both amounts leave out what a fresh cache entry costs extra, so they can be lower than what was billed. Only a note: nothing is blocked.",
     "unusualItem": "{{function}}: {{cost}}, usually about {{usual}}",
     "unusualItemChapter": "Chapter {{n}}, {{function}}: {{cost}}, usually about {{usual}}",
     "calibrationMeasured": "Estimates count {{chars}} characters per token, measured from {{calls}} of your calls.",

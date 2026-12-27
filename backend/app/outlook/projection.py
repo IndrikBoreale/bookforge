@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from app.chapters import store as chapters
 from app.db import connect
+from app.errors import AppError
 from app.outline import store as outlines
 from app.projects import store as projects
 
@@ -68,7 +69,10 @@ def _planned(slug: str) -> list[int]:
     original has text for."""
     source = projects.get_project(slug).translation_of
     if source:
-        return [c.number for c in chapters.list_chapters(source) if c.word_count]
+        try:
+            return [c.number for c in chapters.list_chapters(source) if c.word_count]
+        except AppError:  # The original is not on this computer
+            return []
     return [e.number for e in outlines.get_outline(slug).entries]
 
 

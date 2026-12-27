@@ -4,7 +4,7 @@ Token counts are estimated from characters (no API call needed), with the charac
 measured from the recorded calls (costs/calibration.py). Output includes an
 allowance for thinking tokens, which are billed as output. Prompt-cache reads count only
 where the cache entry is still alive for sure (a draft or rewrite right after the last
-call, `_cached_input`); otherwise the estimate stays on the safe (higher) side.
+call, `_cached_input`); otherwise a draft or rewrite pays for writing its entries.
 """
 
 from collections.abc import Callable, Collection
@@ -147,8 +147,19 @@ def _chapter(
     inp = sum(tokens(t, model) for t in texts) + PROMPT_OVERHEAD
     output = word_tokens(context.target_words(project, number), model) + THINKING_ALLOWANCE
     cached = _cached_input(slug, number, system, base, model)
+    # What is not read is written: the book block for an hour, the chapter context and the
+    # blocks behind it (blocks.split_changing) for five minutes
+    book = tokens(system[0], model) if system else 0
+    write_1h = 0 if cached else book
+    write_5m = sum(tokens(b, model) for b in system[1:])
+    write_5m += 0 if cached > book else tokens(base, model)
     cost = pricing.cost_usd(
-        model, input_tokens=inp - cached, cache_read_tokens=cached, output_tokens=output
+        model,
+        input_tokens=inp - cached - write_1h - write_5m,
+        cache_read_tokens=cached,
+        cache_write_tokens=write_1h + write_5m,
+        cache_write_1h_tokens=write_1h,
+        output_tokens=output,
     )
     return model, False, 1, inp, output, cost
 

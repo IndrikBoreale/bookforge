@@ -2,6 +2,7 @@ import pytest
 
 from app.chapters import store as chapters
 from app.db import connect
+from app.projects import store as projects
 from tests.helpers.usage_rows import call, outline, translation_of, written_chapters
 from tests.helpers.variants import make_variant
 
@@ -174,6 +175,20 @@ def test_a_fresh_cache_entry_makes_no_note(client, slug):
     assert insight(client, slug)["unusual"] == []
 
 
+def test_the_note_shows_the_values_it_compared(client, slug):
+    # Mostly first calls of a session: USD 0.91 billed, 0.21 had the cache been there
+    for _ in range(8):
+        call(slug, 0.1808, cache_write_tokens=145_833)
+    for _ in range(3):
+        call(slug, 0.21)
+    call(slug, 0.64)  # 32,000 output tokens
+
+    notes = insight(client, slug)["unusual"]
+
+    assert [round(n["cost_usd"], 2) for n in notes] == [0.64]
+    assert notes[0]["usual_usd"] == pytest.approx(0.21, abs=0.001)
+
+
 def test_only_recent_calls_are_noted(client, slug):
     for _ in range(8):
         call(slug, 0.5)
@@ -212,6 +227,16 @@ def test_a_translation_is_projected_from_the_originals_chapters(client, slug):
     result = insight(client, translation)["projection"]
 
     assert (result["state"], result["basis_chapters"], result["remaining_chapters"]) == ("ok", 3, 5)
+
+
+def test_a_translation_without_its_original_has_nothing_planned(client, slug):
+    translation = translation_of(slug)
+    # As after copying only the translation to another computer
+    projects.set_translation_of(translation, "not-on-this-computer")
+
+    result = insight(client, translation)["projection"]
+
+    assert result["state"] == "no_outline"
 
 
 def test_accepted_chapters_come_first(client, slug):

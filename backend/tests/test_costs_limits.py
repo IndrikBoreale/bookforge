@@ -5,6 +5,9 @@ import importlib
 import inspect
 from pathlib import Path
 
+import pytest
+
+from app.book import review_batch
 from app.costs import limits
 from app.llm import client, profiles
 
@@ -17,7 +20,10 @@ DEFAULTS = {
 DEFAULTS["complete_model"] = DEFAULTS["complete_json"]
 # Calls whose profile is a variable here
 INDIRECT = {
+    "autofix/propose.py": ("autofix_propose",),
     "autofix/queue.py": ("autofix_propose",),
+    # Only hands on what its callers give; they are read at their `answers` calls
+    "book/review_batch.py": (),
     "generation/passage.py": ("autopilot_passage", "rewrite_passage"),
 }
 
@@ -27,6 +33,9 @@ def _name(node) -> str:
 
 
 def _profile(call: ast.Call) -> str | None:
+    named = any(kw.arg == "profile" for kw in call.keywords)
+    if _name(call.func) == "answers" and not named:
+        return inspect.signature(review_batch.answers).parameters["profile"].default
     for kw in call.keywords:
         value = kw.value
         if kw.arg == "profile" and isinstance(value, ast.Constant):
@@ -39,6 +48,28 @@ def _profile(call: ast.Call) -> str | None:
 
 def _number(node, module) -> int:
     return node.value if isinstance(node, ast.Constant) else getattr(module, _name(node))
+
+
+def _is_claude_call(call: ast.Call) -> bool:
+    """`llm.<function>`, `complete_model` or a Batch API run of `review_batch.answers`."""
+    func = call.func
+    if isinstance(func, ast.Name):
+        return func.id == "complete_model"
+    receiver = _name(func.value) if isinstance(func, ast.Attribute) else ""
+    return (receiver == "llm" and func.attr in DEFAULTS) or (
+        receiver == "review_batch" and func.attr == "answers"
+    )
+
+
+def _unresolved(file: str, tree: ast.AST) -> list[str]:
+    """Claude calls whose profile cannot be read, so the table is not held against them."""
+    if file in INDIRECT:
+        return []
+    return [
+        f"{file}:{node.lineno}"
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and _is_claude_call(node) and _profile(node) is None
+    ]
 
 
 def _found() -> dict[str, int]:
@@ -76,10 +107,34 @@ def _found() -> dict[str, int]:
                 found.setdefault(profile, []).extend(values)
             elif profile and name == "answers":
                 found.setdefault(profile, []).extend(in_dicts)
-            elif name in DEFAULTS and file in INDIRECT and given is not None:
+            elif name in DEFAULTS and file in INDIRECT:
+                value = DEFAULTS[name] if given is None else _number(given, module)
                 for indirect in INDIRECT[file]:
-                    found.setdefault(indirect, []).append(_number(given, module))
+                    found.setdefault(indirect, []).append(value)
     return {name: min(values) for name, values in found.items() if values}
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "llm.complete(system=s, **profiles.kwargs(p))",
+        "args = profiles.kwargs('draft')\nllm.stream(system=s, **args)",
+        "complete_model(Answer, profile=p, system=s)",
+        "review_batch.answers(slug, requests, profile=p)",
+    ],
+)
+def test_a_call_with_an_unreadable_profile_is_found(source):
+    assert _unresolved("feature/service.py", ast.parse(source))
+
+
+def test_every_claude_call_names_its_profile():
+    found = []
+    for path in sorted(APP.rglob("*.py")):
+        file = path.relative_to(APP).as_posix()
+        if not file.startswith("llm/"):
+            found += _unresolved(file, ast.parse(path.read_text(encoding="utf-8")))
+
+    assert found == []
 
 
 def test_the_table_matches_the_call_sites():

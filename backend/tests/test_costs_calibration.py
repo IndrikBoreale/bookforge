@@ -1,6 +1,7 @@
 import pytest
 
 from app.costs import calibration, estimate, pricing
+from app.generation import pipeline
 from tests.helpers.usage_rows import call
 
 
@@ -117,3 +118,26 @@ def test_each_call_is_priced_by_itself():
     each = pricing.cost_usd(model, input_tokens=5000, output_tokens=1000)
     assert cost == pytest.approx(40 * each)
     assert cost < pricing.cost_usd(model, input_tokens=200_000, output_tokens=40_000) / 4
+
+
+def test_a_first_draft_pays_for_writing_the_cache(client, project):
+    slug = project["slug"]
+    client.post(f"/api/projects/{slug}/chapters", json={"title": "Licht"})
+    system, base, task, _kind = pipeline.draft_parts(slug, 1, "")
+    book = estimate.tokens(system[0])
+    # The chapter context and the blocks that move behind it, for five minutes
+    rest = estimate.tokens(base) + sum(estimate.tokens(b) for b in system[1:])
+    plain = estimate.tokens(task) + estimate.PROMPT_OVERHEAD
+
+    found = estimate.estimate(slug, "draft", 1)
+
+    assert found.input_tokens == book + rest + plain
+    assert found.cost_usd == pytest.approx(
+        pricing.cost_usd(
+            found.model,
+            input_tokens=plain,
+            output_tokens=found.output_tokens,
+            cache_write_tokens=book + rest,
+            cache_write_1h_tokens=book,
+        )
+    )

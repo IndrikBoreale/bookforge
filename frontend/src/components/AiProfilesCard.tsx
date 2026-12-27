@@ -33,13 +33,17 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
   const errorText = useErrorText()
   const [saved, setSaved] = useState(false)
   const table = useRef<HTMLTableElement>(null)
-  const refused = error instanceof ApiError ? error : null
+  // A refusal stands until the author changes the row it is about
+  const [dismissed, setDismissed] = useState<unknown>(null)
+  const shown = error === dismissed ? null : error
+  const refused = shown instanceof ApiError ? shown : null
   const badRow = refused?.params.profile as string | undefined
   // The message stands next to the button, so focus goes to the field it is about
   useEffect(() => {
     if (!badRow) return
     const row = table.current?.querySelector(`[data-profile="${CSS.escape(badRow)}"]`)
-    const field = refused?.code.includes('effort') ? 'select' : 'input, select'
+    // Not `includes`: "model without effort" is about the model
+    const field = refused?.code.startsWith('costs.ai_effort') ? 'select' : 'input, select'
     row?.querySelector<HTMLElement>(field)?.focus()
   }, [refused, badRow])
 
@@ -68,12 +72,20 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
     setSaved(true)
   }
 
+  /** A change makes "saved" and the refusal of this row old news. */
+  function touched(name: string) {
+    setSaved(false)
+    if (name === badRow) setDismissed(error)
+  }
+
   async function reset(name: string) {
+    touched(name)
     setData(await costsApi.resetAiProfile(name))
     form.discard(modelKey(name), effortKey(name))
   }
 
   async function resetAll() {
+    setSaved(false)
     setData(await costsApi.resetAiProfiles())
     form.discard()
   }
@@ -144,7 +156,7 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
                           aria-label={t('costs.aiModelLabel', { name })}
                           aria-invalid={badRow === r.profile || undefined}
                           onChange={(e) => {
-                            setSaved(false)
+                            touched(r.profile)
                             form.edit({ [modelKey(r.profile)]: e.target.value })
                           }}
                         />
@@ -159,7 +171,7 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
                         aria-label={t('costs.aiEffortLabel', { name })}
                         aria-invalid={badRow === r.profile || undefined}
                         onChange={(e) => {
-                          setSaved(false)
+                          touched(r.profile)
                           form.edit({ [effortKey(r.profile)]: e.target.value })
                         }}
                       >
@@ -206,7 +218,7 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
           </span>
         )}
       </div>
-      <ErrorMessage error={refused ? describe(refused.code, refused.params) : error} />
+      <ErrorMessage error={refused ? describe(refused.code, refused.params) : shown} />
     </Collapsible>
   )
 }

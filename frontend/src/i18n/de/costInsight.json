@@ -13,7 +13,7 @@
     "projectionTooFew": "Noch kein Ausblick: Dafür braucht es {{needed}} geschriebene Kapitel mit erfassten Kosten, bisher sind es {{basis}}.",
     "projectionComplete": "Alle geplanten Kapitel sind geschrieben.",
     "unusual": "Ungewöhnlich teure Aufrufe",
-    "unusualIntro": "Jeder Aufruf wird damit verglichen, was dieses Projekt für dieselbe Funktion auf demselben Modell üblicherweise zahlt, über alle erfassten Aufrufe; aufgeführt werden nur Aufrufe der letzten 30 Tage. Was ein neuer Cache-Eintrag kostet, zählt nicht. Nur ein Hinweis: Es wird nichts blockiert.",
+    "unusualIntro": "Jeder Aufruf wird damit verglichen, was dieses Projekt für dieselbe Funktion auf demselben Modell üblicherweise zahlt, über alle erfassten Aufrufe; aufgeführt werden nur Aufrufe der letzten 30 Tage. In beiden Beträgen fehlen die Mehrkosten eines neuen Cache-Eintrags, sie können also unter dem Berechneten liegen. Nur ein Hinweis: Es wird nichts blockiert.",
     "unusualItem": "{{function}}: {{cost}}, üblich sind etwa {{usual}}",
     "unusualItemChapter": "Kapitel {{n}}, {{function}}: {{cost}}, üblich sind etwa {{usual}}",
     "calibrationMeasured": "Schätzungen rechnen mit {{chars}} Zeichen je Token, gemessen an {{calls}} deiner Aufrufe.",

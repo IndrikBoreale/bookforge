@@ -26,6 +26,8 @@ class ProfileUsage(UsageRow):
 
 
 class UnusualCall(BaseModel):
+    """Both amounts are as compared: without what writing a new cache entry cost extra."""
+
     profile: str
     chapter: int | None
     cost_usd: float
@@ -93,13 +95,12 @@ def unusual_calls(where: str, params: tuple, slug: str) -> list[UnusualCall]:
             continue
         warm = median(cost for cost, _row in group)
         limit = max(warm * FACTOR, warm + MIN_EXTRA_USD)
-        usual = median(r["cost_usd"] for _cost, r in group)
         found += [
             UnusualCall(
                 profile=r["profile"],
                 chapter=r["chapter"],
-                cost_usd=r["cost_usd"],
-                usual_usd=usual,
+                cost_usd=cost,
+                usual_usd=warm,
                 created_at=r["created_at"],
                 variant=r["project"] if r["project"] != slug else None,
             )
