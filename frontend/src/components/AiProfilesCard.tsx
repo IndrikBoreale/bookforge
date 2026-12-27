@@ -123,6 +123,10 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
                         </span>
                       )}
                       {r.spreads && <span className="warning-text ai-note">{t('costs.aiSpreads')}</span>}
+                      {/* Also here: focus is on this row, far from the button */}
+                      {refused && badRow === r.profile && (
+                        <span className="warning-text ai-note">{errorText(describe(refused.code, refused.params))}</span>
+                      )}
                       {r.problem && (
                         <span className="warning-text ai-note">
                           {errorText(describe(r.problem.code, r.problem.params))}
