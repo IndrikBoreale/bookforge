@@ -4,7 +4,8 @@
 books the call to the profile's action; `batch_result` reads one Batch API outcome the same
 way. Validation is lenient like the hand-written parsers it replaces: list items that do not
 fit are dropped (`valid_items` semantics, also in nested models), a missing or wrong list is
-empty and a missing text is "". Anything else that does not fit raises `llm.invalid_json`.
+empty and a missing text is "". Anything else that does not fit raises `llm.invalid_json`; a
+direct call first asks once more, on the next stronger model (`llm.complete_json`).
 """
 
 import json
@@ -101,14 +102,14 @@ def complete_model[M: BaseModel](
     current = tracker.current().action
     booked = action or (current if current != "other" else profile)
     with tracker.usage_context(action=booked):
-        raw = llm.complete_json(
+        return llm.complete_json(
             system=system,
             prompt=prompt,
             schema=schema or strict_schema(model),
+            read=lambda raw: parse(raw, model),
             **profiles.kwargs(profile, kwargs.pop("model", None)),
             **kwargs,
         )
-    return parse(raw, model)
 
 
 @overload

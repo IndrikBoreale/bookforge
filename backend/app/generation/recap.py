@@ -17,7 +17,6 @@ from app.chapters import store as chapters
 from app.chapters.models import Chapter
 from app.clock import now_iso
 from app.costs.context import usage_context
-from app.errors import AppError
 from app.generation.prompts import T
 from app.hooks import on_chapter_approved, on_chapter_deleted
 from app.llm import client as llm
@@ -94,10 +93,7 @@ def _condense(project: Project, previous: str, new: list[Chapter], through: int)
             max_tokens=MAX_TOKENS,
             **profiles.kwargs("story_recap"),
         )
-    text = text.strip()
-    if not text:  # Stored, it would take the place of the summaries it covers
-        raise AppError(502, "llm.empty")
-    return text
+    return text.strip()
 
 
 def refresh(slug: str, number: int) -> int:

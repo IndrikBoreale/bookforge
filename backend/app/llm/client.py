@@ -54,13 +54,26 @@ def _text_of(message) -> str:
     return "".join(block.text for block in message.content if block.type == "text").strip()
 
 
+def _final_message(stream):
+    """The whole answer. The SDK also hands out what it has got if the connection was closed in
+    the middle, and fails with an assertion if that was before the first event: then this raises
+    instead, so the caller books a partial answer."""
+    try:
+        message = stream.get_final_message()
+    except AssertionError:
+        raise AppError(502, "llm.connection_error") from None
+    if message.stop_reason is None:
+        raise AppError(502, "llm.connection_error")
+    return message
+
+
 def anthropic_llm(*, model: str, **request: Any) -> str:
     """The other keyword arguments go to _request."""
     client = _client()
     params = _request(model=model, **request)
     with _translate_errors(model), client.beta.messages.stream(**params) as stream:
         try:
-            message = stream.get_final_message()
+            message = _final_message(stream)
         except BaseException:
             _report_partial(stream, model)
             raise
@@ -94,7 +107,7 @@ def anthropic_stream_llm(*, model: str, **request: Any) -> Iterator[str]:
                 for piece in stream.text_stream:
                     received.append(piece)
                     yield piece
-                final = stream.get_final_message()
+                final = _final_message(stream)
             _report_message(final, model)
             recorded = True
         finally:
@@ -162,8 +175,12 @@ def complete(
     profile: str | None = None,
 ) -> str:
     """prefix: optional stable start of the user prompt, cached separately (see _content).
-    profile: the call profile the usage is booked with; it comes with `**profiles.kwargs(...)`."""
-    return _ask(system, prompt, model, max_tokens, effort, prefix, profile)
+    profile: the call profile the usage is booked with; it comes with `**profiles.kwargs(...)`.
+    An empty answer raises `llm.empty`, so none is ever stored in place of a text."""
+    text = _ask(system, prompt, model, max_tokens, effort, prefix, profile)
+    if not text.strip():
+        raise AppError(502, "llm.empty")
+    return text
 
 
 def complete_json(
@@ -176,17 +193,21 @@ def complete_json(
     effort: Effort = "medium",
     prefix: str | None = None,
     profile: str | None = None,
+    read: Callable[[Any], Any] | None = None,
 ) -> Any:
     """Response as JSON, guaranteed schema-conformant by output_config.format; an invalid one is
     asked again once from the next stronger model (`profiles.stronger_model`).
-    prefix, profile: as for complete()."""
+    prefix, profile: as for complete().
+    read: turns the parsed JSON into the result; if it raises `llm.invalid_json`, the answer
+    counts as invalid too."""
 
     def ask(model: str) -> Any:
         text = _ask(system, prompt, model, max_tokens, effort, prefix, profile, schema)
         try:
-            return json.loads(text)
+            data = json.loads(text)
         except json.JSONDecodeError:
             raise AppError(502, "llm.invalid_json") from None
+        return read(data) if read else data
 
     first = model or get_settings().bookforge_model_analysis
     try:

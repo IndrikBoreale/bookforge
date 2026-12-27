@@ -101,14 +101,17 @@ def status_error(status: int, message: str) -> AppError:
 
 def stop_error(stop_reason: str | None) -> AppError | None:
     """The error of an answer that must not be used although the API call succeeded; None for a
-    complete one."""
+    complete one. Whatever is not known to be complete is not."""
+    if stop_reason in ("end_turn", "stop_sequence"):
+        return None
+    if stop_reason is None:  # The answer just ended: the connection was closed in the middle
+        return AppError(502, "llm.connection_error")
     if stop_reason == "refusal":
         return AppError(422, "llm.refused")
     if stop_reason in ("max_tokens", "model_context_window_exceeded"):  # Cut off
         return AppError(422, "llm.too_long")
-    if stop_reason == "schema_enforcement_failed":  # Models after 5.5
-        return AppError(502, "llm.invalid_json")
-    return None
+    # schema_enforcement_failed (models after 5.5), or a reason this app does not know
+    return AppError(502, "llm.invalid_json")
 
 
 def _check_key(real: bool) -> None:

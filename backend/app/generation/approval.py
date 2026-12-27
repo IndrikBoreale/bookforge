@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from pydantic import BaseModel, create_model
 
 from app.chapters import store as chapters
+from app.errors import AppError
 from app.generation.prompts import T
 from app.llm.schema import strict_schema
 from app.llm.typed import complete_model
@@ -107,12 +108,15 @@ def analyse(slug: str, number: int) -> str:
         schema=schema,
         max_tokens=MAX_TOKENS,
     )
+    summary = result.summary.strip()
+    if not summary:  # Every later chapter would lack this one; the author approves again
+        raise AppError(502, "llm.empty")
     fingerprint = _fingerprint(text)
     with _lock:
         for key in keys:
             if getattr(result, key) is not None:
                 _results[(slug, number, key)] = (fingerprint, getattr(result, key))
-    return result.summary.strip()
+    return summary
 
 
 def take(slug: str, number: int, key: str) -> BaseModel | None:

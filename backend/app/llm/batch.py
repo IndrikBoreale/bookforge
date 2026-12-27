@@ -19,7 +19,7 @@ from app.llm.request import (
     _translate_errors,
     stop_error,
 )
-from app.llm.usage import report_usage
+from app.llm.usage import ABORTED, report_usage
 
 
 def batch_request(
@@ -88,7 +88,7 @@ def anthropic_batch_poll(batch_id: str) -> dict[str, Any]:
                 # Billed in every case, so the usage travels along for cost tracking.
                 entry["model"] = message.model
                 entry["usage"] = tracker.usage_dict(message.usage)
-                entry["stop_reason"] = message.stop_reason
+                entry["stop_reason"] = message.stop_reason or ABORTED
                 results[item.custom_id] = entry
             else:
                 # i18n-codes: batch.errored batch.canceled batch.expired
