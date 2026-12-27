@@ -17,3 +17,6 @@
   .ai-table td, .ai-table td:first-child { border: 0; padding: 0; min-width: 0; }
   .ai-table input { min-width: 0; }
 }
+
+/* The function a refused save is about */
+.ai-table tr.ai-bad td:first-child { border-left: 3px solid var(--bad); padding-left: 8px; }

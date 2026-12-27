@@ -1,10 +1,13 @@
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { costsApi, EFFORTS, type Pricing, type ProfileOverride, type ProfileSetting } from '../costsApi'
+import { ApiError } from '../api'
+import { costsApi, EFFORTS, type Pricing, type ProfileChange, type ProfileSetting } from '../costsApi'
 import { useAction, useApiData } from '../useApi'
-import { useEdits } from '../useEdits'
+import { changes, useEdits } from '../useEdits'
 import { useUnsavedInput } from '../useUnsavedInput'
 import { ErrorMessage } from './ErrorMessage'
 import { useProfileLabel } from './useCosts'
+import { useErrorText } from './useErrorText'
 import Collapsible from './ui/Collapsible'
 import '../styles/costs.css'
 
@@ -27,18 +30,42 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
   const rows = data?.profiles ?? []
   const form = useEdits<Record<string, string>>(toValues(rows))
   const { run, attempt, busy, error } = useAction()
+  const errorText = useErrorText()
+  const [saved, setSaved] = useState(false)
+  const table = useRef<HTMLTableElement>(null)
+  const refused = error instanceof ApiError ? error : null
+  const badRow = refused?.params.profile as string | undefined
+  // The message stands next to the button, so focus goes to the field it is about
+  useEffect(() => {
+    if (!badRow) return
+    const row = table.current?.querySelector(`[data-profile="${CSS.escape(badRow)}"]`)
+    const field = refused?.code.includes('effort') ? 'select' : 'input, select'
+    row?.querySelector<HTMLElement>(field)?.focus()
+  }, [refused, badRow])
 
+  /** An error with its effort named as in the menu. */
+  function describe(code: string, params: Record<string, unknown>) {
+    const effort = params.effort ? { effort: t(`costs.efforts.${params.effort as string}`) } : {}
+    return new ApiError(code, { ...params, ...effort })
+  }
+
+  // Only what was changed here is sent, so another page's changes stay
   async function store() {
+    setSaved(false)
     const sent = form.values
-    const profiles: Record<string, ProfileOverride> = {}
+    const edited = changes(sent, toValues(rows))
+    const profiles: Record<string, ProfileChange> = {}
     for (const r of rows) {
-      const model = sent[modelKey(r.profile)].trim() || null
-      const effort = (sent[effortKey(r.profile)] || null) as ProfileOverride['effort']
-      const role = r.override.role ?? null
-      if (model || effort || role) profiles[r.profile] = { role, model, effort }
+      const change: ProfileChange = {}
+      const model = edited[modelKey(r.profile)]
+      const effort = edited[effortKey(r.profile)]
+      if (model !== undefined) change.model = model.trim() || null
+      if (effort !== undefined) change.effort = (effort || null) as ProfileChange['effort']
+      if (Object.keys(change).length > 0) profiles[r.profile] = change
     }
     setData(await costsApi.saveAiProfiles(profiles))
     form.stored(sent)
+    setSaved(true)
   }
 
   async function reset(name: string) {
@@ -58,14 +85,14 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
   return (
     <Collapsible id="costs.ai" title={t('costs.advanced')}>
       <p className="muted">{t('costs.advancedIntro')}</p>
-      <ErrorMessage error={[error, loadError]} />
+      <ErrorMessage error={loadError} />
       <datalist id="ai-models">
         {data?.models.map((m) => (
           <option key={m} value={m} />
         ))}
       </datalist>
       <div className="table-wrap">
-        <table className="table ai-table">
+        <table className="table ai-table" ref={table}>
           <thead>
             <tr>
               <th>{t('costs.aiFunction')}</th>
@@ -81,7 +108,7 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
                 const name = label(r.profile)
                 const shippedEffort = t(`costs.efforts.${r.shipped_effort}`)
                 return (
-                  <tr key={r.profile}>
+                  <tr key={r.profile} data-profile={r.profile} className={badRow === r.profile ? 'ai-bad' : undefined}>
                     <td>
                       {name}
                       <span className="muted ai-note">
@@ -90,7 +117,17 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
                           effort: shippedEffort,
                         })}
                       </span>
+                      {r.model !== r.shipped_model && (
+                        <span className="ai-note">
+                          {t('costs.aiInForce', { model: r.model, effort: t(`costs.efforts.${r.effort}`) })}
+                        </span>
+                      )}
                       {r.spreads && <span className="warning-text ai-note">{t('costs.aiSpreads')}</span>}
+                      {r.problem && (
+                        <span className="warning-text ai-note">
+                          {errorText(describe(r.problem.code, r.problem.params))}
+                        </span>
+                      )}
                     </td>
                     <td>
                       {r.shipped_model === null ? (
@@ -101,7 +138,11 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
                           value={form.values[modelKey(r.profile)] ?? ''}
                           placeholder={t('costs.aiModelPlaceholder')}
                           aria-label={t('costs.aiModelLabel', { name })}
-                          onChange={(e) => form.edit({ [modelKey(r.profile)]: e.target.value })}
+                          aria-invalid={badRow === r.profile || undefined}
+                          onChange={(e) => {
+                            setSaved(false)
+                            form.edit({ [modelKey(r.profile)]: e.target.value })
+                          }}
                         />
                       )}
                       {!r.known_price && (
@@ -112,7 +153,11 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
                       <select
                         value={form.values[effortKey(r.profile)] ?? ''}
                         aria-label={t('costs.aiEffortLabel', { name })}
-                        onChange={(e) => form.edit({ [effortKey(r.profile)]: e.target.value })}
+                        aria-invalid={badRow === r.profile || undefined}
+                        onChange={(e) => {
+                          setSaved(false)
+                          form.edit({ [effortKey(r.profile)]: e.target.value })
+                        }}
                       >
                         <option value="">{t('costs.aiEffortDefault', { effort: shippedEffort })}</option>
                         {EFFORTS.map((effort) => (
@@ -151,7 +196,13 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
         >
           {t('costs.aiResetAll')}
         </button>
+        {saved && !form.dirty && (
+          <span className="muted" role="status">
+            {t('common.saved')}
+          </span>
+        )}
       </div>
+      <ErrorMessage error={refused ? describe(refused.code, refused.params) : error} />
     </Collapsible>
   )
 }

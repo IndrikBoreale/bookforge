@@ -2,30 +2,45 @@
 `data/ai-profiles.json` (app/llm/overrides.py)."""
 
 import re
+import threading
 
 from pydantic import BaseModel
 
-from app.costs import pricing
+from app.costs import limits, pricing
 from app.errors import bad_request
 from app.llm import profiles
 from app.llm.overrides import ProfileOverride, ProfileOverrides
 from app.llm.request import Effort
 
-# A mistake here reaches later chapters: what these calls write goes into later prompts
+# A mistake here reaches later chapters: what these calls write goes into later prompts or into
+# the plan of the book
 SPREADS = (
     "approval_analysis",
     "story_recap",
     "chapter_summary",
     "learning",
     "style_guideline",
+    "series_recap",
+    "translation_glossary",
+    "outline_generate",
+    "entity_extraction",
 )
 # Declared, but no call uses it
 HIDDEN = ("rewrite_passage",)
 _MODEL_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,99}")
 # What the API rejects, for the models known to reject it; the app always sends an effort
-_NO_EFFORT = re.compile(r"claude-(3.*|haiku-4.*|(opus|sonnet)-4(-[015])?(-\d{8})?)")
-_NO_XHIGH = re.compile(r"claude-(opus|sonnet)-4-6(-\d{8})?")
+_NO_EFFORT = re.compile(r"claude-(3.*|haiku-4.*|(opus-4(-[01])?|sonnet-4(-[05])?)(-\d{8})?)")
+_NO_XHIGH = re.compile(r"claude-((opus|sonnet)-4-6(-\d{8})?|mythos-preview)")
 _UP_TO_HIGH = re.compile(r"claude-opus-4-5(-\d{8})?")
+
+
+# One save at a time: each reads the file, merges and writes it
+_saving = threading.Lock()
+
+
+class Problem(BaseModel):
+    code: str
+    params: dict[str, str | int]
 
 
 class ProfileSetting(BaseModel):
@@ -37,6 +52,7 @@ class ProfileSetting(BaseModel):
     effort: Effort
     known_price: bool
     spreads: bool
+    problem: Problem | None  # Why model and effort do not go together
 
 
 class AiSettings(BaseModel):
@@ -64,45 +80,67 @@ def view() -> AiSettings:
                 effort=profiles.effort(name),
                 known_price=model is None or pricing.price_for(model, table)[1],
                 spreads=name in SPREADS,
+                problem=_problem(name, override),
             )
         )
-    return AiSettings(profiles=found, models=sorted(table.models))
+    usable = [m for m in sorted(table.models) if not _NO_EFFORT.fullmatch(m)]
+    return AiSettings(profiles=found, models=usable)
 
 
-def _check(name: str, override: ProfileOverride) -> None:
+def _problem(name: str, override: ProfileOverride) -> Problem | None:
+    """What would fail or be cut with these settings."""
     declared = profiles.all_profiles()[name]
-    if declared.role is None and (override.model or override.role):
-        raise bad_request("costs.ai_model_per_run")
-    if override.model and not _MODEL_ID.fullmatch(override.model):
-        raise bad_request("costs.ai_model_invalid", model=override.model)
-    if declared.role is None:
-        return
-    model = override.model or profiles.role_model(override.role or declared.role)
+    per_run = declared.role is None
     effort = override.effort or declared.effort
+    model = override.model or (
+        None if per_run else profiles.role_model(override.role or declared.role)
+    )
+
+    def found(code: str, **params: str | int) -> Problem:
+        return Problem(code=f"costs.{code}", params={"profile": name, **params})
+
+    if per_run and (override.model or override.role):
+        return found("ai_model_per_run")
+    if override.model and not _MODEL_ID.fullmatch(override.model):
+        return found("ai_model_invalid", model=override.model)
+    if not limits.carries(name, effort, declared.effort):
+        return found("ai_effort_over_limit", effort=effort, limit=limits.limit(name))
+    if model is None:
+        return None
     if _NO_EFFORT.fullmatch(model):
-        raise bad_request("costs.ai_model_without_effort", model=model)
+        return found("ai_model_without_effort", model=model)
     if (effort == "xhigh" and _NO_XHIGH.fullmatch(model)) or (
         effort in ("xhigh", "max") and _UP_TO_HIGH.fullmatch(model)
     ):
-        raise bad_request("costs.ai_effort_unsupported", model=model, effort=effort)
+        return found("ai_effort_unsupported", model=model, effort=effort)
+    return None
 
 
-def save(changed: ProfileOverrides) -> AiSettings:
-    """Replaces all settings. Only what differs from the stored ones is checked, so an entry
+def save(changes: ProfileOverrides) -> AiSettings:
+    """Merges the given fields into the stored settings (a field set to null is cleared), so two
+    pages never undo each other's changes. Only changed functions are checked, so an entry
     written by hand never blocks changing another."""
-    stored = profiles.overrides().profiles
-    for name, override in changed.profiles.items():
-        if name not in profiles.all_profiles():
-            raise bad_request("costs.ai_unknown_profile", profile=name)
-        if override != stored.get(name):
-            _check(name, override)
-    profiles.save_overrides(changed)
+    with _saving:
+        kept = dict(profiles.overrides().profiles)
+        for name, change in changes.profiles.items():
+            if name not in profiles.all_profiles():
+                raise bad_request("costs.ai_unknown_profile", profile=name)
+            before = kept.get(name, ProfileOverride())
+            after = before.model_copy(update=change.model_dump(exclude_unset=True))
+            if after != before and (problem := _problem(name, after)):
+                # i18n-codes: costs.ai_model_per_run costs.ai_model_invalid
+                # i18n-codes: costs.ai_effort_over_limit costs.ai_model_without_effort
+                # i18n-codes: costs.ai_effort_unsupported
+                raise bad_request(problem.code, **problem.params)
+            kept[name] = after
+        profiles.save_overrides(ProfileOverrides(profiles=kept))
     return view()
 
 
 def reset(name: str | None = None) -> AiSettings:
     """One profile back to the shipped value, or all."""
-    kept = profiles.overrides().profiles if name else {}
-    kept.pop(name, None)
-    profiles.save_overrides(ProfileOverrides(profiles=kept))
+    with _saving:
+        kept = profiles.overrides().profiles if name else {}
+        kept.pop(name, None)
+        profiles.save_overrides(ProfileOverrides(profiles=kept))
     return view()

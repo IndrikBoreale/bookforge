@@ -8,12 +8,12 @@
     "minutes": "{{value}} min",
     "projection": "Ausblick bis zum Buchende",
     "projectionRange": "Restliche Kapitel: etwa {{low}} bis {{high}}. Das ganze Buch käme damit auf etwa {{totalLow}} bis {{totalHigh}}.",
-    "projectionBasis": "Grundlage sind {{basis}} geschriebene Kapitel mit erfassten Kosten (im Schnitt {{perChapter}} je Kapitel) und {{remaining}} noch zu schreibende Kapitel der Gliederung. Einmalige Arbeiten fürs ganze Buch wie Gliederung, Skriptanalyse oder Buchprüfung werden nicht hochgerechnet. Die Rechnung kann abweichen.",
-    "projectionNoOutline": "Noch kein Ausblick: Die Gliederung hat keine Kapitel.",
+    "projectionBasis": "Grundlage sind {{basis}} geschriebene Kapitel mit erfassten Kosten (im Schnitt {{perChapter}} je Kapitel) und {{remaining}} noch zu schreibende Kapitel laut Gliederung (bei einer Übersetzung laut Original). Einmalige Arbeiten fürs ganze Buch wie Gliederung, Skriptanalyse oder Buchprüfung werden nicht hochgerechnet. Die Rechnung kann abweichen.",
+    "projectionNoOutline": "Noch kein Ausblick: Die Gliederung (bei einer Übersetzung das Original) hat keine Kapitel.",
     "projectionTooFew": "Noch kein Ausblick: Dafür braucht es {{needed}} geschriebene Kapitel mit erfassten Kosten, bisher sind es {{basis}}.",
-    "projectionComplete": "Alle Kapitel der Gliederung sind geschrieben.",
+    "projectionComplete": "Alle geplanten Kapitel sind geschrieben.",
     "unusual": "Ungewöhnlich teure Aufrufe",
-    "unusualIntro": "Verglichen mit den üblichen Kosten derselben Funktion in diesem Projekt, über die letzten 30 Tage. Nur ein Hinweis: Es wird nichts blockiert.",
+    "unusualIntro": "Jeder Aufruf wird damit verglichen, was dieses Projekt für dieselbe Funktion auf demselben Modell üblicherweise zahlt, über alle erfassten Aufrufe; aufgeführt werden nur Aufrufe der letzten 30 Tage. Was ein neuer Cache-Eintrag kostet, zählt nicht. Nur ein Hinweis: Es wird nichts blockiert.",
     "unusualItem": "{{function}}: {{cost}}, üblich sind etwa {{usual}}",
     "unusualItemChapter": "Kapitel {{n}}, {{function}}: {{cost}}, üblich sind etwa {{usual}}",
     "calibrationMeasured": "Schätzungen rechnen mit {{chars}} Zeichen je Token, gemessen an {{calls}} deiner Aufrufe.",
@@ -87,7 +87,10 @@
       "translation_glossary": "Übersetzungsglossar",
       "voice_check": "Stimmenprüfung",
       "voice_suggest": "Stimmprofil vorschlagen"
-    }
+    },
+    "projectionVariant": "Ausgaben und Summe enthalten nur die eigenen Aufrufe dieser Variante, nicht die des Originals vor der Abzweigung.",
+    "unusualVariant": "(in der Variante {{name}})",
+    "aiInForce": "Aktiv: {{model}}, {{effort}}"
   },
   "errors": {
     "costs": {
@@ -95,7 +98,8 @@
       "ai_model_invalid": "„{{model}}“ ist keine Modell-ID. Nutze eine wie claude-opus-5-5, ohne Leerzeichen.",
       "ai_model_without_effort": "{{model}} unterstützt die Aufwand-Einstellung nicht, die BookForge immer mitschickt. Bitte ein anderes Modell wählen.",
       "ai_effort_unsupported": "{{model}} unterstützt den Aufwand „{{effort}}“ nicht.",
-      "ai_model_per_run": "Das Modell dieser Funktion wird je Lauf gewählt."
+      "ai_model_per_run": "Das Modell dieser Funktion wird je Lauf gewählt.",
+      "ai_effort_over_limit": "„{{effort}}“ braucht mehr Platz, als die Antworten dieser Funktion haben ({{limit}} Tokens einschließlich Nachdenken): Sie würden abgeschnitten und trotzdem berechnet. Bitte weniger Aufwand wählen."
     }
   }
 }

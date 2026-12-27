@@ -44,7 +44,7 @@ def get_ai_profiles() -> ai_settings.AiSettings:
     return ai_settings.view()
 
 
-@router.put("/api/costs/ai-profiles")
+@router.patch("/api/costs/ai-profiles")
 def save_ai_profiles(data: ProfileOverrides) -> ai_settings.AiSettings:
     return ai_settings.save(data)
 
@@ -95,7 +95,7 @@ def project_insight(slug: str) -> ProjectInsight:
         by_profile=insight.by_profile(where, (slug,)),
         calibration=calibration.chars_per_token(project=slug),
         projection=projection.project(slug, usage.total.cost_usd),
-        unusual=insight.unusual_calls(where, (slug,)),
+        unusual=insight.unusual_calls(where, (slug,), slug),
     )
 
 
