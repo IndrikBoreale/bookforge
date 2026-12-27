@@ -50,7 +50,7 @@ Er nahm den Finger von der Taste. Er zeigte auf Volker.
 
 * * *
 
-»Ich hab sie verkauft«, sagte Volker im Treppenhaus. »Im August. An einen Laden in Ratzeburg. Ich dachte, er braucht sie nicht mehr.« Er drückte immer wieder auf den Lichtschalter, obwohl das Licht brannte. »Hundertachtzig Euro.«
+»Ich hab sie verkauft«, sagte Volker im Treppenhaus. »Im August. An einen Laden in Ratzeburg. Ich dachte, er braucht sie nicht mehr.« Er drückte immer wieder auf den Lichtschalter, obwohl das Licht brannte und niemand außer ihnen im Treppenhaus stand. »Hundertachtzig Euro.«
 
 »Du hast gedacht.«
 
@@ -60,7 +60,7 @@ Von oben hörte man Kinder. Eine Tür ging, jemand rief etwas von Gummistiefeln.
 
 »Weißt du, wer Dorle ist?«, fragte sie.
 
-Volker hörte auf zu drücken. Das Licht ging aus, und keiner von beiden machte es wieder an. »Woher hast du den Namen?«
+Volker hörte auf zu drücken. »Woher hast du den Namen?«
 
 »Von ihm.«
 
@@ -90,7 +90,7 @@ Henrike stellte die Tasche neben seinen Fuß. Er sah lange darauf. Dann beugte e
 
 »Ich kann das nicht«, sagte sie.
 
-Er hielt ihn ihr weiter hin.
+Er hielt ihn ihr weiter hin, ohne den Blick zu heben.
 
 Plötzlich konnte Konrad wieder fließend sprechen. Er war geheilt, erzählte alles über Dorle, und die drei umarmten sich lange.
 

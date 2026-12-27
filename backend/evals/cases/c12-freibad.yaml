@@ -15,6 +15,7 @@ entities:
 craft:
   - id: emotionen
     subtle: true
+    arguable: true
     categories: [genre, show_tell, other]
     start: Es war ihm in diesem Moment nicht möglich
     end: seine Emotionen angemessen einzuordnen.

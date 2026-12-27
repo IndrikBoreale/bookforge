@@ -32,6 +32,7 @@ craft:
     note: Small talk without aim or tension straight after the found door.
   - id: quast-erzaehlt
     subtle: true
+    arguable: true
     categories: [dialogue, show_tell, tension, pacing]
     start: '»Der Bruder von Ihrem Mann.'
     end: und seitdem spricht in der Familie keiner mehr davon.«

@@ -39,6 +39,7 @@ craft:
     note: They have just lost food and radio, and nobody says a word about it.
   - id: lebenslauf
     subtle: true
+    arguable: true
     categories: [dialogue, show_tell]
     start: '»Mein Großvater hat mir das Spurenlesen beigebracht'
     end: Wir müssen vorsichtig sein.«

@@ -8,7 +8,7 @@ Die Tiefgarage unter der Handelsbank hatte vier Ebenen, und auf der untersten fu
 
 »Er hat ein Knie. Man hört es.«
 
-Ines lächelte nicht, aber sie prägte es sich ein. Mittwochs, hatte Weller gesagt, sei nur einer da, und der löse Kreuzworträtsel. Weller hatte vieles gesagt. Neben ihr überprüfte Feline Marsh zum dritten Mal den Inhalt ihrer Handtasche: Ausweis, Lippenstift, ein Stethoskop, das nach nichts anderem aussah als nach einem Stethoskop. In einem anderen Leben war sie Anästhesistin gewesen. Sie sprach darüber wie über eine Stadt, in der man einmal umgestiegen ist.
+Ines lächelte nicht, aber sie prägte es sich ein. Mittwochs, hatte Weller gesagt, sei nur einer da, und der löse Kreuzworträtsel. Weller hatte vieles gesagt, und das meiste davon ganz ungefragt. Neben ihr überprüfte Feline Marsh zum dritten Mal den Inhalt ihrer Handtasche: Ausweis, Lippenstift, das Stethoskop, heil und blank. In einem anderen Leben war sie Anästhesistin gewesen. Sie sprach darüber wie über eine Stadt, in der man einmal umgestiegen ist.
 
 »Noch einmal«, sagte Ines.
 

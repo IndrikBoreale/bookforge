@@ -14,6 +14,7 @@ entities:
 craft:
   - id: mehr-als-genug
     subtle: true
+    arguable: true
     categories: [tension, pacing, genre, other, scene_goal]
     start: Das war mehr als genug, und Naledi
     end: hatte bisher jede Schleuse aufbekommen.
@@ -31,6 +32,7 @@ craft:
     note: The decisive argument with the station's mind is only summed up.
   - id: liv
     subtle: true
+    arguable: true
     categories: [dialogue, show_tell]
     start: '»Seit Liv tot ist, denke ich bei jedem Kind'
     end: '»Deshalb kann ich nicht anders.«'

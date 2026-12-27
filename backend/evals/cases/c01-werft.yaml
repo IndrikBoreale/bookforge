@@ -64,6 +64,7 @@ craft:
     note: One sentence of Gerrit's thoughts, unmarked, in a scene told from Jette's view. It also gives him away.
   - id: treppe
     subtle: true
+    arguable: true
     categories: [dialogue, show_tell, pacing]
     start: '»Sechs Jahre machen wir das jetzt zusammen«'
     end: nach dem Krieg wieder aufgebaut«, sagte Tarek.
