@@ -14,6 +14,7 @@ Cost rules of the API:
 """
 
 import json
+import logging
 import re
 from typing import Any
 
@@ -21,6 +22,8 @@ from pydantic import BaseModel, Field, model_validator
 
 from app import jsonfile
 from app.config import get_settings
+
+log = logging.getLogger(__name__)
 
 
 class TierPrice(BaseModel):
@@ -96,8 +99,8 @@ DEFAULT_MODELS: dict[str, ModelPrice] = {
     "claude-haiku-4-5": _p(1.0, 5.0, 0.10),
 }
 
-# Used when a model is not in the table.
-FALLBACK_MODEL = "claude-opus-5-5"
+# A model that is not in the table costs what the dearest known one of its family does
+FAMILIES = ("fable", "mythos", "opus", "sonnet", "haiku")
 DEFAULT_BATCH_DISCOUNT = 0.5
 
 
@@ -148,13 +151,32 @@ def reset_pricing() -> Pricing:
 
 def price_for(model: str, pricing: Pricing | None = None) -> tuple[ModelPrice, bool]:
     """Price of a model and whether it was known. A dated ID (claude-opus-5-5-20270101) has the
-    price of its base model. Nothing else is guessed from the name: claude-opus-5-7 would
-    otherwise pass as Opus 5."""
+    price of its base model. Any other ID is unknown, also if it starts like a known one
+    (claude-opus-5-7), and is priced on the safe side: like the dearest known model of its family,
+    or of all."""
     pricing = pricing or get_pricing()
     for name in (model, re.sub(r"-\d{8}$", "", model)):
         if name in pricing.models:
             return pricing.models[name], True
-    return pricing.models.get(FALLBACK_MODEL, DEFAULT_MODELS[FALLBACK_MODEL]), False
+    family = next((f for f in FAMILIES if f in model), "")
+    models = [price for name, price in pricing.models.items() if family in name]
+    return max(models or pricing.models.values(), key=_dearness), False
+
+
+def _dearness(price: ModelPrice) -> tuple[float, float, float]:
+    """Output first: it is more than half of what a book costs."""
+    return price.output, price.input, price.cache_read
+
+
+_warned: set[str] = set()
+
+
+def warn_if_unknown(model: str) -> None:
+    """One log line per model and process, for a call that was really made."""
+    if model in _warned or price_for(model)[1]:
+        return
+    _warned.add(model)
+    log.warning("No price for %s: booked like the dearest known model of its family", model)
 
 
 def cost_usd(

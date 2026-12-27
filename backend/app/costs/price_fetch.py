@@ -36,8 +36,9 @@ def fetch_markdown() -> str:
 
 def _model_id(cell: str) -> str | None:
     """'Claude Opus 5.5' -> 'claude-opus-5-5'. Skipped: retired models (not callable on the
-    Anthropic API; 'claude-opus-4' would also become a wrong prefix fallback for unknown
-    IDs) and Haiku 5.5's second row for prompts over 100K tokens, which BookForge stays below."""
+    Anthropic API; as the dearest of their family they would also set the price of its unknown
+    models) and Haiku 5.5's second row for prompts over 100K tokens, which BookForge stays
+    below."""
     match = _PAREN.search(cell)
     if match and re.search(r"\bretired\b|\bprompts over\b", match.group(1), re.IGNORECASE):
         return None

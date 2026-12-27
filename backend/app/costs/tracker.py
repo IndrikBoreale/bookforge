@@ -97,6 +97,7 @@ def record(
     ctx = ctx or current()
     tokens = usage_dict(usage)
     cost = pricing.cost_usd(model, batch=batch, **tokens)
+    pricing.warn_if_unknown(model)
     with connect() as conn:
         conn.execute(
             "INSERT INTO llm_usage (project, book, chapter, action, model, batch, input_tokens,"

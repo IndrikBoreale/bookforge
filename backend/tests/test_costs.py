@@ -68,14 +68,38 @@ def test_cost_calculation():
     )
     assert cost == pytest.approx(4 + 20 + 0.2 + 5)
     assert pricing.cost_usd("claude-opus-5-5", output_tokens=1_000_000, batch=True) == 10
-    # Dated IDs use the base model, unknown models the fallback
+    # Dated IDs use the base model, nothing else does
     assert pricing.price_for("claude-sonnet-5-5-20270101") == (
         pricing.DEFAULT_MODELS["claude-sonnet-5-5"],
         True,
     )
-    for unknown in ("some-future-model", "claude-opus-5-7", "claude-opus-5-7-20270301"):
-        price, known = pricing.price_for(unknown)
-        assert not known and price.input == 4
+
+
+@pytest.mark.parametrize(
+    ("model", "priced_like"),
+    [
+        ("claude-opus-5-7", "claude-opus-5"),
+        ("claude-opus-5-7-20270301", "claude-opus-5"),
+        ("claude-fable-5-3", "claude-fable-5"),
+        ("claude-sonnet-6", "claude-sonnet-4-6"),
+        ("claude-haiku-6", "claude-haiku-4-5"),
+        ("claude-mythos-6", "claude-fable-5"),  # no known one of the family
+        ("some-future-model", "claude-fable-5"),
+    ],
+)
+def test_an_unknown_model_is_priced_on_the_safe_side(model, priced_like):
+    assert pricing.price_for(model) == (pricing.DEFAULT_MODELS[priced_like], False)
+
+
+def test_an_unknown_model_is_logged_once_when_a_call_is_recorded(caplog, monkeypatch):
+    monkeypatch.setattr(pricing, "_warned", set())
+    pricing.cost_usd("claude-opus-5-7", output_tokens=1)  # an estimate says nothing
+    assert caplog.text == ""
+    for model in ("claude-opus-5-7", "claude-opus-5-7", "claude-opus-5-5"):
+        tracker.record(model, {"output_tokens": 1})
+    assert [record.getMessage().split(":")[0] for record in caplog.records] == [
+        "No price for claude-opus-5-7"
+    ]
 
 
 @pytest.mark.parametrize(
