@@ -6,8 +6,10 @@ from docx import Document
 
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
+from app.errors import AppError
 from app.llm import client as llm
 from tests.helpers.llm import FakeBatch
+from tests.helpers.threads import run_inline
 
 CH1 = "Mara ging durch den Schwarzwald zur Leuchtturmwache.\n\n* * *\n\n„Komm“, sagte Jonas."
 CH2 = "Am Morgen lag Nebel über dem Schwarzwald."
@@ -212,15 +214,25 @@ def test_batch_translation(client, source, fakes, tmp_path):
     assert texts[0] == "The Misty Coast"
 
 
-def test_failed_chapter_and_retranslate(client, source, fakes):
+def test_failed_chapter_and_retranslate(client, source, fakes, monkeypatch):
+    run_inline(monkeypatch)
     batch, calls = fakes
     batch.fail = {"ch-2"}
+    answer = llm._llm
+
+    def refused_again(**kwargs):
+        """The direct repeat of the refused chapter is refused too; a retranslation is not."""
+        if "Translate the chapter" in kwargs["prompt"] and "Less formal" not in kwargs["prompt"]:
+            raise AppError(422, "llm.refused")
+        return answer(**kwargs)
+
+    llm.set_llm(refused_again)
     slug = create(client, source)["slug"]
     client.post(f"/api/projects/{slug}/translation/glossary")
     client.post(f"/api/projects/{slug}/translation/glossary/confirm")
     client.post(f"/api/projects/{slug}/translation/start")
-    client.get(f"/api/projects/{slug}/translation/job")
-    done = client.get(f"/api/projects/{slug}/translation/job").json()
+    for _ in range(3):  # Still pending, the repeat starts, both have ended
+        done = client.get(f"/api/projects/{slug}/translation/job").json()
     assert done["chapters"]["2"] == "failed"
     assert done["errors"]["2"] == "llm.refused"
     assert client.get(f"/api/projects/{slug}/chapters/2").json()["versions"] == []

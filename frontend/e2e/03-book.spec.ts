@@ -124,7 +124,14 @@ test('run the logic review as a batch at half price', async ({ page, api, reques
   const slug = await newBook(api, request)
   await page.goto(`/projects/${slug}/book`)
   await page.getByRole('checkbox', { name: t('book.withClaude') }).check()
-  await page.getByRole('checkbox', { name: t('book.reviewBatch') }).check()
+  // A batch by default; switching it off is remembered in the browser
+  const batch = page.getByRole('checkbox', { name: t('book.reviewBatch') })
+  await expect(batch).toBeChecked()
+  await batch.uncheck()
+  await page.reload()
+  await page.getByRole('checkbox', { name: t('book.withClaude') }).check()
+  await expect(batch).not.toBeChecked()
+  await batch.check()
   await page.getByRole('button', { name: t('book.runReview') }).click()
   // The offline fake ends every batch on the first poll; the job polls it in the background
   await expect(page.getByRole('button', { name: t('book.runReview') })).toBeEnabled({ timeout: 60_000 })

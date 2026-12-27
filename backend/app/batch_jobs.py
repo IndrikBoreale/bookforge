@@ -2,7 +2,8 @@
 
 A poll may arrive while another one is still taking over results (two tabs, a slow
 network). `claimed` lets exactly one of them work on the job; the others return the job
-as it is. A claim older than `CLAIM_TIMEOUT` (crashed process) can be taken over.
+as it is. A claim older than `CLAIM_TIMEOUT` (crashed process) can be taken over, so what is
+done under it must be short: repeats of refused parts run outside (llm/batch_repeat.py).
 
 `BatchJob` bundles the cycle every such feature repeats: read the latest row, insert and
 update rows with JSON columns, and `poll` (claim, advance, read again)."""
@@ -34,33 +35,38 @@ def latest_row(slug: str, table: str) -> sqlite3.Row | None:
         return conn.execute(f"SELECT * FROM {_table(table)} ORDER BY id DESC LIMIT 1").fetchone()
 
 
-def claim(slug: str, table: str, job_id: int) -> bool:
-    """Mark the running job as being worked on; False if another poll holds it."""
+def claim(slug: str, table: str, job_id: int) -> str | None:
+    """Mark the running job as being worked on; what `release` needs, or None if another poll
+    holds it."""
+    mine = now_iso()
     stale = (datetime.now(UTC) - CLAIM_TIMEOUT).isoformat()
     with connect(slug) as conn:
         cur = conn.execute(
             f"UPDATE {_table(table)} SET claimed_at = ? WHERE id = ? AND status = 'in_progress'"
             " AND (claimed_at IS NULL OR claimed_at < ?)",
-            (now_iso(), job_id, stale),
+            (mine, job_id, stale),
         )
-    return cur.rowcount == 1
+    return mine if cur.rowcount == 1 else None
 
 
-def release(slug: str, table: str, job_id: int) -> None:
+def release(slug: str, table: str, job_id: int, mine: str) -> None:
+    """Gives up the claim `mine`; one that another poll has taken over since stays."""
     with connect(slug) as conn:
-        conn.execute(f"UPDATE {_table(table)} SET claimed_at = NULL WHERE id = ?", (job_id,))
+        conn.execute(
+            f"UPDATE {_table(table)} SET claimed_at = NULL WHERE id = ? AND claimed_at = ?",
+            (job_id, mine),
+        )
 
 
 @contextmanager
 def claimed(slug: str, table: str, job_id: int) -> Iterator[bool]:
     """Yields whether this caller holds the job; releases the claim afterwards."""
-    if not claim(slug, table, job_id):
-        yield False
-        return
+    mine = claim(slug, table, job_id)
     try:
-        yield True
+        yield mine is not None
     finally:
-        release(slug, table, job_id)
+        if mine is not None:
+            release(slug, table, job_id, mine)
 
 
 class BatchJob[M: BaseModel]:

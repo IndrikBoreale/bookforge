@@ -5,8 +5,10 @@ UsageMiddleware sets it per HTTP request from the URL, so feature code does not 
 it through; code can refine it with usage_context(action=...).
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from sqlite3 import Connection
 from typing import Any, Literal
 
 from pydantic import BaseModel
@@ -90,15 +92,19 @@ def record(
     chapter: int | None = None,
     ctx: UsageContext | None = None,
     info: CallInfo | None = None,
+    once: Callable[[Connection], bool] | None = None,
 ) -> float:
     """Store one call. Returns its cost in USD. cache_write_tokens is the total of cache
-    writes, cache_write_1h_tokens the 1-hour part of it."""
+    writes, cache_write_1h_tokens the 1-hour part of it. `once` runs in the same transaction and
+    says whether the call is still to be stored (the results of a batch are read repeatedly)."""
     info = info or CallInfo()
     ctx = ctx or current()
     tokens = usage_dict(usage)
     cost = pricing.cost_usd(model, batch=batch, **tokens)
     pricing.warn_if_unknown(model)
     with connect() as conn:
+        if once is not None and not once(conn):
+            return 0.0
         conn.execute(
             "INSERT INTO llm_usage (project, book, chapter, action, model, batch, input_tokens,"
             " output_tokens, cache_read_tokens, cache_write_tokens, cost_usd, created_at, profile,"

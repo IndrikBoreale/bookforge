@@ -54,7 +54,8 @@ export default function CraftBatchSection({ slug }: { slug: string }) {
           total={job.total}
           unit={t('craft.batch.unit')}
           steps={steps}
-          current={job.phase}
+          current={job.phase === 'repeat' ? 'batch' : job.phase}
+          repeating={job.phase === 'repeat'}
           onCancel={() => void stop()}
         />
       )}

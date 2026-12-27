@@ -13,6 +13,16 @@ import { useFormat } from '../useFormat'
 import InfoTip from './ui/InfoTip'
 
 const POLL_MS = 2000
+// The author's choice for the logic review, kept in this browser; a batch unless switched off
+const BATCH_KEY = 'bookforge.reviewBatch'
+
+function savedBatch(): boolean {
+  try {
+    return localStorage.getItem(BATCH_KEY) !== '0'
+  } catch {
+    return true // localStorage not available
+  }
+}
 
 type Props = {
   slug: string
@@ -31,8 +41,16 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
   const reviewData = useApiData(() => bookApi.getBookReview(slug), [slug])
   const report = reviewData.data
   const [withClaude, setWithClaude] = useState(true)
-  // Batch API: half the price for the logic review, the answer can take hours
-  const [batch, setBatch] = useState(false)
+  // Batch API: half the price for the logic review, the answer can take up to a day
+  const [batch, setBatch] = useState(savedBatch)
+  function chooseBatch(on: boolean) {
+    setBatch(on)
+    try {
+      localStorage.setItem(BATCH_KEY, on ? '1' : '0')
+    } catch {
+      // localStorage not available
+    }
+  }
   // M27: the review runs as a background job with a step per chapter; poll it while it runs
   const reviewJob = useJob({
     load: () => bookApi.reviewJob(slug),
@@ -60,8 +78,9 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
     if (stopped) reviewJob.setJob(stopped)
   }
 
+  const phase = job?.phase === 'repeat' ? 'continuity' : job?.phase
   const steps = (['continuity', 'checks', 'summary'] as const)
-    .filter((key) => key !== 'continuity' || job?.phase === 'continuity' || withClaude)
+    .filter((key) => key !== 'continuity' || phase === 'continuity' || withClaude)
     .map((key) => ({ key, label: t(`book.reviewSteps.${key}`) }))
 
   const chapterLink = (n: number, quote?: string) =>
@@ -80,7 +99,7 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
           </label>
           {withClaude && (
             <label className="check inline">
-              <input type="checkbox" checked={batch} onChange={(e) => setBatch(e.target.checked)} />
+              <input type="checkbox" checked={batch} onChange={(e) => chooseBatch(e.target.checked)} />
               {t('book.reviewBatch')} <InfoTip text={t('book.reviewBatchTip')} />
             </label>
           )}
@@ -99,7 +118,8 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
           total={job.total}
           unit={t('planning.unit')}
           steps={steps}
-          current={job.phase}
+          current={phase}
+          repeating={job.phase === 'repeat'}
           onCancel={() => void stop()}
         />
       )}

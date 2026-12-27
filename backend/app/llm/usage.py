@@ -2,10 +2,11 @@
 
 import logging
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, replace
+from sqlite3 import Connection
 from typing import Any
 
 from app.costs import tracker
@@ -57,14 +58,15 @@ def report_usage(
     chapter: int | None = None,
     stop_reason: str | None = None,
     info: CallInfo | None = None,
+    once: Callable[[Connection], bool] | None = None,
 ) -> None:
-    """Record the tokens of one call (M13). `info` defaults to the running call's. Tracking
-    errors never break the actual call."""
+    """Record the tokens of one call (M13). `info` defaults to the running call's, `once` as for
+    `tracker.record`. Tracking errors never break the actual call."""
     try:
         info = info or _current_info()
         if stop_reason is not None:
             info = replace(info, stop_reason=stop_reason)
-        tracker.record(model, usage, batch=batch, chapter=chapter, info=info)
+        tracker.record(model, usage, batch=batch, chapter=chapter, info=info, once=once)
     except Exception:
         log.exception("Recording LLM usage failed")
 

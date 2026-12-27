@@ -95,7 +95,7 @@ class FakeBatch:
     polls (a counter that each such poll lowers); then every request is answered by
     `answer(custom_id, params)` (default: the offline fake, JSON for a schema request).
     IDs in `fail` fail with `llm.refused`; `results`, when set, replaces the computed
-    results. `usage` travels along per result."""
+    results. `usage` travels along per result, also of a refused one: it is billed."""
 
     def __init__(
         self,
@@ -123,13 +123,12 @@ class FakeBatch:
 
     def _result(self, custom_id: str, params: dict) -> dict:
         if custom_id in self.fail:
-            return {"ok": False, "error": "llm.refused"}
-        if self.answer is not None:
-            text = _text(self.answer(custom_id, params))
+            result = {"ok": False, "error": "llm.refused"}
+        elif self.answer is not None:
+            result = {"ok": True, "text": _text(self.answer(custom_id, params))}
         else:
             schema = params.get("output_config", {}).get("format", {}).get("schema")
-            text = offline._answer(schema, _prompt(params))
-        result = {"ok": True, "text": text}
+            result = {"ok": True, "text": offline._answer(schema, _prompt(params))}
         if self.usage is not None:
             result |= {"model": params.get("model", "m"), "usage": self.usage}
         return result

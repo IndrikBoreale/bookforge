@@ -13,7 +13,7 @@
       "credits_exhausted": "Your Anthropic credit balance is used up. Buy new credits at console.anthropic.com under Settings → Billing, then try again. Guide: docs/troubleshooting.md",
       "overloaded": "Claude is currently overloaded. Please try again in a few minutes.",
       "connection_error": "No connection to the Claude API.",
-      "refused": "Claude declined the request.",
+      "refused": "Claude declined the request, for example because of a passage in the text. Start it again to ask once more; if that does not help, change the passage.",
       "too_long": "Claude's answer reached the maximum length and was cut off, so it was not used. Please try again. If it was a chapter text, reduce the chapter length in the settings.",
       "empty": "Claude returned no text.",
       "invalid_json": "Claude returned an invalid answer. Please try again."
@@ -22,7 +22,8 @@
       "errored": "Batch processing error.",
       "canceled": "Canceled.",
       "expired": "Expired.",
-      "missing": "No result received."
+      "missing": "No result received.",
+      "budget_exceeded": "The project budget is used up, so the chapter Claude declined was not asked for again. Raise the budget, then translate this chapter on its own."
     },
     "learning": {
       "rule_not_found": "Rule not found."
