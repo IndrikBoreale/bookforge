@@ -3,9 +3,10 @@ from datetime import datetime
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
-from app.costs import ai_settings, calibration, insight, price_fetch, pricing, projection, tracker
+from app.costs import ai_settings, calibration, insight, price_fetch, pricing, tracker
 from app.costs import estimate as estimates
 from app.llm.overrides import ProfileOverrides
+from app.outlook import projection
 from app.projects import store as projects
 
 router = APIRouter(tags=["costs"])
