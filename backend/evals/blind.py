@@ -1,0 +1,193 @@
+"""The blind comparison: a page to read, a file to rate in, and a key nobody should open.
+
+Every pair is today's version and one candidate in random order. Today's version of a case
+comes up once per candidate, so the pairs are laid out in rounds: each round has every case
+once, which keeps the repeats of a case as far apart as possible.
+"""
+
+import html
+import json
+import random
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+import yaml
+
+from evals.cases import Case
+from evals.rundir import RunDir
+from evals.scoring import EPSILON, FAIL, INCOMPLETE, PASS, Criterion
+
+if TYPE_CHECKING:
+    from evals.suites.blind_base import BlindSuite, Sheet, Texts
+
+PAGE, KEY, RATINGS = "blind.html", "key.json", "ratings.yaml"
+VALUES = {"better", "equal", "worse"}
+FLIPPED = {"better": "worse", "worse": "better", "equal": "equal"}
+_HEAD = """\
+# Your ratings. Read blind.html, then fill in one block per pair:
+#   text_2_is: better, equal or worse (compared with text 1)
+#   error_in_1, error_in_2: leave empty, or name the factual, name or joining error
+# Then run: uv run python -m evals score <this folder>
+"""
+_STYLE = """
+body { font: 17px/1.55 Georgia, serif; max-width: 1200px; margin: 2rem auto; padding: 0 1rem;
+  color: #222; background: #fff }
+h1, h2, h3, summary { font-family: system-ui, sans-serif }
+section { border-top: 2px solid #999; margin-top: 3rem }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem }
+.around { color: #666 }
+@media (max-width: 800px) { .pair { grid-template-columns: 1fr } }
+"""
+
+
+@dataclass(frozen=True)
+class Pair:
+    id: str
+    case: str
+    candidate: str
+    candidate_is: int  # 1 or 2
+
+
+def make_pairs(cases: list[str], candidates: list[str], rng: random.Random) -> list[Pair]:
+    """Each candidate meets today's version once per case; the sides are balanced."""
+    sides = {}
+    for candidate in candidates:
+        half = [1 + i % 2 for i in range(len(cases))]
+        rng.shuffle(half)
+        sides[candidate] = dict(zip(cases, half, strict=True))
+    offset = {case: rng.randrange(len(candidates)) for case in cases}
+    pairs = []
+    for number in range(len(candidates)):
+        order = list(cases)
+        rng.shuffle(order)
+        for case in order:
+            candidate = candidates[(offset[case] + number) % len(candidates)]
+            pairs.append(Pair(f"{len(pairs) + 1:02}", case, candidate, sides[candidate][case]))
+    return pairs
+
+
+# --- Writing ---------------------------------------------------------------------------
+
+
+def _paragraphs(text: str, css: str = "") -> str:
+    kind = f' class="{css}"' if css else ""
+    blocks = [b for b in text.split("\n\n") if b.strip()]
+    return "\n".join(f"<p{kind}>{html.escape(b).replace(chr(10), '<br>')}</p>" for b in blocks)
+
+
+def _column(number: int, sheet: "Sheet", text: str) -> str:
+    return (
+        f"<div><h3>Text {number}</h3>{_paragraphs(sheet.before, 'around')}"
+        f"{_paragraphs(text)}{_paragraphs(sheet.after, 'around')}</div>"
+    )
+
+
+def _section(pair: Pair, sheet: "Sheet", first: str, second: str) -> str:
+    task = "".join(f"<h3>{html.escape(h)}</h3>{_paragraphs(t)}" for h, t in sheet.task if t)
+    return (
+        f'<section id="p{pair.id}"><h2>Pair {pair.id}</h2>'
+        f"<details><summary>What was asked</summary>{task}</details>"
+        f'<div class="pair">{_column(1, sheet, first)}{_column(2, sheet, second)}</div></section>'
+    )
+
+
+def _page(body: str) -> str:
+    return (
+        '<!DOCTYPE html>\n<html lang="de"><head><meta charset="utf-8">'
+        f"<title>Blind comparison</title><style>{_STYLE}</style></head><body>"
+        "<h1>Blind comparison</h1><p>Which text would you rather have in your book? Write your"
+        f" ratings into <code>{RATINGS}</code> next to this page. Grey text is the unchanged"
+        " chapter around a passage: check that the new text joins it. A case comes up again in"
+        " a later round, so rate the rounds on different days if you can.</p>"
+        f"{body}</body></html>\n"
+    )
+
+
+def write(run: RunDir, suite: "BlindSuite", cases: list[Case], texts: "Texts") -> list[Pair]:
+    """Page, key and an empty rating file. Existing ones stay: they may hold ratings."""
+    if (run.path / KEY).exists():
+        return read_key(run.path)
+    today, *candidates = (a.name for a in suite.arms)
+    pairs = make_pairs([c.id for c in cases], candidates, random.SystemRandom())
+    sheets = {c.id: suite.sheet(c) for c in cases}
+    body, shown = [], []
+    for pair in pairs:
+        old = texts.found.get((today, pair.case))
+        new = texts.found.get((pair.candidate, pair.case))
+        if old is None or new is None:
+            continue  # Nothing to compare: counts against the candidate when scored
+        first, second = (new, old) if pair.candidate_is == 1 else (old, new)
+        body.append(_section(pair, sheets[pair.case], first, second))
+        shown.append(pair)
+    (run.path / PAGE).write_text(_page("\n".join(body)), "utf-8", newline="\n")
+    blocks = [f'"{p.id}":\n  text_2_is:\n  error_in_1:\n  error_in_2:\n' for p in shown]
+    (run.path / RATINGS).write_text(_HEAD + "\n" + "\n".join(blocks), "utf-8", newline="\n")
+    key = {"cases": len(cases), "pairs": [vars(p) for p in shown]}
+    RunDir.write_json(run.path / KEY, key)
+    return shown
+
+
+# --- Scoring ---------------------------------------------------------------------------
+
+
+def read_key(folder: Path) -> list[Pair]:
+    return [Pair(**p) for p in json.loads((folder / KEY).read_text("utf-8"))["pairs"]]
+
+
+def _error(value: Any) -> str:
+    """The text of an error box; "no", "-" and an empty box mean there is none."""
+    if value in (None, False) or str(value).strip().casefold() in ("", "-", "no", "none", "nein"):
+        return ""
+    return "marked" if value is True else str(value).strip()
+
+
+@dataclass
+class Tally:
+    candidate: str
+    ratings: dict[str, int]
+    errors: list[str]
+    today_errors: list[str]
+    unrated: list[str]
+
+
+def tally(folder: Path) -> list[Tally]:
+    """The ratings with the key resolved: what the owner thinks of each candidate."""
+    ratings = yaml.safe_load((folder / RATINGS).read_text("utf-8")) or {}
+    found: dict[str, Tally] = {}
+    for pair in read_key(folder):
+        t = found.setdefault(
+            pair.candidate, Tally(pair.candidate, dict.fromkeys(sorted(VALUES), 0), [], [], [])
+        )
+        row = ratings.get(pair.id) or {}
+        value = str(row.get("text_2_is") or "").strip().casefold()
+        if value not in VALUES:
+            t.unrated.append(pair.id)
+            continue
+        t.ratings[value if pair.candidate_is == 2 else FLIPPED[value]] += 1
+        for side in (1, 2):
+            if error := _error(row.get(f"error_in_{side}")):
+                target = t.errors if side == pair.candidate_is else t.today_errors
+                target.append(f"pair {pair.id} ({pair.case}): {error}")
+    return [found[name] for name in sorted(found)]
+
+
+def score(folder: Path, suite: "BlindSuite") -> list[Criterion]:
+    cases = json.loads((folder / KEY).read_text("utf-8"))["cases"]
+    by_name = {t.candidate: t for t in tally(folder)}
+    result = []
+    for arm in suite.arms[1:]:
+        t = by_name.get(arm.name) or Tally(arm.name, dict.fromkeys(VALUES, 0), [], [], [])
+        good = t.ratings["better"] + t.ratings["equal"]
+        values = [
+            f"{good} of {cases} ({t.ratings['better']} better, {t.ratings['equal']} equal,"
+            f" {t.ratings['worse']} worse)",
+            "; ".join(t.errors) or "none",
+        ]
+        passed = [good / cases + EPSILON >= suite.min_share, not t.errors]
+        for mark, value, ok in zip(suite.pass_marks, values, passed, strict=True):
+            state = PASS if ok else FAIL
+            if t.unrated:
+                state, value = INCOMPLETE, f"not rated yet: {', '.join(t.unrated)}"
+            result.append(Criterion(arm.name, mark, value, state))
+    return result

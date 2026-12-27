@@ -1,0 +1,116 @@
+"""The dry run on screen, and the report of a finished or interrupted run."""
+
+from collections import Counter
+from statistics import fmean
+
+from evals import prices, runner
+from evals.rundir import RunDir
+from evals.runner import Item
+from evals.scoring import INCOMPLETE, Criterion
+from evals.suites.base import Suite
+from evals.wire import NO_USAGE, Answer
+
+ESTIMATE = "All amounts are estimates (3.5 characters per token, assumed answer lengths)."
+_USAGE = ("input", "output", "cache_read", "cache_write_5m", "cache_write_1h")
+
+
+def _arm(key: str) -> str:
+    return key.split("/", 1)[0]
+
+
+def dry_run(name: str, items: list[Item], limit: float) -> str:
+    """Calls, tokens and expected cost per arm. Nothing was sent to get here."""
+    arms = list(dict.fromkeys(_arm(i.key) for i in items))
+    lines = [
+        f"{name}: dry run, no call to Claude",
+        "",
+        f"{'arm':<28}{'calls':>6}{'input tokens':>14}{'output tokens':>15}{'expected':>10}",
+    ]
+    for arm in arms:
+        own = [i for i in items if _arm(i.key) == arm]
+        tokens = sum(prices.expected_input(i.params) for i in own)
+        output = sum(min(i.output, i.params["max_tokens"]) for i in own)
+        cost = sum(i.expected for i in own)
+        lines.append(f"{arm:<28}{len(own):>6}{tokens:>14,}{output:>15,}{f'${cost:.2f}':>10}")
+    total, most = sum(i.expected for i in items), sum(i.at_most for i in items)
+    lines += ["", f"Expected in total: ${total:.2f}. Limit: ${limit:.2f}. {ESTIMATE}"]
+    if items and items[0].batch:
+        lines.append("Prices are those of the Batch API (half price).")
+        parts = runner.parts_needed(items, limit)
+        lines.append(
+            f"The limit is held against the most a batch could cost (${most:.2f} for all), so the"
+            + (f" run goes out in about {parts} batches." if parts else " run would stop early.")
+            + " A higher --limit-usd means fewer batches, not a higher cost."
+        )
+    lines.append("Nothing was sent. Add --confirm to run it.")
+    return "\n".join(lines)
+
+
+def usage_table(answers: dict[str, Answer]) -> list[str]:
+    lines = [
+        "| Arm | Calls | Input | Output | Cache read | Write 5 min | Write 1 h | Stop reasons"
+        " | Seconds per call | Cost |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for arm in dict.fromkeys(_arm(k) for k in answers):
+        own = [a for k, a in answers.items() if _arm(k) == arm]
+        total = {name: sum(a.usage[name] for a in own) for name in NO_USAGE}
+        stops = Counter(a.stop_reason or a.error or a.status for a in own)
+        seconds = [a.seconds for a in own if a.seconds is not None]
+        cells = [
+            arm,
+            str(len(own)),
+            *(f"{total[name]:,}" for name in _USAGE),
+            ", ".join(f"{name} {n}" for name, n in stops.most_common()),
+            f"{fmean(seconds):.0f}" if seconds else "batch",
+            f"${sum(a.cost for a in own):.3f}",
+        ]
+        lines.append("| " + " | ".join(cells) + " |")
+    return lines
+
+
+def other_models(answers: dict[str, Answer], items: list[Item]) -> list[str]:
+    """Answers another model gave than the one asked for: they measure nothing."""
+    asked = {i.key: i.params["model"] for i in items}
+    return [
+        f"- {key}: asked {asked[key]}, answered by {a.model}"
+        for key, a in answers.items()
+        if a.model and key in asked and not a.model.startswith(asked[key])
+    ]
+
+
+def criteria_table(criteria: list[Criterion]) -> list[str]:
+    lines = ["| Arm | Pass mark | Measured | Result |", "|---|---|---|---|"]
+    return lines + [f"| {c.arm} | {c.name} | {c.value} | **{c.state}** |" for c in criteria]
+
+
+def markdown(
+    run: RunDir,
+    suite: Suite,
+    criteria: list[Criterion],
+    details: list[str],
+    items: list[Item],
+) -> str:
+    if run.meta.get("partial"):
+        # A pass mark is only worth something on the full set it was fixed for
+        criteria = [Criterion(c.arm, c.name, c.value, f"{c.state}, part") for c in criteria]
+    missing = run.missing([i.key for i in items])
+    lines = [
+        f"# {suite.name}: {suite.title}",
+        "",
+        f"Run {run.meta['id']}, {len(items) - len(missing)} of {len(items)} answers, about"
+        f" ${run.spent():.2f} by the usage values of the API.",
+        "",
+        *criteria_table(criteria),
+        "",
+    ]
+    if run.meta.get("partial"):
+        lines += ["Only some of the cases ran (--only): this decides nothing.", ""]
+    if run.meta.get("cases_from", "repo") != "repo":
+        lines += ["With your own cases: the pass marks were fixed for the built-in ones.", ""]
+    if missing:
+        lines += [f"**{INCOMPLETE}**: {len(missing)} answers are missing, see `resume`.", ""]
+    if strangers := other_models(run.answers, items):
+        lines += ["## Answered by another model", "", *strangers, ""]
+    lines += ["## Usage", "", *usage_table(run.answers), "", "## Details", "", *details]
+    return "\n".join(lines) + "\n"
