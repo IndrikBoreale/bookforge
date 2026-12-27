@@ -100,7 +100,7 @@ Anthropic's servers are busy. This is temporary and not caused by your setup. Tr
 ### Claude refused / maximum length / empty or invalid answer
 
 - **„Claude hat die Anfrage abgelehnt.“ / "Claude declined the request.":** the safety filters blocked the text. Rephrase the passage or instruction that triggers it (for example very explicit content) and try again.
-- **„Claude hat die maximale Länge erreicht …“ / "Claude hit the maximum length …":** lower the chapter length in the project settings.
+- **„Claudes Antwort hat die maximale Länge erreicht …“ / "Claude's answer reached the maximum length …":** the answer was cut off, so BookForge did not use it; your text is unchanged. Try again. If it happens with a chapter text, lower the chapter length in the project settings.
 - **"Claude returned no text." / "Claude returned an invalid answer.":** usually a one-off. Just try again.
 
 ## Context sync

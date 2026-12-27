@@ -22,8 +22,8 @@ Details and examples for storage, background work and test fakes: `backend-patte
 - New or changed `except Exception` logs with context, re-raises or says in a comment why not.
 
 ## Claude calls (`app/llm/client.py`)
-- `llm.complete` (text), `llm.complete_json(schema=...)`, `llm.stream`, `batch_*` (Batch API). API errors become `llm.*` codes in the client; services do not catch them.
-- Model and effort come from call profiles: declare them in the feature's own `app/<feature>/call_profiles.py` (`PROFILES = {"<profile>": Profile(role, effort)}`, collected by `app/llm/profiles.py`) and pass `**profiles.kwargs("<profile>")`, never `model=`/`effort=` literals. Estimators use `profiles.model(...)`.
+- `llm.complete` (text), `llm.complete_json(schema=...)`, `llm.stream`, `batch_*` (Batch API). API errors and incomplete answers (`llm.too_long`, `llm.refused`) become `llm.*` codes in the client; services do not catch them. An invalid structured answer is asked again once on the next stronger model.
+- Model and effort come from call profiles: declare them in the feature's own `app/<feature>/call_profiles.py` (`PROFILES = {"<profile>": Profile(role, effort)}`, collected by `app/llm/profiles.py`) and pass `**profiles.kwargs("<profile>")`, never `model=`/`effort=` literals: the usage row gets its profile from there too. `data/ai-profiles.json` may override a profile. Estimators use `profiles.model(...)`.
 - `system` is a text or a list of cache blocks (at most two markers, a `prefix` takes a third). Calls that need the book context pass `app.generation.context.system_blocks(project)` and `chapter_context(...)`, ideally as `prefix=`, so the prompt cache applies; own instructions go after them. `system_prompt(project)` is the joined text for estimates.
 - Every call is recorded for costs and blocked by `costs.budget_exceeded`; project, chapter and action come from the request URL. Use `costs.tracker.usage_context(action=...)` only to refine the action. Batch custom IDs `ch-<n>` book to chapter n.
 - Prompts: `app/prompts/<lang>/<feature>.yaml`, loaded once with `T = load_prompts("<feature>")`, used as `T[project.language][key]`. Both languages need the same keys and placeholders (`tests/test_prompts.py`). German prompts stay German. Word lists and regexes stay in Python.
@@ -40,5 +40,5 @@ Details and examples for storage, background work and test fakes: `backend-patte
 
 ## Tests
 - `tests/conftest.py` isolates every test (temporary data, no API key, fakes; requests to the unreachable LanguageTool and style models fail at once). Fixtures: `client`, `project`, `claude`, `book`.
-- Replace Claude with `FakeLLM(...).install()` / `FakeBatch(...).install()` from `tests/helpers/llm.py`; hand-written fakes only for what they do not cover.
+- Replace Claude with `FakeLLM(...).install()` / `FakeBatch(...).install()` from `tests/helpers/llm.py`; hand-written fakes only for what they do not cover. `FakeSdk` (`tests/helpers/claude_sdk.py`) replaces only the SDK, for tests of the exact request or a stop reason.
 - Never import from another `test_*.py`; shared fakes and fixtures go into `tests/helpers/<area>.py`.
