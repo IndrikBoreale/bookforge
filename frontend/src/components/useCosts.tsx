@@ -87,3 +87,9 @@ export function useActionLabel() {
   const { t } = useTranslation()
   return (key: string) => t(`costs.actions.${key}`, { defaultValue: key })
 }
+
+/** Readable name of a call profile; the empty one stands for calls from before it was recorded. */
+export function useProfileLabel() {
+  const { t } = useTranslation()
+  return (key: string) => (key ? t(`costs.profiles.${key}`, { defaultValue: key }) : t('costs.noProfile'))
+}

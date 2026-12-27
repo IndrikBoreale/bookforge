@@ -13,13 +13,14 @@ from app.autofix.queue import BATCH_FROM, candidates
 from app.autofix.repetitions import SOURCE as REPETITION
 from app.autofix.sources import PLAN_SOURCES
 from app.chapters import issues as chapter_issues
-from app.costs import pricing
+from app.costs import calibration
 from app.costs.estimate import (
     PROMPT_OVERHEAD,
     THINKING_ALLOWANCE,
-    TOKENS_PER_WORD,
+    price,
     register_estimator,
     tokens,
+    word_tokens,
 )
 from app.generation import context
 from app.llm import profiles
@@ -31,6 +32,7 @@ LOCATE_INPUT = 1000  # Up to eight excerpts of about 40 words and the finding
 LOCATE_OUTPUT = 1000  # Effort low: little thinking, a list of numbers
 
 
+@calibration.once()
 def estimate(slug: str) -> tuple[str, bool, int, int, int, float]:
     """model, batch, calls, input tokens, output tokens, cost in USD."""
     project = projects.get_project(slug)
@@ -43,16 +45,14 @@ def estimate(slug: str) -> tuple[str, bool, int, int, int, float]:
         involved = 1 if issue.source in PLAN_SOURCES else len(issue.chapters) or 1
         finding = issue.quote + issue.explanation + issue.suggestion
         inp += shared + tokens(finding) + PROMPT_OVERHEAD
-        inp += int(involved * PASSAGE_WORDS * TOKENS_PER_WORD)
+        inp += word_tokens(involved * PASSAGE_WORDS)
         out += involved * EDIT_TOKENS + THINKING_ALLOWANCE
         locates += 0 if issue.source == REPETITION else involved  # Positions are known
     batch = len(ids) >= BATCH_FROM
     model = profiles.model("autofix_propose")
-    cost = pricing.cost_usd(model, input_tokens=inp, output_tokens=out, batch=batch)
+    cost = price(model, len(ids), inp, out, batch)
     locate_in, locate_out = locates * LOCATE_INPUT, locates * LOCATE_OUTPUT
-    cost += pricing.cost_usd(
-        profiles.model("autofix_locate"), input_tokens=locate_in, output_tokens=locate_out
-    )
+    cost += price(profiles.model("autofix_locate"), locates, locate_in, locate_out)
     return model, batch, len(ids) + locates, inp + locate_in, out + locate_out, cost
 
 

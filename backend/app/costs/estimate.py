@@ -1,9 +1,10 @@
 """Rough cost estimates before expensive actions, based on the actual context size.
 
-Token counts are estimated from characters (no API call needed). Output includes an
+Token counts are estimated from characters (no API call needed), with the characters per token
+measured from the recorded calls (costs/calibration.py). Output includes an
 allowance for thinking tokens, which are billed as output. Prompt-cache reads count only
 where the cache entry is still alive for sure (a draft or rewrite right after the last
-call, `_cached_input`); otherwise the estimate stays on the safe (higher) side.
+call, `_cached_input`); otherwise a draft or rewrite pays for writing its entries.
 """
 
 from collections.abc import Callable, Collection
@@ -13,7 +14,7 @@ from typing import Literal, get_args
 from pydantic import BaseModel
 
 from app.chapters import store as chapters
-from app.costs import pricing, tracker
+from app.costs import calibration, pricing, tracker
 from app.errors import bad_request
 from app.llm import profiles
 from app.projects import store as projects
@@ -31,8 +32,8 @@ Action = Literal[
     "content_notes",
 ]
 
-CHARS_PER_TOKEN = 3.5
-TOKENS_PER_WORD = 1.8
+# Six to seven characters with the space after it
+CHARS_PER_WORD = 6.3
 THINKING_ALLOWANCE = 4000
 REVIEW_OUTPUT = 8000
 CLARIFY_OUTPUT = 1500
@@ -54,8 +55,27 @@ class Estimate(BaseModel):
     exceeds_budget: bool
 
 
-def tokens(text: str) -> int:
-    return int(len(text) / CHARS_PER_TOKEN) + 1
+def _ratio(model: str | None) -> float:
+    """`model` matters for the older tokenizer only; the project is the request's."""
+    return calibration.chars_per_token(model, tracker.current().project).chars_per_token
+
+
+def tokens(text: str, model: str | None = None) -> int:
+    return int(len(text) / _ratio(model)) + 1
+
+
+def word_tokens(words: int, model: str | None = None) -> int:
+    """The tokens of `words` words of prose."""
+    return int(words * CHARS_PER_WORD / _ratio(model))
+
+
+def price(model: str, calls: int, inp: int, out: int, batch: bool = False) -> float:
+    """Cost of `calls` calls with these totals. Each is priced by itself (at their average),
+    as a higher price for long prompts applies per call, not to their sum."""
+    if not calls:
+        return 0.0
+    each = {"input_tokens": round(inp / calls), "output_tokens": round(out / calls)}
+    return pricing.cost_usd(model, batch=batch, **each) * calls
 
 
 def _review(slug: str, batch: bool = False) -> tuple[str, bool, int, int, int]:
@@ -69,17 +89,17 @@ def _review(slug: str, batch: bool = False) -> tuple[str, bool, int, int, int]:
     model = profiles.model("book_review")
     parts = len(review_chunks.parts(book))
     if not review_chunks.needs_parts(book, bible):
-        return model, batch, 1, tokens(bible + text) + PROMPT_OVERHEAD, REVIEW_OUTPUT
+        return model, batch, 1, tokens(bible + text, model) + PROMPT_OVERHEAD, REVIEW_OUTPUT
     # Long book: one call per part and a synthesis, each with the shared context (Bible and
     # chapter summaries) and the parts' findings feeding the synthesis
     summaries = "".join(c.summary for c in chapters.list_chapters(slug))
     calls = parts + 1
-    shared = tokens(bible + summaries) + PROMPT_OVERHEAD
+    shared = tokens(bible + summaries, model) + PROMPT_OVERHEAD
     return (
         model,
         batch,
         calls,
-        tokens(text) + calls * shared + parts * REVIEW_OUTPUT // 2,
+        tokens(text, model) + calls * shared + parts * REVIEW_OUTPUT // 2,
         (calls * REVIEW_OUTPUT),
     )
 
@@ -91,16 +111,17 @@ def _translation(slug: str) -> tuple[str, bool, int, int, int]:
     numbers = [c.number for c in chapters.list_chapters(source.slug) if c.status == "approved"]
     if not numbers:
         raise bad_request("translation.no_source_chapters")
-    system = tokens(service.system_prompt(slug))
+    model = profiles.model("translation_chapter")
+    system = tokens(service.system_prompt(slug), model)
     input_tokens = output = 0
     for n in numbers:
-        input_tokens += system + tokens(service._chapter_prompt(source.slug, n))
+        input_tokens += system + tokens(service._chapter_prompt(source.slug, n), model)
         content = chapters.current_content(source.slug, n)
-        output += int(tokens(content) * 1.1) + THINKING_ALLOWANCE
+        output += int(tokens(content, model) * 1.1) + THINKING_ALLOWANCE
     # Title and book details
     input_tokens += system + PROMPT_OVERHEAD
     output += 2000
-    return profiles.model("translation_chapter"), True, len(numbers) + 1, input_tokens, output
+    return model, True, len(numbers) + 1, input_tokens, output
 
 
 def _chapter(
@@ -117,21 +138,33 @@ def _chapter(
             project.translation_of, number, previous, "x" if rewrite else ""
         )
         source_words = len(chapters.current_content(project.translation_of, number).split())
-        output = int(source_words * TOKENS_PER_WORD) + THINKING_ALLOWANCE
-        return model, False, 1, tokens(prompt), output
+        output = word_tokens(source_words, model) + THINKING_ALLOWANCE
+        return model, False, 1, tokens(prompt, model), output
     from app.generation import context, pipeline
 
     system, base, task, _kind = pipeline.draft_parts(slug, number, "x" if rewrite else "", exclude)
-    inp = sum(tokens(b) for b in system) + tokens(base) + tokens(task) + PROMPT_OVERHEAD
-    output = int(context.target_words(project, number) * TOKENS_PER_WORD) + THINKING_ALLOWANCE
-    cached = _cached_input(slug, number, system, base)
+    texts = [*system, base, task]
+    inp = sum(tokens(t, model) for t in texts) + PROMPT_OVERHEAD
+    output = word_tokens(context.target_words(project, number), model) + THINKING_ALLOWANCE
+    cached = _cached_input(slug, number, system, base, model)
+    # What is not read is written: the book block for an hour, the chapter context and the
+    # blocks behind it (blocks.split_changing) for five minutes
+    book = tokens(system[0], model) if system else 0
+    write_1h = 0 if cached else book
+    write_5m = sum(tokens(b, model) for b in system[1:])
+    write_5m += 0 if cached > book else tokens(base, model)
     cost = pricing.cost_usd(
-        model, input_tokens=inp - cached, cache_read_tokens=cached, output_tokens=output
+        model,
+        input_tokens=inp - cached - write_1h - write_5m,
+        cache_read_tokens=cached,
+        cache_write_tokens=write_1h + write_5m,
+        cache_write_1h_tokens=write_1h,
+        output_tokens=output,
     )
     return model, False, 1, inp, output, cost
 
 
-def _cached_input(slug: str, number: int, system: list[str], base: str) -> int:
+def _cached_input(slug: str, number: int, system: list[str], base: str, model: str) -> int:
     """Prompt tokens a draft or rewrite reads from the cache for sure: the stable book block
     within an hour of the project's last call, the chapter context (cached prefix) within
     five minutes of the chapter's last draft or rewrite."""
@@ -139,10 +172,10 @@ def _cached_input(slug: str, number: int, system: list[str], base: str) -> int:
     last = tracker.last_call_at(slug)
     if not system or last is None or now - last > BOOK_BLOCK_TTL:
         return 0
-    cached = tokens(system[0])
+    cached = tokens(system[0], model)
     last_draft = tracker.last_call_at(slug, number, ("draft", "rewrite"))
     if last_draft is not None and now - last_draft <= PREFIX_TTL:
-        cached += tokens(base)
+        cached += tokens(base, model)
     return cached
 
 
@@ -155,7 +188,13 @@ def _clarify(slug: str, number: int) -> tuple[str, bool, int, int, int]:
         project, number, include_examples=False
     )
     model = profiles.model("clarify")
-    return model, False, 1, tokens(prompt) + PROMPT_OVERHEAD, CLARIFY_OUTPUT + THINKING_ALLOWANCE
+    return (
+        model,
+        False,
+        1,
+        tokens(prompt, model) + PROMPT_OVERHEAD,
+        CLARIFY_OUTPUT + THINKING_ALLOWANCE,
+    )
 
 
 type Figures = tuple[str, bool, int, int, int] | tuple[str, bool, int, int, int, float]
@@ -189,6 +228,7 @@ register_estimator(
 register_estimator("clarify", lambda slug, n, exclude: _clarify(slug, n), chapter=True)
 
 
+@calibration.once()
 def estimate(
     slug: str, action: Action, chapter: int | None = None, exclude: Collection[str] = ()
 ) -> Estimate:
@@ -196,10 +236,7 @@ def estimate(
     if needs_chapter and chapter is None:
         raise bad_request("costs.chapter_required")
     model, batch, calls, inp, out, *own = fn(slug, chapter, exclude)
-    if own:
-        cost = own[0]
-    else:
-        cost = pricing.cost_usd(model, input_tokens=inp, output_tokens=out, batch=batch)
+    cost = own[0] if own else price(model, calls, inp, out, batch)
     return make(slug, action, model, batch, calls, inp, out, cost)
 
 
