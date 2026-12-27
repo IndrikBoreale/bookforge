@@ -23,7 +23,7 @@ from app.llm.batch import (  # noqa: F401 (re-exported)
     set_batch,
 )
 from app.llm.blocks import System
-from app.llm.reading import current_cancel, read_in_thread
+from app.llm.reading import answer_begun, current_cancel, read_in_thread
 from app.llm.request import (  # noqa: F401 (re-exported)
     FALLBACK_BETA,
     Effort,
@@ -103,6 +103,7 @@ def anthropic_stream_llm(*, model: str, **request: Any) -> Iterator[str]:
             next(iter(stream), None)
             if cancel.is_set():
                 return
+            answer_begun()
             with cancel.ends_with(lambda: _hang_up(stream)):
                 for piece in stream.text_stream:
                     received.append(piece)
@@ -194,12 +195,14 @@ def complete_json(
     prefix: str | None = None,
     profile: str | None = None,
     read: Callable[[Any], Any] | None = None,
+    second_try: bool = True,
 ) -> Any:
     """Response as JSON, guaranteed schema-conformant by output_config.format; an invalid one is
     asked again once from the next stronger model (`profiles.stronger_model`).
     prefix, profile: as for complete().
     read: turns the parsed JSON into the result; if it raises `llm.invalid_json`, the answer
-    counts as invalid too."""
+    counts as invalid too.
+    second_try: False for a call that is itself the second one."""
 
     def ask(model: str) -> Any:
         text = _ask(system, prompt, model, max_tokens, effort, prefix, profile, schema)
@@ -213,7 +216,7 @@ def complete_json(
     try:
         return ask(first)
     except AppError as exc:
-        if profile is None or exc.detail["code"] != "llm.invalid_json":
+        if profile is None or not second_try or exc.detail["code"] != "llm.invalid_json":
             raise
         stronger = profiles.stronger_model(profile, first)
         if stronger is None:
@@ -231,11 +234,13 @@ def stream(
     effort: Effort = "high",
     prefix: str | None = None,
     profile: str | None = None,
+    begun: Callable[[], None] | None = None,
 ) -> Generator[str]:
     """The pieces of the answer. While Claude is silent, an empty piece comes every tenth of a
     second: the moment to cancel, by closing the generator (see reading.py). The usage is booked
     to what `usage_context` says now, wherever the generator is read or closed.
-    profile: as for complete()."""
+    profile: as for complete().
+    begun: called once Claude has begun to answer (see reading.py `read_in_thread`)."""
     _check_key(_stream_llm is anthropic_stream_llm)
     extra = {"prefix": prefix} if prefix else {}
     with running_call(profile, effort, prompt_chars(system, prompt, prefix)):
@@ -247,4 +252,4 @@ def stream(
             effort=effort,
             **extra,
         )
-        return read_in_thread(inner, copy_context())
+        return read_in_thread(inner, copy_context(), begun)

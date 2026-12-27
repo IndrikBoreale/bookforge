@@ -35,6 +35,8 @@ log = logging.getLogger(__name__)
 BEFORE_WORDS = 1500
 AFTER_WORDS = 600
 MAX_PASSAGE_WORDS = 1500
+# Seconds the other variants wait at most for the first one to begin
+START_WAIT = 10.0
 
 T = load_prompts("generation", "passage")
 
@@ -63,11 +65,6 @@ def _validate(data: PassageRequest) -> str:
     if n > MAX_PASSAGE_WORDS:
         raise bad_request("passage.too_long", max=MAX_PASSAGE_WORDS)
     return passage
-
-
-def passage_prompt(slug: str, number: int, data: PassageRequest) -> tuple[list[str], str]:
-    system, chapter_context, rest = passage_parts(slug, number, data)
-    return system, f"{chapter_context}\n\n{rest}"
 
 
 def passage_parts(slug: str, number: int, data: PassageRequest) -> tuple[list[str], str, str]:
@@ -140,8 +137,12 @@ def _variant_prompt(slug: str, prompt: str, n: int, total: int) -> str:
     return f"{prompt}\n\n{variant}"
 
 
-def _merge(streams: list[Iterator[str]]) -> Iterator[tuple[int, str]]:
+def _merge(streams: list[Iterator[str]], begun: threading.Event) -> Iterator[tuple[int, str]]:
     """Reads several streams in parallel threads and yields (variant, piece) as they come.
+    A stream sends its request when it is first read. The first one goes out alone and sets
+    `begun` once Claude begins to answer; the others follow then, or after START_WAIT, so they
+    read the context it wrote to the cache instead of each paying for it.
+    An error of one variant ends them all; those that still wait are never sent.
     Closing the generator (client gone) stops the remaining streams after their next piece, an
     empty one while Claude is silent, and waits until they are closed and booked."""
     pieces: queue.Queue = queue.Queue()
@@ -150,9 +151,9 @@ def _merge(streams: list[Iterator[str]]) -> Iterator[tuple[int, str]]:
 
     def pump(index: int, stream: Iterator[str]) -> None:
         try:
-            for piece in stream:
-                if stop.is_set():
-                    break
+            if index:
+                begun.wait(START_WAIT)
+            while not stop.is_set() and (piece := next(stream, done)) is not done:
                 pieces.put((index, piece, None))
         except Exception as exc:
             pieces.put((index, None, exc))
@@ -180,6 +181,7 @@ def _merge(streams: list[Iterator[str]]) -> Iterator[tuple[int, str]]:
             yield index, piece
     finally:
         stop.set()
+        begun.set()  # After `stop`, so a variant that still waits ends without a request
         deadline = time.monotonic() + CLOSE_WAIT  # For all of them together
         for thread in pumps:
             thread.join(max(0, deadline - time.monotonic()))
@@ -188,29 +190,32 @@ def _merge(streams: list[Iterator[str]]) -> Iterator[tuple[int, str]]:
 def stream_passage(slug: str, number: int, data: PassageRequest) -> Generator[str]:
     """Server-sent events: text chunks (with their `variant` index), at the end done (with
     the full replacement in `text` and all variants in `variants`) or error. Several
-    variants are written in parallel (M26). Nothing is stored; the author accepts one or
-    rejects them."""
+    variants are written in parallel (M26). The chapter context goes out as a cached prefix, as
+    in the draft. Nothing is stored; the author accepts one or rejects them."""
     try:
         chapters.require_editable(slug, number)
         _no_translation(projects.get_project(slug))
-        system, prompt = passage_prompt(slug, number, data)
+        system, chapter_context, prompt = passage_parts(slug, number, data)
         claim_chapter(slug, number)
     except AppError as exc:
         yield _event({"type": "error", **exc.detail})
         return
     try:
         total = data.variants
+        begun = threading.Event()
         # Started here, so each stream keeps this request's usage context (costs)
         streams = [
             llm.stream(
                 system=system,
+                prefix=chapter_context,
                 prompt=_variant_prompt(slug, prompt, n, total),
+                begun=None if n else begun.set,
                 **profiles.kwargs("passage_variant"),
             )
             for n in range(total)
         ]
         parts: list[list[str]] = [[] for _ in range(total)]
-        for index, piece in _merge(streams):
+        for index, piece in _merge(streams, begun):
             if not piece:
                 yield ALIVE
                 continue
