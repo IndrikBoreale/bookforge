@@ -1,0 +1,86 @@
+title: Die andere Hälfte
+genre: romance
+chapter_title: Frau Doktor
+brief: Milena erbt ein halbes Weingut und lernt den Besitzer der anderen Hälfte kennen. Am Abend findet sie die Briefe der Großtante.
+entities:
+  expected:
+    - {type: character, names: [Milena Horvat, Milena]}
+    - {type: character, names: [Bastian Lorber, Bastian]}
+    - {type: character, names: [Resi, die Resi]}
+    - {type: character, names: [Agathe, Tante Agathe]}
+    - {type: character, names: [Franz, Franz Lorber]}
+    - {type: character, names: [Frau Doktor]}
+    - {type: place, names: [Sankt Orla]}
+    - {type: place, names: [Weingut Lorber]}
+    - {type: place, names: [Hochsatz]}
+    - {type: place, names: [Kalvarienriegel]}
+    - {type: place, names: [Agathl, Das Agathl]}
+    - {type: organization, names: [Kellerei Strohmaier, Strohmaier]}
+  tolerated: [Notariat Pichler, Pichler, Graz, Welschriesling, Rheinriesling, Rieden, Ried, Schlüssel, Schlüssel an einem blauen Band, Briefe, Agathes Briefe, Zwetschkenmus, "Schlüssel mit A"]
+craft:
+  - id: bastian-denkt
+    categories: [pov]
+    start: Bastian dachte, dass sie die schönsten Augen hatte
+    end: und dass er verloren war.
+    note: The chapter stays with Milena, this is his thought.
+  - id: therapiegespraech
+    categories: [dialogue, show_tell]
+    start: »Ich bin sehr verletzt, weil mein Vater ein Geheimnis vor mir hatte
+    end: dass wir über unsere Gefühle reden müssen.«
+    note: He explains his feelings like a textbook, against his own way of speaking.
+  - id: rebsorte
+    categories: [pacing, show_tell, tension, genre]
+    start: Der Welschriesling ist eine weiße Rebsorte
+    end: bis heute nicht geklärt.
+    note: Encyclopedia text in the middle of the walk.
+  - id: streit
+    categories: [tension, pacing, show_tell, scene_goal, genre]
+    start: Da stritten sie heftig wegen des Verkaufs.
+    end: und alles war wieder gut.
+    note: The central conflict breaks out and is settled in two sentences.
+  - id: vorgriff
+    categories: [tension, pov, other]
+    start: Hätte sie gewusst, was der Herbst ihr noch bringen würde
+    end: sie hätte den Brief nie geöffnet.
+    note: The narrator gives away the later plot, which Milena cannot know.
+passage:
+  start: Es dauerte, bis sie die passende Truhe fand.
+  end: Sie zog den ersten Umschlag aus dem Bündel.
+  instruction: Streiche den Vorgriff auf spätere Ereignisse und lass Milena stattdessen zögern, bevor sie den Umschlag nimmt.
+approval:
+  - id: haelfte
+    critical: true
+    fact: Milena hat die Hälfte des Weinguts Lorber von ihrer Großtante Agathe geerbt.
+    wordings: [[Hälfte, halbe, halben, halbes], [erb, geerbt, vermacht, Erbin, Erbe, Agathe]]
+  - id: verkaufen
+    critical: true
+    fact: Milena will ihre Hälfte bis Ende September verkaufen.
+    wordings: [[verkauf, Verkauf], [September, Milena, will, wollte, möchte, plant]]
+  - id: angebot
+    critical: true
+    fact: Die Kellerei Strohmaier bietet vierhunderttausend für alles, Bastian hat abgelehnt.
+    wordings: [[Strohmaier, Kellerei], [vierhunderttausend, "400.000", "400000", "400 000", geboten, bietet, Angebot, bot]]
+  - id: agathe-franz
+    critical: true
+    fact: Agathe und Bastians Vater Franz verband eine Liebe, davon wusste Bastian nichts.
+    wordings: [[Franz, Vater], [Agathe, Großtante, Tante]]
+  - id: briefe
+    critical: true
+    fact: Milena hat in einer Truhe Agathes Briefe und ein Foto gefunden.
+    wordings: [[Brief], [Truhe, Foto, gefunden, findet, entdeckt, fand]]
+  - id: schluessel
+    critical: false
+    fact: Der Schlüssel mit dem A lag am blauen Band auf dem Nachtkästchen.
+    wordings: [[Schlüssel]]
+  - id: inschrift
+    critical: false
+    fact: Auf der Rückseite des Fotos steht, es sei für die, die nach ihnen zankt.
+    wordings: [[Foto, Rückseite, Bild], [zankt, zanken, Aufschrift, Widmung, beschriftet, steht, Inschrift, Notiz]]
+  - id: auto
+    critical: false
+    fact: Milena übernachtet auf dem Weingut, weil ihr Auto nicht mehr fährt.
+    wordings: [[Auto, Wagen, Kaffee, übernacht, Nacht], [bleibt, übernacht, kaputt, defekt, Panne, bleiben, blieb]]
+  - id: agathl
+    critical: false
+    fact: Die alten Reben ganz oben heißen Agathl, benannt nach Agathe.
+    wordings: [[Agathl]]

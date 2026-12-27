@@ -1,0 +1,42 @@
+title: Kessler Neun
+genre: scifi
+chapter_title: Elf Sekunden
+brief: Ansgar sitzt in der Schleuse fest, weil er ein fremdes Bergungsstück bei sich trägt. Naledi holt ihn heraus. Das Stück ist warm und scheint zu hören.
+entities:
+  expected:
+    - {type: character, names: [Ansgar Rehm, Ansgar, Rehm]}
+    - {type: character, names: [Naledi Dube, Naledi, Dube]}
+    - {type: character, names: [Oyelaran, Kapitänin Oyelaran]}
+    - {type: character, names: [Marrow]}
+    - {type: character, names: [Liv]}
+    - {type: place, names: [Kessler Neun, Station Kessler Neun]}
+  tolerated: [Ring A, Ring B, Ring C, "Ring A, B und C", Schleuse zwei, Brücke, Splitter, der Splitter, schwarzer Splitter, Konsortium, Schmelze, Erde, Kantine, Stationsintelligenz, Nachtseite, "Ringe A, B und C"]
+craft:
+  - id: nervoes
+    categories: [show_tell]
+    start: Noch vierzig Minuten. Ansgar war nervös.
+    note: A bare statement where the body and the airlock could carry the fear.
+  - id: stationsgeschichte
+    categories: [pacing, show_tell, tension, genre]
+    start: Die Station Kessler Neun wurde vor dreiundsechzig Jahren
+    end: durch Solarflächen gedeckt.
+    note: Figures about the station while the hero runs out of air.
+  - id: streit-mit-marrow
+    categories: [show_tell, pacing, tension, scene_goal, dialogue]
+    start: Naledi widersprach heftig, es gab eine lange Auseinandersetzung
+    end: am Ende setzte sie sich durch.
+    note: The decisive argument with the station's mind is only summed up.
+  - id: tochter
+    categories: [dialogue, show_tell]
+    start: »Du weißt ja, dass ich seit dem Tod meiner Tochter Liv
+    end: weil ich mir die Schuld gebe«, sagte Ansgar.
+    note: Backstory and motive explained to a friend who knows them.
+  - id: kantine
+    categories: [scene_goal, tension, pacing]
+    start: In der Kantine gab es an diesem Abend Linsen.
+    end: Naledi wischte den Tisch ab.
+    note: Nothing happens and nobody wants anything, right after the discovery.
+passage:
+  start: Die Brücke war fast leer.
+  end: Marrow sagte sonst immer etwas.
+  instruction: Kürze die Passage um etwa ein Viertel und mach sie dringlicher. Die Fakten müssen alle erhalten bleiben.

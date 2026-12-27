@@ -1,0 +1,38 @@
+title: Land unter
+genre: romance
+chapter_title: Neununddreißig Gäste
+time_anchor: Samstag, der Tag des Festes
+bible:
+  - {type: character, name: Merit Boysen, aliases: [Merit], description: "Führt das Gasthaus auf der Hallig."}
+  - {type: character, name: Jonte Petersen, aliases: [Jonte], description: "Merits früherer Verlobter, Schiffbauer."}
+  - {type: character, name: Theda Boysen, aliases: [Theda], description: "Merits Großmutter."}
+  - {type: character, name: Ole Hansen, aliases: [Ole], description: "Merits Onkel."}
+  - {type: place, name: Süderoog, description: "Hallig in der Nordsee."}
+earlier:
+  - title: Der Ring
+    summary: Merit löst die Verlobung. Sie wirft Jontes Ring vom Anleger ins Wattenmeer.
+    time_anchor: Mitte August
+    duration: ein Abend
+    events: ["Merit löst die Verlobung", "Sie wirft Jontes Ring mit dem blauen Stein vom Anleger ins Meer; er ist verloren"]
+    states:
+      Merit Boysen: {possessions: "Hat Jontes Ring mit dem blauen Stein ins Meer geworfen, er ist unwiederbringlich verloren.", relationships: "Hat sich von Jonte getrennt, liebt ihn aber noch."}
+  - title: Halifax
+    summary: Jonte nimmt eine Stelle auf einer Werft in Kanada an und fliegt am Freitag ab. Er ruft aus Halifax an, Merit geht nicht ans Telefon.
+    time_anchor: Freitag, der letzte Tag vor dem Fest
+    duration: ein Tag
+    events: ["Jonte fliegt nach Kanada", "Freitagnacht ruft er aus seiner neuen Wohnung in Halifax an"]
+    states:
+      Jonte Petersen: {location: "Halifax in Kanada, seit Freitagabend. Er hat dort einen Vertrag für zwei Jahre unterschrieben und kommt nicht zum Fest."}
+timeline:
+  - id: ring
+    categories: [possession, other]
+    entity: Merit Boysen
+    start: Am Ringfinger ihrer linken Hand blitzte Jontes Ring
+    end: war schon wieder nach innen gerutscht.
+    note: She threw the ring into the sea in chapter 1.
+  - id: jonte-am-anleger
+    categories: [location, travel]
+    entity: Jonte Petersen
+    start: Als alle auf dem Weg zur Warft waren, kam Jonte vom Deich herunter
+    end: »Nein.«
+    note: He has been in Halifax since Friday evening.

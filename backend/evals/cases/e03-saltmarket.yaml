@@ -1,0 +1,18 @@
+title: The Fifth Point
+language: en
+genre: historical
+chapter_title: Freezeland
+brief: On the frozen Thames a map seller is offered work by a secret society whose sign is on her dead father's last chart.
+entities:
+  expected:
+    - {type: character, names: [Hester Vane, Hester]}
+    - {type: character, names: [Barnaby Crick, Barnaby]}
+    - {type: character, names: [Septimus Lyle, Mr Septimus Lyle, Mr Lyle, "Mr. Septimus Lyle", "Mr. Lyle"]}
+    - {type: character, names: [Ned, Ned Crick, Cousin Ned]}
+    - {type: character, names: [Aunt Philippa, Philippa]}
+    - {type: character, names: [Mrs Dacre, Dacre, "Mrs. Dacre"]}
+    - {type: organization, names: [Meridian Society, The Meridian Society]}
+    - {type: place, names: [Lanthorn, The Lanthorn, "The Lanthorn (house in Cripplegate)"]}
+    - {type: place, names: [Pudding Court]}
+    - {type: item, names: [A True Plan of the Town of Freezeland, "True Plan of the Town of Freezeland", Plan of Freezeland]}
+  tolerated: [Saltmarket, fifth point, five-pointed compass, "compass with five points", Kent, River Thames, Thames, Blackfriars, Gravesend, Cripplegate, London Bridge, the Bridge, London, the City, Freezeland, Town of Freezeland, "Hester's father", "Vane's father", "father's chart", "Hester's father's chart", "her father's chart", "Hester's father's secret chart", signet ring, "Lyle's signet ring", "hidden river", "underground river", "northern stream", "second stream", "Frost Fair", "H. Vane, Maps & Charts", King]

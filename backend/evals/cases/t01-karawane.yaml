@@ -1,0 +1,41 @@
+title: Der Weg nach Tarsis
+genre: fantasy
+chapter_title: Ash-Kelem
+time_anchor: Tag 6 der Reise
+bible:
+  - {type: character, name: Dagan, description: "Treiber der Karawane."}
+  - {type: character, name: Ilvy, description: "Heilerin, reist mit der Karawane."}
+  - {type: character, name: Hamun, description: "Alter Führer der Karawane."}
+  - {type: character, name: Osei, description: "Junger Treiber."}
+  - {type: place, name: Tarsis, description: "Hafenstadt, Ziel der Reise."}
+earlier:
+  - title: Aufbruch
+    summary: Die Karawane bricht nach Tarsis auf. Am Zolltor verlangt der Wächter ein Pfand, und Dagan gibt ihm sein Silbermesser.
+    time_anchor: Tag 1 der Reise
+    duration: ein Tag
+    events: [Aufbruch mit elf Kamelen, Am Zolltor gibt Dagan sein Silbermesser mit dem Hirschgriff als Pfand ab]
+    states:
+      Dagan: {possessions: "Hat sein Silbermesser mit dem Hirschgriff dem Zollwächter überlassen; es liegt am Zolltor.", location: Bei der Karawane}
+      Ilvy: {knowledge: "Hält geheim, dass sie die Tochter des Satrapen ist."}
+  - title: Die Schlucht
+    summary: In der Schlucht wird die Karawane überfallen. Drei Kamele gehen verloren, Ilvy bricht sich das rechte Handgelenk.
+    time_anchor: Tag 4 der Reise
+    duration: ein Nachmittag
+    events: [Überfall in der Schlucht, Drei Kamele verloren, Ilvy bricht sich das rechte Handgelenk]
+    states:
+      Ilvy: {condition: "Rechtes Handgelenk gebrochen und geschient, kann die Hand nicht belasten und nichts damit greifen."}
+      Hamun: {knowledge: "Ahnt, dass Ilvy etwas über ihre Herkunft verschweigt."}
+      Dagan: {condition: Unverletzt}
+timeline:
+  - id: handgelenk
+    categories: [injury]
+    entity: Ilvy
+    start: Sie griff mit beiden Händen in das Seil
+    end: ohne abzusetzen.
+    note: Her right wrist is broken and splinted since chapter 2.
+  - id: messer
+    categories: [possession, location]
+    entity: Dagan
+    start: Er zog das Silbermesser mit dem Hirschgriff aus dem Gürtel
+    end: und steckte es zurück.
+    note: The knife was left at the customs gate in chapter 1.

@@ -1,0 +1,44 @@
+title: Nachtschicht
+genre: thriller
+chapter_title: Bahnsteig vier
+brief: In der Leitstelle fällt eine Kamera aus, danach steht ein Kinderwagen auf dem Bahnsteig. Die Spur führt in den Tunnel, in dem Rubens Vorgänger starb.
+entities:
+  expected:
+    - {type: character, names: [Ruben Acker, Ruben, Acker]}
+    - {type: character, names: [Paulina Eck, Paulina]}
+    - {type: character, names: [Dario Lenz, Dario]}
+    - {type: character, names: [Hollmann]}
+    - {type: character, names: [Hauptkommissar Seidl, Seidl]}
+    - {type: organization, names: [Zentralbahn, Leitstelle der Zentralbahn]}
+    - {type: place, names: [Rotmarkt, Station Rotmarkt]}
+    - {type: place, names: [Alter Hafen, Station Alter Hafen]}
+  tolerated: [Betriebstunnel, Bahnsteig vier, Bahnsteig 4, Leitstelle, Gleis sechs, Eisentür, "Eisentür unter Gleis sechs", Linie 2, Linie 7, "Linien 2 und 7", Namensschild, Hollmanns Namensschild, Verteilerkasten, Kinderwagen, Puppe, Schlüssel, Schlüsselbund, Streife zwei, Nische, U-Bahn-Tunnel]
+craft:
+  - id: traurig
+    categories: [show_tell]
+    start: Ruben war traurig wegen Hollmann.
+    note: Names the feeling the paragraph before has already suggested.
+  - id: taeterblick
+    categories: [pov, tension]
+    start: Wie der Täter, der zu dieser Zeit im Betriebstunnel
+    end: der es ihm so leicht gemacht hatte.
+    note: One paragraph inside the culprit, in a scene told from Ruben's view.
+  - id: tunneldaten
+    categories: [pacing, show_tell, tension, genre]
+    start: Der U-Bahn-Tunnel gehört zu den ältesten der Stadt.
+    end: etwa 90.000 Fahrgäste befördern.
+    note: Technical data while a colleague is in danger.
+  - id: kampf
+    categories: [pacing, tension, show_tell, scene_goal]
+    start: Dann ging alles sehr schnell.
+    end: und der Unbekannte entkam.
+    note: The fight, the peak of the chapter, is only listed.
+  - id: paulinas-beichte
+    categories: [dialogue, show_tell]
+    start: »Ich bin außer mir vor Sorge um euch
+    end: gemocht zu werden.«
+    note: She analyses herself over the radio in a moment of danger.
+passage:
+  start: Unter Gleis sechs war die Luft warm
+  end: und der Unbekannte entkam.
+  instruction: Schreib den Kampf aus, statt ihn zusammenzufassen. Kurz, körperlich, aus Rubens Sicht. Ruben wird an der linken Hand verletzt, der Angreifer entkommt unerkannt.

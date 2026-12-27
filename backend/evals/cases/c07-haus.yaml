@@ -1,0 +1,44 @@
+title: Zwölf Fenster
+genre: horror
+chapter_title: Morgenrain
+brief: Edda und Joris ziehen in das Haus seiner toten Tante. Im November hat es ein Fenster mehr. Edda erfährt vom verschwundenen Bruder.
+entities:
+  expected:
+    - {type: character, names: [Edda Wiering, Edda]}
+    - {type: character, names: [Joris Wiering, Joris]}
+    - {type: character, names: [Tante Hedwig, Hedwig]}
+    - {type: character, names: [Herr Quast, Quast]}
+    - {type: character, names: [Till Wiering, Till]}
+    - {type: place, names: [Haus Morgenrain, Morgenrain]}
+    - {type: item, names: [Hektor, Holzpferd Hektor, "Hektor (Holzpferd)", Holzpferd]}
+  tolerated: [das zwölfte Fenster, Zwölftes Fenster, Tills Zimmer, "das verborgene Zimmer", Zettel, Hedwigs Zettel, Fotos, Familie Wiering, Kellertreppe]
+craft:
+  - id: angst
+    categories: [show_tell]
+    start: Edda hatte Angst.
+    end: grauenhafte Angst.
+    note: The fear is named with a pile of adjectives.
+  - id: joris-denkt
+    categories: [pov, tension]
+    start: Joris erwachte im Schlafzimmer
+    end: das hier verschwunden war.
+    note: Edda stands in the corridor. The sentence jumps into his head and gives the secret away.
+  - id: fruehstueck
+    categories: [scene_goal, tension, pacing]
+    start: Zum Frühstück gab es Toast.
+    end: Gegen zehn hörte der Regen auf.
+    note: Small talk without aim or tension straight after the found door.
+  - id: quast-erklaert
+    categories: [dialogue, show_tell]
+    start: »Wie Sie als Frau meines Nachbarn Joris Wiering natürlich wissen
+    end: niemand mehr darüber«, sagte Quast.
+    note: The man of few words recites the back story, and she does not know it.
+  - id: das-zimmer
+    categories: [pacing, tension, show_tell, scene_goal, genre]
+    start: Edda ging hinein, sah das Zimmer und das Kind
+    end: und kam wieder heraus.
+    note: What the whole chapter leads to is skipped in half a sentence.
+passage:
+  start: In der Nacht hörte sie es zum ersten Mal.
+  end: Aus dem Spalt kam Wärme.
+  instruction: Mach die Stelle langsamer und leiser. Weniger Vergleiche, mehr genaue Sinneseindrücke.

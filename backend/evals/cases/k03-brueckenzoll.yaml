@@ -1,0 +1,69 @@
+title: Der dritte Pfeiler
+genre: fantasy
+chapter_title: Eine Trollhand
+time_anchor: "Fünf Tage vor dem Markttag"
+brief: Rika warnt die Gilde vor dem schiefen Pfeiler. Nachts findet sie mit Tjark und dem Troll heraus, warum er schief steht.
+bible:
+  - {type: character, name: Rika Sommerfeldt, aliases: [Rika], description: "Neue Brückenmeisterin von Aldermoor."}
+  - {type: character, name: Grumm, description: "Troll, früher Zöllner unter der Brücke."}
+  - {type: character, name: Meister Osterkamp, aliases: [Osterkamp], description: "Gildenmeister der Zimmerleute."}
+  - {type: character, name: Tjark Behring, aliases: [Tjark], description: "Fuhrmann."}
+  - {type: place, name: Aldermoor, description: "Stadt am Fluss mit einer dreihundert Jahre alten Brücke."}
+earlier:
+  - title: Hochwasser
+    summary: Ein Hochwasser trifft die Brücke von Aldermoor. Danach steht der dritte Pfeiler schief, bemerkt hat es nur der Troll.
+    time_anchor: Drei Wochen vor dem heutigen Tag
+    duration: zwei Tage
+    events: ["Hochwasser", "Der dritte Pfeiler steht seitdem schief"]
+    states:
+      Grumm: {knowledge: "Hat bemerkt, dass der dritte Pfeiler schief steht."}
+  - title: Die Stelle
+    summary: Rika wird Brückenmeisterin, weil kein anderer die Stelle will. Sie freundet sich mit Grumm an.
+    time_anchor: Eine Woche vor dem heutigen Tag
+    duration: ein Tag
+    events: ["Rika tritt ihre Stelle an", "Tjarks Bruder reist nach Quellhaven ab"]
+    states:
+      Rika Sommerfeldt: {possessions: "Besitzt Lot, Maßstab und das Buch der Brückenmeister.", relationships: "Neckt sich mit Grumm und vertraut ihm."}
+      Tjark Behring: {knowledge: "Weiß, dass sein Bruder am dritten Pfeiler gearbeitet hat und ihn vor der Brücke gewarnt hat. Hat es niemandem erzählt.", location: Aldermoor}
+timeline: []
+approval:
+  - id: probe
+    critical: true
+    fact: Übermorgen bei Sonnenaufgang gibt es eine Belastungsprobe mit vier beladenen Ochsenwagen. Davon hängt der Markt ab.
+    wordings: [[Belastungsprobe, Probe, Test], [übermorgen, "zwei Tagen", Sonnenaufgang, Ochsenwagen, Wagen]]
+  - id: truhe
+    critical: true
+    fact: Im dritten Pfeiler war eine versiegelte Truhe versteckt.
+    wordings: [[Truhe, Kiste, Kästchen], [Pfeiler, Loch, Hohlraum, Versteck, versteck]]
+  - id: siegel
+    critical: true
+    fact: Das Siegel ist das des Gildenmeisters Osterkamp, Rika lässt es ungebrochen.
+    wordings: [[Siegel, versiegel], [Osterkamp, Gildenmeister]]
+  - id: troll-verwahrt
+    critical: true
+    fact: Grumm verwahrt die Truhe bis übermorgen.
+    wordings: [[Grumm, Troll], [verwahr, versteck, bewahr, aufbewahr, verbirg, behält, "in Verwahrung", hüte, obhut], [Truhe, Kiste, sie, Kästchen]]
+  - id: bruder
+    critical: true
+    fact: Tjarks Bruder hat am Pfeiler gearbeitet, viel Geld bekommen und Tjark vor der Brücke gewarnt.
+    wordings: [[Bruder], [Pfeiler, Brücke], [Geld, bezahlt, gewarnt, warnte, Warnung, Furt, gearbeitet, arbeitete]]
+  - id: quellhaven
+    critical: false
+    fact: Der Bruder ist in Quellhaven und will zum Markttag zurück sein.
+    wordings: [[Quellhaven], [Bruder, er]]
+  - id: tjark-faehrt
+    critical: false
+    fact: Tjark hat sich freiwillig als Fahrer gemeldet.
+    wordings: [[Tjark], [freiwillig, meldet, gemeldet, fahre, fährt, Wagen, lenk]]
+  - id: abmachung
+    critical: false
+    fact: Hält die Brücke nicht, fällt der Markt aus, und die Gilde zahlt Rika die Reparatur (drei Wochen, sechs Leute).
+    wordings: [[Gilde, Osterkamp], [zahl, bezahl, finanzier, Kosten], [Reparatur, Neugründung, "drei Wochen", "sechs Leute", Arbeit, Instandsetzung, Sanierung, gründen]]
+  - id: vorab-unterschrieben
+    critical: false
+    fact: Osterkamp hatte die Probe unterschrieben, bevor Rika etwas gesagt hatte.
+    wordings: [[unterschrieb, unterzeichnet, Unterschrift, vorbereitet, aufgesetzt], [bevor, ehe, schon, bereits, vorab, vorher, im Voraus]]
+  - id: pfeiler-schief
+    critical: false
+    fact: Der dritte Pfeiler steht seit dem Hochwasser anderthalb Handbreit schief.
+    wordings: [[Pfeiler], [schief, verschoben, verrutscht, "aus dem Lot", Handbreit, versetzt, Neigung, neigt, weicht]]

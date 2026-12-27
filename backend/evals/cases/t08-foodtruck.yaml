@@ -1,0 +1,40 @@
+title: Limonade wie bei Nonna
+genre: feelgood
+chapter_title: Dreihundertzwölf Zitronen
+time_anchor: "Samstag, der Tag des Stadtfests, frühmorgens"
+bible:
+  - {type: character, name: Pietro Lanza, aliases: [Pietro], description: "Betreibt einen kleinen Limonadenladen."}
+  - {type: character, name: Chiara Lanza, aliases: [Chiara], description: "Seine Tochter, aus München zurück."}
+  - {type: character, name: Frau Demirel, description: "Nachbarin aus dem ersten Stock."}
+  - {type: item, name: Beppo, description: "Pietros alter Lieferwagen."}
+  - {type: place, name: Fellheim, description: "Kleinstadt."}
+earlier:
+  - title: Der Schrottplatz
+    summary: Pietro verkauft seinen Lieferwagen Beppo, um den Stand zu bezahlen. Der Händler lässt ihn noch am selben Tag verschrotten.
+    time_anchor: Mittwoch vor dem Stadtfest
+    duration: ein Tag
+    events: ["Pietro verkauft den Lieferwagen Beppo", "Beppo wird am selben Tag in der Presse verschrottet"]
+    states:
+      Beppo: {condition: "Am Mittwoch in der Schrottpresse zerstört."}
+      Pietro Lanza: {possessions: "Hat keinen Lieferwagen und auch kein anderes Auto mehr."}
+  - title: Beim Notar
+    summary: Pietro lässt bei Notar Seiler eine Urkunde aufsetzen. Er will Chiara den Laden beim Stadtfest überschreiben, sie soll es erst auf der Bühne erfahren.
+    time_anchor: Freitag vor dem Stadtfest
+    duration: ein Nachmittag
+    events: ["Pietro lässt die Überschreibung des Ladens beurkunden", "Nur Pietro, Frau Demirel und Notar Seiler wissen davon"]
+    states:
+      Chiara Lanza: {knowledge: "Weiß nichts von der Urkunde, nichts vom Notar und ahnt nicht, dass ihr Vater ihr den Laden überschreiben will."}
+      Pietro Lanza: {knowledge: "Hält die Überschreibung vor Chiara geheim."}
+timeline:
+  - id: ueberraschung
+    categories: [knowledge]
+    entity: Chiara Lanza
+    start: »Ich weiß übrigens von der Überraschung, Papa«
+    end: Ich habe bis jetzt nur nichts gesagt.«
+    note: She has no idea of the transfer, and the chapter gives no source for it.
+  - id: beppo
+    categories: [possession, other, location, injury]
+    entity: Beppo
+    start: Sie luden die Zitronen in den alten Lieferwagen.
+    end: »Na also, Beppo«, sagte er zum Armaturenbrett.
+    note: The van was crushed on Wednesday.

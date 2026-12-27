@@ -1,0 +1,25 @@
+title: Führen und Folgen
+genre: romance
+style: Leicht, warm, mit schnellen Dialogen. Präteritum, nah an Carlotta.
+script: |
+  Carlotta Weiß hat die Tanzschule ihrer Eltern in Lindau geerbt und kann selbst nicht führen.
+  Für den Frühlingsball braucht sie einen Partner. Jakob Stern, Klavierbauer und früher
+  Turniertänzer, hat seit einem Unfall nicht mehr getanzt. Aus Proben wird Vertrauen, aus
+  Vertrauen mehr. Der Unfall hat mit Carlottas Bruder zu tun, was beide erst spät erfahren.
+bible:
+  - {type: character, name: Carlotta Weiß, aliases: [Carlotta], description: "36, Leiterin der Tanzschule. Zählt laut mit, wenn sie nervös ist."}
+  - {type: character, name: Jakob Stern, aliases: [Jakob], description: "39, Klavierbauer. Das rechte Knie ist seit dem Unfall steif, er tanzt nicht mehr. Duzt Carlotta noch nicht."}
+  - {type: character, name: Frau Ruckstuhl, description: "72, Pianistin der Tanzschule, Schweizerin, sagt immer, was sie sieht."}
+  - {type: place, name: Tanzschule Weiß, description: "Zwei Säle über einer Bäckerei am Hafen von Lindau. Im großen Saal steht ein verstimmter Flügel."}
+earlier:
+  - title: Der Flügel
+    summary: Carlotta bestellt einen Klavierbauer für den Flügel. Jakob Stern kommt, stimmt ihn und sieht ihr beim Unterrichten zu. Beim Gehen sagt er, sie führe wie jemand, der sich entschuldigt.
+chapter_title: Eins, zwei, drei
+brief: |
+  Jakob kommt wieder, angeblich wegen einer Saite. Sie tanzen zum ersten Mal, oder fast.
+  Etwas geht schief. Am Ende steht eine Verabredung, die keine ist.
+plan: Offen sind, ob sie wirklich tanzen, was schiefgeht und was genau verabredet wird.
+draft: |
+  1. **Eine Saite, die nicht gerissen ist**
+     POV: Carlotta | Ort: großer Saal der Tanzschule Weiß | Zeit: Dienstagabend nach dem letzten Kurs | Figuren: Carlotta, Jakob, Frau Ruckstuhl
+     Jakob kommt mit seinem Werkzeug wegen einer Saite, die nicht gerissen ist, und beide wissen es. Frau Ruckstuhl spielt einen langsamen Walzer und denkt nicht daran zu gehen. Jakob bringt Carlotta das Führen bei, ohne selbst zu tanzen: Er steht still und lässt sich von ihr einen einzigen Schritt führen. Beim zweiten Schritt gibt sein Knie nach, sie fängt ihn, und einen Moment lang stehen sie zu nah. Er wird kühl und packt ein. An der Tür sagt er, die Saite müsse man nächsten Dienstag noch einmal ansehen. Emotionaler Kern: Zum ersten Mal führt Carlotta, ohne sich zu entschuldigen.

@@ -1,0 +1,46 @@
+title: Brot redet
+genre: feelgood
+chapter_title: Vier Uhr früh
+brief: Rosalie findet morgens ein Mädchen in ihrer Backstube. Es stellt sich heraus, dass der Großvater des Kindes früher hier gebacken hat.
+entities:
+  expected:
+    - {type: character, names: [Rosalie Finck, Rosalie]}
+    - {type: character, names: [Merle, Merle Brinkmann]}
+    - {type: character, names: [Anselm Tidemann, Anselm]}
+    - {type: character, names: [Brinkmann, der alte Brinkmann, alter Brinkmann, "Herr Brinkmann", "Opa Brinkmann", "Merles Opa", "Merles Großvater", "Großvater Brinkmann"]}
+    - {type: character, names: [Frau Oppermann, Oppermann]}
+    - {type: item, names: [Gustav]}
+    - {type: place, names: [Wollmar]}
+    - {type: place, names: [Brinkhof]}
+    - {type: place, names: [Tarnberg]}
+  tolerated: [Sparkasse, Sparkasse in Tarnberg, Sparkasse Tarnberg, Bäckerei, "Rosalies Bäckerei", Backstube, Schürze, "Schürze mit eingesticktem B", Einschreiben, Chor]
+craft:
+  - id: mutterliebe
+    categories: [show_tell, pacing]
+    start: Rosalie war sehr überrascht, aber auch gerührt
+    end: eine tiefe mütterliche Liebe.
+    note: Three feelings are stated, the last one far too early.
+  - id: anselm-denkt
+    categories: [pov]
+    start: Anselm dachte daran, dass er den alten Brinkmann
+    end: ihm wurde ganz elend dabei.
+    note: Rosalie's scene, the postman's thoughts.
+  - id: handwerk
+    categories: [pacing, show_tell, tension, genre]
+    start: Das Bäckerhandwerk ist eines der ältesten Handwerke der Welt.
+    end: bei jeweils eigenen Temperaturen reifen.
+    note: A reference book opens the scene.
+  - id: merle-erklaert
+    categories: [dialogue, show_tell]
+    start: »Rosalie, ich bin ein einsames Kind
+    end: also könnten wir einander helfen«, sagte Merle.
+    note: A nine-year-old sums up the theme of the novel.
+  - id: anruf
+    categories: [tension, genre, pacing, scene_goal, other]
+    start: Da rief schon das Krankenhaus an
+    end: bei der Sparkasse seien erlassen.
+    note: One phone call removes both problems before anyone has acted.
+passage:
+  start: Auf dem Hocker neben dem Ofen saß ein Mädchen.
+  end: Niemand vor sieben«, sagte Merle.
+  instruction: Zeig Rosalies Rührung über das, was sie tut, statt sie zu benennen. Der Ton soll trocken und warm bleiben.

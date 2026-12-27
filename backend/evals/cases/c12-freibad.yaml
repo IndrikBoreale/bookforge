@@ -1,0 +1,44 @@
+title: Zehn Meter
+genre: youth
+chapter_title: Besetzt
+brief: Nuri trifft nachts im Freibad die neue Mitschülerin auf dem Sprungturm. Sie werden erwischt und sollen für einen Einbruch büßen, den ein anderer begangen hat.
+entities:
+  expected:
+    - {type: character, names: [Nuri]}
+    - {type: character, names: [Fips, Philipp Rautenberg]}
+    - {type: character, names: [Tamsin]}
+    - {type: character, names: [Eliot]}
+    - {type: character, names: [Kowalke]}
+    - {type: character, names: [Leon Prill, Leon]}
+    - {type: place, names: [Brackwede]}
+  tolerated: [Bremen, Freibad, Zehner, Kiosk, Fernsehturm, "Freibad Brackwede", Zehnmeterturm, "Freibad-Kiosk", Schule]
+craft:
+  - id: verliebt
+    categories: [show_tell]
+    start: Nuri war verliebt in sie.
+    end: eifersüchtig, unsicher und besorgt.
+    note: Four feelings in two sentences, the counted sentences before were enough.
+  - id: tamsin-denkt
+    categories: [pov, tension]
+    start: Tamsin dachte an Eliot
+    end: sich aber nicht traute.
+    note: Nuri's view is left, and her silence is explained away.
+  - id: botschaft
+    categories: [dialogue, show_tell]
+    start: »Weißt du, Nuri, wir Jugendlichen müssen lernen
+    end: auch wenn der Gruppendruck groß ist«, sagte Tamsin.
+    note: The moral of the book in the voice of a leaflet.
+  - id: der-sprung
+    categories: [pacing, tension, show_tell, scene_goal]
+    start: Er sagte es, sie sprang, Leon rannte weg
+    end: und damit war die Sache erledigt.
+    note: The climax the scene builds up to is over in one line.
+  - id: morgenroutine
+    categories: [scene_goal, tension, pacing]
+    start: Der Wecker klingelte um sieben.
+    end: Der Bus war pünktlich.
+    note: A morning routine in which nothing is at stake.
+passage:
+  start: Tamsin stand auf. Sie wischte sich die Krümel vom Knie.
+  end: und damit war die Sache erledigt.
+  instruction: Den Sprung ausschreiben, aus Nuris Sicht. Er soll den Satz über Montag wirklich laut sagen, und wir sollen sehen, wie Leon rennt.

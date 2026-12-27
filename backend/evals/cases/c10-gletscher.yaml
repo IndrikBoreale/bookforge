@@ -1,0 +1,87 @@
+title: Halvorsens Stäbe
+genre: adventure
+chapter_title: Die Brücke
+brief: Runa führt den Professor über den Gletscher. An einer Spalte finden sie ein Zeichen der verschollenen Expedition und verlieren einen Schlitten.
+entities:
+  expected:
+    - {type: character, names: [Runa Ekdal, Runa]}
+    - {type: character, names: [Skadi]}
+    - {type: character, names: [Professor Lindqvist, Lindqvist]}
+    - {type: character, names: [Tomasz Wilk, Tomasz]}
+    - {type: character, names: [Halvorsen]}
+    - {type: organization, names: [Halvorsen-Expedition, "Expedition Halvorsen", "Halvorsens Expedition"]}
+    - {type: item, names: [Aurelie, Die Aurelie, "Schiff Aurelie"]}
+    - {type: place, names: [Vatnagletscher]}
+    - {type: place, names: [Station Hvitnes, Hvitnes]}
+  tolerated: [Krakau, Theodolit, Tagebuch, "Halvorsens Tagebuch", "roter Stoff", "Rote Stäbe", "Halvorsens Stäbe", Schneebrücke, "die Brücke", "Stab mit rotem Stoff", Eisöffnung]
+craft:
+  - id: gletscherkunde
+    categories: [pacing, show_tell, tension, genre]
+    start: Der Vatnagletscher bedeckt eine Fläche
+    end: und sich wieder schließt.
+    note: A geography lesson at the edge of the crevasse.
+  - id: lindqvist-weiss
+    categories: [pov, tension]
+    start: Lindqvist wusste genau, was er gesehen hatte
+    end: den anderen erst am Abend zu sagen.
+    note: Leaves Runa's view and answers the question the scene has just raised.
+  - id: absturz
+    categories: [pacing, tension, show_tell, scene_goal, genre]
+    start: Bei der Hälfte brach die Brücke.
+    end: Der Schlitten war verloren.
+    note: The fall and rescue, the most dangerous moment, take three short sentences.
+  - id: zeltabend
+    categories: [scene_goal, tension, pacing]
+    start: Jemand kochte Tee.
+    end: Dann putzten sie sich die Zähne mit Schnee.
+    note: Chat about food, although they have just lost food and radio.
+  - id: selbstvorstellung
+    categories: [dialogue, show_tell]
+    start: »Ich als erfahrene Bergführerin
+    end: Wir müssen vorsichtig sein«, erklärte Runa.
+    note: She introduces herself to people she has led for days.
+passage:
+  start: Sie gingen einzeln. Runa zuerst
+  end: »Da unten ist immer etwas. Weiter!«
+  instruction: Körperlicher und etwa ein Drittel länger. Man soll spüren, wie Runa das Eis liest. Der singende Schnee soll bleiben.
+approval:
+  - id: schlitten
+    critical: true
+    fact: Der zweite Schlitten mit Proviant und Funkgerät ist in der Spalte verloren.
+    wordings: [[Schlitten, Proviant, Funkgerät], [verlor, verlier, Spalte, stürzt, gestürzt, weg, abgestürzt, stürzte, Verlust]]
+  - id: funkgeraet
+    critical: true
+    fact: Die Gruppe hat kein Funkgerät mehr.
+    wordings: [[Funkgerät, Funk, Funkkontakt, Funkverbindung]]
+  - id: stiefel
+    critical: true
+    fact: Lindqvist hat in der Spalte Halvorsens Stiefel gesehen und es verschwiegen.
+    wordings: [[Lindqvist, Professor], [Stiefel], [verschweig, verschwieg, verheimlich, sagt, "nicht", Geheimnis, behält, noch, erst]]
+  - id: norden
+    critical: true
+    fact: Halvorsens Zeichen liegen dreißig Kilometer zu weit nördlich, die Stäbe führen nach Norden.
+    wordings: [[Norden, nördlich, nordwärts], [Stab, Stäbe, Stäben, Markierung, Kilometer, Skadi, Hündin, Halvorsen]]
+  - id: oeffnung
+    critical: true
+    fact: In der Eiswand ist eine Öffnung, aus der es warm nach frischem Rauch riecht, und von drinnen pfeift jemand.
+    wordings: [[Öffnung, Höhle, Eingang, Eiswand, Wand], [Rauch, pfeif, pfiff, Pfiff, Feuer, warm, Pfeifen]]
+  - id: skadi-kennt
+    critical: false
+    fact: Die Hündin wedelt vor der Öffnung wie bei Leuten, die sie kennt.
+    wordings: [[Skadi, Hündin, Hund], [wedel, kennt, vertraut, bekannt, kenne]]
+  - id: stoff
+    critical: false
+    fact: Runa hat das Stück roten Stoff, das an einer Seite geschnitten ist.
+    wordings: [[Stoff, Fetzen, Tuch], [rot, geschnitten, abgeschnitten]]
+  - id: ziel
+    critical: false
+    fact: Die Gruppe will zur Station Hvitnes.
+    wordings: [[Hvitnes]]
+  - id: aurelie
+    critical: false
+    fact: Die Aurelie sank 1911 im Februar, niemand hätte Halvorsen suchen können.
+    wordings: [[Aurelie, Schiff], [gesunken, sank, Untergang, Februar, untergegangen]]
+  - id: halvorsen-1911
+    critical: false
+    fact: Halvorsens Expedition ist 1911 verschollen, der letzte Eintrag ist vom neunten März.
+    wordings: [[Halvorsen], ["1911", März, verschollen, Tagebuch]]

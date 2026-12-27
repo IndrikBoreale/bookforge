@@ -1,0 +1,25 @@
+title: Sohle neun
+genre: thriller
+style: Knapp, körperlich, hohes Tempo. Kurze Absätze. Präteritum, nah an Hanno.
+script: |
+  Das Bergwerk Grünau soll geflutet werden. Zwei Tage vorher fährt der Vermesser Hanno Drees
+  noch einmal ein, weil seine Messwerte nicht zu den Plänen passen. Auf Sohle neun findet er
+  eine Kammer, die es nicht geben dürfte, und Spuren von Menschen. Der Betreiber will die Flutung
+  vorziehen. Hanno hat zwanzig Stunden, um zu beweisen, dass dort unten jemand lebt.
+bible:
+  - {type: character, name: Hanno Drees, aliases: [Hanno], description: "47, Vermesser, ruhig, leichte Klaustrophobie, die er verschweigt."}
+  - {type: character, name: Rosa Kiefer, aliases: [Rosa], description: "52, Steigerin, hat dreißig Jahre unter Tage gearbeitet. Kennt jeden Schacht, traut Plänen nicht."}
+  - {type: character, name: Direktor Mertens, aliases: [Mertens], description: "Leiter der Betreiberfirma, verbindlich, immer in Eile."}
+  - {type: place, name: Bergwerk Grünau, aliases: [Grünau], description: "Stillgelegtes Bergwerk mit neun Sohlen. Der Förderkorb fährt nur noch bis Sohle sieben."}
+earlier:
+  - title: Abweichung
+    summary: Hannos Messung zeigt auf Sohle neun einen Hohlraum, der in keinem Plan steht. Mertens nennt es einen Gerätefehler und lässt Hannos Zugang sperren. Rosa gibt ihm ihren Schlüssel.
+chapter_title: Einfahrt
+brief: |
+  Hanno und Rosa fahren nachts ein. Ab Sohle sieben geht es zu Fuß weiter. Sie finden die Kammer.
+  Oben passiert gleichzeitig etwas, das ihnen den Rückweg schwer macht.
+plan: Offen sind, was sie in der Kammer finden, was oben passiert und ob Hannos Angst zum Problem wird.
+draft: |
+  1. **Die Kammer**
+     POV: Hanno | Ort: Bergwerk Grünau, Sohle neun | Zeit: gegen zwei Uhr nachts | Figuren: Hanno, Rosa
+     Hanno und Rosa kriechen durch einen Wetterkanal, in dem Hanno die Luft wegbleibt. Er zählt Meter, um nicht umzukehren, und Rosa merkt es, ohne etwas zu sagen. Dahinter liegt die Kammer: Matratzen, Konservendosen, eine brennende Grubenlampe. Jemand war vor wenigen Minuten noch hier. An der Wand stehen sechs Namen und Striche für Tage, der letzte ist frisch. Da hören sie Wasser: Oben sind die Pumpen abgeschaltet worden, zwei Tage zu früh. Rosa sagt, dass der Weg, den sie gekommen sind, als erster volläuft. Emotionaler Kern: Hanno muss tiefer hinein, obwohl alles in ihm nach oben will.

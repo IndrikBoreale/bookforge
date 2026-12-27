@@ -1,0 +1,49 @@
+title: Die Salzwägerin
+genre: fantasy
+chapter_title: Neun Schalen
+brief: Bei der Salzprobe ist eine Schale vergiftet. Ysra warnt Korvin, der Verdacht fällt auf einen Gast. Am Ende kommt das weiße Wasser.
+bible:
+  - {type: character, name: Ysra, description: "Küchenhelferin im Haus der Wäger, siebzehn. Aus ihrer Sicht wird erzählt."}
+  - {type: place, name: Ondrach, description: "Bergland mit den Salzgruben."}
+entities:
+  expected:
+    - {type: character, names: [Meister Thelwin, Thelwin]}
+    - {type: character, names: [Korvin]}
+    - {type: character, names: [Maelis, Hohe Wägerin Maelis]}
+    - {type: character, names: [Sorel Dovrin, Sorel]}
+    - {type: character, names: [Pell]}
+    - {type: organization, names: [Haus Dovrin, "Haus der Dovrin", Dovrin]}
+    - {type: place, names: [Saal der Stillen Waage]}
+    - {type: place, names: [Vhar]}
+    - {type: term, names: [Salzmagie]}
+  tolerated: [Salzprobe, Wäger, Wägerin, Hohe Wägerin, Stille Waage, Körner, Korn, Kupferring, Knochenmehl, Knochenmehl aus Vhar, Salz, graues Salz, Gründerin, Geist der Gründerin, weißes Wasser, Eid, Erster Eid, Prüfling, Prüflinge, Gruben von Ondrach, Becken, Brunnen, "Sieben Grade", Grade]
+craft:
+  - id: angst-um-korvin
+    categories: [show_tell]
+    start: Ysra hatte große Angst um Korvin
+    end: sehr enttäuscht von sich selbst.
+    note: Names two feelings and explains them.
+  - id: sieben-koerner
+    categories: [pacing, show_tell, tension, genre]
+    start: Die Salzmagie beruht auf sieben Graden
+    end: eine lange und eine kurze Form.
+    note: A lecture on the magic system in the tensest moment of the scene.
+  - id: sorels-gedanken
+    categories: [pov]
+    start: Der Mann in Rot, der Sorel Dovrin hieß
+    end: dass dieser reden würde.
+    note: Ysra does not know him, and the sentence gives the culprit away from inside his head.
+  - id: gefuehle-im-dialog
+    categories: [dialogue, show_tell]
+    start: »Ich bin böse auf dich, weil du mir nicht vertraust
+    end: weil du mich gerettet hast.«
+    note: Korvin lists his feelings like a report, in danger of his life.
+  - id: geist
+    categories: [tension, pacing, genre, scene_goal, other]
+    start: In diesem Moment erschien der Geist der Gründerin
+    end: und verschwand wieder.
+    note: A ghost nobody has heard of solves the case in passing.
+passage:
+  start: Sie sperrten die Türen zu.
+  end: Oder als hielte er sie fest.
+  instruction: Steigere die Bedrohung im Saal. Ysra soll sich über Geräusche und Gerüche orientieren, weniger über das, was sie sieht.

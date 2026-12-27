@@ -1,0 +1,20 @@
+title: Unter der Boje
+genre: horror
+style: Zurückhaltend, unheimlich durch Genauigkeit. Präteritum, nah an Signe.
+script: |
+  Signe Dahlberg wartet Seezeichen vor der Küste von Öland. Eine Boje sendet seit Wochen ein
+  Signal, das niemand programmiert hat. Als ihr Kollege Pontus nach einem Tauchgang verändert
+  auftaucht, begreift Signe, dass die Boje nicht vor einer Untiefe warnt, sondern etwas ruft.
+bible:
+  - {type: character, name: Signe Dahlberg, aliases: [Signe], description: "38, Technikerin beim Seezeichendienst, schläft schlecht, führt ein Logbuch."}
+  - {type: character, name: Pontus Ek, aliases: [Pontus], description: "33, Taucher, Witzbold, seit dem letzten Tauchgang sehr höflich."}
+  - {type: character, name: Birger, description: "67, Schiffsführer der Tärnan, abergläubisch, lässt das Radio nie ausgehen."}
+  - {type: item, name: Boje 19, description: "Leuchtboje vor Öland. Ihr Blinktakt hat sich von selbst geändert."}
+earlier:
+  - title: Der falsche Takt
+    summary: Boje 19 blinkt in einem Takt, der in keinem Verzeichnis steht. Pontus taucht zur Verankerung und bleibt elf Minuten länger unten, als seine Luft reicht. Er kommt lächelnd herauf und sagt, es sei alles in Ordnung.
+chapter_title: Höflich
+brief: |
+  Auf der Rückfahrt beobachtet Signe Pontus. Kleinigkeiten stimmen nicht. Sie stellt ihn auf die
+  Probe. Birger weiß mehr, als er sagt. Als es dunkel wird, sind sie noch nicht im Hafen.
+plan: Offen sind, worin die Probe besteht, wie sie ausgeht, was Birger weiß und warum das Schiff nicht ankommt.

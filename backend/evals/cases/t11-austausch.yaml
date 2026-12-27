@@ -1,0 +1,39 @@
+title: Die Königin holt keine Luft
+genre: youth
+chapter_title: Zweiundneunzig Zeilen
+time_anchor: "Montag, 12. Mai"
+bible:
+  - {type: character, name: Jule Marquardt, aliases: [Jule], description: "Technik der Theater-AG, zehnte Klasse."}
+  - {type: character, name: Mona Reiter, aliases: [Mona], description: "Jules beste Freundin, spielt die Königin."}
+  - {type: character, name: Henk, description: "Regisseur der Theater-AG."}
+  - {type: character, name: Silas, description: "Spielt den König, elfte Klasse."}
+  - {type: character, name: Frau Olbrich, description: "Lehrerin."}
+earlier:
+  - title: Abschied am Bahnsteig
+    summary: Mona fährt für ein Schulhalbjahr zum Austausch nach Sevilla. Jule bringt sie zum Zug.
+    time_anchor: Freitag, 2. Mai
+    duration: ein Tag
+    events: ["Mona fährt zum Austausch nach Spanien und bleibt bis Ende September"]
+    states:
+      Mona Reiter: {location: "Sevilla in Spanien, von Anfang Mai bis Ende September, ohne Besuch zu Hause"}
+  - title: Der Sturz
+    summary: Jule fällt beim Aufbau von der Leiter und bricht sich den linken Unterarm. Sie trägt für sechs Wochen einen Gips.
+    time_anchor: Donnerstag, 8. Mai
+    duration: ein Nachmittag
+    events: ["Jule stürzt von der Leiter und bricht sich den linken Unterarm"]
+    states:
+      Jule Marquardt: {condition: "Linker Unterarm seit dem 8. Mai gebrochen, vom Ellbogen bis zur Hand in Gips. Kann links nicht greifen und den Arm nicht belasten."}
+      Mona Reiter: {knowledge: "Weiß durch Jules Nachricht vom Gips."}
+timeline:
+  - id: mona-im-musikraum
+    categories: [location, travel]
+    entity: Mona Reiter
+    start: Da ging die Tür auf, und Mona kam herein
+    end: Der Heizkörper ist Frankreich.«
+    note: She has been in Seville for ten days and stays until September.
+  - id: klimmzug
+    categories: [injury]
+    entity: Jule Marquardt
+    start: Sie warf den Rucksack hinüber, packte die Querstange
+    end: dass es nur so klatschte.
+    note: Her left forearm has been in a cast for four days.

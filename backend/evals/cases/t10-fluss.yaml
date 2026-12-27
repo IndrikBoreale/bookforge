@@ -1,0 +1,39 @@
+title: Rio Escuro
+genre: adventure
+chapter_title: Die kleine Schwelle
+time_anchor: "10. März, von acht Uhr früh bis zum Mittag"
+bible:
+  - {type: character, name: Teresa Quint, aliases: [Teresa], description: "Sucht ihre verschollene Schwester Livia."}
+  - {type: character, name: Livia Quint, aliases: [Livia], description: "Seit sechs Jahren verschollen."}
+  - {type: character, name: Jasper Holm, aliases: [Jasper], description: "Dänischer Fotograf."}
+  - {type: character, name: Matilde, description: "Bootsführerin."}
+  - {type: item, name: Livias Karte, description: "Handgezeichnete Karte mit blauer Tinte und einem Kreuz."}
+earlier:
+  - title: Porto Alvorada
+    summary: Teresa heuert Matilde an. Das Boot fährt höchstens zehn Kilometer in der Stunde, bis zur Missionsstation rechnet Matilde vier volle Tage.
+    time_anchor: 8. März
+    duration: ein Tag
+    events: ["Teresa heuert Matilde und ihr Boot an", "Matilde rechnet von Porto Alvorada bis zur Missionsstation vier volle Reisetage: 280 Kilometer, höchstens zehn in der Stunde, keine Fahrt bei Nacht"]
+    states:
+      Matilde: {special: "Ihr Boot schafft höchstens zehn Kilometer in der Stunde."}
+  - title: Das Feuer im Hotel
+    summary: In der Nacht brennt das Hotel. Teresa rettet ihren Rucksack, aber Livias Karte verbrennt.
+    time_anchor: "9. März, nachts"
+    duration: eine Nacht
+    events: ["Das Hotel in Porto Alvorada brennt", "Livias Karte verbrennt vollständig, eine Kopie gibt es nicht"]
+    states:
+      Livias Karte: {condition: "Vollständig verbrannt, keine Kopie."}
+      Teresa Quint: {possessions: "Hat Livias Karte im Feuer verloren, erinnert sich nur noch an das Kreuz unterhalb der Missionsstation.", location: "Porto Alvorada, Abfahrt am Morgen des 10. März"}
+timeline:
+  - id: karte
+    categories: [possession, other]
+    entity: Teresa Quint
+    start: Teresa zog die alte Karte ihrer Schwester aus der Brusttasche
+    end: Das Papier war an den Falten weich wie Stoff.
+    note: The map burned in the hotel the night before.
+  - id: vier-tage
+    categories: [travel, time, location]
+    entity: Matilde
+    start: Zu Mittag, die Sonne stand noch senkrecht
+    end: »Und der Motor schafft keine zehn in der Stunde.«
+    note: Four days of travel in four hours.

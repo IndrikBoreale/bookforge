@@ -1,0 +1,39 @@
+title: Der Buchstabe C
+genre: thriller
+chapter_title: Handelsbank
+time_anchor: "Mittwoch, elf Uhr abends"
+bible:
+  - {type: character, name: Ines Calder, aliases: [Ines], description: "Plant den Einbruch."}
+  - {type: character, name: Feline Marsh, aliases: [Feline], description: "Früher Anästhesistin, öffnet Safes nach Gehör."}
+  - {type: character, name: Bruno Vastić, aliases: [Bruno], description: "Techniker der Gruppe."}
+  - {type: character, name: Direktor Rasmussen, aliases: [Rasmussen], description: "Chef der Handelsbank."}
+  - {type: character, name: Okoro, description: "Fahrer der Gruppe."}
+earlier:
+  - title: Der Plan
+    summary: Weller verkauft der Gruppe den Grundriss. Der Direktor hat die Safekombination nie jemandem verraten, Feline soll den Safe nach Gehör öffnen.
+    time_anchor: Montag
+    duration: ein Abend
+    events: ["Weller verkauft den Grundriss", "Direktor Rasmussen allein kennt die Safekombination"]
+    states:
+      Feline Marsh: {knowledge: "Kennt weder die Kombination noch irgendetwas aus dem Privatleben von Direktor Rasmussen. Muss den Safe nach Gehör öffnen."}
+      Direktor Rasmussen: {knowledge: "Kennt als Einziger die Safekombination und hat nie jemandem gesagt, wie er auf sie kam."}
+  - title: Die Generalprobe
+    summary: Bei der Probe im Lagerhaus stürzt Ines von einer Leiter und bricht sich den linken Knöchel. Sie will trotzdem mitkommen.
+    time_anchor: Dienstag, der Abend vor dem Einbruch
+    duration: ein Abend
+    events: ["Ines stürzt bei der Probe und bricht sich den linken Knöchel", "Der Einbruch bleibt auf Mittwochabend angesetzt"]
+    states:
+      Ines Calder: {condition: "Linker Knöchel seit Dienstagabend gebrochen, in einer Schiene. Kann nur langsam und unter Schmerzen gehen."}
+timeline:
+  - id: kombination
+    categories: [knowledge]
+    entity: Feline Marsh
+    start: Dann stellte sie, ohne zu horchen, die Zahlen ein
+    end: Der Riegel gab nach.
+    note: Nobody but the director knows the combination or where it comes from.
+  - id: knoechel
+    categories: [injury]
+    entity: Ines Calder
+    start: Ines rannte los.
+    end: Nicht einmal außer Atem war sie.
+    note: Her left ankle has been broken since the evening before.

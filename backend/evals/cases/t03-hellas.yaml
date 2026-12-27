@@ -1,0 +1,39 @@
+title: Hellas Zwei
+genre: scifi
+chapter_title: Drei Töne
+time_anchor: Sol 91
+bible:
+  - {type: character, name: Mirko Adeyemi, aliases: [Mirko], description: "Botaniker der Station."}
+  - {type: character, name: Yuna Petrow, aliases: [Yuna], description: "Technikerin."}
+  - {type: character, name: Ferreira, aliases: [Kommandantin Ferreira], description: "Leitet die Station."}
+  - {type: character, name: Bao, description: "Geologe."}
+  - {type: place, name: Hellas Zwei, description: "Station auf dem Mars."}
+earlier:
+  - title: Die Zisterne
+    summary: Unter dem Eis finden Mirko, Yuna, Ferreira und Bao eine Zisterne und nehmen einen Bohrkern mit. Sie vereinbaren zu schweigen.
+    time_anchor: Sol 79
+    duration: ein Tag
+    events: [Fund der Zisterne unter dem Eis, Bohrkern kommt ins Kühlfach, Vereinbarung über das Schweigen]
+    states:
+      Bao: {knowledge: "Weiß wie die drei anderen von der Zisterne."}
+  - title: Druckabfall
+    summary: Im Besprechungsraum explodiert ein Tank. Mirko verliert durch einen Splitter das linke Auge. Am selben Tag beginnt der Sturm.
+    time_anchor: Sol 88
+    duration: ein Tag
+    events: ["Explosion im Besprechungsraum an Sol 88", "Mirko verliert das linke Auge", "Am selben Tag beginnt der Staubsturm, die Antenne fällt aus"]
+    states:
+      Mirko Adeyemi: {condition: "Linkes Auge durch einen Splitter verloren, trägt eine Augenklappe. Das rechte Auge ist gesund."}
+      Yuna Petrow: {condition: Unverletzt}
+timeline:
+  - id: linkes-auge
+    categories: [injury]
+    entity: Mirko Adeyemi
+    start: Er kniff das rechte Auge zu, um schärfer zu sehen
+    end: bis zu einem Punkt, der blinkte.
+    note: He lost the left eye, with the right one closed he sees nothing.
+  - id: fuenf-wochen
+    categories: [time]
+    entity: Yuna Petrow
+    start: »Seit der Explosion sind es jetzt auf den Tag genau fünf Wochen«
+    end: habe ich keinen Anzug mehr angehabt.«
+    note: Explosion on Sol 88, the text itself says it is Sol 91.

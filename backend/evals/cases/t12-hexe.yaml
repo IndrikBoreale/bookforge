@@ -1,0 +1,38 @@
+title: Sprechstunde
+genre: humor
+chapter_title: Der Nächste
+time_anchor: "Mittwoch, 16. Oktober"
+bible:
+  - {type: character, name: Walpurga Kröt, aliases: [Walpurga], description: "Hexe von Unterwald, dreiundsiebzig."}
+  - {type: character, name: Kunigunde Kröt, aliases: [Kunigunde], description: "Ihre Zwillingsschwester, elf Minuten älter."}
+  - {type: character, name: Mephisto, description: "Walpurgas einäugiger Kater."}
+  - {type: character, name: Alfons, description: "Bürgermeister von Unterwald."}
+  - {type: place, name: Unterwald, description: "Dorf am Waldrand."}
+earlier:
+  - title: Neumond
+    summary: In der Neumondnacht vergeigt Walpurga einen Zauber, weil es zu dunkel ist.
+    time_anchor: "Montag, 14. Oktober, die Nacht des Neumonds"
+    duration: eine Nacht
+    events: ["In der Nacht auf Dienstag, den 15. Oktober, ist Neumond", "Bis zum nächsten Vollmond sind es zwei Wochen, er ist am 29. Oktober"]
+    states:
+      Walpurga Kröt: {condition: "Gesund, aber gekränkt"}
+  - title: Der Turm
+    summary: Das Amt für Zauberwesen verhaftet Kunigunde und sperrt sie in den Bannturm der Hauptstadt. Flucht und Besuch sind unmöglich.
+    time_anchor: "Dienstag, 15. Oktober"
+    duration: ein Tag
+    events: ["Kunigunde wird verhaftet und im Bannturm der Hauptstadt eingesperrt", "Das Urteil: ein Jahr und ein Tag"]
+    states:
+      Kunigunde Kröt: {location: "Im Bannturm der Hauptstadt, drei Tagesreisen von Unterwald, eingesperrt für ein Jahr und einen Tag. Zauberei wirkt dort nicht."}
+timeline:
+  - id: vollmond
+    categories: [time]
+    entity: Walpurga Kröt
+    start: »Heute ist ja Vollmond, das passt«
+    end: und der nächste wäre erst in vier Wochen.«
+    note: The new moon was two nights before.
+  - id: kunigunde
+    categories: [location, travel]
+    entity: Kunigunde Kröt
+    start: In der Küche wartete schon ihre Schwester Kunigunde am Herd
+    end: Die beiden Schwestern sahen einander an.
+    note: She was locked up in the capital's tower the day before.

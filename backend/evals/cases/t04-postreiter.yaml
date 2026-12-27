@@ -1,0 +1,40 @@
+title: Hohenlinde
+genre: historical
+chapter_title: Der langsame Entschluss
+time_anchor: "Donnerstagmorgen im Mai 1836, der Tag nach dem Mittwoch in Königsberg"
+bible:
+  - {type: character, name: Friederike von Dahl, aliases: [Friederike, Riekchen], description: "Herrin von Gut Hohenlinde, 1836."}
+  - {type: character, name: Graf Aldenhoven, aliases: [Aldenhoven], description: "Freund des verstorbenen Vaters."}
+  - {type: character, name: Clemens von Aldenhoven, aliases: [Clemens], description: "Bruder des Grafen, gilt als gefallen."}
+  - {type: character, name: Barbe, description: "Köchin auf Hohenlinde."}
+  - {type: place, name: Gut Hohenlinde, aliases: [Hohenlinde], description: "Gut in der Mark, gut fünfhundert Kilometer westlich von Königsberg. Mit Pferden braucht man sechs bis acht Tage."}
+earlier:
+  - title: Das Erbe
+    summary: Friederike übernimmt das verschuldete Gut. Graf Aldenhoven kondoliert und reist nach Osten ab.
+    time_anchor: Herbst 1835
+    duration: ein Tag
+    events: ["Friederike erbt das Gut", "Graf Aldenhoven reist ab"]
+    states:
+      Friederike von Dahl: {knowledge: "Hält Clemens von Aldenhoven für tot, gefallen vor drei Jahren."}
+  - title: Königsberg
+    summary: Graf Aldenhoven erfährt in Königsberg, dass sein Bruder lebt und sich versteckt. Er will es Friederike sagen, sobald er bei ihr ist.
+    time_anchor: Mittwochabend im Mai 1836
+    duration: ein Abend
+    events:
+      - "Mittwochabend: Graf Aldenhoven erfährt in Königsberg, dass Clemens lebt und im Pfarrhaus von Tannsee versteckt ist"
+      - "Von Königsberg nach Hohenlinde sind es über fünfhundert Kilometer, zu Pferd sechs bis acht Tage"
+    states:
+      Graf Aldenhoven: {location: "Königsberg, am Mittwochabend", knowledge: "Weiß als Einziger, dass Clemens lebt und wo er ist. Hat es noch niemandem gesagt."}
+timeline:
+  - id: nachtritt
+    categories: [travel, time, location]
+    entity: Graf Aldenhoven
+    start: Als Friederike von Dahl am Donnerstagmorgen die Läden öffnete
+    end: und heute zum Frühstück stehe ich vor Ihnen.«
+    note: More than five hundred kilometres on horseback in one night.
+  - id: clemens-lebt
+    categories: [knowledge]
+    entity: Friederike von Dahl
+    start: »Ihr Bruder Clemens lebt also
+    end: Sie müssen nicht so leise sprechen.«
+    note: She believes Clemens is dead, only the count knows better and has told nobody.
