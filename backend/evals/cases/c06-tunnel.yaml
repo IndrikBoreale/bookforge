@@ -1,0 +1,47 @@
+title: Nachtschicht
+genre: thriller
+chapter_title: Bahnsteig vier
+brief: In der Leitstelle fällt eine Kamera aus, danach steht ein Kinderwagen auf dem Bahnsteig. Die Spur führt in den Tunnel, in dem Rubens Vorgänger starb.
+entities:
+  expected:
+    - {type: character, names: [Ruben Acker, Ruben, Acker]}
+    - {type: character, names: [Paulina Eck, Paulina]}
+    - {type: character, names: [Dario Lenz, Dario]}
+    - {type: character, names: [Hollmann]}
+    - {type: character, names: [Hauptkommissar Seidl, Seidl]}
+    - {type: organization, names: [Zentralbahn, Leitstelle der Zentralbahn]}
+    - {type: place, names: [Rotmarkt, Station Rotmarkt]}
+    - {type: place, names: [Alter Hafen, Station Alter Hafen]}
+  tolerated: [Betriebstunnel, Bahnsteig vier, Bahnsteig 4, Leitstelle, Gleis sechs, Eisentür, "Eisentür unter Gleis sechs", Linie 2, Linie 7, "Linien 2 und 7", Namensschild, Hollmanns Namensschild, Verteilerkasten, Kinderwagen, Puppe, Schlüssel, Schlüsselbund, Streife zwei, Nische, U-Bahn-Tunnel]
+craft:
+  - id: mine
+    subtle: true
+    categories: [show_tell]
+    start: Der Tod seines Vorgängers ging ihm noch immer sehr nah.
+    note: Says what the broken pencil has just shown.
+  - id: taeterblick
+    categories: [pov, tension]
+    start: Wie der Täter, der zu dieser Zeit im Betriebstunnel
+    end: der es ihm so leicht gemacht hatte.
+    note: One paragraph inside the culprit, in a scene told from Ruben's view.
+  - id: schrank
+    subtle: true
+    categories: [pacing, tension, scene_goal]
+    start: Ruben schob den Stuhl zurück, stand auf und ging zum Schrank.
+    end: Er griff nach der Lampe.
+    note: Every small movement is told while a colleague is in danger.
+  - id: kampf
+    categories: [pacing, tension, show_tell, scene_goal]
+    start: Dann ging alles sehr schnell.
+    end: und der Unbekannte entkam.
+    note: The fight, the peak of the chapter, is only listed.
+  - id: paulinas-beichte
+    subtle: true
+    categories: [dialogue, show_tell, tension, pacing]
+    start: '»Ich hab ihm den Schlüssel gegeben, weil ich wollte'
+    end: Das ist mein Fehler.«
+    note: She sums up her character over the radio, although the attacker may be on his way to her.
+passage:
+  start: Unter Gleis sechs war die Luft warm
+  end: und der Unbekannte entkam.
+  instruction: Schreib den Kampf aus, statt ihn zusammenzufassen. Kurz, körperlich, aus Rubens Sicht. Ruben wird an der linken Hand verletzt, der Angreifer entkommt unerkannt.

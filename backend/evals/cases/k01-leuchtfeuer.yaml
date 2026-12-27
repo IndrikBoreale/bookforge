@@ -1,0 +1,67 @@
+title: Zehn nach zwei
+genre: drama
+chapter_title: Stromness
+time_anchor: Donnerstag, 12. Juni
+brief: Isla findet mit Callums Hilfe den letzten Leuchtturmwärter und erfährt, warum das Licht in der Todesnacht ihres Großvaters aus war.
+bible:
+  - {type: character, name: Isla Mowat, aliases: [Isla], description: "Lehrerin auf den Orkneys, sucht nach der Wahrheit über den Tod ihres Großvaters."}
+  - {type: character, name: Callum Rendall, aliases: [Callum], description: "Früherer Lotse, hilft Isla."}
+  - {type: character, name: Robert Mowat, aliases: [Robert], description: "Islas Großvater, vor fünfzig Jahren ertrunken."}
+  - {type: character, name: Magnus Flett, aliases: [Flett], description: "Der letzte Leuchtturmwärter."}
+  - {type: place, name: Kirkwall, description: "Hafenstadt, eine gute halbe Stunde mit dem Auto von Stromness."}
+earlier:
+  - title: Der Seekoffer
+    summary: Isla findet im Seekoffer ihres Großvaters einen Brief und seine stehen gebliebene Uhr. Sie bittet Callum, den Empfänger M. zu suchen.
+    time_anchor: Donnerstag, 5. Juni
+    duration: ein Tag
+    events: ["Isla findet Brief und Taschenuhr", "Callum beginnt, nach M. zu suchen"]
+    states:
+      Isla Mowat: {possessions: "Hat den Brief und die Taschenuhr des Großvaters in einer Blechschachtel.", knowledge: "Kennt den Wortlaut des Briefs. Ihrer Mutter hat sie nichts gesagt."}
+  - title: Der Sturz
+    summary: Isla stürzt auf den Klippen und verletzt sich das rechte Knie. Der Arzt gibt ihr einen Stock.
+    time_anchor: Sonntag, 8. Juni
+    duration: ein Nachmittag
+    events: ["Isla verletzt sich auf den Klippen das rechte Knie"]
+    states:
+      Isla Mowat: {condition: "Rechtes Knie verstaucht, geht am Stock, soll sich zwei Wochen schonen.", location: Kirkwall}
+      Callum Rendall: {location: Kirkwall}
+timeline: []
+approval:
+  - id: licht-aus
+    critical: true
+    fact: Das Licht des Leuchtturms war in der Todesnacht absichtlich aus, weil Flett dafür bezahlt wurde.
+    wordings: [["~bezahl", "~gezahl", "~zahlt", "~bestoch", "~bestech", Geld, Pfund, gekauft], ["~licht", Leuchtfeuer, Feuer, dunkel, gelöscht, abgeschaltet, ausgeschaltet]]
+  - id: sinclair
+    critical: true
+    fact: Edwin Sinclair hat bezahlt, der Vater des Mannes im Rathaus.
+    wordings: [[Sinclair], [Vater, Sohn, Rathaus, Edwin, "~zahl", "~auftrag", Hintermann, Drahtzieher, dahinter, bestoch]]
+    unless: ["Sinclair damals bezahlt", "Sinclair bezahlt damit", "bezahlt Sinclair", "bezahlte Sinclair"]
+  - id: drei-boote
+    critical: true
+    fact: Der Großvater fuhr bewusst hinaus, um andere zu warnen, und rettete drei Boote.
+    wordings: [["~boot"], ["~warn", "~rett", heim, zurück, verdank, sicher, Hafen]]
+    unless: ["um Robert zu", "rettet Robert", "retten Robert", "Robert zu warnen", "Robert zu retten"]
+  - id: gestaendnis
+    critical: true
+    fact: Flett schreibt bis Sonntag ein Geständnis, Isla darf es erst nach seinem Tod dem Rathaus geben.
+    wordings: [[Tod, tot, stirbt, sterben, Ableben, lebt, Lebzeiten], ["~schreib", "~schrieb", schriftlich, unterzeichn, unterschr, "~geständnis", Aussage, Bericht, Papier, Erklärung, übergeb, Verschluss]]
+  - id: mutter
+    critical: false
+    fact: Isla will es ihrer Mutter am selben Abend sagen.
+    wordings: [[Mutter], [Abend, heute, "noch am", sagen, erzähl, einweih, informier, erfahren, spricht]]
+  - id: knie
+    critical: false
+    fact: Islas Knie ist verletzt, sie geht am Stock.
+    wordings: [[Knie], ["~letz", "~stauch", Stock, humpel, schon, schaffen, angeschlagen]]
+  - id: uhr-und-brief
+    critical: false
+    fact: Isla hat die Uhr (zehn nach zwei) und den Brief in der Blechschachtel.
+    wordings: [["~uhr"], [Brief, "~schachtel", "zehn nach zwei", "2:10", "02:10", "2.10"]]
+  - id: callum-sucht
+    critical: false
+    fact: Callum will herausfinden, welche drei Boote es waren.
+    wordings: [[Callum], [herausfinden, ermittel, "~such", recherch, "~forsch", finden, klären], ["~boot", welche]]
+  - id: krankes-kind
+    critical: false
+    fact: Flett nahm das Geld, weil er ein krankes Kind hatte.
+    wordings: [[krank], [Kind, Sohn, Tochter]]

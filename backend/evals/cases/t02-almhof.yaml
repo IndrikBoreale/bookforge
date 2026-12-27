@@ -1,0 +1,40 @@
+title: Ruhe am Berg
+genre: crime
+chapter_title: Zwei Enzian
+time_anchor: Mittwoch, der Morgen nach dem Gutachten
+bible:
+  - {type: character, name: Lukas Feichtl, aliases: [Feichtl], description: "Kommissar aus dem Ort."}
+  - {type: character, name: Sabine Rott, aliases: [Rott], description: "Kollegin aus Augsburg."}
+  - {type: character, name: Vroni Zirngibl, aliases: [Vroni], description: "Schwiegertochter auf dem Hof."}
+  - {type: character, name: Josef Zirngibl, aliases: [Sepp], description: "Der tote Bauer."}
+  - {type: character, name: Hallhuber, description: "Jäger im Revier."}
+earlier:
+  - title: Montag
+    summary: Bauer Josef Zirngibl liegt tot an der Zirbe. Im Dorf spricht man von einem Jagdunfall.
+    time_anchor: Montag, früher Morgen
+    duration: ein Vormittag
+    events: [Josef Zirngibl wird tot an der Zirbe gefunden, Im Dorf ist von einem Schuss und einem Jagdunfall die Rede]
+    states:
+      Josef Zirngibl: {condition: Tot}
+      Lukas Feichtl: {knowledge: "Geht wie das Dorf von einem Schuss aus"}
+  - title: Das Gutachten
+    summary: Die Gerichtsmedizinerin stellt fest, dass zweimal geschossen wurde, erreicht Feichtl aber nicht. Vroni bricht zusammen und kommt ins Krankenhaus nach Kempten.
+    time_anchor: Dienstag, Abend
+    duration: wenige Stunden
+    events: ["Die Gerichtsmedizinerin findet Spuren zweier Schüsse und erreicht Feichtl nicht", "Vroni bricht zusammen, Rettungswagen nach Kempten"]
+    states:
+      Vroni Zirngibl: {location: Krankenhaus in Kempten, condition: "Nierenversagen, auf der Intensivstation"}
+timeline:
+  - id: zwei-schuesse
+    subtle: true
+    categories: [knowledge]
+    entity: Lukas Feichtl
+    start: »Es waren ja auch zwei Schüsse«, sagte er.
+    end: Das ist jemand, der nachlädt.«
+    note: Only the pathologist knows about the second shot and the minute between.
+  - id: vroni-im-stall
+    categories: [location, injury]
+    entity: Vroni Zirngibl
+    start: Am Ende der Stallgasse stand Vroni Zirngibl
+    end: »Hier hallt es immer.«
+    note: She is in intensive care in Kempten for at least a week.

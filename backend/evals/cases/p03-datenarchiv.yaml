@@ -1,0 +1,25 @@
+title: Was Ada vergisst
+genre: scifi
+style: Klare, moderne Prosa, wenig Fachsprache. Präsens, nah an Noor.
+script: |
+  In Neu-Rotterdam lagern Menschen ihre Erinnerungen in Archiven. Noor van Dijk arbeitet als
+  Löscherin: Sie entfernt, was Kunden loswerden wollen. Als eine alte Frau namens Ada Brinkhorst
+  eine Erinnerung löschen lässt, in der Noor selbst vorkommt, obwohl die beiden sich nie begegnet
+  sind, beginnt Noor nachzuforschen. Sie findet heraus, dass sie selbst Kundin des Archivs war.
+bible:
+  - {type: character, name: Noor van Dijk, aliases: [Noor], description: "34, Löscherin im Archiv. Reibt sich eine Narbe am rechten Handgelenk, deren Herkunft sie nicht kennt."}
+  - {type: character, name: Ada Brinkhorst, aliases: [Ada], description: "79, frühere Schleusenwärterin, scharfzüngig."}
+  - {type: character, name: Timo Bakker, aliases: [Timo], description: "Noors Schichtpartner, 29, redet zu viel, ist loyal."}
+  - {type: organization, name: Mnemosyne, description: "Das Archiv. Seine wichtigste Regel: Löscher dürfen Kunden außerhalb des Hauses nie ansprechen."}
+earlier:
+  - title: Routine
+    summary: Noor löscht Ada Brinkhorsts Erinnerung an einen Nachmittag am Deich und sieht darin sich selbst, zehn Jahre jünger, mit blutendem Handgelenk. Sie bricht die Löschung ab und meldet einen Gerätefehler.
+chapter_title: Der Deich
+brief: |
+  Noor sucht Ada auf, obwohl das verboten ist. Ada lässt sie herein oder auch nicht. Sie reden
+  über den Nachmittag am Deich. Noor geht mit einem Gegenstand nach Hause.
+plan: Offen sind, ob Ada Noor erkennt, was am Deich geschah und welchen Gegenstand Noor bekommt.
+draft: |
+  1. **Tee ohne Zucker**
+     POV: Noor | Ort: Adas Wohnung über der alten Schleuse | Zeit: später Nachmittag, Regen | Figuren: Noor, Ada
+     Noor steht vor der Tür und will schon gehen, da öffnet Ada und sagt, sie sei spät dran. Ada erkennt sie nicht als Löscherin, sondern als das Mädchen vom Deich. Sie macht Tee und erzählt beiläufig, sie habe damals ihren Schal um Noors Handgelenk gebunden und auf den Krankenwagen gewartet. Noor verschweigt, dass sie sich an nichts erinnert. Als Ada fragt, wer der Mann gewesen sei, der danebenstand und nicht half, kann Noor nicht antworten. Beim Abschied gibt Ada ihr den Schal, gewaschen, mit einem Fleck, der nicht mehr herausging. Emotionaler Kern: Noor bekommt einen Beweis für ein Leben, das ihr fehlt.

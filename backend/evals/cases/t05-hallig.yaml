@@ -1,0 +1,40 @@
+title: Land unter
+genre: romance
+chapter_title: Neununddreißig Gäste
+time_anchor: Samstag, der Tag des Festes
+bible:
+  - {type: character, name: Merit Boysen, aliases: [Merit], description: "Führt das Gasthaus auf der Hallig."}
+  - {type: character, name: Jonte Petersen, aliases: [Jonte], description: "Merits früherer Verlobter, Schiffbauer."}
+  - {type: character, name: Theda Boysen, aliases: [Theda], description: "Merits Großmutter."}
+  - {type: character, name: Ole Hansen, aliases: [Ole], description: "Merits Onkel."}
+  - {type: place, name: Süderoog, description: "Hallig in der Nordsee."}
+earlier:
+  - title: Der Ring
+    summary: Merit löst die Verlobung. Sie wirft Jontes Ring vom Anleger ins Wattenmeer.
+    time_anchor: Mitte August
+    duration: ein Abend
+    events: [Merit löst die Verlobung, Sie wirft den Ring vom Anleger ins Meer]
+    states:
+      Merit Boysen: {possessions: "Hat Jontes Ring mit dem blauen Stein ins Meer geworfen", relationships: "Von Jonte getrennt, liebt ihn noch"}
+  - title: Halifax
+    summary: Jonte nimmt eine Stelle auf einer Werft in Kanada an und fliegt ab. Er ruft aus Halifax an, Merit geht nicht ans Telefon.
+    time_anchor: "Freitag, der Tag vor dem Fest"
+    duration: ein Tag
+    events: [Jonte fliegt nach Kanada, Nachts ruft er aus Halifax an]
+    states:
+      Jonte Petersen: {location: "Halifax, Kanada"}
+timeline:
+  - id: blauer-stein
+    subtle: true
+    categories: [possession, other]
+    entity: Merit Boysen
+    also: [Jonte Petersen]
+    start: Eine Strähne verfing sich an dem kleinen blauen Stein
+    end: bis sie loskam.
+    note: The ring with the blue stone has been in the sea since chapter 1.
+  - id: jonte-am-anleger
+    categories: [location, travel]
+    entity: Jonte Petersen
+    start: Als alle auf dem Weg zur Warft waren, kam Jonte vom Deich herunter
+    end: »Nein.«
+    note: He has been in Halifax since Friday evening.

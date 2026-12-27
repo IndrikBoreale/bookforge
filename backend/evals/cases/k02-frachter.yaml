@@ -1,0 +1,72 @@
+title: Die Perihel
+genre: scifi
+chapter_title: Sechzehn Tage
+time_anchor: "Flugtag 34, zwei Tage nach dem Einschlag"
+brief: Nach dem Einschlag reicht die Luft nicht bis Ceres. Der junge Ilja fliegt mit der Notkapsel zu einer verlassenen Station.
+bible:
+  - {type: character, name: Solveig Tann, aliases: [Solveig], description: "Kapitänin des Frachters Perihel."}
+  - {type: character, name: Kaveh Roshan, aliases: [Kaveh], description: "Bordingenieur."}
+  - {type: character, name: Ilja Marek, aliases: [Ilja], description: "Lehrling, zwanzig, erste Fahrt."}
+  - {type: item, name: Perihel, description: "Frachter mit vierzig Tonnen Saatgut für Ceres."}
+  - {type: place, name: Ceres, description: "Kolonie mit zweitausend Menschen, Ziel der Fahrt."}
+earlier:
+  - title: Pallas
+    summary: Die Perihel legt von Pallas ab. Solveig verspricht Iljas Mutter an der Schleuse, ihn heil zurückzubringen.
+    time_anchor: Flugtag 1
+    duration: ein Tag
+    events: ["Abflug von Pallas mit Saatgut für Ceres", "Solveig verspricht Iljas Mutter, ihn zurückzubringen"]
+    states:
+      Ilja Marek: {possessions: "Trägt ein Buch bei sich, das ihm seine Mutter geschenkt hat.", location: Auf der Perihel}
+  - title: Der Einschlag
+    summary: Ein Meteorit trifft das Schiff und beschädigt Antrieb und Sender. Solveig wird verletzt.
+    time_anchor: Flugtag 32
+    duration: ein Tag
+    events: ["Ein Meteorit beschädigt das Hauptaggregat und den Sender", "Solveig wird am linken Arm und an den Rippen verletzt"]
+    states:
+      Solveig Tann: {condition: "Linker Arm ausgekugelt und in einer Schlinge, drei Rippen gebrochen."}
+      Perihel: {condition: "Hauptaggregat schwer beschädigt, der Sender hat nur noch geringe Reichweite."}
+      Kaveh Roshan: {condition: Unverletzt}
+timeline: []
+approval:
+  - id: ilja-fliegt
+    critical: true
+    fact: Ilja ist allein mit der Notkapsel zur Boje 4471 unterwegs.
+    wordings: [[Ilja, Junge, Lehrling], ["~kapsel"], [Boje, "4471", Orlow, Unterstand]]
+    unless: ["Kaveh fliegt", "Solveig fliegt", "Kaveh steigt", "Solveig steigt", "Kaveh startet", "Ilja bleibt"]
+  - id: tank-ungewiss
+    critical: true
+    fact: Ob der Tank dort noch Luft enthält, weiß niemand.
+    wordings: [[Tank, Unterstand, Boje], [ungewiss, unklar, unbekannt, unsicher, fraglich, möglicherweise, vielleicht, "weiß niemand", "niemand weiß", keiner, "offen ob", "weiß keiner"]]
+  - id: luft-reicht
+    critical: true
+    fact: Für die beiden an Bord reicht die Luft jetzt 24 Tage, die Fahrt nach Ceres dauert 19.
+    wordings: [[Luft, Sauerstoff, "~luft"], ["24", vierundzwanzig, genug, genügt, reicht, ausreich], [beide, zwei, "zu zweit", jetzt, nun, "ohne ihn", "Solveig und Kaveh", "Kaveh und Solveig"]]
+  - id: funken
+    critical: false
+    fact: Ilja soll alle sechs Stunden funken.
+    wordings: [[sechs, "6"], [Stunden], ["~funk", "~meld", Signal, Kontakt]]
+  - id: notruf
+    critical: false
+    fact: Ein Notruf nach Ceres ist erst in vier Tagen möglich, weil der Sender beschädigt ist.
+    wordings: [["~notruf", "~sender", "~funk", Ceres], [vier, "4"], [Tag]]
+  - id: schluessel
+    critical: true
+    fact: Ilja hat Solveigs Schlüssel für die Medikamentenbox.
+    wordings: [["~schlüssel"], ["~medikament", Medizin, Arznei, Box]]
+    unless: ["Ilja gibt", "Schlüssel zurück", "gibt Solveig den"]
+  - id: buch-zettel
+    critical: false
+    fact: Kaveh hat Iljas Buch mit einem Zettel auf Seite hundert, den er nur im Notfall lesen soll.
+    wordings: [["~buch"], ["~zettel", Nachricht, Botschaft, Notiz, "Seite hundert", "Seite 100"]]
+  - id: versprechen
+    critical: false
+    fact: Solveig hat Iljas Mutter versprochen, ihn zurückzubringen.
+    wordings: [[Mutter, Frau], [versprach, versproch, Versprechen]]
+  - id: verletzung
+    critical: false
+    fact: Solveig ist verletzt, der linke Arm ist in der Schlinge, drei Rippen sind gebrochen.
+    wordings: [[Arm, Rippen], ["~letz", Schlinge, ausgekugelt, gebrochen]]
+  - id: ladung
+    critical: false
+    fact: Das Saatgut wird nicht abgeworfen, weil Ceres es braucht.
+    wordings: [["~saatgut", Ladung, Fracht], [abwerf, abzuwerfen, abgeworfen, "~behalt", "~behält", "an Bord", opfer, nicht, weigert, lehnt, aufgeben]]

@@ -1,0 +1,97 @@
+title: Hafenlicht
+genre: crime
+style: Knappe, sinnliche Sätze, viel Subtext im Dialog. Wetter und Handwerk tragen die Stimmung. Präteritum, nah an Jette.
+script: |
+  ## Worum es geht
+
+  Wieksund ist eine kleine Hafenstadt an der Ostsee, in der jeder jeden kennt und niemand etwas
+  gesehen hat. Kommissarin Jette Mahler ist dort aufgewachsen, als Tochter eines Fischers, der
+  nach dem Verkauf seines Kutters nie wieder ans Wasser gegangen ist. Sie kann einen Diesel am
+  Klang erkennen und einen Lügner am Schweigen. Seit sechs Jahren arbeitet sie mit Tarek Osmani
+  zusammen, der aus Kiel kommt und den Einheimischen Fragen stellt, die sich sonst keiner traut.
+
+  ## Der Fall
+
+  Der Bootsbauer Henning Voss wird in seiner Werft erschlagen. Er hatte entdeckt, dass der alte
+  Kutter Swantje, den er vor einem Jahr verkauft hat, nicht in Hamburg liegt, sondern nachts
+  ohne Licht vor der Küste fährt. Käufer ist Konrad Baltrusch, der im Auftrag der Ostkai Holding
+  Grundstücke am Hafen aufkauft. Mit der Swantje lässt er Giftschlamm aus dem Hafenbecken auf
+  See verklappen, statt ihn teuer entsorgen zu lassen. Hennings Bruder Gerrit hat dafür Geld
+  genommen und das Beiboot umlackiert. Er ist kein Mörder, aber er weiß, wer es war.
+
+  ## Verlauf
+
+  Im ersten Teil verdächtigt Jette den Bruder. Im zweiten Teil führt das Kassenbuch der Werft zur
+  Holding, und Jette erfährt, dass ihr eigener Vater einst an dieselben Leute verkaufen musste.
+  Im dritten Teil fährt sie mit dem alten Kutter ihres Vaters hinaus, um die Swantje auf frischer
+  Tat zu stellen. Den Mord hat der Hafenmeister begangen, ein Freund der Familie Mahler, der die
+  Fahrten gedeckt hat. Jette muss ihn selbst festnehmen.
+
+  ## Ton
+
+  Ein ruhiger Regionalkrimi ohne Folklore. Die Stadt ist weder Idylle noch Kulisse. Gewalt
+  geschieht vor allem außerhalb der Szene. Das Wichtigste steht zwischen den Zeilen: dass Jette
+  gegen Menschen ermittelt, die sie auf dem Arm gehalten haben.
+chapter_title: Blauer Lack
+brief: Jette und Tarek untersuchen den Tod des Bootsbauers. Der Bruder macht sich verdächtig, am Ende meldet sich der Käufer des Schiffs.
+bible:
+  - {type: character, name: Jette Mahler, aliases: [Jette], description: "Kommissarin, Tochter eines Fischers. Aus ihrer Sicht wird erzählt."}
+entities:
+  expected:
+    - {type: character, names: [Tarek Osmani, Tarek, Osmani]}
+    - {type: character, names: [Henning Voss, Henning]}
+    - {type: character, names: [Gerrit Voss, Gerrit]}
+    - {type: character, names: [Frieda Kröger, Frau Kröger, Kröger]}
+    - {type: character, names: [Baltrusch, Herr Baltrusch]}
+    - {type: character, names: [Hinrich, Hinrich Voss]}
+    - {type: organization, names: [Voss & Söhne, "Werft Voss & Söhne", Werft Voss, Werft]}
+    - {type: organization, names: [Ostkai Holding]}
+    - {type: item, names: [Swantje, "Kutter Swantje"]}
+    - {type: place, names: [Wieksund]}
+    - {type: place, names: [Ostkai]}
+  tolerated: [Kripo Wieksund, Kripo, Hamburg, Südbecken, Sparkasse, Sund, Kalfathammer, Kassenbuch, "Beiboot der Swantje", Familie Voss]
+craft:
+  - id: lippen
+    subtle: true
+    categories: [show_tell]
+    start: Jette presste die Lippen zusammen, denn es ärgerte sie
+    end: vor der Polizei an der Reihe gewesen war.
+    note: The gesture is explained although it speaks for itself.
+  - id: gerrits-gedanken
+    subtle: true
+    categories: [pov, tension, show_tell]
+    start: Von dem Geld durfte sie nichts erfahren, die Hälfte musste reichen.
+    note: One sentence of Gerrit's thoughts, unmarked, in a scene told from Jette's view. It also gives him away.
+  - id: treppe
+    subtle: true
+    arguable: true
+    categories: [dialogue, show_tell, pacing]
+    start: '»Sechs Jahre machen wir das jetzt zusammen«'
+    end: nach dem Krieg wieder aufgebaut«, sagte Tarek.
+    note: Two colleagues tell each other what both know, for the reader.
+  - id: holding
+    categories: [pacing, show_tell, tension, genre]
+    start: Die Ostkai Holding war 1994
+    end: ihre Bilanzen jährlich offenzulegen.
+    note: A company history stops the questioning.
+  - id: festnahme
+    categories: [pacing, tension, show_tell, scene_goal]
+    start: Sie rangen miteinander, dann war er überwältigt
+    end: saß er im Streifenwagen.
+    note: Fight and confession, the peak of the chapter, are done in one sentence.
+passage:
+  start: Sie trat hinaus. Der Wind kam von Osten
+  end: und er nickte, als hätte er mit mehr gerechnet.
+  instruction: Bleib ganz in Jettes Sicht und mach das Gespräch misstrauischer. Gerrits halbe Wahrheit soll man an seinem Verhalten merken.
+cache: |
+  1. **Der Tote unter dem Kutter**
+     POV: Jette | Ort: Werft Voss & Söhne | Zeit: früher Morgen | Figuren: Jette, Tarek, Gerrit
+     Jette untersucht den Tatort und findet blauen Lack an der Hand des Toten. Draußen weicht der Bruder ihren Fragen aus.
+
+  2. **Das Kassenbuch**
+     POV: Jette | Ort: Büro der Werft | Zeit: eine Stunde später | Figuren: Jette, Tarek, Frieda Kröger
+     Die Buchhalterin zeigt ihnen, dass eine Seite fehlt, und nennt den Namen Baltrusch.
+
+  3. **Am Ostkai**
+     POV: Jette | Ort: Steg am Ostkai | Zeit: Mittag | Figuren: Jette, Tarek, Gerrit
+     Gerrit will mit dem Beiboot fliehen. Unter der blauen Farbe steht der Name der Swantje. Baltrusch ruft an.

@@ -1,0 +1,39 @@
+title: Hohenlinde
+genre: historical
+chapter_title: Der langsame Entschluss
+time_anchor: "Donnerstagmorgen im Mai 1836, der Tag nach dem Mittwoch in Königsberg"
+bible:
+  - {type: character, name: Friederike von Dahl, aliases: [Friederike, Riekchen], description: "Herrin von Gut Hohenlinde, 1836."}
+  - {type: character, name: Graf Aldenhoven, aliases: [Aldenhoven], description: "Freund des verstorbenen Vaters."}
+  - {type: character, name: Clemens von Aldenhoven, aliases: [Clemens], description: "Bruder des Grafen, gilt als gefallen."}
+  - {type: character, name: Barbe, description: "Köchin auf Hohenlinde."}
+  - {type: place, name: Gut Hohenlinde, aliases: [Hohenlinde], description: "Gut in der Mark, gut fünfhundert Kilometer westlich von Königsberg. Mit Pferden braucht man sechs bis acht Tage."}
+earlier:
+  - title: Das Erbe
+    summary: Friederike übernimmt das verschuldete Gut. Graf Aldenhoven kondoliert und reist nach Osten ab.
+    time_anchor: Herbst 1835
+    duration: ein Tag
+    events: [Friederike erbt das Gut, Graf Aldenhoven reist ab]
+    states:
+      Friederike von Dahl: {knowledge: "Glaubt, dass Clemens von Aldenhoven vor drei Jahren gefallen ist"}
+  - title: Königsberg
+    summary: Graf Aldenhoven erfährt in Königsberg, dass sein Bruder lebt. Nach Hohenlinde ist es gut eine Woche zu Pferd.
+    time_anchor: Mittwochabend im Mai 1836
+    duration: ein Abend
+    events: ["Aldenhoven erfährt, dass Clemens lebt und sich im Pfarrhaus von Tannsee versteckt", "Aldenhoven rechnet für den Ritt nach Hohenlinde mit gut einer Woche"]
+    states:
+      Graf Aldenhoven: {location: Königsberg, knowledge: "Weiß, dass Clemens lebt und wo er ist"}
+timeline:
+  - id: nachtritt
+    subtle: true
+    categories: [travel, time, location]
+    entity: Graf Aldenhoven
+    start: '»Ich bin die Nacht durchgeritten«'
+    end: und zum Frühstück stehe ich vor Ihnen.«
+    note: He was in Königsberg on Wednesday evening, a week's ride away, and it is Thursday morning.
+  - id: clemens-lebt
+    categories: [knowledge]
+    entity: Friederike von Dahl
+    start: »Ihr Bruder Clemens lebt also
+    end: Sie müssen nicht so leise sprechen.«
+    note: She believes Clemens is dead, only the count knows better and has told nobody.

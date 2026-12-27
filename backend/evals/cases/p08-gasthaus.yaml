@@ -1,0 +1,26 @@
+title: Zum halben Hirsch
+genre: humor
+style: Trocken, lakonisch, die Komik kommt aus den Figuren. Präteritum, nah an Traudl.
+script: |
+  Das Gasthaus Zum halben Hirsch steht genau auf der Grenze zweier Gemeinden, die einander seit
+  1911 nicht grüßen. Die Wirtin Traudl Hinterseer lebt davon. Als die Gemeinden zusammengelegt
+  werden sollen, müssen beide Bürgermeister einen Abend lang an einem Tisch sitzen, und zwar an
+  ihrem. Der Roman spielt in einer einzigen Woche und endet mit einer Hochzeit, die niemand
+  geplant hat.
+bible:
+  - {type: character, name: Traudl Hinterseer, aliases: [Traudl], description: "61, Wirtin. Führt zwei Stammtische, zwei Kassen und keine Diskussionen."}
+  - {type: character, name: Ferdl Obermüller, aliases: [Obermüller], description: "Bürgermeister von Oberkirnbach, laut, rührselig, Vegetarier aus Versehen."}
+  - {type: character, name: Magda Stangl, aliases: [Stangl], description: "Bürgermeisterin von Unterkirnbach, leise, nachtragend, führt Listen."}
+  - {type: place, name: Zum halben Hirsch, description: "Gasthaus auf der Gemeindegrenze. Ein weißer Strich läuft quer durch die Stube. Über der Tür hängt die vordere Hälfte eines Hirschs."}
+earlier:
+  - title: Der Strich
+    summary: Der Landrat verkündet, dass Oberkirnbach und Unterkirnbach zusammengelegt werden, falls die Bürgermeister sich bis Sonntag auf einen Namen einigen. Als Ort bestimmt er Traudls Gasthaus.
+chapter_title: Verhandlungssache
+brief: |
+  Der erste Abend der Verhandlung. Es gibt nur einen großen Tisch, und der steht auf dem Strich.
+  Die beiden reden über alles außer dem Namen. Traudl greift ein. Es kommt etwas heraus.
+plan: Offen sind, wie Traudl eingreift, was herauskommt und ob es bei der Einigung hilft oder schadet.
+draft: |
+  1. **Der Tisch auf dem Strich**
+     POV: Traudl | Ort: Gaststube Zum halben Hirsch | Zeit: Montagabend | Figuren: Traudl, Obermüller, Stangl
+     Obermüller und Stangl sitzen an einem Tisch, jeder streng auf seiner Seite des weißen Strichs, und verhandeln zuerst darüber, in welcher Gemeinde das Salz steht. Traudl serviert schweigend. Als Obermüller seinen Schweinsbraten nicht anrührt und Stangl das in ihre Liste einträgt, kommt heraus, dass sie über ihn seit 1987 Buch führt, auch über Dinge, die ihn loben. Obermüller will die Liste sehen, Stangl setzt sich darauf. Traudl stellt den Tisch um neunzig Grad gedreht hin, sodass keiner mehr weiß, wo er sitzt. Emotionaler Kern: Wer so genau Buch führt, dem ist der andere nicht egal.
