@@ -24,6 +24,8 @@ from app.projects import store as projects
 
 CUSTOM_ID = "book-review"
 POLL_SECONDS = 30
+# The API keeps the results of a batch for 29 days
+KEPT_SECONDS = 28 * 24 * 3600
 
 
 class Pending(BaseModel):
@@ -105,7 +107,7 @@ def answers[M: BaseModel](
         json.dumps(requests, sort_keys=True, ensure_ascii=False).encode()
     ).hexdigest()
     pending = _pending.load(slug, phase)
-    if pending is not None and _holds(pending, sent, fingerprint):
+    if pending is not None and _holds(slug, phase, pending, sent, fingerprint):
         batch_calls.reopen(pending.batch_id)
     else:
         pending = Pending(batch_id=llm.batch_submit(sent), fingerprint=fingerprint)
@@ -128,8 +130,11 @@ def answers[M: BaseModel](
     return answered
 
 
-def _holds(pending: Pending, requests: list[dict], fingerprint: str) -> bool:
-    """Whether the pending batch has all these requests, exactly as they would be sent now."""
+def _holds(slug: str, phase: str, pending: Pending, requests: list[dict], fingerprint: str) -> bool:
+    """Whether the pending batch has all these requests, exactly as they would be sent now, and
+    the API still has its results."""
+    if time.time() - _pending.path(slug, phase).stat().st_mtime > KEPT_SECONDS:
+        return False
     sent = batch_calls.sent_hashes(pending.batch_id)
     if not sent:  # Submitted before the requests were remembered
         return pending.fingerprint == fingerprint

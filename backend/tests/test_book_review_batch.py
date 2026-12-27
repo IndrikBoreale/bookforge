@@ -1,5 +1,6 @@
 """Book review over the Batch API (book/review_batch.py) and estimates with cache reads."""
 
+import os
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -80,6 +81,11 @@ def test_cancelled_batch_is_picked_up_by_the_next_run_of_the_same_text(written):
     review_batch.done(written)
     ask("Neu")
     assert len(batch.batches) == 3
+    # The API has forgotten a batch that old
+    path = review_batch._pending.path(written)
+    os.utime(path, times=(path.stat().st_mtime - 29 * 24 * 3600,) * 2)
+    ask("Neu")
+    assert len(batch.batches) == 4
 
 
 def test_a_batch_from_before_the_requests_were_remembered_is_still_used(written):
