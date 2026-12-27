@@ -137,6 +137,7 @@ function BetaJobStatus({ job }: { job: BetaJob }) {
         // The steps of a run that is over are all ticked, which is wrong for a failed one
         steps={job.status === 'failed' ? undefined : PHASES.map((phase) => ({ key: phase, label: t(`betaReaders.phase.${phase}`) }))}
         current={job.phase === 'done' ? 'report' : job.phase}
+        repeating={job.status === 'in_progress' && !!job.counts.repeating}
       />
       {failed.length > 0 && (
         <p className="muted">{t('betaReaders.run.failed', { list: failed.join(', ') })}</p>

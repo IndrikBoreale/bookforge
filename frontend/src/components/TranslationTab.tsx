@@ -149,6 +149,7 @@ export default function TranslationTab({ project }: { project: Project }) {
                 done={Object.values(job.chapters).filter((s) => s !== 'pending').length}
                 total={Object.keys(job.chapters).length}
                 unit={t('translation.chaptersUnit')}
+                repeating={!!job.counts.repeating}
               />
             )}
             <ul className="chapter-list">

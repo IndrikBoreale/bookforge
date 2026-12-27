@@ -16,7 +16,7 @@
     "reviewing": "Prüfe das ganze Buch …",
     "reviewIntro": "Prüft alle Kapitel mit Text: Claude liest das ganze Manuskript auf Widersprüche, Zeitfehler und offene Handlungsfäden. Dazu kommen die Kapitelprüfungen, Abweichungen im Stil und wiederkehrende Wendungen. Die Logik-Prüfung läuft als Batch zum halben Preis, je nach Buchlänge etwa 0,15 bis 0,75 US-Dollar; sie dauert meist unter einer Stunde, höchstens 24 Stunden. Ohne Batch beginnt sie sofort und kostet doppelt so viel.",
     "reviewedAt": "Letzte Prüfung: {{date}}",
-    "reviewInterrupted": "Die letzte Gesamtprüfung wurde durch einen Neustart unterbrochen. Sie läuft nicht von selbst weiter, damit keine Kosten ungefragt entstehen; starte sie bei Bedarf erneut.",
+    "reviewInterrupted": "Die letzte Gesamtprüfung wurde durch einen Neustart unterbrochen. Sie läuft nicht von selbst weiter, damit keine Kosten ungefragt entstehen. Starte sie bei Bedarf erneut: Ein bereits abgeschickter Batch wird übernommen, ohne noch einmal zu bezahlen.",
     "continuity": "Logik und Kontinuität",
     "continuitySkipped": "Ohne Claude geprüft.",
     "noFindings": "Keine Widersprüche gefunden.",

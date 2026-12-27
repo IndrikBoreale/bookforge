@@ -15,6 +15,7 @@ function usePhaseLabel() {
   const { t } = useTranslation()
   return (job: Job) => {
     if (!job.phase) return ''
+    if (job.phase === 'repeat') return t('ui.job.phaseRepeat')
     const key = {
       autopilot: job.status === 'running' ? `autopilot.step.${job.phase}` : `autopilot.stop.${job.phase}`,
       beta_readers: `betaReaders.phase.${job.phase}`,

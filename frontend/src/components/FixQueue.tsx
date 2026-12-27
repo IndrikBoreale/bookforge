@@ -27,10 +27,10 @@ export default function FixQueue({ slug, refreshKey }: Props) {
     deps: [slug, refreshKey],
     isRunning: (q) => isFixJobRunning(q.job),
     ms: POLL_MS,
-    // Poll the batch while it runs; the queue reloads once it has ended
+    // Poll the batch while it runs; the queue reloads once there is something new to show
     tick: async () => {
       const job = await autofixApi.job(slug)
-      if (job?.status === 'ended') await reload()
+      if (job?.status === 'ended' || job?.counts.repeating) await reload()
     },
     cost: { slug, action: 'autofix', enabled: (q) => q.candidates.length > 0 },
   })
@@ -106,7 +106,13 @@ function JobStatus({ job, format }: { job: FixJob; format: (date: string) => str
     return (
       <div className="stack">
         <p className="hint">{t('autofix.queue.batchRunning', { date: format(job.created_at) })}</p>
-        <JobProgress running startedAt={job.created_at} done={states.filter((s) => s !== 'pending').length} total={states.length} />
+        <JobProgress
+          running
+          startedAt={job.created_at}
+          done={states.filter((s) => s !== 'pending').length}
+          total={states.length}
+          repeating={!!job.counts.repeating}
+        />
       </div>
     )
   }

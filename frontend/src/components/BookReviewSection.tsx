@@ -78,8 +78,9 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
     if (stopped) reviewJob.setJob(stopped)
   }
 
+  const phase = job?.phase === 'repeat' ? 'continuity' : job?.phase
   const steps = (['continuity', 'checks', 'summary'] as const)
-    .filter((key) => key !== 'continuity' || job?.phase === 'continuity' || withClaude)
+    .filter((key) => key !== 'continuity' || phase === 'continuity' || withClaude)
     .map((key) => ({ key, label: t(`book.reviewSteps.${key}`) }))
 
   const chapterLink = (n: number, quote?: string) =>
@@ -117,7 +118,8 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
           total={job.total}
           unit={t('planning.unit')}
           steps={steps}
-          current={job.phase}
+          current={phase}
+          repeating={job.phase === 'repeat'}
           onCancel={() => void stop()}
         />
       )}
