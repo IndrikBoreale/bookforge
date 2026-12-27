@@ -14,18 +14,11 @@ from app.costs import pricing
 # Characters per token: as in app/costs/estimate.py, and a deliberately low value for the bound
 EXPECTED_CHARS, SAFE_CHARS = 3.5, 2.5
 SAFE_OVERHEAD = 500  # tokens the API adds itself (answer format, roles)
-# The 5.6 models cost the same as 5.5; the app's table gets them with M32 slice 1
-_SAME_PRICE = {
-    "claude-opus-5-6": "claude-opus-5-5",
-    "claude-sonnet-5-6": "claude-sonnet-5-5",
-}
 
 
 def table() -> pricing.Pricing:
-    models = dict(pricing.DEFAULT_MODELS)
-    for name, same in _SAME_PRICE.items():
-        models.setdefault(name, models[same])
-    return pricing.Pricing(models=models)
+    """The prices the app ships, without the changes the author made in their data folder."""
+    return pricing.Pricing(models=dict(pricing.DEFAULT_MODELS))
 
 
 @dataclass(frozen=True)
