@@ -32,7 +32,8 @@ Action = Literal[
     "content_notes",
 ]
 
-TOKENS_PER_WORD = 1.8
+# Six to seven characters with the space after it
+CHARS_PER_WORD = 6.3
 THINKING_ALLOWANCE = 4000
 REVIEW_OUTPUT = 8000
 CLARIFY_OUTPUT = 1500
@@ -54,10 +55,27 @@ class Estimate(BaseModel):
     exceeds_budget: bool
 
 
-def tokens(text: str, model: str | None = None) -> int:
+def _ratio(model: str | None) -> float:
     """`model` matters for the older tokenizer only; the project is the request's."""
-    ratio = calibration.chars_per_token(model, tracker.current().project).value
-    return int(len(text) / ratio) + 1
+    return calibration.chars_per_token(model, tracker.current().project).chars_per_token
+
+
+def tokens(text: str, model: str | None = None) -> int:
+    return int(len(text) / _ratio(model)) + 1
+
+
+def word_tokens(words: int, model: str | None = None) -> int:
+    """The tokens of `words` words of prose."""
+    return int(words * CHARS_PER_WORD / _ratio(model))
+
+
+def price(model: str, calls: int, inp: int, out: int, batch: bool = False) -> float:
+    """Cost of `calls` calls with these totals. Each is priced by itself (at their average),
+    as a higher price for long prompts applies per call, not to their sum."""
+    if not calls:
+        return 0.0
+    each = {"input_tokens": round(inp / calls), "output_tokens": round(out / calls)}
+    return pricing.cost_usd(model, batch=batch, **each) * calls
 
 
 def _review(slug: str, batch: bool = False) -> tuple[str, bool, int, int, int]:
@@ -120,14 +138,14 @@ def _chapter(
             project.translation_of, number, previous, "x" if rewrite else ""
         )
         source_words = len(chapters.current_content(project.translation_of, number).split())
-        output = int(source_words * TOKENS_PER_WORD) + THINKING_ALLOWANCE
+        output = word_tokens(source_words, model) + THINKING_ALLOWANCE
         return model, False, 1, tokens(prompt, model), output
     from app.generation import context, pipeline
 
     system, base, task, _kind = pipeline.draft_parts(slug, number, "x" if rewrite else "", exclude)
     texts = [*system, base, task]
     inp = sum(tokens(t, model) for t in texts) + PROMPT_OVERHEAD
-    output = int(context.target_words(project, number) * TOKENS_PER_WORD) + THINKING_ALLOWANCE
+    output = word_tokens(context.target_words(project, number), model) + THINKING_ALLOWANCE
     cached = _cached_input(slug, number, system, base, model)
     cost = pricing.cost_usd(
         model, input_tokens=inp - cached, cache_read_tokens=cached, output_tokens=output
@@ -199,6 +217,7 @@ register_estimator(
 register_estimator("clarify", lambda slug, n, exclude: _clarify(slug, n), chapter=True)
 
 
+@calibration.once()
 def estimate(
     slug: str, action: Action, chapter: int | None = None, exclude: Collection[str] = ()
 ) -> Estimate:
@@ -206,10 +225,7 @@ def estimate(
     if needs_chapter and chapter is None:
         raise bad_request("costs.chapter_required")
     model, batch, calls, inp, out, *own = fn(slug, chapter, exclude)
-    if own:
-        cost = own[0]
-    else:
-        cost = pricing.cost_usd(model, input_tokens=inp, output_tokens=out, batch=batch)
+    cost = own[0] if own else price(model, calls, inp, out, batch)
     return make(slug, action, model, batch, calls, inp, out, cost)
 
 

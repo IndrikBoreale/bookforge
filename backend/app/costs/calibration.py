@@ -7,14 +7,19 @@ but is not part of `prompt_chars`.
 """
 
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from statistics import median
 
 from pydantic import BaseModel
 
 from app.db import connect
 
-# Until enough calls are recorded
-DEFAULT = 3.5
+# Until enough calls are recorded. Claude 4.7 and later count the same text as about 30 % more
+# tokens than the models before (docs, "Token counting"), so their start value is lower.
+DEFAULT = 2.5
+DEFAULT_OLDER = 3.5
 # Values outside are a mistake in the data, not a language
 BOUNDS = (1.8, 4.5)
 MIN_CALLS = 10
@@ -28,45 +33,67 @@ TEXT_PROFILES = (
     "autopilot_passage",
     "rewrite_passage",
 )
-# Claude 4.7 and later count the same text as about 30 % more tokens than these
 _OLDER = re.compile(r"claude-(3.*|(opus|sonnet|haiku)-4(-[0-6])?(-\d{8})?)")
 
 
 class Calibration(BaseModel):
-    chars_per_token: float = DEFAULT
+    chars_per_token: float
     calls: int = 0  # Calls it rests on, or those there are while it is the standard value
     measured: bool = False
 
-    @property
-    def value(self) -> float:
-        return self.chars_per_token
+
+# Values already read within `once`
+_cache: ContextVar[dict | None] = ContextVar("bookforge_calibration", default=None)
 
 
-def older_tokenizer(model: str) -> bool:
-    return bool(_OLDER.fullmatch(model))
+@contextmanager
+def once() -> Iterator[None]:
+    """Read each value once within, e.g. for one estimate that counts many texts."""
+    if _cache.get() is not None:
+        yield
+        return
+    token = _cache.set({})
+    try:
+        yield
+    finally:
+        _cache.reset(token)
+
+
+def _rows(older: bool, project: str | None) -> list:
+    marks = ", ".join("?" for _ in TEXT_PROFILES)
+    own, params = ("AND project = ?", (project,)) if project else ("", ())
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT model, prompt_chars,"
+            " input_tokens + cache_read_tokens + cache_write_tokens AS tokens FROM llm_usage"
+            f" WHERE profile IN ({marks}) AND prompt_chars >= ? {own}"
+            " AND input_tokens + cache_read_tokens + cache_write_tokens > 0"
+            " ORDER BY created_at DESC LIMIT ?",
+            (*TEXT_PROFILES, MIN_CHARS, *params, SAMPLE),
+        ).fetchall()
+    return [r for r in rows if bool(_OLDER.fullmatch(r["model"])) == older]
+
+
+def _measure(older: bool, project: str | None) -> Calibration:
+    rows = _rows(older, project) if project else []
+    if len(rows) < MIN_CALLS:
+        rows = _rows(older, None)
+    if len(rows) < MIN_CALLS:
+        return Calibration(chars_per_token=DEFAULT_OLDER if older else DEFAULT, calls=len(rows))
+    ratio = median(r["prompt_chars"] / r["tokens"] for r in rows)
+    low, high = BOUNDS
+    return Calibration(
+        chars_per_token=round(min(max(ratio, low), high), 2), calls=len(rows), measured=True
+    )
 
 
 def chars_per_token(model: str | None = None, project: str | None = None) -> Calibration:
     """For the tokenizer of `model` (none: the current one), from the project's own calls if
     there are enough of them, so its language counts, else from those of all projects."""
-    marks = ", ".join("?" for _ in TEXT_PROFILES)
-    with connect() as conn:
-        rows = conn.execute(
-            "SELECT project, model, prompt_chars,"
-            " input_tokens + cache_read_tokens + cache_write_tokens AS tokens FROM llm_usage"
-            f" WHERE profile IN ({marks}) AND prompt_chars >= ?"
-            " AND input_tokens + cache_read_tokens + cache_write_tokens > 0"
-            " ORDER BY created_at DESC LIMIT ?",
-            (*TEXT_PROFILES, MIN_CHARS, SAMPLE),
-        ).fetchall()
-    older = older_tokenizer(model or "")
-    rows = [r for r in rows if older_tokenizer(r["model"]) == older]
-    own = [r for r in rows if project and r["project"] == project]
-    found = own if len(own) >= MIN_CALLS else rows
-    if len(found) < MIN_CALLS:
-        return Calibration(calls=len(found))
-    ratio = median(r["prompt_chars"] / r["tokens"] for r in found)
-    low, high = BOUNDS
-    return Calibration(
-        chars_per_token=round(min(max(ratio, low), high), 2), calls=len(found), measured=True
-    )
+    older = bool(_OLDER.fullmatch(model or ""))
+    cache = _cache.get()
+    if cache is None:
+        return _measure(older, project)
+    if (older, project) not in cache:
+        cache[older, project] = _measure(older, project)
+    return cache[older, project]

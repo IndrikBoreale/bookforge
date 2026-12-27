@@ -8,8 +8,14 @@ half price; phase C as one normal call over all reactions. Prompt caching is ign
 from app.beta_readers import jobs, reading
 from app.beta_readers import reading_store as saved
 from app.beta_readers.models import RunRequest
-from app.costs import pricing
-from app.costs.estimate import PROMPT_OVERHEAD, THINKING_ALLOWANCE, register_estimator, tokens
+from app.costs import calibration
+from app.costs.estimate import (
+    PROMPT_OVERHEAD,
+    THINKING_ALLOWANCE,
+    price,
+    register_estimator,
+    tokens,
+)
 from app.errors import bad_request
 from app.projects import store as projects
 
@@ -20,6 +26,7 @@ REPORT_INPUT = 350  # per persona and chapter, as the compact reaction text
 REPORT_OUTPUT = 6000
 
 
+@calibration.once()
 def estimate(slug: str, request: RunRequest) -> tuple[str, bool, int, int, int, float]:
     """model, batch, calls, input tokens, output tokens, cost in USD."""
     projects.get_project(slug)
@@ -47,11 +54,11 @@ def estimate(slug: str, request: RunRequest) -> tuple[str, bool, int, int, int, 
     for _n, prompt, *_ in planned:
         inp += tokens(system) + tokens(prompt)
         out += len(personas) * REACTION_OUTPUT + THINKING_ALLOWANCE
-    cost = pricing.cost_usd(model, input_tokens=inp, output_tokens=out, batch=True)
+    cost = price(model, len(missing) + len(planned), inp, out, batch=True)
 
     report_in = len(selected) * len(personas) * REPORT_INPUT + PROMPT_OVERHEAD
     report_out = REPORT_OUTPUT + THINKING_ALLOWANCE
-    cost += pricing.cost_usd(model, input_tokens=report_in, output_tokens=report_out)
+    cost += price(model, 1, report_in, report_out)
     calls = len(missing) + len(planned) + 1
     return model, True, calls, inp + report_in, out + report_out, cost
 
