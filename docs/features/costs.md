@@ -17,3 +17,58 @@ Spec for M13. Status and decisions: [roadmap](../roadmap/index.md).
 - Estimates before rewrite/retranslation, whole-book review and batch translation (`GET /api/projects/{slug}/costs/estimate`), computed from the actual prompt size (characters / 3.5, plus an allowance for thinking tokens). Cache reads count only where the entry is alive for sure: a draft or rewrite reads the stable book block within an hour of the project's last call and the chapter context within five minutes of the chapter's last draft or rewrite (`_cached_input`, `tracker.last_call_at`); everything else stays on the safe (higher) side. `review_batch` estimates the whole-book review over the Batch API at half the price.
 - Optional budget per project (`project_budgets` in `global.db`): warning from 80 %. Once used up, every further Claude call of that project is blocked (`costs.budget_exceeded`) until the author confirms it; `request()` in `api.ts` asks and repeats the request with the header `X-BookForge-Budget-Confirmed`. Actions whose estimate would exceed the budget also ask first.
 - Streams aborted or failed mid-way have no final usage: input and cache tokens come from the message snapshot, output tokens are estimated from the text and thinking received so far (about four characters per token; a flat 4,000 tokens per thinking block whose text is omitted or redacted, the default display on current models). A call cancelled before Claude has begun to answer is booked by its first event, a moment after the cancel.
+
+## M32 Lower Claude costs per book
+Goal, basis and decisions: [m32](../roadmap/m32-ai-cost-optimization.md).
+
+### Usage per call profile
+- `llm_usage` also stores `profile`, `effort`, `duration_ms`, `stop_reason`, `cache_write_1h_tokens` and `prompt_chars` (length of the prompt text, to calibrate the characters-per-token estimate). All columns are nullable: rows from before M32 keep them empty, and older code ignores them. Every call has a profile, also streamed and batch calls; for a batch it is remembered when the batch is submitted, because results arrive later without it.
+- An aborted stream is recorded with the stop reason `aborted`.
+
+### Incomplete answers
+- An answer that ends with `max_tokens` raises `llm.too_long`, for every kind of call. It used to be returned as if complete by calls that do not stream, so a cut "story so far" recap could be stored and reach every later chapter.
+- `schema_enforcement_failed` (Claude models after 5.5) counts as an invalid structured answer.
+- `max_tokens` includes thinking, so the recap's ceiling is 6,000.
+
+### Profile overrides
+- `data/ai-profiles.json` may set model and effort per profile. Without the file every profile behaves as declared in its `call_profiles.py`. An unreadable file or an unknown profile, model role or effort is ignored with a log line, never an error for the author. Estimates use the same resolution.
+- An invalid structured answer (not parseable, `schema_enforcement_failed`) is asked again once on the next stronger role (`fast` to `review` to `analysis`), with the profile's effort. On the strongest role there is no second call. Both calls are recorded. Refusals, `max_tokens`, budget and API errors never fall back this way.
+
+### Quality comparison
+`backend/evals/`, started only by hand (`uv run python -m evals run <suite>`), never part of `scripts/check` or CI. It prints the expected cost first, calls Claude only with `--confirm` and stops at a dollar limit. It uses the app's own prompt functions on a throwaway project in a temporary data folder. Cases in the repository are invented; the owner's own chapters stay in `data/evals/`, as do results, blind texts and their key.
+
+| Stage | Suite | Cases and runs | Arms (first one: today) | Pass mark |
+|---|---|---|---|---|
+| 1 | `cache` | clarifying questions, scene plan, draft, passage in a row; 2 rounds | today's layout, new layout | from the second call on, cache reads cover at least 90 % of the book block |
+| 1 | `json` | 10 clarifying questions, 10 scene plans without API schema | Opus 5.5 medium | at least 19 of 20 valid |
+| 2 | `entities` | 12 German and 4 English chapters, 3 runs | Sonnet 5.5 low, Haiku 5.5 medium | recall at least 95 % and at most 2 points below today; false alarms at most 5 points above; no run below 90 % |
+| 2 | `craft` | 12 chapters with 5 planted weaknesses each, 3 runs | Opus 5.5 medium, Sonnet 5.6 medium | recall at most 5 points below today; at most 10 % more false alarms |
+| 2 | `timeline` | 12 chapters with 2 planted contradictions each, 4 clean ones, 3 runs | Opus 5.5 medium, Sonnet 5.6 medium | recall at most 5 points below today; at most 1 false alarm on the clean chapters |
+| 2 | `approval` | 6 chapters with listed key facts, 3 runs | Sonnet 5.5 low, Sonnet 5.6 low, Opus 5.5 low | every critical fact in every run; at least 95 % of all facts |
+| 3 | `passages` | 12 German passages, blind | Opus 5.5 high, Opus 5.5 medium, Opus 5.6 medium, Sonnet 5.6 medium | the owner rates at least 9 of 12 as good or better; no factual, name or joining error |
+| 3 | `drafts` | 8 scenes of 1,000 words, blind | Opus 5.5 high, Opus 5.5 medium, Opus 5.6 medium | the owner rates at least 6 of 8 as good or better; no factual error |
+
+Stage 2 runs over the Batch API. An optional judgement by Claude for stage 3 is extra information and never decides. The number of cases shows clear losses, not fine ones.
+
+### Slices
+A slice starts from `main` once everything in "Depends on" is merged. Rounds: 1 and 2; then 3, 4 and 5; then 6.
+
+| # | Slice | Contains | Depends on | Branch |
+|---|---|---|---|---|
+| 1 | Foundation | this spec and the roadmap file; usage per call profile, incomplete answers, prices of the 5.6 models, profile overrides with one fallback on an invalid answer (~700 LoC) | – | claude/costs-1-foundation |
+| 2 | Quality comparison | `backend/evals/` with all suites, blind view, cost limit and invented cases; sets model and effort itself (hardly any LoC in `app/`) | – | claude/costs-2-evals |
+| 3 | Cache layout | chapter context of passages as cached prefix, variants start one after another, effort per message, no one-hour write for one-off calls, one fixed auto-fix schema; clarifying questions and scene plan without API schema so they share the draft's book block, with fallback and a switch (~500 LoC) | 1, 2; stage 1 before its merge | claude/costs-3-cache-layout |
+| 4 | Batch and refusals | whole-book review as a batch by default; a refused part of a batch is asked once more as a direct call with server-side fallback, after a budget check (~250 LoC) | 1 | claude/costs-4-batch |
+| 5 | Cost insight and control | costs per profile, projection to the end of the book, note on unusually expensive calls, estimate against actual cost, calibrated characters per token; model and effort per function as an advanced setting (~700 LoC) | 1 | claude/costs-5-insight |
+| 6 | Switches and presets | every switch that passed its suite, the three presets, removal of the unused `rewrite_passage` profile (~300 LoC) | 3, 4, 5; stages 2 and 3 | claude/costs-6-presets |
+
+In the second round slice 4 owns `app/llm/batch.py` and `app/book/`, slice 3 the rest of `app/llm/`, slice 5 `app/costs/` and the cost pages.
+
+| # | Accepted when | Measured by | Way back |
+|---|---|---|---|
+| 1 | every normal, streamed and batch call has profile, effort, duration and stop reason; a cut recap is not stored; models are unchanged without overrides | no new row without a profile | revert; the extra columns do not disturb older code |
+| 2 | a dry run shows costs without an API call; the dollar limit is tested; a deliberately bad answer fails | cost per stage against its estimate | delete the folder |
+| 3 | tests compare the assembled prompt text; stage 1 passed, otherwise the switch stays off | one one-hour write per chapter instead of three; cache reads over 60 % of a passage's prompt; fallbacks under 5 % | the switch, else revert |
+| 4 | a refused part is repeated exactly once, finished parts are kept | batch share of `book_review` | change the default back |
+| 5 | the projection matches the recorded rows; a new model can be tried without a code change | mean estimate error under 25 % | delete the override |
+| 6 | only profiles that passed are changed; "Best quality" equals the state before M32 | cost per chapter and profile before and after | override per profile, or "Best quality" |
