@@ -8,6 +8,7 @@ from collections import Counter
 
 from app.clarify import service as clarify
 from app.generation import scenes
+from app.llm.schema import strict_schema
 from app.projects import store as projects
 from evals import arms as arm_tools
 from evals import cases as case_tools
@@ -22,10 +23,11 @@ from evals.scoring import ArmStats, Graded, Mark, judge, percent
 from evals.suites.base import Result, Suite, key_of
 
 MIN_VALID = 0.95  # 19 of 20
-# Step -> call profile, answer model of the app and the list that must not be empty
+# Step -> call profile, answer model of the app, the schema in the prompt, and the list that must
+# not be empty (having no question is fine, a scene plan without a scene is an error)
 STEPS = {
-    "questions": ("clarify", clarify._Questions, "questions"),
-    "scenes": ("scene_plan", scenes.ScenePlan, "scenes"),
+    "questions": ("clarify", clarify._Questions, clarify.SCHEMA, None),
+    "scenes": ("scene_plan", scenes.ScenePlan, strict_schema(scenes.ScenePlan), "scenes"),
 }
 
 
@@ -57,7 +59,7 @@ class JsonSuite(Suite):
         arm, result = self.arms[0].name, Result()
         stats, valid, fenced = ArmStats(arm), Counter[str](), 0
         for case in cases:
-            for step, (_profile, model, field) in STEPS.items():
+            for step, (_profile, *expected) in STEPS.items():
                 answer = run.answers.get(f"{key_of(arm, case.id, 1)}/{step}")
                 if answer is None or answer.status == wire.ERROR:
                     stats.missing += 1
@@ -65,7 +67,7 @@ class JsonSuite(Suite):
                 stats.rows.append(Graded(case.id, 1, Grade(), answer.status))
                 why = answer.status
                 if answer.status == wire.OK:
-                    why = grader.problem(answer.text, model, field)
+                    why = grader.problem(answer.text, *expected)
                     fenced += grader.is_fenced(answer.text)
                 valid[case.id] += not why
                 if why:

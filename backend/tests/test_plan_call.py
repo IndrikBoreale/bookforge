@@ -11,6 +11,7 @@ from app.costs.tracker import connect
 from app.errors import AppError
 from app.generation import context, scenes
 from app.llm import described, profiles
+from app.llm.overrides import ProfileOverride, ProfileOverrides
 from app.llm.request import _request
 from app.llm.schema import strict_schema
 from app.projects import store as projects
@@ -110,51 +111,124 @@ def test_a_code_block_around_the_json_is_fine(chapter, monkeypatch, shared, kind
     assert len(sdk.requests) == 1
 
 
-HALF_A_SCENE = {**SCENES[0], "title": ""}
+def scenes_with(**changes) -> str:
+    """A plan whose second scene has changed; a field that is None is left out."""
+    second = {k: v for k, v in {**SCENES[1], **changes}.items() if v is not None}
+    return json.dumps({"scenes": [SCENES[0], second]})
+
+
+def question_with(**changes) -> str:
+    return json.dumps({"questions": [{**QUESTION, **changes}]})
+
+
+def question_without(key: str) -> str:
+    return json.dumps({"questions": [{k: v for k, v in QUESTION.items() if k != key}]})
+
+
+GERMAN = {"titel": "Hafen", "ort": "Hafen", "zeit": "", "figuren": [], "zusammenfassung": "Ruf."}
+# What the API schema would rule out, by kind of call
 BAD = [
-    "Gern! Hier ist der Plan.",
-    "",
-    "[]",
-    json.dumps({"plan": SCENES}),
-    json.dumps({"scenes": SCENES[0]}),
-    json.dumps({"scenes": [*SCENES, HALF_A_SCENE]}),
+    ("scene_plan", "Gern! Hier ist der Plan."),
+    ("scene_plan", ""),
+    ("scene_plan", "[]"),
+    ("scene_plan", json.dumps({"plan": SCENES})),
+    ("scene_plan", json.dumps({"scenes": SCENES[0]})),
+    ("scene_plan", json.dumps({"scenes": [SCENES[0], GERMAN]})),
+    ("scene_plan", scenes_with(characters="Mara, Jonas")),
+    ("scene_plan", scenes_with(characters=None)),
+    ("scene_plan", scenes_with(characters=[{"name": "Mara"}, "Jonas"])),
+    ("scene_plan", scenes_with(title=None)),
+    ("scene_plan", scenes_with(summary=["Jonas ruft."])),
+    *(("scene_plan", scenes_with(**{key: None})) for key in ("pov", "place", "time")),
+    ("clarify", json.dumps([QUESTION])),
+    ("clarify", '{"questions": null}'),
+    ("clarify", question_with(options=["Ja", 1])),
+    ("clarify", question_with(options="Ja oder nein")),
+    ("clarify", question_with(entity_type="Figur")),
+    ("clarify", question_without("entity_name")),
+    ("clarify", question_without("entity_type")),
 ]
 
 
-@pytest.mark.parametrize("bad", BAD)
+@pytest.mark.parametrize(("kind", "bad"), BAD)
 def test_an_invalid_answer_is_asked_for_once_more_with_the_schema(
-    chapter, monkeypatch, shared, bad
+    chapter, monkeypatch, shared, kind, bad
 ):
     def answer(params):
         good = "format" in params["output_config"]
-        return (json.dumps(ANSWERS["scene_plan"]) if good else bad), "end_turn"
+        return (json.dumps(ANSWERS[kind]) if good else bad), "end_turn"
 
     sdk = FakeSdk(answer).install(monkeypatch)
-    assert "Leuchtturm" in run(chapter, "scene_plan")
+    assert run(chapter, kind)
     first, second = sdk.requests
     assert second["model"] == first["model"]
     assert second["output_config"]["effort"] == first["output_config"]["effort"]
-    assert second["output_config"]["format"]["schema"] == SCHEMAS["scene_plan"]
+    assert second["output_config"]["format"]["schema"] == SCHEMAS[kind]
     # The same text without the description, and no one-hour write for a single call
     assert first["messages"][0]["content"].startswith(second["messages"][0]["content"])
     assert first["system"][0]["text"] == second["system"][0]["text"]
     assert all(b.get("cache_control", {}).get("ttl") is None for b in second["system"])
-    model = profiles.model("scene_plan")
-    assert rows() == [("scene_plan", "scene_plan", model, "medium")] * 2
+    assert rows() == [(kind, kind, profiles.model(kind), "medium")] * 2
+
+
+# What the API schema lets through: such an item is dropped, as without the switch
+OVER_LIMIT = [
+    question_with(options=["Ja"]),
+    question_with(options=["a", "b", "c", "d", "e"]),
+    question_with(options=["Ja", "ja "]),
+    question_with(question="Weiß Mara es? " * 40),
+]
+
+
+@pytest.mark.parametrize("on", [False, True])
+@pytest.mark.parametrize("over", OVER_LIMIT)
+def test_a_question_over_the_limits_is_dropped_without_a_second_call(
+    chapter, monkeypatch, on, over
+):
+    monkeypatch.setattr(get_settings(), "bookforge_plan_shares_cache", on)
+    both = {"questions": [*json.loads(over)["questions"], QUESTION]}
+    sdk = FakeSdk((json.dumps(both), "end_turn")).install(monkeypatch)
+    assert run(chapter, "clarify") == [QUESTION["question"]]
+    assert len(sdk.requests) == 1
+
+
+@pytest.mark.parametrize("on", [False, True])
+def test_a_scene_with_an_empty_title_is_dropped_too(chapter, monkeypatch, on):
+    monkeypatch.setattr(get_settings(), "bookforge_plan_shares_cache", on)
+    sdk = FakeSdk((scenes_with(title=""), "end_turn")).install(monkeypatch)
+    beats = run(chapter, "scene_plan")
+    assert "Leuchtturm" in beats and "Hafen" not in beats
+    assert len(sdk.requests) == 1
+
+
+def test_an_extra_key_is_no_reason_for_a_second_call(chapter, monkeypatch, shared):
+    sdk = FakeSdk((scenes_with(note="x"), "end_turn")).install(monkeypatch)
+    assert "Hafen" in run(chapter, "scene_plan")
+    assert len(sdk.requests) == 1
+
+
+HAIKU, SONNET, OPUS = "claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"
 
 
 @KINDS
-def test_there_is_no_third_try(chapter, monkeypatch, shared, kind):
-    # On a weak model, where an invalid answer else goes to the next stronger one
-    monkeypatch.setattr(get_settings(), "bookforge_model_analysis", "claude-opus-5-6")
-    monkeypatch.setattr(get_settings(), "bookforge_model_writer", "claude-opus-5-6")
-    weak = {"profile": kind, "model": "claude-sonnet-5-5", "effort": "medium"}
-    monkeypatch.setattr(profiles, "kwargs", lambda *args: dict(weak))
+@pytest.mark.parametrize(
+    ("override", "asked"),
+    [
+        ({}, [OPUS, OPUS]),
+        ({"role": "review"}, [SONNET, OPUS]),
+        ({"role": "fast"}, [HAIKU, SONNET]),
+        ({"model": OPUS, "role": "fast"}, [OPUS, OPUS]),
+    ],
+)
+def test_the_repeat_goes_to_the_next_stronger_role_and_is_the_last(
+    chapter, monkeypatch, shared, kind, override, asked
+):
+    profiles.save_overrides(ProfileOverrides(profiles={kind: ProfileOverride(**override)}))
     sdk = FakeSdk(("kein JSON", "end_turn")).install(monkeypatch)
     with pytest.raises(AppError) as raised:
         run(chapter, kind)
     assert raised.value.detail["code"] == "llm.invalid_json"
-    assert [r["model"] for r in sdk.requests] == ["claude-sonnet-5-5"] * 2
+    assert [r["model"] for r in sdk.requests] == asked
 
 
 @pytest.mark.parametrize(

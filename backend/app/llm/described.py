@@ -2,8 +2,8 @@
 
 A schema (`output_config.format`) is part of what the prompt cache compares, so a call with one
 never reads the book block a draft wrote. `complete_described` puts the schema into the prompt
-instead and checks the answer here. An answer that is no use is asked for once more, on the same
-model, with the schema enforced by the API.
+instead and checks the answer here. An invalid one is asked for once more, with the schema
+enforced by the API: from the next stronger model as elsewhere, or from the same if there is none.
 """
 
 import json
@@ -16,8 +16,8 @@ from pydantic import BaseModel
 from app.errors import AppError
 from app.llm import client as llm
 from app.llm import profiles
-from app.llm.schema import strict_schema
-from app.llm.typed import booked, complete_model, lenient
+from app.llm.schema import mismatch, strict_schema
+from app.llm.typed import booked, complete_model, parse
 from app.prompts import load_prompts
 
 log = logging.getLogger(__name__)
@@ -31,22 +31,23 @@ def unfenced(text: str) -> str:
     return fenced[1] if fenced else text
 
 
-def read[M: BaseModel](text: str, model: type[M]) -> M:
-    """The answer as `model`, or `llm.invalid_json`. Read with `lenient`; but where that would
-    take a missing list for an empty one or drop an item, the answer is invalid: here nobody
-    has enforced the keys, and a dropped scene would leave a hole in the plan."""
+def problem(text: str, schema: dict[str, Any]) -> str:
+    """Why the answer is invalid, or "": judged by what the API would have enforced. So nothing
+    that is missing gets filled in silently, as `lenient` would do below the top level."""
     try:
         raw = json.loads(unfenced(text))
-        answer = lenient(raw, model)
     except ValueError:
-        raise AppError(502, "llm.invalid_json") from None
-    for name in model.model_fields:
-        value = getattr(answer, name)
-        if isinstance(value, list) and (
-            not isinstance(raw.get(name), list) or len(value) != len(raw[name])
-        ):
-            raise AppError(502, "llm.invalid_json")
-    return answer
+        return "no JSON"
+    return mismatch(raw, schema)
+
+
+def read[M: BaseModel](text: str, model: type[M], schema: dict[str, Any]) -> M:
+    """The answer as `model`, or `llm.invalid_json`. A valid one is read like one with an API
+    schema: an item beyond the limits of `model` is dropped."""
+    if why := problem(text, schema):
+        log.info("The answer does not fit its schema: %s", why)
+        raise AppError(502, "llm.invalid_json")
+    return parse(json.loads(unfenced(text)), model)
 
 
 def complete_described[M: BaseModel](
@@ -73,12 +74,13 @@ def complete_described[M: BaseModel](
                 **profiles.kwargs(profile),
                 **kwargs,
             )
-        return read(text, model)
+        return read(text, model, schema)
     except AppError as exc:
         # A refused or cut answer would only be refused or cut again
         if exc.detail["code"] not in ("llm.invalid_json", "llm.empty"):
             raise
     log.warning("Invalid answer for %s without an API schema, asking again with it", profile)
+    tried = profiles.model(profile)
     return complete_model(
         model,
         profile=profile,
@@ -86,6 +88,7 @@ def complete_described[M: BaseModel](
         prompt=prompt,
         schema=schema,
         action=action,
+        model=profiles.stronger_model(profile, tried) or tried,
         second_try=False,
         **kwargs,
     )
