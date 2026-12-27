@@ -139,11 +139,13 @@ def test_long_book_review_as_batch(client, slug, monkeypatch):
     ).install()
     project = projects.get_project(slug)
     book = [(n, "", chapters.current_content(slug, n)) for n in range(1, 5)]
-    findings = review_chunks.review(project, book, wait=lambda: None)
+    findings = review_chunks.review(
+        project, book, review_batch.waiting(lambda phase, done: None, lambda custom_id: True)
+    )
     assert [f.chapters for f in findings] == [[1, 3]]
     assert [r["custom_id"] for r in batch.batches[0]] == [
         "book-review-part-1",
         "book-review-part-2",
     ]
     assert [r["custom_id"] for r in batch.batches[1]] == ["book-review"]
-    assert review_batch._pending.load(slug, "_parts") is None
+    assert review_batch._pending.load(slug, "_parts").batch_id == "batch-1"  # Until it is stored

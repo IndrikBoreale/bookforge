@@ -1,0 +1,50 @@
+title: Die Salzwägerin
+genre: fantasy
+chapter_title: Neun Schalen
+brief: Bei der Salzprobe ist eine Schale vergiftet. Ysra warnt Korvin, der Verdacht fällt auf einen Gast. Am Ende kommt das weiße Wasser.
+bible:
+  - {type: character, name: Ysra, description: "Küchenhelferin im Haus der Wäger, siebzehn. Aus ihrer Sicht wird erzählt."}
+  - {type: place, name: Ondrach, description: "Bergland mit den Salzgruben."}
+entities:
+  expected:
+    - {type: character, names: [Meister Thelwin, Thelwin]}
+    - {type: character, names: [Korvin]}
+    - {type: character, names: [Maelis, Hohe Wägerin Maelis]}
+    - {type: character, names: [Sorel Dovrin, Sorel]}
+    - {type: character, names: [Pell]}
+    - {type: organization, names: [Haus Dovrin, "Haus der Dovrin", Dovrin]}
+    - {type: place, names: [Saal der Stillen Waage]}
+    - {type: place, names: [Vhar]}
+  tolerated: [Salzprobe, Wäger, Wägerin, Hohe Wägerin, Stille Waage, Körner, Korn, Kupferring, Knochenmehl, Knochenmehl aus Vhar, Salz, graues Salz, Gründerin, Geist der Gründerin, weißes Wasser, Eid, Erster Eid, Prüfling, Prüflinge, Gruben von Ondrach, Becken, Brunnen, "Sieben Grade", Grade]
+craft:
+  - id: erschrak
+    subtle: true
+    categories: [show_tell, tension, pacing]
+    start: Ysra erschrak. Dann beruhigte sie sich wieder.
+    note: Her best friend is to be poisoned, and the shock is named and gone in two short sentences.
+  - id: rueckblick
+    subtle: true
+    categories: [pacing, tension, show_tell, scene_goal, other]
+    start: Ysra ging in Gedanken noch einmal alles durch.
+    end: Und nun hatte sie die Schalen hineingebracht.
+    note: Repeats the scene the reader has just come from, while the poisoned bowl stands before Korvin.
+  - id: sorels-finger
+    subtle: true
+    categories: [pov, tension, show_tell]
+    start: Er hieß Sorel Dovrin, und unter den Handschuhen
+    end: waren seine Finger feucht.
+    note: 'Ysra has never seen him: she can know neither his name nor what is under his gloves.'
+  - id: gefuehle-im-dialog
+    categories: [dialogue, show_tell]
+    start: »Ich bin böse auf dich, weil du mir nicht vertraust
+    end: weil du mich gerettet hast.«
+    note: Korvin lists his feelings like a report, in danger of his life.
+  - id: geist
+    categories: [tension, pacing, genre, scene_goal, other]
+    start: In diesem Moment erschien der Geist der Gründerin
+    end: und verschwand wieder.
+    note: A ghost nobody has heard of solves the case in passing.
+passage:
+  start: Sie sperrten die Türen zu.
+  end: Oder als hielte er sie fest.
+  instruction: Steigere die Bedrohung im Saal. Ysra soll sich über Geräusche und Gerüche orientieren, weniger über das, was sie sieht.

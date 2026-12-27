@@ -1,0 +1,42 @@
+title: Die blaue Schale
+genre: horror
+chapter_title: Nessa
+time_anchor: "Dienstag, 5. November, ab sieben Uhr morgens"
+bible:
+  - {type: character, name: Agnes, aliases: [Nessa], description: "Lorenz' Schwester, wohnt auf dem Moorhof."}
+  - {type: character, name: Lorenz, description: "Agnes' Bruder, im Moor verschwunden."}
+  - {type: character, name: Wendelin, description: "Alter Bauer auf dem Moorhof."}
+  - {type: place, name: Moorhof, description: "Einsamer Hof am Rand des Moors."}
+  - {type: item, name: Sturmlaterne, description: "Lorenz' Laterne mit geflicktem Sprung im Glas."}
+earlier:
+  - title: Bohlen
+    summary: Lorenz bessert den Bohlenweg aus. Agnes stellt abends Milch vor die Tür, weil Wendelin es so will.
+    time_anchor: Sonntag, 3. November
+    duration: ein Tag
+    events: [Lorenz arbeitet am Bohlenweg]
+    states:
+      Lorenz: {location: Moorhof}
+  - title: Das Licht im Moor
+    summary: Lorenz geht einem Licht nach und verschwindet. Agnes sieht seine Sturmlaterne im Moor versinken.
+    time_anchor: Montag, 4. November, abends
+    duration: wenige Stunden
+    events: [Lorenz geht ins Moor und kommt nicht zurück, Seine Sturmlaterne versinkt]
+    states:
+      Lorenz: {location: Im Moor verschwunden}
+      Sturmlaterne: {location: Im Moor versunken}
+      Agnes: {condition: Übernächtigt}
+timeline:
+  - id: dritte-nacht
+    subtle: true
+    categories: [time]
+    entity: Agnes
+    also: [Lorenz]
+    start: '»Die dritte Nacht«, sagte Agnes.'
+    end: seit Lorenz ins Moor gegangen ist.«
+    note: He disappeared on Monday evening, this is the Tuesday morning after.
+  - id: laterne
+    categories: [possession, location, other]
+    entity: Agnes
+    start: Agnes griff in die Manteltasche und holte die Sturmlaterne
+    end: den Lorenz mit Harz geflickt hatte.
+    note: The lantern sank in the bog on Monday evening.

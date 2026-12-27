@@ -1,0 +1,28 @@
+title: Der letzte Schwarm
+genre: drama
+style: Kurze, genaue Sätze. Gefühle zeigen sich in Handgriffen. Präteritum, nah an Wanda.
+script: |
+  Wanda Reisinger, 58, hat die Imkerei ihres Mannes Ulrich weitergeführt, obwohl sie Bienen
+  nie mochte. Zwei Jahre nach seinem Tod steht der Hof vor dem Verkauf. Ihre Nichte Tabea will
+  übernehmen, traut sich aber nicht, es zu sagen. Im Lauf eines Sommers lernen die beiden,
+  worüber sie seit der Beerdigung schweigen: Ulrich hatte Schulden bei seinem Bruder Gernot,
+  und Wanda wusste davon. Am Ende verkauft Wanda nicht. Der Roman erzählt neun Kapitel lang von
+  Arbeit, von Trauer ohne große Worte und von einem Bienenvolk, das sich nicht fangen lässt.
+bible:
+  - {type: character, name: Wanda Reisinger, aliases: [Wanda], description: "58, Witwe, führt die Imkerei. Trägt nie Handschuhe, seit Ulrich tot ist. Spricht wenig."}
+  - {type: character, name: Tabea Reisinger, aliases: [Tabea], description: "26, Wandas Nichte, gelernte Tischlerin, seit April auf dem Hof. Linkshänderin."}
+  - {type: character, name: Gernot Reisinger, aliases: [Gernot], description: "Ulrichs Bruder, 61, Landmaschinenhändler, siezt niemanden."}
+  - {type: item, name: Stock sieben, description: "Das älteste Bienenvolk, von Ulrich als Schwarm gefangen. Grün gestrichene Beute."}
+earlier:
+  - title: April
+    summary: Tabea kommt für drei Wochen auf den Hof und bleibt. Wanda sagt ihr nicht, dass der Hof verkauft werden soll. Im Schuppen findet Tabea Ulrichs Rahmen, halb fertig, und baut sie heimlich zu Ende.
+chapter_title: Stock sieben
+brief: |
+  Stock sieben schwärmt an einem heißen Maitag. Wanda und Tabea versuchen, den Schwarm
+  einzufangen. Gernot kommt dazu und redet über Geld. Danach weiß Tabea etwas, das sie vorher
+  nicht wusste. Eine der beiden trifft eine Entscheidung.
+plan: Offen sind, was Tabea erfährt, von wem, ob der Schwarm gefangen wird und wer sich wofür entscheidet.
+draft: |
+  1. **Der Schwarm im Birnbaum**
+     POV: Wanda | Ort: Obstgarten der Imkerei | Zeit: Mittag, Ende Mai | Figuren: Wanda, Tabea, Gernot
+     Stock sieben ist ausgezogen und hängt als Traube im Birnbaum. Wanda hält den Korb, Tabea steht mit der Säge auf der Leiter und will den Ast abnehmen. Gernot kommt ohne Gruß durch das Tor und sagt vor Tabea, der Käufer komme am Freitag. So erfährt Tabea vom Verkauf. Sie sagt nichts und sägt weiter, zu schnell. Der Ast bricht, der Schwarm steigt auf und zieht über das Dach davon. Wanda schaut ihm nach und merkt, dass sie erleichtert ist und sich schämt. Emotionaler Kern: Der Verlust des Schwarms ist leichter auszuhalten als Tabeas Schweigen.

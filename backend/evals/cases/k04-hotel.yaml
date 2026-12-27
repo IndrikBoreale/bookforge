@@ -1,0 +1,72 @@
+title: Zimmer 312
+genre: crime
+chapter_title: Der neu besohlte Schuh
+time_anchor: "Mittwoch, 6. März"
+brief: Im Hotel Belmonte ist ein Toter verschwunden. Nives und Brandis finden Spuren und eine Zeugin, die geputzt hat.
+bible:
+  - {type: character, name: Nives Tomasi, aliases: [Nives], description: "Inspektorin am See."}
+  - {type: character, name: Tilo Brandis, aliases: [Brandis], description: "Sergeant, seit kurzem ihr Partner."}
+  - {type: character, name: Eduard Blum, aliases: [Blum], description: "Nachtportier im Belmonte, Witwer."}
+  - {type: character, name: Arnaud Vautrin, aliases: [Vautrin], description: "Direktor des Belmonte."}
+  - {type: place, name: Grand Hotel Belmonte, aliases: [Belmonte], description: "Hotel an der Seepromenade."}
+earlier:
+  - title: Der neue Partner
+    summary: Nives Tomasi bekommt mit Tilo Brandis einen neuen Partner. Er redet wenig und sieht viel.
+    time_anchor: Mittwoch, 14. Februar
+    duration: ein Tag
+    events: ["Tilo Brandis wird Nives' Partner"]
+    states:
+      Tilo Brandis: {relationships: "Partner von Nives, sie kennen sich noch kaum."}
+      Nives Tomasi: {relationships: "Kennt Brandis noch kaum."}
+  - title: Der Anruf
+    summary: Blum meldet nachts einen Toten in Zimmer 312. Als die Streife am Morgen mit ihm hinaufgeht, ist das Zimmer leer und geputzt.
+    time_anchor: "Dienstag, 5. März, abends"
+    duration: eine Nacht
+    events: ["Eduard Blum sieht um zehn Uhr abends einen Toten in Zimmer 312", "Bis zum Morgen ist der Tote verschwunden"]
+    states:
+      Eduard Blum: {knowledge: "Hat den Toten auf dem Bett gesehen.", condition: "Übernächtigt, hat nach dem Fund getrunken"}
+      Arnaud Vautrin: {location: Belmonte}
+timeline: []
+approval:
+  - id: toter-verschwunden
+    critical: true
+    fact: Der Tote aus Zimmer 312 ist verschwunden, vermutlich im See.
+    wordings: [[Toter, Tote, Leiche, Leichnam], [See, Boot, Steg, "~schwunden", "~schwand", weg, fort]]
+  - id: kovac-geputzt
+    critical: true
+    fact: Frau Kovač hat nachts im Auftrag von Lindgren geputzt und dafür fünfhundert bekommen.
+    wordings: [[Kovač, Kovac], [Lindgren, Sekretär], ["~putz", "~reinig", "~sauber", "~holt", "~zahl", fünfhundert, "500"]]
+    unless: ["Lindgren hat das Zimmer selbst", "selbst geputzt", "Kovač hat ihn", "Kovac hat ihn", "bezahlt Lindgren"]
+  - id: manschettenknopf
+    critical: true
+    fact: Nives hat einen goldenen Manschettenknopf mit den Buchstaben A. V.
+    wordings: [["~manschettenknopf"], ["A. V", AV, Vautrin, Initialen, Direktor]]
+  - id: zeugin-versteckt
+    critical: true
+    fact: Brandis bringt Frau Kovač noch am Abend zu Nives' Tante nach Bellaggio.
+    wordings: [[Kovač, Kovac, Zeugin, sie, Putzfrau, Zimmerfrau], [Tante, Bellaggio]]
+    unless: ["Zeugin bringt", "Kovač bringt", "Kovac bringt", "ihrer Tante"]
+  - id: lindgren-zug
+    critical: true
+    fact: Lindgren kommt am nächsten Mittag mit dem Zug aus Triest, sie wollen am Bahnhof sein.
+    wordings: [[Lindgren, Sekretär], [Mittag, zwölf, "12", Zug, Bahnhof, zurück, Rückkehr]]
+  - id: tresor
+    critical: false
+    fact: Vautrins Schlüssel liegt angeblich im Tresor, die Kombination kennt nur Lindgren.
+    wordings: [["~schlüssel", Kombination], [Tresor, Safe], [Lindgren, Sekretär, Vautrin, Direktor, sein]]
+  - id: alibi
+    critical: false
+    fact: Vautrin will bis Mitternacht mit dem Stadtrat gegessen haben.
+    wordings: [[Vautrin, Direktor], [Alibi, "~essen", Stadtrat, aß]]
+  - id: schuhe
+    critical: false
+    fact: Der Tote trug braune Budapester, der linke neu besohlt.
+    wordings: [["~schuh", Budapester], [braun, "~sohlt", neu, Budapester]]
+  - id: nelke
+    critical: false
+    fact: Im Bad stand eine weiße Nelke, obwohl der Direktor keine Nelken mag.
+    wordings: [["~nelke"]]
+  - id: teppich
+    critical: false
+    fact: Die Zeugin sah zwei Männer mit einem Teppich auf dem Steg.
+    wordings: [[Teppich], [Männer, zwei, Steg]]

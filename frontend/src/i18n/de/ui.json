@@ -34,6 +34,8 @@
       "tray_one": "1 Ablauf läuft",
       "tray_other": "{{count}} Abläufe laufen",
       "tray_zero": "Hintergrund-Abläufe",
+      "repeating": "Claude hat Teile des Batches abgelehnt. BookForge fragt sie gerade einzeln noch einmal an; das kann ein paar Minuten dauern.",
+      "phaseRepeat": "Fragt noch einmal",
       "listLabel": "Hintergrund-Abläufe",
       "chapter": "Kap. {{n}}",
       "status": {

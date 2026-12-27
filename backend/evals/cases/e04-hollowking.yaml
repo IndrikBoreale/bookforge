@@ -1,0 +1,25 @@
+title: The Bell of Varrin
+language: en
+genre: fantasy
+chapter_title: Three Strokes
+brief: The oath-bell reveals that the king is an impostor. Cato smuggles the princess out of the city.
+bible:
+  - {type: character, name: Cato Merrow, aliases: [Cato], description: "Washerwoman's grandson, nineteen."}
+  - {type: place, name: Varrin, description: "Capital on the river."}
+entities:
+  expected:
+    - {type: character, names: [Ottoline Merrow, Ottoline]}
+    - {type: character, names: [King Aldric, Aldric]}
+    - {type: character, names: [Princess Ysolde, Ysolde]}
+    - {type: character, names: [Verdict, "Verdict (crow)"]}
+    - {type: character, names: [Silas Oakhanger, Silas]}
+    - {type: organization, names: [Candle Guard, The Candle Guard]}
+    - {type: organization, names: [Table of Nine, The Table of Nine]}
+    - {type: place, names: [Highmantle]}
+    - {type: place, names: [Tanner's Row]}
+    - {type: place, names: [The Drip, Drip]}
+    - {type: place, names: [Ebbwater, The Ebbwater]}
+    - {type: item, names: [Plainspoken]}
+    - {type: item, names: [Oath-bell, "oath-bell of Varrin", "Bell of Varrin", "The oath-bell"]}
+    - {type: term, names: [Hollow, "The Hollow", "a Hollow", Hollows]}
+  tolerated: [Belfry, The Belfry, "eel woman", ferry, throne room, "The sleeves are finished", "iron nail"]

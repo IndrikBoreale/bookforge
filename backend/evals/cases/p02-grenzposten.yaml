@@ -1,0 +1,29 @@
+title: Der Wachturm am Ende der Karte
+genre: fantasy
+style: Bildhafte, ruhige Prosa mit trockenem Humor. Keine Anglizismen. Präteritum.
+script: |
+  Am Rand des Reiches steht ein Turm, der etwas bewacht, das niemand mehr kennt. Hauptmann
+  Edric Vael wird zur Strafe dorthin versetzt. Die Besatzung besteht aus drei Leuten und einem
+  Riesen, der nachts die Mauer ausbessert. Nach und nach begreift Edric, dass der Turm nicht das
+  Reich vor dem Draußen schützt, sondern das Draußen vor dem Reich. Als die Kaiserin den Turm
+  schleifen lassen will, muss er sich entscheiden, wem sein Eid gilt.
+bible:
+  - {type: character, name: Edric Vael, aliases: [Edric], description: "41, strafversetzter Hauptmann. Ihm fehlen zwei Finger der linken Hand. Hält sich an Vorschriften, wenn er unsicher ist."}
+  - {type: character, name: Sefa, description: "Köchin und Heilerin des Turms, um die sechzig, hört schlecht und nutzt das aus."}
+  - {type: character, name: Orm, description: "Der Riese. Spricht nur nachts und nur in Fragen."}
+  - {type: character, name: Lisbet Harn, aliases: [Lisbet], description: "Jüngste Wache, 19, schreibt das Wachbuch. Hat Edric noch nicht gesagt, dass im alten Wachbuch Seiten fehlen."}
+  - {type: place, name: Grauzahn, description: "Der Turm. Sieben Stockwerke, das siebte ist zugemauert."}
+earlier:
+  - title: Versetzt
+    summary: Edric kommt im Schnee auf Grauzahn an. Die Besatzung empfängt ihn höflich und erzählt ihm nichts. Er lässt die Waffen zählen und findet eine zu viel.
+  - title: Die achte Glocke
+    summary: Nachts läutet eine Glocke, die es nicht gibt. Sefa behauptet, nichts gehört zu haben. Lisbet trägt das Läuten ins Wachbuch ein und streicht es wieder durch.
+chapter_title: Fragen
+brief: |
+  Edric trifft Orm zum ersten Mal. Das Gespräch bringt ihn auf das siebte Stockwerk. Er tut
+  etwas, das gegen die Vorschrift ist.
+plan: Offen sind, wie viel Orm verrät, was hinter der Mauer ist und gegen welche Vorschrift Edric verstößt.
+draft: |
+  1. **Der Riese auf der Mauer**
+     POV: Edric | Ort: Wehrgang von Grauzahn | Zeit: kurz nach Mitternacht | Figuren: Edric, Orm, am Ende Lisbet
+     Edric macht allein die Runde, weil er nicht schlafen kann, und stößt auf Orm, der mit bloßen Händen Steine setzt. Orm antwortet auf jede Frage mit einer Gegenfrage. Edric wird erst dienstlich, dann ungeduldig und schließlich neugierig. Orm fragt, warum man eine Tür zumauert, wenn man sie auch abschließen könnte. Edric begreift, dass die Mauer im siebten Stock von innen gesetzt wurde. Er bittet den Riesen, einen einzigen Stein herauszunehmen, obwohl das Turmbuch es verbietet. Lisbet steht mit der Laterne auf der Treppe und hat alles gehört. Emotionaler Kern: Zum ersten Mal seit seiner Versetzung will Edric etwas wissen, statt recht zu haben.

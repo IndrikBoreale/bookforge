@@ -1,0 +1,38 @@
+title: Das zweite Fis
+genre: drama
+chapter_title: Gerbergasse
+time_anchor: "Donnerstag, 24. Oktober"
+bible:
+  - {type: character, name: Gesa Thormann, aliases: [Gesa], description: "Chorsängerin, die jüngere Schwester."}
+  - {type: character, name: Almut Thormann, aliases: [Almut], description: "Die ältere Schwester."}
+  - {type: character, name: Hildegard Thormann, aliases: [Hildegard], description: "Die Mutter, vierundachtzig."}
+  - {type: place, name: Marienstift, description: "Pflegeheim."}
+earlier:
+  - title: Die Operation
+    summary: Gesa wird an den Stimmbändern operiert und darf wochenlang nicht sprechen. Sie verständigt sich mit einem Block.
+    time_anchor: Montag, 21. Oktober
+    duration: ein Tag
+    events: [Gesas Stimmbänder werden operiert]
+    states:
+      Gesa Thormann: {condition: "Ohne Stimme nach der Operation, voraussichtlich bis Mitte November, schreibt auf einen Block"}
+  - title: Der Vertrag
+    summary: Die Schwestern reservieren im Marienstift ein Zimmer für die Mutter und beauftragen einen Makler. Der Mutter sagen sie nichts.
+    time_anchor: Mittwoch, 23. Oktober
+    duration: ein Nachmittag
+    events: [Die Schwestern reservieren Zimmer vierzehn im Marienstift zum 1. Dezember, Ein Makler soll die Wohnung verkaufen]
+    states:
+      Hildegard Thormann: {knowledge: Weiß nichts vom Verkauf und vom Marienstift}
+      Almut Thormann: {knowledge: Verschweigt der Mutter mit Gesa den Verkauf}
+timeline:
+  - id: mutter-weiss
+    categories: [knowledge]
+    entity: Hildegard Thormann
+    start: »Wann wollt ihr mir eigentlich sagen, dass ihr die Wohnung verkauft
+    end: Meint ihr, das merke ich nicht?«
+    note: She names home, date and room number, which nobody has told her.
+  - id: gesa-spricht
+    subtle: true
+    categories: [injury, other]
+    entity: Gesa Thormann
+    start: '»Das hast du nie erzählt«, sagte Gesa.'
+    note: She has had no voice since the operation three days before.

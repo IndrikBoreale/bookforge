@@ -1,0 +1,24 @@
+title: Ten to Five
+language: en
+genre: crime
+chapter_title: The Bird Man
+brief: Orla arrives on the island to look for a missing ornithologist and learns where his records are hidden.
+bible:
+  - {type: character, name: Orla Finnegan, aliases: [Orla], description: "Detective sergeant from the mainland."}
+  - {type: place, name: Carrick Head, description: "Village at the end of the island."}
+entities:
+  expected:
+    - {type: character, names: [Struan]}
+    - {type: character, names: [Morag Tully, Morag]}
+    - {type: character, names: [Lachlan Rusk, Dr Lachlan Rusk, Dr Rusk, "Dr. Lachlan Rusk", Rusk]}
+    - {type: character, names: [Mr Pell, Pell, "Mr. Pell"]}
+    - {type: character, names: [Isobel Baird, Isobel]}
+    - {type: character, names: [Admiral, "Admiral (dog)"]}
+    - {type: organization, names: [Hebridean Seabird Trust]}
+    - {type: organization, names: [Northerlight Aquaculture, Northerlight]}
+    - {type: place, names: [Gannet Inn, The Gannet Inn]}
+    - {type: place, names: [Loch Snizort]}
+    - {type: place, names: [Widow's Table, The Widow's Table]}
+    - {type: item, names: [Kittiwake, The Kittiwake]}
+    - {type: item, names: [Tern Book, The Tern Book]}
+  tolerated: [Portree, The Sisters, Sisters, The Old Wife, Old Wife, "keeper's house", lighthouse, "Carrick Head lighthouse", "Carrick Head light", chapel, fulmars, tide table, "fish farm"]

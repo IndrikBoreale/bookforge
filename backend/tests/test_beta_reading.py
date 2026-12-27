@@ -9,6 +9,7 @@ from app.beta_readers.models import PersonaCreate
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
 from app.costs import tracker
+from app.errors import AppError
 from app.llm import client as llm
 from tests.helpers.llm import FakeBatch
 from tests.helpers.threads import run_inline
@@ -313,6 +314,15 @@ def test_failed_chapter_and_job_states(client, book, fakes):
     run(client, book)
     assert client.post(f"{base(book)}/run", json={}).json()["detail"]["code"] == "beta.job_running"
     batch.fail = {"ch-3"}
+    answer = llm._llm
+
+    def refused_again(**kwargs):
+        """The direct repeat of the refused reactions is refused too."""
+        if "readers" in (kwargs.get("schema") or {}).get("properties", {}):
+            raise AppError(422, "llm.refused")
+        return answer(**kwargs)
+
+    llm.set_llm(refused_again)
     job = finish(client, book)
     assert job["status"] == "ended"
     assert job["states"]["3"] == "failed" and job["errors"]["3"] == "llm.refused"
