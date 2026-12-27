@@ -178,13 +178,15 @@ def test_every_call_site_names_a_profile():
     assert [site for site, named in sites.items() if not named] == []
 
 
-# --- Unchanged requests ----------------------------------------------------------------
+# --- Requests -------------------------------------------------------------------------
 
 WRITER = ANALYSIS = "claude-opus-5-5"
 REVIEW = "claude-sonnet-5-5"
 FAST = "claude-haiku-5-5"
-# Model and effort of every profile before M32 (None: the user picks the model)
-BEFORE = {
+# Model and effort of every profile as declared (None: the user picks the model). Before M32 they
+# were the same, except that `autopilot_verify` was declared with REVIEW: it ran on FAST anyway,
+# because the default of the autopilot setting said so.
+DECLARED = {
     "appendix": (ANALYSIS, "low"),
     "approval_analysis": (REVIEW, "low"),
     "audiobook_lexicon": (ANALYSIS, "low"),
@@ -194,7 +196,7 @@ BEFORE = {
     "autopilot_draft": (WRITER, "high"),
     "autopilot_passage": (WRITER, "medium"),
     "autopilot_review": (REVIEW, "medium"),
-    "autopilot_verify": (REVIEW, "low"),
+    "autopilot_verify": (FAST, "low"),
     "beta_personas": (ANALYSIS, "low"),
     "beta_reaction": (None, "medium"),
     "beta_recap": (None, "low"),
@@ -233,12 +235,14 @@ BEFORE = {
 }
 
 
-def test_without_overrides_every_request_is_the_same_as_before_m32(monkeypatch):
-    """What the API gets is built only from the call's own arguments and the profile's model and
-    effort of before; the profile's name stays in the app."""
+def test_without_overrides_each_profile_sends_its_declared_model_and_effort_and_no_name(
+    monkeypatch,
+):
+    """A change of a profile's model or effort has to be made here too. Around these two, the
+    request is what `_request` builds from the call's own arguments."""
     sdk = FakeSdk(("{}", "end_turn")).install(monkeypatch)
-    assert set(profiles.all_profiles()) == set(BEFORE)
-    for name, (model, effort) in BEFORE.items():
+    assert set(profiles.all_profiles()) == set(DECLARED)
+    for name, (model, effort) in DECLARED.items():
         call = profiles.kwargs(name, None if model else "claude-picked")
         expected = {"model": model or "claude-picked", "effort": effort}
         sdk.requests.clear()

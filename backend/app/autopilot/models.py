@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.costs.tracker import Budget
 
@@ -55,10 +55,17 @@ class AutopilotSettings(BaseModel):
     max_cost_usd: float = Field(2.0, gt=0)
     # Models: empty = default from the configuration
     review_model: str = ""
-    verify_model: str = "claude-haiku-5-5"
+    verify_model: str = ""
     final_review: bool = True
     # Paragraphs that only fail the style score are revised by the local style model (M8)
     local_style_rewrite: bool = False
+
+    @field_validator("verify_model")
+    @classmethod
+    def _old_default(cls, value: str) -> str:
+        """Until M32 the app filled this in and saved it with every other setting, so it says
+        nothing about what the author wants: the call profile decides, by default the same."""
+        return "" if value.strip() == "claude-haiku-5-5" else value
 
 
 class GateResult(BaseModel):
