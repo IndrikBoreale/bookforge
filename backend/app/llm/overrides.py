@@ -5,7 +5,8 @@
 
 `role` is one of the configured models (`bookforge_model_<role>`), `model` any model ID; with both,
 `model` wins. The file is read at every use, so a change needs no restart. Whatever it says wrong
-is ignored with a log line. Use it through `profiles.overrides()` and `profiles.save_overrides()`.
+is ignored with a log line, once per change of the file. Use it through `profiles.overrides()`
+and `profiles.save_overrides()`.
 """
 
 import json
@@ -41,38 +42,62 @@ def _path() -> Path:
     return get_settings().bookforge_data / "ai-profiles.json"
 
 
-def _read() -> Any:
-    path = _path()
+# What the last complaints were about: the file is read at every call, but a mistake in it is
+# logged once per change
+_complained: tuple[Path, str] | None = None
+
+
+def _read(path: Path) -> tuple[Any, str]:
+    """The parsed file (None if unreadable) and its text, or the error, to tell versions apart."""
     try:
-        return json.loads(jsonfile.read_text(path)) if path.is_file() else {}
-    except (OSError, ValueError):
-        log.warning("Ignoring unreadable %s", path)
-        return {}
+        text = jsonfile.read_text(path).removeprefix("\ufeff")  # As some Windows editors save it
+    except (OSError, ValueError) as exc:
+        return None, repr(exc)
+    try:
+        return json.loads(text), text
+    except ValueError:
+        return None, text
 
 
-def _override(name: str, raw: Any) -> ProfileOverride:
+def _override(name: str, raw: Any, wrong: list[str]) -> ProfileOverride:
     """Field by field, so a wrong effort leaves the model next to it in force."""
+    if not isinstance(raw, dict):
+        wrong.append(f"settings of call profile {name!r} that are no object")
+        return ProfileOverride()
     values = {}
-    for field in ProfileOverride.model_fields:
-        if not isinstance(raw, dict) or raw.get(field) is None:
-            continue
-        try:
-            values[field] = getattr(ProfileOverride.model_validate({field: raw[field]}), field)
-        except ValueError:
-            log.warning("Ignoring %s %r of call profile %r", field, raw[field], name)
+    for field, value in raw.items():
+        if field not in ProfileOverride.model_fields:
+            wrong.append(f"unknown field {field!r} of call profile {name!r}")
+        elif value is not None:
+            try:
+                values[field] = getattr(ProfileOverride.model_validate({field: value}), field)
+            except ValueError:
+                wrong.append(f"{field} {value!r} of call profile {name!r}")
     return ProfileOverride(**values)
 
 
 def load(known: Collection[str]) -> ProfileOverrides:
     """The usable overrides of the profiles `known`."""
-    data = _read()
+    global _complained
+    path = _path()
+    if not path.is_file():
+        return ProfileOverrides()
+    data, version = _read(path)
+    wrong: list[str] = []
     stored = data.get("profiles") if isinstance(data, dict) else None
+    if not isinstance(stored, dict):
+        wrong.append("the whole file: it is no JSON object with an object `profiles`")
+        stored = {}
     found = {}
-    for name, raw in stored.items() if isinstance(stored, dict) else ():
+    for name, raw in stored.items():
         if name not in known:
-            log.warning("Ignoring the settings of an unknown call profile %r", name)
-        elif (override := _override(name, raw)) != ProfileOverride():
+            wrong.append(f"unknown call profile {name!r}")
+        elif (override := _override(name, raw, wrong)) != ProfileOverride():
             found[name] = override
+    if _complained != (path, version):
+        for what in wrong:
+            log.warning("%s: ignoring %s", path.name, what)
+        _complained = (path, version)
     return ProfileOverrides(profiles=found)
 
 

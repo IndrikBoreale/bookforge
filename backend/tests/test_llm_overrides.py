@@ -76,6 +76,36 @@ def test_wrong_entries_are_ignored_one_by_one_and_logged(caplog):
     assert "'gone'" in caplog.text and "'best'" in caplog.text and "'maximal'" in caplog.text
 
 
+def test_every_ignored_case_is_logged(caplog):
+    for content, said in [
+        ({"profiles": ["clarify"]}, "the whole file"),
+        ({"clarify": {"effort": "low"}}, "the whole file"),
+        ("{broken", "the whole file"),
+        ({"profiles": {"clarify": "review"}}, "'clarify' that are no object"),
+        ({"profiles": {"clarify": {"modell": "x"}}}, "unknown field 'modell'"),
+    ]:
+        caplog.clear()
+        write(content)
+        assert sent("clarify") == (OPUS, "medium")
+        assert said in caplog.text
+
+
+def test_a_mistake_is_logged_once_per_change_of_the_file(caplog):
+    write({"profiles": {"clarify": {"effort": "maximal"}}})
+    for _ in range(3):
+        sent("clarify")
+        sent("craft")
+    assert len(caplog.records) == 1
+    write({"profiles": {"clarify": {"effort": "minimal"}}})
+    sent("clarify")
+    assert len(caplog.records) == 2
+
+
+def test_a_file_with_a_byte_order_mark_is_read():
+    write("\ufeff" + json.dumps({"profiles": {"clarify": {"effort": "low"}}}))
+    assert sent("clarify") == (OPUS, "low")
+
+
 def test_save_and_read():
     chosen = {"craft": ProfileOverride(model=" claude-opus-5-6 "), "clarify": ProfileOverride()}
     saved = profiles.save_overrides(ProfileOverrides(profiles=chosen))
@@ -109,6 +139,10 @@ def ask(profile: str, answers: list, **kwargs):
     return [call["model"] for call in fake.calls], result
 
 
+class Texts(BaseModel):
+    texts: list[str]
+
+
 GOOD = '{"text": "gut"}'
 
 
@@ -119,6 +153,19 @@ def test_an_invalid_answer_goes_once_to_the_next_stronger_role():
     assert ask("content_notes", [GOOD]) == ([HAIKU], "gut")
 
 
+def test_an_answer_that_does_not_fit_the_model_counts_as_invalid():
+    odd = '{"text": 1}'
+    assert ask("entity_extraction", [odd, GOOD]) == ([SONNET, OPUS], "gut")
+    assert ask("entity_extraction", ["{", odd, GOOD]) == ([SONNET, OPUS], "llm.invalid_json")
+    assert ask("clarify", [odd, GOOD]) == ([OPUS], "llm.invalid_json")
+
+
+def test_a_dropped_list_item_is_no_invalid_answer():
+    fake = FakeLLM(fallback=lambda **kw: '{"texts": ["a", 1, "b"]}').install()
+    answer = complete_model(Texts, profile="entity_extraction", system="s", prompt="p")
+    assert (answer.texts, len(fake.calls)) == (["a", "b"], 1)
+
+
 @pytest.mark.parametrize("profile", ["clarify", "scene_plan"])
 def test_the_strongest_role_has_no_second_try(profile):
     assert ask(profile, ["{", GOOD]) == ([OPUS], "llm.invalid_json")
@@ -126,7 +173,7 @@ def test_the_strongest_role_has_no_second_try(profile):
 
 def test_a_picked_model_and_an_override_are_the_first_try():
     assert ask("autopilot_verify", ["{", GOOD], model=HAIKU) == ([HAIKU, SONNET], "gut")
-    assert ask("autopilot_verify", ["{", GOOD], model="claude-x") == (["claude-x", OPUS], "gut")
+    assert ask("autopilot_review", ["{", GOOD], model="claude-x") == (["claude-x", OPUS], "gut")
     assert ask("autopilot_verify", ["{", GOOD], model=OPUS) == ([OPUS], "llm.invalid_json")
     write({"profiles": {"clarify": {"role": "fast"}, "craft": {"model": "claude-opus-5-6"}}})
     assert ask("clarify", ["{", GOOD]) == ([HAIKU, SONNET], "gut")
