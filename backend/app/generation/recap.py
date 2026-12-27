@@ -17,6 +17,7 @@ from app.chapters import store as chapters
 from app.chapters.models import Chapter
 from app.clock import now_iso
 from app.costs.context import usage_context
+from app.errors import AppError
 from app.generation.prompts import T
 from app.hooks import on_chapter_approved, on_chapter_deleted
 from app.llm import client as llm
@@ -26,7 +27,8 @@ from app.projects.db import connect
 from app.projects.models import Project
 
 log = logging.getLogger(__name__)
-MAX_TOKENS = 2500
+# About 900 words; thinking counts towards the ceiling too
+MAX_TOKENS = 6000
 
 
 def boundary(project: Project, number: int) -> int:
@@ -92,7 +94,10 @@ def _condense(project: Project, previous: str, new: list[Chapter], through: int)
             max_tokens=MAX_TOKENS,
             **profiles.kwargs("story_recap"),
         )
-    return text.strip()
+    text = text.strip()
+    if not text:  # Stored, it would take the place of the summaries it covers
+        raise AppError(502, "llm.empty")
+    return text
 
 
 def refresh(slug: str, number: int) -> int:
