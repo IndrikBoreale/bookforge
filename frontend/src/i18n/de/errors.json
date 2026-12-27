@@ -22,7 +22,8 @@
       "errored": "Fehler bei der Batch-Verarbeitung.",
       "canceled": "Abgebrochen.",
       "expired": "Zeitlimit überschritten.",
-      "missing": "Kein Ergebnis erhalten."
+      "missing": "Kein Ergebnis erhalten.",
+      "budget_exceeded": "Das Projektbudget ist aufgebraucht, daher wurde die abgelehnte Anfrage nicht erneut gesendet."
     },
     "learning": {
       "rule_not_found": "Regel nicht gefunden."

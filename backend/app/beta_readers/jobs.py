@@ -219,6 +219,19 @@ def _store_reactions(slug: str, job: dict, results: dict) -> tuple[dict, dict]:
     return states, errors
 
 
+def _request_now(slug: str, job: dict, custom_id: str) -> dict | None:
+    """The request of the job's current phase for one chapter, as it would be made now."""
+    n = int(custom_id.removeprefix("ch-"))
+    if job["phase"] == "recaps":
+        project, book = projects.get_project(slug), reading.approved_book(slug)
+        return reading.recap_request(project, book, n, job["model"])
+    system, planned, _reused = plan_reactions(slug, job)
+    prompts = {number: prompt for number, prompt, *_ in planned}
+    if n not in prompts:
+        return None
+    return reading.reaction_request(system, prompts[n], n, job["model"])
+
+
 def _advance(slug: str, job_id: int) -> bool:
     """Advance the batch phases; True when the report (phase C) is due."""
     while True:
@@ -235,7 +248,7 @@ def _advance(slug: str, job_id: int) -> bool:
                 return
             continue
         if phase in ("recaps", "reactions"):
-            info = llm.batch_poll(batch_id)
+            info = llm.batch_poll(batch_id, lambda cid, job=job: _request_now(slug, job, cid))
             if info["status"] != "ended":
                 _update(slug, job_id, counts=info.get("counts", {}))
                 return False

@@ -22,7 +22,8 @@
       "errored": "Batch processing error.",
       "canceled": "Canceled.",
       "expired": "Expired.",
-      "missing": "No result received."
+      "missing": "No result received.",
+      "budget_exceeded": "The project budget is used up, so the refused request was not sent again."
     },
     "learning": {
       "rule_not_found": "Rule not found."

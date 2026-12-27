@@ -78,6 +78,27 @@ def _approved_source_chapters(source_slug: str) -> list[int]:
     return [c.number for c in chapters.list_chapters(source_slug) if c.status == "approved"]
 
 
+def _chapter_request(source_slug: str, system: str, number: int) -> dict:
+    return llm.batch_request(
+        f"ch-{number}",
+        system=system,
+        prompt=_chapter_prompt(source_slug, number),
+        schema=CHAPTER_SCHEMA,
+        **profiles.kwargs("translation_chapter"),
+    )
+
+
+def _book_request(source: Project, system: str) -> dict:
+    return llm.batch_request(
+        "book",
+        system=system,
+        prompt=_book_prompt(source),
+        schema=BOOK_SCHEMA,
+        max_tokens=8000,
+        **profiles.kwargs("translation_book"),
+    )
+
+
 JOBS = batch_jobs.BatchJob(
     TABLE,
     TranslationJob,
@@ -102,27 +123,9 @@ def start_batch(slug: str) -> TranslationJob:
         raise bad_request("translation.no_source_chapters")
 
     system = system_prompt(slug)
-    requests = [
-        llm.batch_request(
-            f"ch-{n}",
-            system=system,
-            prompt=_chapter_prompt(source.slug, n),
-            schema=CHAPTER_SCHEMA,
-            **profiles.kwargs("translation_chapter"),
-        )
-        for n in numbers
-    ]
+    requests = [_chapter_request(source.slug, system, n) for n in numbers]
     # Title and book details are always translated too
-    requests.append(
-        llm.batch_request(
-            "book",
-            system=system,
-            prompt=_book_prompt(source),
-            schema=BOOK_SCHEMA,
-            max_tokens=8000,
-            **profiles.kwargs("translation_book"),
-        )
-    )
+    requests.append(_book_request(source, system))
     batch_id = llm.batch_submit(requests)
 
     for n in numbers:
@@ -139,7 +142,15 @@ def poll(slug: str) -> TranslationJob | None:
 
 def _take_over(slug: str, row: dict) -> None:
     job = TranslationJob.model_validate(JOBS.load(row))
-    info = llm.batch_poll(job.batch_id)
+
+    def as_now(custom_id: str) -> dict:
+        _target, source = require_translation(slug)
+        system = system_prompt(slug)
+        if custom_id == "book":
+            return _book_request(source, system)
+        return _chapter_request(source.slug, system, int(custom_id.removeprefix("ch-")))
+
+    info = llm.batch_poll(job.batch_id, as_now)
     counts = info.get("counts", {})
     states = dict(job.chapters)
     errors: dict[str, str] = {}
@@ -152,7 +163,7 @@ def _take_over(slug: str, row: dict) -> None:
                 states[key] = "done"
             except AppError as exc:
                 states[key] = "failed"
-                errors[key] = error_code(exc)
+                errors[key] = _stored_code(error_code(exc))
         book = results.get("book")
         if book and book.get("ok"):
             try:
@@ -162,6 +173,12 @@ def _take_over(slug: str, row: dict) -> None:
         elif book:
             errors["book"] = book.get("error", "unknown")
     JOBS.close(slug, job.id, info["status"], chapters=states, results=errors, counts=counts)
+
+
+def _stored_code(code: str) -> str:
+    """The job keeps codes only, and the budget's own text needs its figures."""
+    # i18n-codes: batch.budget_exceeded
+    return "batch.budget_exceeded" if code == "costs.budget_exceeded" else code
 
 
 def _save_translation(slug: str, number: int, data: _Chapter) -> None:

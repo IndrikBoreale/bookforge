@@ -65,21 +65,23 @@ def _answers(slug, requests, wait, errors):
 
     return review_batch.answers(
         slug,
-        {
-            f"ch-{n}": {
-                "system": r.system,
-                "prompt": r.prompt,
-                "schema": service.REVIEW_SCHEMA,
-                "max_tokens": MAX_TOKENS,
-            }
-            for n, r in requests.items()
-        },
+        {f"ch-{n}": _args(r) for n, r in requests.items()},
         service._Answer,
         wait=wait,
         phase=PHASE,
         profile="craft",
         errors=errors,
+        rebuild=lambda cid: _args(service.review_request(slug, int(cid.removeprefix("ch-")))),
     )
+
+
+def _args(request) -> dict:
+    return {
+        "system": request.system,
+        "prompt": request.prompt,
+        "schema": service.REVIEW_SCHEMA,
+        "max_tokens": MAX_TOKENS,
+    }
 
 
 def estimate(slug: str, _chapter: int | None = None, _exclude: Collection[str] = ()):

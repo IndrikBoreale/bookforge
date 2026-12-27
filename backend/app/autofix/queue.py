@@ -35,7 +35,7 @@ from app.llm import client as llm
 from app.llm.tasks import error_code
 from app.llm.typed import batch_result
 from app.projects import store as projects
-from app.projects.db import writing
+from app.projects.db import connect, writing
 from app.variants import guards as variants
 
 TABLE = "autofix_jobs"
@@ -123,6 +123,27 @@ def _immediate(slug: str, ids: list[int], prefix: str) -> ProposeAllResult:
     return ProposeAllResult(mode="immediate", proposed=proposed, failed=failed, job=None)
 
 
+def _request(slug, project, issue, passages: list[Passage], prefix: str) -> dict:
+    return llm.batch_request(
+        f"issue-{issue.id}",
+        max_tokens=16000,
+        **call_args(slug, project, issue, passages, prefix=prefix),
+    )
+
+
+def _request_now(slug: str, row: dict, custom_id: str) -> dict | None:
+    """The finding's request from its stored passages; None if it needs no proposal any more."""
+    issue_id = int(custom_id.removeprefix("issue-"))
+    passages = [Passage.model_validate(p) for p in row["items"][str(issue_id)]["passages"]]
+    with connect(slug) as conn:
+        if not store.waits_in_job(conn, row["id"], issue_id):
+            return None
+        require_current(conn, issue_id, passages)  # Raises for a finding that is closed
+    project = projects.get_project(slug)
+    issue = chapter_issues.get_issue(slug, issue_id)
+    return _request(slug, project, issue, passages, book_prefix(slug, project.language))
+
+
 def _batch(slug: str, ids: list[int], prefix: str) -> ProposeAllResult:
     requests, items, failed = [], {}, {}
     for issue_id in ids:
@@ -131,13 +152,7 @@ def _batch(slug: str, ids: list[int], prefix: str) -> ProposeAllResult:
         except AppError as exc:
             failed[issue_id] = _failed(exc)
             continue
-        requests.append(
-            llm.batch_request(
-                f"issue-{issue_id}",
-                max_tokens=16000,
-                **call_args(slug, project, issue, passages, prefix=prefix),
-            )
-        )
+        requests.append(_request(slug, project, issue, passages, prefix))
         items[issue_id] = {
             "passages": [p.model_dump() for p in passages],
             "bases": bases,
@@ -158,7 +173,7 @@ def poll(slug: str) -> FixJob | None:
 def _apply(slug: str, row: dict) -> None:
     job = FixJob.model_validate(row)
     with usage_context(action="autofix_propose"):
-        info = llm.batch_poll(job.batch_id)
+        info = llm.batch_poll(job.batch_id, lambda cid: _request_now(slug, row, cid))
     if info["status"] == "ended":
         results = info.get("results", {})
         for key, item in row["items"].items():

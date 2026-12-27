@@ -6,6 +6,7 @@ from docx import Document
 
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
+from app.errors import AppError
 from app.llm import client as llm
 from tests.helpers.llm import FakeBatch
 
@@ -215,6 +216,15 @@ def test_batch_translation(client, source, fakes, tmp_path):
 def test_failed_chapter_and_retranslate(client, source, fakes):
     batch, calls = fakes
     batch.fail = {"ch-2"}
+    answer = llm._llm
+
+    def refused_again(**kwargs):
+        """The direct repeat of the refused chapter is refused too; a retranslation is not."""
+        if "Translate the chapter" in kwargs["prompt"] and "Less formal" not in kwargs["prompt"]:
+            raise AppError(422, "llm.refused")
+        return answer(**kwargs)
+
+    llm.set_llm(refused_again)
     slug = create(client, source)["slug"]
     client.post(f"/api/projects/{slug}/translation/glossary")
     client.post(f"/api/projects/{slug}/translation/glossary/confirm")

@@ -1,7 +1,10 @@
 """What the requests of a submitted batch were: call profile, effort and prompt length per
 custom ID. The results arrive up to a day later without it, maybe after a restart, so it is
-kept in `global.db`. A failure here never breaks the batch itself."""
+kept in `global.db`, with a hash of each request and the state of its one repeat after a refusal
+(batch_repeat.py). A failure here never breaks the batch itself."""
 
+import hashlib
+import json
 import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -22,6 +25,10 @@ def _prompt_chars(params: dict[str, Any]) -> int:
     return chars + (len(content) if isinstance(content, str) else 0)
 
 
+def request_hash(params: dict[str, Any]) -> str:
+    return hashlib.sha256(json.dumps(params, sort_keys=True).encode()).hexdigest()
+
+
 def remember(batch_id: str, requests: list[dict[str, Any]]) -> None:
     """`requests` as built by `batch_request`, so with their profile."""
     try:
@@ -34,6 +41,7 @@ def remember(batch_id: str, requests: list[dict[str, Any]]) -> None:
                 request["params"]["output_config"]["effort"],
                 _prompt_chars(request["params"]),
                 now.isoformat(),
+                request_hash(request["params"]),
             )
             for request in requests
         ]
@@ -43,8 +51,8 @@ def remember(batch_id: str, requests: list[dict[str, Any]]) -> None:
             )
             conn.executemany(
                 "INSERT OR REPLACE INTO llm_batch_calls"
-                " (batch_id, custom_id, profile, effort, prompt_chars, created_at)"
-                " VALUES (?, ?, ?, ?, ?, ?)",
+                " (batch_id, custom_id, profile, effort, prompt_chars, created_at, request_hash)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
                 rows,
             )
     except Exception:  # The batch is submitted and paid for: only its usage rows lose detail
@@ -69,3 +77,34 @@ def recall(batch_id: str) -> dict[str, CallInfo]:
         )
         for row in rows
     }
+
+
+def repeat_state(batch_id: str, custom_id: str) -> tuple[str | None, str | None, str | None]:
+    """(hash of the request as sent, when its repeat started, the repeat's answer); all None
+    for a batch that was not remembered."""
+    with connect() as conn:
+        row = conn.execute(
+            "SELECT request_hash, repeat_at, repeat_text FROM llm_batch_calls"
+            " WHERE batch_id = ? AND custom_id = ?",
+            (batch_id, custom_id),
+        ).fetchone()
+    return tuple(row) if row else (None, None, None)
+
+
+def claim_repeat(batch_id: str, custom_id: str) -> bool:
+    """True for the one caller that may repeat this request, ever."""
+    with connect() as conn:
+        cur = conn.execute(
+            "UPDATE llm_batch_calls SET repeat_at = ?"
+            " WHERE batch_id = ? AND custom_id = ? AND repeat_at IS NULL",
+            (datetime.now(UTC).isoformat(), batch_id, custom_id),
+        )
+    return cur.rowcount == 1
+
+
+def store_repeat(batch_id: str, custom_id: str, text: str) -> None:
+    with connect() as conn:
+        conn.execute(
+            "UPDATE llm_batch_calls SET repeat_text = ? WHERE batch_id = ? AND custom_id = ?",
+            (text, batch_id, custom_id),
+        )

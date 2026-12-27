@@ -60,24 +60,31 @@ def answers[M: BaseModel](
     phase: str = "",
     profile: str = "book_review",
     keep: bool = False,
+    rebuild: Callable[[str], dict] | None = None,
     errors: dict[str, AppError] | None = None,
 ) -> dict[str, M]:
     """One batch with a request per custom ID (`system`, `prompt`, `schema`, `max_tokens`),
     answered as `answer`. `keep`: leave the pending file until `forget(slug, phase)`, so a
     run cut off in a later phase reuses this batch. `errors`: a failed result is put there
-    and left out instead of raising."""
+    and left out instead of raising. A refused one is asked once more as a direct call
+    (llm/batch_repeat.py) if `rebuild(custom_id)`, the request as it would be made now, still
+    is the one that was sent; without `rebuild`, the request of `requests`."""
     fingerprint = hashlib.sha256(
         json.dumps(requests, sort_keys=True, ensure_ascii=False).encode()
     ).hexdigest()
+
+    def built(custom_id: str, request: dict) -> dict:
+        return llm.batch_request(custom_id, **request, **profiles.kwargs(profile))
+
+    def again(custom_id: str) -> dict:
+        return built(custom_id, rebuild(custom_id) if rebuild else requests[custom_id])
+
     pending = _pending.load(slug, phase)
     if pending is None or pending.fingerprint != fingerprint:
-        batch = [
-            llm.batch_request(custom_id, **request, **profiles.kwargs(profile))
-            for custom_id, request in requests.items()
-        ]
+        batch = [built(custom_id, request) for custom_id, request in requests.items()]
         pending = Pending(batch_id=llm.batch_submit(batch), fingerprint=fingerprint)
         _pending.save(slug, phase, pending)
-    while (info := llm.batch_poll(pending.batch_id))["status"] != "ended":
+    while (info := llm.batch_poll(pending.batch_id, again))["status"] != "ended":
         wait()
     if not keep:
         forget(slug, phase)

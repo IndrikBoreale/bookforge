@@ -1,6 +1,5 @@
 """Batch API (half price, asynchronous: whole-book translation, "Propose all")."""
 
-import re
 from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
@@ -9,7 +8,7 @@ from app.config import get_settings
 from app.costs import tracker
 from app.costs.tracker import CallInfo
 from app.errors import AppError
-from app.llm import batch_calls
+from app.llm import batch_calls, batch_repeat
 from app.llm.blocks import System
 from app.llm.request import (
     Effort,
@@ -36,19 +35,21 @@ def batch_request(
 ) -> dict[str, Any]:
     """One request for the Batch API. Without betas/fallbacks: the Batch API rejects them.
     prefix: as for complete(); the Batch API reads cached prefixes too.
-    profile: as for complete(); it travels next to the request, `batch_submit` takes it out."""
-    params = _request(
-        system=system,
-        prompt=prompt,
-        model=model or get_settings().bookforge_model_writer,
-        max_tokens=max_tokens,
-        effort=effort,
-        schema=schema,
-        prefix=prefix,
-    )
+    profile: as for complete(); it travels next to the request, `batch_submit` takes it out.
+    So does `args`, the same call as a direct one, for the repeat of a refused part."""
+    args = {
+        "system": system,
+        "prompt": prompt,
+        "model": model or get_settings().bookforge_model_writer,
+        "max_tokens": max_tokens,
+        "effort": effort,
+        "schema": schema,
+        "prefix": prefix,
+    }
+    params = _request(**args)
     params.pop("betas")
     params.pop("fallbacks")
-    return {"custom_id": custom_id, "params": params, "profile": profile}
+    return {"custom_id": custom_id, "params": params, "profile": profile, "args": args}
 
 
 def anthropic_batch_submit(requests: list[dict[str, Any]]) -> str:
@@ -119,25 +120,35 @@ def batch_submit(requests: list[dict[str, Any]]) -> str:
     return batch_id
 
 
-_CHAPTER_ID = re.compile(r"^ch-(\d+)$")
-
-
-def batch_poll(batch_id: str) -> dict[str, Any]:
+def batch_poll(batch_id: str, rebuild: batch_repeat.Rebuild | None = None) -> dict[str, Any]:
     """Results are fetched once when the batch has ended; their usage is recorded then.
-    Each one's duration is that of the whole batch: the API has no other."""
+    Each one's duration is that of the whole batch: the API has no other.
+    `rebuild`: ask a refused part once more as a direct call (batch_repeat.py). While another
+    poll of this batch is doing so, this one reports it as still in progress."""
     if _batch_poll is anthropic_batch_poll and not get_settings().api_key_configured:
         raise AppError(400, "llm.no_api_key")
     info = _batch_poll(batch_id)
-    calls = batch_calls.recall(batch_id) if info.get("results") else {}
-    for custom_id, result in (info.get("results") or {}).items():
+    if not info.get("results"):
+        return info
+    with batch_repeat.sole(batch_id) as mine:
+        if not mine:
+            return {"status": "in_progress", "counts": info.get("counts", {})}
+        _report_results(batch_id, info)
+        if rebuild is not None:
+            results = batch_repeat.repeat_refused(batch_id, info["results"], rebuild)
+            info = {**info, "results": results}
+    return info
+
+
+def _report_results(batch_id: str, info: dict[str, Any]) -> None:
+    calls = batch_calls.recall(batch_id)
+    for custom_id, result in info["results"].items():
         if result.get("usage"):
-            match = _CHAPTER_ID.match(custom_id)
             report_usage(
                 result.get("model") or "",
                 result["usage"],
                 batch=True,
-                chapter=int(match[1]) if match else None,
+                chapter=batch_repeat.chapter_of(custom_id),
                 stop_reason=result.get("stop_reason"),
                 info=replace(calls.get(custom_id, CallInfo()), duration_ms=info.get("duration_ms")),
             )
-    return info

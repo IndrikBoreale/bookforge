@@ -162,6 +162,11 @@ def run(slug: str, progress: Callable[[str, int], None], wait: Callable[[], None
     hashes = {n: content_hash(texts[n]) for n in numbers}
     progress("batch", 0)
     errors: dict[str, AppError] = {}
+
+    def as_now(custom_id: str) -> dict:
+        number = int(custom_id.removeprefix("ch-"))
+        return _request(slug, chapters.current_content(slug, number))
+
     answers = review_batch.answers(
         slug,
         {f"ch-{n}": _request(slug, texts[n]) for n in numbers},
@@ -170,6 +175,7 @@ def run(slug: str, progress: Callable[[str, int], None], wait: Callable[[], None
         phase=PHASE,
         profile="content_notes",
         errors=errors,
+        rebuild=as_now,
     )
     stored = 0
     for i, number in enumerate(numbers):
