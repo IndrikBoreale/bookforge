@@ -13,6 +13,16 @@ export type Pricing = Model<'Pricing'>
 export type PriceUpdate = Model<'PriceUpdate'>
 export type CostEstimate = Model<'Estimate'>
 export type CostAction = CostEstimate['action']
+export type OverallInsight = Model<'OverallInsight'>
+export type ProjectInsight = Model<'ProjectInsight'>
+export type Projection = Model<'Projection'>
+export type AiSettings = Model<'AiSettings'>
+export type ProfileSetting = Model<'ProfileSetting'>
+export type ProfileOverride = Model<'ProfileOverride'>
+/** The changed fields of one function; null clears a field, a missing one stays as it is. */
+export type ProfileChange = Partial<ProfileOverride>
+export type Effort = ProfileSetting['effort']
+export const EFFORTS: Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
 
 export const costsApi = {
   overallCosts: (since?: Date) =>
@@ -28,4 +38,12 @@ export const costsApi = {
     request<CostEstimate>(
       `${p(slug)}/costs/estimate?action=${action}${chapter ? `&chapter=${chapter}` : ''}`,
     ),
+  overallInsight: () => request<OverallInsight>('/api/costs/insight'),
+  projectInsight: (slug: string) => request<ProjectInsight>(`${p(slug)}/costs/insight`),
+  aiProfiles: () => request<AiSettings>('/api/costs/ai-profiles'),
+  saveAiProfiles: (profiles: Record<string, ProfileChange>) =>
+    request<AiSettings>('/api/costs/ai-profiles', json('PATCH', { profiles })),
+  resetAiProfiles: () => request<AiSettings>('/api/costs/ai-profiles', { method: 'DELETE' }),
+  resetAiProfile: (profile: string) =>
+    request<AiSettings>(`/api/costs/ai-profiles/${encodeURIComponent(profile)}`, { method: 'DELETE' }),
 }

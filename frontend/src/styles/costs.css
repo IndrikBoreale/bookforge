@@ -1,0 +1,22 @@
+/* Cost tables (M13, M32): nine columns have to fit into the card, narrower ones scroll. */
+.usage-table th, .usage-table td { padding-inline: 5px; }
+.usage-table th { letter-spacing: 0; }
+.usage-table td:first-child { min-width: 9rem; }
+.usage-table td:not(:first-child) { white-space: nowrap; }
+
+/* Model and effort per function: the default and notes sit under the name. */
+.ai-table .ai-note { display: block; font-size: 0.8rem; }
+.ai-table td:first-child { min-width: 12rem; }
+.ai-table input { width: 100%; min-width: 11rem; }
+.ai-table select { min-width: 9rem; }
+
+/* Narrow windows: one function under the other, its controls below the name. */
+@media (max-width: 700px) {
+  .ai-table thead { display: none; }
+  .ai-table tr { display: flex; flex-direction: column; gap: 6px; padding-block: 8px; border-bottom: 1px solid var(--hairline); }
+  .ai-table td, .ai-table td:first-child { border: 0; padding: 0; min-width: 0; }
+  .ai-table input { min-width: 0; }
+}
+
+/* The function a refused save is about */
+.ai-table tr.ai-bad td:first-child { border-left: 3px solid var(--bad); padding-left: 8px; }

@@ -5,8 +5,8 @@ from app.autopilot import settings as autopilot_settings
 from app.autopilot.models import AutopilotEstimate, AutopilotSettings
 from app.autopilot.state import _require_startable
 from app.chapters import store as chapters
-from app.costs import pricing, tracker
-from app.costs.estimate import THINKING_ALLOWANCE, TOKENS_PER_WORD, tokens
+from app.costs import calibration, pricing, tracker
+from app.costs.estimate import THINKING_ALLOWANCE, tokens, word_tokens
 from app.generation import context
 from app.llm import profiles
 from app.projects import store as projects
@@ -32,9 +32,7 @@ def _unit_costs(slug: str, number: int, cfg: AutopilotSettings) -> tuple[float, 
     writer, reviewer, verifier = _models(cfg)
     text = chapters.current_content(slug, number)
     text_tokens = (
-        tokens(text)
-        if text.strip()
-        else int(context.target_words(project, number) * TOKENS_PER_WORD)
+        tokens(text) if text.strip() else word_tokens(context.target_words(project, number))
     )
     review_input = tokens(review._system(project)) + tokens(
         review.review_prompt(project, number, "")
@@ -48,10 +46,10 @@ def _unit_costs(slug: str, number: int, cfg: AutopilotSettings) -> tuple[float, 
     cached = tokens(context.system_prompt(project, number)) + tokens(
         context.chapter_context(project, number)
     )
-    passage_tokens = int(PASSAGE_WORDS * TOKENS_PER_WORD)
+    passage_tokens = word_tokens(PASSAGE_WORDS)
     passage_usd = pricing.cost_usd(
         writer,
-        input_tokens=int(PASSAGE_CONTEXT_WORDS * TOKENS_PER_WORD) + passage_tokens + 500,
+        input_tokens=word_tokens(PASSAGE_CONTEXT_WORDS) + passage_tokens + 500,
         cache_read_tokens=cached,
         output_tokens=passage_tokens + THINKING_ALLOWANCE // 2,
     )
@@ -63,6 +61,7 @@ def _unit_costs(slug: str, number: int, cfg: AutopilotSettings) -> tuple[float, 
     return review_usd, passage_usd, verify_usd
 
 
+@calibration.once()
 def estimate(slug: str, number: int) -> AutopilotEstimate:
     _require_startable(slug, number, check_busy=False)
     cfg = autopilot_settings.get(slug)
