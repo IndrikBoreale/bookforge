@@ -25,6 +25,7 @@ Cut the Claude API cost of a finished book without losing quality. Priorities wh
 - Trimming the context of writing calls: read from the cache it costs almost nothing, and continuity would suffer.
 - Batch API for the approval call and entity extraction: the next chapter needs the result at once.
 - Rechecking only changed passages in the autopilot and stopping without progress: already built (M19).
+- Effort per message, so that the autopilot's first passage reads the draft's cached chapter context: at most 0.50 USD per book, likely less than half of it because the cache entry has mostly expired by then, for a beta that older models reject (spec, "Cache layout").
 
 ## Deferred until real usage is recorded
 - Reusing an answer when text, prompt and model are unchanged.
