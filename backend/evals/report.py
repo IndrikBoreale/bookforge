@@ -3,10 +3,11 @@
 from collections import Counter
 from statistics import fmean
 
-from evals import prices, runner
+from evals import basis, prices, runner
+from evals.cases import Case
 from evals.rundir import RunDir
 from evals.runner import Item
-from evals.scoring import INCOMPLETE, Criterion
+from evals.scoring import INCOMPLETE, Criterion, percent, unseen
 from evals.suites.base import Suite
 from evals.wire import NO_USAGE, Answer
 
@@ -38,9 +39,16 @@ def dry_run(name: str, items: list[Item], limit: float) -> str:
         lines.append("Prices are those of the Batch API (half price).")
         parts = runner.parts_needed(items, limit)
         lines.append(
-            f"The limit is held against the most a batch could cost (${most:.2f} for all), so the"
+            f"Reserve for all requests: ${most:.2f}. It assumes that every answer fills its"
+            " `max_tokens` and is not the expected bill. The limit is held against it, so the"
             + (f" run goes out in about {parts} batch(es)." if parts else " run would stop early.")
             + " A higher --limit-usd means fewer batches, not a higher cost."
+        )
+    elif items:
+        reserve = max(i.at_most for i in items)
+        lines.append(
+            f"Reserve per request: up to ${reserve:.2f}, if the answer filled its `max_tokens`."
+            " It is not the expected bill, but the run stops when less than that is left."
         )
     lines.append("Nothing was sent. Add --confirm to run it.")
     return "\n".join(lines)
@@ -84,16 +92,23 @@ def criteria_table(criteria: list[Criterion]) -> list[str]:
     return lines + [f"| {c.arm} | {c.name} | {c.value} | **{c.state}** |" for c in criteria]
 
 
+def qualify(criteria: list[Criterion], meta: dict) -> list[Criterion]:
+    """The pass marks were fixed for the full set of built-in cases. On any other set they are
+    only an indication."""
+    if not meta.get("partial") and meta.get("cases_from", "repo") == "repo":
+        return criteria
+    return [Criterion(c.arm, c.name, c.value, f"decides nothing ({c.state})") for c in criteria]
+
+
 def markdown(
     run: RunDir,
     suite: Suite,
     criteria: list[Criterion],
     details: list[str],
     items: list[Item],
+    cases: list[Case],
 ) -> str:
-    if run.meta.get("partial"):
-        # A pass mark is only worth something on the full set it was fixed for
-        criteria = [Criterion(c.arm, c.name, c.value, f"{c.state}, part") for c in criteria]
+    """`criteria` as they are shown, see `qualify`."""
     missing = run.missing([i.key for i in items])
     lines = [
         f"# {suite.name}: {suite.title}",
@@ -101,7 +116,14 @@ def markdown(
         f"Run {run.meta['id']}, {len(items) - len(missing)} of {len(items)} answers, about"
         f" ${run.spent():.2f} by the usage values of the API.",
         "",
+    ]
+    if notes := basis.changes(run.meta.get("basis"), basis.of(suite, cases)):
+        lines += [*(f"**{n}** The figures below follow the present ones." for n in notes), ""]
+    lines += [
         *criteria_table(criteria),
+        "",
+        f"With {len(cases)} cases a problem in up to {percent(unseen(len(cases)))} of all chapters"
+        " could go unseen even if every case agrees. Close results need a look, not a decision.",
         "",
     ]
     if run.meta.get("partial"):

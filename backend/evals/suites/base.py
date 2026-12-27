@@ -1,20 +1,20 @@
 """What a suite is, and the shape the four batch suites of stage 2 share."""
 
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
 from app.errors import AppError
 from evals import arms as arm_tools
 from evals import cases as case_tools
-from evals import wire
+from evals import doubtful, wire
 from evals.arms import Arm
 from evals.cases import Case
 from evals.graders.matching import Grade
 from evals.rundir import RunDir
 from evals.runner import Item
-from evals.scoring import ArmStats, Criterion, Graded, counts, spread
+from evals.scoring import ArmStats, Criterion, Graded, Mark, counts, judge, spread
 
 
 @dataclass
@@ -32,9 +32,6 @@ class Suite(ABC):
     runs: ClassVar[int] = 1
     limit_usd: ClassVar[float]
     batch: ClassVar[bool] = False
-    # Ceiling for `max_tokens`, at most the app's own. The cases are shorter than real
-    # chapters, and the dollar limit has to reserve the whole ceiling for every request.
-    ceiling: ClassVar[int]
     pass_marks: ClassVar[list[str]]
 
     @abstractmethod
@@ -45,7 +42,6 @@ class Suite(ABC):
     def evaluate(self, run: RunDir, cases: list[Case]) -> Result: ...
 
     def item(self, key: str, params: dict[str, Any], output: int) -> Item:
-        params["max_tokens"] = min(params["max_tokens"], self.ceiling)
         return Item(key, params, output, self.batch)
 
 
@@ -92,15 +88,31 @@ class GradedSuite(ModelSuite):
 
     batch = True
     runs = 3
+    # Whether something Claude reported beyond the expected is a false alarm
+    reports: ClassVar[bool] = True
 
     @abstractmethod
     def grade(self, case: Case, result: Any) -> Grade:
         """`result` is None if there is no usable answer."""
 
     @abstractmethod
-    def judge(self, arm: ArmStats, today: ArmStats) -> list[Criterion]: ...
+    def meaning(self, case: Case, expected: str) -> str:
+        """An expected item in words, for the owner who decides a doubtful match."""
 
-    def details(self, stats: list[ArmStats]) -> list[str]:
+    @abstractmethod
+    def marks(self, arm: ArmStats, today: ArmStats) -> list[Mark]:
+        """The pass marks of the spec with the figures of `arm`, in the order of `pass_marks`."""
+
+    def mark_cases(self, mark: Mark, cases: list[Case]) -> Sequence[str]:
+        """The cases a mark is about."""
+        return [c.id for c in cases]
+
+    def judge(self, arm: ArmStats, today: ArmStats, cases: list[Case]) -> list[Criterion]:
+        return [
+            judge(mark, arm, today, self.mark_cases(mark, cases)) for mark in self.marks(arm, today)
+        ]
+
+    def details(self, stats: list[ArmStats], cases: list[Case]) -> list[str]:
         return []
 
     def _graded(self, run: RunDir, arm: Arm, case: Case, number: int) -> Graded | None:
@@ -112,13 +124,15 @@ class GradedSuite(ModelSuite):
             try:
                 result = self.read(answer.text, case)
             except (AppError, wire.NoSecondAnswer):
-                status = "invalid"
+                status = wire.INVALID
         return Graded(case.id, number, self.grade(case, result), status)
 
     def stats(self, run: RunDir, cases: list[Case]) -> list[ArmStats]:
+        """The graded answers, with the owner's decisions; writes down what is still open."""
         for case in cases:
             self.create(case)
-        found = []
+        by_id = {c.id: c for c in cases}
+        answers, questions, found = doubtful.read(run.path), [], []
         for arm in self.arms:
             stats = ArmStats(arm.name)
             for number in range(1, self.runs + 1):
@@ -126,17 +140,27 @@ class GradedSuite(ModelSuite):
                     graded = self._graded(run, arm, case, number)
                     if graded is None:
                         stats.missing += 1
-                    else:
-                        stats.rows.append(graded)
+                        continue
+                    grade = doubtful.apply(graded.grade, case.id, answers, self.reports)
+                    questions += [(case.id, *pair) for pair in graded.grade.doubtful]
+                    stats.rows.append(Graded(case.id, number, grade, graded.status))
             found.append(stats)
+        doubtful.write(
+            run.path,
+            [
+                doubtful.Question(case, expected, self.meaning(by_id[case], expected), said)
+                for case, expected, said in questions
+            ],
+        )
         return found
 
     def evaluate(self, run: RunDir, cases: list[Case]) -> Result:
         stats = self.stats(run, cases)
         result = Result()
         for arm in stats[1:]:
-            result.criteria += self.judge(arm, stats[0])
-        result.details = [*figures(stats), *self.details(stats), *look_at(stats)]
+            result.criteria += self.judge(arm, stats[0], cases)
+        extra = self.details(stats, cases)
+        result.details = [*figures(stats), *extra, *look_at(stats)]
         return result
 
 
@@ -146,7 +170,7 @@ def figures(stats: list[ArmStats]) -> list[str]:
     for s in stats:
         recall = spread(s.recall(False), [s.recall(False, r) for r in s.runs()])
         false = counts(s.false_alarms(True), [s.false_alarms(True, r) for r in s.runs()])
-        lines.append(f"| {s.arm} | {recall} | {false} | {len(s.invalid())} | {s.missing} |")
+        lines.append(f"| {s.arm} | {recall} | {false} | {len(s.unusable())} | {s.missing} |")
     return lines
 
 
@@ -156,7 +180,10 @@ def look_at(stats: list[ArmStats]) -> list[str]:
     for s in stats:
         blocks: list[tuple[str, Callable[[Graded], list[str]]]] = [
             ("Unusable answers", lambda r: [] if r.status == wire.OK else [r.status]),
-            ("Doubtful, look by hand", lambda r: [f"{e} ← {said}" for e, said in r.grade.doubtful]),
+            (
+                f"Doubtful, decide them in {doubtful.FILE}",
+                lambda r: [f"{e} ← {said}" for e, said in r.grade.doubtful],
+            ),
             ("Missed", lambda r: r.grade.missed),
             ("False alarms", lambda r: r.grade.false_alarms),
             ("Notes", lambda r: r.grade.notes),

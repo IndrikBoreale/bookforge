@@ -38,8 +38,7 @@ class PassageSuite(BlindSuite):
         Arm(OPUS_56, "medium", output=2200),
         Arm(SONNET_56, "medium", output=2200),
     ]
-    limit_usd = 4.0
-    ceiling = 12000
+    limit_usd = 6.0
     pass_marks = [
         "rated as good or better in at least 9 of 12 cases",
         "no factual, name or joining error",

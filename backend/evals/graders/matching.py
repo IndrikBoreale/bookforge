@@ -2,11 +2,18 @@
 
 import re
 import unicodedata
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 _ARTICLES = {"der", "die", "das", "den", "dem", "des", "the", "ein", "eine", "a", "an"}
+_NUMBERS = (
+    "null eins zwei drei vier fünf sechs sieben acht neun zehn elf zwölf",
+    "zero one two three four five six seven eight nine ten eleven twelve",
+)
+_DIGITS = {word: str(n) for words in _NUMBERS for n, word in enumerate(words.split())}
 NEAR_CHARS = 250
+# A longer quote does not point at a place any more (the prompts ask for 20 to 25 words)
+MAX_QUOTE_WORDS = 40
 
 
 @dataclass
@@ -20,6 +27,8 @@ class Grade:
     doubtful: list[tuple[str, str]] = field(default_factory=list)
     critical_missed: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    # Other parts of the same answer (approval): whether there was anything in them
+    parts: dict[str, bool] = field(default_factory=dict)
 
     @property
     def expected(self) -> int:
@@ -37,7 +46,9 @@ def plain(text: str) -> str:
 
 
 def name_key(name: str) -> str:
-    words = plain(name).split()
+    """Without what stands in brackets, "Ring zwei" as "ring 2"."""
+    words = plain(re.sub(r"\([^)]*\)|\[[^\]]*\]", " ", name).strip() or name).split()
+    words = [_DIGITS.get(w, w) for w in words]
     while len(words) > 1 and words[0] in _ARTICLES:
         words = words[1:]
     return " ".join(words)
@@ -71,40 +82,59 @@ class Planted:
     id: str
     place: tuple[int, int]
     categories: frozenset[str]
+    # Names of the figure a contradiction is about; empty: the figure does not matter
+    figures: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
 class Report:
-    """Something Claude reported about a text; `place` is None if its quote is not there."""
+    """Something Claude reported about a text; `place` is None if its quote is not there or
+    too long to mean a place."""
 
     label: str
     place: tuple[int, int] | None
     category: str
+    figure: str = ""
 
 
-def grade_places(
-    planted: list[Planted],
-    reports: list[Report],
-    hint: Callable[[Planted, Report], bool] = lambda planted, report: False,
-) -> Grade:
-    """Found: the report's quote lies in the planted place and its category is accepted.
-    Doubtful: only one of the two fits, or `hint` sees a connection. A report that is neither
-    is a false alarm. Several reports of one planted place are fine."""
+def _same_figure(planted: Planted, report: Report) -> bool:
+    names = [report.figure]
+    return same_name(names, planted.figures) or similar_name(names, planted.figures)
+
+
+def _certain(planted: Planted, report: Report) -> bool:
+    return (
+        report.place is not None
+        and overlaps(planted.place, report.place)
+        and report.category in planted.categories
+        and (not planted.figures or _same_figure(planted, report))
+    )
+
+
+def _possible(planted: Planted, report: Report) -> bool:
+    if report.place is not None and overlaps(planted.place, report.place):
+        return True
+    if report.category not in planted.categories:
+        return False
+    if report.place is None or near(planted.place, report.place):
+        return True
+    # A contradiction may show in more than one sentence
+    return bool(planted.figures) and _same_figure(planted, report)
+
+
+def grade_places(planted: list[Planted], reports: list[Report]) -> Grade:
+    """Found: the report's quote lies in the planted place, its category is accepted and it
+    names the right figure. Doubtful: only a part of that fits. A report that fits nothing is
+    a false alarm. Several reports of one planted place are fine."""
     grade = Grade()
     found: set[str] = set()
     maybe: list[tuple[str, str]] = []
     for report in reports:
-        same_place = [p for p in planted if report.place and overlaps(p.place, report.place)]
-        sure = [p for p in same_place if report.category in p.categories]
+        sure = {p.id for p in planted if _certain(p, report)}
         if sure:
-            found |= {p.id for p in sure}
+            found |= sure
             continue
-        close = same_place or [
-            p
-            for p in planted
-            if report.category in p.categories
-            and ((report.place and near(p.place, report.place)) or hint(p, report))
-        ]
+        close = [p for p in planted if _possible(p, report)]
         if close:
             maybe += [(p.id, report.label) for p in close]
         else:

@@ -76,24 +76,29 @@ class Spot(_Strict):
 
 class Weakness(Spot):
     id: str
+    subtle: bool = False  # not visible at a glance; reported apart from the plain ones
     categories: list[CraftCategory] = Field(min_length=1)
     note: str
 
 
 class Contradiction(Spot):
     id: str
+    subtle: bool = False
     categories: list[ConflictCategory] = Field(min_length=1)
     entity: str
+    also: list[str] = []  # other figures a careful reader could name for it
     note: str
 
 
 class Fact(_Strict):
-    """A sentence states the fact if it has one wording of every group in `wordings`."""
+    """A sentence states the fact if it has one wording of every group in `wordings`. One of
+    `unless` in it, such as the wrong person before the verb, leaves it to the owner."""
 
     id: str
     fact: str
     critical: bool = False
     wordings: list[list[str]] = Field(min_length=1)
+    unless: list[str] = []
 
 
 class Passage(Spot):

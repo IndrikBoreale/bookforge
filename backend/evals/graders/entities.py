@@ -1,8 +1,17 @@
 """Entities: names and aliases compared after normalising case, articles and punctuation."""
 
 from app.bible.models import EntityBase
-from evals.cases import Entities
+from evals.cases import Entities, ExpectedEntity
 from evals.graders.matching import Grade, same_name, similar_name
+
+
+def _match(expected: Entities, entity: EntityBase) -> ExpectedEntity | None:
+    """The name decides before the aliases: a shared family name must not lead to a relative."""
+    for names in ([entity.name], entity.aliases):
+        for e in expected.expected:
+            if same_name(names, e.names):
+                return e
+    return None
 
 
 def grade(expected: Entities, found: list[EntityBase]) -> Grade:
@@ -12,8 +21,7 @@ def grade(expected: Entities, found: list[EntityBase]) -> Grade:
     hits: dict[str, str] = {}
     unknown = []
     for entity in found:
-        names = [entity.name, *entity.aliases]
-        match = next((e for e in expected.expected if same_name(names, e.names)), None)
+        match = _match(expected, entity)
         if match is None:
             unknown.append(entity)
         elif match.names[0] in hits:

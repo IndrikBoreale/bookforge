@@ -10,16 +10,23 @@ Both logs are append-only, so an interruption at any moment loses nothing that w
 import hashlib
 import json
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from app.backup.instance import _lock
 from evals.wire import ERROR, Answer
 
 
 def fingerprint(params: dict[str, Any]) -> str:
     text = json.dumps(params, sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+class InUse(Exception):
+    """Another process works on this run."""
 
 
 class RunDir:
@@ -72,6 +79,17 @@ class RunDir:
         self._append("answers.jsonl", {"key": key, **answer.as_dict()})
         self.answers[key] = answer
 
+    @contextmanager
+    def lock(self) -> Iterator[None]:
+        """Two processes on one run would pay for the same requests. The lock is one of the
+        system on an open file, so it ends with the process, however that ends."""
+        with (self.path / "run.lock").open("ab") as file:
+            try:
+                _lock(file)
+            except PermissionError:
+                raise InUse(f"Another process is working on {self.path}.") from None
+            yield
+
     # --- Money -----------------------------------------------------------------------
 
     def spent(self) -> float:
@@ -95,10 +113,13 @@ class RunDir:
     # --- Batches ---------------------------------------------------------------------
 
     def open_batch(self) -> dict[str, Any] | None:
-        """The batch that was sent and not read yet, with its `id` (None if that got lost)."""
+        """The batch that was sent and not read yet. `id` is None if it got lost; `adopted`:
+        the owner looked it up, so it may be a wrong one."""
         ended = {r["ref"] for r in self.events if r["event"] == "end"}
-        ids = {r["ref"]: r["id"] for r in self.events if r["event"] == "batch-id"}
+        ids = {r["ref"]: r for r in self.events if r["event"] == "batch-id"}
         for row in self.events:
             if row["event"] == "start" and row.get("batch") and row["ref"] not in ended:
-                return {**row, "id": ids.get(row["ref"])}
+                known = ids.get(row["ref"], {})
+                adopted = bool(known.get("adopted"))
+                return {**row, "id": known.get("id"), "adopted": adopted}
         return None

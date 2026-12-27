@@ -23,8 +23,8 @@ from evals.suites.json_format import TEXTS
 from evals.wire import OK
 
 ARM = Arm(OPUS_55, "low", output=900)
-LIMIT_USD = 2.0
-CEILING = 4000
+LIMIT_USD = 4.0
+MAX_TOKENS = 4000
 FILE = "judge.md"
 
 
@@ -59,7 +59,7 @@ def items(folder: Path, suite: BlindSuite, cases: list[Case], texts: Texts) -> l
                 system=TEXTS["judge_system"],
                 prompt=TEXTS["judge_task"].format(task=task, first=first, second=second),
                 model=ARM.model,
-                max_tokens=CEILING,
+                max_tokens=MAX_TOKENS,
                 effort="low",
                 schema=strict_schema(Verdict),
             )

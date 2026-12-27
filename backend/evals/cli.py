@@ -4,6 +4,7 @@ App modules are imported inside the commands, after the workspace has been set u
 """
 
 import argparse
+import math
 import sys
 import webbrowser
 from pathlib import Path
@@ -18,6 +19,14 @@ if TYPE_CHECKING:
     from evals.suites.base import Suite
 
 
+def _dollars(text: str) -> float:
+    """nan compares false with everything, so it would switch the limit off."""
+    value = float(text)
+    if not math.isfinite(value) or value <= 0:
+        raise argparse.ArgumentTypeError(f"{text!r} is not an amount above 0")
+    return value
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m evals", description=__doc__.split("\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -26,14 +35,14 @@ def _parser() -> argparse.ArgumentParser:
     def paid(name: str, text: str) -> argparse.ArgumentParser:
         command = commands.add_parser(name, help=text)
         command.add_argument("--confirm", action="store_true", help="call Claude and pay for it")
-        command.add_argument("--limit-usd", type=float, help="stop before this estimated cost")
+        command.add_argument("--limit-usd", type=_dollars, help="stop before this estimated cost")
         return command
 
     run = paid("run", "run a suite; without --confirm only show what it would cost")
     run.add_argument("suite")
     run.add_argument("--only", nargs="+", default=[], help="beginnings of case names")
     run.add_argument("--cases", choices=["repo", "own", "all"], default="repo")
-    resume = paid("resume", "go on with an interrupted run, nothing is paid twice")
+    resume = paid("resume", "go on with an interrupted run; stored answers are not paid again")
     resume.add_argument("folder", type=Path)
     resume.add_argument("--batch-id", help="the last batch, if its ID got lost ('none': no batch)")
     judge = paid("judge", "Claude's opinion on a blind comparison, extra information only")
@@ -41,7 +50,7 @@ def _parser() -> argparse.ArgumentParser:
     for name, text in (
         ("report", "grade the stored answers again, without a call"),
         ("blind", "open the page of a blind comparison"),
-        ("score", "resolve the key and apply the pass marks to your ratings"),
+        ("score", "apply your ratings or your answers in doubtful.yaml"),
     ):
         commands.add_parser(name, help=text).add_argument("folder", type=Path)
     return parser
@@ -75,23 +84,34 @@ def _send(run: "RunDir", items: "list[Item]", limit: float) -> None:
 
 
 def _finish(run: "RunDir", suite: "Suite", cases: "list[Case]", items: "list[Item]") -> None:
-    from evals import report
+    from evals import doubtful, report
 
     result = suite.evaluate(run, cases)
-    text = report.markdown(run, suite, result.criteria, result.details, items)
+    criteria = report.qualify(result.criteria, run.meta)
+    text = report.markdown(run, suite, criteria, result.details, items, cases)
     (run.path / "report.md").write_text(text, "utf-8", newline="\n")
-    run.write_json(run.path / "criteria.json", [vars(c) for c in result.criteria])
-    print("\n" + "\n".join(report.criteria_table(result.criteria)))
+    run.write_json(run.path / "criteria.json", [vars(c) for c in criteria])
+    print("\n" + "\n".join(report.criteria_table(criteria)))
     print(f"\nReport: {run.path / 'report.md'}")
+    open_ = sum(not answer for answer in doubtful.read(run.path).values())
+    if open_:
+        print(f"{open_} doubtful matches wait for you in {run.path / doubtful.FILE}, then `score`.")
 
 
-def _go(run: "RunDir", items: "list[Item]", limit: float) -> int:
+def _go(folder: Path, items: "list[Item]", limit: float, batch_id: str = "") -> int:
     """Sends what is missing; a stop still leaves a report of what is there."""
+    from evals import runner
+    from evals.rundir import InUse, RunDir
     from evals.runner import LimitReached, RunStopped
 
+    run = RunDir(folder)
     try:
-        _send(run, items, limit)
-    except (LimitReached, RunStopped) as exc:
+        with run.lock():
+            run = RunDir(folder)  # as the process before left it
+            if batch_id:
+                runner.adopt(run, batch_id, runner.real_client())
+            _send(run, items, limit)
+    except (LimitReached, RunStopped, InUse) as exc:
         print(f"\n{exc}\nFolder: {run.path}")
         return 1
     except KeyboardInterrupt:
@@ -102,7 +122,7 @@ def _go(run: "RunDir", items: "list[Item]", limit: float) -> int:
 
 def _run(args: argparse.Namespace) -> int:
     with open_workspace(paid=args.confirm) as work:
-        from evals import report
+        from evals import basis, report
         from evals.rundir import RunDir, fingerprint
         from evals.suites import SUITES
 
@@ -122,9 +142,10 @@ def _run(args: argparse.Namespace) -> int:
         run = RunDir.create(work.results, suite.name, meta)
         items = suite.items(cases, run.meta["id"])
         run.meta["prompts"] = {i.key: fingerprint(i.params) for i in items}
+        run.meta["basis"] = basis.of(suite, cases)
         run.write_json(run.path / "run.json", run.meta)
         print(f"Results: {run.path}\nLimit: ${limit:.2f} (estimated)")
-        code = _go(run, items, limit)
+        code = _go(run.path, items, limit)
     # A fresh workspace: the answers are read by an app that has seen none of the requests
     _report(run.path)
     return code
@@ -148,7 +169,7 @@ def _changed(run: "RunDir", items: "list[Item]") -> bool:
 
 def _resume(args: argparse.Namespace) -> int:
     with open_workspace(paid=args.confirm) as work:
-        from evals import report, runner
+        from evals import report
 
         run, suite, _cases_, items = _open(args.folder, work)
         if _changed(run, items):
@@ -161,9 +182,7 @@ def _resume(args: argparse.Namespace) -> int:
             print(f"Spent so far: about ${run.spent():.2f}. Still to send:\n")
             print(report.dry_run(suite.name, left, limit - run.spent()))
             return 0
-        if args.batch_id:
-            runner.adopt(run, args.batch_id)
-        code = _go(run, items, limit)
+        code = _go(run.path, items, limit, args.batch_id or "")
     _report(args.folder)
     return code
 
@@ -191,21 +210,27 @@ def _blind(folder: Path) -> int:
 
 
 def _score(folder: Path) -> int:
+    """Stage 3: your ratings with the key resolved. Stage 2: graded again with your answers."""
     with open_workspace():
         from evals import blind, report
         from evals.rundir import RunDir
         from evals.suites import SUITES
 
-        if not (folder / blind.KEY).exists():
-            print("This run has no blind comparison (yet).")
-            return 2
-        suite: Any = SUITES[RunDir(folder).meta["suite"]]
-        lines = report.criteria_table(blind.score(folder, suite))
-        for t in blind.tally(folder):
-            lines += [f"\nErrors in today's text, {t.candidate}: {e}" for e in t.today_errors]
-        (folder / "score.md").write_text("\n".join(lines) + "\n", "utf-8", newline="\n")
-        print("\n".join(lines))
-    return 0
+        meta = RunDir(folder).meta
+        suite: Any = SUITES[meta["suite"]]
+        rated = (folder / blind.KEY).exists()
+        if rated:
+            lines = report.criteria_table(report.qualify(blind.score(folder, suite), meta))
+            for t in blind.tally(folder):
+                lines += [f"\nErrors in today's text, {t.candidate}: {e}" for e in t.today_errors]
+            (folder / "score.md").write_text("\n".join(lines) + "\n", "utf-8", newline="\n")
+            print("\n".join(lines))
+    if rated:
+        return 0
+    if suite.stage != 2:
+        print("This run has nothing to score (yet).")
+        return 2
+    return _report(folder)
 
 
 def _judge(args: argparse.Namespace) -> int:
@@ -231,9 +256,9 @@ def _judge(args: argparse.Namespace) -> int:
         if not folder.exists():
             folder.mkdir()
             RunDir.write_json(folder / "run.json", {"id": f"{_run_.meta['id']}-j"})
-        run = RunDir(folder)
-        code = _go(run, items, limit)
-        (args.folder / judge.FILE).write_text(judge.report(run, args.folder), "utf-8")
+        code = _go(folder, items, limit)
+        text = judge.report(RunDir(folder), args.folder)
+        (args.folder / judge.FILE).write_text(text, "utf-8", newline="\n")
         print(f"Claude's opinion: {args.folder / judge.FILE} (rate first, then read)")
         return code
 

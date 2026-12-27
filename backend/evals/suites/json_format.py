@@ -5,6 +5,7 @@ one. This suite takes it out, puts it into the prompt and reads the answers like
 """
 
 import json
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -19,9 +20,10 @@ from evals import wire
 from evals.arms import OPUS_55, Arm
 from evals.cases import Case
 from evals.graders import answers as grader
+from evals.graders.matching import Grade
 from evals.rundir import RunDir
 from evals.runner import Item
-from evals.scoring import FAIL, INCOMPLETE, PASS, Criterion
+from evals.scoring import ArmStats, Graded, Mark, judge, percent
 from evals.suites.base import Result, Suite, key_of
 
 TEXTS = yaml.safe_load((Path(__file__).parents[1] / "texts.yaml").read_text("utf-8"))
@@ -54,8 +56,7 @@ class JsonSuite(Suite):
     title = "Valid JSON without an API schema"
     section = "plan"
     arms = [Arm(OPUS_55, "medium", output=2500, name="opus-5.5-medium-no-schema")]
-    limit_usd = 1.5
-    ceiling = 8000
+    limit_usd = 2.0
     pass_marks = ["at least 95 % of the answers valid (19 of 20)"]
 
     def items(self, cases: list[Case], run_id: str) -> list[Item]:
@@ -76,26 +77,29 @@ class JsonSuite(Suite):
 
     def evaluate(self, run: RunDir, cases: list[Case]) -> Result:
         arm, result = self.arms[0].name, Result()
-        valid = total = missing = fenced = 0
+        stats, valid, fenced = ArmStats(arm), Counter[str](), 0
         for case in cases:
             for step, (_profile, model, field) in STEPS.items():
                 answer = run.answers.get(f"{key_of(arm, case.id, 1)}/{step}")
                 if answer is None or answer.status == wire.ERROR:
-                    missing += 1
+                    stats.missing += 1
                     continue
-                total += 1
+                stats.rows.append(Graded(case.id, 1, Grade(), answer.status))
                 why = answer.status
                 if answer.status == wire.OK:
                     why = grader.problem(answer.text, model, field)
                     fenced += grader.is_fenced(answer.text)
-                valid += not why
+                valid[case.id] += not why
                 if why:
                     result.details.append(f"- {case.id}, {step}: {why}")
-        state = PASS if total and valid / total >= MIN_VALID else FAIL
         result.details.append(f"- {fenced} answers came in a code block (read as valid here)")
-        result.criteria.append(
-            Criterion(
-                arm, self.pass_marks[0], f"{valid} of {total}", INCOMPLETE if missing else state
-            )
+        mark = Mark(
+            self.pass_marks[0],
+            f"{valid.total()} of {len(stats.rows)}",
+            lambda _k, c: sum(valid[case] for case in c) / (len(STEPS) * len(c)),
+            MIN_VALID,
+            True,
+            percent,
         )
+        result.criteria.append(judge(mark, stats, stats, [c.id for c in cases]))
         return result

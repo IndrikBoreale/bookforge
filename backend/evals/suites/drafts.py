@@ -38,8 +38,7 @@ class DraftSuite(BlindSuite):
         Arm(OPUS_55, "medium", output=5000),
         Arm(OPUS_56, "medium", output=5000),
     ]
-    limit_usd = 4.0
-    ceiling = 20000
+    limit_usd = 6.0
     pass_marks = [
         "rated as good or better in at least 6 of 8 cases",
         "no factual error",

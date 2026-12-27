@@ -40,10 +40,12 @@ class Layout:
     activate: Callable[[], AbstractContextManager[object]] | None
 
 
-# Only the usage counts here, so the answers are cut short (`ceiling`)
+# Nobody reads the answers of this suite, only their usage counts. So they are cut short, unlike
+# in every other suite, which leaves `max_tokens` as the app sets it.
+CUT_AT = 1500
 LAYOUTS = [
-    Layout(Arm(OPUS_55, "as shipped", 1500, "today-layout"), nullcontext),
-    Layout(Arm(OPUS_55, "as shipped", 1500, "new-layout"), None),
+    Layout(Arm(OPUS_55, "as shipped", CUT_AT, "today-layout"), nullcontext),
+    Layout(Arm(OPUS_55, "as shipped", CUT_AT, "new-layout"), None),
 ]
 
 
@@ -55,11 +57,13 @@ class CacheSuite(Suite):
     arms = [layout.arm for layout in LAYOUTS]
     runs = 2
     limit_usd = 1.5
-    ceiling = 1500
     pass_marks = ["from the second call on, cache reads cover at least 90 % of the book block"]
 
     def __init__(self, layouts: list[Layout] | None = None) -> None:
         self.layouts = LAYOUTS if layouts is None else layouts
+
+    def item(self, key: str, params: dict, output: int) -> Item:
+        return super().item(key, {**params, "max_tokens": CUT_AT}, output)
 
     def _requests(self, case: Case, slug: str, mark: str) -> list[dict]:
         book, number = case.book, case.number

@@ -1,5 +1,6 @@
 """Contradictions between a chapter and the recorded state (app/timeline/service.py)."""
 
+from collections.abc import Sequence
 from typing import Any
 
 from app.timeline import service as timeline
@@ -8,11 +9,21 @@ from evals.arms import OPUS_55, SONNET_56, Arm
 from evals.cases import Case
 from evals.graders import spots
 from evals.graders.matching import Grade
-from evals.rundir import RunDir
-from evals.scoring import EPSILON, ArmStats, Criterion, counts, decide, percent
-from evals.suites.base import GradedSuite, Result
+from evals.scoring import INCOMPLETE, LOOK, PASS, ArmStats, Criterion, Mark, counts, number
+from evals.suites.base import GradedSuite
+from evals.suites.craft import by_kind, recall_mark
 
-MAX_LOSS, MAX_FALSE_ON_CLEAN = 0.05, 1
+MAX_FALSE_ON_CLEAN = 1
+# Not a pass mark of the spec: more false alarms than today only call for a look
+WATCH = "false alarms on the chapters with contradictions not above today"
+
+
+def _clean(cases: list[Case]) -> list[str]:
+    return [c.id for c in cases if not c.book.timeline]
+
+
+def _planted(cases: list[Case]) -> list[str]:
+    return [c.id for c in cases if c.book.timeline]
 
 
 class TimelineSuite(GradedSuite):
@@ -22,53 +33,59 @@ class TimelineSuite(GradedSuite):
     section = "timeline"
     profile = "timeline_check"
     arms = [Arm(OPUS_55, "medium", output=2000), Arm(SONNET_56, "medium", output=2000)]
-    limit_usd = 2.5
-    ceiling = 8000
+    limit_usd = 6.0
     pass_marks = [
         "recall at most 5 points below today",
         "at most 1 false alarm on the clean chapters, all runs together",
     ]
 
-    def __init__(self) -> None:
-        self._clean: set[str] = set()
-
     def call(self, slug: str, case: Case) -> list[StateConflict]:
         return timeline.check(slug, case.number).conflicts
 
     def grade(self, case: Case, result: Any) -> Grade:
-        grade = spots.grade_timeline(case.text, case.book.timeline or [], result or [])
+        aliases = {b.name: b.aliases for b in case.book.bible}
+        planted = case.book.timeline or []
+        grade = spots.grade_timeline(case.text, planted, result or [], aliases)
         if result is None:
             # On a clean chapter "no answer" would look like the right answer
             grade.false_alarms.append("no usable answer")
         return grade
 
-    def evaluate(self, run: RunDir, cases: list[Case]) -> Result:
-        self._clean = {c.id for c in cases if not c.book.timeline}
-        return super().evaluate(run, cases)
+    def meaning(self, case: Case, expected: str) -> str:
+        c = next(c for c in case.book.timeline or [] if c.id == expected)
+        return f"{'/'.join(c.categories)}, {c.entity}: „{c.start}“ {c.note}"
 
-    def clean(self, case: str) -> bool:
-        return case in self._clean
+    def mark_cases(self, mark: Mark, cases: list[Case]) -> Sequence[str]:
+        return _planted(cases) if mark.relative else _clean(cases)
 
-    def judge(self, arm: ArmStats, today: ArmStats) -> list[Criterion]:
-        runs = [arm.false_alarms(True, r, self.clean) for r in arm.runs()]
-        checks = [
-            (
-                f"{percent(arm.recall(False))}, today {percent(today.recall(False))}",
-                lambda k: arm.recall(k) + EPSILON >= today.recall(not k) - MAX_LOSS,
-            ),
-            (
-                counts(sum(runs), runs),
-                lambda k: arm.false_alarms(k, None, self.clean) <= MAX_FALSE_ON_CLEAN,
-            ),
-        ]
+    def marks(self, arm: ArmStats, today: ArmStats) -> list[Mark]:
+        clean = [r.case for r in arm.rows if not r.grade.expected]
+        runs = [arm.false_alarms(True, r, list(dict.fromkeys(clean))) for r in arm.runs()]
         return [
-            Criterion(arm.arm, mark, value, decide(arm, today, check))
-            for mark, (value, check) in zip(self.pass_marks, checks, strict=True)
+            recall_mark(self.pass_marks[0], arm, today),
+            Mark(
+                self.pass_marks[1],
+                counts(sum(runs), runs),
+                lambda k, c: arm.false_alarms(k, None, c),
+                MAX_FALSE_ON_CLEAN,
+                False,
+                number,
+            ),
         ]
 
-    def details(self, stats: list[ArmStats]) -> list[str]:
-        lines = [""]
+    def judge(self, arm: ArmStats, today: ArmStats, cases: list[Case]) -> list[Criterion]:
+        planted = _planted(cases)
+        own, before = (s.false_alarms(True, None, planted) for s in (arm, today))
+        state = PASS if own <= before else LOOK
+        if arm.missing or today.missing or today.unusable():
+            state = INCOMPLETE
+        watch = Criterion(arm.arm, WATCH, f"{own}, today {before}", state)
+        return [*super().judge(arm, today, cases), watch]
+
+    def details(self, stats: list[ArmStats], cases: list[Case]) -> list[str]:
+        lines = by_kind(stats, {c.id: c.book.timeline or [] for c in cases})
         for s in stats:
-            runs = [s.false_alarms(True, r, self.clean) for r in s.runs()]
-            lines.append(f"- {s.arm}: {counts(sum(runs), runs)} false alarms on clean chapters")
+            for title, names in (("clean", _clean(cases)), ("other", _planted(cases))):
+                runs = [s.false_alarms(True, r, names) for r in s.runs()]
+                lines.append(f"- {s.arm}: {counts(sum(runs), runs)} false alarms, {title} chapters")
         return lines

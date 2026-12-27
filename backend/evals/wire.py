@@ -27,7 +27,14 @@ NO_USAGE = {
     "cache_write_1h": 0,
 }
 # What an answer counts as. "error" says nothing about the model and is asked again.
-OK, REFUSED, TRUNCATED, ERROR = "ok", "refused", "truncated", "error"
+OK, REFUSED, TRUNCATED, INVALID, ERROR = "ok", "refused", "truncated", "invalid", "error"
+# Only an answer Claude ended itself is one. Any other stop reason, also one that is new, is not.
+_STOPS = {
+    "end_turn": OK,
+    "stop_sequence": OK,
+    "refusal": REFUSED,
+    "max_tokens": TRUNCATED,
+}
 
 
 @dataclass
@@ -64,7 +71,7 @@ def usage_of(usage: Any) -> dict[str, int]:
 
 
 def answer_of(message: Any, seconds: float | None = None) -> Answer:
-    status = {"refusal": REFUSED, "max_tokens": TRUNCATED}.get(message.stop_reason, OK)
+    status = _STOPS.get(message.stop_reason, INVALID)
     text = "".join(b.text for b in message.content if b.type == "text").strip()
     return Answer(
         status, text, message.model, message.stop_reason, usage_of(message.usage), seconds

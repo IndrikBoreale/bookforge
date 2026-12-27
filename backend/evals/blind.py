@@ -15,8 +15,19 @@ from typing import TYPE_CHECKING, Any
 import yaml
 
 from evals.cases import Case
+from evals.graders.matching import Grade
 from evals.rundir import RunDir
-from evals.scoring import EPSILON, FAIL, INCOMPLETE, PASS, Criterion
+from evals.scoring import (
+    FAIL,
+    INCOMPLETE,
+    PASS,
+    ArmStats,
+    Criterion,
+    Graded,
+    Mark,
+    judge,
+    percent,
+)
 
 if TYPE_CHECKING:
     from evals.suites.blind_base import BlindSuite, Sheet, Texts
@@ -112,18 +123,28 @@ def write(run: RunDir, suite: "BlindSuite", cases: list[Case], texts: "Texts") -
     pairs = make_pairs([c.id for c in cases], candidates, random.SystemRandom())
     sheets = {c.id: suite.sheet(c) for c in cases}
     body, shown = [], []
+    no_answer: list[tuple[str, str]] = []
+    # Without today's text there is nothing to compare with, which is not the candidate's fault
+    no_today = [c.id for c in cases if (today, c.id) not in texts.found]
     for pair in pairs:
         old = texts.found.get((today, pair.case))
         new = texts.found.get((pair.candidate, pair.case))
         if old is None or new is None:
-            continue  # Nothing to compare: counts against the candidate when scored
+            if new is None:
+                no_answer.append((pair.candidate, pair.case))
+            continue
         first, second = (new, old) if pair.candidate_is == 1 else (old, new)
         body.append(_section(pair, sheets[pair.case], first, second))
         shown.append(pair)
     (run.path / PAGE).write_text(_page("\n".join(body)), "utf-8", newline="\n")
     blocks = [f'"{p.id}":\n  text_2_is:\n  error_in_1:\n  error_in_2:\n' for p in shown]
     (run.path / RATINGS).write_text(_HEAD + "\n" + "\n".join(blocks), "utf-8", newline="\n")
-    key = {"cases": len(cases), "pairs": [vars(p) for p in shown]}
+    key = {
+        "cases": [c.id for c in cases],
+        "pairs": [vars(p) for p in shown],
+        "no_today": no_today,
+        "no_answer": no_answer,
+    }
     RunDir.write_json(run.path / KEY, key)
     return shown
 
@@ -144,27 +165,26 @@ def _error(value: Any) -> str:
 
 @dataclass
 class Tally:
+    """What the owner thinks of a candidate, with the key resolved."""
+
     candidate: str
-    ratings: dict[str, int]
+    ratings: dict[str, str]  # case -> better, equal or worse
     errors: list[str]
     today_errors: list[str]
     unrated: list[str]
 
 
 def tally(folder: Path) -> list[Tally]:
-    """The ratings with the key resolved: what the owner thinks of each candidate."""
     ratings = yaml.safe_load((folder / RATINGS).read_text("utf-8")) or {}
     found: dict[str, Tally] = {}
     for pair in read_key(folder):
-        t = found.setdefault(
-            pair.candidate, Tally(pair.candidate, dict.fromkeys(sorted(VALUES), 0), [], [], [])
-        )
+        t = found.setdefault(pair.candidate, Tally(pair.candidate, {}, [], [], []))
         row = ratings.get(pair.id) or {}
         value = str(row.get("text_2_is") or "").strip().casefold()
         if value not in VALUES:
             t.unrated.append(pair.id)
             continue
-        t.ratings[value if pair.candidate_is == 2 else FLIPPED[value]] += 1
+        t.ratings[pair.case] = value if pair.candidate_is == 2 else FLIPPED[value]
         for side in (1, 2):
             if error := _error(row.get(f"error_in_{side}")):
                 target = t.errors if side == pair.candidate_is else t.today_errors
@@ -172,22 +192,37 @@ def tally(folder: Path) -> list[Tally]:
     return [found[name] for name in sorted(found)]
 
 
+def _share(t: Tally, mark: str, cases: list[str], least: float) -> Criterion:
+    """The share of good ratings with an interval over the cases, as in stage 2."""
+    good = {case for case, value in t.ratings.items() if value != "worse"}
+    split = ", ".join(
+        f"{sum(1 for v in t.ratings.values() if v == name)} {name}"
+        for name in ("better", "equal", "worse")
+    )
+    shown = f"{len(good)} of {len(cases)} ({split})"
+    stats = ArmStats(t.candidate, rows=[Graded(c, 1, Grade()) for c in cases])
+    share = Mark(
+        mark, shown, lambda _k, c: sum(x in good for x in c) / len(c), least, True, percent
+    )
+    return judge(share, stats, stats, cases)
+
+
 def score(folder: Path, suite: "BlindSuite") -> list[Criterion]:
-    cases = json.loads((folder / KEY).read_text("utf-8"))["cases"]
+    key = json.loads((folder / KEY).read_text("utf-8"))
     by_name = {t.candidate: t for t in tally(folder)}
     result = []
     for arm in suite.arms[1:]:
-        t = by_name.get(arm.name) or Tally(arm.name, dict.fromkeys(VALUES, 0), [], [], [])
-        good = t.ratings["better"] + t.ratings["equal"]
-        values = [
-            f"{good} of {cases} ({t.ratings['better']} better, {t.ratings['equal']} equal,"
-            f" {t.ratings['worse']} worse)",
-            "; ".join(t.errors) or "none",
-        ]
-        passed = [good / cases + EPSILON >= suite.min_share, not t.errors]
-        for mark, value, ok in zip(suite.pass_marks, values, passed, strict=True):
-            state = PASS if ok else FAIL
-            if t.unrated:
-                state, value = INCOMPLETE, f"not rated yet: {', '.join(t.unrated)}"
-            result.append(Criterion(arm.name, mark, value, state))
+        t = by_name.get(arm.name) or Tally(arm.name, {}, [], [], [])
+        gap = ""
+        if t.unrated:
+            gap = f"not rated yet: {', '.join(t.unrated)}"
+        elif key["no_today"]:
+            gap = f"no text of today's version: {', '.join(key['no_today'])}"
+        if gap:
+            result += [Criterion(arm.name, m, gap, INCOMPLETE) for m in suite.pass_marks]
+            continue
+        result.append(_share(t, suite.pass_marks[0], key["cases"], suite.min_share))
+        errors = "; ".join(t.errors)
+        state = FAIL if errors else PASS
+        result.append(Criterion(arm.name, suite.pass_marks[1], errors or "none", state))
     return result
