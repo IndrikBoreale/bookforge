@@ -20,7 +20,8 @@ readme:
   text: Every Claude call is recorded with its cost. Expensive actions show an estimate first, and
     a project budget stops new calls when it is used up. The book context (script, style) stays in
     Claude's prompt cache for an hour, so working through several drafts in one sitting is cheaper;
-    the cost tables show how much of each action was read from the cache.
+    the cost tables show how much of each action was read from the cache. An outlook to the end of
+    the book and a choice of model and effort per function are included.
   links: '[Spec](docs/features/costs.md)'
 -->
 
@@ -32,6 +33,10 @@ Every Claude call costs money on your own Anthropic account. BookForge records e
 
 - **Costs**: every Claude call is recorded with tokens and cost, by action, model, project and chapter. Costs are calculated from a price table you can update; the Anthropic invoice is authoritative.
 - **Estimates**: expensive actions (whole-book review, translation, beta readers, auto-fix batches, autopilot, clarifying questions) show an estimated cost first.
+- **By function**: the same numbers per function (chapter draft, approval analysis, editorial review, ...) with the usual duration of one call.
+- **Outlook to the end of the book**: a range for the chapters still to write, from what your written chapters cost.
+- **Unusually expensive calls**: a note when a call cost far more than usual for its function. Nothing is blocked.
+- **Model and effort per function**: an advanced setting to try another Claude model or less thinking for single functions.
 - **Project budget**: an optional limit in USD. From 80 % you see a warning; once it is used up, every further Claude call needs a confirmation.
 - **Prompt cache**: the book context (script, style) stays in Claude's cache for an hour, so several drafts in one sitting are cheaper.
 - **Background jobs**: a tray in the sidebar lists running jobs across all books (autopilot, beta readers, translation, fix proposals, style model training, book import, chapter texts, scene plans, whole-book review, editorial review and content notes of all chapters) with progress, time left and a cancel button where possible.
@@ -41,7 +46,8 @@ Every Claude call costs money on your own Anthropic account. BookForge records e
 ## Where to find it
 
 - Sidebar → **Costs** (*Kosten*): **Claude costs across all projects** with the **Price table** (*Preistabelle*).
-- Project page → button **Costs** (*Kosten*) in the project header, next to **Settings** (*Einstellungen*), or the **Project budget** (*Projektbudget*) meter in the sidebar: the project's costs by action, model and chapter, and the **Budget**.
+- Project page → button **Costs** (*Kosten*) in the project header, next to **Settings** (*Einstellungen*), or the **Project budget** (*Projektbudget*) meter in the sidebar: the project's costs by action, **By function** (*Nach Funktion*), model and chapter, the **Outlook to the end of the book** (*Ausblick bis zum Buchende*) with **Unusually expensive calls** (*Ungewöhnlich teure Aufrufe*), and the **Budget**.
+- Sidebar → **Costs**, at the bottom: **Advanced: model and effort per function** (*Erweitert: Modell und Aufwand je Funktion*).
 - Sidebar: the project budget meter, and the **Background jobs** (*Hintergrund-Abläufe*) tray at the bottom; the tray only appears while there are jobs to show.
 - Sidebar → **Projects** (*Projekte*): the activity feed of all projects; project tab **Chapters** (*Kapitel*): the activity of this book beside the chapter list.
 - `Ctrl+K` (*Strg K*) anywhere, or the search entry in the sidebar: the **Command palette** (*Befehlspalette*).
@@ -52,9 +58,11 @@ Every Claude call costs money on your own Anthropic account. BookForge records e
 2. Before an expensive action, read the estimate ("Estimated cost: about …"). If it would exceed the budget, BookForge asks for confirmation.
 3. Check the **Costs** page from time to time: **By action** (*Nach Aktion*) shows where the money goes, **By chapter** (*Nach Kapitel*) which chapters needed many rewrites. The **Cache hits** (*Cache-Treffer*) column shows how much of the prompt was read from Claude's cache; reads cost a tenth of normal input or less.
 4. When Anthropic changes prices or you use a new model, click **Fetch current prices** (*Aktuelle Preise abrufen*) or edit the price table by hand.
-5. Click the jobs tray to see what runs; click a job to open its page, or **Cancel** (*Abbrechen*) to stop it.
-6. Press `Ctrl+K`, type "ch 12" or a tab name, and press Enter to jump there.
-7. In a chapter, press `Ctrl+K` and type "check" (*prüfen*): **Check chapter** opens the chapter's **Check** (*Prüfung*) panel on the right. Actions come first in the list while nothing is typed.
+5. Read the outlook as a range, not a price: it needs an outline and at least three written chapters whose costs were recorded, and leaves out one-off work such as the outline or the whole-book review.
+6. To try another model, open **Advanced: model and effort per function**, type a model ID into **Model** (*Modell*) or pick an **Effort** (*Aufwand*), and click **Save** (*Speichern*). **Reset** (*Zurücksetzen*) returns one function to the default, **Reset all** (*Alle zurücksetzen*) all of them.
+7. Click the jobs tray to see what runs; click a job to open its page, or **Cancel** (*Abbrechen*) to stop it.
+8. Press `Ctrl+K`, type "ch 12" or a tab name, and press Enter to jump there.
+9. In a chapter, press `Ctrl+K` and type "check" (*prüfen*): **Check chapter** opens the chapter's **Check** (*Prüfung*) panel on the right. Actions come first in the list while nothing is typed.
 
 ## Example
 
@@ -63,6 +71,8 @@ You set a 40 USD budget for your novel. After chapter 20, the sidebar meter show
 ## Tips and limits
 
 - BookForge itself costs nothing; Anthropic bills your API key directly.
+- Estimates turn characters into tokens. After about ten drafts BookForge measures this from your own calls; the line under the outlook says which value is in use.
+- A lower model or effort saves money and may lower quality. Be careful with functions marked "Mistakes here carry into later chapters" (*Fehler hier wirken in spätere Kapitel hinein*), such as summaries and learning. A model ID that does not exist gives an error at the next call: reset the function.
 - The Batch API (translation, "Propose all" fixes, neutral versions for the style model, the whole-book review with **Batch (half price)**) costs about half.
 - A low **Cache hits** rate for drafts usually means long pauses between calls: the book context stays cached for an hour, the chapter context for five minutes.
 - If you leave with an unsaved project budget or unsaved prices, BookForge asks: **Save and leave** (*Speichern und verlassen*), **Discard** (*Verwerfen*) or **Stay** (*Bleiben*). Updating the prices from the internet keeps what you typed; resetting them drops it.
