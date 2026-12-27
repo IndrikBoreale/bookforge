@@ -168,6 +168,21 @@ def test_a_refused_or_cut_answer_is_not_repeated(chapter, monkeypatch, shared, s
     assert len(sdk.requests) == 1
 
 
+@pytest.mark.parametrize("anew", [False, True])
+def test_a_fallback_model_that_takes_over_partway(chapter, monkeypatch, shared, anew):
+    """Without a schema the fallback model continues the text. Should it start anew, the answer is
+    no JSON and is asked for once more."""
+    whole = json.dumps(ANSWERS["scene_plan"])
+    blocks = [whole[:30], None, whole if anew else whole[30:]]
+
+    def answer(params):
+        return (whole if "format" in params["output_config"] else blocks), "end_turn"
+
+    sdk = FakeSdk(answer).install(monkeypatch)
+    assert "Leuchtturm" in run(chapter, "scene_plan")
+    assert len(sdk.requests) == (2 if anew else 1)
+
+
 def test_no_question_is_a_valid_answer(chapter, monkeypatch, shared):
     """The prompt says: rather no question than an unnecessary one."""
     sdk = FakeSdk(('{"questions": []}', "end_turn")).install(monkeypatch)
