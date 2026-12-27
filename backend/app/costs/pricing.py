@@ -1,6 +1,7 @@
 """Price table per model in USD per million tokens.
 
-The defaults follow the Anthropic price list (as of 2026-11). They can be overridden per
+The defaults follow the Anthropic price list (as of 2026-11, the 5.6 models
+2026-12). They can be overridden per
 model in the UI; overrides are stored in data/pricing.json, so new or repriced models work
 without code changes.
 
@@ -13,6 +14,7 @@ Cost rules of the API:
 """
 
 import json
+import re
 from typing import Any
 
 from pydantic import BaseModel, Field, model_validator
@@ -67,11 +69,13 @@ DEFAULT_MODELS: dict[str, ModelPrice] = {
     "claude-fable-5-2": _p(8.0, 40.0, 0.20),
     "claude-fable-5-1": _p(10.0, 50.0, 0.25),
     "claude-fable-5": _p(10.0, 50.0, 1.0),
+    "claude-opus-5-6": _p(4.0, 20.0, 0.20),
     "claude-opus-5-5": _p(4.0, 20.0, 0.20),
     "claude-opus-5": _p(5.0, 25.0, 0.50),
     "claude-opus-4-8": _p(5.0, 25.0, 0.50),
     "claude-opus-4-7": _p(5.0, 25.0, 0.50),
     "claude-opus-4-6": _p(5.0, 25.0, 0.50),
+    "claude-sonnet-5-6": _p(2.0, 10.0, 0.10),
     "claude-sonnet-5-5": _p(2.0, 10.0, 0.10),
     "claude-sonnet-5": _p(2.0, 10.0, 0.20),
     "claude-sonnet-4-6": _p(3.0, 15.0, 0.30),
@@ -92,7 +96,7 @@ DEFAULT_MODELS: dict[str, ModelPrice] = {
     "claude-haiku-4-5": _p(1.0, 5.0, 0.10),
 }
 
-# Used when a model is neither in the table nor matches a known family.
+# Used when a model is not in the table.
 FALLBACK_MODEL = "claude-opus-5-5"
 DEFAULT_BATCH_DISCOUNT = 0.5
 
@@ -143,14 +147,13 @@ def reset_pricing() -> Pricing:
 
 
 def price_for(model: str, pricing: Pricing | None = None) -> tuple[ModelPrice, bool]:
-    """Price of a model and whether it was known. Unknown IDs with a date or other suffix
-    (claude-opus-5-5-20270101) fall back to the longest known prefix."""
+    """Price of a model and whether it was known. A dated ID (claude-opus-5-5-20270101) has the
+    price of its base model. Nothing else is guessed from the name: claude-opus-5-7 would
+    otherwise pass as Opus 5."""
     pricing = pricing or get_pricing()
-    if model in pricing.models:
-        return pricing.models[model], True
-    prefixes = [name for name in pricing.models if model.startswith(name)]
-    if prefixes:
-        return pricing.models[max(prefixes, key=len)], True
+    for name in (model, re.sub(r"-\d{8}$", "", model)):
+        if name in pricing.models:
+            return pricing.models[name], True
     return pricing.models.get(FALLBACK_MODEL, DEFAULT_MODELS[FALLBACK_MODEL]), False
 
 

@@ -68,10 +68,30 @@ def test_cost_calculation():
     )
     assert cost == pytest.approx(4 + 20 + 0.2 + 5)
     assert pricing.cost_usd("claude-opus-5-5", output_tokens=1_000_000, batch=True) == 10
-    # Suffixed IDs use the base model, unknown models the fallback
-    assert pricing.price_for("claude-sonnet-5-5-20270101")[0].input == 2
-    price, known = pricing.price_for("some-future-model")
-    assert not known and price.input == 4
+    # Dated IDs use the base model, unknown models the fallback
+    assert pricing.price_for("claude-sonnet-5-5-20270101") == (
+        pricing.DEFAULT_MODELS["claude-sonnet-5-5"],
+        True,
+    )
+    for unknown in ("some-future-model", "claude-opus-5-7", "claude-opus-5-7-20270301"):
+        price, known = pricing.price_for(unknown)
+        assert not known and price.input == 4
+
+
+@pytest.mark.parametrize(
+    ("model", "prices"),
+    [("claude-opus-5-6", (4, 20, 0.2, 5, 8)), ("claude-sonnet-5-6", (2, 10, 0.1, 2.5, 4))],
+)
+def test_prices_of_the_5_6_models(model, prices):
+    price, known = pricing.price_for(model)
+    assert known
+    assert prices == (
+        price.input,
+        price.output,
+        price.cache_read,
+        price.cache_write,
+        price.cache_write_1h,
+    )
 
 
 def test_overall_costs_since(client):
