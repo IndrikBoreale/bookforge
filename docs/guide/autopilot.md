@@ -41,7 +41,7 @@ You have planned twelve chapters and want a solid first draft of chapter 3 befor
 
 ## Tips and limits
 
-- Typical and maximum costs are shown before the start; the run never exceeds its cost limit or the project budget.
+- Typical and maximum costs are shown before the start; the run starts no further step once its cost limit or the project budget is used up. The call that reaches the limit is still finished, and an invalid answer of it is asked once more, so a run can end slightly above it.
 - While the autopilot runs, the chapter is locked: drafting, passage rewrites, the editor and approval are disabled.
 - Checks that are not reachable (LanguageTool, local style model) are skipped, not failed.
 - Findings that concern the whole chapter rather than a passage cannot be fixed by a passage rewrite; they appear as notes.

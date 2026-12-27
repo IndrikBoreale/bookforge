@@ -28,7 +28,7 @@ Spec for M19. Status and decisions: [roadmap](../roadmap/index.md).
 | Style model (skipped if not reachable) | at most 10 % of paragraphs below score 50 |
 | Rounds / passages per round / cost limit per run | 3 / 4 / 2.00 USD |
 | Reviewer model | `BOOKFORGE_MODEL_REVIEW` (default `claude-sonnet-5-5`) |
-| Verification model | `claude-haiku-5-5` |
+| Verification model | `BOOKFORGE_MODEL_FAST` (default `claude-haiku-5-5`) |
 | Final full review | on |
 | Local style model as reviser | off |
 
@@ -37,7 +37,7 @@ Spec for M19. Status and decisions: [roadmap](../roadmap/index.md).
 - One combined review instead of three separate calls; later rounds only verify the rewritten passages with a cheap model.
 - Passage rewrites instead of full chapter rewrites, effort `medium`.
 - The chapter context is sent as a second cached prefix of the user prompt (`llm.complete(prefix=...)`), so the passage rewrites of a round read it from the prompt cache.
-- Hard caps: rounds, passages per round, cost limit per run (measured from `llm_usage`, actions `autopilot_draft`, `autopilot_review`, `autopilot_verify`, `autopilot_rewrite`), project budget. The autopilot never confirms an exhausted budget.
+- Hard caps: rounds, passages per round, cost limit per run (measured from `llm_usage`, actions `autopilot_draft`, `autopilot_review`, `autopilot_verify`, `autopilot_rewrite`), project budget. The run's limit is checked between the steps; the second try of an invalid answer (see [costs](costs.md)) checks only the project budget, so a run can exceed its limit by one call. The autopilot never confirms an exhausted budget.
 - Estimate before the start (typical and maximum), computed from the actual prompt sizes.
 - The Batch API is not used: every round depends on the previous one.
 
