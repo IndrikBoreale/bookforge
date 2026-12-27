@@ -8,7 +8,9 @@ import pytest
 from app.book import review, review_batch
 from app.costs import estimate, tracker
 from app.costs.tracker import UsageContext
+from app.errors import AppError
 from app.jobs import runner
+from app.llm import client as llm
 from tests.helpers.chapters import draft
 from tests.helpers.llm import FakeBatch
 from tests.helpers.threads import run_inline
@@ -81,11 +83,6 @@ def test_cancelled_batch_is_picked_up_by_the_next_run_of_the_same_text(written):
     review_batch.done(written)
     ask("Neu")
     assert len(batch.batches) == 3
-    # The API has forgotten a batch that old
-    path = review_batch._pending.path(written)
-    os.utime(path, times=(path.stat().st_mtime - 29 * 24 * 3600,) * 2)
-    ask("Neu")
-    assert len(batch.batches) == 4
 
 
 def test_a_batch_from_before_the_requests_were_remembered_is_still_used(written):
@@ -97,6 +94,59 @@ def test_a_batch_from_before_the_requests_were_remembered_is_still_used(written)
         conn.execute("UPDATE llm_batch_calls SET request_hash = NULL")
     review_batch.findings(written, dict, waiting, **request)
     assert len(batch.batches) == 1
+
+
+@pytest.fixture
+def kept(written):
+    """A batch whose answer nobody has stored, and what goes on with it."""
+    batch = FakeBatch(_findings).install()
+    waiting = review_batch.waiting(lambda phase, done: None, lambda custom_id: True)
+    request = {"system": "s", "prompt": "Buch", "schema": {}, "max_tokens": 10}
+
+    def ask():
+        return review_batch.findings(written, dict, waiting, **request)
+
+    ask()
+    return batch, ask
+
+
+@pytest.mark.parametrize("recorded", [True, False])
+def test_a_batch_the_api_has_forgotten_is_sent_again(written, kept, recorded):
+    batch, ask = kept
+    pending = review_batch._pending.load(written)
+    old = datetime.now(UTC) - timedelta(days=29)
+    pending.submitted_at = old if recorded else None  # Not in files of older versions
+    review_batch._pending.save(written, "", pending)
+    if not recorded:
+        os.utime(review_batch._pending.path(written), times=(old.timestamp(),) * 2)
+    ask()
+    assert len(batch.batches) == 2
+
+
+def test_the_time_of_the_file_does_not_make_a_batch_older(written, kept):
+    batch, ask = kept
+    os.utime(review_batch._pending.path(written), times=(0, 0))
+    ask()
+    assert len(batch.batches) == 1
+
+
+def test_a_batch_the_api_does_not_know_is_sent_again_once(written, kept):
+    """E.g. the project came from another computer with another API key."""
+    batch, ask = kept
+    poll, unknown = batch.poll, {"batch-1"}
+
+    def polled(batch_id):
+        if batch_id in unknown:
+            raise AppError(400, "llm.model_not_found", model="")
+        return poll(batch_id)
+
+    llm.set_batch(batch.submit, polled)
+    assert ask() == {"findings": []}
+    assert review_batch._pending.load(written).batch_id == "batch-2"
+    unknown |= {"batch-2", "batch-3"}
+    with pytest.raises(AppError):
+        ask()
+    assert len(batch.batches) == 3
 
 
 def test_a_cancelled_review_stops_at_once_and_is_no_error(written, caplog):

@@ -133,18 +133,15 @@ def batch_poll(
     and call `asking()` before each part. Call `batch_done` once the results are stored."""
     if _batch_poll is anthropic_batch_poll and not get_settings().api_key_configured:
         raise AppError(400, "llm.no_api_key")
+    if (known := batch_repeat.under_way(batch_id)) is not None:
+        return known
     info = _batch_poll(batch_id)
     if not info.get("results"):
         return info
     _report_results(batch_id, info)
     if rebuild is None:
         return info
-    results, repeating = batch_repeat.settle(batch_id, info["results"], rebuild, asking)
-    if repeating:
-        counts = info.get("counts", {})  # A refused part counts as succeeded there
-        counts = counts | {"succeeded": counts.get("succeeded", 0) - repeating}
-        return {"status": "in_progress", "counts": counts | {"repeating": repeating}}
-    return {**info, "results": results}
+    return batch_repeat.settle(batch_id, info, rebuild, asking)
 
 
 def batch_done(batch_id: str) -> None:

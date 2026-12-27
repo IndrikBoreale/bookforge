@@ -42,8 +42,9 @@ type Results = dict[str, dict[str, Any]]
 
 _CHAPTER_ID = re.compile(r"^ch-(\d+)$")
 
-# Batches whose refused parts are being asked again
+# Batches whose refused parts are being asked again, and what a poll is told while a thread asks
 _busy = Busy()
+_under_way: dict[str, dict[str, Any]] = {}
 
 
 def chapter_of(custom_id: str) -> int | None:
@@ -51,15 +52,28 @@ def chapter_of(custom_id: str) -> int | None:
     return int(match[1]) if match else None
 
 
+def under_way(batch_id: str) -> dict[str, Any] | None:
+    """The state of a batch while a thread asks for its refused parts."""
+    return _under_way.get(batch_id)
+
+
+def _in_progress(info: dict[str, Any], repeating: int) -> dict[str, Any]:
+    counts = info.get("counts", {})  # A refused part counts as succeeded there
+    counts = counts | {"succeeded": counts.get("succeeded", 0) - repeating}
+    return {"status": "in_progress", "counts": counts | {"repeating": repeating}}
+
+
 def settle(
-    batch_id: str, results: Results, rebuild: Rebuild, asking: Callable[[], None] | None
-) -> tuple[Results, int]:
-    """`results` with the answers of the repeats, and how many parts are still being asked."""
+    batch_id: str, info: dict[str, Any], rebuild: Rebuild, asking: Callable[[], None] | None
+) -> dict[str, Any]:
+    """The state of an ended batch: with the answers of the repeats among its results, or still
+    in progress while there are parts to be asked."""
+    results: Results = info["results"]
     refused = [cid for cid, result in results.items() if result.get("error") == REFUSED]
     if not refused:
-        return results, 0
+        return info
     if not _busy.claim(batch_id):
-        return results, len(refused)
+        return _in_progress(info, len(refused))
     handed_over = False
     try:
         answered, due = _state(batch_id, results, refused, rebuild)
@@ -73,13 +87,16 @@ def settle(
                 try:
                     context.run(_ask_all, batch_id, due, rebuild)
                 finally:
+                    _under_way.pop(batch_id, None)
                     _busy.release(batch_id)
 
+            _under_way[batch_id] = _in_progress(info, len(due))
             threads.spawn(work, name="batch-repeat")
             handed_over = True
-        return answered, len(due)
+        return _in_progress(info, len(due)) if due else {**info, "results": answered}
     finally:
         if not handed_over:
+            _under_way.pop(batch_id, None)
             _busy.release(batch_id)
 
 

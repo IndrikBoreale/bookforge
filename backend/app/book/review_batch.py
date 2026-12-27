@@ -11,6 +11,7 @@ import hashlib
 import json
 import time
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from typing import Any, TypedDict
 
 from pydantic import BaseModel
@@ -25,12 +26,13 @@ from app.projects import store as projects
 CUSTOM_ID = "book-review"
 POLL_SECONDS = 30
 # The API keeps the results of a batch for 29 days
-KEPT_SECONDS = 28 * 24 * 3600
+KEPT = timedelta(days=28)
 
 
 class Pending(BaseModel):
     batch_id: str
     fingerprint: str
+    submitted_at: datetime | None = None  # Missing in files of older versions
 
 
 # One file per phase: "" for the single-call review and the synthesis, "_parts" for the
@@ -106,15 +108,29 @@ def answers[M: BaseModel](
     fingerprint = hashlib.sha256(
         json.dumps(requests, sort_keys=True, ensure_ascii=False).encode()
     ).hexdigest()
-    pending = _pending.load(slug, phase)
+
+    def poll(pending: Pending) -> dict[str, Any]:
+        return llm.batch_poll(pending.batch_id, again, batch["asking"])
+
+    info, pending = None, _pending.load(slug, phase)
     if pending is not None and _holds(slug, phase, pending, sent, fingerprint):
         batch_calls.reopen(pending.batch_id)
-    else:
-        pending = Pending(batch_id=llm.batch_submit(sent), fingerprint=fingerprint)
+        try:
+            info = poll(pending)
+        except AppError as exc:
+            if exc.detail["code"] != "llm.model_not_found":
+                raise
+            # A batch of another API key, e.g. the project came from another computer
+            _pending.path(slug, phase).unlink(missing_ok=True)
+    if info is None:
+        now = datetime.now(UTC)
+        batch_id = llm.batch_submit(sent)
+        pending = Pending(batch_id=batch_id, fingerprint=fingerprint, submitted_at=now)
         _pending.save(slug, phase, pending)
-
-    while (info := llm.batch_poll(pending.batch_id, again, batch["asking"]))["status"] != "ended":
+        info = poll(pending)
+    while info["status"] != "ended":
         batch["wait"]()
+        info = poll(pending)
     results = info.get("results") or {}
     answered, failed = {}, {}
     for custom_id in requests:
@@ -133,7 +149,8 @@ def answers[M: BaseModel](
 def _holds(slug: str, phase: str, pending: Pending, requests: list[dict], fingerprint: str) -> bool:
     """Whether the pending batch has all these requests, exactly as they would be sent now, and
     the API still has its results."""
-    if time.time() - _pending.path(slug, phase).stat().st_mtime > KEPT_SECONDS:
+    modified = _pending.path(slug, phase).stat().st_mtime
+    if datetime.now(UTC) - (pending.submitted_at or datetime.fromtimestamp(modified, UTC)) > KEPT:
         return False
     sent = batch_calls.sent_hashes(pending.batch_id)
     if not sent:  # Submitted before the requests were remembered
@@ -143,10 +160,13 @@ def _holds(slug: str, phase: str, pending: Pending, requests: list[dict], finger
 
 def done(slug: str, phase: str = "", failed: dict[str, AppError] | None = None) -> None:
     """The results are stored: the next run submits a new batch. If all that `failed` can still
-    be asked directly, it goes on with this one instead, so nothing is paid twice."""
+    be asked directly, it goes on with this one instead, so nothing is paid twice. Asking takes
+    the record of what was sent (llm/batch_calls.py)."""
     codes = {exc.detail["code"] for exc in (failed or {}).values()}
     pending = _pending.load(slug, phase)
-    if pending is None or (codes and codes <= set(ASKED_AGAIN)):
+    if pending is None:
+        return
+    if codes and codes <= set(ASKED_AGAIN) and batch_calls.sent_hashes(pending.batch_id):
         return
     _pending.path(slug, phase).unlink(missing_ok=True)
     llm.batch_done(pending.batch_id)

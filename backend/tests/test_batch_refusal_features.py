@@ -5,6 +5,7 @@ import pytest
 
 from app.book import review_batch, review_chunks
 from app.craft import batch as craft_batch
+from app.db import connect as global_db
 from app.jobs import runner
 from app.llm import fake as offline
 from app.llm import profiles
@@ -106,6 +107,21 @@ def test_a_kept_batch_of_another_model_is_not_used(client, written, monkeypatch)
     monkeypatch.setitem(profiles.PROFILES, "book_review", profiles.Profile("analysis", "low"))
     run_review(client, written)
     assert len(batch.batches) == 2
+
+
+@pytest.mark.parametrize("name", ["book/review", "craft", "content-notes"])
+def test_a_refused_batch_nobody_remembers_is_not_kept(client, written, name):
+    """Its part could never be asked directly, so every later run would end the same way."""
+    batch = refusing("book-review", "ch-1", "ch-2")
+    fake = FakeLLM(fallback=refuse).install()
+    start(client, written, name)
+    asked = len(fake.calls)
+    with global_db() as conn:
+        conn.execute("DELETE FROM llm_batch_calls")
+    start(client, written, name)
+    assert len(fake.calls) == asked and len(batch.batches) == 1
+    start(client, written, name)
+    assert len(fake.calls) == 2 * asked and len(batch.batches) == 2
 
 
 def test_a_review_stopped_before_its_report_keeps_the_batch(client, written, monkeypatch):

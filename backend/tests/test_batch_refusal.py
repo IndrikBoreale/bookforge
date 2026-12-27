@@ -76,7 +76,9 @@ def test_only_the_refused_part_is_asked_once_more_and_its_answer_is_kept():
 
 
 def test_a_poll_answers_at_once_while_the_repeat_runs(monkeypatch):
-    batch_id = submit("ch-1", "ch-2")
+    batch = FakeBatch(lambda custom_id, params: f"batch {custom_id}").install()
+    batch.fail = {"ch-2"}
+    batch_id = llm.batch_submit([request("ch-1"), request("ch-2")])
     fake = direct()
     running = hold(monkeypatch)
     for _ in range(2):
@@ -84,6 +86,7 @@ def test_a_poll_answers_at_once_while_the_repeat_runs(monkeypatch):
         assert info["status"] == "in_progress" and "results" not in info
         assert info["counts"] == {"succeeded": 1, "repeating": 1}
     assert len(running) == 1 and fake.calls == []
+    assert batch.polls == 1  # The results are not fetched again meanwhile
     running.pop()()
     assert results(batch_id)["ch-2"]["text"] == "direct"
     assert running == [] and len(fake.calls) == 1
