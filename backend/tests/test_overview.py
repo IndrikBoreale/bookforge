@@ -9,17 +9,23 @@ import pytest
 from app.autopilot import state as autopilot
 from app.bible import store as bible
 from app.bible.models import EntityCreate
+from app.book import review
+from app.chapters import issues
 from app.chapters import store as chapters
+from app.errors import AppError
 from app.generation import pipeline
 from app.jobs import runner
+from app.llm import client as llm
 from app.projects import store as projects
+from app.projects.db import connect
 from app.projects.models import ProjectUpdate
+from app.timeline import script as script_timeline
 from app.timeline import store as timeline
-from app.timeline.models import TimelineUpdate
+from app.timeline.models import ScriptEventInput, TimelineUpdate
 from tests.fixtures import PLOT
 from tests.helpers import overview as helper
 from tests.helpers.chapters import EMPTY_SCRIPT_ANALYSIS
-from tests.helpers.llm import FakeLLM
+from tests.helpers.llm import FakeBatch, FakeLLM
 from tests.helpers.overview import (
     add_chapter,
     add_finding,
@@ -27,6 +33,7 @@ from tests.helpers.overview import (
     add_report,
     add_script,
     analyze,
+    approve_again,
     overview,
     step,
 )
@@ -152,6 +159,39 @@ def test_7_requirements_come_one_by_one_then_the_chapters(client, slug):
     assert (found["code"], found["count"], found["by_hand"]) == ("plan_chapters", 1, None)
 
 
+def test_7_an_event_added_on_the_timeline_page_is_enough(client, slug):
+    """The script says nothing about time and there is no chapter: that page has nothing else."""
+    add_outline(slug, 2)
+    add_script(client, slug)
+    analyze(client, slug)
+    bible.create_entity(slug, EntityCreate(type="character", name="Mara"))
+    assert step(client, slug)[0] == "fill_timeline"
+    for event in (
+        ScriptEventInput(event="Sturm", time_anchor="Herbst", status="proposed"),
+        ScriptEventInput(event="Sturm"),  # Says nothing about time
+    ):
+        script_timeline.save_events(slug, [event])
+        assert step(client, slug)[0] == "fill_timeline"
+        assert client.post(f"/api/projects/{slug}/chapters/planning").status_code == 409
+    script_timeline.save_events(slug, [ScriptEventInput(event="Sturm", time_anchor="Herbst")])
+    assert step(client, slug)[0] == "plan_chapters"
+    created = client.post(f"/api/projects/{slug}/chapters/planning")
+    assert len(created.json()) == 2, created.text
+
+
+def test_7_a_gap_in_the_numbers_is_no_missing_chapter(client, slug):
+    for _ in range(3):
+        add_chapter(slug)
+    with connect(slug) as conn:
+        conn.execute("DELETE FROM chapters WHERE number = 2")
+    # New chapters come after the highest number
+    assert overview(client, slug)["step"]["by_hand"] == 4
+    add_outline(slug, 3)
+    assert step(client, slug)[0] == "review_book"
+    add_outline(slug, 4)
+    assert overview(client, slug)["step"]["by_hand"] == 4
+
+
 def test_7_by_hand_means_the_next_chapter(client, slug):
     add_outline(slug, 3)
     add_chapter(slug)
@@ -163,7 +203,7 @@ def test_8_a_plot_variant_is_compared_and_adopted(client, slug):
     add_chapter(slug)
     variant = make_variant(slug).slug
     assert step(client, variant) == ("adopt_variant", None)
-    # Before rule 9, after rule 5; the original goes on with rule 9
+    # Before rule 11, after rule 5; the original goes on with rule 11
     add_chapter(variant, "planned")
     assert step(client, variant) == ("chapter_plan", 3)
     assert step(client, slug)[0] == "review_book"
@@ -177,25 +217,9 @@ def test_8_not_without_the_original(client, slug, monkeypatch):
     assert step(client, variant)[0] == "review_book"
 
 
-def test_9_the_whole_book_is_reviewed_after_the_last_approval(client, slug):
-    add_chapter(slug)
-    add_finding(slug, 1)  # Rule 10 waits
-    assert step(client, slug)[0] == "review_book"
-    add_report(slug, 1)
-    assert step(client, slug)[0] == "fix_findings"
-    add_chapter(slug)
-    assert step(client, slug)[0] == "review_book"
-
-
-def test_9_a_review_that_began_before_a_chapter_does_not_cover_it(client, slug):
-    add_chapter(slug)
-    add_chapter(slug)
-    add_report(slug, 1)
-    assert step(client, slug)[0] == "review_book"
-
-
 def test_9_a_running_review_is_not_suggested_again(client, slug):
     add_chapter(slug)
+    add_finding(slug, 1)  # Also before open findings: the review may replace them
     release = threading.Event()
     runner.start("book_review", slug, 1, "review", lambda _job: release.wait(10))
     try:
@@ -206,18 +230,99 @@ def test_9_a_running_review_is_not_suggested_again(client, slug):
     while runner.is_running("book_review", slug):
         assert time.monotonic() < deadline
         time.sleep(0.01)
+    assert step(client, slug)[0] == "fix_findings"
+
+
+def test_10_open_findings_come_before_the_next_review(client, slug):
+    add_chapter(slug)
+    add_chapter(slug)
+    add_report(slug, 1, 2)
+    for number in (1, 2):
+        add_finding(slug, number)
+    found = overview(client, slug)["step"]
+    assert (found["code"], found["count"], found["by_hand"]) == ("fix_findings", 2, 3)
+    # One is fixed and its chapter approved again: no review before the other one is done
+    first, second = issues.list_issues(slug)
+    approve_again(slug, 1)
+    issues.set_status(slug, first.id, "fixed")
+    found = overview(client, slug)["step"]
+    assert (found["code"], found["count"]) == ("fix_findings", 1)
+    issues.set_status(slug, second.id, "dismissed")
     assert step(client, slug)[0] == "review_book"
 
 
-def test_10_open_findings(client, slug):
+@pytest.mark.parametrize("status", ["fixed", "dismissed"])
+def test_10_a_closed_finding_is_no_step_and_does_not_wait(client, slug, status):
     add_chapter(slug)
     add_report(slug, 1)
     add_finding(slug, 1)
-    found = overview(client, slug)["step"]
-    assert (found["code"], found["count"]) == ("fix_findings", 1)
+    issues.set_status(slug, issues.list_issues(slug)[0].id, status)
+    found = overview(client, slug)
+    assert (found["step"]["code"], found["waiting"]) == ("export", [])
 
 
-def test_11_otherwise_export(client, slug):
+def test_11_the_whole_book_is_reviewed_after_the_last_approval(client, slug):
+    add_chapter(slug)
+    assert step(client, slug)[0] == "review_book"
+    add_report(slug, 1)
+    assert step(client, slug)[0] == "export"
+    add_chapter(slug)
+    assert step(client, slug)[0] == "review_book"
+
+
+def test_11_a_chapter_approved_again_after_the_review(client, slug):
+    add_chapter(slug)
+    add_chapter(slug)
+    add_report(slug, 1, 2)
+    assert step(client, slug)[0] == "export"
+    approve_again(slug, 1)
+    assert step(client, slug)[0] == "review_book"
+
+
+def test_11_a_review_that_began_before_a_chapter_does_not_cover_it(client, slug):
+    add_chapter(slug)
+    add_chapter(slug)
+    add_report(slug, 1)
+    assert step(client, slug)[0] == "review_book"
+
+
+def test_11_only_a_review_with_claude_counts(client, slug):
+    add_chapter(slug)
+
+    def fails(**_kwargs):
+        raise AppError(502, "llm.unavailable")
+
+    llm.set_llm(fails)
+    assert review.run_review(slug).continuity_error
+    assert step(client, slug)[0] == "review_book"
+    review.run_review(slug, with_continuity=False)
+    assert step(client, slug)[0] == "review_book"
+    FakeLLM({"findings": {"findings": []}}).install()
+    review.run_review(slug)
+    assert step(client, slug)[0] == "export"
+
+
+def test_11_a_text_changed_while_the_review_runs_is_not_reviewed(client, slug):
+    add_chapter(slug)
+
+    def answer(_call):
+        approve_again(slug, 1)
+        return {"findings": []}
+
+    FakeLLM({"findings": answer}).install()
+    review.run_review(slug)
+    assert step(client, slug)[0] == "review_book"
+
+
+def test_11_a_report_from_before_the_reading_time_was_stored_counts(client, slug):
+    add_chapter(slug)
+    add_report(slug, 1)
+    with connect(slug) as conn:
+        conn.execute("UPDATE book_reports SET data = json_remove(data, '$.read_at')")
+    assert step(client, slug)[0] == "export"
+
+
+def test_12_otherwise_export(client, slug):
     add_chapter(slug)
     add_report(slug, 1)
     found = overview(client, slug)["step"]
@@ -251,3 +356,27 @@ def test_a_translation_goes_chapter_by_chapter_to_the_export(client, slug, trans
     assert step(client, translation) == ("translate", None)
     projects.update_project(translation, ProjectUpdate(finished=True))
     assert step(client, translation) == ("finished", None)
+
+
+def test_only_approved_chapters_of_the_original_are_translated(client, slug, translation):
+    chapters.ensure_chapter(translation, 1)
+    chapters.add_version(translation, 1, "Mara kept the light.", "translated")
+    chapters.mark_approved(translation, 1, "Summary")
+    add_chapter(slug, "auto_checked")
+    assert step(client, translation)[0] == "export"
+    chapters.mark_approved(slug, 2, "Zusammenfassung")
+    assert step(client, translation)[0] == "translate"
+
+
+def test_a_running_translation_is_not_suggested_again(client, translation):
+    book = {"title": "Fog", "subtitle": "", "acknowledgements": "", "about_author": ""}
+    chapter = {"title": "", "text": "Mara kept the light."}
+    batch = FakeBatch(lambda key, _: book if key == "book" else chapter, status="wait")
+    batch.install()
+    assert client.post(f"/api/projects/{translation}/translation/start").status_code == 200
+    assert step(client, translation) == ("translation_running", None)
+    client.get(f"/api/projects/{translation}/translation/job")
+    assert step(client, translation) == ("translation_running", None)
+    batch.status = "ended"
+    client.get(f"/api/projects/{translation}/translation/job")
+    assert step(client, translation) == ("chapter_approval", 1)

@@ -39,7 +39,7 @@ The timeline records when each chapter takes place in the story world and how ch
 
 ## How to use it
 
-1. Open **Timeline**. In **Timeline from the script**, click **Create from script** (*Aus dem Script erstellen*). Edit, reorder (**Move up** / **Move down**) and add events (**Add event** (*Ereignis hinzufügen*)), then confirm them. Confirmed events are kept when you create it again.
+1. Open **Timeline**. In **Timeline from the script**, click **Create from script** (*Aus dem Script erstellen*). Edit, reorder (**Move up** / **Move down**) and add events (**Add event** (*Ereignis hinzufügen*)), then confirm them. Confirmed events are kept when you create it again. If your script says nothing about time, one confirmed event with a time is enough to create the chapters from the outline.
 2. After you approve a chapter, open the chapter in **By chapter** view. Claude's proposal shows the time and the changes; use **Create proposal** (*Vorschlag erstellen*) if none is there yet.
 3. Correct what is wrong and click **Confirm all** (*Alle bestätigen*). Only fill in what changes in this chapter; empty fields keep the earlier state.
 4. Add a missing change with **Add change** (*Änderung hinzufügen*), choosing the character or element.

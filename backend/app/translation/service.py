@@ -21,6 +21,7 @@ from app.translation.batch import (
     _save_translation,
     latest_job,
     poll,
+    running_job,
     start_batch,
 )
 from app.translation.glossary import (
@@ -115,6 +116,9 @@ def retranslate(slug: str, number: int, feedback: str = "") -> None:
     chapters.require_editable(slug, number)
     if number not in _approved_source_chapters(source.slug):
         raise bad_request("translation.source_not_approved", number=number)
+    if (job := running_job(slug)) and str(number) in job.chapters:
+        # Paid already, and its text would be added on top of this one
+        raise conflict("translation.job_running")
     previous = chapters.current_content(slug, number) if feedback.strip() else ""
     data = complete_model(
         _Chapter,

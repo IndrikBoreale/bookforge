@@ -1,5 +1,15 @@
 """The overview of a book (M33): its next step by the rules of docs/features/guided-ui.md, and what
-waits for the author. It only reads: it calls no Claude, stores nothing and approves nothing."""
+waits for the author. It only reads: it calls no Claude, stores nothing and approves nothing.
+
+A part of the book that cannot be read never hides the others and never counts as done (`_read`)."""
+
+import json
+import logging
+import sqlite3
+from collections.abc import Callable
+
+import yaml
+from pydantic import ValidationError
 
 from app.autopilot import state as autopilot
 from app.bible import store as bible
@@ -17,7 +27,15 @@ from app.relations import store as relations
 from app.script_review import service as script_review
 from app.timeline import script as script_timeline
 from app.timeline import store as timeline
+from app.translation import batch as translation
 from app.variants import guards as variants
+
+log = logging.getLogger(__name__)
+
+# What a damaged file or row raises. Anything else is an error in the program and stays one
+UNREADABLE = (ValidationError, json.JSONDecodeError, UnicodeDecodeError, OSError)
+# Another book as a whole: its project.yaml and its database, too
+UNREADABLE_BOOK = (*UNREADABLE, yaml.YAMLError, sqlite3.DatabaseError)
 
 # Steps for what is missing before the outline can become chapters, in this order
 MISSING: dict[str, StepCode] = {
@@ -30,12 +48,23 @@ MISSING: dict[str, StepCode] = {
 def get(slug: str) -> Overview:
     project = projects.get_project(slug)
     chapter_list = chapters.list_chapters(slug)
-    findings = _findings(project)
+    findings = _read(slug, "findings", lambda: _findings(project))
     return Overview(
         step=_next_step(project, chapter_list, findings),
         waiting=_waiting(project, findings),
         chapters=chapter_list,
     )
+
+
+def _read[T](
+    slug: str, part: str, load: Callable[[], T], errors: tuple[type[Exception], ...] = UNREADABLE
+) -> T | None:
+    """One part of the book, or None if it cannot be read."""
+    try:
+        return load()
+    except errors:
+        log.exception("Overview of %s: %s cannot be read", slug, part)
+        return None
 
 
 # --- Next step -------------------------------------------------------------------------
@@ -54,22 +83,24 @@ def chapter_step(chapter: Chapter, is_translation: bool) -> ChapterStep:
     return "chapter_approval" if chapter.status == "auto_checked" else "chapter_check"
 
 
-def _next_step(project: Project, chapter_list: list[Chapter], findings: int) -> NextStep:
+def _next_step(project: Project, chapter_list: list[Chapter], findings: int | None) -> NextStep:
     """The first rule that applies; the numbers are those of the table in the spec."""
-    slug, is_translation = project.slug, bool(project.translation_of)
+    slug = project.slug
     if project.finished:  # 1
         return NextStep(code="finished")
     if (number := _being_written(slug, chapter_list)) is not None:  # 2
         return NextStep(code="writing", chapter=number)
-    plan = None if is_translation else planning.status(slug)
+    if project.translation_of:
+        return _translation_step(project, chapter_list)
+    plan = _read(slug, "planning", lambda: planning.status(slug))
     if plan and (step := _script_step(slug, plan.script, plan.outline_entries, chapter_list)):
         return step  # 3, 4
-    if waiting := next((c for c in chapter_list if c.status != "approved"), None):  # 5
-        return NextStep(code=chapter_step(waiting, is_translation), chapter=waiting.number)
-    if plan is None:  # 11
-        return NextStep(code="translate" if _untranslated(project, chapter_list) else "export")
+    if step := _open_chapter(chapter_list, False):  # 5
+        return step
+    if plan is None:
+        return NextStep(code="unreadable")
 
-    following = len(chapter_list) + 1
+    following = max((c.number for c in chapter_list), default=0) + 1
     if not plan.outline_entries and not chapter_list:  # 6
         return NextStep(code="create_outline")
     if plan.unplanned:  # 7
@@ -77,16 +108,59 @@ def _next_step(project: Project, chapter_list: list[Chapter], findings: int) -> 
             if requirement in plan.missing:
                 return NextStep(code=code, by_hand=following)
         return NextStep(code="plan_chapters", count=len(plan.unplanned))
-    if project.variant_of and projects.stored(project.variant_of):  # 8
-        return NextStep(code="adopt_variant")
     # Without an outline nothing says that the last chapter is the end of the book
     by_hand = None if plan.outline_entries else following
-    if not _reviewed(slug, chapter_list):  # 9
-        running = runner.is_running("book_review", slug)
-        return NextStep(code="review_running" if running else "review_book", by_hand=by_hand)
+    return _step_when_approved(project, chapter_list, findings, by_hand)
+
+
+def _step_when_approved(
+    project: Project, chapter_list: list[Chapter], findings: int | None, by_hand: int | None
+) -> NextStep:
+    slug = project.slug
+    if project.variant_of:  # 8
+        original = _original_is_here(slug, project.variant_of)
+        if original is not False:
+            return NextStep(code="adopt_variant" if original else "unreadable")
+    if runner.is_running("book_review", slug):  # 9
+        return NextStep(code="review_running", by_hand=by_hand)
+    if findings is None:
+        return NextStep(code="unreadable", by_hand=by_hand)
     if findings:  # 10
         return NextStep(code="fix_findings", count=findings, by_hand=by_hand)
-    return NextStep(code="export", by_hand=by_hand)  # 11
+    # 11; a report that cannot be read is no review
+    if not _read(slug, "book review", lambda: _reviewed(slug, chapter_list)):
+        return NextStep(code="review_book", by_hand=by_hand)
+    return NextStep(code="export", by_hand=by_hand)  # 12
+
+
+def _translation_step(project: Project, chapter_list: list[Chapter]) -> NextStep:
+    slug = project.slug
+    running = _read(slug, "translation job", lambda: translation.running_job(slug) is not None)
+    if running is None:
+        return NextStep(code="unreadable")
+    if running:  # Its chapters are there already, still empty
+        return NextStep(code="translation_running")
+    if step := _open_chapter(chapter_list, True):  # 5
+        return step
+    if not chapter_list:
+        return NextStep(code="translate")
+    untranslated = _read(
+        slug, "original", lambda: _untranslated(project, chapter_list), UNREADABLE_BOOK
+    )
+    if untranslated is None:
+        return NextStep(code="unreadable")
+    return NextStep(code="translate" if untranslated else "export")  # 12
+
+
+def _open_chapter(chapter_list: list[Chapter], is_translation: bool) -> NextStep | None:
+    chapter = next((c for c in chapter_list if c.status != "approved"), None)
+    if chapter is None:
+        return None
+    return NextStep(code=chapter_step(chapter, is_translation), chapter=chapter.number)
+
+
+def _original_is_here(slug: str, original: str) -> bool | None:
+    return _read(slug, "original", lambda: projects.stored(original) is not None, UNREADABLE_BOOK)
 
 
 def _being_written(slug: str, chapter_list: list[Chapter]) -> int | None:
@@ -111,9 +185,7 @@ def _script_step(
 
 
 def _untranslated(project: Project, chapter_list: list[Chapter]) -> bool:
-    """Nothing is translated yet, or the original has new approved chapters."""
-    if not chapter_list:
-        return True
+    """The original has new approved chapters."""
     source = project.translation_of or ""
     if projects.stored(source) is None:
         return False
@@ -124,26 +196,40 @@ def _untranslated(project: Project, chapter_list: list[Chapter]) -> bool:
 
 
 def _reviewed(slug: str, chapter_list: list[Chapter]) -> bool:
-    """The last whole-book review read every chapter as it was approved."""
+    """Claude read every chapter as it was approved in the last whole-book review. Without
+    Claude's part, left out or failed, it was no review of the whole book."""
     report = review.latest(slug)
-    if report is None or not {c.number for c in chapter_list} <= set(report.chapters):
+    if report is None or report.continuity is None:
         return False
-    return all(c.approved_at is None or c.approved_at <= report.created_at for c in chapter_list)
+    if not {c.number for c in chapter_list} <= set(report.chapters):
+        return False
+    # Reports from before `read_at` only know when they were done
+    read_at = report.read_at or report.created_at
+    return all(c.approved_at is None or c.approved_at <= read_at for c in chapter_list)
 
 
 # --- Waiting for the author -----------------------------------------------------------------
 
 
-def _waiting(project: Project, findings: int) -> list[Waiting]:
+def _waiting(project: Project, findings: int | None) -> list[Waiting]:
     slug = project.slug
-    proposed = sum(e.status == "proposed" for e in bible.list_entities(slug))
-    counts: dict[WaitingKind, int] = {"bible": proposed}
+    counts: dict[WaitingKind, int | None] = {
+        "bible": _read(slug, "Story Bible", lambda: _bible_proposals(slug))
+    }
     if not project.translation_of:  # A translation has no pages for the rest
-        suggestions = prefill.get(slug)
-        counts["timeline"] = _timeline_proposals(slug)
+        counts["timeline"] = _read(slug, "timeline", lambda: _timeline_proposals(slug))
         counts["findings"] = findings
-        counts["book_info"] = len(suggestions.fields) if suggestions else 0
-    return [Waiting(kind=kind, count=count) for kind, count in counts.items() if count]
+        counts["book_info"] = _read(slug, "prefill", lambda: _book_info_suggestions(slug))
+    return [Waiting(kind=kind, count=count) for kind, count in counts.items() if count != 0]
+
+
+def _bible_proposals(slug: str) -> int:
+    return sum(e.status == "proposed" for e in bible.list_entities(slug))
+
+
+def _book_info_suggestions(slug: str) -> int:
+    suggestions = prefill.get(slug)
+    return len(suggestions.fields) if suggestions else 0
 
 
 def _timeline_proposals(slug: str) -> int:

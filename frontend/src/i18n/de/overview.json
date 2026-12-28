@@ -25,6 +25,12 @@
       "book_info_one": "{{count}} Vorschlag für die Buchangaben",
       "book_info_other": "{{count}} Vorschläge für die Buchangaben"
     },
+    "unreadable": {
+      "bible": "Einträge der Story Bible nicht lesbar",
+      "timeline": "Zeitlinie nicht lesbar",
+      "findings": "Funde nicht lesbar",
+      "book_info": "Vorschläge für die Buchangaben nicht lesbar"
+    },
     "step": {
       "finished": {
         "title": "Fertig",
@@ -94,7 +100,7 @@
       },
       "fill_timeline": {
         "title": "Ergänze die Zeitlinie",
-        "text": "Damit aus dem Buchplan Kapitel werden, muss Claude wissen, wann die Geschichte spielt.",
+        "text": "Damit aus dem Buchplan Kapitel werden, muss Claude wissen, wann die Geschichte spielt. Ein bestätigtes Ereignis mit Zeitangabe genügt.",
         "action": "Zur Zeitlinie"
       },
       "plan_chapters": {
@@ -128,6 +134,16 @@
         "title": "Lass die Kapitel übersetzen",
         "text": "Claude überträgt die freigegebenen Kapitel des Originals ins Englische.",
         "action": "Zur Übersetzung"
+      },
+      "translation_running": {
+        "title": "Die Kapitel werden gerade übersetzt",
+        "text": "Claude bearbeitet alle Kapitel auf einmal, das kann einige Stunden dauern. Das Ergebnis erscheint hier.",
+        "action": "Zur Übersetzung"
+      },
+      "unreadable": {
+        "title": "Ein Teil deines Buchs ist nicht lesbar",
+        "text": "Vielleicht ist eine Datei beschädigt, daher weiß BookForge nicht, was als Nächstes kommt. In den Einstellungen kannst du eine Sicherung wiederherstellen, auch als Kopie.",
+        "action": "Zu den Einstellungen"
       },
       "export": {
         "title": "Exportiere dein Buch",

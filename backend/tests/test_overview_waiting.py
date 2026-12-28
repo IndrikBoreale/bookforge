@@ -101,7 +101,7 @@ def test_the_overview_changes_nothing_and_never_asks_claude(client, slug):
     )
     (folder / "writing.json").write_text(f'{{"runs": {{"2": {{"chapter": 2, {job}}}}}}}', "utf-8")
     before = dump(slug), files(slug)
-    assert overview(client, slug)["step"]["code"] == "review_book"
+    assert overview(client, slug)["step"]["code"] == "fix_findings"
     assert (dump(slug), files(slug)) == before
 
 

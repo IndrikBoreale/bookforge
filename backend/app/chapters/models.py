@@ -97,10 +97,10 @@ class PlanningStatus(BaseModel):
     script: str  # Status of the script review: ready, no_script, not_analyzed, ...
     outline_entries: int
     bible_entries: int  # Confirmed Story Bible entries
-    timeline_entries: int  # Timeline from the script analysis plus chapter time anchors
+    timeline_entries: int  # Script analysis, confirmed events and chapter time anchors
     missing: list[str]  # Unmet prerequisites: script, outline, bible, timeline
     ready: bool
-    unplanned: list[int]  # Outline entries without a chapter
+    unplanned: list[int]  # Outline entries after the last chapter
 
 
 class VersionInfo(BaseModel):

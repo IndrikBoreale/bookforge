@@ -56,15 +56,24 @@ Five areas replace the tab bar. An area with several pages shows them in a secon
 | 6 | No outline, no chapters | Create the outline |
 | 7 | Outline entries without a chapter | The first missing requirement (script, Story Bible, timeline), with "Plan chapter n by hand" (the next one) as second link; else create the chapters |
 | 8 | Plot variant whose original is on this computer, all chapters approved | Compare with the original and adopt |
-| 9 | All approved, no whole-book review of all chapters since the last approval | Start the whole-book review; while one runs, say so |
+| 9 | All approved, a whole-book review is running | Say so, with a link to it |
 | 10 | Open findings | Work through the fixes |
-| 11 | Otherwise | Export the book |
+| 11 | No whole-book review of all chapters since the last approval | Start the whole-book review |
+| 12 | Otherwise | Export the book |
 
-Translation projects use rules 1, 2, 5 and 11 (they have no fix queue). Before rule 11, a translation without chapters, or without one the original has approved, says "translate": there is nothing to export yet.
+Open findings come before the next review (decided by the owner on 2026-12-28): every fix means another approval, so the other way round each single fix would lead to another paid review.
 
-"Claude is writing" includes the autopilot. Without an outline nothing says which chapter is the last one, so rules 9 to 11 then offer "Plan chapter n by hand" as second link.
+A review counts (rule 11) only if Claude's part of it succeeded: one that failed, or was left out on purpose, did not read the whole book. It covers the texts as they were when it began (`read_at` in the report): a chapter approved again while it ran is not reviewed.
 
-Rule 9 is a suggestion: Export stays reachable at any time, and nothing here starts Claude or approves anything by itself.
+Rule 7: the timeline counts as filled with time information in the script analysis, a chapter's time, or an event with a time that the author confirmed on the timeline page. The last one is all that page offers before there is a chapter. "The next chapter" has the number after the highest one; a gap in the numbers is no missing chapter.
+
+Translation projects use rules 1, 2, 5 and 12 (they have no fix queue). While a batch translation runs, they say so before rule 5: its chapters exist already, still empty. Before rule 12, a translation without chapters, or without one the original has approved, says "translate": there is nothing to export yet.
+
+**A part that cannot be read** (a damaged file or row) is logged and never hides the rest: the chapters are always listed, and its row under "Waiting for you" says that it cannot be read. It never counts as done. Where the step depends on it, the step says so and leads to the backups in Settings (`unreadable`); an unreadable review report counts as no review.
+
+"Claude is writing" includes the autopilot. Without an outline nothing says which chapter is the last one, so rules 9 to 12 then offer "Plan chapter n by hand" as second link.
+
+Rule 11 is a suggestion: Export stays reachable at any time, and nothing here starts Claude or approves anything by itself.
 
 **Below it**
 - New book (no chapter yet): the four areas with one sentence each, the current one marked, and below them what is waiting, if anything is. A book whose script changed later (rule 4) keeps its chapter list.

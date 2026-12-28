@@ -1,0 +1,136 @@
+"""Overview (M33): a part of the book that cannot be read. The page still opens with all chapters,
+says so, and never claims that something is done."""
+
+import pytest
+
+from app.bible import store as bible
+from app.bible.models import EntityCreate
+from app.chapters import store as chapters
+from app.overview import service
+from app.projects import store as projects
+from app.projects.db import connect
+from tests.helpers import overview as helper
+from tests.helpers.overview import (
+    add_chapter,
+    add_finding,
+    add_outline,
+    add_report,
+    add_script,
+    analyze,
+    overview,
+)
+from tests.helpers.variants import make_variant
+
+slug, translation = helper.slug, helper.translation
+
+BROKEN = ['{"events": [', '{"events": 3, "fields": 3, "decisions": 3}']
+
+
+def damage(slug: str, name: str, text: str = BROKEN[0]) -> None:
+    (projects.project_dir(slug) / name).write_text(text, "utf-8")
+
+
+def waiting(found: dict) -> dict:
+    return {row["kind"]: row["count"] for row in found["waiting"]}
+
+
+@pytest.fixture
+def ready(slug) -> str:
+    """Everything is done: the next step is the export."""
+    add_chapter(slug)
+    add_report(slug, 1)
+    return slug
+
+
+@pytest.mark.parametrize("text", BROKEN)
+@pytest.mark.parametrize(
+    ("name", "kind"), [("prefill.json", "book_info"), ("script_timeline.json", "timeline")]
+)
+def test_suggestions_that_cannot_be_read(client, ready, caplog, name, kind, text):
+    bible.create_entity(ready, EntityCreate(type="place", name="Skarvik", status="proposed"))
+    damage(ready, name, text)
+    found = overview(client, ready)
+    assert (found["step"]["code"], len(found["chapters"])) == ("export", 1)
+    assert waiting(found) == {"bible": 1, kind: None}  # The others are still counted
+    assert ready in caplog.text and "Traceback" in caplog.text
+
+
+@pytest.mark.parametrize("text", BROKEN)
+def test_a_script_review_that_cannot_be_read(client, ready, text):
+    damage(ready, "script_review.json", text)
+    found = overview(client, ready)
+    assert (found["step"]["code"], len(found["chapters"])) == ("unreadable", 1)
+    # The chapters are known: an open one still is the next step
+    add_chapter(ready, "review_pending")
+    found = overview(client, ready)["step"]
+    assert (found["code"], found["chapter"]) == ("chapter_check", 2)
+
+
+def test_a_script_review_that_cannot_be_read_in_a_new_book(client, slug):
+    damage(slug, "script_review.json")
+    assert overview(client, slug)["step"]["code"] == "unreadable"
+
+
+def test_a_script_timeline_that_cannot_be_read_is_no_timeline(client, slug):
+    add_outline(slug, 1)
+    add_script(client, slug)
+    analyze(client, slug)
+    bible.create_entity(slug, EntityCreate(type="character", name="Mara"))
+    damage(slug, "script_timeline.json")
+    assert overview(client, slug)["step"]["code"] == "fill_timeline"
+    assert client.get(f"/api/projects/{slug}/chapters/planning").status_code == 200
+
+
+@pytest.mark.parametrize("data", ["{", "{}"])
+def test_a_report_that_cannot_be_read_is_no_review(client, ready, data):
+    with connect(ready) as conn:
+        conn.execute("UPDATE book_reports SET data = ?", (data,))
+    found = overview(client, ready)
+    assert (found["step"]["code"], len(found["chapters"])) == ("review_book", 1)
+
+
+def test_findings_that_cannot_be_read_are_not_none(client, ready):
+    add_finding(ready, 1)
+    with connect(ready) as conn:
+        conn.execute("UPDATE chapter_issues SET quotes = '3'")
+    found = overview(client, ready)
+    assert (found["step"]["code"], waiting(found)) == ("unreadable", {"findings": None})
+
+
+@pytest.mark.parametrize("name", ["project.db", "project.yaml"])
+def test_an_original_that_cannot_be_read(client, slug, translation, name):
+    chapters.ensure_chapter(translation, 1)
+    chapters.add_version(translation, 1, "Mara kept the light.", "translated")
+    chapters.mark_approved(translation, 1, "Summary")
+    assert overview(client, translation)["step"]["code"] == "export"
+    damage(slug, name, "title: [" * 400)
+    found = overview(client, translation)
+    # New chapters of the original may be missing here
+    assert (found["step"]["code"], len(found["chapters"])) == ("unreadable", 1)
+
+
+def test_an_original_of_a_variant_that_cannot_be_read(client, ready):
+    variant = make_variant(ready).slug
+    damage(ready, "project.yaml", "title: [")
+    assert overview(client, variant)["step"]["code"] == "unreadable"
+
+
+def test_a_translation_job_that_cannot_be_read(client, translation):
+    chapters.ensure_chapter(translation, 1)
+    with connect(translation) as conn:
+        conn.execute(
+            "INSERT INTO translation_jobs (status, batch_id, chapters, results, counts, created_at)"
+            " VALUES ('in_progress', 'b', '[', '{}', '{}', '')"
+        )
+    found = overview(client, translation)
+    # The chapter may be on its way: no second translation is suggested
+    assert (found["step"]["code"], len(found["chapters"])) == ("unreadable", 1)
+
+
+def test_an_error_in_the_program_is_not_hidden(slug, monkeypatch):
+    def wrong(_slug):
+        raise TypeError("wrong call")
+
+    monkeypatch.setattr(service.prefill, "get", wrong)
+    with pytest.raises(TypeError):
+        service.get(slug)
