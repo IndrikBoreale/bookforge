@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Activity } from 'lucide-react'
@@ -40,10 +40,9 @@ export default function JobTray() {
   // A request may have started a job: list it at once and follow it at the fast pace
   useCostUpdates(reload)
   const lastCall = data?.last_call
-  const seenCall = useRef(lastCall)
+  // Also for the first list: a call may have been recorded after the costs were loaded, before it
   useEffect(() => {
-    if (seenCall.current !== undefined && lastCall !== seenCall.current) costsMayHaveChanged()
-    seenCall.current = lastCall
+    if (lastCall !== undefined) costsMayHaveChanged()
   }, [lastCall])
 
   if (!jobs.length) return null

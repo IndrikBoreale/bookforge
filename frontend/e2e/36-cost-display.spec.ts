@@ -99,7 +99,8 @@ test('a used-up budget of the volume asks before the recap is written', async ({
 test('it follows a background job that the page did not start', async ({ page, api }) => {
   const slug = await api.newProject('Im Hintergrund')
   await api.prepareScript(slug)
-  await api.call('POST', `/projects/${slug}/chapters`, { title: 'Eins' })
+  // Enough scene plans to change the amount by more than it is rounded
+  for (const title of ['Eins', 'Zwei', 'Drei', 'Vier']) await api.call('POST', `/projects/${slug}/chapters`, { title })
   const before = named('book', await spentOnBook(api, slug))
   await page.clock.install()
   await page.goto(`/projects/${slug}/chapters`)
