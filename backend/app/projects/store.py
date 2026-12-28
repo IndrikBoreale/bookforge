@@ -15,6 +15,8 @@ from app.projects.models import Project, ProjectCreate, ProjectUpdate, ScriptFil
 
 PROJECT_FILE = "project.yaml"
 SCRIPT_DIR = "script"
+# The picture as uploaded (covers.py), whatever its format
+COVER_FILE = "cover.image"
 ALLOWED_SCRIPT_SUFFIXES = {".md", ".txt"}
 # EPUB and PDF are converted to text on upload and stored as .md.
 CONVERTED_SCRIPT_SUFFIXES = {".epub", ".pdf"}
@@ -71,7 +73,12 @@ def require_original(project: Project, code: str) -> Project:
 def _write(project: Project) -> None:
     path = projects_root() / project.slug
     path.mkdir(parents=True, exist_ok=True)
-    jsonfile.write_yaml(path / PROJECT_FILE, project.model_dump(mode="json"))
+    write_file(path, project)
+
+
+def write_file(folder: Path, project: Project) -> None:
+    """The project.yaml in `folder`, without what is read from elsewhere."""
+    jsonfile.write_yaml(folder / PROJECT_FILE, project.model_dump(mode="json", exclude={"cover"}))
 
 
 def _stored(path: Path) -> Project | None:
@@ -84,11 +91,21 @@ def _stored(path: Path) -> Project | None:
     return Project.model_validate(jsonfile.load_yaml(text))
 
 
+def cover_version(folder: Path) -> str | None:
+    """A value that changes with the cover picture, or None without one."""
+    try:
+        stat = (folder / COVER_FILE).stat()
+    except OSError:
+        return None
+    return f"{stat.st_mtime_ns:x}-{stat.st_size:x}"
+
+
 def _resolved(project: Project) -> Project:
     # M18: a volume takes the shared settings from its series.
     from app.series.store import resolve
 
-    return resolve(project)
+    cover = cover_version(projects_root() / project.slug)
+    return resolve(project).model_copy(update={"cover": cover})
 
 
 def replace_project(project: Project) -> None:

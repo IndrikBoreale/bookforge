@@ -4,9 +4,9 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import { BookCheck, PenLine } from 'lucide-react'
 import type { Project } from '../api'
 import { chaptersApi } from '../chaptersApi'
-import { coverColor, initials } from '../cover'
 import { TAB_GROUPS, type ProjectTab } from '../projectTab'
 import { useApiData } from '../useApi'
+import BookCover from './BookCover'
 import ProjectCrumbs from './ProjectCrumbs'
 
 /**
@@ -33,9 +33,7 @@ export default function ProjectHero({ project, tabs }: { project: Project; tabs:
     <header className="hero">
       <ProjectCrumbs project={project} tabs={tabs} chapters={chapters} />
       <div className="hero-main">
-        <div className="cover" style={{ background: coverColor(project) }} aria-hidden>
-          {initials(project.title)}
-        </div>
+        <BookCover project={project} />
         <div className="hero-text">
           <h1>{project.title}</h1>
           <div className="labels">

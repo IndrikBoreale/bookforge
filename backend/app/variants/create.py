@@ -34,6 +34,7 @@ FILES = (
     "appendix.json",
     "audiobook.json",
     "autopilot/settings.json",
+    projects.COVER_FILE,
 )
 
 _lock = threading.Lock()
@@ -75,7 +76,7 @@ def create(slug: str, data: VariantCreate) -> Project:
             )
             _copy_files(projects.project_dir(slug), staging, data.branch_from)
             _copy_database(slug, staging, data.branch_from)
-            jsonfile.write_yaml(staging / projects.PROJECT_FILE, variant.model_dump(mode="json"))
+            projects.write_file(staging, variant)
             folder = projects.projects_root() / variant.slug
             names = (p.relative_to(staging).as_posix() for p in staging.rglob("*"))
             require_short_paths(names, folder, "variants.path_too_long")

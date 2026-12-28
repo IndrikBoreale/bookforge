@@ -50,7 +50,6 @@
   transition: border-color var(--ease), box-shadow var(--ease);
 }
 .project-tile:hover { border-color: color-mix(in srgb, var(--ac) 55%, var(--line)); color: inherit; box-shadow: var(--shadow-2); }
-.project-tile .cover { width: 44px; height: 60px; font-size: 0.95rem; }
 .project-tile > span { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 0.8rem; color: var(--mu); }
 .project-tile strong { color: var(--tx); font-family: var(--font-title); font-size: 1.08rem; font-weight: 400; overflow-wrap: anywhere; }
 

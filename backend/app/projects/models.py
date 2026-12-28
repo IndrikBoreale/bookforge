@@ -225,6 +225,9 @@ class Project(ProjectBase):
     imported: bool = False
     # Marked finished by the author: no "continue writing", counts fully in series progress.
     finished: bool = False
+    # M33: changes with the cover picture, None without one; read from the file, never written
+    # to project.yaml (`store.write_file`).
+    cover: str | None = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
