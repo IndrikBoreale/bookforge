@@ -24,6 +24,8 @@ type Options = {
   setFeedback: Dispatch<SetStateAction<string>>
   /** Plan fields or editor text are unsaved (approve asks first). */
   dirty: boolean
+  /** Question if a rewrite of the accepted chapter drops input that cannot be saved, else ''. */
+  acceptedLoss: string
   /** The one "save if dirty" (`useChapterDraft.ts`). */
   ensureSaved: () => Promise<string>
   /** Shows a chapter and keeps unsaved input; `replaceText` always shows its text. */
@@ -40,7 +42,7 @@ type Options = {
 }
 
 /** Errors of a page that does not know what happened to the chapter: in another tab, or after the connection broke. */
-const OUT_OF_DATE = ['chapter.busy', 'chapter.locked', 'network']
+const OUT_OF_DATE = ['chapter.busy', 'chapter.locked', 'chapter.not_approved', 'network']
 
 /** The chapter view's async actions: draft, logic fixes and expansion (`useChapterWriting.ts`), plan and chapter approval, delete. */
 export function useChapterActions({
@@ -52,6 +54,7 @@ export function useChapterActions({
   feedback,
   setFeedback,
   dirty,
+  acceptedLoss,
   ensureSaved,
   apply,
   showChapter,
@@ -136,7 +139,7 @@ export function useChapterActions({
   }
 
   async function fixIssue(issue: LogicIssue, choice = '') {
-    if (!ask(t('chapter.confirmFix', { number }), lostByWriting(choice && decisionScope(issue.id)))) return
+    if (!ask(t('chapter.confirmFix', { number }), acceptedLoss, lostByWriting(choice && decisionScope(issue.id)))) return
     setDecision(choice ? { issue: issue.id, choice } : null)
     // Unsaved edits of an open chapter are kept as their own version first
     await writing.write((onEvent, signal) => chaptersApi.streamFix(slug, number, issue.id, onEvent, signal, choice), {

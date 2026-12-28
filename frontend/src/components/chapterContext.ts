@@ -44,6 +44,8 @@ export type ChapterCtx = {
   setError: (error: unknown) => void
   /** Issue id from `?fix=`, highlighted in the issue list. */
   fixParam: number | null
+  /** Asks if an action that opens the accepted chapter again drops unsaved plan input; true: go on. */
+  confirmReopen: () => boolean
   onFixIssue: (issue: LogicIssue, choice?: string) => void
   /** The decision a fix was started with, until it has worked out. */
   decision: { issue: number; choice: string } | null

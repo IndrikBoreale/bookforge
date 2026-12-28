@@ -30,7 +30,7 @@ export default function IssueFixCard({ slug, issue, scope, disabled, onApplied, 
   const { data: fix, setData, error: loadError } = useApiData(() => autofixApi.get(slug, issue.id), [slug, issue.id])
   const { run, busy, busyKey, error } = useAction<Key>()
   // Inside the chapter view its text is locked until the fixed one is shown
-  const track = useContext(ChapterContext)?.track
+  const view = useContext(ChapterContext)
   const [instruction, setInstruction] = useState('')
   const [edited, setEdited] = useState<Record<string, string>>({})
 
@@ -43,7 +43,10 @@ export default function IssueFixCard({ slug, issue, scope, disabled, onApplied, 
   const propose = async () => {
     if (show(await run(() => autofixApi.propose(slug, issue.id, instruction), 'propose'))) setInstruction('')
   }
-  const accept = (current: IssueFix) => (track ? track(() => store(current), true) : store(current))
+  const accept = async (current: IssueFix) => {
+    if (!view) return store(current)
+    if (view.confirmReopen()) await view.track(() => store(current), true)
+  }
   const store = async (current: IssueFix) => {
     const result = await run(() => autofixApi.accept(slug, current.id, edited), 'accept')
     if (result) {
