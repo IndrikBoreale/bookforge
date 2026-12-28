@@ -138,12 +138,12 @@ test('an unknown amount is a dash, and the last known one stays when loading fai
   await expect(display(page, 'series')).toHaveAccessibleName(known)
 })
 
-test('the narrow sidebar shows the amount alone', async ({ page }) => {
+test('the narrow sidebar shows the amount alone', async ({ page, api }) => {
   await page.setViewportSize({ width: 880, height: 800 })
-  await page.route(`**/api/projects/${DEMO.project}/costs`, async (route) => {
-    const json = await (await route.fetch()).json()
-    await route.fulfill({ json: { ...json, budget: { limit_usd: 20_000, spent_usd: 12_345.67, remaining_usd: 7654, state: 'ok' } } })
-  })
+  // Answered without the backend: the page may ask once more while the test ends
+  const costs = await api.call<object>('GET', `/projects/${DEMO.project}/costs`)
+  const budget = { limit_usd: 20_000, spent_usd: 12_345.67, remaining_usd: 7654, state: 'ok' }
+  await page.route(`**/api/projects/${DEMO.project}/costs`, (route) => route.fulfill({ json: { ...costs, budget } }))
   await page.goto(`/projects/${DEMO.project}/chapters`)
   const amount = display(page, 'book').getByText('12.346')
   await expect(amount).toBeVisible()
