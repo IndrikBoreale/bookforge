@@ -1,7 +1,7 @@
 // Texts that are saved when their field loses the focus (appendices, content notes): leaving the
 // page must save them or ask, and a save that fails keeps the text and says so (#540).
 import type { Page } from '@playwright/test'
-import { type Api, expect, hold, openArea, openTab, t, test } from './fixtures.ts'
+import { type Api, areas, expect, hold, openArea, openTab, t, test } from './fixtures.ts'
 
 const TYPED = 'Ungespeichert'
 const question = (page: Page) => page.getByRole('alertdialog', { name: t('leave.title') })
@@ -446,8 +446,9 @@ test('a text typed while the next book loads is still saved to its own book', as
   await expect(page.locator('header.hero')).toBeVisible()
   const start = await historyIndex()
   await page.locator(`.side-recent a[href="${base}"]`).click()
+  // The header still shows the other book until this one is loaded
+  await expect(areas(page).locator(`a[href="${base}/settings"]`)).toBeVisible()
   await openArea(page, 'publish')
-  await expect(page.locator(`header.hero a[href="${base}/book-info"]`)).toBeVisible()
   await openTab(page, 'bookInfo')
   await page.getByRole('button', { name: t('appendix.title'), exact: true }).click()
 
