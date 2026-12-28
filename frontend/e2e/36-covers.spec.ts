@@ -2,7 +2,7 @@
 // refusal by content, the note about a small picture, removal. Pictures are generated here.
 import { crc32, deflateSync } from 'node:zlib'
 import type { Locator, Page } from '@playwright/test'
-import { DEMO, expect, openTab, t, tPattern, test } from './fixtures.ts'
+import { DEMO, expect, hold, openTab, t, tPattern, test } from './fixtures.ts'
 
 /** A PNG in one colour. */
 function png(width: number, height: number, rgb: [number, number, number]): Buffer {
@@ -99,4 +99,17 @@ test('the home page and the series show the cover', async ({ page, api }) => {
   await page.goto(`/series/${DEMO.series}`)
   await shown(pictures(page.getByRole('main'), DEMO.project))
   await api.call('DELETE', `/projects/${DEMO.project}/cover`)
+})
+
+test('the open export page learns of a cover whose upload ends late', async ({ page, api }) => {
+  const slug = await api.newProject('Langsames Cover')
+  await page.goto(`/projects/${slug}/book-info`)
+  const uploading = await hold(page, 'POST', `/projects/${slug}/cover`)
+  await card(page).getByLabel(t('covers.upload')).setInputFiles(file(png(640, 1024, [20, 90, 90])))
+  await uploading.arrived
+  await openTab(page, 'export')
+  await expect(page.getByText(t('errors.export.no_cover'))).toBeVisible()
+  await uploading.release()
+  await expect(page.getByText(t('errors.export.no_cover'))).toBeHidden()
+  await expect(page.locator('.preflight').getByText(t('errors.export.no_chapters'))).toBeVisible()
 })

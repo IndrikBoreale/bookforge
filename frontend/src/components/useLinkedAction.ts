@@ -5,7 +5,7 @@ type Options = {
   chapter: ChapterDetail | null
   /** Issue id from `?fix=`. */
   fixParam: number | null
-  /** `?expand=1`, from the Book tab's drift table. */
+  /** `?expand=1`, from the drift table of the whole-book review. */
   expandParam: boolean
   fixIssue: (issue: LogicIssue) => Promise<void>
   expand: () => Promise<void>

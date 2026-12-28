@@ -1,5 +1,5 @@
 // The areas of a book (M33): which pages each kind of project shows, every old address, the unsaved
-// input across areas, pages and redirects, and what the pages split from the Book tab still share.
+// input across areas, pages and redirects, and what the pages about the whole book still share.
 import type { Page } from '@playwright/test'
 import { type Api, areaPages, areas, DEMO, expect, hold, openArea, openTab, t, tPattern, test } from './fixtures.ts'
 
@@ -115,21 +115,20 @@ test('unsaved book info is asked about between the pages of an area, between are
 })
 
 /** A book that can be exported: an author and one approved chapter. */
-async function readyBook(api: Api): Promise<string> {
+async function readyBook(api: Api, text = 'Mara hielt das Licht am Brennen.', approved = true): Promise<string> {
   const slug = await api.newProject('Getrennte Seiten')
   await api.call('PATCH', `/projects/${slug}`, { book: { author: 'Ada Autorin' } })
   await api.call('POST', `/projects/${slug}/chapters`, { title: 'Das Feuer', brief: 'Mara am Turm.' })
   await api.call('POST', `/projects/${slug}/chapters/1/plan/approve`)
-  await api.call('PUT', `/projects/${slug}/chapters/1/content`, { content: 'Mara hielt das Licht am Brennen.' })
-  await api.approveChapter(slug, 1)
+  await api.call('PUT', `/projects/${slug}/chapters/1/content`, { content: text })
+  if (approved) await api.approveChapter(slug, 1)
   return slug
 }
 
 test('a finished whole-book review shows up in the preflight of the export page', async ({ page, api }) => {
   const slug = await readyBook(api)
   await page.goto(`/projects/${slug}/export`)
-  const docx = page.getByRole('button', { name: t('book.exportDocx'), exact: true })
-  await expect(docx).toBeEnabled()
+  await expect(docx(page)).toBeEnabled()
   await expect(page.getByText(tPattern('errors.export.review_findings'))).toBeHidden()
 
   await openArea(page, 'check')
@@ -139,7 +138,7 @@ test('a finished whole-book review shows up in the preflight of the export page'
   await openArea(page, 'publish')
   await openTab(page, 'export')
   await expect(page.getByText(tPattern('errors.export.review_findings'))).toBeVisible()
-  await expect(docx).toBeEnabled()
+  await expect(docx(page)).toBeEnabled()
 })
 
 test('a running whole-book review does not keep the book from being exported', async ({ page, api }) => {
@@ -155,6 +154,58 @@ test('a running whole-book review does not keep the book from being exported', a
   await page.getByRole('button', { name: t('book.exportDocx'), exact: true }).click()
   expect((await download).suggestedFilename()).toMatch(/\.docx$/)
   await reviewing.release()
+})
+
+// Work started on another page may end only after the export page has loaded its preflight
+const docx = (page: Page) => page.getByRole('button', { name: t('book.exportDocx'), exact: true })
+const toExport = async (page: Page) => {
+  await openArea(page, 'publish')
+  await openTab(page, 'export')
+}
+
+test('the open export page learns of a review that ends', async ({ page, api }) => {
+  // The fake thinks for some seconds about this text
+  const slug = await readyBook(api, 'Mara hielt das Licht am Brennen. [denkt nach]')
+  await page.goto(`/projects/${slug}/book`)
+  await page.getByRole('checkbox', { name: t('book.reviewBatch') }).uncheck()
+  await page.getByRole('button', { name: t('book.runReview'), exact: true }).click()
+  const job = () => api.call<{ status: string } | null>('GET', `/projects/${slug}/book/review/job`)
+  await expect.poll(async () => (await job())?.status).toBe('running')
+  await toExport(page)
+  await expect(docx(page)).toBeEnabled()
+  await expect(page.getByText(tPattern('errors.export.review_findings'))).toBeHidden()
+  expect((await job())?.status).toBe('running')
+  await expect(page.getByText(tPattern('errors.export.review_findings'))).toBeVisible({ timeout: 30_000 })
+})
+
+test('the open export page learns of suggestions that are accepted late', async ({ page, api }) => {
+  const slug = await api.newProject('Späte Vorschläge')
+  type Prefill = { fields: { author?: string } } | null
+  await expect.poll(async () => (await api.call<Prefill>('GET', `/projects/${slug}/prefill`))?.fields.author).toBeTruthy()
+  await page.goto(`/projects/${slug}/book-info`)
+  const accepting = await hold(page, 'POST', `/projects/${slug}/prefill/accept`)
+  await page.getByRole('button', { name: t('prefill.acceptAll'), exact: true }).click()
+  await accepting.arrived
+  await openTab(page, 'export')
+  await expect(page.getByText(t('errors.export.no_author'))).toBeVisible()
+  await accepting.release()
+  await expect(page.getByText(t('errors.export.no_author'))).toBeHidden()
+  await expect(page.getByText(t('errors.export.no_cover'))).toBeVisible()
+})
+
+test('the open export page learns of a chapter that is approved late', async ({ page, api }) => {
+  const slug = await readyBook(api, undefined, false)
+  await api.call('POST', `/projects/${slug}/chapters/1/check`)
+  await page.goto(`/projects/${slug}/chapters/1`)
+  const approving = await hold(page, 'POST', `/projects/${slug}/chapters/1/approve`)
+  await page.getByRole('button', { name: t('chapter.approve'), exact: true }).click()
+  await approving.arrived
+  await toExport(page)
+  await expect(page.locator('.preflight').getByText(t('errors.export.no_chapters'))).toBeVisible()
+  await expect(docx(page)).toBeDisabled()
+  await approving.release()
+  await expect(docx(page)).toBeEnabled()
+  await expect(page.locator('.preflight').getByText(t('errors.export.no_chapters'))).toBeHidden()
 })
 
 test('Ctrl+K opens the cover, the export, both new pages and the costs', async ({ page }) => {

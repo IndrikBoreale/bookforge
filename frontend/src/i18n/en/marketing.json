@@ -10,7 +10,7 @@
       "unrated_one": "{{count}} chapter has no current rating.",
       "unrated_other": "{{count}} chapters have no current rating.",
       "help": "Enter these details in KDP yourself. Claude takes them into account for the blurb and the tagline.",
-      "none": "No chapter rated yet. Rate the chapters in the “Book” tab to see the recommended age and strong content here.",
+      "none": "No chapter rated yet. Rate the chapters under “Book info” to see the recommended age and strong content here.",
       "open": "Go to the content notes"
     },
     "noSummaries": "No chapter summaries yet. Approve chapters first so Claude knows the story.",
