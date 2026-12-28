@@ -26,7 +26,7 @@
 /* The text stands on the plain page, at most 640 px wide; what belongs to it is aligned with it */
 .chapter-text { margin-top: 0; }
 .chapter-text:not(.focus-mode) > * { width: 100%; max-width: 640px; margin-inline: auto; }
-.chapter-text > .draft-progress { max-width: 900px; }
+.chapter-text:has(> .draft-progress) > * { max-width: 900px; }
 .chapter-text-head { min-height: 26px; }
 .chapter-text-head > button { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
 .chapter-text .editor, .chapter-text .live-text { background: transparent; border-color: transparent; padding: var(--sp-1) var(--sp-3) var(--sp-4); }
