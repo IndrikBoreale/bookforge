@@ -70,7 +70,7 @@ button.chip:hover:not(:disabled) { background: var(--surf2); color: var(--tx); b
 .preflight li { padding: 6px 0 6px 10px; border-left: 3px solid var(--line); margin-bottom: 4px; display: flex; gap: 8px; align-items: baseline; }
 .preflight .badge { flex: none; color: var(--tx); }
 /* Still missing for the export: an open step, not an error */
-.preflight li.error { border-left-color: var(--warn); font-weight: 500; }
+.preflight li.error { border-left-color: var(--warn); color: var(--tx); font-weight: 500; }
 
 .glossary input[type=text], .glossary input:not([type]) { width: 100%; min-width: 140px; }
 .glossary tr.proposed td { background: color-mix(in srgb, var(--warn) 7%, transparent); }
