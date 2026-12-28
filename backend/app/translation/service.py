@@ -15,10 +15,7 @@ from app.translation.batch import (
     CHAPTER_SCHEMA,
     _approved_source_chapters,
     _book_prompt,
-    _Chapter,
     _chapter_prompt,
-    _save_book_info,
-    _save_translation,
     latest_job,
     open_chapters,
     poll,
@@ -40,6 +37,7 @@ from app.translation.glossary import (
 )
 from app.translation.models import TranslationOverview
 from app.translation.projects import TARGET_LANGUAGE, find_translation, require_translation
+from app.translation.results import _Chapter, _save_book_info, _save_translation
 from app.variants import guards as variants
 
 __all__ = [
