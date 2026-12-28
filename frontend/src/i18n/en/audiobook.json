@@ -1,8 +1,8 @@
 {
   "audiobook": {
     "title": "Audiobook",
-    "tip": "Prepares the recording: how names are spoken, and a script with one file per chapter for speech synthesis or a narrator. The export runs locally; only the suggestions ask Claude, when you click.",
-    "intro": "Write down how the names in your book are spoken, then export the approved chapters as a recording script. BookForge does not record audio itself.",
+    "tip": "Prepares the recording: how names are spoken, and a script with one file per chapter for speech synthesis or a narrator. The export runs locally; only the suggestions ask Claude, when you click. BookForge does not record audio itself. SSML files contain the pauses, emphasis and pronunciations.",
+    "intro": "Write down how the names in your book are spoken, then export the approved chapters as a recording script.",
     "noChapters": "There is no approved chapter yet.",
     "length_one": "{{count}} approved chapter, {{words}} words: about {{hours}} h {{minutes}} min of audio.",
     "length_other": "{{count}} approved chapters, {{words}} words: about {{hours}} h {{minutes}} min of audio.",
@@ -22,7 +22,7 @@
     "narrator": "Narrator (optional, for the announcements)",
     "unsaved": "Unsaved changes",
     "export": { "ssml": "Export for speech synthesis (SSML)", "text": "Export for a narrator (text)" },
-    "exportHint": "A ZIP file with one file per chapter, an opening and a closing announcement and the pronunciation list. SSML files contain the pauses, emphasis and pronunciations."
+    "exportHint": "A ZIP file with one file per chapter, an opening and a closing announcement and the pronunciation list."
   },
   "costs": { "actions": { "audiobook_lexicon": "Pronunciation of names" } },
   "errors": {

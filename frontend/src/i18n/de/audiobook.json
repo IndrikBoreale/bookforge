@@ -1,8 +1,8 @@
 {
   "audiobook": {
     "title": "Hörbuch",
-    "tip": "Bereitet die Aufnahme vor: wie Namen gesprochen werden, und ein Skript mit einer Datei pro Kapitel für Sprachsynthese oder Sprecher. Der Export läuft lokal; nur die Vorschläge fragen Claude, wenn du klickst.",
-    "intro": "Halte fest, wie die Namen in deinem Buch gesprochen werden, und exportiere dann die freigegebenen Kapitel als Aufnahmeskript. BookForge nimmt selbst keinen Ton auf.",
+    "tip": "Bereitet die Aufnahme vor: wie Namen gesprochen werden, und ein Skript mit einer Datei pro Kapitel für Sprachsynthese oder Sprecher. Der Export läuft lokal; nur die Vorschläge fragen Claude, wenn du klickst. BookForge nimmt selbst keinen Ton auf. SSML-Dateien enthalten Pausen, Betonungen und Aussprache.",
+    "intro": "Halte fest, wie die Namen in deinem Buch gesprochen werden, und exportiere dann die freigegebenen Kapitel als Aufnahmeskript.",
     "noChapters": "Es gibt noch kein freigegebenes Kapitel.",
     "length_one": "{{count}} freigegebenes Kapitel, {{words}} Wörter: etwa {{hours}} Std. {{minutes}} Min. Hörzeit.",
     "length_other": "{{count}} freigegebene Kapitel, {{words}} Wörter: etwa {{hours}} Std. {{minutes}} Min. Hörzeit.",
@@ -22,7 +22,7 @@
     "narrator": "Sprecherin oder Sprecher (optional, für die Ansagen)",
     "unsaved": "Ungespeicherte Änderungen",
     "export": { "ssml": "Für Sprachsynthese exportieren (SSML)", "text": "Für Sprecher exportieren (Text)" },
-    "exportHint": "Eine ZIP-Datei mit einer Datei pro Kapitel, einer Ansage, einem Schluss und der Ausspracheliste. SSML-Dateien enthalten Pausen, Betonungen und Aussprache."
+    "exportHint": "Eine ZIP-Datei mit einer Datei pro Kapitel, einer Ansage, einem Schluss und der Ausspracheliste."
   },
   "costs": { "actions": { "audiobook_lexicon": "Aussprache der Namen" } },
   "errors": {

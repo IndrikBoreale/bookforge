@@ -109,7 +109,7 @@ export default function SeriesVolumeRow({
       ) : (
         <p className="muted">{t('series.noSummary')}</p>
       )}
-      {volume.summary_outdated && <p className="hint">{t('series.summaryOutdated')}</p>}
+      {volume.summary_outdated && <p className="hint warn">{t('series.summaryOutdated')}</p>}
       {volume.imported && <ImportProgress slug={volume.slug} onDone={() => void run(() => seriesApi.get(series.slug))} />}
       <div className="row">
         <button

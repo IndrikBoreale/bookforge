@@ -5,8 +5,10 @@ import VariantAdoptionNotes from './VariantAdoptionNotes'
 /** What adopting a variant did: its notices and where the backups are. */
 export default function VariantAdopted({ result }: { result: AdoptedVariant }) {
   const { t } = useTranslation()
+  // Entries that are gone or did not get where they belong, or a variant that is still there
+  const attention = result.dropped.length > 0 || result.not_promoted.length > 0 || result.variant_kept
   return (
-    <div className="hint variant-notice">
+    <div className={`hint variant-notice${attention ? ' warn' : ''}`}>
       <p>
         <strong>{t('variants.adopt.done', { title: result.title, original_title: result.original_title })}</strong>
       </p>

@@ -10,7 +10,9 @@ type Forms = ReadonlyMap<string, GuardedForm>
 /** The name of the first field the browser would not accept, e.g. a required one that is empty. */
 function checkForm(form: HTMLFormElement | null | undefined) {
   const field = form?.querySelector<HTMLInputElement>('input:invalid, select:invalid, textarea:invalid')
-  if (field) throw new ApiError('leave.invalid', { field: field.labels?.[0]?.firstChild?.textContent ?? field.ariaLabel ?? '' })
+  if (!field) return
+  field.checkValidity() // tells a closed section around it, which then opens (`Collapsible`)
+  throw new ApiError('leave.invalid', { field: field.labels?.[0]?.firstChild?.textContent ?? field.ariaLabel ?? '' })
 }
 
 async function saveForm({ dirty, form, onSave }: UnsavedInput) {

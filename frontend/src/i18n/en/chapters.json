@@ -1,6 +1,7 @@
 {
   "chapters": {
-    "intro": "Chapters can be planned ahead. A chapter is only written once its plan is approved and all previous chapters are accepted. Then the automatic check and your own review follow.",
+    "intro": "A chapter is only written once its plan is approved and all previous chapters are accepted.",
+    "introMore": "Chapters can be planned ahead at any time. After writing, the automatic check and your own review follow.",
     "empty": "No chapters yet.",
     "label": "Chapter {{number}}",
     "words": "{{n}} words",
@@ -34,7 +35,7 @@
     "rewrite": "Rewrite with this feedback",
     "rewriteFresh": "Rewrite from scratch",
     "proposals": "Story bible proposals",
-    "proposalsIntro": "Claude introduced these names in this chapter. Confirm or reject them. Rejected names are not suggested again. On approval, all remaining proposals are confirmed.",
+    "proposalsIntro": "Claude introduced these names in this chapter; what you do not reject is confirmed when you approve the chapter.",
     "noProposals": "No new names found.",
     "proposalsDone": "All proposals were accepted on approval.",
     "extractAgain": "Search again",
@@ -65,7 +66,7 @@
     "reopen": "Reopen",
     "confirmApproveWithIssues": "Accept chapter {{number}}? The automatic check still shows {{n}} open hints.",
     "approvePlan": "Approve plan",
-    "approvePlanIntro": "Review title, notes and scene plan. Approving fixes the plan and the chapter can be written.",
+    "approvePlanIntro": "Review title, notes and scene plan: approving fixes the plan, and the chapter can be written.",
     "outdated": "This chapter was changed in another tab meanwhile. To keep what you entered here, this page still shows the old state. Save or copy your input, then reload the page.",
     "confirmRegenerateBeats": "Chapter {{number}} already has a scene plan. Claude replaces it with a new one, including what you wrote yourself or have not saved yet. The old one cannot be restored. Create a new one anyway?",
     "confirmApprovePlan": "Approve the plan of chapter {{number}}? Notes and scene plan can no longer be changed afterwards.",
@@ -81,7 +82,7 @@
     "confirmFix": "Claude revises chapter {{number}} to fix this error. The automatic check and your own review are needed again afterwards. Continue?",
     "dismissIssue": "Intended",
     "reviseTip": "Claude revises the whole chapter following your feedback. Costs one Claude call; the previous text stays available as a version.",
-    "proposalsTip": "Names Claude introduced in this chapter, proposed for the story bible. Confirming or rejecting costs nothing.",
+    "proposalsTip": "Names Claude introduced in this chapter, proposed for the story bible. Confirming or rejecting costs nothing. Rejected names are not suggested again.",
     "versionsTip": "Every draft, rewrite and save is kept as a version. Compare two versions or load an older one into the editor."
   },
   "chapterStatus": {
@@ -168,7 +169,7 @@
   },
   "planning": {
     "heading": "Plan chapters ahead",
-    "intro": "Once script, outline, story bible and timeline are in place, BookForge creates a planned chapter for every outline entry and lets Claude write the scene plans. Only when you approve a plan is the chapter fixed and ready to be written.",
+    "intro": "Once script, outline, story bible and timeline are in place, BookForge creates a planned chapter for every outline entry and lets Claude write the scene plans.",
     "req": {
       "script": "Script analysed, no open contradictions",
       "outline": "Outline with chapters ({{n}})",
@@ -186,7 +187,7 @@
     "interrupted": "The last planning run was interrupted by a restart. Finished scene plans are kept; start again for the rest. It does not continue on its own, so no costs arise unasked.",
     "unit": "chapters",
     "current": "Now: chapter {{number}}",
-    "tip": "Creates a planned chapter for every outline entry and lets Claude write the scene plans in the background. Costs one Claude call per chapter; no text is written before you approve a plan."
+    "tip": "Creates a planned chapter for every outline entry and lets Claude write the scene plans in the background. Costs one Claude call per chapter; no text is written before you approve a plan. Only when you approve its plan is a chapter fixed and ready to be written."
   },
   "errors": {
     "chapter": {

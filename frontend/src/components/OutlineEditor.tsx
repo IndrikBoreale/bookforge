@@ -12,6 +12,7 @@ import type { ReplaceProposals } from './OutlineDeriveCard'
 import OutlineLengthSummary from './OutlineLengthSummary'
 import ScriptGateHint from './ScriptGateHint'
 import '../styles/outline.css'
+import Intro from './ui/Intro'
 
 type Draft = { entries: OutlineEntryInput[]; target: number | null }
 
@@ -99,7 +100,7 @@ export default function OutlineEditor({
   return (
     <section className="card">
       <h3>{t('outline.heading')}</h3>
-      <p className="muted">{t('outline.intro')}</p>
+      <Intro textKey="outline.intro" />
       <ScriptGateHint slug={slug} />
       <div className="stack">
         <div className="row">

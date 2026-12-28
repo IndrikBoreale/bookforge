@@ -42,7 +42,7 @@ The outline (book plan) is the chapter-by-chapter plan of the whole book. Plot t
 
 ## Where to find it
 
-- Project page → tab **Outline** (*Buchplan*) in the area **Plan** (*Planen*): from top to bottom the card **Length and requirements** (*Umfang und Vorgaben*), the outline editor, the **Story matrix**, the card **Plot threads and setups from the script** (*Handlungsfäden und Vorausdeutungen aus dem Script*), **Plot threads** and **Setups and foreshadowing**.
+- Project page → tab **Outline** (*Buchplan*) in the area **Plan** (*Planen*): from top to bottom the card **Length and requirements** (*Umfang und Vorgaben*), the outline editor, the **Story matrix**, the card **Plot threads and setups from the script** (*Handlungsfäden und Vorausdeutungen aus dem Script*), **Plot threads** and **Setups and foreshadowing**. The cards for requirements, threads and setups start closed once they are filled in; the heading says how many there are. Click it to open them; BookForge remembers that.
 - Chapter view → the button **Expand chapter** (*Kapitel erweitern*) below the editor, shown when a chapter is shorter than its target.
 - Chapter view → the **Briefing for this chapter** lists the threads and setups that are due; see [Writing chapters](chapters.md).
 
@@ -53,7 +53,7 @@ The outline (book plan) is the chapter-by-chapter plan of the whole book. Plot t
 3. Choose **Number of chapters** (*Anzahl Kapitel*, or *automatisch*) and a **Word target** (*Wortziel*), write **Wishes for the outline** (*Wünsche zum Buchplan*) such as "a twist in the middle, an open ending", and click **Propose outline with Claude** (*Buchplan von Claude vorschlagen lassen*).
 4. Edit the chapters: change title, **Point of view** (*Perspektive*), **Goal of the chapter** (*Ziel des Kapitels*), **Key events** (*Schlüsselereignisse*) and **Notes** (*Notizen*); reorder with **Move up** / **Move down**, add with **Insert below** (*Darunter einfügen*) or **Add chapter** (*Kapitel hinzufügen*). Save.
 5. In **Plot threads and setups from the script**, click **Derive from the script** (*Aus dem Script ableiten*). Claude proposes threads and setups and assigns them to outline chapters where possible.
-6. Review **Plot threads** and **Setups and foreshadowing**: confirm or delete proposals, adjust the chapters for opening, resolving, planting and payoff, or leave them empty (flexible). Add your own with **Add thread** (*Faden hinzufügen*) and **Add setup** (*Vorausdeutung hinzufügen*).
+6. Review **Plot threads** and **Setups and foreshadowing**, which open by themselves while proposals wait: confirm or delete proposals, adjust the chapters for opening, resolving, planting and payoff, or leave them empty (flexible). Add your own with **Add thread** (*Faden hinzufügen*) and **Add setup** (*Vorausdeutung hinzufügen*).
 7. While you write, check the **Story matrix**: click a chapter number to jump into it; red marks show setups whose payoff is overdue.
 8. If a chapter ends up too short, open it and click **Expand chapter**; the automatic check and your own review are needed again afterwards.
 

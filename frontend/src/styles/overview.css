@@ -14,6 +14,7 @@
 .overview-eyebrow { margin: 0 0 var(--sp-2); font-family: var(--font-ui); font-size: 0.85rem; font-weight: 600; color: var(--ac); }
 .overview-step h2 { margin: 0; font-size: 2rem; overflow-wrap: anywhere; }
 .overview-step h2 + p { max-width: 60ch; margin: var(--sp-3) 0 var(--sp-4); }
+.overview-step h2 + p.warn { color: var(--warn); }
 .overview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); font-family: var(--font-ui); font-size: 0.9rem; }
 .overview-actions .button { padding: 9px 18px; }
 .overview-main .labels { align-items: center; margin-top: var(--sp-5); font-family: var(--font-ui); font-size: 0.85rem; color: var(--mu); }
@@ -22,6 +23,7 @@
 .overview-rows { margin: 0; padding: 0; list-style: none; font-family: var(--font-ui); font-size: 0.95rem; }
 .overview-rows li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--sp-3); padding: 11px 0; border-top: 1px solid var(--hairline); }
 .overview-rows a { flex: 1 1 160px; min-width: 0; text-decoration: none; overflow-wrap: anywhere; }
+.overview-rows .unreadable a { color: var(--warn); font-weight: 500; }
 .overview-rows a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .overview-rows svg { align-self: center; color: var(--mu); }
 .overview-number { min-width: 1.4em; color: var(--mu); font-variant-numeric: tabular-nums; }

@@ -12,7 +12,7 @@ export default function UnfinishedText({ unfinished, busy, onSeen }: Props) {
   const { status, stored, error } = unfinished
   return (
     <div className="row" role="status">
-      <span className="hint">
+      <span className="hint warn">
         {stored
           ? t('chapter.unfinished.stored')
           : status === 'failed'

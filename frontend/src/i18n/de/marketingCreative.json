@@ -5,10 +5,16 @@
       "aplus": "A+-Inhalte"
     },
     "help": {
-      "cover_brief": "Ein Briefing für eine Cover-Designerin, einen Designer oder eine Bild-KI: Stimmung, Motive, Farben, Schrift, Aufbau und was Cover deines Genres üblicherweise zeigen. Der Bild-Prompt ist auf Englisch und beschreibt nur das Bild; Titel und Autorennamen setzt du selbst. Ein Claude-Aufruf, nur wenn du den Knopf drückst.",
-      "aplus": "Bild-Text-Module für Amazon-A+-Inhalte (in KDP unter Marketing anzulegen). BookForge hält Überschriften unter {{aplus_headline}} und Texte unter {{aplus_text}} Zeichen, damit sie in übliche Module passen; prüfe die Grenzen des Moduls in KDP. Ein Claude-Aufruf, nur wenn du den Knopf drückst."
+      "cover_brief": "Ein Briefing für eine Cover-Designerin, einen Designer oder eine Bild-KI: Stimmung, Motive, Farben, Schrift, Aufbau und was Cover deines Genres üblicherweise zeigen.",
+      "aplus": "Bild-Text-Module für Amazon-A+-Inhalte (in KDP unter Marketing anzulegen)."
     },
+    "tips": {
+      "cover_brief": "Der Bild-Prompt ist auf Englisch und beschreibt nur das Bild; Titel und Autorennamen setzt du selbst. Ein Claude-Aufruf, nur wenn du den Knopf drückst.",
+      "aplus": "BookForge hält Überschriften unter {{aplus_headline}} und Texte unter {{aplus_text}} Zeichen, damit sie in übliche Module passen; prüfe die Grenzen des Moduls in KDP. Ein Claude-Aufruf, nur wenn du den Knopf drückst."
+    },
+    "stateEmpty": "noch leer",
     "cover": {
+      "state": "ausgefüllt",
       "mood": "Stimmung",
       "motifs": "Motive",
       "palette": "Farben",
@@ -20,6 +26,10 @@
       "onePerLine": "Eins pro Zeile"
     },
     "aplus": {
+      "state_one": "{{count}} Modul",
+      "state_other": "{{count}} Module",
+      "stateIssues_one": "{{count}} Text zu lang",
+      "stateIssues_other": "{{count}} Texte zu lang",
       "module": "Modul {{n}}",
       "headline": "Überschrift",
       "text": "Text",

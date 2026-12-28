@@ -7,6 +7,7 @@ import BetaReportView from './BetaReportView'
 import { ErrorMessage } from './ErrorMessage'
 import Skeleton from './ui/Skeleton'
 import '../styles/betaReaders.css'
+import Intro from './ui/Intro'
 
 function Report({ slug, name }: { slug: string; name: string }) {
   const { t } = useTranslation()
@@ -33,7 +34,7 @@ export default function VariantReports({ data }: { data: VariantComparison }) {
   return (
     <div className="variant-reports">
       <h4>{t('variants.compare.reports')}</h4>
-      <p className="muted">{t('variants.compare.reportsIntro')}</p>
+      <Intro textKey="variants.compare.reportsIntro" />
       <button type="button" className="small secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
         {t(open ? 'variants.compare.hideReports' : 'variants.compare.showReports')}
       </button>

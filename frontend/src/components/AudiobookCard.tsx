@@ -74,7 +74,7 @@ export default function AudiobookCard({ slug }: { slug: string }) {
   }
 
   return (
-    <Collapsible id="audiobook" title={t('audiobook.title')} tip={t('audiobook.tip')}>
+    <Collapsible id="audiobook" title={t('audiobook.title')} tip={t('audiobook.tip')} unsaved={dirty} reasons={[!!error]}>
       <div className="stack audiobook">
         <p className="muted">{t('audiobook.intro')}</p>
         <ErrorMessage error={[error, loadError]} />
@@ -161,7 +161,7 @@ export default function AudiobookCard({ slug }: { slug: string }) {
               <button type="submit" disabled={busy || !dirty}>
                 {t('common.save')}
               </button>
-              {dirty && <span className="hint">{t('audiobook.unsaved')}</span>}
+              {dirty && <span className="hint warn">{t('audiobook.unsaved')}</span>}
             </div>
             <div className="row">
               {(['ssml', 'text'] as const).map((format) => (

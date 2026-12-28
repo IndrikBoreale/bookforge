@@ -1,7 +1,8 @@
 {
   "library": {
     "heading": "Library",
-    "intro": "Your own texts and reference books by other authors live here (PDF, EPUB, TXT, MD). They stay on your computer. Your projects' style profiles are built from them. Own texts count three times by default.",
+    "intro": "Your own texts and reference books by other authors live here (PDF, EPUB, TXT, MD).",
+    "introMore": "They stay on your computer. Your projects' style profiles are built from them. Own texts count three times by default.",
     "kind": "Type",
     "language": "Language",
     "weight": "Weight",

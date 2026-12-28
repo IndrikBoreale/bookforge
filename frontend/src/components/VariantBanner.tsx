@@ -14,9 +14,11 @@ export default function VariantBanner({ project }: { project: Project }) {
 
   const start = project.branch_from ?? 1
   const changed = data?.variants.find((v) => v.slug === project.slug)?.changed ?? []
+  // Something to do here: take the changes over, or bring the original back
+  const attention = changed.length > 0 || data?.original_title === null
   const versions = `/projects/${encodeURIComponent(project.slug)}/variants`
   return (
-    <p className="hint">
+    <p className={attention ? 'hint warn' : 'hint'}>
       {t('variants.banner')}{' '}
       {data?.original_title === null ? (
         t('variants.originalMissing', { slug: original })

@@ -20,11 +20,11 @@ export default function MarketingContentRating({ slug, rating }: { slug: string;
                   .join(', ')
               : t('marketing.rating.mild')}
           </p>
-          {rating.adult && <p className="hint">{t('marketing.rating.adult')}</p>}
+          {rating.adult && <p className="hint warn">{t('marketing.rating.adult')}</p>}
           {rating.target_age != null && rating.min_age > rating.target_age && (
-            <p className="hint">{t('contentNotes.aboveTarget', { target: rating.target_age })}</p>
+            <p className="hint warn">{t('contentNotes.aboveTarget', { target: rating.target_age })}</p>
           )}
-          {rating.unrated > 0 && <p className="hint">{t('marketing.rating.unrated', { count: rating.unrated })}</p>}
+          {rating.unrated > 0 && <p className="hint warn">{t('marketing.rating.unrated', { count: rating.unrated })}</p>}
           <p className="muted">{t('marketing.rating.help')}</p>
         </>
       ) : (

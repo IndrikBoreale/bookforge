@@ -1,7 +1,9 @@
 // Actions on the same page (#469): unsaved input of a form stays when the author opens another one or
 // changes the view; before Claude replaces it, one question names the loss, and none is asked without it.
 import type { Locator, Page, Route } from '@playwright/test'
-import { type Api, expect, hold, openFromRail, t, test } from './fixtures.ts'
+import { type Api, expect, hold, openFromRail, openSections, t, test } from './fixtures.ts'
+
+test.beforeEach(({ page }) => openSections(page))
 
 const TYPED = 'Ungespeichert'
 const button = (within: Page | Locator, key: string) => within.getByRole('button', { name: t(key), exact: true })

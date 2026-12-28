@@ -1,6 +1,7 @@
 {
   "timeline": {
-    "intro": "The timeline records when each chapter takes place in the story world and how characters, places and items change: location, condition, knowledge, possessions, relationships, magic or technology. After each approval Claude proposes the changes, and you confirm or correct them. The state feeds into the next chapter.",
+    "intro": "The timeline records when each chapter takes place in the story world and how characters, places and items change: location, condition, knowledge, possessions, relationships, magic or technology.",
+    "introMore": "After each approval Claude proposes the changes, and you confirm or correct them. The state feeds into the next chapter.",
     "view": "View",
     "byChapter": "By chapter",
     "byEntity": "By character or element",
@@ -14,7 +15,7 @@
     "noAnchor": "not set yet",
     "changes": "Changes in this chapter",
     "noChanges": "No changes recorded.",
-    "fieldsHint": "Only fill in what changes in this chapter. Empty fields stay as before.",
+    "fieldsHint": "Only fill in what changes in this chapter; empty fields stay as before.",
     "entity": "Character or element",
     "chooseEntity": "Choose character or element …",
     "addChange": "Add change",
@@ -47,7 +48,8 @@
   },
   "scriptTimeline": {
     "title": "Timeline from the script",
-    "intro": "Claude orders the events of the script chronologically in the story world. You edit, reorder, add and confirm them. Confirmed events are kept when you create it again. Events with a chapter number become a proposed time for that chapter unless one is already confirmed there.",
+    "intro": "Claude orders the events of the script chronologically in the story world.",
+    "introMore": "You edit, reorder, add and confirm them. Confirmed events are kept when you create it again. Events with a chapter number become a proposed time for that chapter unless one is already confirmed there.",
     "generate": "Create from script",
     "regenerate": "Create again",
     "generating": "Claude is reading the script …",

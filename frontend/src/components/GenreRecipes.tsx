@@ -5,6 +5,7 @@ import { projectsApi, type GenreRecipe } from '../projectsApi'
 import { useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import InfoTip from './ui/InfoTip'
+import Intro from './ui/Intro'
 
 /**
  * "Your genre is missing?": styles without a genre of their own as combinations of genres,
@@ -37,7 +38,7 @@ export default function GenreRecipes({
   return (
     <details id="genre-recipes" className="genre-recipes">
       <summary>{t('genre.recipesHeading')}</summary>
-      <p className="muted">{t('genre.recipesIntro')}</p>
+      <Intro textKey="genre.recipesIntro" />
       <input
         type="search"
         aria-label={t('genre.recipeSearch')}

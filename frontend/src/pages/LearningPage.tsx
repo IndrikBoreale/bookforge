@@ -14,6 +14,7 @@ import { useUnsavedInput, type UnsavedInput } from '../useUnsavedInput'
 import type { Page } from '../page'
 import { GraduationCap } from 'lucide-react'
 import InfoTip from '../components/ui/InfoTip'
+import Intro from '../components/ui/Intro'
 
 const GROUPS: RuleStatus[] = ['proposed', 'active', 'rejected']
 
@@ -71,8 +72,7 @@ export default function LearningPage() {
       ))}
       <h2 className="project-title">{t('learning.heading')}</h2>
       <section className="card stack">
-        <p className="muted">{t('learning.intro')}</p>
-        <p className="muted">{t('learning.genreIntro')}</p>
+        <Intro textKey="learning.intro" />
         <div className="row">
           <label>
             {t('learning.language')}

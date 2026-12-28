@@ -1,7 +1,7 @@
 {
   "craft": {
     "heading": "Editorial review",
-    "intro": "Optional feedback on craft before you approve: dialogue share, pacing, point of view, adverbs, filter words and repetitions compared with your style profile and the rest of the book. On request, Claude adds an editorial comment on tension, show vs. tell, POV slips, pacing and scene goals.",
+    "intro": "Optional feedback on craft before you approve: dialogue share, pacing, point of view, adverbs, filter words and repetitions compared with your style profile and the rest of the book.",
     "analyze": "Measure chapter",
     "analyzeAgain": "Measure again",
     "analyzing": "Measuring …",
@@ -93,12 +93,12 @@
     "notFound": "passage not found in the current text",
     "useFeedback": "Use as feedback",
     "useAllFeedback": "Use all findings as feedback",
-    "tip": "Measures dialogue share, pacing, point of view, adverbs and repetitions locally and for free against your style. The editorial comment is optional and costs one Claude call.",
+    "tip": "Measures dialogue share, pacing, point of view, adverbs and repetitions locally and for free against your style. The editorial comment is optional and costs one Claude call. It covers tension, show vs. tell, POV slips, pacing and scene goals.",
     "reviewTip": "Claude comments on tension, show vs. tell, POV slips and scene goals. Costs one Claude call and does not change the text.",
     "batch": {
       "heading": "Editorial review of all chapters",
-      "intro": "Claude writes the editorial comment for every chapter whose comment is missing or out of date, in one batch at half the price. The answer can take from minutes up to a day; you can leave the page meanwhile.",
-      "tip": "Uses the Batch API: half the price of single editorial comments, but slower. Chapters with a current comment are skipped. A cancelled run picks up the same batch next time, so nothing is paid twice.",
+      "intro": "Claude writes the editorial comment for every chapter whose comment is missing or out of date, in one batch at half the price.",
+      "tip": "Uses the Batch API: half the price of single editorial comments, but slower. Chapters with a current comment are skipped. A cancelled run picks up the same batch next time, so nothing is paid twice. The answer can take from minutes up to a day; you can leave the page meanwhile.",
       "run": "Review all chapters",
       "running": "Claude is reading …",
       "unit": "chapters",

@@ -13,7 +13,8 @@ export default function ScriptGateHint({ slug }: { slug: string }) {
 
   if (!review || !BLOCKING.includes(review.status)) return null
   return (
-    <p className="hint" role="status">
+    // Not analysed yet is just the next step; the others stop what was possible before
+    <p className={review.status === 'not_analyzed' ? 'hint' : 'hint warn'} role="status">
       {t(`scriptReview.blocked.${review.status}`, { count: review.open_count })}{' '}
       <Link to={`/projects/${encodeURIComponent(slug)}/script`}>{t('scriptReview.openScript')}</Link>
     </p>

@@ -119,7 +119,7 @@ export default function MarketingTab({ project, onSaved }: Props) {
 
   const issues = (field: MarketingField) =>
     (overview.issues[field] ?? []).map((issue, i) => (
-      <li key={i} className="hint">
+      <li key={i} className="hint warn">
         {t(`marketing.issue.${issue.code}`, issue.params)}
       </li>
     ))
@@ -193,7 +193,6 @@ export default function MarketingTab({ project, onSaved }: Props) {
         </div>
         <p className="muted">{t('marketing.intro', { marketplace: overview.marketplace })}</p>
         {!overview.has_summaries && <p className="hint">{t('marketing.noSummaries')}</p>}
-        <p className="muted">{t('marketing.rulesHint')}</p>
         <ErrorMessage error={error} />
       </section>
 
@@ -308,7 +307,7 @@ export default function MarketingTab({ project, onSaved }: Props) {
         <button type="button" disabled={busy || !dirty} onClick={() => void run(store, 'save')}>
           {busyKey === 'save' ? '…' : t('common.save')}
         </button>
-        {dirty && <span className="hint">{t('marketing.unsaved')}</span>}
+        {dirty && <span className="hint warn">{t('marketing.unsaved')}</span>}
         {saved && !dirty && <span className="good">{t('common.saved')}</span>}
       </div>
 
