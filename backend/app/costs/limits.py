@@ -15,7 +15,6 @@ LIMITS = {
     "beta_recap": 4000,
     "content_notes": 4000,
     "chapter_summary": 6000,
-    "clarify": 6000,
     "story_recap": 6000,
     "beta_personas": 8000,
     "outline_tracking": 8000,
@@ -29,10 +28,11 @@ LIMITS = {
     "autopilot_draft": 64_000,
     "book_review": 64_000,
     "draft": 64_000,
+    "outline_derive": 64_000,
     "outline_generate": 64_000,
     "passage_variant": 64_000,
 }
-# The ceiling an effort above the shipped one needs (xhigh and max: as the API docs advise)
+# The ceiling an effort needs, the shipped one included (xhigh and max: as the API docs advise)
 NEEDED: dict[Effort, int] = {"medium": 8000, "high": 16_000, "xhigh": 64_000, "max": 64_000}
 _ORDER = ("low", "medium", "high", "xhigh", "max")
 

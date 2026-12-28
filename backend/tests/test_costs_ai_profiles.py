@@ -81,10 +81,10 @@ def test_change_and_reset(client):
         ("draft", {"model": "claude-mythos-preview", "effort": "xhigh"}, "ai_effort_unsupported"),
         ("beta_reaction", {"model": "claude-opus-5-6"}, "ai_model_per_run"),
         # Thinking counts towards the answer's ceiling
-        ("clarify", {"effort": "high"}, "ai_effort_over_limit"),
+        ("clarify", {"effort": "xhigh"}, "ai_effort_over_limit"),
         ("chapter_summary", {"effort": "medium"}, "ai_effort_over_limit"),
         ("beta_recap", {"effort": "medium"}, "ai_effort_over_limit"),
-        ("outline_derive", {"effort": "xhigh"}, "ai_effort_over_limit"),
+        ("outline_tracking", {"effort": "high"}, "ai_effort_over_limit"),
     ],
 )
 def test_what_would_fail_or_be_cut_is_refused(client, profile, override, code):
@@ -103,6 +103,8 @@ def test_what_would_fail_or_be_cut_is_refused(client, profile, override, code):
         ("draft", {"effort": "max"}),  # 64,000 tokens carry it
         ("entity_extraction", {"effort": "medium"}),
         ("clarify", {"effort": "low"}),
+        ("clarify", {"effort": "high"}),  # 16,000 tokens carry it
+        ("outline_derive", {"effort": "xhigh"}),
     ],
 )
 def test_what_works_is_accepted(client, profile, override):

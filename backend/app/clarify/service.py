@@ -71,8 +71,9 @@ def ask(slug: str, number: int) -> list[Question]:
         profile="clarify",
         action="clarify",
         prompt=t["task"].format(number=number, max=MAX_QUESTIONS),
-        # A few questions with options; costs/estimate.py counts CLARIFY_OUTPUT of it
-        max_tokens=6000,
+        # A few questions with options (costs/estimate.py counts CLARIFY_OUTPUT for them), but
+        # thinking at medium effort counts too; the scene plan has the same ceiling
+        max_tokens=16_000,
         schema=SCHEMA,
     )
     return store.replace_open(slug, number, answer.questions[:MAX_QUESTIONS])

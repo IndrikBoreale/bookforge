@@ -72,7 +72,8 @@ class _Plan(BaseModel):
 
 
 OUTLINE_SCHEMA = strict_schema(_Outline)
-# Thinking at high effort counts too: 16,000 cut the outline of 10 chapters
+# Thinking at high effort counts too: 16,000 cut the outline of 10 chapters. Deriving threads and
+# setups writes less, but thinks at the same effort about the same book.
 OUTLINE_MAX_TOKENS = 64_000
 
 # Threads and setups only (derived from the script without touching the outline).
@@ -227,6 +228,7 @@ def derive_plan(slug: str, instructions: str = "") -> DeriveResult:
         profile="outline_derive",
         system=system_text([*context.system_blocks(project), t["derive_system"]]),
         prompt="\n\n".join(parts),
+        max_tokens=OUTLINE_MAX_TOKENS,
     )
     total = len(outline.entries) or None
     return _replace_planned_proposals(slug, stale, result, total, last_written)

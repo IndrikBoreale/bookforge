@@ -157,7 +157,18 @@ def test_the_table_matches_the_call_sites():
     assert _found() == declared
 
 
-@pytest.mark.parametrize("profile", ["book_review", "outline_generate"])
+def test_every_ceiling_carries_the_shipped_effort():
+    tight = {
+        name: (declared.effort, limits.limit(name))
+        for name, declared in profiles.all_profiles().items()
+        if limits.limit(name) < limits.NEEDED.get(declared.effort, 0)
+    }
+
+    assert tight == {}
+
+
+@pytest.mark.parametrize("profile", ["book_review", "outline_derive", "outline_generate"])
 def test_answers_about_the_whole_book_have_room(profile):
-    """At the shipped effort 16,000 tokens cut the outline of 10 chapters and the review of 21."""
+    """At the shipped effort 16,000 tokens cut the outline of 10 chapters and the review of 21.
+    Deriving threads and setups reads the same book at the same effort."""
     assert _found()[profile] >= 64_000

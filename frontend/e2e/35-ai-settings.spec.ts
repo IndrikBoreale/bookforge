@@ -12,7 +12,7 @@ test('a refusal marks its field and goes away with the next change', async ({ pa
   const save = card.getByRole('button', { name: t('common.save') })
 
   // Too high for this function: the cursor goes to the effort menu
-  await effort.selectOption('high')
+  await effort.selectOption('xhigh')
   await save.click()
   await expect(card.getByRole('alert')).toBeVisible()
   await expect(effort).toBeFocused()
