@@ -9,10 +9,13 @@ import { useEditForm } from '../useEditForm'
 import { useEdits } from '../useEdits'
 import { useDiscardUnsavedInput, useUnsavedInput } from '../useUnsavedInput'
 import { useFormat } from '../useFormat'
+import { useAnchor } from '../useAnchor'
+import { useLiveCosts } from '../costUpdates'
 import Skeleton from '../components/ui/Skeleton'
 import { seriesApi, type NoLongerSeen, type SeriesDetail, type VolumeInfo } from '../seriesApi'
 import MissingVolumeRow from '../components/MissingVolumeRow'
 import MovedVolumeNote from '../components/MovedVolumeNote'
+import VolumeCost from '../components/VolumeCost'
 import SeriesBible from '../components/SeriesBible'
 import type { Page } from '../page'
 
@@ -26,6 +29,7 @@ function VolumeRow({
   volume,
   onUpdate,
   onMove,
+  cost,
   note,
 }: {
   series: SeriesDetail
@@ -34,6 +38,7 @@ function VolumeRow({
   onUpdate: (action: () => Promise<SeriesDetail | null>) => Promise<void>
   /** Stores the new order of the volumes. */
   onMove: (volumes: string[]) => Promise<void>
+  cost: ReactNode
   /** What its last move changed for the author. */
   note?: ReactNode
 }) {
@@ -82,6 +87,7 @@ function VolumeRow({
             })}
           </span>
         )}
+        {cost}
       </div>
       {editing ? (
         <form {...form} className="stack">
@@ -166,6 +172,10 @@ export default function SeriesPage() {
   const discardAll = useDiscardUnsavedInput()
   const projectsData = useApiData(() => projectsApi.listProjects(), [slug])
   const projects = projectsData.data ?? []
+  const { data: loaded } = useLiveCosts(async () => ({ of: slug, costs: await seriesApi.costs(slug) }), [slug])
+  // Never the costs of the series that was open before
+  const costs = loaded?.of === slug ? loaded.costs : null
+  const costAnchor = useAnchor('costs')
   const load = () => Promise.all([seriesData.reload(), projectsData.reload()])
   const { run: act, attempt, error: actionError } = useAction({ reload: load })
   const error = [actionError, saveAction.error, seriesData.error, projectsData.error]
@@ -239,11 +249,15 @@ export default function SeriesPage() {
             </span>
           </p>
         )}
+        <p {...costAnchor}>
+          {t('series.costTotal')} <strong>{costs ? fmt.money(costs.cost_usd) : '–'}</strong>
+        </p>
         {series.volumes.length === 0 ? (
           <p className="muted">{t('series.noVolumes')}</p>
         ) : (
           <ul className="library-list">
             {series.volumes.map((name) => {
+              const cost = <VolumeCost costs={costs} volume={name} />
               const volume = series.volume_info.find((v) => v.slug === name)
               if (volume)
                 return (
@@ -253,11 +267,12 @@ export default function SeriesPage() {
                     volume={volume}
                     onUpdate={updateVolume}
                     onMove={(volumes) => moveVolume(name, volumes)}
+                    cost={cost}
                     note={moved?.volume === name && <MovedVolumeNote series={series} hidden={moved.hidden} onClose={() => setMoved(null)} />}
                   />
                 )
               const missing = series.missing_volumes.find((v) => v.slug === name)
-              return missing && <MissingVolumeRow key={name} volume={missing} onRemove={() => updateVolume(removeVolume(series.slug, name))} />
+              return missing && <MissingVolumeRow key={name} volume={missing} cost={cost} onRemove={() => updateVolume(removeVolume(series.slug, name))} />
             })}
           </ul>
         )}

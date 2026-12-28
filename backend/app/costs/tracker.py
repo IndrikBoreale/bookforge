@@ -275,6 +275,21 @@ def project_usage(slug: str) -> ProjectUsage:
         )
 
 
+def spent_by_book() -> dict[str, float]:
+    """What each book has cost so far, with its plot variants."""
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT book, SUM(cost_usd) FROM llm_usage WHERE book IS NOT NULL GROUP BY book"
+        )
+        return {book: spent for book, spent in rows}
+
+
+def last_call() -> int:
+    """The number of the last recorded call, 0 before the first one."""
+    with connect() as conn:
+        return conn.execute("SELECT COALESCE(MAX(id), 0) FROM llm_usage").fetchone()[0]
+
+
 def overall_usage(since: datetime | None = None) -> OverallUsage:
     """All calls, or only those from `since` on. created_at is stored as UTC ISO text
     (+00:00), so `since` is normalised to that form before the string comparison."""

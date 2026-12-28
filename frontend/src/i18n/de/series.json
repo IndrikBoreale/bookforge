@@ -35,6 +35,9 @@
     "cannotOpen": "Dieser Band ist auf diesem Computer, lässt sich aber gerade nicht öffnen. Lade die Seite neu. Bleibt es dabei, starte BookForge neu. Hilft auch das nicht, fehlt im Ordner des Bands wahrscheinlich die Datei project.yaml: Stelle sie wieder her.",
     "confirmRemoveMissing": "„{{volume}}“ ist nicht auf diesem Computer. Trotzdem aus der Reihe entfernen? Sein Rückblick wird hier gelöscht. Was die anderen Bände in der Reihen-Bible sehen, bleibt gleich. Seine Sicherungen bleiben. Wenn du später eine davon importierst, kommt der Band wieder in die Reihe.",
     "volumeNumber": "Band {{number}}",
+    "cost": "Kosten bisher: {{cost}}",
+    "costTranslations": "(davon Übersetzungen: {{cost}})",
+    "costTotal": "Kosten der Reihe bisher, mit Handlungsvarianten und Übersetzungen:",
     "chapterCount": "{{approved}} von {{total}} Kapiteln freigegeben",
     "overrides": "eigene: {{fields}}",
     "field": {
@@ -74,6 +77,11 @@
     "closeNote": "Hinweis schließen",
     "finished": "Fertig",
     "progress": "{{percent}} der Reihe fertig ({{finished}} von {{total}} Bänden abgeschlossen)"
+  },
+  "costs": {
+    "actions": {
+      "series_recap": "Rückblick auf einen Band"
+    }
   },
   "errors": {
     "series": {

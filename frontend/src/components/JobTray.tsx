@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Activity } from 'lucide-react'
+import { costsMayHaveChanged, useCostUpdates } from '../costUpdates'
 import { jobsApi, type Job } from '../jobsApi'
 import JobProgress from './ui/JobProgress'
 import { useApiData, usePolling } from '../useApi'
@@ -36,6 +37,13 @@ export default function JobTray() {
   const jobs = data?.jobs ?? []
   const anyRunning = jobs.some((j) => j.status === 'running')
   usePolling(true, reload, anyRunning ? FAST_MS : SLOW_MS)
+  // A request may have started a job: list it at once and follow it at the fast pace
+  useCostUpdates(reload)
+  const lastCall = data?.last_call
+  // Also for the first list: a call may have been recorded after the costs were loaded, before it
+  useEffect(() => {
+    if (lastCall !== undefined) costsMayHaveChanged()
+  }, [lastCall])
 
   if (!jobs.length) return null
   const running = jobs.filter((j) => j.status === 'running').length
