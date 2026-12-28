@@ -87,7 +87,10 @@ kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font-fa
 .collapsible-title { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; }
 .collapsible-toggle { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; padding: 0; background: none; border: none; color: var(--tx); text-align: left; }
 .collapsible-toggle:hover:not(:disabled) { background: none; color: var(--ac); }
-.collapsible-toggle h3 { margin: 0; font-size: 1rem; }
+.collapsible-toggle :is(h3, h4) { margin: 0; font-size: 1rem; }
+.collapsible-toggle { flex-wrap: wrap; column-gap: 8px; }
+.collapsible-state { color: var(--mu); font-size: 0.85rem; font-weight: 400; }
+.collapsible-unsaved { color: var(--warn); font-size: 0.85rem; font-weight: 400; }
 .collapsible-toggle svg { flex: none; color: var(--mu); transition: transform 0.15s; }
 .collapsible.open .collapsible-toggle svg { transform: rotate(90deg); }
 .collapsible-body { margin-top: var(--sp-3); }

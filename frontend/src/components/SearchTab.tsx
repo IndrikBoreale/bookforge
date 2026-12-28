@@ -8,6 +8,7 @@ import { ErrorMessage } from './ErrorMessage'
 import EmptyState from './ui/EmptyState'
 import type { ProjectTab } from '../projectTab'
 import '../styles/search.css'
+import Intro from './ui/Intro'
 
 function byChapter(hits: SearchHit[]) {
   const groups = new Map<number, SearchHit[]>()
@@ -79,7 +80,7 @@ export default function SearchTab({ slug }: { slug: string }) {
 
   return (
     <section className="card stack search-tab">
-      <p className="muted">{t('search.intro')}</p>
+      <Intro textKey="search.intro" />
       <form className="inline-form" onSubmit={submit}>
         <input
           aria-label={t('search.query')}
@@ -136,7 +137,7 @@ export default function SearchTab({ slug }: { slug: string }) {
                 : t('search.replaceIn', { count: selected.length })}
             </button>
           </div>
-          {approved.length > 0 && <p className="hint">{t('search.unlockWarning', { chapters: approved.join(', ') })}</p>}
+          {approved.length > 0 && <p className="hint warn">{t('search.unlockWarning', { chapters: approved.join(', ') })}</p>}
           <ul className="search-results">
             {groups.map(([n, hits]) => (
               <li key={n}>

@@ -12,6 +12,7 @@ import { useEdits } from '../useEdits'
 import { useUnsavedInput } from '../useUnsavedInput'
 import { useFormat } from '../useFormat'
 import { ErrorMessage } from './ErrorMessage'
+import Collapsible from './ui/Collapsible'
 
 type Props = { slug: string; overview: MarketingOverview; onChange: (overview: MarketingOverview) => void }
 
@@ -48,6 +49,7 @@ function CreativeCard({
   dirty,
   payload,
   copyText,
+  state,
   onStored,
   onDiscard,
   children,
@@ -56,6 +58,8 @@ function CreativeCard({
   dirty: boolean
   payload: () => object
   copyText: string
+  /** What there is, for the heading; empty if nothing */
+  state: string
   onStored: () => void
   onDiscard: () => void
   children: ReactNode
@@ -83,9 +87,14 @@ function CreativeCard({
   useUnsavedInput({ dirty, busy: action.busy, onSave: () => action.attempt(store, 'save'), onDiscard })
 
   return (
-    <section className="card stack marketing-creative">
-      <div className="row spread">
-        <h3>{t(`marketing.field.${part}`)}</h3>
+    <Collapsible
+      id={part === 'aplus' ? 'aplus' : 'cover-brief'}
+      title={t(`marketing.field.${part}`)}
+      state={state || t('marketing.stateEmpty')}
+      tip={t(`marketing.tips.${part}`, { ...overview.limits })}
+      unsaved={dirty}
+      reasons={[!!action.error]}
+      actions={
         <button
           type="button"
           className="secondary small"
@@ -94,14 +103,15 @@ function CreativeCard({
         >
           {t('marketing.copy')}
         </button>
-      </div>
-      <p className="muted">{t(`marketing.help.${part}`, { ...overview.limits })}</p>
+      }
+    >
+      <p className="muted">{t(`marketing.help.${part}`)}</p>
       {children}
       <div className="row">
         <button type="button" disabled={action.busy || !dirty} onClick={() => void action.run(store, 'save')}>
           {action.busyKey === 'save' ? '…' : t('common.save')}
         </button>
-        {dirty && <span className="hint">{t('marketing.unsaved')}</span>}
+        {dirty && <span className="hint warn">{t('marketing.unsaved')}</span>}
       </div>
       <div className="row">
         <input
@@ -120,7 +130,7 @@ function CreativeCard({
       </div>
       {generatedAt && <p className="muted">{t('marketing.generatedAt', { date: fmt.date(generatedAt, 'medium') })}</p>}
       <ErrorMessage error={action.error} />
-    </section>
+    </Collapsible>
   )
 }
 
@@ -137,6 +147,7 @@ export function CoverBriefCard({ slug, overview, onChange }: Props) {
       dirty={dirty}
       payload={() => ({ cover_brief: brief })}
       copyText={overview.texts.cover_brief ? briefText(brief, t) : ''}
+      state={Object.values(overview.texts.cover_brief ?? {}).some((value) => value.length > 0) ? t('marketing.cover.state') : ''}
       onStored={() => stored(brief)}
       onDiscard={discard}
     >
@@ -189,6 +200,10 @@ export function APlusCard({ slug, overview, onChange }: Props) {
       dirty={form.dirty}
       payload={() => ({ aplus: modules })}
       copyText={copyText}
+      state={[
+        modules.length > 0 && t('marketing.aplus.state', { count: modules.length }),
+        issues.length > 0 && t('marketing.aplus.stateIssues', { count: issues.length }),
+      ].filter(Boolean).join(', ')}
       onStored={() => form.stored({ modules })}
       onDiscard={form.discard}
     >
@@ -218,7 +233,7 @@ export function APlusCard({ slug, overview, onChange }: Props) {
       {issues.length > 0 && (
         <ul className="stack">
           {issues.map((issue, i) => (
-            <li key={i} className="hint">
+            <li key={i} className="hint warn">
               {t(`marketing.issue.${issue.code}`, issue.params)}
             </li>
           ))}

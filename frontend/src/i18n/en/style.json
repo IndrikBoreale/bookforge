@@ -1,7 +1,8 @@
 {
   "style": {
     "sources": "Style sources",
-    "sourcesIntro": "Pick the library texts this book should follow. Without its own weight, the library weight applies.",
+    "sourcesIntro": "Pick the library texts this book should follow.",
+    "sourcesIntroMore": "Without its own weight, the library weight applies.",
     "noLibrary": "The library is empty. Upload texts under “Library” first.",
     "weight": "Weight",
     "metrics": "Metrics of the selected sources",
@@ -20,7 +21,8 @@
   },
   "styleModel": {
     "heading": "Local style model",
-    "intro": "A small language model fine-tuned on your own texts that runs on your graphics card. It rates how much a paragraph sounds like you and revises paragraphs in your word choice. Claude remains the main author. Guide: docs/style-model.md in the repo.",
+    "intro": "A small language model fine-tuned on your own texts that runs on your graphics card.",
+    "introMore": "It rates how much a paragraph sounds like you and revises paragraphs in your word choice. Claude remains the main author. Guide: docs/style-model.md in the repo.",
     "material": "Amount of text",
     "readiness": {
       "too_little": "Too little text for training",
@@ -28,9 +30,11 @@
       "good": "Good basis"
     },
     "words": "{{total}} words (own texts {{own}}, approved chapters {{chapters}})",
-    "thresholds": "Below 20,000 words training is hardly worth it, from 50,000 words the model clearly captures your style. Upload your own texts under Library with type Own text.",
+    "thresholds": "Below 20,000 words training is hardly worth it, from 50,000 words the model clearly captures your style.",
+    "thresholdsMore": "Upload your own texts under Library with type Own text.",
     "data": "Training data",
-    "dataIntro": "Claude rewrites {{passages}} passages of your texts into neutral language via the Batch API (estimated {{cost}}). The model learns the way from neutral to your style. Your corrections to Claude's chapters are added.",
+    "dataIntro": "Claude rewrites {{passages}} passages of your texts into neutral language via the Batch API (estimated {{cost}}).",
+    "dataIntroMore": "The model learns the way from neutral to your style. Your corrections to Claude's chapters are added.",
     "neutralize": "Create neutral versions",
     "export": "Export training data",
     "jobRunning": "Claude is creating {{n}} neutral versions, status is checked every 30 seconds.",
@@ -38,7 +42,7 @@
     "pairs": "Training pairs: {{corrections}} from your corrections, {{neutral}} from neutral versions.",
     "exported": "Exported: {{train}} training and {{val}} validation examples ({{date}}).",
     "training": "Training in WSL2",
-    "trainingIntro": "Run these one after another in Ubuntu (WSL2). The guide explains the first-time setup.",
+    "trainingIntro": "Run these one after another in Ubuntu (WSL2); the guide explains the first-time setup.",
     "guide": "Guide with all steps and troubleshooting: docs/style-model.md",
     "status": "Status",
     "running": "Style model running ({{lang}}, {{genre}}, base {{base}}, {{examples}} training examples).",
@@ -55,7 +59,8 @@
     "accept": "Accept",
     "suggestion": "Style model suggestion",
     "genre": "Genre family",
-    "genreIntro": "Related genres share one model. Own texts without a genre (library) count for every model, corrections only for projects whose main genre belongs to the selected model.",
+    "genreIntro": "Related genres share one model.",
+    "genreIntroMore": "Own texts without a genre (library) count for every model, corrections only for projects whose main genre belongs to the selected model.",
     "server": "BookForge expects this model at {{url}}.",
     "familyTipLabel": "Which genres use this model",
     "familyUsedBy": "The {{family}} model is used by projects with the main genre: {{genres}}.",
@@ -63,7 +68,8 @@
   },
   "learning": {
     "heading": "Learning",
-    "intro": "On every approval, BookForge compares Claude's last version with your approved version and evaluates your feedback. This produces rule proposals. Active rules apply to all projects in that language and go into every new chapter. Your approved chapters also serve as style examples automatically.",
+    "intro": "On every approval, BookForge compares Claude's last version with your approved version and evaluates your feedback.",
+    "introMore": "This produces rule proposals. Active rules apply to all projects in that language and go into every new chapter. Your approved chapters also serve as style examples automatically. New rules belong to the genre of the project they were learned from; \"All genres\" makes a rule apply across genres.",
     "language": "Language",
     "newRule": "New rule",
     "newRulePlaceholder": "Your own rule, e.g. No flashbacks in present tense",
@@ -73,7 +79,7 @@
       "active": "Active rules",
       "rejected": "Rejected"
     },
-    "proposedIntro": "Derived from your corrections. Activate what matters to you or adjust the wording.",
+    "proposedIntro": "Derived from your corrections: activate what matters to you or adjust the wording.",
     "noActive": "No active rules yet.",
     "ruleText": "Rule text",
     "evidence_one": "{{count}} piece of evidence",
@@ -86,7 +92,6 @@
     "runDone": "{{changes}} changed passages, {{created}} new and {{updated}} confirmed rules",
     "runSkipped": "Hardly any changes, nothing learned",
     "genre": "Applies to",
-    "genreIntro": "New rules belong to the genre of the project they were learned from. \"All genres\" makes a rule apply across genres.",
     "tip": "On every approval BookForge compares Claude's last version with yours and derives rule proposals (one Claude call). Active rules go into every new chapter in that language."
   },
   "errors": {

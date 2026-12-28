@@ -1,7 +1,11 @@
 {
   "lengthLimits": {
     "heading": "Umfang und Vorgaben",
-    "intro": "Vorgaben, etwa eines Verlags, an denen sich Buchplan und Entwürfe orientieren. Leere Felder heißen: Claude entscheidet selbst (Richtwert {{words}} Wörter pro Kapitel aus den Einstellungen).",
+    "intro": "Vorgaben, etwa eines Verlags, an denen sich Buchplan und Entwürfe orientieren.",
+    "tip": "Leere Felder heißen: Claude entscheidet selbst (Richtwert {{words}} Wörter pro Kapitel aus den Einstellungen).",
+    "state_one": "{{count}} Vorgabe gesetzt",
+    "state_other": "{{count}} Vorgaben gesetzt",
+    "stateNone": "keine Vorgaben",
     "book": "Wörter im Buch",
     "chapter": "Wörter pro Kapitel",
     "count": "Anzahl Kapitel",

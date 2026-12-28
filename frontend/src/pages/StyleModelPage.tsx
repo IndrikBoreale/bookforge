@@ -13,6 +13,7 @@ import { useJob } from '../useJob'
 import { useFormat } from '../useFormat'
 import type { Page } from '../page'
 import { Sparkles } from 'lucide-react'
+import Intro from '../components/ui/Intro'
 
 const POLL_MS = 30_000
 
@@ -62,7 +63,7 @@ export default function StyleModelPage() {
     <main className="stack">
       <h2 className="project-title">{t('styleModel.heading')}</h2>
       <section className="card stack">
-        <p className="muted">{t('styleModel.intro')}</p>
+        <Intro textKey="styleModel.intro" />
         <div className="row">
           <label>
             {t('learning.language')}
@@ -84,7 +85,7 @@ export default function StyleModelPage() {
         </div>
         <p className="muted tip-row">
           {t('styleModel.genreIntro')}
-          <InfoTip text={familyTip} label={t('styleModel.familyTipLabel')} />
+          <InfoTip text={`${familyTip} ${t('styleModel.genreIntroMore')}`} label={t('styleModel.familyTipLabel')} />
         </p>
         <RetrainHint key={`${language}-${genre}-${versionsKey}`} language={language} family={genre} />
         <ErrorMessage error={error} />
@@ -101,7 +102,7 @@ export default function StyleModelPage() {
                 {t('styleModel.words', { total: fmt.number(data.total_words), own: fmt.number(data.own_words), chapters: fmt.number(data.chapter_words) })}
               </span>
             </div>
-            <p className="muted">{t('styleModel.thresholds')}</p>
+            <Intro textKey="styleModel.thresholds" />
             {data.sources.length > 0 && (
               <ul className="source-list">
                 {data.sources.map((s) => (
@@ -116,9 +117,7 @@ export default function StyleModelPage() {
 
           <section className="card stack">
             <h3>2. {t('styleModel.data')}</h3>
-            <p className="muted">
-              {t('styleModel.dataIntro', { passages: data.new_passages, cost: fmt.money(data.estimated_cost_usd) })}
-            </p>
+            <Intro textKey="styleModel.dataIntro" params={{ passages: data.new_passages, cost: fmt.money(data.estimated_cost_usd) }} />
             <div className="row">
               <button className="secondary" disabled={busy || running || data.new_passages === 0} onClick={() => void run(() => styleModelApi.startNeutralize(language, genre))}>
                 {t('styleModel.neutralize')}

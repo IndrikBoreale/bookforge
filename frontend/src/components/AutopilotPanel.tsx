@@ -102,7 +102,7 @@ export default function AutopilotPanel({ slug, number, hasDraft, versions, ensur
         </p>
       )}
       {!running && estimate.error instanceof ApiError && estimate.error.code === 'autopilot.no_beats' && (
-        <p className="hint">{errorText(estimate.error)}</p>
+        <p className="hint warn">{errorText(estimate.error)}</p>
       )}
       <div className="row">
         {running ? (

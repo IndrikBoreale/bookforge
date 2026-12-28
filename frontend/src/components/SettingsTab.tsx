@@ -145,7 +145,7 @@ export default function SettingsTab({
             onChange={(e) => edit({ rules: e.target.value })}
           />
         </label>
-        <GenreFieldset project={project} settings={genreSettings} />
+        <GenreFieldset project={project} settings={genreSettings} failed={!!saveError} />
         <label>
           {t('settings.dictionary')}
           <textarea

@@ -11,6 +11,7 @@ import { useEdits } from '../useEdits'
 import { useUnsavedInput } from '../useUnsavedInput'
 import type { ProjectTab } from '../projectTab'
 import { useFormat } from '../useFormat'
+import Intro from './ui/Intro'
 
 const toLines = (words: string[]) => words.join('\n')
 const fromLines = (text: string) =>
@@ -125,7 +126,7 @@ export default function StyleTab({ slug }: { slug: string }) {
     <div className="stack">
       <section className="card">
         <h3>{t('style.sources')}</h3>
-        <p className="muted">{t('style.sourcesIntro')}</p>
+        <Intro textKey="style.sourcesIntro" />
         {library.length === 0 ? (
           <p className="muted">{t('style.noLibrary')}</p>
         ) : (
@@ -242,7 +243,7 @@ export default function StyleTab({ slug }: { slug: string }) {
 
       <section className="card stack">
         <h3>{t('templates.heading')}</h3>
-        <p className="muted">{t('templates.intro')}</p>
+        <Intro textKey="templates.intro" />
         <div className="row">
           <input
             aria-label={t('templates.name')}

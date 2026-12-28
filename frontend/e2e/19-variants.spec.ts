@@ -143,6 +143,7 @@ test('branch a book, write another turn and keep the original', async ({ page, a
   await page.goto(`${variant}/variants?compare=${slug}-v1`)
   const banner = page.getByText(t('variants.update.banner', { count: 1, numbers: '1' }))
   await expect(banner).toBeVisible()
+  await expect(page.locator('p.hint.warn').filter({ has: banner })).toHaveCount(1)
   const changes = page.getByRole('region', { name: t('variants.update.heading', { title: NAME }), exact: true }).first()
   const take = changes.getByRole('button', { name: t('variants.update.run') })
   await expect(take).toBeDisabled() // not approved yet

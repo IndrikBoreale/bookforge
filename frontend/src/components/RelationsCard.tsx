@@ -13,6 +13,7 @@ import EditableList from './EditableList'
 import RelationGraph from './RelationGraph'
 import Collapsible from './ui/Collapsible'
 import '../styles/relations.css'
+import Intro from './ui/Intro'
 
 type Draft = { a: string; b: string; kind: RelationKind; label: string; chapter: string }
 
@@ -131,7 +132,7 @@ export default function RelationsCard({ slug, data, setData, reload }: Props) {
   }
 
   return (
-    <Collapsible id="relations" title={t('relations.title')} tip={t('relations.tip')} defaultOpen={data.relations.length > 0}>
+    <Collapsible id="relations" title={t('relations.title')} tip={t('relations.tip')} defaultOpen={data.relations.length > 0} reasons={[!!list.error]}>
       <div className="stack">
         {confirmed === 0 ? (
           <p className="muted">{t('relations.empty')}</p>
@@ -183,7 +184,7 @@ export default function RelationsCard({ slug, data, setData, reload }: Props) {
             </button>
           )}
         </div>
-        <p className="muted small-text">{t('relations.suggestHint')}</p>
+        <Intro textKey="relations.suggestHint" small />
         {/* New proposals replace the old ones: nothing typed into one meanwhile could stay */}
         <div className="relation-list" inert={list.busyKey === 'suggest'}>
           <EditableList

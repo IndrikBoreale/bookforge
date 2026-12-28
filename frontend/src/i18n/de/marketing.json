@@ -1,15 +1,14 @@
 {
   "marketing": {
     "heading": "KDP-Verkaufstexte",
-    "intro": "Texte für die Veröffentlichung über Amazon KDP ({{marketplace}}), erstellt aus Story Bible, Kapitelzusammenfassungen, Stilrichtlinie und Genre. Du kannst sie frei bearbeiten, einzelne Felder mit Rückmeldung neu erstellen lassen und in KDP kopieren.",
-    "rulesHint": "Grenzen und Regeln stammen aus den KDP-Hilfeseiten (siehe docs/kdp-marketing.md). Prüfe sie vor der Veröffentlichung in KDP.",
+    "intro": "Texte für die Veröffentlichung über Amazon KDP ({{marketplace}}), erstellt aus Story Bible, Kapitelzusammenfassungen, Stilrichtlinie und Genre.",
     "rating": {
       "heading": "Alter und Inhalt für KDP",
       "mild": "Keine Kategorie ist mittel oder stark bewertet.",
       "adult": "Sexuelle Inhalte sind als stark bewertet. KDP fragt nach sexuell eindeutigen Inhalten: Prüfe, ob du die Frage mit Ja beantworten musst.",
       "unrated_one": "{{count}} Kapitel hat keine aktuelle Bewertung.",
       "unrated_other": "{{count}} Kapitel haben keine aktuelle Bewertung.",
-      "help": "Trage diese Angaben bei KDP selbst ein. Claude berücksichtigt sie bei Klappentext und Tagline.",
+      "help": "Trage diese Angaben bei KDP selbst ein; Claude berücksichtigt sie bei Klappentext und Tagline.",
       "none": "Noch kein Kapitel bewertet. Lass die Kapitel unter „Buchangaben“ bewerten, dann stehen hier Altersempfehlung und starke Inhalte.",
       "open": "Zu den Inhaltshinweisen"
     },
@@ -43,11 +42,11 @@
       "excerpt": "Leseprobe"
     },
     "help": {
-      "blurb": "HTML für die Ansicht „Quelle“ im KDP-Beschreibungseditor. Höchstens {{description}} Zeichen inklusive Tags; erlaubt: <p> <br> <b> <i> <em> <u> <h4>–<h6> <ul> <ol> <li>.",
+      "blurb": "HTML für die Ansicht „Quelle“ im KDP-Beschreibungseditor, höchstens {{description}} Zeichen inklusive Tags; erlaubt: <p> <br> <b> <i> <em> <u> <h4>–<h6> <ul> <ol> <li>.",
       "tagline": "Ein Satz für Werbung, Social Media oder A+-Inhalte (höchstens {{tagline}} Zeichen).",
-      "keywords": "{{keywords}} Schlüsselwortfelder mit je höchstens {{keyword}} Zeichen. Vermeide Wörter aus dem Titel, Autorennamen, „kostenlos“, „Neuerscheinung“ und Anführungszeichen.",
-      "categories": "In KDP wählst du {{categories}} Kategorien aus der eigenen Liste. Dies sind Vorschläge: Wähle die passenden Einträge in der KDP-Kategorieauswahl.",
-      "author_bio": "Entwurf für Amazon Author Central. Ersetze Platzhalter in eckigen Klammern durch echte Angaben.",
+      "keywords": "{{keywords}} Schlüsselwortfelder mit je höchstens {{keyword}} Zeichen; vermeide Wörter aus dem Titel, Autorennamen, „kostenlos“, „Neuerscheinung“ und Anführungszeichen.",
+      "categories": "Vorschläge für die {{categories}} Kategorien, die du in der KDP-Kategorieauswahl aus der eigenen Liste von KDP wählst.",
+      "author_bio": "Entwurf für Amazon Author Central; ersetze Platzhalter in eckigen Klammern durch echte Angaben.",
       "excerpt": "Eine wörtliche Passage vom Anfang des Buches für Website, Newsletter oder Social Media."
     },
     "issue": {
@@ -64,7 +63,7 @@
       "keyword_in_title": "Schlüsselwort {{index}}: „{{words}}“ steht bereits im Titel.",
       "keyword_duplicate": "Schlüsselwort {{index}} wiederholt ein früheres."
     },
-    "tip": "Claude entwirft Klappentext, Schlüsselwörter und Kategorien für KDP aus Story Bible, Zusammenfassungen und Genre. Jede Erzeugung ist ein Claude-Aufruf; das Buch selbst wird nicht geändert."
+    "tip": "Claude entwirft Klappentext, Schlüsselwörter und Kategorien für KDP aus Story Bible, Zusammenfassungen und Genre. Jede Erzeugung ist ein Claude-Aufruf; das Buch selbst wird nicht geändert. Du kannst die Texte frei bearbeiten, einzelne Felder mit Rückmeldung neu erstellen lassen und in KDP kopieren. Grenzen und Regeln stammen aus den KDP-Hilfeseiten (siehe docs/kdp-marketing.md); prüfe sie vor der Veröffentlichung in KDP."
   },
   "errors": {
     "marketing": {

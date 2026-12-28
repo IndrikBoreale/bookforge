@@ -4,15 +4,25 @@ import type { Anglicisms, Spice, Subgenre } from '../projectsApi'
 import GenreMixGrid from './GenreMixGrid'
 import GenreOptions from './GenreOptions'
 import GenreRecipes from './GenreRecipes'
+import Collapsible from './ui/Collapsible'
 import InfoTip, { TipField } from './ui/InfoTip'
-import type { GenreSettings } from '../useGenreSettings'
+import { toList, type GenreSettings } from '../useGenreSettings'
 
 /** Genre, subgenre, mixed-in genres and guidelines of the settings form. */
-export default function GenreFieldset({ project, settings }: { project: Project; settings: GenreSettings }) {
+export default function GenreFieldset({
+  project,
+  settings,
+  failed,
+}: {
+  project: Project
+  settings: GenreSettings
+  /** The form around it could not be saved */
+  failed: boolean
+}) {
   const { t } = useTranslation()
   const {
     genre, subgenre, anglicisms, infoDump, spice, usesSpice, disabled, custom, extraSubgenres, edit, info,
-    extraInfos, activeExtras, guidelines, criteria, texts, changeGenre, toggleExtra, toggleGuideline, fill,
+    extraInfos, activeExtras, guidelines, criteria, texts, changeGenre, toggleExtra, toggleGuideline, rulesChanged, fill,
     applyRecipe, subOf, language,
   } = settings
 
@@ -44,11 +54,13 @@ export default function GenreFieldset({ project, settings }: { project: Project;
     </select>
   )
 
+  const ownRules = toList(custom).length
+
   return (
     <fieldset className="stack genre-settings">
       <legend>{t('settings.genreHeading')}</legend>
       <p className="muted">{t('settings.genreIntro')}</p>
-      {!project.genre && <p className="hint">{t('settings.genreMissing')}</p>}
+      {!project.genre && <p className="hint warn">{t('settings.genreMissing')}</p>}
       <div className="row">
         <TipField label={t('settings.genreHeading')} tip={info?.description ?? t('settings.genreTipNone')}>
           <select
@@ -100,7 +112,7 @@ export default function GenreFieldset({ project, settings }: { project: Project;
           </TipField>
         )}
       </div>
-      {project.genre && genre !== project.genre && <p className="hint">{t('settings.genreChange')}</p>}
+      {project.genre && genre !== project.genre && <p className="hint warn">{t('settings.genreChange')}</p>}
       {/* A volume's genre is fixed by its series, and every recipe sets a genre */}
       {!project.series && <GenreRecipes language={language} hasChoice={!!genre} keepsRules onApply={applyRecipe} />}
       {genre && (
@@ -130,8 +142,18 @@ export default function GenreFieldset({ project, settings }: { project: Project;
         </>
       )}
       {info && genre && (
-        <>
-          <h4>{t('settings.guidelines')}</h4>
+        <Collapsible
+          id="genre-guidelines"
+          inner
+          title={t('settings.guidelines')}
+          state={[
+            t('settings.guidelinesState', { active: guidelines.filter((g) => !disabled.includes(g.key)).length, all: guidelines.length }),
+            ownRules > 0 && t('settings.ownRulesState', { count: ownRules }),
+          ].filter(Boolean).join(', ')}
+          tip={t('settings.guidelinesTip')}
+          unsaved={rulesChanged}
+          reasons={[failed && rulesChanged]}
+        >
           <p className="muted">{t('settings.guidelinesIntro')}</p>
           {guidelines.map((g, i) => (
             <div key={g.key}>
@@ -194,7 +216,7 @@ export default function GenreFieldset({ project, settings }: { project: Project;
               ))}
             </ul>
           </details>
-        </>
+        </Collapsible>
       )}
     </fieldset>
   )

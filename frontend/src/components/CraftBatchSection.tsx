@@ -60,7 +60,7 @@ export default function CraftBatchSection({ slug }: { slug: string }) {
         />
       )}
       {job?.status === 'done' && <p className="good">{t('craft.batch.done', { done: job.done, total: job.total })}</p>}
-      {job?.status === 'interrupted' && <p className="hint">{t('craft.batch.interrupted')}</p>}
+      {job?.status === 'interrupted' && <p className="hint warn">{t('craft.batch.interrupted')}</p>}
       <ErrorMessage error={[...craftJob.error, jobError]} />
     </section>
   )

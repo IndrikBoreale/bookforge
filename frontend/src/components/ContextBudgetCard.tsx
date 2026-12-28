@@ -6,6 +6,7 @@ import { useAction } from '../useApi'
 import { useEdits } from '../useEdits'
 import { useUnsavedInput } from '../useUnsavedInput'
 import { ErrorMessage } from './ErrorMessage'
+import Collapsible from './ui/Collapsible'
 
 type Budget = Project['context']
 
@@ -36,8 +37,14 @@ export default function ContextBudgetCard({ project, onSaved }: { project: Proje
   }
 
   return (
-    <section className="card">
-      <h3>{t('contextBudget.heading')}</h3>
+    <Collapsible
+      id="context-budget"
+      title={t('contextBudget.heading')}
+      state={t('contextBudget.state', { chapters: project.context.recent_chapters, every: project.context.recap_every })}
+      tip={`${t('contextBudget.tip')} ${t('contextBudget.recapEveryHint')}`}
+      unsaved={dirty}
+      reasons={[!!error]}
+    >
       <p className="muted">{t('contextBudget.intro')}</p>
       <form ref={form} className="stack" onSubmit={save}>
         <div className="row">
@@ -62,7 +69,6 @@ export default function ContextBudgetCard({ project, onSaved }: { project: Proje
             />
           </label>
         </div>
-        <p className="hint">{t('contextBudget.recapEveryHint')}</p>
         <div className="row">
           <button type="submit" disabled={busy}>
             {t('common.save')}
@@ -71,6 +77,6 @@ export default function ContextBudgetCard({ project, onSaved }: { project: Proje
         </div>
         <ErrorMessage error={error} />
       </form>
-    </section>
+    </Collapsible>
   )
 }

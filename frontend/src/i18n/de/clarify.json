@@ -4,7 +4,7 @@
     "ask": "Rückfragen klären",
     "askAgain": "Neue Rückfragen",
     "asking": "Claude prüft den Plan …",
-    "intro": "Bevor Claude schreibt, kann es Notizen und Szenenplan gegen Script, Bible und bisherige Kapitel prüfen und dich zu offenen Punkten fragen. Deine Antworten fließen in den Entwurf ein.",
+    "intro": "Bevor Claude schreibt, kann es Notizen und Szenenplan gegen Script, Bible und bisherige Kapitel prüfen und dich zu offenen Punkten fragen.",
     "thinking": "Claude liest den Plan und sucht nach offenen Punkten …",
     "options": "Antwortmöglichkeiten",
     "ownAnswer": "Oder eigene Antwort …",

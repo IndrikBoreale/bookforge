@@ -11,6 +11,7 @@ import { useEdits } from '../useEdits'
 import { useUnsavedInput } from '../useUnsavedInput'
 import type { Page } from '../page'
 import { Coins } from 'lucide-react'
+import Intro from '../components/ui/Intro'
 
 // The long-context tier (if any) is kept as it is; only the base prices are editable.
 type PriceField = Exclude<keyof ModelPrice, 'long_context'>
@@ -108,7 +109,7 @@ export default function CostsPage() {
       <ErrorMessage error={error} />
       {usage && (
         <section className="card stack">
-          <p className="muted">{t('costs.intro')}</p>
+          <Intro textKey="costs.intro" />
           <p>
             <strong>
               {t('costs.total')}: {money(usage.total.cost_usd)}
@@ -133,7 +134,7 @@ export default function CostsPage() {
       {pricing && (
         <section className="card stack">
           <h3>{t('costs.pricing')}</h3>
-          <p className="muted">{t('costs.pricingIntro')}</p>
+          <Intro textKey="costs.pricingIntro" />
           <div className="table-wrap">
             <table className="table compact price-table">
               <thead>

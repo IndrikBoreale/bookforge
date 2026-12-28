@@ -36,7 +36,8 @@ input[type=file] { padding: 3px; color: var(--mu); }
 input[type=file]::file-selector-button { margin-right: 8px; padding: 3px 10px; font: inherit; color: var(--tx); background: var(--surf2); border: 1px solid var(--line); border-radius: var(--r-sm); cursor: pointer; }
 /* Buttons: primary (filled, default), .secondary (outlined), .ghost (quiet, no frame). */
 button { cursor: pointer; font-weight: 500; padding: 7px 14px; background: var(--ac-solid); color: var(--ac-tx); border-color: var(--ac-solid); }
-button:hover:not(:disabled) { background: color-mix(in srgb, var(--ac-solid) 88%, var(--tx)); }
+/* Darker in both themes, so the white text stays readable (at least 4.5:1) */
+button:hover:not(:disabled) { background: color-mix(in srgb, var(--ac-solid) 88%, #000); }
 button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { opacity: 0.5; cursor: default; }
 button.secondary { background: var(--surf); color: var(--tx); border-color: var(--line); }
@@ -44,7 +45,7 @@ button.secondary:hover:not(:disabled) { background: var(--surf2); border-color: 
 button.ghost { background: transparent; color: var(--mu); border-color: transparent; box-shadow: none; }
 button.ghost:hover:not(:disabled) { background: var(--surf2); color: var(--tx); }
 button.danger { background: transparent; color: var(--bad); border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); }
-button.danger:hover:not(:disabled) { background: var(--bad); color: #fff; border-color: var(--bad); }
+button.danger:hover:not(:disabled) { background: color-mix(in srgb, var(--bad) 80%, #000); color: #fff; border-color: var(--bad); }
 button.small { padding: 2px 8px; font-size: 0.8rem; }
 button.link { background: none; border: none; padding: 0; color: var(--ac); text-decoration: underline; font-weight: inherit; }
 button.link:hover:not(:disabled) { background: none; }

@@ -97,7 +97,7 @@ test('an original whose settings do not open leads to the backup folder of this 
   const text = t('overview.step.original_closed.text', { folder: original.slug })
   await expect(step.getByText(text)).toBeVisible()
   await step.locator('a.button').click()
-  await expect(page).toHaveURL(`/projects/${slug}/settings#backup`)
+  await expect(page).toHaveURL(`/projects/${slug}/settings#auto-backup`)
   await expect(page.getByText(t('backup.folderNow'))).toBeVisible()
 })
 

@@ -123,6 +123,7 @@ export function useSavedOnBlur<T extends Record<string, string>, Data, Change = 
   useUnsavedInput({ dirty, busy, onSave: () => save(), onDiscard: discardAll })
 
   return {
+    dirty,
     busy,
     error,
     /** Rejects if something failed; `error` shows it. */

@@ -1,7 +1,9 @@
 // Leaving a page with unsaved input in one of its forms: all forms of a page share one question
 // (`useUnsavedInput`). The question itself is tested with the chapter view (24-…).
 import type { Locator, Page } from '@playwright/test'
-import { type Api, expect, hold, openArea, openTab, t, test } from './fixtures.ts'
+import { type Api, expect, hold, openArea, openSections, openTab, t, test } from './fixtures.ts'
+
+test.beforeEach(({ page }) => openSections(page))
 
 const field = (page: Page, key: string) => page.getByRole('textbox', { name: t(key), exact: true })
 const number = (page: Page, name: string) => page.getByRole('spinbutton', { name, exact: true })

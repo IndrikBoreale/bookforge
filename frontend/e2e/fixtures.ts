@@ -120,6 +120,14 @@ export async function openFromRail(page: Page, entry: 'plan' | 'more') {
   await button.click()
 }
 
+/** The sections that start closed (M33), as an author has them who opened them once. For specs about
+ * what is inside; 40-closed-sections.spec.ts covers the closed ones. Call it before the page loads. */
+export const openSections = (page: Page) =>
+  page.addInitScript(() => {
+    const ids = ['genre-guidelines', 'context-budget', 'auto-backup', 'length-limits', 'outline-threads', 'outline-setups', 'cover-brief', 'aplus']
+    for (const id of ids) localStorage.setItem(`bookforge.panel.${id}`, '1')
+  })
+
 let counter = 0
 
 /** Calls of the backend used to arrange data, so each spec starts from a known state. */

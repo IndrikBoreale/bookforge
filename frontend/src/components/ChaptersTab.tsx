@@ -18,6 +18,7 @@ import type { ProjectTab } from '../projectTab'
 import { useFormat } from '../useFormat'
 import '../styles/activity.css'
 import InfoTip from './ui/InfoTip'
+import Intro from './ui/Intro'
 import { useAnchor } from '../useAnchor'
 import { useUnsavedInput } from '../useUnsavedInput'
 
@@ -107,7 +108,7 @@ export default function ChaptersTab({ project }: { project: Project }) {
 
   return (
     <section className="card">
-      <p className="muted">{isTranslation ? t('translation.chaptersIntro') : t('chapters.intro')}</p>
+      {isTranslation ? <p className="muted">{t('translation.chaptersIntro')}</p> : <Intro textKey="chapters.intro" />}
       {!isTranslation && <ScriptGateHint slug={slug} />}
 
       {!isTranslation && planning && (
@@ -127,7 +128,7 @@ export default function ChaptersTab({ project }: { project: Project }) {
               }[key]
               return (
                 <li key={key} className={ok ? 'ok' : 'missing'}>
-                  <span aria-hidden="true">{ok ? '✓' : '✗'}</span> {t(`planning.req.${key}`, { n })}
+                  <span aria-hidden="true">{ok ? '✓' : '○'}</span> {t(`planning.req.${key}`, { n })}
                 </li>
               )
             })}
@@ -164,7 +165,7 @@ export default function ChaptersTab({ project }: { project: Project }) {
           )}
           {notice && <p className="hint">{notice}</p>}
           {job && !beatsBusy && job.status === 'done' && <p className="hint">{t('planning.done')}</p>}
-          {job?.status === 'interrupted' && <p className="hint">{t('planning.interrupted')}</p>}
+          {job?.status === 'interrupted' && <p className="hint warn">{t('planning.interrupted')}</p>}
           {job?.error && <ErrorMessage error={storedError(job.error)} />}
           <ErrorMessage error={pollError} />
         </div>

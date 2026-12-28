@@ -31,7 +31,7 @@ export default function ChapterIssues({ slug, issues, fixedIssues, fixParam, bus
       <h4>{t('chapter.issues')}</h4>
       <p className="muted">{t('chapter.issuesIntro')}</p>
       <p className="muted">{t('autofix.intro')}</p>
-      {dirty && <p className="hint">{t('autofix.unsaved')}</p>}
+      {dirty && <p className="hint warn">{t('autofix.unsaved')}</p>}
       <ul className="issue-list">
         {issues.map((issue) => (
           <li key={issue.id} id={`issue-${issue.id}`} className={issue.id === fixParam ? 'highlight' : undefined}>

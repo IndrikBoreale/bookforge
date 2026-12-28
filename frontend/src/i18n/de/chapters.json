@@ -1,6 +1,7 @@
 {
   "chapters": {
-    "intro": "Kapitel lassen sich vorausplanen. Geschrieben wird ein Kapitel erst, wenn sein Plan freigegeben ist und alle vorherigen Kapitel akzeptiert sind. Danach folgen die automatische Prüfung und deine eigene Prüfung.",
+    "intro": "Geschrieben wird ein Kapitel erst, wenn sein Plan freigegeben ist und alle vorherigen Kapitel akzeptiert sind.",
+    "introMore": "Vorausplanen lassen sich Kapitel jederzeit. Nach dem Schreiben folgen die automatische Prüfung und deine eigene Prüfung.",
     "empty": "Noch keine Kapitel.",
     "label": "Kapitel {{number}}",
     "words": "{{n}} Wörter",
@@ -34,7 +35,7 @@
     "rewrite": "Mit dieser Rückmeldung neu schreiben",
     "rewriteFresh": "Komplett neu schreiben",
     "proposals": "Vorschläge für die Story Bible",
-    "proposalsIntro": "Diese Namen hat Claude in diesem Kapitel neu eingeführt. Bestätige oder verwirf sie. Verworfene Namen schlägt Claude nicht erneut vor. Bei der Freigabe werden alle übrigen Vorschläge bestätigt.",
+    "proposalsIntro": "Diese Namen hat Claude in diesem Kapitel neu eingeführt; was du nicht verwirfst, wird mit der Freigabe des Kapitels bestätigt.",
     "noProposals": "Keine neuen Namen gefunden.",
     "proposalsDone": "Alle Vorschläge wurden bei der Freigabe übernommen.",
     "extractAgain": "Erneut suchen",
@@ -65,7 +66,7 @@
     "reopen": "Wieder öffnen",
     "confirmApproveWithIssues": "Kapitel {{number}} akzeptieren? Die automatische Prüfung zeigt noch {{n}} offene Hinweise.",
     "approvePlan": "Plan freigeben",
-    "approvePlanIntro": "Prüfe Titel, Notizen und Szenenplan. Mit der Freigabe ist der Plan fix und das Kapitel kann geschrieben werden.",
+    "approvePlanIntro": "Prüfe Titel, Notizen und Szenenplan: Mit der Freigabe ist der Plan fix und das Kapitel kann geschrieben werden.",
     "outdated": "Dieses Kapitel wurde inzwischen in einem anderen Tab geändert. Damit deine Eingabe hier nicht verloren geht, zeigt diese Seite noch den alten Stand. Speichere oder kopiere sie und lade die Seite danach neu.",
     "confirmRegenerateBeats": "Kapitel {{number}} hat schon einen Szenenplan. Claude ersetzt ihn durch einen neuen, auch was du selbst geschrieben oder noch nicht gespeichert hast. Der alte lässt sich nicht wiederherstellen. Trotzdem neu erstellen?",
     "confirmApprovePlan": "Plan von Kapitel {{number}} freigeben? Danach lassen sich Notizen und Szenenplan nicht mehr ändern.",
@@ -81,7 +82,7 @@
     "confirmFix": "Claude überarbeitet Kapitel {{number}}, um diesen Fehler zu beheben. Danach sind die automatische und deine eigene Prüfung erneut nötig. Fortfahren?",
     "dismissIssue": "Ist so gewollt",
     "reviseTip": "Claude überarbeitet das ganze Kapitel nach deinem Feedback. Kostet einen Claude-Aufruf; die bisherige Fassung bleibt als Version erhalten.",
-    "proposalsTip": "Namen, die Claude in diesem Kapitel eingeführt hat, als Vorschläge für die Story Bible. Bestätigen oder Ablehnen kostet nichts.",
+    "proposalsTip": "Namen, die Claude in diesem Kapitel eingeführt hat, als Vorschläge für die Story Bible. Bestätigen oder Ablehnen kostet nichts. Verworfene Namen schlägt Claude nicht erneut vor.",
     "versionsTip": "Jeder Entwurf, jede Überarbeitung und jedes Speichern bleibt als Version erhalten. Vergleiche zwei Versionen oder lade eine ältere in den Editor."
   },
   "chapterStatus": {
@@ -168,7 +169,7 @@
   },
   "planning": {
     "heading": "Kapitel vorausplanen",
-    "intro": "Sobald Script, Buchplan, Story Bible und Zeitlinie stehen, legt BookForge für jeden Eintrag im Buchplan ein geplantes Kapitel an und lässt Claude die Szenenpläne erstellen. Erst wenn du einen Plan freigibst, ist das Kapitel fix und kann geschrieben werden.",
+    "intro": "Sobald Script, Buchplan, Story Bible und Zeitlinie stehen, legt BookForge für jeden Eintrag im Buchplan ein geplantes Kapitel an und lässt Claude die Szenenpläne erstellen.",
     "req": {
       "script": "Script analysiert, keine offenen Widersprüche",
       "outline": "Buchplan mit Kapiteln ({{n}})",
@@ -186,7 +187,7 @@
     "interrupted": "Die letzte Planung wurde durch einen Neustart unterbrochen. Fertige Szenenpläne bleiben erhalten; starte sie für den Rest erneut. Sie läuft nicht von selbst weiter, damit keine Kosten ungefragt entstehen.",
     "unit": "Kapitel",
     "current": "Gerade: Kapitel {{number}}",
-    "tip": "Legt für jeden Eintrag im Buchplan ein geplantes Kapitel an und lässt Claude im Hintergrund die Szenenpläne schreiben. Kostet einen Claude-Aufruf je Kapitel; der Text wird erst nach deiner Planfreigabe geschrieben."
+    "tip": "Legt für jeden Eintrag im Buchplan ein geplantes Kapitel an und lässt Claude im Hintergrund die Szenenpläne schreiben. Kostet einen Claude-Aufruf je Kapitel; der Text wird erst nach deiner Planfreigabe geschrieben. Erst mit der Freigabe seines Plans ist ein Kapitel fix und kann geschrieben werden."
   },
   "errors": {
     "chapter": {
