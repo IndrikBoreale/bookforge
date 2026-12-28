@@ -68,6 +68,10 @@ test('upload, replace and remove the cover', async ({ page, api }) => {
   await area.getByRole('button', { name: t('covers.remove') }).click()
   await expect(pictures(page.locator('body'), slug)).toHaveCount(0)
   await expect(page.getByText(t('errors.export.no_cover'))).toBeVisible()
+  await expect(author).toHaveValue('Ada Autorin')
+  // Still unsaved: it was neither dropped nor stored along with the cover
+  const { book } = await api.call<{ book: { author: string } }>('GET', `/projects/${slug}`)
+  expect(book.author).toBe('')
 })
 
 test('the home page and the series show the cover', async ({ page, api }) => {

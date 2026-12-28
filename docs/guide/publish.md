@@ -105,6 +105,7 @@ Your crime novel is finished. The preflight warns "The imprint is missing" and "
 
 - BookForge looks at the content of a cover file, not at its name, and refuses anything but JPEG and PNG, damaged pictures and more than 10,000 pixels on a side. A picture less than 1,000 pixels high is accepted with a note that it is small for a shop; KDP recommends 2,560 × 1,600 pixels (height × width).
 - The cover is not in the Word file, the Markdown file or the paperback PDF: KDP takes it separately. KDP's help pages disagree on whether a PNG is accepted for the eBook cover, so upload a JPEG there.
+- If a photo carries extra data, such as the place where it was taken, or is stored lying on its side, the EPUB gets a clean, upright copy. The picture in BookForge stays as you uploaded it.
 - Replacing or removing a cover deletes the old picture in BookForge; only an earlier project backup still has it.
 - A plot variant starts with a copy of the cover; adopting the variant keeps the original's. A translation has its own cover, because the title on it differs.
 - A pronunciation applies to the word wherever it stands, also in the German genitive ("Skarviks"). Listen to a short sample first: not every speech service supports IPA for every voice; without IPA, SSML uses **Sounds like** instead.

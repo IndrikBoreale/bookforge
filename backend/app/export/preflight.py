@@ -33,7 +33,7 @@ def _missing(book: BookData) -> list[str]:
     """Parts the export works without."""
     missing = {
         "export.no_imprint": not book.project.book.imprint.strip(),
-        "export.no_cover": covers.info(book.project.slug) is None,
+        "export.no_cover": not covers.has_cover(book.project.slug),
     }
     return [code for code, is_missing in missing.items() if is_missing]
 

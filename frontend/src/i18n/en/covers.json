@@ -20,6 +20,8 @@
       "damaged": "The picture is damaged or incomplete. Save it again and upload it once more.",
       "too_large": "The file is too large. The limit is {{max_mb}} MB.",
       "too_many_pixels": "The picture has too many pixels. The limit is {{max}} pixels per side.",
+      "in_use": "The cover of “{{title}}” is being used by another program, for example an image editor, a virus scanner or a cloud sync. Nothing was changed. Try again in a moment.",
+      "file_error": "BookForge cannot access the cover file of “{{title}}”. Check that the drive with your BookForge data can be reached and is not full, then try again.",
       "not_found": "This book has no cover."
     }
   }

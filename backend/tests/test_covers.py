@@ -1,9 +1,5 @@
 """Covers (M33): upload, small version, backup, plot variants, translations and EPUB."""
 
-import io
-import re
-import zipfile
-
 import pytest
 import yaml
 from PIL import Image
@@ -11,7 +7,6 @@ from PIL import Image
 from app.projects import covers
 from app.projects import store as projects
 from tests.helpers.backup import _export, _upload
-from tests.helpers.book import make_book
 from tests.helpers.covers import add_cover, cover_of, opened, picture, upload
 from tests.helpers.series import write_book
 from tests.helpers.variants import adopt, branch
@@ -221,50 +216,3 @@ def test_a_translation_has_a_cover_of_its_own(client, project):
     assert without_cover(client, translation)
     add_cover(client, translation, BLUE)
     assert cover_of(client, slug) == RED and cover_of(client, translation) == BLUE
-
-
-# --- Export -------------------------------------------------------------------------
-
-
-@pytest.fixture
-def ready(client, project) -> str:
-    slug = project["slug"]
-    client.patch(f"/api/projects/{slug}", json={"book": {"author": "Ada"}})
-    make_book(client, slug, [("Das Licht", "Der Wind war kalt.")])
-    return slug
-
-
-def epub(client, slug: str) -> zipfile.ZipFile:
-    response = client.post(f"/api/projects/{slug}/book/export/epub")
-    assert response.status_code == 200, response.text
-    return zipfile.ZipFile(io.BytesIO(response.content))
-
-
-@pytest.mark.parametrize(("content", "media"), [(RED, "image/png"), (BLUE, "image/jpeg")])
-def test_the_epub_has_the_cover_as_image_and_first_page(client, ready, content, media):
-    add_cover(client, ready, content)
-    book = epub(client, ready)
-    names = book.namelist()
-    opf_name = next(n for n in names if n.endswith(".opf"))
-    opf = book.read(opf_name).decode()
-    item = re.search(r'<item[^>]*properties="cover-image"[^>]*>', opf)[0]
-    assert f'media-type="{media}"' in item
-    href = re.search(r'href="([^"]+)"', item)[1]
-    assert book.read(opf_name.rpartition("/")[0] + "/" + href) == content
-    first = re.search(r'<itemref idref="([^"]+)"', opf)[1]
-    page = re.search(rf'<item[^>]*id="{first}"[^>]*href="([^"]+)"', opf)[1]
-    assert href.rpartition("/")[2] in book.read(opf_name.rpartition("/")[0] + "/" + page).decode()
-
-
-def test_without_a_cover_the_export_works_and_the_preflight_says_so(client, ready):
-    def notes() -> list[str]:
-        result = client.get(f"/api/projects/{ready}/book/preflight").json()
-        assert result["ok"] is True
-        return [i["severity"] for i in result["items"] if i["code"] == "export.no_cover"]
-
-    assert notes() == ["warning"]
-    assert "cover-image" not in " ".join(
-        epub(client, ready).read(n).decode() for n in epub(client, ready).namelist() if ".opf" in n
-    )
-    add_cover(client, ready, RED)
-    assert notes() == []

@@ -20,6 +20,8 @@
       "damaged": "Das Bild ist beschädigt oder unvollständig. Speichere es neu und lade es noch einmal hoch.",
       "too_large": "Die Datei ist zu groß. Erlaubt sind höchstens {{max_mb}} MB.",
       "too_many_pixels": "Das Bild hat zu viele Pixel. Erlaubt sind höchstens {{max}} Pixel je Seite.",
+      "in_use": "Das Cover von „{{title}}“ wird gerade von einem anderen Programm benutzt, zum Beispiel von einer Bildbearbeitung, einem Virenscanner oder einer Cloud-Synchronisierung. Es wurde nichts geändert. Versuche es gleich noch einmal.",
+      "file_error": "BookForge kann auf die Cover-Datei von „{{title}}“ nicht zugreifen. Prüfe, ob das Laufwerk mit deinen BookForge-Daten erreichbar und nicht voll ist, und versuche es noch einmal.",
       "not_found": "Dieses Buch hat kein Cover."
     }
   }

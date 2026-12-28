@@ -306,7 +306,7 @@ def build_markdown(book: BookData, title_page: bool = True) -> str:
 @contextmanager
 def _cover_args(slug: str) -> Iterator[list[str]]:
     """Pandoc takes the cover as a file whose name says the format."""
-    cover = covers.load(slug)
+    cover = covers.for_book(slug)
     if cover is None:
         yield []
         return
