@@ -22,6 +22,7 @@
 .overview-rows { margin: 0; padding: 0; list-style: none; font-family: var(--font-ui); font-size: 0.95rem; }
 .overview-rows li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--sp-3); padding: 11px 0; border-top: 1px solid var(--hairline); }
 .overview-rows a { flex: 1 1 160px; min-width: 0; text-decoration: none; overflow-wrap: anywhere; }
+.overview-rows .unreadable a { color: var(--warn); font-weight: 500; }
 .overview-rows a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .overview-rows svg { align-self: center; color: var(--mu); }
 .overview-number { min-width: 1.4em; color: var(--mu); font-variant-numeric: tabular-nums; }
