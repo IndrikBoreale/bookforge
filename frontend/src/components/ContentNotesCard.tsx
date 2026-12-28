@@ -48,9 +48,11 @@ export default function ContentNotesCard({ slug }: { slug: string }) {
     onFinished: () => void data.reload(),
   })
   const notes = data.data
-  const page = useSavedOnBlur({ text: notes?.text || notes?.text_default || '' }, async ({ text }, change?: { export: boolean }) =>
-    data.setData(await contentNotesApi.update(slug, { ...change, text })),
-  )
+  const page = useSavedOnBlur<{ text: string }, ContentNotes, { export: boolean }>({
+    saved: { text: notes?.text || notes?.text_default || '' },
+    store: (texts, change) => contentNotesApi.update(slug, { ...texts, ...change }),
+    onStored: data.setData,
+  })
   const jobError = job.job?.error ? storedError(job.job.error) : null
   const steps = (['batch', 'store'] as const).map((key) => ({ key, label: t(`contentNotes.steps.${key}`) }))
 
