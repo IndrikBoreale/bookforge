@@ -6,6 +6,23 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.20.0 (2026-12-28)
+
+### Features
+
+- [6/6] Run craft, timeline and entity checks on cheaper models and offer three cost presets (PR #516)
+- [2/8] Show the cost of the open book, series or all books in the sidebar (PR #519)
+- [1/8] Store, show and export a cover for every book (PR #522)
+- [4/8] Group the pages of a book into areas, with Book info and Export as pages of their own (PR #536)
+
+### Fixes
+
+- Give the outline and the whole-book review room for complete answers (PR #530)
+- Fit kept threads and setups to a newly generated outline (PR #534)
+- Keep names, plot and remarks out of the content notes (PR #538)
+- Keep expanded chapters below the chapter maximum (PR #541)
+- Index the style examples of a book one run at a time (PR #542)
+
 ## 1.19.1 (2026-12-28)
 
 ### Fixes
