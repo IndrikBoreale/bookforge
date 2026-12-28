@@ -8,9 +8,15 @@ task: 'Bewerte dieses Kapitel. Gib für jede Kategorie ({categories}) eine Stufe
   Beleidigungen), substances (Alkohol, Drogen, Rauchen), self_harm (Suizid, Selbstverletzung,
   Essstörungen), abuse (sexueller, häuslicher oder Kindesmissbrauch), death (Tod und Trauer),
   horror (Angst, Gewaltdarstellung im Detail, verstörende Szenen), discrimination (Rassismus,
-  Sexismus, andere Diskriminierung). Nenne höchstens 5 Hinweise für Stufen ab 2, je eine
-  kurze Wendung mit höchstens 8 Wörtern ohne Namen oder Spoiler (z. B. "eine Schlacht mit
-  Schwerverletzten"). Schreib die Hinweise auf Deutsch.
+  Sexismus, andere Diskriminierung). Gib zu jeder Kategorie ab Stufe 2 genau einen Hinweis (category,
+  note), zu den übrigen keinen. Ein Hinweis warnt Leser vor der Art des Inhalts, ohne die
+  Handlung zu verraten: eine kurze Wendung mit höchstens 8 Wörtern, z. B. "eine Schlacht mit
+  Schwerverletzten" oder "Tod einer nahestehenden Person". Er sagt nicht, wer etwas tut oder
+  erleidet: keine Namen, Orte, Titel oder Rollen der Figuren, nicht wie oder warum jemand stirbt
+  und nicht, wie etwas ausgeht. Also nicht "die Königin wird vom Bruder vergiftet", sondern "ein
+  Giftmord". Nenne nur, was vorkommt, nie, was fehlt, und kommentiere weder die Stufen noch den
+  Text. Enthält der Text keine Szene (nur Titel, Vorwort oder Verzeichnis), sind alle Stufen 0 und
+  die Liste der Hinweise ist leer. Schreib die Hinweise auf Deutsch.
 
 
   {text}'

@@ -1,10 +1,11 @@
 """Offline fake of Claude for the running app (`BOOKFORGE_FAKE_LLM=true`).
 
 Every flow that calls Claude can then be clicked through without an API key, e.g. by the
-end-to-end tests: a call with a JSON schema gets minimal valid JSON built from that schema,
-a prose call and the writing stream get German placeholder prose with `* * *` scene breaks,
-and the Batch API finishes at once. Each call books plausible token counts, so the cost
-views fill as with real calls. The answers are deterministic and say nothing about quality.
+end-to-end tests: a call with a JSON schema (sent to the API or described in the prompt) gets
+minimal valid JSON built from that schema, a prose call and the writing stream get German
+placeholder prose with `* * *` scene breaks, and the Batch API finishes at once. Each call books
+plausible token counts, so the cost views fill as with real calls. The answers are deterministic
+and say nothing about quality.
 """
 
 import hashlib
@@ -22,6 +23,7 @@ from app.llm import client
 from app.llm.blocks import System, system_text
 from app.llm.reading import current_cancel
 from app.llm.usage import ABORTED
+from app.prompts import load_prompts
 
 log = logging.getLogger(__name__)
 
@@ -58,6 +60,10 @@ THINK_SECONDS = 6.0
 # Fields that quote the text Claude was given. The fake fills them with a sentence of its own
 # prose that occurs in the prompt, so reviews quote real passages that auto-fix can locate.
 QUOTE_FIELDS = ("quote", "stop_quote")
+# What stands before the schema in a prompt that describes it (llm/described.py)
+SCHEMA_INTROS = [
+    t["json_only"].partition("{schema}")[0] for t in load_prompts("structured").values()
+]
 
 
 def _label(key: str, index: int) -> str:
@@ -154,6 +160,15 @@ def _usage(system: System, prompt: str, prefix: str | None, answer: str) -> dict
     }
 
 
+def _described_schema(prompt: str) -> dict | None:
+    """The schema at the end of a prompt that describes it instead of sending it to the API."""
+    for intro in SCHEMA_INTROS:
+        _, found, schema = prompt.rpartition(intro)
+        if found:
+            return json.loads(schema)
+    return None
+
+
 def _answer(schema: dict | None, *texts: str | None) -> str:
     """JSON for a schema (quotes taken from `texts`, the prompt), else placeholder prose."""
     if not schema:
@@ -178,7 +193,7 @@ def fake_llm(
     prefix: str | None = None,
 ) -> str:
     _think(prefix, prompt)
-    text = _answer(schema, prefix, prompt)
+    text = _answer(schema or _described_schema(prompt), prefix, prompt)
     client.report_usage(model, _usage(system, prompt, prefix, text), stop_reason="end_turn")
     return text
 

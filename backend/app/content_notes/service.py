@@ -10,9 +10,10 @@ import threading
 from collections.abc import Callable, Collection
 from datetime import UTC, datetime
 
+from app.bible import store as bible
 from app.chapters import store as chapters
 from app.checks.runner import content_hash
-from app.content_notes import rating
+from app.content_notes import phrases, rating
 from app.content_notes.models import (
     CATEGORIES,
     ChapterNotes,
@@ -36,8 +37,8 @@ from app.prompts import load_prompts
 
 T = load_prompts("content_notes")
 PHASE = "_content_notes"
-MAX_TOKENS = 2000
-ANSWER_TOKENS = 300
+MAX_TOKENS = 4000  # Up to 1,561 were used on a real book, thinking included
+ANSWER_TOKENS = 800
 
 _save_lock = threading.Lock()
 store = JsonDoc(
@@ -77,11 +78,14 @@ def overview(slug: str) -> ContentNotes:
     project = projects.get_project(slug)
     stored = store.load(slug)
     texts = _texts(slug)
+    entities = bible.visible_entities(slug)
     rows = []
     for chapter in chapters.list_chapters(slug):
         current = stored.ratings.get(chapter.number)
         text = texts.get(chapter.number)
         stale = current is not None and (text is None or current.content_hash != content_hash(text))
+        if current is not None:
+            current = current.model_copy(update={"notes": phrases.shown(current, entities)})
         rows.append(
             ChapterNotes(chapter=chapter.number, title=chapter.title, rating=current, stale=stale)
         )
@@ -138,14 +142,13 @@ def _request(slug: str, text: str) -> dict:
 
 def _store(slug: str, number: int, hash_: str, answer: RatingAnswer) -> None:
     levels = {item.category: rating.clamp(item.level) for item in answer.levels}
-    notes = [n.strip() for n in answer.notes if n.strip()][:5]
     with _save_lock:
         stored = store.load(slug)
         stored.ratings[number] = ChapterRating(
             chapter=number,
             content_hash=hash_,
             levels={c: levels.get(c, 0) for c in CATEGORIES},
-            notes=notes,
+            notes=phrases.of_answer(answer, levels),
             rated_at=datetime.now(UTC),
         )
         store.save(slug, stored)

@@ -38,7 +38,7 @@ The outline (book plan) is the chapter-by-chapter plan of the whole book. Plot t
 - **Plot threads** (*Handlungsfäden*): storylines with the chapters where they open and resolve and their status (opened, developed, resolved). After each approved chapter Claude records developments and suggests new threads.
 - **Setups and foreshadowing** (*Vorausdeutungen*): hints planted in the text with the chapter where they are planted and paid off. Open setups are flagged in the whole-book review and before export.
 - **Story matrix** (*Story-Matrix*): one table with every chapter as a column: how often each character is named, how each plot thread runs, which setups are planted and paid off. Overdue payoffs are red.
-- **Expand chapter**: lengthens a chapter below its word target by deepening its scenes without changing the plot.
+- **Expand chapter**: lengthens a chapter below its word target by deepening its scenes without changing the plot. Claude aims for the target up to 15 % more, but not above your maximum of words per chapter. It cannot count words exactly: if the chapter is still a little short, the button stays and you can expand it again.
 
 ## Where to find it
 

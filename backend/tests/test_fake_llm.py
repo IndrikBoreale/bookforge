@@ -14,6 +14,7 @@ from app.costs import tracker
 from app.generation.scenes import ScenePlan
 from app.llm import client as llm
 from app.llm import fake
+from app.llm.described import complete_described
 from app.llm.reading import WAITING
 from app.llm.schema import strict_schema
 from app.main import create_app
@@ -142,6 +143,18 @@ def test_setting_installs_the_fake(fake_client):
     assert health["api_key_configured"] is True
     assert llm.complete(system="s", prompt="p") == fake.prose()
     assert "".join(llm.stream(system="s", prompt="p")) == fake.prose()
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+def test_schema_described_in_the_prompt_is_answered_at_once(fake_client, language):
+    """A second call would double the thinking time of THINK_MARK and the booked cost."""
+    with tracker.usage_context(project="demo", action="beats"):
+        plan = complete_described(
+            ScenePlan, profile="scene_plan", book="b", prompt="p", language=language
+        )
+    assert plan.scenes
+    with tracker.connect() as conn:
+        assert conn.execute("SELECT count(*) FROM llm_usage").fetchone()[0] == 1
 
 
 def test_slow_mark_only_slows_the_stream(fake_client, monkeypatch):

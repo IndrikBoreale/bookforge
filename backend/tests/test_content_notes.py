@@ -3,7 +3,7 @@
 import pytest
 
 from app.book import review_batch
-from app.content_notes import rating
+from app.content_notes import rating, service
 from app.export import book as export
 from app.jobs import runner
 from tests.helpers.llm import FakeBatch, FakeLLM
@@ -44,7 +44,9 @@ def _answer(custom_id, params):
     levels = LEVELS[custom_id]
     return {
         "levels": [{"category": c, "level": v} for c, v in levels.items()],
-        "notes": ["eine Schlacht mit Schwerverletzten"] if "violence" in levels else [],
+        "notes": [{"category": "violence", "note": "eine Schlacht mit Schwerverletzten"}]
+        if "violence" in levels
+        else [],
     }
 
 
@@ -85,6 +87,107 @@ def test_job_rates_each_chapter_and_recommends_an_age(client, book):
     assert again.json()["detail"]["code"] == "content_notes.nothing_to_rate"
     job = next(j for j in client.get("/api/jobs").json()["jobs"] if j["kind"] == "content_notes")
     assert job["link"] == f"/projects/{book}/book-info"
+
+
+def _notes(client, slug, levels, *notes):
+    """Rates chapter 1 this way and returns the notes the card shows."""
+    answer = {
+        "levels": [{"category": c, "level": v} for c, v in levels.items()],
+        "notes": [{"category": c, "note": n} for c, n in notes],
+    }
+    empty = {"levels": [], "notes": []}
+    FakeBatch(lambda custom_id, _params: answer if custom_id == "ch-1" else empty).install()
+    client.post(_url(slug, "/job"))
+    return client.get(_url(slug)).json()["chapters"][0]["rating"]["notes"]
+
+
+def test_only_what_the_chapter_shows_gets_a_note(client, book):
+    """Notes on absent or mild content explain the rating instead of warning a reader."""
+    assert _notes(
+        client,
+        book,
+        {"violence": 3, "sexual": 0, "horror": 1},
+        ("violence", "ein Messerkampf"),
+        ("sexual", "keine sexuellen Inhalte"),
+        ("horror", "Angst nur angedeutet"),
+        ("death", "kein Tod gezeigt"),
+        ("violence", "noch ein Kampf"),
+    ) == ["ein Messerkampf"]
+
+
+def test_a_chapter_with_only_a_heading_gets_no_notes(client, book):
+    client.put(f"/api/projects/{book}/chapters/1/content", json={"content": "# Vorwort"})
+    remark = ("violence", "Es wurde kein Kapiteltext übermittelt.")
+    assert _notes(client, book, {"violence": 0}, remark) == []
+
+
+def _entity(client, slug, type_, name, *aliases):
+    data = {"type": type_, "name": name, "aliases": list(aliases)}
+    assert client.post(f"/api/projects/{slug}/bible", json=data).status_code in (200, 201)
+
+
+@pytest.mark.parametrize(
+    "note",
+    ["Mara Lindqvist stirbt", "Tod durch Lindqvists Messer", "Maras Tod", "Mord an der Wölfin"],
+)
+def test_a_note_with_a_name_is_dropped(client, book, note):
+    _entity(client, book, "character", "Mara Lindqvist", "Wölfin")
+
+    assert _notes(client, book, {"death": 3}, ("death", note)) == []
+
+
+def test_words_that_only_resemble_a_name_stay(client, book):
+    _entity(client, book, "character", "Tod von Ulm")
+    _entity(client, book, "place", "Haus am Meer")
+    kept = ["Brand in einem Haus", "Todesfall von Angehörigen"]
+
+    assert (
+        _notes(client, book, {"violence": 2, "death": 2}, ("violence", kept[0]), ("death", kept[1]))
+        == kept
+    )
+
+
+def test_everyday_words_in_the_bible_are_no_names(client, book):
+    """Seen on a real book: aliases such as "Siedlung", items and terms such as "Beil"."""
+    _entity(client, book, "organization", "Lager am Fjord", "Siedlung")
+    _entity(client, book, "item", "Beil")
+    kept = ["Angriff auf eine Siedlung", "Mord mit einem Beil"]
+
+    assert (
+        _notes(client, book, {"violence": 2, "death": 2}, ("violence", kept[0]), ("death", kept[1]))
+        == kept
+    )
+    assert _notes(client, book, {}) == kept  # Nothing left to rate
+
+
+def test_a_place_or_group_is_named_by_its_name(client, book):
+    _entity(client, book, "place", "Skarvik")
+    _entity(client, book, "organization", "Hafenwache")
+
+    assert (
+        _notes(
+            client,
+            book,
+            {"violence": 2, "death": 2},
+            ("violence", "Brand in Skarvik"),
+            ("death", "Mord durch die Hafenwache"),
+        )
+        == []
+    )
+
+
+def test_older_ratings_are_cleaned_when_shown(client, book):
+    """Ratings from before #527 are current, so the button does not make them again."""
+    _entity(client, book, "character", "Mara")
+    FakeBatch(_answer).install()
+    client.post(_url(book, "/job"))
+    stored = service.store.load(book)
+    stored.ratings[1].notes = ["Bitte den Text einfügen"]
+    stored.ratings[2].notes = ["Mara stirbt", "eine Schlacht"]
+    service.store.save(book, stored)
+
+    shown = [c["rating"]["notes"] for c in client.get(_url(book)).json()["chapters"][:2]]
+    assert shown == [[], ["eine Schlacht"]]
 
 
 def test_changed_text_marks_the_rating_stale(client, book):

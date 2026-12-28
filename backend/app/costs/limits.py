@@ -11,9 +11,9 @@ USUAL = 16_000
 LIMITS = {
     "autofix_locate": 1000,
     "autofix_verify": 1500,
-    "content_notes": 2000,
     "finetune_dataset": 2000,
     "beta_recap": 4000,
+    "content_notes": 4000,
     "chapter_summary": 6000,
     "clarify": 6000,
     "story_recap": 6000,

@@ -9,6 +9,7 @@ from app.outline.models import LengthReport
 from app.projects.models import LengthLimits, Project
 
 STEP = 50  # Word targets are rounded to this step
+EXPAND_ROOM = 1.15
 MIN_WORDS = 100
 MAX_WORDS = 50_000
 
@@ -33,6 +34,13 @@ def guide_words(project: Project, chapters: int | None = None) -> int:
         if limits.book_words_max:
             words = min(words, limits.book_words_max // chapters // STEP * STEP)
     return clamp(words, limits)
+
+
+def expand_limit(target: int, limits: LengthLimits) -> int:
+    """Most words an expanded chapter should have: a little above its target, because Claude
+    cannot count exactly, but never above the chapter maximum."""
+    upper = math.ceil(target * EXPAND_ROOM / STEP) * STEP
+    return max(target, clamp(upper, limits))
 
 
 def fit_targets(targets: list[int | None], project: Project) -> list[int]:
