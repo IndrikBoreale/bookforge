@@ -2,7 +2,7 @@
 // streamed draft, revision, craft review and passage rewrite (chapter 2), check and approval
 // (chapter 1). Covers TD-003, TD-006, TD-023, TD-024 and TD-034 as far as the fake allows.
 import type { Page } from '@playwright/test'
-import { type Api, expect, t, tPattern, test } from './fixtures.ts'
+import { type Api, expect, openFromRail, t, tPattern, test } from './fixtures.ts'
 
 // Set by the first test. A retry runs the whole block again and so writes a new book: the old one
 // has its chapters approved already.
@@ -73,6 +73,8 @@ test('generate, rearrange and approve a scene plan, then answer clarifying quest
   await expect(cards.first().getByRole('strong')).toHaveText('Die Laterne')
   await page.getByRole('button', { name: t('common.save'), exact: true }).click()
   await steps(page).getByRole('button', { name: t('chapter.approvePlan') }).click()
+  // The approved plan makes room for the text; it opens from the tool rail (M33)
+  await openFromRail(page, 'plan')
   await expect(page.getByText(t('chapter.planLocked'))).toBeVisible()
   await page.reload()
   await expect(cards.first().getByRole('strong')).toHaveText('Die Laterne')
@@ -144,6 +146,7 @@ test('let the autopilot write the next chapter', async ({ page, api }) => {
   // Chapter 3 (plan approved above) can be written once chapter 2 is accepted.
   await api.approveChapter(slug, 2)
   await chapter(page, 3)
+  await openFromRail(page, 'more')
   await tool(page, 'autopilot.heading')
   await page.getByRole('button', { name: t('autopilot.startDraft') }).click()
   await expect(page.getByText(t('autopilot.approveHint'))).toBeVisible({ timeout: 45_000 })

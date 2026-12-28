@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { ApiError, type Project } from '../api'
 import { chaptersApi, type ContextPart } from '../chaptersApi'
+import { countWords } from '../countWords'
 import { outlineApi } from '../outlineApi'
 import { translationApi } from '../translationApi'
 import { isShared } from '../variantsApi'
@@ -26,6 +27,7 @@ import { useChapterCheck } from './useChapterCheck'
 import { useChapterDraft } from './useChapterDraft'
 import { useLinkedAction } from './useLinkedAction'
 import { useChapterLock } from './lockingRequests'
+import { useScenePlan } from './useScenePlan'
 import { isPlanEditable, type ChapterCtx } from './chapterContext'
 import UnfinishedText from './UnfinishedText'
 
@@ -171,21 +173,6 @@ export default function ChapterView({ project, number }: Props) {
     onDiscard: discard,
   })
 
-  if (!chapter) return <ErrorMessage error={error} />
-
-  const planEditable = isPlanEditable(chapter, isTranslation)
-  const approving = lockingRequest === 'approve'
-  const textLocked = requests.locking > 0 || lockingRequest === 'draft'
-  const canApprove = isTranslation || chapter.status === 'auto_checked'
-
-  const showInEditor = (offset: number, length: number) =>
-    selectInEditor(editorRef.current, offset, length, content.length)
-
-  const target = targetData.data?.words ?? project.style.chapter_words
-  const hasDraft = chapter.version_count > 0
-  // Expanding aims at the plan target, at least the chapter minimum (as in the backend)
-  const expandTarget = Math.max(target, project.length?.chapter_words_min ?? 0)
-
   // The open rail panel lives in the URL (`?panel=`); a `?fix=` link opens the check panel
   const panelParam = searchParams.get('panel') ?? (fixParam ? 'check' : null)
   const openPanel = (id: string | null) =>
@@ -201,6 +188,29 @@ export default function ChapterView({ project, number }: Props) {
       },
       { replace: true },
     )
+  const plan = useScenePlan({
+    approved: !!chapter && !isTranslation && chapter.status !== 'planned',
+    requested: panelParam === 'plan',
+    onClose: () => openPanel(null),
+  })
+
+  if (!chapter) return <ErrorMessage error={error} />
+
+  const planEditable = isPlanEditable(chapter, isTranslation)
+  const approving = lockingRequest === 'approve'
+  const textLocked = requests.locking > 0 || lockingRequest === 'draft'
+  const canApprove = isTranslation || chapter.status === 'auto_checked'
+
+  const showInEditor = (offset: number, length: number) =>
+    selectInEditor(editorRef.current, offset, length, content.length)
+
+  const target = targetData.data?.words ?? project.style.chapter_words
+  const hasDraft = chapter.version_count > 0
+  // Expanding aims at the plan target, at least the chapter minimum (as in the backend)
+  const expandTarget = Math.max(target, project.length?.chapter_words_min ?? 0)
+
+  // Live counter only; the Expand button uses the saved count the backend checks
+  const words = countWords(streamText ?? content)
 
   const ctx: ChapterCtx = {
     project,
@@ -248,6 +258,8 @@ export default function ChapterView({ project, number }: Props) {
           hasDraft={hasDraft}
           busy={busy}
           autopilotRunning={autopilotRunning}
+          words={words}
+          target={target}
           planReady={!!(brief.trim() || beats.trim())}
           onApprovePlan={() => void approvePlan()}
           onWrite={() => {
@@ -262,7 +274,7 @@ export default function ChapterView({ project, number }: Props) {
         />
       }
       plan={
-        <ChapterPlanCard number={number} title={chapter.title} isTranslation={isTranslation} approved={chapter.status !== 'planned'} written={hasDraft}>
+        <ChapterPlanCard number={number} title={chapter.title} isTranslation={isTranslation} plan={plan}>
           {!isTranslation && (
             <ChapterBriefing
               slug={slug}
@@ -296,7 +308,7 @@ ${chapter.beats}`}
             onGenerateBeats={() => void generateBeats()}
             onReopenPlan={() => void reopenPlan()}
           />
-          {!isTranslation && !locked && !hasDraft && <ClarifyCard slug={slug} number={number} locked={busy === 'draft' || textLocked || autopilotRunning} />}
+          {!isTranslation && !locked && !hasDraft && <ClarifyCard slug={slug} number={number} locked={busy === 'draft' || textLocked || autopilotRunning} onState={plan.setQuestions} />}
         </ChapterPlanCard>
       }
       editor={
@@ -309,6 +321,7 @@ ${chapter.beats}`}
           setContent={setContent}
           streamText={streamText}
           progress={progress}
+          words={words}
           target={target}
           expandTarget={expandTarget}
           hasDraft={hasDraft}
@@ -361,7 +374,7 @@ ${chapter.beats}`}
           onDelete={() => void removeChapter()}
         />
       }
-      rail={<ChapterToolRail ctx={ctx} requested={panelParam} onOpen={openPanel} />}
+      rail={<ChapterToolRail ctx={ctx} plan={plan} requested={panelParam} onOpen={openPanel} />}
     />
   )
 }

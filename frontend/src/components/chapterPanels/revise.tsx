@@ -8,6 +8,7 @@ export const panel: ChapterPanel = {
   icon: MessageSquareText,
   titleKey: (c) => (c.isTranslation ? 'translation.retranslate' : 'chapter.revise'),
   tipKey: (c) => (c.isTranslation ? 'translation.retranslateTip' : 'chapter.reviseTip'),
+  unsaved: (c) => !!c.feedback.trim(),
   when: (c) => !c.locked && c.hasDraft,
   render: (c) => (
     <ChapterRevise

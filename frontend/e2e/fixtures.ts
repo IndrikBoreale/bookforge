@@ -113,6 +113,13 @@ export const openArea = (page: Page, area: string) =>
 export const openTab = (page: Page, tab: string) =>
   areaPages(page).getByRole('link', { name: t(`tabs.${tab}`), exact: true }).click()
 
+/** Opens the approved scene plan of a chapter, or the list "More tools", from the tool rail (M33). */
+export async function openFromRail(page: Page, entry: 'plan' | 'more') {
+  const button = page.getByRole('complementary', { name: t('workspace.rail.label') }).getByRole('button', { name: new RegExp(`^${t(`workspace.rail.${entry}`)}`) })
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await button.click()
+}
+
 let counter = 0
 
 /** Calls of the backend used to arrange data, so each spec starts from a known state. */

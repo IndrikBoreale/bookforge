@@ -13,12 +13,17 @@
       "label": "Chapter tools",
       "close": "Close panel",
       "badge_one": "{{count}} open",
-      "badge_other": "{{count}} open"
+      "badge_other": "{{count}} open",
+      "plan": "Scene plan",
+      "more": "More tools",
+      "unsaved": "not saved"
     },
     "plan": {
       "title": "Chapter {{number}} · Plan",
       "titleTranslation": "Chapter {{number}} · Title and original",
-      "approved": "approved"
+      "approved": "approved",
+      "action": "Open scene plan",
+      "tip": "Briefing, notes and scene plan of the chapter; Claude's open questions as long as there is no text yet."
     }
   }
 }

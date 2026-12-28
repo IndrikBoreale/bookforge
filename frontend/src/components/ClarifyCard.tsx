@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MessageCircleQuestion, X } from 'lucide-react'
 import { clarifyApi } from '../clarifyApi'
@@ -11,15 +12,19 @@ import { draftContextChanged } from './useDraftContext'
 import '../styles/clarify.css'
 import InfoTip from './ui/InfoTip'
 
+/** What the author should know of while the card is not in sight. */
+export type QuestionState = { open: number; failed: boolean }
+
 type Props = {
   slug: string
   number: number
   /** Claude writes the first draft, and the questions go with it. */
   locked: boolean
+  onState: (state: QuestionState) => void
 }
 
 /** M26: Claude's clarifying questions for the chapter plan, answered before the first draft. */
-export default function ClarifyCard({ slug, number, locked }: Props) {
+export default function ClarifyCard({ slug, number, locked, onState }: Props) {
   const { t } = useTranslation()
   const questions = useApiData(() => clarifyApi.list(slug, number), [slug, number])
   const { run, attempt, busyKey, busy, error } = useAction<'ask' | 'answer'>({
@@ -35,6 +40,13 @@ export default function ClarifyCard({ slug, number, locked }: Props) {
   const open = list.filter((q) => !q.answer)
   const answered = list.filter((q) => q.answer)
   const asking = busyKey === 'ask'
+
+  const waiting = open.length
+  const failed = !!(error || questions.error)
+  useEffect(() => {
+    onState({ open: waiting, failed })
+    return () => onState({ open: 0, failed: false })
+  }, [waiting, failed, onState])
 
   async function ask() {
     if (!cost.confirmBudget(loss('replacesAnswer', QUESTIONS))) return

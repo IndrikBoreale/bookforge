@@ -4,7 +4,7 @@ import { type ChapterPanel, key } from '../chapterPanel'
 
 export const panel: ChapterPanel = {
   id: 'versions',
-  order: 80,
+  order: 40,
   icon: History,
   titleKey: key('chapter.versions'),
   tipKey: key('chapter.versionsTip'),

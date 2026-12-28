@@ -3,7 +3,6 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefOb
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import type { ChapterDetail, ContextPart, LogicIssue } from '../chaptersApi'
-import { countWords } from '../countWords'
 import ContextInspector from './ContextInspector'
 import EditorMarkCard, { type MarkActions } from './EditorMarkCard'
 import EditorOverlay from './EditorOverlay'
@@ -29,6 +28,8 @@ type Props = {
   setContent: (content: string) => void
   streamText: string | null
   progress: DraftProgressState
+  /** Words of the text as shown */
+  words: number
   target: number
   expandTarget: number
   hasDraft: boolean
@@ -65,7 +66,7 @@ type Props = {
   setPassageActive: (active: boolean) => void
 }
 
-/** The chapter text card: live draft, editor with selection, draft/save buttons and passage rewrite. */
+/** The chapter text on the plain page: live draft, editor with selection, draft/save buttons and passage rewrite. */
 export default function ChapterEditor({
   slug,
   number,
@@ -75,6 +76,7 @@ export default function ChapterEditor({
   setContent,
   streamText,
   progress,
+  words,
   target,
   expandTarget,
   hasDraft,
@@ -132,8 +134,6 @@ export default function ChapterEditor({
     onFix: onFixIssue,
     onDismiss: onDismissIssue,
   }
-  // Live counter only; the Expand button uses the saved count the backend checks
-  const words = countWords(streamText ?? content)
   // M28: focus mode: the editor alone on the whole screen, the cursor line kept in the middle
   const [focusMode, setFocusMode] = useState(false)
   const canFocus = hasDraft && streamText === null
@@ -167,7 +167,7 @@ export default function ChapterEditor({
   }, [chapter, quote, hitAt, editorRef])
 
   return (
-    <section className={`card stack${focus ? ' focus-mode' : ''}`}>
+    <section className={`chapter-text stack${focus ? ' focus-mode' : ''}`}>
       {focus ? (
         <FocusBar
           words={words}
@@ -179,27 +179,21 @@ export default function ChapterEditor({
           onExit={() => setFocusMode(false)}
         />
       ) : (
-        <div className="row spread">
-          <div className="row">
-            <h3>{t('chapter.text')}</h3>
-            <span id={noteId} className="muted" role="status">{lockNote}</span>
-          </div>
-          <div className="row">
-            <span className="muted">{t('chapter.wordsOfTarget', { n: words, target })}</span>
-            {canFocus && (
-              <button
-                className="small secondary"
-                onClick={() => {
-                  setFocusMode(true)
-                  // Centre the line the cursor is in right away
-                  const el = editorRef.current
-                  if (el) setCaret(el.selectionStart)
-                }}
-              >
-                <Maximize2 size={14} aria-hidden /> {t('editorInsight.focus.enter')}
-              </button>
-            )}
-          </div>
+        <div className="row spread chapter-text-head">
+          <span id={noteId} className="muted" role="status">{lockNote}</span>
+          {canFocus && (
+            <button
+              className="small ghost"
+              onClick={() => {
+                setFocusMode(true)
+                // Centre the line the cursor is in right away
+                const el = editorRef.current
+                if (el) setCaret(el.selectionStart)
+              }}
+            >
+              <Maximize2 size={14} aria-hidden /> {t('editorInsight.focus.enter')}
+            </button>
+          )}
         </div>
       )}
       {unfinished}

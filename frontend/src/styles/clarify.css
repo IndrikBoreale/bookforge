@@ -15,7 +15,7 @@
 .clarify-card .clarify-text { margin: 0; font-weight: 600; }
 .clarify-card button.chip { font-weight: 400; }
 .clarify-card button.chip:hover:not(:disabled) { background: var(--surf2); color: var(--tx); border-color: var(--mu); }
-.clarify-card button.chip.active, .clarify-card button.chip.active:hover { background: var(--ac-bg); color: var(--ac); border-color: var(--ac); }
+.clarify-card button.chip.active, .clarify-card button.chip.active:hover { background: var(--surf); color: var(--ac); border-color: var(--ac); }
 .clarify-card .clarify-target { gap: 12px; flex-wrap: wrap; align-items: center; }
 .clarify-card .clarify-target input { max-width: 240px; }
 .clarify-card .clarify-answered summary { cursor: pointer; color: var(--mu); }
@@ -50,7 +50,7 @@
 .passage-rewrite .passage-count { margin-left: 8px; }
 .passage-rewrite .passage-count button.chip { font-weight: 400; }
 .passage-rewrite .passage-count button.chip:hover:not(:disabled) { background: var(--surf2); color: var(--tx); border-color: var(--mu); }
-.passage-rewrite .passage-count button.chip.active { background: var(--ac-bg); color: var(--ac); border-color: var(--ac); }
+.passage-rewrite .passage-count button.chip.active { background: var(--surf); color: var(--ac); border-color: var(--ac); }
 .passage-variants { display: grid; gap: 12px; align-items: start; }
 .passage-variants .passage-variant {
   display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-md);
