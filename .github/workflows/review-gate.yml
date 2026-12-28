@@ -1,0 +1,41 @@
+name: Review gate
+
+# Sets the commit status "Review": pending until a PR that needs an independent review has the
+# label "reviewed". What needs one: scripts/review_gate.py. Rules: docs/releasing.md, "Review gate".
+# Like the release label check this job never turns red for a missing review: a red run would
+# wake Auto-fix for a PR without any code fault.
+on:
+  pull_request:
+    types: [opened, reopened, labeled, unlabeled, synchronize]
+
+concurrency:
+  group: review-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+
+jobs:
+  review-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set the status "Review"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
+        # Labels are read from the API, not the event payload, so a re-run sees the current ones.
+        run: |
+          set -euo pipefail
+          labels=$(gh api "repos/$REPO/issues/$PR/labels" --jq '[.[].name] | join(",")')
+          # A moved file counts with its old path, too.
+          gh api --paginate "repos/$REPO/pulls/$PR/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)' > "$RUNNER_TEMP/files.txt"
+          result=$(python3 scripts/review_gate.py --labels="$labels" < "$RUNNER_TEMP/files.txt")
+          echo "$result"
+          gh api -X POST "repos/$REPO/statuses/$SHA" -f state="${result%%: *}" \
+            -f context="Review" -f description="${result#*: }" > /dev/null

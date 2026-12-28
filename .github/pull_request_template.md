@@ -15,3 +15,4 @@
 <!-- README (features, .env, requirements, start steps), docs/guide/ (user guide), docs/setup.md, SECURITY.md, CONTRIBUTING.md: "Updated: <files>" or "Not needed: <why>". -->
 
 ## How was it tested?
+<!-- With an independent review: what it found and what was corrected. Without one: "Review not needed: <why>". -->

@@ -61,6 +61,11 @@ def test_a_helper_runs_the_tests_that_use_it():
     assert all(name.startswith(("test_check", "test_release")) for name in tests)
 
 
+def test_other_scripts_run_their_own_test():
+    assert picked("scripts/review_gate.py") == {"test_review_gate.py"}
+    assert picked("scripts/followup.py") == {"test_followup.py"}
+
+
 def test_the_check_scripts_run_this_test():
     for path in ("scripts/check.py", "scripts/check_queue.py", "scripts/check.ps1"):
         assert "test_check_script.py" in picked(path)

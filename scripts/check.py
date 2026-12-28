@@ -25,6 +25,7 @@ import time
 from pathlib import Path
 
 import check_queue
+import review_gate
 
 ROOT = Path(__file__).resolve().parent.parent
 USAGE = (
@@ -45,6 +46,11 @@ SHARED = re.compile(
 )
 # The release scripts: their tests are in the backend, so they run too (as in CI).
 RELEASE = re.compile(r"^scripts/release[^/]*\.py$")
+# Other scripts whose tests are in the backend, and those tests.
+SCRIPT_TESTS = {
+    "scripts/review_gate.py": "test_review_gate.py",
+    "scripts/followup.py": "test_followup.py",
+}
 FINETUNE = ["uv", "run", "--no-project", "--python", "3.12"]
 FINETUNE += ["--with", "pytest", "--with", "ruff", "--with", "pyyaml"]
 
@@ -274,6 +280,13 @@ def docs_hints(changed: list[str]) -> None:
         print(paint("Docs to check:", "33"), "; ".join(dict.fromkeys(hints)))
 
 
+def review_hint(changed: list[str]) -> None:
+    """Says if the paths ask for an independent review. Informational only: the labels are not
+    known here, so a new feature or code that is only moved is up to the reader."""
+    if why := review_gate.reasons(changed, ()):
+        print(paint("Independent review before the PR:", "33"), ", ".join(why))
+
+
 def fetched_recently(minutes: int = 10) -> bool:
     """True if origin/main was fetched in the last minutes (e.g. by the SessionStart hook)."""
     head = git("rev-parse", "--git-path", "FETCH_HEAD").stdout.strip()
@@ -304,6 +317,8 @@ def helper_users(module: str, texts: dict[str, str]) -> set[str]:
 
 def tests_for(path: str, texts: dict[str, str]) -> set[str]:
     """The test files that a changed file affects most directly."""
+    if path in SCRIPT_TESTS:
+        return {SCRIPT_TESTS[path]}
     if SHARED.match(path) or RELEASE.match(path):
         prefixes = ("test_release",) if RELEASE.match(path) else ("test_check", "test_release")
         return {n for n in texts if n.startswith(prefixes)}
@@ -356,10 +371,11 @@ def changed_areas() -> tuple[dict[str, bool], list[str]] | None:
         return None
     size_report()
     docs_hints(changed)
+    review_hint(changed)
     shared = any(SHARED.match(p) for p in changed)
     backend = shared or any(p.startswith("backend/") for p in changed)
     return {
-        "backend": backend or any(RELEASE.match(p) for p in changed),
+        "backend": backend or any(RELEASE.match(p) or p in SCRIPT_TESTS for p in changed),
         "docs": any(DOCS.match(p) for p in changed),
         # the build generates api.gen.ts from the backend
         "frontend": backend or any(p.startswith("frontend/") for p in changed),

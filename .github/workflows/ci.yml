@@ -67,6 +67,8 @@ jobs:
             backend:
               - *shared
               - backend/**
+              - scripts/review_gate.py
+              - scripts/followup.py
             # Only tests/test_docs.py reads these: the README (.env table, links, the markers of
             # the Features list, which the release writes), the docs' links, and the guide pages
             # with the tabs, pages and UI texts they name.
