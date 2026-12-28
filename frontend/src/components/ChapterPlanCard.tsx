@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router-dom'
 import Collapsible from './ui/Collapsible'
@@ -36,38 +36,25 @@ export default function ChapterPlanCard({ number, title, isTranslation, plan, ch
     if (top < 0 || top > window.innerHeight) card.current.scrollIntoView({ block: 'start' })
   }, [approved, open, shown, link])
 
-  // An approved plan is never folded, but the author may have folded the card of a planned chapter, which
-  // is remembered. A plan that can be edited again stays unfolded all the same, with what is typed in it.
-  const [held, setHeld] = useState(false)
-  const wasApproved = useRef(approved)
-  useLayoutEffect(() => {
-    const reopened = wasApproved.current && !approved
-    wasApproved.current = approved
-    if (reopened && card.current?.querySelector('.collapsible-toggle')?.getAttribute('aria-expanded') === 'false') setHeld(true)
-  }, [approved])
-
   return (
     <div ref={card} id={PLAN} className="chapter-plan" hidden={approved && !open}>
       <Collapsible
         id={`chapter-plan-${isTranslation ? 'translation' : 'open'}`}
         title={t(isTranslation ? 'workspace.plan.titleTranslation' : 'workspace.plan.title', { number })}
         defaultOpen
+        unsaved={plan.unsaved}
         onClose={
           approved
             ? () => {
                 plan.toggle(false)
                 document.getElementById(PLAN_ENTRY)?.focus()
               }
-            : held
-              ? () => setHeld(false)
-              : undefined
+            : undefined
         }
         actions={
           <span className="chapter-plan-meta">
             {title && <span className="chapter-plan-name">{title}</span>}
             {approved && <span className="badge chapter-plan_approved">{t('workspace.plan.approved')}</span>}
-            {/* Only shown while the card is folded (chapterWorkspace.css) */}
-            {plan.unsaved && <span className="badge warn chapter-plan-unsaved">{t('workspace.rail.unsaved')}</span>}
           </span>
         }
       >

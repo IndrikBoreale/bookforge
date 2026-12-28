@@ -63,7 +63,6 @@
 
 /* Plan card: briefing, plan and questions inside one card, without cards in the card */
 .chapter-plan .collapsible-head { flex-wrap: wrap; }
-.chapter-plan > .collapsible.open > .collapsible-head .chapter-plan-unsaved { display: none; }
 .chapter-plan-meta { display: inline-flex; align-items: center; gap: var(--sp-2); min-width: 0; }
 .chapter-plan-name { font-family: var(--font-title); color: var(--mu); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 32ch; }
 .chapter-plan .collapsible-body .card { margin: 0; padding: 0; border: 0; box-shadow: none; background: none; }

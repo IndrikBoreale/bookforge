@@ -34,3 +34,27 @@ test('an import is neutral while it runs and a warning once it waits for "resume
   await expect(note.getByRole('button', { name: t('bookImport.resume') })).toBeVisible()
   await expect(note).toHaveClass(YELLOW)
 })
+
+test('the next step of the overview is yellow only if something cannot be read or has failed', async ({ page, api }) => {
+  const slug = await api.newProject('Hinweis zum nächsten Schritt')
+  const overview = await api.call<{ step: object }>('GET', `/projects/${slug}/overview`)
+  let step: Record<string, unknown> = { code: 'review_book', count: 0 }
+  await page.route(`**/api/projects/${slug}/overview`, (route) => route.fulfill({ json: { ...overview, step: { ...overview.step, ...step } } }))
+  const text = page.locator('.overview-step h2 + p')
+  await page.goto(`/projects/${slug}/overview`)
+  await expect(text).toHaveText(t('overview.step.review_book.text'))
+  await expect(text).not.toHaveClass(YELLOW)
+
+  const original = { slug: 'original', title: 'Original', opens: true }
+  for (const [next, shown] of [
+    [{ code: 'review_book', report_unreadable: true }, 'overview.reportUnreadable'],
+    [{ code: 'unreadable' }, 'overview.step.unreadable.text'],
+    [{ code: 'original_unreadable', original }, 'overview.step.original_unreadable.text'],
+    [{ code: 'translation_failed' }, 'overview.step.translation_failed.text'],
+  ] as const) {
+    step = { count: 0, ...next }
+    await page.reload()
+    await expect(text).toHaveText(t(shown, { original: original.title }))
+    await expect(text).toHaveClass(YELLOW)
+  }
+})

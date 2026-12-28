@@ -14,6 +14,7 @@
 .overview-eyebrow { margin: 0 0 var(--sp-2); font-family: var(--font-ui); font-size: 0.85rem; font-weight: 600; color: var(--ac); }
 .overview-step h2 { margin: 0; font-size: 2rem; overflow-wrap: anywhere; }
 .overview-step h2 + p { max-width: 60ch; margin: var(--sp-3) 0 var(--sp-4); }
+.overview-step h2 + p.warn { color: var(--warn); }
 .overview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); font-family: var(--font-ui); font-size: 0.9rem; }
 .overview-actions .button { padding: 9px 18px; }
 .overview-main .labels { align-items: center; margin-top: var(--sp-5); font-family: var(--font-ui); font-size: 0.85rem; color: var(--mu); }
