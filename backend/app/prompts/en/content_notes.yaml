@@ -7,9 +7,15 @@ task: 'Rate this chapter. Give one level from 0 to 3 for each category ({categor
   (fights, injuries, war), sexual (sexual content), language (swearing, slurs), substances
   (alcohol, drugs, smoking), self_harm (suicide, self-harm, eating disorders), abuse (sexual,
   domestic or child abuse), death (death and grief), horror (fear, gore, disturbing scenes),
-  discrimination (racism, sexism, other discrimination). Add at most 5 notes for levels of 2
-  or more, each a short phrase of at most 8 words without names or plot spoilers (e.g. "a
-  battle with severe injuries"). Write the notes in English.
+  discrimination (racism, sexism, other discrimination). Give exactly one note (category,
+  note) for each category of level 2 or more and none for the others. A note warns readers of the
+  kind of content without giving away the plot: a short phrase of at most 8 words, e.g. "a battle
+  with severe injuries" or "death of a loved one". It does not say who does or suffers something:
+  no names, places, titles or roles of the characters, not how or why somebody dies and not how
+  anything ends. So not "the queen is poisoned by her brother" but "a murder by poison". Name only
+  what occurs, never what is missing, and comment on neither the levels nor the text. If the text
+  has no scene (only a title, preface or table of contents), all levels are 0 and the list of
+  notes is empty. Write the notes in English.
 
 
   {text}'

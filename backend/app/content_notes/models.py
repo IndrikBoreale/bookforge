@@ -81,8 +81,13 @@ class _Level(BaseModel):
     level: int
 
 
+class _Note(BaseModel):
+    category: Category
+    note: str
+
+
 class RatingAnswer(BaseModel):
     """Claude's answer for one chapter."""
 
     levels: list[_Level]
-    notes: list[str] = Field(default_factory=list)
+    notes: list[_Note] = Field(default_factory=list)
