@@ -31,7 +31,9 @@ async function newChapter(api: Api, title: string, state: 'planned' | 'approved'
 /** The author comes back to this tab, which then loads what changed elsewhere. */
 const comeBack = (page: Page) => page.evaluate(`document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus'))`)
 const scrolled = (page: Page) => page.evaluate<number>('Math.round(scrollY)')
-const planHeading = (page: Page) => button(page, t('workspace.plan.title', { number: 1 }))
+const planHeading = (page: Page) => page.getByRole('button', { name: new RegExp(`^${t('workspace.plan.title', { number: 1 })}`) })
+/** The folded card says that something typed in it is not saved. */
+const planMark = (page: Page) => page.locator('.chapter-plan .collapsible-head').getByText(t('workspace.rail.unsaved'))
 /** The author has folded the plan card of a chapter that is still planned: remembered for all chapters. */
 async function foldPlanCard(page: Page, slug: string) {
   await page.goto(url(slug))
@@ -228,6 +230,28 @@ test('"Edit plan again" shows the fields and the typed answer, also if the card 
   await planHeading(page).click()
   await expect(notes(page)).toBeVisible()
   await expect(ownAnswer(page)).toHaveValue('Meine Antwort')
+})
+
+test('the folded card of a planned chapter says that input in it is not saved', async ({ page, api }) => {
+  const slug = await newChapter(api, 'Zugeklappt mit Eingabe', 'planned')
+  await api.call('POST', `${url(slug)}/questions`)
+  await page.goto(url(slug))
+  await planHeading(page).click()
+  await expect(planMark(page)).toBeHidden()
+  await planHeading(page).click()
+  for (const field of [notes(page), ownAnswer(page)]) {
+    const saved = await field.inputValue()
+    await field.fill('Nur hier getippt')
+    await expect(planMark(page)).toBeHidden()
+    await planHeading(page).click()
+    await expect(field).toBeHidden()
+    await expect(planMark(page)).toBeVisible()
+    await planHeading(page).click()
+    await expect(field).toHaveValue('Nur hier getippt')
+    await field.fill(saved)
+  }
+  await planHeading(page).click()
+  await expect(planMark(page)).toBeHidden()
 })
 
 test('a plan card that was never folded folds with one click after "Edit plan again"', async ({ page, api }) => {
@@ -435,7 +459,7 @@ test('the text is at most about 640 px wide, and every entry fits into narrow wi
 })
 
 for (const [lang, label] of Object.entries({ de: t('workspace.steps.label'), en: 'Chapter progress' })) {
-  test(`the bar keeps the words and one line with every button (${lang})`, async ({ page, api }) => {
+  test(`the bar keeps the words, and one line in common window widths (${lang})`, async ({ page, api }) => {
     const slug = await newChapter(api, `Eine Zeile ${lang}`, 'planned')
     await page.addInitScript(`localStorage.setItem('bookforge.uiLanguage', '${lang}')`)
     const nav = page.getByRole('navigation', { name: label })

@@ -119,7 +119,7 @@ Chapter 9 should be the first kiss, but your scene plan only says "they talk at 
 ## Tips and limits
 
 - BookForge remembers whether you left **Scene plan** and **More tools** open, for all chapters: open them once and they stay. **More tools** also opens by itself when a link leads to one of its tools, the autopilot runs or names are waiting. If you close it then, it stays closed until something new arrives or you open or reload a chapter where that still applies.
-- A dot at an entry of the rail means that something you typed there is not saved yet. Closing a tool, the list or the scene plan loses nothing.
+- A dot at an entry of the rail means that something you typed there is not saved yet. A folded plan card says **not saved** (*nicht gespeichert*) instead. Closing a tool, the list or the scene plan loses nothing.
 - In the rail, the arrow keys move between tools, Tab goes on to **More tools**, Enter opens one, and Escape or a second click closes it. Up to a window width of 1280 px the rail shows icons only (hover for the name); up to 1200 px it becomes a bar at the bottom, and tools open as a sheet below the text, which keeps its full width. In a narrow window the step bar shortens the number of words (1234/3000) and shows the other steps as dots.
 
 - A chapter can only be drafted when its plan is approved, all earlier chapters are accepted and the script review has no open contradictions.

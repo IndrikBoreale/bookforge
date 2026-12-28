@@ -66,6 +66,8 @@ export default function ChapterPlanCard({ number, title, isTranslation, plan, ch
           <span className="chapter-plan-meta">
             {title && <span className="chapter-plan-name">{title}</span>}
             {approved && <span className="badge chapter-plan_approved">{t('workspace.plan.approved')}</span>}
+            {/* Only shown while the card is folded (chapterWorkspace.css) */}
+            {plan.unsaved && <span className="badge warn chapter-plan-unsaved">{t('workspace.rail.unsaved')}</span>}
           </span>
         }
       >
