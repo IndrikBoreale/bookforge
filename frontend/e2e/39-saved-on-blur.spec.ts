@@ -1,0 +1,220 @@
+// Texts that are saved when their field loses the focus (appendices, content notes): leaving the
+// page must save them or ask, and a save that fails keeps the text and says so (#540).
+import type { Page } from '@playwright/test'
+import { type Api, expect, hold, openArea, openTab, t, test } from './fixtures.ts'
+
+const TYPED = 'Ungespeichert'
+const question = (page: Page) => page.getByRole('alertdialog', { name: t('leave.title') })
+const answer = (page: Page, key: 'save' | 'discard' | 'stay') =>
+  question(page).getByRole('button', { name: t(`leave.${key}`), exact: true })
+const textbox = (page: Page, name: string) => page.getByRole('textbox', { name, exact: true })
+const entryText = (page: Page, name = 'Mara') => textbox(page, t('appendix.text', { name }))
+const include = (page: Page, name: string) => page.getByRole('checkbox', { name: t('appendix.include', { name }), exact: true })
+
+/** The second volume of a series with a Bible entry in an approved chapter, every text switched on. */
+async function newVolume(api: Api) {
+  const first = await api.newProject('Band eins')
+  const slug = `${first}-zwei`
+  const series = `/series/reihe-${first}`
+  await api.call('POST', '/series', { title: `Reihe ${first}`, slug: `reihe-${first}`, from_project: first })
+  await api.call('POST', `${series}/volumes/next`, { title: 'Band zwei', slug })
+  const base = `/projects/${slug}`
+  for (const name of ['Jonas', 'Mara']) await api.call('POST', `${base}/bible`, { type: 'character', name, description: 'Alt' })
+  await api.call('POST', `${base}/chapters`, { title: 'Eins', brief: '' })
+  await api.call('PUT', `${base}/chapters/1/content`, { content: 'Mara wartet auf Jonas.' })
+  await api.approveChapter(slug, 1)
+  await api.call('PUT', `${base}/appendix`, { settings: { characters: true, places: false, glossary: false, previously: true }, previously: 'Alt' })
+  await api.call('PUT', `${base}/content-notes`, { export: true, text: 'Alt' })
+  return base
+}
+
+/** Opens "Book info" from another page of the app, so the browser's "back" stays inside it. */
+async function openBookInfo(page: Page, base: string) {
+  await page.goto(`${base}/marketing`)
+  await openTab(page, 'bookInfo')
+  await expect(page).toHaveURL(`${base}/book-info`)
+  for (const title of ['contentNotes.title', 'appendix.title']) {
+    const toggle = page.getByRole('button', { name: t(title), exact: true })
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
+  }
+}
+
+/** Answers every save of `path` with an error until the returned function is called. */
+async function refuse(page: Page, path: string) {
+  const pattern = `**/api${path}`
+  await page.route(pattern, (route) =>
+    route.request().method() === 'PUT'
+      ? route.fulfill({ status: 502, json: { detail: { code: 'llm.empty', params: {} } } })
+      : route.fallback(),
+  )
+  return () => page.unroute(pattern)
+}
+
+type Entries = { entries: { name: string; text: string; own_text: boolean; include: boolean }[] }
+const entry = async (api: Api, base: string, name = 'Mara') =>
+  (await api.call<Entries>('GET', `${base}/appendix`)).entries.find((e) => e.name === name)
+
+const TEXTS = {
+  'appendix entry': { path: '/appendix', field: (page: Page) => entryText(page) },
+  previously: { path: '/appendix', field: (page: Page) => textbox(page, t('appendix.section.previously')) },
+  'content notes': { path: '/content-notes', field: (page: Page) => textbox(page, t('contentNotes.pageText')) },
+}
+const WAYS = {
+  back: { go: (page: Page) => page.goBack(), to: '/marketing' },
+  'another area': { go: (page: Page) => openArea(page, 'plan'), to: '/script' },
+}
+
+for (const [name, { path, field }] of Object.entries(TEXTS)) {
+  for (const [way, { go, to }] of Object.entries(WAYS)) {
+    test(`${name}, ${way}: the text is saved before the page is left`, async ({ page, api }) => {
+      const base = await newVolume(api)
+      await openBookInfo(page, base)
+      await field(page).fill(TYPED)
+      const held = await hold(page, 'PUT', base + path)
+      await go(page)
+      await held.arrived
+      await expect(question(page)).toBeVisible()
+      await held.release()
+      await expect(page).toHaveURL(base + to)
+      expect(JSON.stringify(await api.call('GET', base + path))).toContain(TYPED)
+    })
+
+    test(`${name}, ${way}: a failed save keeps the author and the text`, async ({ page, api }) => {
+      const base = await newVolume(api)
+      await openBookInfo(page, base)
+      await field(page).fill(TYPED)
+      const allow = await refuse(page, base + path)
+      await go(page)
+      await answer(page, 'save').click()
+      await expect(question(page).getByRole('alert')).toHaveText(t('errors.llm.empty'))
+      await answer(page, 'stay').click()
+      await expect(question(page)).toBeHidden()
+      await expect(page).toHaveURL(`${base}/book-info`)
+      await expect(page.getByText(t('errors.llm.empty'))).toBeVisible()
+      await expect(field(page)).toHaveValue(TYPED)
+      await allow()
+      await go(page)
+      await expect(page).toHaveURL(base + to)
+      expect(JSON.stringify(await api.call('GET', base + path))).toContain(TYPED)
+    })
+  }
+
+  test(`${name}: the browser asks on reload`, async ({ page, api }) => {
+    const base = await newVolume(api)
+    await openBookInfo(page, base)
+    const asked: string[] = []
+    page.removeAllListeners('dialog')
+    page.on('dialog', (dialog) => {
+      asked.push(dialog.type())
+      void dialog.dismiss()
+    })
+    // A save that starts because of the reload does not get through
+    await page.route(`**/api${base}${path}`, (route) => (route.request().method() === 'PUT' ? route.abort() : route.fallback()))
+    await field(page).fill(TYPED)
+    await page.evaluate('setTimeout(() => window.location.reload())')
+    await expect.poll(() => asked).toEqual(['beforeunload'])
+    await expect(field(page)).toHaveValue(TYPED)
+  })
+
+  test(`${name}: "discard" after a failed save leaves without the text`, async ({ page, api }) => {
+    const base = await newVolume(api)
+    await openBookInfo(page, base)
+    await field(page).fill(TYPED)
+    await refuse(page, base + path)
+    await openArea(page, 'plan')
+    await expect(answer(page, 'save')).toBeEnabled()
+    await answer(page, 'discard').click()
+    await expect(page).toHaveURL(`${base}/script`)
+    expect(JSON.stringify(await api.call('GET', base + path))).not.toContain(TYPED)
+  })
+}
+
+test('a text whose save failed is stored by the next change on the card', async ({ page, api }) => {
+  const base = await newVolume(api)
+  await openBookInfo(page, base)
+  await entryText(page).fill(TYPED)
+  const held = await hold(page, 'PUT', `${base}/appendix`)
+  await entryText(page).blur()
+  await held.arrived
+  await held.fail()
+  await expect(page.getByText(t('errors.llm.empty'))).toBeVisible()
+  await expect(entryText(page)).toHaveValue(TYPED)
+
+  await include(page, 'Jonas').click()
+  await expect(include(page, 'Jonas')).not.toBeChecked()
+  await expect(page.getByText(t('errors.llm.empty'))).toBeHidden()
+  expect(await entry(api, base)).toMatchObject({ text: TYPED, include: true })
+  expect(await entry(api, base, 'Jonas')).toMatchObject({ own_text: false, include: false })
+})
+
+test('leaving out an entry right after typing keeps its text', async ({ page, api }) => {
+  const base = await newVolume(api)
+  await openBookInfo(page, base)
+  await entryText(page).fill(TYPED)
+  const held = await hold(page, 'PUT', `${base}/appendix`)
+  await include(page, 'Mara').click() // the field loses the focus first: two saves
+  await held.arrived
+  await held.release()
+  await expect(include(page, 'Mara')).not.toBeChecked()
+  await expect(entryText(page)).toHaveValue(TYPED)
+  expect(await entry(api, base)).toMatchObject({ text: TYPED, include: false })
+})
+
+test('a text typed while another one is being saved stays', async ({ page, api }) => {
+  const base = await newVolume(api)
+  await openBookInfo(page, base)
+  await entryText(page).fill('Eins')
+  const held = await hold(page, 'PUT', `${base}/appendix`)
+  await entryText(page, 'Jonas').fill('Zwei')
+  await held.arrived
+  await held.release()
+  await expect.poll(async () => (await entry(api, base))?.text).toBe('Eins')
+  await expect(entryText(page, 'Jonas')).toHaveValue('Zwei')
+  await openArea(page, 'plan')
+  await expect(page).toHaveURL(`${base}/script`)
+  expect(await entry(api, base, 'Jonas')).toMatchObject({ text: 'Zwei' })
+})
+
+test('"use Bible text" drops the own text, also one typed just before', async ({ page, api }) => {
+  const base = await newVolume(api)
+  await openBookInfo(page, base)
+  const reset = page.getByRole('button', { name: t('appendix.reset'), exact: true })
+  await entryText(page).fill('Eigener Text')
+  await entryText(page).blur()
+  await expect(reset).toBeVisible()
+  await entryText(page).fill(TYPED)
+  await reset.click()
+  await expect(reset).toBeHidden()
+  await expect(entryText(page)).toHaveValue('Alt')
+  expect(await entry(api, base)).toMatchObject({ text: 'Alt', own_text: false })
+})
+
+test('Claude replaces no text that is not saved, and takes no input while writing', async ({ page, api }) => {
+  const base = await newVolume(api)
+  await openBookInfo(page, base)
+  const generate = page.getByRole('button', { name: t('appendix.generate'), exact: true })
+  await entryText(page).fill(TYPED)
+  const failing = await hold(page, 'PUT', `${base}/appendix`)
+  await entryText(page).blur()
+  await failing.arrived
+  await failing.fail()
+
+  // The text cannot be saved: Claude is not asked
+  let asked = 0
+  page.on('request', (r) => void (r.url().endsWith('/appendix/generate') && asked++))
+  const again = await hold(page, 'PUT', `${base}/appendix`)
+  await generate.click()
+  await again.arrived
+  await again.fail()
+  await expect(page.getByText(t('errors.llm.empty'))).toBeVisible()
+  await expect(entryText(page)).toHaveValue(TYPED)
+  expect(asked).toBe(0)
+
+  const writing = await hold(page, 'POST', `${base}/appendix/generate`)
+  await generate.click()
+  await writing.arrived
+  expect(await entry(api, base)).toMatchObject({ text: TYPED })
+  await expect(page.locator('.appendix-texts')).toHaveAttribute('inert')
+  await writing.release()
+  await expect(page.locator('.appendix-texts')).not.toHaveAttribute('inert')
+})
