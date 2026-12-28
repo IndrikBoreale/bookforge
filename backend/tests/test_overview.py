@@ -79,7 +79,14 @@ def test_2_only_writing_counts(client, slug):
 
 def test_3_a_new_book_starts_with_the_script_or_without_one(client, slug):
     found = overview(client, slug)
-    assert found["step"] == {"code": "upload_script", "chapter": None, "count": 0, "by_hand": 1}
+    assert found["step"] == {
+        "code": "upload_script",
+        "chapter": None,
+        "count": 0,
+        "by_hand": 1,
+        "original": None,
+        "report_unreadable": False,
+    }
     assert found["chapters"] == found["waiting"] == []
 
 

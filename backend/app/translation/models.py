@@ -34,12 +34,16 @@ ChapterState = Literal["pending", "done", "failed"]
 class TranslationJob(BaseModel):
     id: int
     batch_id: str
-    status: Literal["in_progress", "ended"]
+    # "failed": the API does not show the batch, or has no results of it any more
+    status: Literal["in_progress", "ended", "failed"]
     chapters: dict[str, ChapterState]
     errors: dict[str, str]
     counts: dict[str, int]
     created_at: datetime
     finished_at: datetime | None
+    resumed_at: datetime | None = Field(
+        default=None, description="A job that had failed went on then, instead of a new batch."
+    )
 
 
 class TranslationOverview(BaseModel):

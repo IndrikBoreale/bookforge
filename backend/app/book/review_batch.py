@@ -11,7 +11,7 @@ import hashlib
 import json
 import time
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Any, TypedDict
 
 from pydantic import BaseModel
@@ -25,8 +25,6 @@ from app.projects import store as projects
 
 CUSTOM_ID = "book-review"
 POLL_SECONDS = 30
-# The API keeps the results of a batch for 29 days
-KEPT = timedelta(days=28)
 
 
 class Pending(BaseModel):
@@ -113,14 +111,13 @@ def answers[M: BaseModel](
         return llm.batch_poll(pending.batch_id, again, batch["asking"])
 
     info, pending = None, _pending.load(slug, phase)
-    if pending is not None and _holds(slug, phase, pending, sent, fingerprint):
+    if pending is not None and _holds(pending, sent, fingerprint):
         batch_calls.reopen(pending.batch_id)
         try:
             info = poll(pending)
         except AppError as exc:
-            if exc.detail["code"] != "llm.model_not_found":
+            if not batch_calls.is_lost(exc):
                 raise
-            # A batch of another API key, e.g. the project came from another computer
             _pending.path(slug, phase).unlink(missing_ok=True)
     if info is None:
         now = datetime.now(UTC)
@@ -146,12 +143,8 @@ def answers[M: BaseModel](
     return answered
 
 
-def _holds(slug: str, phase: str, pending: Pending, requests: list[dict], fingerprint: str) -> bool:
-    """Whether the pending batch has all these requests, exactly as they would be sent now, and
-    the API still has its results."""
-    modified = _pending.path(slug, phase).stat().st_mtime
-    if datetime.now(UTC) - (pending.submitted_at or datetime.fromtimestamp(modified, UTC)) > KEPT:
-        return False
+def _holds(pending: Pending, requests: list[dict], fingerprint: str) -> bool:
+    """Whether the pending batch has all these requests, exactly as they would be sent now."""
     sent = batch_calls.sent_hashes(pending.batch_id)
     if not sent:  # Submitted before the requests were remembered
         return pending.fingerprint == fingerprint

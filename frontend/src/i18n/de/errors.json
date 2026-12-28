@@ -22,6 +22,8 @@
       "errored": "Fehler bei der Batch-Verarbeitung.",
       "canceled": "Abgebrochen.",
       "expired": "Zeitlimit überschritten.",
+      "unknown": "Claude findet diesen Auftrag nicht. Vielleicht gehört dein API-Schlüssel zu einem anderen Workspace.",
+      "no_results": "Claude hat die Ergebnisse dieses Auftrags nicht mehr. Sie bleiben 29 Tage abrufbar.",
       "missing": "Kein Ergebnis erhalten.",
       "budget_exceeded": "Das Projektbudget ist aufgebraucht, deshalb wurde das von Claude abgelehnte Kapitel nicht noch einmal angefragt. Erhöhe das Budget und übersetze dieses Kapitel dann einzeln."
     },
