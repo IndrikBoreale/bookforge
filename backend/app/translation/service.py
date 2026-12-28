@@ -19,9 +19,11 @@ from app.translation.batch import (
     _chapter_prompt,
     _save_book_info,
     _save_translation,
+    chapters_to_translate,
     latest_job,
+    paying_for,
     poll,
-    running_job,
+    require_chapters,
     start_batch,
 )
 from app.translation.glossary import (
@@ -62,6 +64,7 @@ __all__ = [
     "list_glossary",
     "overview",
     "poll",
+    "require_chapters",
     "require_translation",
     "retranslate",
     "source_text",
@@ -116,18 +119,16 @@ def retranslate(slug: str, number: int, feedback: str = "") -> None:
     chapters.require_editable(slug, number)
     if number not in _approved_source_chapters(source.slug):
         raise bad_request("translation.source_not_approved", number=number)
-    if (job := running_job(slug)) and str(number) in job.chapters:
-        # Paid already, and its text would be added on top of this one
-        raise conflict("translation.job_running")
-    previous = chapters.current_content(slug, number) if feedback.strip() else ""
-    data = complete_model(
-        _Chapter,
-        profile="translation_chapter",
-        system=system_prompt(slug),
-        prompt=_chapter_prompt(source.slug, number, previous, feedback),
-        max_tokens=32000,
-    )
-    _save_translation(slug, number, data)
+    with paying_for(slug, number):
+        previous = chapters.current_content(slug, number) if feedback.strip() else ""
+        data = complete_model(
+            _Chapter,
+            profile="translation_chapter",
+            system=system_prompt(slug),
+            prompt=_chapter_prompt(source.slug, number, previous, feedback),
+            max_tokens=32000,
+        )
+        _save_translation(slug, number, data)
 
 
 def source_text(slug: str, number: int) -> dict:
@@ -153,6 +154,7 @@ def overview(slug: str) -> TranslationOverview:
         glossary=list_glossary(slug),
         job=latest_job(slug),
         source_chapters=_approved_source_chapters(source.slug),
+        to_translate=chapters_to_translate(slug, source.slug),
         untranslated_rules=_same(target.genre_settings.custom, source.genre_settings.custom),
         untranslated_naming_rules=_same(target.naming_rules, source.naming_rules),
     )

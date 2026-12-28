@@ -42,6 +42,16 @@ def test_starting_again_goes_on_with_a_batch_the_api_shows_again(client, transla
     assert (len(lost.batches), job["resumed_at"]) == (2, None)
 
 
+def test_a_batch_goes_on_although_every_chapter_is_approved(client, translation, lost):
+    """Its book details are paid, too (#563 leaves approved chapters out of new batches only)."""
+    for number in (1, 2):
+        chapters.mark_approved(translation, number, "Summary")
+    assert start(client, translation).json()["detail"]["code"] == "translation.nothing_to_translate"
+    lost.error = None
+    assert start(client, translation).json()["resumed_at"]
+    assert len(lost.batches) == 1
+
+
 @pytest.mark.parametrize("code", ["batch.unknown", "batch.no_results"])
 def test_starting_again_pays_for_a_new_batch_if_the_old_one_is_lost(
     client, translation, lost, code
