@@ -1,12 +1,16 @@
 """Runs the CI checks locally, but only for the parts this branch changes
-(compared with origin/main, including uncommitted and untracked files). Backend changes run
-only the affected test files plus a smoke set; --all runs everything, like CI.
-Frontend changes also run the offline end-to-end tests, with two workers at the same time
-(ports 8100/5180 and 8101/5181); CI runs all of them too, but split over three runners.
---no-e2e skips them for a quick run in between, never before a push.
+(compared with origin/main, including uncommitted and untracked files). It is a quick filter
+before a push: backend changes run only the affected test files plus a smoke set, and of the
+end-to-end tests only the spec files the branch changes. The complete suites run in CI.
 Prints failures only, plus the PR size and docs hints.
 
-Usage: scripts/check.sh [--all] [--no-e2e]   (Windows: scripts/check.ps1 [--all] [--no-e2e])
+--all runs everything, like CI. --no-e2e skips the end-to-end tests. --e2e <spec> ... runs only
+these end-to-end specs (e.g. --e2e 09-navigation), for work on them.
+
+Test runs and builds of all worktrees take turns (check_queue.py), with few processes and a low
+priority, so the computer stays usable while several sessions work.
+
+Usage: scripts/check.sh [--all] [--no-e2e] [--e2e <spec> ...]   (Windows: scripts/check.ps1 ...)
 The wrappers only start this file; it needs nothing beyond the standard library.
 """
 
@@ -20,12 +24,24 @@ import tempfile
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-USAGE = "Usage: scripts/check.sh [--all] [--no-e2e]  (Windows: scripts/check.ps1 ...)"
+import check_queue
 
-# Changes to these files run every check.
+ROOT = Path(__file__).resolve().parent.parent
+USAGE = (
+    "Usage: scripts/check.sh [--all] [--no-e2e] [--e2e <spec> ...]"
+    "  (Windows: scripts/check.ps1 ...)"
+)
+
+# pytest processes: a third of the CPU threads, so the computer stays usable. CI uses all.
+WORKERS = max(2, (os.cpu_count() or 2) // 3)
+# Up to this many test files run in one process: starting more takes longer than it saves.
+FEW_FILES = 5
+# A step that hangs is stopped after this time: it would block the checks of every worktree.
+STEP_MINUTES = 30
+
+# Changes to these files run the checks of every area.
 SHARED = re.compile(
-    r"^(\.github/workflows/ci\.yml|frontend/scripts/check-size\.mjs|scripts/check\.(sh|ps1|py))$"
+    r"^(\.github/workflows/ci\.yml|frontend/scripts/check-size\.mjs|scripts/check(_queue)?\.(sh|ps1|py))$"
 )
 # The release scripts: their tests are in the backend, so they run too (as in CI).
 RELEASE = re.compile(r"^scripts/release[^/]*\.py$")
@@ -41,17 +57,22 @@ DOCS = re.compile(
 )
 
 # Backend code the end-to-end tests depend on beyond the frontend (same list as "e2e" in
-# .github/workflows/ci.yml).
+# .github/workflows/ci.yml). Here it only decides whether to say that CI runs them.
 E2E = re.compile(
     r"^backend/(app/api/.*|app/llm/fake\.py|scripts/seed_demo\.py|tests/helpers/docx_edits\.py"
     r"|pyproject\.toml|uv\.lock)$"
 )
 
-# Backend changes that may affect any test: they run the whole suite.
-BACKEND_FULL = re.compile(
-    r"^backend/(pyproject\.toml|uv\.lock|tests/(conftest|fixtures|workflow)\.py|tests/helpers/.*"
-    r"|tests/data/.*|app/(__init__|main|config|db|errors|table|jsonfile|clock|hooks)\.py"
-    r"|app/llm/.*)$"
+# The end-to-end tests' own foundation: a change to it runs one short spec.
+E2E_BASE = re.compile(
+    r"^frontend/(playwright\.config\.ts|e2e/(fixtures\.ts|runFolder\.ts|backend\.mjs))$"
+)
+E2E_SMOKE = "09-navigation.spec.ts"
+
+# Backend code nearly every test uses: only the tests named after it run here, not all that
+# import it. The rest is left to CI.
+BACKEND_CORE = re.compile(
+    r"^backend/app/((__init__|main|config|db|errors|table|jsonfile|clock|hooks)\.py|llm/.*)$"
 )
 # Always run with a selection: app start, prompt files, migrations, job and cost registries.
 SMOKE_TESTS = [
@@ -120,9 +141,17 @@ class Runner:
         self.area = ""
         self.passed: list[str] = []
         self.failed: list[str] = []
+        self.waited = 0.0
+        self.queue = shared_git_folder()
 
     def start(self, area: str) -> None:
         self.area = area
+
+    def heavy(self, name: str, folder: str, *cmd: str) -> None:
+        """A step that loads the computer: waits for the heavy steps of other worktrees."""
+        with check_queue.turn(self.queue, f"{ROOT.name} {self.area}/{name}") as waited:
+            self.waited += waited
+            self.step(name, folder, *cmd)
 
     def step(self, name: str, folder: str, *cmd: str) -> None:
         """Runs a command quietly in a sub folder; prints its output only on failure."""
@@ -134,22 +163,45 @@ class Runner:
         self.failed.append(f"{self.area}/{name}")
 
 
+def shared_git_folder() -> Path:
+    """The Git folder all worktrees of this clone share."""
+    folder = git("rev-parse", "--git-common-dir").stdout.strip()
+    return (ROOT / folder).resolve() if folder else Path(tempfile.gettempdir())
+
+
 def run_quietly(folder: str, cmd: tuple[str, ...]) -> tuple[int, str]:
     """Runs a command in a sub folder; returns its exit code and combined output."""
     exe = shutil.which(cmd[0]) or cmd[0]  # finds npm.cmd and uv.exe on Windows
     with tempfile.TemporaryFile() as log:
         try:
-            code = subprocess.run(
+            process = subprocess.Popen(
                 [exe, *cmd[1:]],
                 cwd=ROOT / folder,
                 stdout=log,
                 stderr=subprocess.STDOUT,
-            ).returncode
+                creationflags=getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0),
+            )
+            try:
+                code = process.wait(STEP_MINUTES * 60)
+            except subprocess.TimeoutExpired:
+                stop(process)
+                log.seek(0, os.SEEK_END)
+                log.write(f"\nStopped after {STEP_MINUTES} minutes.\n".encode())
+                code = 1
         except OSError as exc:
             log.write(f"{exc}\n".encode())
             code = 1
         log.seek(0)
         return code, log.read().decode("utf-8", errors="replace")
+
+
+def stop(process: subprocess.Popen) -> None:
+    """Ends a step; on Windows with the processes it started, which would live on otherwise."""
+    if sys.platform == "win32":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(process.pid)], capture_output=True)
+    else:
+        process.terminate()
+    process.wait()
 
 
 def show_failure(name: str, output: str) -> None:
@@ -231,43 +283,65 @@ def fetched_recently(minutes: int = 10) -> bool:
     )
 
 
-def backend_tests(changed: list[str]) -> list[str] | None:
-    """Test files for the backend changes: test_<pkg>*.py and the tests importing app.<pkg>
-    for every changed package, plus SMOKE_TESTS. None means the whole suite."""
-    if any(SHARED.match(p) or BACKEND_FULL.match(p) for p in changed):
-        return None
-    tests = ROOT / "backend" / "tests"
-    texts = {
-        t.name: t.read_text("utf-8", errors="replace") for t in tests.glob("test_*.py")
-    }
-    picked = set(SMOKE_TESTS)
-    for path in changed:
-        if match := re.match(r"^backend/tests/(test_[^/]+\.py)$", path):
-            picked.add(match.group(1))
+def helper_users(module: str, texts: dict[str, str]) -> set[str]:
+    """Tests that use a module of backend/tests, also through another helper."""
+    folder = ROOT / "backend" / "tests" / "helpers"
+    helpers = {h.stem: h.read_text("utf-8", errors="replace") for h in folder.glob("*.py")}
+    todo, seen, found = [module], set(), set()
+    while todo:
+        name = todo.pop()
+        if name in seen:
             continue
-        if match := re.match(r"^backend/scripts/([a-z_]+)\.py$", path):
-            script = re.compile(rf"\bscripts\b.*\b{match.group(1)}\b")
-            picked |= {n for n, t in texts.items() if script.search(t)}
-            continue
-        if RELEASE.match(path):
-            picked |= {name for name in texts if name.startswith("test_release")}
-            continue
-        match = re.match(r"^backend/app/(?:api/|prompts/[^/]+/)?([a-z_]+)", path)
-        if not match:
-            if path.startswith(("backend/app/", "backend/tests/")):
-                return None
-            continue
+        seen.add(name)
+        uses = re.compile(
+            rf"\btests\.(helpers\.)?{name}\b"
+            rf"|from tests(\.helpers)? import (\([^)]*|[^\n(]*)\b{name}\b"
+        )
+        found |= {n for n, t in texts.items() if uses.search(t)}
+        todo += [h for h, t in helpers.items() if uses.search(t)]
+    return found
+
+
+def tests_for(path: str, texts: dict[str, str]) -> set[str]:
+    """The test files that a changed file affects most directly."""
+    if SHARED.match(path) or RELEASE.match(path):
+        prefixes = ("test_release",) if RELEASE.match(path) else ("test_check", "test_release")
+        return {n for n in texts if n.startswith(prefixes)}
+    if match := re.match(r"^backend/tests/(test_[^/]+\.py)$", path):
+        return {match.group(1)}
+    if match := re.match(r"^backend/tests/(?:helpers/)?([a-z_]+)\.py$", path):
+        return helper_users(match.group(1), texts)
+    if match := re.match(r"^backend/tests/data/(?:.*/)?([^/]+)$", path):
+        return {n for n, t in texts.items() if match.group(1) in t}
+    if match := re.match(r"^backend/scripts/([a-z_]+)\.py$", path):
+        script = re.compile(rf"\bscripts\b.*\b{match.group(1)}\b")
+        return {n for n, t in texts.items() if script.search(t)}
+    if match := re.match(r"^backend/app/(?:api/|prompts/[^/]+/)?([a-z_]+)", path):
         pkg = match.group(1)
+        named = {n for n in texts if n.startswith(f"test_{pkg}")}
+        if BACKEND_CORE.match(path):
+            return named
         imports = re.compile(rf"\bapp\.{pkg}\b|from app import [^\n]*\b{pkg}\b")
-        found = {
-            n
-            for n, t in texts.items()
-            if n.startswith(f"test_{pkg}") or imports.search(t)
-        }
-        if not found:
-            return None
-        picked |= found
+        return named | {n for n, t in texts.items() if imports.search(t)}
+    return set()
+
+
+def backend_tests(changed: list[str]) -> list[str]:
+    """Test files for the changes: those each changed file affects, plus SMOKE_TESTS. Never
+    the whole suite, that is left to CI (or --all)."""
+    folder = ROOT / "backend" / "tests"
+    texts = {t.name: t.read_text("utf-8", errors="replace") for t in folder.glob("test_*.py")}
+    picked = set(SMOKE_TESTS).union(*(tests_for(path, texts) for path in changed))
     return sorted(name for name in picked if name in texts)
+
+
+def e2e_specs(changed: list[str]) -> list[str]:
+    """The end-to-end specs the branch changes, plus a short one if their foundation changed."""
+    folder = ROOT / "frontend" / "e2e"
+    specs = {p.rsplit("/", 1)[1] for p in changed if re.match(r"^frontend/e2e/[^/]+\.spec\.ts$", p)}
+    if any(E2E_BASE.match(p) for p in changed):
+        specs.add(E2E_SMOKE)
+    return sorted(name for name in specs if (folder / name).is_file())
 
 
 def changed_areas() -> tuple[dict[str, bool], list[str]] | None:
@@ -294,8 +368,59 @@ def changed_areas() -> tuple[dict[str, bool], list[str]] | None:
     }, changed
 
 
+def install_frontend(r: Runner) -> None:
+    if not (ROOT / "frontend" / "node_modules").is_dir():
+        r.step("npm ci", "frontend", "npm", "ci")
+
+
+def run_backend_tests(r: Runner, tests: list[str] | None) -> None:
+    """Runs these test files, or every test for None."""
+    files = [f"tests/{name}" for name in tests or []]
+    split = [] if tests is not None and len(tests) <= FEW_FILES else ["-n", str(WORKERS)]
+    r.heavy("pytest", "backend", "uv", "run", "pytest", "-q", *split, *files)
+
+
+def run_e2e(r: Runner, specs: list[str]) -> None:
+    """Runs these end-to-end specs, or all of them for an empty list."""
+    # api.gen.ts exists by now, so not `npm run e2e`. A missing browser fails with Playwright's
+    # install hint.
+    r.start("e2e")
+    began, waited = time.monotonic(), r.waited
+    r.heavy("playwright", "frontend", "npx", "playwright", "test", *specs)
+    print(f"e2e: {time.monotonic() - began - (r.waited - waited):.0f} s", flush=True)
+
+
+def report(r: Runner) -> int:
+    if r.waited >= 1:
+        print(f"Waited {r.waited:.0f} s for checks in other worktrees.")
+    if not r.failed:
+        print(paint(f"All {len(r.passed)} checks passed.", "32"))
+        return 0
+    total = len(r.passed) + len(r.failed)
+    print(paint(f"{len(r.failed)} of {total} checks failed: {', '.join(r.failed)}", "31"))
+    return 1
+
+
+def only_e2e(specs: list[str]) -> int:
+    """--e2e: just these end-to-end specs."""
+    if not specs or any(spec.startswith("-") for spec in specs):
+        print(f"--e2e needs the names of specs and nothing else.\n{USAGE}", file=sys.stderr)
+        return 2
+    r = Runner()
+    r.start("frontend")
+    install_frontend(r)
+    r.step("gen:api", "frontend", "npm", "run", "gen:api")
+    if not r.failed:
+        run_e2e(r, specs)
+    return report(r)
+
+
 def main(argv: list[str]) -> int:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if hasattr(os, "nice"):  # Windows: creationflags in run_quietly
+        os.nice(10)
+    if argv and argv[0] == "--e2e":
+        return only_e2e(argv[1:])
     run_all = False
     no_e2e = False
     for arg in argv:
@@ -313,6 +438,7 @@ def main(argv: list[str]) -> int:
     areas = dict.fromkeys(("backend", "frontend", "finetune", "e2e"), True)
     areas["docs"] = False
     tests: list[str] | None = None
+    specs: list[str] = []
     if not run_all:
         found = changed_areas()
         if found is None:
@@ -321,8 +447,12 @@ def main(argv: list[str]) -> int:
         areas, changed = found
         if areas["backend"]:
             tests = backend_tests(changed)
-        if tests is not None and areas["docs"]:
-            tests = sorted({*tests, "test_docs.py"})
+            if areas["docs"]:
+                tests = sorted({*tests, "test_docs.py"})
+        specs = e2e_specs(changed)
+        if areas["e2e"] and not specs:
+            print("e2e: no spec changed, CI runs the end-to-end tests")
+            areas["e2e"] = False
     if not any(areas.values()):
         print("No backend, frontend, finetune or docs changes: nothing to check.")
         return 0
@@ -332,41 +462,25 @@ def main(argv: list[str]) -> int:
         r.start("backend")
         r.step("ruff format", "backend", "uv", "run", "ruff", "format", "--check", ".")
         r.step("ruff check", "backend", "uv", "run", "ruff", "check", ".")
-        if tests is None:
-            r.step("pytest", "backend", "uv", "run", "pytest", "-q", "-n", "auto")
-        else:
-            print(
-                f"backend: {len(tests)} affected test files (--all runs every test)",
-                flush=True,
-            )
-            files = [f"tests/{name}" for name in tests]
-            r.step(
-                "pytest", "backend", "uv", "run", "pytest", "-q", "-n", "auto", *files
-            )
+        if tests is not None:
+            print(f"backend: {len(tests)} affected test files, CI runs all", flush=True)
+        run_backend_tests(r, tests)
     elif areas["docs"]:
         r.start("docs")
-        r.step(
-            "test_docs", "backend", "uv", "run", "pytest", "-q", "tests/test_docs.py"
-        )
+        r.heavy("test_docs", "backend", "uv", "run", "pytest", "-q", "tests/test_docs.py")
     if areas["frontend"]:
         r.start("frontend")
-        if not (ROOT / "frontend" / "node_modules").is_dir():
-            r.step("npm ci", "frontend", "npm", "ci")
+        install_frontend(r)
         r.step("lint", "frontend", "npm", "run", "lint")
         # Generates src/api.gen.ts from the backend first (prebuild: gen:api).
-        r.step("build", "frontend", "npm", "run", "build")
+        r.heavy("build", "frontend", "npm", "run", "build")
     if areas["e2e"] and no_e2e:
-        print(paint("e2e skipped (--no-e2e): run the full check before a push", "33"))
+        print(paint("e2e skipped (--no-e2e)", "33"))
     elif areas["e2e"]:
-        r.start("e2e")
         if "frontend/build" in r.failed:
             print("e2e: skipped, the frontend build failed", flush=True)
         else:
-            # Every e2e trigger also runs the frontend build, which generated api.gen.ts, so
-            # not `npm run e2e`. A missing browser fails with Playwright's install hint.
-            began = time.monotonic()
-            r.step("playwright", "frontend", "npx", "playwright", "test")
-            print(f"e2e: {time.monotonic() - began:.0f} s", flush=True)
+            run_e2e(r, specs)
     if areas["finetune"]:
         r.start("finetune")
         r.step("ruff check", "finetune", *FINETUNE, "ruff", "check", ".")
@@ -383,14 +497,7 @@ def main(argv: list[str]) -> int:
             *compile_files,
         )
 
-    if not r.failed:
-        print(paint(f"All {len(r.passed)} checks passed.", "32"))
-        return 0
-    total = len(r.passed) + len(r.failed)
-    print(
-        paint(f"{len(r.failed)} of {total} checks failed: {', '.join(r.failed)}", "31")
-    )
-    return 1
+    return report(r)
 
 
 if __name__ == "__main__":
