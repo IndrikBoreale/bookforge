@@ -104,7 +104,7 @@ export default function DashboardOverview({ projects, loading }: { projects: Pro
             )
           })}
         </div>
-        {projects.some((p) => !p.genre) && <p className="hint">{t('projects.legacyHint')}</p>}
+        {projects.some((p) => !p.genre) && <p className="hint warn">{t('projects.legacyHint')}</p>}
       </section>
     </div>
   )
