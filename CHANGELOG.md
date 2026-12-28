@@ -6,6 +6,12 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.19.1 (2026-12-28)
+
+### Fixes
+
+- [3/6] Share the prompt cache between passages, variants and planning calls (PR #513)
+
 ## 1.19.0 (2026-12-27)
 
 ### Features
