@@ -325,7 +325,7 @@ BOOKFORGE_LIVE_CLAUDE=1 npm run e2e:live
 ```
 
 - **Cost:** about 1.5 to 2.5 USD for a full run. `BOOKFORGE_LIVE_BUDGET_USD` (default 3) is set as the budget of every test project and caps the run: once it is spent, BookForge refuses further Claude calls and the remaining tests are skipped. A single call may go slightly past the cap.
-- **Time:** 20 to 40 minutes; the translation waits for the Batch API (usually minutes, at most an hour).
+- **Time:** 20 to 40 minutes; the translation waits for the Batch API (usually minutes, at most an hour), and so do the fix proposals if the review has five findings or more.
 - **One spec only:** add its name, e.g. `npm run e2e:live -- 03-book`.
 - **Your books are safe:** the suite works in a fresh temporary folder and on ports 8200 and 5190, so it never touches `data` and a running BookForge can stay open.
 - **Checking the start without cost:** `npm run check:live-servers` in the `frontend` folder starts the suite's two servers with the offline fake and without an API key, waits until both answer and stops them. It runs none of the live tests and never calls Claude, also if `BOOKFORGE_LIVE_CLAUDE` is set.

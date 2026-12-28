@@ -10,7 +10,11 @@ test.describe.configure({ mode: 'serial' })
 
 let slug = ''
 
+type Queue = { items: { issue_id: number; chapters: number[]; explanation: string }[] }
+type Fix = { edits: unknown[] } | null
+
 test('review the book, accept a located fix and verify it', async ({ page, api }) => {
+  test.setTimeout(75 * 60_000) // Five findings or more are proposed through the Batch API
   slug = await api.liveProject('Live: Gesamtprüfung', SCRIPT)
   await api.prepareScript(slug)
   await api.plan(slug, OUTLINE)
@@ -19,31 +23,46 @@ test('review the book, accept a located fix and verify it', async ({ page, api }
 
   await page.goto(`/projects/${slug}/book`)
   await page.getByRole('checkbox', { name: t('book.withClaude') }).check()
+  // The review is a batch by default, which may take an hour: here Claude answers right away.
+  await page.getByRole('checkbox', { name: t('book.reviewBatch') }).uncheck()
   await page.getByRole('button', { name: t('book.runReview') }).click()
   await expect(page.getByText(tPattern('book.reviewedAt'))).toBeVisible({ timeout: 10 * 60_000 })
 
-  // Fewer than five findings: the proposals are made right away, not as a batch.
+  // Fewer than five findings are proposed right away, more of them as a batch.
   const proposeAll = page.getByRole('button', { name: tPattern('autofix.queue.proposeAll') })
+  await expect(proposeAll, 'the review has findings').toBeVisible()
   await proposeAll.click()
-  await expect(page.getByText(tPattern('autofix.queue.proposed'))).toBeVisible({
-    timeout: 10 * 60_000,
-  })
-  await expect(page.getByText(t('autofix.queue.proposed', { n: 0 }))).toBeHidden()
+  const proposed = page.getByText(tPattern('autofix.queue.proposed'))
+  const batchRunning = page.getByText(tPattern('autofix.queue.batchRunning'))
+  await expect(proposed.or(batchRunning)).toBeVisible({ timeout: 10 * 60_000 })
+  if (await batchRunning.isVisible()) {
+    await expect(page.getByText(tPattern('autofix.queue.batchEnded'))).toBeVisible({
+      timeout: 50 * 60_000,
+    })
+  }
 
-  // Open the chapter whose proposal has edits and accept it.
-  const accept = page.getByRole('button', { name: t('autofix.accept') })
-  let fixed = 0
-  for (const number of [2, 1]) {
-    await page.goto(`/projects/${slug}/chapters/${number}`)
-    await expect(page.getByRole('textbox', { name: t('chapter.text') })).not.toBeEmpty()
-    if ((await accept.count()) > 0) {
-      fixed = number
+  // The planted contradiction is among the findings, and a proposal for it has located edits.
+  const { items } = await api.call<Queue>('GET', `/projects/${slug}/autofix/queue`)
+  const planted = items.filter((item) => /auge/i.test(item.explanation))
+  expect(planted.length, 'the review finds the two eye colours').toBeGreaterThan(0)
+  let finding: Queue['items'][number] | undefined
+  for (const item of planted) {
+    const fix = await api.call<Fix>('GET', `/projects/${slug}/autofix/issues/${item.issue_id}`)
+    if (fix?.edits.length) {
+      finding = item
       break
     }
   }
-  expect(fixed, 'a proposal with a located edit').toBeGreaterThan(0)
-  const before = await api.content(slug, fixed)
-  await accept.first().click()
+  if (!finding) throw new Error('No proposal for the eye colours has a located edit')
+
+  // Its card is in the check panel of each chapter it concerns; accept the fix there.
+  const both = async () => [await api.content(slug, 1), await api.content(slug, 2)].join('\n')
+  const before = await both()
+  await page.goto(`/projects/${slug}/chapters/${finding.chapters[0]}?panel=check`)
+  const card = page.getByRole('listitem').filter({ hasText: finding.explanation })
+  const accept = card.getByRole('button', { name: t('autofix.accept') })
+  await expect(accept).toBeEnabled()
+  await accept.click()
 
   // Verification runs after accepting; if it was skipped, "Erneut prüfen" runs it (TD-020).
   const verdict = page
@@ -55,10 +74,14 @@ test('review the book, accept a located fix and verify it', async ({ page, api }
     await again.click()
     await expect(verdict.first()).toBeVisible({ timeout: 5 * 60_000 })
   }
-  await expect(page.getByText(t('autofix.fixedIssues'))).toBeVisible()
-  expect(await api.content(slug, fixed)).not.toBe(before)
+  // An unresolved finding is open again instead.
+  await expect(
+    page.getByRole('heading', { name: t('autofix.fixedIssues') }),
+    'the finding counts as fixed',
+  ).toBeVisible()
+  const texts = await both()
+  expect(texts, 'the fix changes the text').not.toBe(before)
   // The planted contradiction is gone: the book no longer gives Mara two eye colours.
-  const texts = [await api.content(slug, 1), await api.content(slug, 2)].join('\n')
   const colours = ['blau', 'grün'].filter((c) => new RegExp(`${c}e[nm]? Augen`).test(texts))
   expect(colours.length, 'eye colours left after the fix').toBeLessThan(2)
 })

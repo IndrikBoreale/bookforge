@@ -15,12 +15,18 @@ test('draft a chapter from its scene plan and rewrite a passage', async ({ page,
 
   await page.goto(`/projects/${slug}/chapters/1`)
   const text = page.getByRole('textbox', { name: t('chapter.text') })
-  await page.getByRole('button', { name: t('chapter.write') }).click()
-  // The live writing view (TD-023) fills the editor while Claude writes.
-  await expect(text).not.toBeEmpty({ timeout: 2 * 60_000 })
-  await expect(page.getByRole('button', { name: t('check.run') })).toBeVisible({
+  // The step bar carries the chapter's next action, whatever tool panel is open.
+  const steps = page.getByRole('navigation', { name: t('workspace.steps.label') })
+  await steps.getByRole('button', { name: t('chapter.write') }).click()
+  // The live writing view (TD-023) shows the text while Claude writes; the editor follows after it.
+  const live = page.locator('.live-text')
+  await expect(live).toBeVisible()
+  await expect(live).not.toHaveText(t('chapter.waiting'), { timeout: 3 * 60_000 })
+  // The draft is stored: the next step is the check.
+  await expect(steps.getByRole('button', { name: t('workspace.steps.runCheck') })).toBeVisible({
     timeout: 10 * 60_000,
   })
+  await expect(text).not.toBeEmpty()
 
   const draft = await api.content(slug, 1)
   expect(words(draft), 'share of the word target').toBeGreaterThan(TARGET * 0.6)
@@ -29,7 +35,8 @@ test('draft a chapter from its scene plan and rewrite a passage', async ({ page,
   expect(draft).toContain('Jonas')
   expect(draft, 'no Markdown headings or notes in the prose').not.toMatch(/^#{1,3}\s/m)
 
-  // Passage rewrite of the first paragraph (TD-003): the variant replaces the selection.
+  // Passage rewrite of the first line (TD-003): the variant replaces the selection.
+  const passage = await text.inputValue()
   await text.click()
   await page.keyboard.press('Control+Home')
   await page.keyboard.press('Shift+End')
@@ -37,5 +44,6 @@ test('draft a chapter from its scene plan and rewrite a passage', async ({ page,
   const accept = page.getByRole('button', { name: t('passage.accept'), exact: true })
   await expect(accept).toBeEnabled({ timeout: 3 * 60_000 })
   await accept.click()
-  await expect(text).not.toHaveValue(draft)
+  await expect(text).not.toHaveValue(passage)
+  expect(await api.content(slug, 1), 'the rewrite is stored').not.toBe(draft)
 })
