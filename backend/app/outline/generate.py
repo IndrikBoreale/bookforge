@@ -68,6 +68,8 @@ class _Plan(BaseModel):
 
 
 OUTLINE_SCHEMA = strict_schema(_Outline)
+# Thinking at high effort counts too: 16,000 cut the outline of 10 chapters
+OUTLINE_MAX_TOKENS = 64_000
 
 # Threads and setups only (derived from the script without touching the outline).
 PLAN_SCHEMA = strict_schema(_Plan)
@@ -152,6 +154,7 @@ def generate_outline(
         profile="outline_generate",
         system=system_text([*context.system_blocks(project), t["outline_system"]]),
         prompt="\n\n".join(parts),
+        max_tokens=OUTLINE_MAX_TOKENS,
     )
     if not result.chapters:
         raise conflict("outline.empty")
