@@ -29,6 +29,7 @@ from app.genres import service as genres
 from app.llm import client as llm
 from app.llm import profiles
 from app.llm.blocks import system_text
+from app.outline import length
 from app.projects import store as projects
 from app.projects.models import Project
 from app.script_review import service as script_review
@@ -174,7 +175,10 @@ def _expand_feedback(project: Project, number: int) -> str:
     target = expand_target(project, number)
     if words >= target:
         raise bad_request("chapter.not_short", number=number, words=words, target=target)
-    return T[project.language]["task_expand"].format(words=words, target=target)
+    limit = length.expand_limit(target, project.length)
+    return T[project.language]["task_expand"].format(
+        words=words, target=target, limit=limit, more=(target + limit) // 2 - words
+    )
 
 
 def prepare(order: Order) -> Order:

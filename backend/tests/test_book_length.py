@@ -2,6 +2,8 @@
 
 import json
 
+import pytest
+
 from app.generation import context, pipeline
 from app.llm import client as llm
 from app.outline import length
@@ -154,7 +156,7 @@ def test_expand_lengthens_a_short_chapter(client, project):
     assert events[-1]["type"] == "done", events[-1]
     prompt = calls[0]["prompt"]
     # Raised from the guide value (3000) to the chapter minimum
-    assert "mindestens 4000 Wörter" in prompt
+    assert "mindestens 4000 und höchstens 4600 Wörter" in prompt
     assert CH1.strip()[:40] in prompt
     chapter = events[-1]["chapter"]
     assert chapter["version_count"] == 2
@@ -162,6 +164,27 @@ def test_expand_lengthens_a_short_chapter(client, project):
     assert chapter["status"] == "review_pending"
     versions = client.get(f"/api/projects/{slug}/chapters/1").json()["versions"]
     assert versions[0]["kind"] == "regenerated"
+
+
+@pytest.mark.parametrize(
+    ("chapter_max", "upper"),
+    [(None, 3250), (3000, 3000), (2800, 2800), (9000, 3250)],
+)
+def test_expand_names_an_upper_bound(client, project, chapter_max, upper):
+    """Target plus 15 %, never above the chapter maximum: "at least" alone went far past it."""
+    slug = project["slug"]
+    client.patch(f"/api/projects/{slug}", json={"length": {"chapter_words_max": chapter_max}})
+    client.put(
+        f"/api/projects/{slug}/outline", json={"entries": [{"title": "A", "target_words": 2800}]}
+    )
+    make_book(client, slug, [("Eins", CH1)])
+
+    order = pipeline.prepare(pipeline.Order(slug, 1, expand=True))
+
+    assert f"mindestens 2800 und höchstens {upper} Wörter" in order.feedback
+    # Aims at the middle: asked for the lower bound, Claude stayed below it
+    words = client.get(f"/api/projects/{slug}/chapters/1").json()["word_count"]
+    assert f"um rund {(2800 + upper) // 2 - words} Wörter" in order.feedback
 
 
 def test_expand_refuses_a_chapter_at_its_target(client, project):
