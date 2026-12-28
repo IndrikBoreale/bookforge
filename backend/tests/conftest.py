@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from app.backup import instance
 from app.config import get_settings
 from app.generation import writing
+from app.jobs import runner
 from app.llm import client as llm
 from app.llm.fake import fake_embedder
 from app.main import create_app
@@ -64,6 +65,7 @@ def _isolate(tmp_path, monkeypatch):
     monkeypatch.setattr(llm, "set_llm", lambda fn: set_llm(legacy_approval(fn)))
     llm.reset_llm()
     writing.RUNS.clear()  # Projects of different tests share their slugs
+    runner._jobs.clear()
     yield
     instance.release()
     get_settings.cache_clear()

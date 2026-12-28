@@ -110,17 +110,13 @@ def kept(written):
     return batch, ask
 
 
-@pytest.mark.parametrize("recorded", [True, False])
-def test_a_batch_the_api_has_forgotten_is_sent_again(written, kept, recorded):
+def test_an_old_batch_is_still_asked_before_a_new_one_is_paid(written, kept):
     batch, ask = kept
     pending = review_batch._pending.load(written)
-    old = datetime.now(UTC) - timedelta(days=29)
-    pending.submitted_at = old if recorded else None  # Not in files of older versions
+    pending.submitted_at = datetime.now(UTC) - timedelta(days=29)
     review_batch._pending.save(written, "", pending)
-    if not recorded:
-        os.utime(review_batch._pending.path(written), times=(old.timestamp(),) * 2)
-    ask()
-    assert len(batch.batches) == 2
+    assert ask() == {"findings": []}
+    assert len(batch.batches) == 1
 
 
 def test_the_time_of_the_file_does_not_make_a_batch_older(written, kept):
@@ -130,14 +126,15 @@ def test_the_time_of_the_file_does_not_make_a_batch_older(written, kept):
     assert len(batch.batches) == 1
 
 
-def test_a_batch_the_api_does_not_know_is_sent_again_once(written, kept):
+@pytest.mark.parametrize("code", ["batch.unknown", "batch.no_results"])
+def test_a_batch_the_api_does_not_have_is_sent_again_once(written, kept, code):
     """E.g. the project came from another computer with another API key."""
     batch, ask = kept
     poll, unknown = batch.poll, {"batch-1"}
 
     def polled(batch_id):
         if batch_id in unknown:
-            raise AppError(400, "llm.model_not_found", model="")
+            raise AppError(400, code)
         return poll(batch_id)
 
     llm.set_batch(batch.submit, polled)
@@ -147,6 +144,21 @@ def test_a_batch_the_api_does_not_know_is_sent_again_once(written, kept):
     with pytest.raises(AppError):
         ask()
     assert len(batch.batches) == 3
+
+
+def test_a_404_that_is_not_the_apis_own_pays_for_no_new_batch(written, kept):
+    batch, ask = kept
+
+    def polled(_batch_id):
+        raise AppError(502, "llm.api_error", status=404)
+
+    llm.set_batch(batch.submit, polled)
+    with pytest.raises(AppError):
+        ask()
+    assert len(batch.batches) == 1
+    llm.set_batch(batch.submit, batch.poll)
+    assert ask() == {"findings": []}
+    assert len(batch.batches) == 1
 
 
 def test_a_cancelled_review_stops_at_once_and_is_no_error(written, caplog):

@@ -17,6 +17,7 @@ from app.llm import profiles
 from app.llm.batch import (  # noqa: F401 (re-exported)
     anthropic_batch_poll,
     anthropic_batch_submit,
+    batch_ask,
     batch_done,
     batch_poll,
     batch_request,

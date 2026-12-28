@@ -22,6 +22,8 @@
       "errored": "Batch processing error.",
       "canceled": "Canceled.",
       "expired": "Expired.",
+      "unknown": "Claude does not find this job. Your API key may belong to another workspace.",
+      "no_results": "Claude no longer has the results of this job. They stay available for 29 days.",
       "missing": "No result received.",
       "budget_exceeded": "The project budget is used up, so the chapter Claude declined was not asked for again. Raise the budget, then translate this chapter on its own."
     },

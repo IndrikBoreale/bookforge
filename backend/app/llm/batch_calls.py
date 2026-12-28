@@ -14,11 +14,20 @@ from typing import Any
 from app.clock import now_iso
 from app.costs.tracker import CallInfo
 from app.db import connect
+from app.errors import AppError
 
 log = logging.getLogger(__name__)
 
 # The API keeps the results of a batch for 29 days
+KEPT = timedelta(days=29)
 KEEP = timedelta(days=30)
+
+
+def is_lost(exc: AppError) -> bool:
+    """A poll failed because the API does not show the batch (deleted, or of another workspace than
+    the API key's) or has no results of it any more. Only with the API key of its workspace can
+    the first one be asked for again."""
+    return exc.detail["code"] in ("batch.unknown", "batch.no_results")
 
 
 def _prompt_chars(params: dict[str, Any]) -> int:

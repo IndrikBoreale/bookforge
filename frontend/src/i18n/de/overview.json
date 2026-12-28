@@ -3,6 +3,7 @@
     "next": "Dein nächster Schritt",
     "withoutScript": "Ohne Script beginnen",
     "byHand": "Kapitel {{number}} von Hand planen",
+    "reportUnreadable": "Alle Kapitel sind freigegeben, aber der letzte Prüfbericht ist nicht lesbar. BookForge weiß daher nicht, ob das ganze Buch schon geprüft ist. Eine neue Prüfung kostet wieder Geld.",
     "way": "So entsteht dein Buch",
     "here": "Hier bist du",
     "words": "{{words}} Wörter",
@@ -140,16 +141,36 @@
         "text": "Claude bearbeitet alle Kapitel auf einmal, das kann einige Stunden dauern. Das Ergebnis erscheint hier.",
         "action": "Zur Übersetzung"
       },
+      "translation_failed": {
+        "title": "Die Übersetzung ist fehlgeschlagen",
+        "text": "Claude hat die Ergebnisse nicht mehr, deshalb fehlen Texte. Starte die Übersetzung noch einmal.",
+        "action": "Zur Übersetzung"
+      },
       "unreadable": {
         "title": "Ein Teil deines Buchs ist nicht lesbar",
         "text": "Vielleicht ist eine Datei beschädigt, daher weiß BookForge nicht, was als Nächstes kommt. In den Einstellungen kannst du eine Sicherung wiederherstellen, auch als Kopie.",
         "action": "Zu den Einstellungen"
+      },
+      "original_unreadable": {
+        "title": "Das Original „{{original}}“ ist nicht lesbar",
+        "text": "Vielleicht ist dort eine Datei beschädigt, daher weiß BookForge nicht, was hier als Nächstes kommt. Dieses Buch selbst ist in Ordnung. Die Sicherungen des Originals findest du in dessen Einstellungen.",
+        "action": "Zu den Einstellungen des Originals"
+      },
+      "original_closed": {
+        "title": "Das Original „{{original}}“ ist nicht lesbar",
+        "text": "Seine Datei project.yaml ist beschädigt, deshalb öffnen sich auch seine Einstellungen nicht. Dieses Buch selbst ist in Ordnung. Kopiere project.yaml aus der neuesten Sicherung des Originals (eine ZIP-Datei) in den Ordner data/projects/{{folder}}. Wo die Sicherungen liegen, steht in den Einstellungen dieses Buchs.",
+        "action": "Zum Sicherungsordner"
       },
       "export": {
         "title": "Exportiere dein Buch",
         "text": "Alle Kapitel sind freigegeben. Hol dir das Buch als Word- oder EPUB-Datei.",
         "action": "Zum Export"
       }
+    }
+  },
+  "errors": {
+    "overview": {
+      "busy": "Das Buch wird gerade von einem anderen Vorgang benutzt. Lade die Seite gleich noch einmal."
     }
   }
 }

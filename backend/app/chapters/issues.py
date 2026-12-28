@@ -4,6 +4,7 @@ from there: Claude rewrites the chapter with the explanation as feedback."""
 
 import hashlib
 import json
+import logging
 import re
 import sqlite3
 from collections import Counter
@@ -13,6 +14,8 @@ from app.clock import now_iso
 from app.errors import conflict
 from app.projects.db import connect
 from app.table import Table, Target
+
+log = logging.getLogger(__name__)
 
 FIX_TEXT = {
     "de": {
@@ -83,11 +86,14 @@ def awaiting_approval(
 
 
 def open_counts(conn) -> Counter[int]:
-    """Number of open problems per chapter, for the chapter list."""
+    """Number of open problems per chapter, for the chapter list. A row that cannot be read does
+    not hide the chapters; `list_issues` still fails on it."""
     counts: Counter[int] = Counter()
-    for row in conn.execute("SELECT chapters FROM chapter_issues WHERE status = 'open'"):
-        for number in set(json.loads(row["chapters"])):
-            counts[number] += 1
+    for row in conn.execute("SELECT id, chapters FROM chapter_issues WHERE status = 'open'"):
+        try:
+            counts.update(set(json.loads(row["chapters"])))
+        except (ValueError, TypeError):
+            log.warning("Row %s of chapter_issues cannot be read", row["id"])
     return counts
 
 
