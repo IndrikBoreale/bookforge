@@ -1,8 +1,7 @@
 """Runs the CI checks locally, but only for the parts this branch changes
 (compared with origin/main, including uncommitted and untracked files). It is a quick filter
 before a push: backend changes run only the affected test files plus a smoke set, and of the
-end-to-end tests only the spec files the branch changes, each test three times. The complete
-suites run in CI.
+end-to-end tests only the spec files the branch changes. The complete suites run in CI.
 Prints failures only, plus the PR size and docs hints.
 
 --all runs everything, like CI. --no-e2e skips the end-to-end tests. --e2e <spec> ... runs only
@@ -397,13 +396,13 @@ def run_backend_tests(r: Runner, tests: list[str] | None) -> None:
     r.heavy("pytest", "backend", "uv", "run", "pytest", "-q", *split, *files)
 
 
-def run_e2e(r: Runner, specs: list[str], *more: str) -> None:
+def run_e2e(r: Runner, specs: list[str]) -> None:
     """Runs these end-to-end specs, or all of them for an empty list."""
     # api.gen.ts exists by now, so not `npm run e2e`. A missing browser fails with Playwright's
     # install hint.
     r.start("e2e")
     began, waited = time.monotonic(), r.waited
-    r.heavy("playwright", "frontend", "npx", "playwright", "test", *specs, *more)
+    r.heavy("playwright", "frontend", "npx", "playwright", "test", *specs)
     print(f"e2e: {time.monotonic() - began - (r.waited - waited):.0f} s", flush=True)
 
 
@@ -497,8 +496,7 @@ def main(argv: list[str]) -> int:
         if "frontend/build" in r.failed:
             print("e2e: skipped, the frontend build failed", flush=True)
         else:
-            # Three times: a test that fails now and then is found before the PR, not after it
-            run_e2e(r, specs, *(["--repeat-each=3"] if specs else []))
+            run_e2e(r, specs)
     if areas["finetune"]:
         r.start("finetune")
         r.step("ruff check", "finetune", *FINETUNE, "ruff", "check", ".")

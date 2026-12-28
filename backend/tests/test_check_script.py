@@ -127,7 +127,7 @@ def test_a_frontend_change_leaves_the_end_to_end_tests_to_ci(steps, monkeypatch,
 def test_a_changed_spec_runs_unless_told_otherwise(steps, monkeypatch):
     branch(monkeypatch, "frontend/e2e/14-print.spec.ts", frontend=True, e2e=True)
     assert check.main([]) == 0
-    assert "npx playwright test 14-print.spec.ts --repeat-each=3" in steps
+    assert "npx playwright test 14-print.spec.ts" in steps
     steps.clear()
     assert check.main(["--no-e2e"]) == 0
     assert not [step for step in steps if "playwright" in step]
