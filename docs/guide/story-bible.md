@@ -31,7 +31,7 @@ The Story Bible is the project's knowledge base: characters, places, organizatio
 
 - Project page → tab **Story Bible** in the area **Plan** (*Planen*).
 - **Story Bible** tab → **Add voice profile** (*Stimmprofil anlegen*) below a confirmed character, also in the series entries of a volume.
-- Chapter view → **More tools** (*Weitere Werkzeuge*) in the rail right of the editor → **Story bible proposals** (*Vorschläge für die Story Bible*), after a draft; the list opens by itself while names are waiting, and the tool shows how many.
+- Chapter view → **More tools** (*Weitere Werkzeuge*) in the rail right of the editor → **Story bible proposals** (*Vorschläge für die Story Bible*), after a draft; the list opens by itself when you open a chapter with waiting names or further ones arrive, and the tool shows how many.
 - **Script** tab → **Names** (*Namen*) in the script review, to add names from the script.
 - In a series, the **Series Bible** (*Reihen-Bible*) on the series page; its entries have the same **Always include** checkbox. See [Series and book import](series.md).
 

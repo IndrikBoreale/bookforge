@@ -28,6 +28,19 @@ async function newChapter(api: Api, title: string, state: 'planned' | 'approved'
   return slug
 }
 
+/** The author comes back to this tab, which then loads what changed elsewhere. */
+const comeBack = (page: Page) => page.evaluate(`document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus'))`)
+const scrolled = (page: Page) => page.evaluate<number>('Math.round(scrollY)')
+const planHeading = (page: Page) => page.getByRole('button', { name: new RegExp(`^${t('workspace.plan.title', { number: 1 })}`) })
+/** The folded card says that something typed in it is not saved. */
+const planMark = (page: Page) => page.locator('.chapter-plan .collapsible-head').getByText(t('workspace.rail.unsaved'))
+/** The author has folded the plan card of a chapter that is still planned: remembered for all chapters. */
+async function foldPlanCard(page: Page, slug: string) {
+  await page.goto(url(slug))
+  await planHeading(page).click()
+  await expect(planHeading(page)).toHaveAttribute('aria-expanded', 'false')
+}
+
 const propose = (api: Api, slug: string, name: string) =>
   api.call('POST', `/projects/${slug}/bible`, { type: 'place', name, description: name, status: 'proposed', first_chapter: 1 })
 
@@ -136,6 +149,159 @@ test('an answer typed in the plan keeps it open on approval, survives closing it
   await question.getByRole('button', { name: t('leave.stay') }).click()
   await plan(page).click()
   await expect(ownAnswer(page)).toHaveValue('Meine Antwort')
+})
+
+for (const { field, typed } of [
+  { field: 'title', typed: (page: Page) => page.getByRole('textbox', { name: new RegExp(t('chapters.title')) }) },
+  { field: 'notes', typed: notes },
+]) {
+  test(`${field} typed while the chapter is accepted elsewhere stays in sight, and the closed plan marks it`, async ({ page, api }) => {
+    const slug = await newChapter(api, `Anderswo abgenommen ${field}`, 'planned')
+    await page.goto(url(slug))
+    await typed(page).fill('Nur hier getippt')
+    await api.call('POST', `${url(slug)}/plan/approve`)
+    await api.call('PUT', `${url(slug)}/content`, { content: TEXT })
+    await api.approveChapter(slug, 1)
+    await comeBack(page)
+    await expect(bar(page).getByText(t('workspace.steps.done'))).toBeVisible()
+    await expect(plan(page)).toHaveAttribute('aria-expanded', 'true')
+    await expect(typed(page)).toBeVisible()
+    await expect(typed(page)).toHaveValue('Nur hier getippt')
+
+    // Closed by the author: the entry says so until the input is saved or discarded
+    await plan(page).click()
+    await expect(typed(page)).toBeHidden()
+    await expect(plan(page)).toHaveAccessibleName(new RegExp(t('workspace.rail.unsaved')))
+    await plan(page).click()
+    await expect(typed(page)).toHaveValue('Nur hier getippt')
+  })
+}
+
+test('reopening a chapter asks before it drops notes that can no longer be saved', async ({ page, api }) => {
+  const slug = await newChapter(api, 'Öffnen mit Eingabe', 'planned')
+  await page.goto(url(slug))
+  await notes(page).fill('Nur hier getippt')
+  await api.call('POST', `${url(slug)}/plan/approve`)
+  await api.call('PUT', `${url(slug)}/content`, { content: TEXT })
+  await api.approveChapter(slug, 1)
+  await comeBack(page)
+  const reopen = button(page, t('chapter.reopen'))
+  await expect(reopen).toBeVisible()
+  // The text written there is shown, although the notes typed here are kept
+  await expect(editor(page)).toHaveValue(TEXT)
+
+  let accept = false
+  const questions: string[] = []
+  page.removeAllListeners('dialog')
+  page.on('dialog', (dialog) => {
+    questions.push(dialog.message())
+    void (accept ? dialog.accept() : dialog.dismiss())
+  })
+  await reopen.click()
+  await expect.poll(() => questions).toEqual([t('leave.replacesPlan')])
+  await expect(reopen).toBeEnabled()
+  await expect(notes(page)).toHaveValue('Nur hier getippt')
+  expect((await api.call<{ status: string }>('GET', url(slug))).status).toBe('approved')
+
+  accept = true
+  await reopen.click()
+  await expect(reopen).toHaveCount(0)
+  await expect(notes(page)).toHaveValue('Notizen')
+  await expect(editor(page)).toHaveValue(TEXT)
+  expect(questions).toHaveLength(2)
+
+  // Nothing unsaved in the plan: no question
+  await api.approveChapter(slug, 1)
+  await page.reload()
+  await reopen.click()
+  await expect(reopen).toHaveCount(0)
+  expect(questions).toHaveLength(2)
+})
+
+test('notes saved with the approval of the plan do not keep it open', async ({ page, api }) => {
+  const slug = await newChapter(api, 'Mit Freigabe gespeichert', 'planned')
+  await page.goto(url(slug))
+  await notes(page).fill('Neue Notizen')
+  await button(page, t('chapter.approvePlan')).click()
+  await expect(plan(page)).toHaveAttribute('aria-expanded', 'false')
+  await expect(plan(page)).toHaveAccessibleName(t('workspace.rail.plan'))
+  await expect(notes(page)).toBeHidden()
+  await plan(page).click()
+  await expect(notes(page)).toHaveValue('Neue Notizen')
+})
+
+for (const { how, id, open } of [
+  { how: 'opening Check', id: 'check.heading', open: (page: Page) => tool(page, 'check.heading').click() },
+  { how: 'opening Revise', id: 'chapter.revise', open: (page: Page) => tool(page, 'chapter.revise').click() },
+  // Not with the mouse, for which Playwright would scroll up to the bar
+  { how: 'the check started in the bar', id: 'check.heading', open: (page: Page) => bar(page).getByRole('button').dispatchEvent('click') },
+]) {
+  test(`after a link to the plan, ${how} leaves the page where it is`, async ({ page, api }) => {
+    const slug = await newChapter(api, `Kein Sprung: ${how}`, 'written', `${TEXT}\n\n`.repeat(80))
+    await page.goto(`${url(slug)}?panel=plan`)
+    await expect(notes(page)).toBeVisible()
+    await button(page, t('chapter.delete')).scrollIntoViewIfNeeded()
+    const before = await scrolled(page)
+    expect(before).toBeGreaterThan(500)
+    await open(page)
+    await expect(rail(page).getByRole('tabpanel', { name: t(id) })).toBeVisible()
+    await expect(page).toHaveURL(/panel=(check|revise)/)
+    expect(await scrolled(page)).toBeGreaterThan(before - 100)
+  })
+}
+
+test('"Edit plan again" shows the fields and the typed answer, also if the card was folded once', async ({ page, api }) => {
+  const slug = await newChapter(api, 'Zugeklappt gemerkt', 'planned')
+  await foldPlanCard(page, slug)
+  await api.call('POST', `${url(slug)}/questions`)
+  await api.call('POST', `${url(slug)}/plan/approve`)
+  await page.reload()
+  await plan(page).click()
+  await ownAnswer(page).fill('Meine Antwort')
+  await button(page, t('chapter.reopenPlan')).click()
+  await expect(bar(page).getByRole('button')).toHaveText([t('chapter.approvePlan')])
+  await expect(notes(page)).toBeEditable()
+  await expect(notes(page)).toBeVisible()
+  await expect(ownAnswer(page)).toHaveValue('Meine Antwort')
+
+  // Its heading folds and unfolds it as always
+  await planHeading(page).click()
+  await expect(planHeading(page)).toHaveAttribute('aria-expanded', 'false')
+  await expect(notes(page)).toBeHidden()
+  await planHeading(page).click()
+  await expect(notes(page)).toBeVisible()
+  await expect(ownAnswer(page)).toHaveValue('Meine Antwort')
+})
+
+test('the folded card of a planned chapter says that input in it is not saved', async ({ page, api }) => {
+  const slug = await newChapter(api, 'Zugeklappt mit Eingabe', 'planned')
+  await api.call('POST', `${url(slug)}/questions`)
+  await page.goto(url(slug))
+  await planHeading(page).click()
+  await expect(planMark(page)).toBeHidden()
+  await planHeading(page).click()
+  for (const field of [notes(page), ownAnswer(page)]) {
+    const saved = await field.inputValue()
+    await field.fill('Nur hier getippt')
+    await expect(planMark(page)).toBeHidden()
+    await planHeading(page).click()
+    await expect(field).toBeHidden()
+    await expect(planMark(page)).toBeVisible()
+    await planHeading(page).click()
+    await expect(field).toHaveValue('Nur hier getippt')
+    await field.fill(saved)
+  }
+  await planHeading(page).click()
+  await expect(planMark(page)).toBeHidden()
+})
+
+test('a plan card that was never folded folds with one click after "Edit plan again"', async ({ page, api }) => {
+  const slug = await newChapter(api, 'Nie zugeklappt', 'approved')
+  await page.goto(`${url(slug)}?panel=plan`)
+  await button(page, t('chapter.reopenPlan')).click()
+  await expect(notes(page)).toBeEditable()
+  await planHeading(page).click()
+  await expect(notes(page)).toBeHidden()
 })
 
 test('questions of Claude still without an answer are counted at the closed plan', async ({ page, api }) => {
@@ -315,11 +481,11 @@ test('the text is at most about 640 px wide, and every entry fits into narrow wi
   const slug = await newChapter(api, 'Breiten')
   await page.goto(url(slug))
   await more(page).click()
-  for (const width of [1440, 1280, 1200, 900, 600]) {
+  for (const width of [1440, 1280, 1200, 900, 600, 400]) {
     await page.setViewportSize({ width, height: 900 })
     const text = (await editor(page).boundingBox())!
     expect(text.width).toBeLessThanOrEqual(650)
-    expect(text.width).toBeGreaterThan(width > 900 ? 600 : 400)
+    expect(text.width).toBeGreaterThan(width > 900 ? 600 : width > 400 ? 400 : 250)
     for (const entry of await rail(page).locator('.chapter-rail-tab').all()) {
       const { x, width: size } = (await entry.boundingBox())!
       expect(x).toBeGreaterThanOrEqual(0)
@@ -327,7 +493,38 @@ test('the text is at most about 640 px wide, and every entry fits into narrow wi
     }
     expect(await page.evaluate('document.documentElement.scrollWidth <= innerWidth')).toBe(true)
   }
+  // Narrower still, the bar at the bottom scrolls
+  await page.setViewportSize({ width: 320, height: 900 })
+  await tool(page, 'chapter.proposals').scrollIntoViewIfNeeded()
+  await expect(tool(page, 'chapter.proposals')).toBeInViewport({ ratio: 1 })
 })
+
+for (const [lang, label] of Object.entries({ de: t('workspace.steps.label'), en: 'Chapter progress' })) {
+  test(`the bar keeps the words, and one line in common window widths (${lang})`, async ({ page, api }) => {
+    const slug = await newChapter(api, `Eine Zeile ${lang}`, 'planned')
+    await page.addInitScript(`localStorage.setItem('bookforge.uiLanguage', '${lang}')`)
+    const nav = page.getByRole('navigation', { name: label })
+    const next = [
+      () => api.call('POST', `${url(slug)}/plan/approve`),
+      () => api.call('PUT', `${url(slug)}/content`, { content: 'Wort '.repeat(12_345) }),
+      () => api.call('POST', `${url(slug)}/check`),
+      () => Promise.resolve(),
+    ]
+    for (const step of next) {
+      await page.goto(url(slug))
+      await expect(nav.getByRole('button')).toBeVisible()
+      for (const width of [1440, 1280, 1201, 1200, 1100, 900]) {
+        await page.setViewportSize({ width, height: 900 })
+        const action = (await nav.getByRole('button').textContent())!
+        expect((await nav.boundingBox())!.height, `${action}, ${width} px`).toBeLessThan(55)
+        const words = nav.locator('.chapter-steps-words')
+        expect((await words.boundingBox())!.width).toBeGreaterThan(30)
+        await expect(words).toHaveText(/^\d+ .* 3000 /)
+      }
+      await step()
+    }
+  })
+}
 
 test('the text begins at most 320 px from the top, also in a volume of a series', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })

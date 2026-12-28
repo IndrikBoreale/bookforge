@@ -8,6 +8,7 @@ import { outlineApi } from '../outlineApi'
 import { translationApi } from '../translationApi'
 import { isShared } from '../variantsApi'
 import { useApiData } from '../useApi'
+import { ask } from '../useLoss'
 import { useUnsaved, useUnsavedInput } from '../useUnsavedInput'
 import ChapterApproval from './ChapterApproval'
 import ChapterEditor from './ChapterEditor'
@@ -44,7 +45,7 @@ export default function ChapterView({ project, number }: Props) {
     () => (isTranslation ? translationApi.sourceText(slug, number).catch(() => null) : Promise.resolve(null)),
     [isTranslation, slug, number],
   )
-  const { chapter, title, setTitle, brief, setBrief, beats, setBeats, content, setContent, showChapter, loaded, apply, discard, dropsPlan, locked, dirtyMeta, dirtyContent, changedPlan, ensureSaved: saveDraft } =
+  const { chapter, title, setTitle, brief, setBrief, beats, setBeats, content, setContent, showChapter, loaded, apply, showAccepted, discard, dropsPlan, locked, dirtyMeta, dirtyContent, changedPlan, ensureSaved: saveDraft } =
     useChapterDraft(slug, number, isTranslation)
   const [feedback, setFeedback] = useState('')
   const [ownBusy, setBusy] = useState<string | null>(null)
@@ -108,6 +109,7 @@ export default function ChapterView({ project, number }: Props) {
     dirty: dirtyMeta || dirtyContent,
     apply,
     showChapter,
+    showAccepted,
     loaded,
     dropsPlan,
     holdsInput: () => passageActive || unsaved((input) => !!input.temporary),
@@ -191,6 +193,7 @@ export default function ChapterView({ project, number }: Props) {
   const plan = useScenePlan({
     approved: !!chapter && !isTranslation && chapter.status !== 'planned',
     requested: panelParam === 'plan',
+    dirtyMeta,
     onClose: () => openPanel(null),
   })
 
@@ -370,7 +373,10 @@ ${chapter.beats}`}
           hasDraft={hasDraft}
           canApprove={canApprove}
           busy={busy}
-          onReopen={() => void run('reopen', () => chaptersApi.reopenChapter(slug, number))}
+          onReopen={() => {
+            // The plan stays fixed, so what was typed in it before the chapter was accepted elsewhere goes
+            if (ask(dirtyMeta && !isTranslation ? t('leave.replacesPlan') : '')) void run('reopen', () => chaptersApi.reopenChapter(slug, number))
+          }}
           onDelete={() => void removeChapter()}
         />
       }

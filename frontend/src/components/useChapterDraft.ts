@@ -101,6 +101,21 @@ export function useChapterDraft(slug: string, number: number, isTranslation: boo
     [isTranslation, showChapter],
   )
 
+  /** Shows a chapter accepted without what is unsaved here: that stays although it cannot be saved now,
+   * and the other fields follow. A field left behind would count as changed here once it is open again. */
+  const showAccepted = useCallback(
+    (detail: ChapterDetail) => {
+      const before = loadedRef.current
+      showChapter(detail)
+      const follow = (field: Field) => (value: string) => (before && isDirty(field, value, before) ? value : detail[field])
+      setTitle(follow('title'))
+      setBrief(follow('brief'))
+      setBeats(follow('beats'))
+      setContent(follow('content'))
+    },
+    [showChapter],
+  )
+
   /** Back to the chapter as it was loaded last. */
   const discard = () => {
     const saved = loadedRef.current
@@ -129,6 +144,7 @@ export function useChapterDraft(slug: string, number: number, isTranslation: boo
     /** The chapter shown last, also right after an answer, before React has rendered it. */
     loaded: useCallback(() => loadedRef.current, []),
     apply,
+    showAccepted,
     discard,
     /** `apply` would drop unsaved title, notes or scene plan: the plan is fixed by now. */
     dropsPlan: (next: ChapterDetail) => dirtyMeta && next.status !== 'approved' && !isPlanEditable(next, isTranslation),

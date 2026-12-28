@@ -67,6 +67,8 @@ type Options = {
   apply: (detail: ChapterDetail) => void
   /** Shows a chapter without touching the fields. */
   showChapter: (detail: ChapterDetail) => void
+  /** Shows an accepted chapter and keeps all unsaved input, though it cannot be saved now. */
+  showAccepted: (detail: ChapterDetail) => void
   /** The chapter shown last. */
   loaded: () => ChapterDetail | null
   /** Showing this chapter would drop unsaved notes or an unsaved scene plan. */
@@ -101,7 +103,7 @@ function movedOn(before: ChapterDetail, next: ChapterDetail) {
  * loads was asked for, so they never cost any input: if showing the chapter would, the page stays as it
  * is and is `outdated`. Also returns the error of a failed poll.
  */
-export function useChapterLock({ slug, number, chapter, busy, working, dirty, apply, showChapter, loaded, dropsPlan, holdsInput, setError, onEnd, onNotCompleted }: Options) {
+export function useChapterLock({ slug, number, chapter, busy, working, dirty, apply, showChapter, showAccepted, loaded, dropsPlan, holdsInput, setError, onEnd, onNotCompleted }: Options) {
   const own = useOwnRequest(slug, number, onEnd)
   const running = chapter?.running ?? null
   const waiting = running !== null && own === null && !busy
@@ -128,8 +130,9 @@ export function useChapterLock({ slug, number, chapter, busy, working, dirty, ap
 
   const show = (detail: ChapterDetail) => {
     if (detail.status === 'approved' && latest.current.dirty) {
-      // Accepted without this input, which can only be saved once the chapter is open again
-      showChapter(detail)
+      // Accepted without this input: the text (of a translation also the title) can be saved once the
+      // chapter is open again; the plan stays fixed, so reopening asks before it drops what was typed there
+      showAccepted(detail)
       setError(new ApiError('chapter.locked', { number }))
     } else apply(detail)
   }
