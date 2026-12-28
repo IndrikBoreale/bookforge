@@ -76,6 +76,9 @@ export default function ChapterView({ project, number }: Props) {
     }
   }, [])
   const ensureSaved = () => track(saveDraft)
+  // Opened again, an accepted chapter keeps its approved plan: input in it from before cannot be saved
+  const losesPlan = locked && dirtyMeta && !isTranslation
+  const confirmReopen = () => ask(losesPlan ? t('leave.replacesPlan') : '')
 
   const check = useChapterCheck({
     slug,
@@ -132,6 +135,7 @@ export default function ChapterView({ project, number }: Props) {
       feedback,
       setFeedback,
       dirty: dirtyMeta || dirtyContent,
+      acceptedLoss: locked && (losesPlan || dirtyContent) ? t('leave.replacesAccepted') : '',
       ensureSaved,
       apply,
       showChapter,
@@ -246,6 +250,7 @@ export default function ChapterView({ project, number }: Props) {
     setError,
     fixParam,
     decision,
+    confirmReopen,
     onFixIssue: (issue, choice) => void fixIssue(issue, choice),
     onDismissIssue: (issue) => void dismissIssue(issue),
   }
@@ -374,8 +379,7 @@ ${chapter.beats}`}
           canApprove={canApprove}
           busy={busy}
           onReopen={() => {
-            // The plan stays fixed, so what was typed in it before the chapter was accepted elsewhere goes
-            if (ask(dirtyMeta && !isTranslation ? t('leave.replacesPlan') : '')) void run('reopen', () => chaptersApi.reopenChapter(slug, number))
+            if (confirmReopen()) void run('reopen', () => chaptersApi.reopenChapter(slug, number))
           }}
           onDelete={() => void removeChapter()}
         />
