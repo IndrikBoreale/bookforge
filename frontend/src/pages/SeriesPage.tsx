@@ -172,7 +172,9 @@ export default function SeriesPage() {
   const discardAll = useDiscardUnsavedInput()
   const projectsData = useApiData(() => projectsApi.listProjects(), [slug])
   const projects = projectsData.data ?? []
-  const { data: costs } = useLiveCosts(() => seriesApi.costs(slug), [slug])
+  const { data: loaded } = useLiveCosts(async () => ({ of: slug, costs: await seriesApi.costs(slug) }), [slug])
+  // Never the costs of the series that was open before
+  const costs = loaded?.of === slug ? loaded.costs : null
   const costAnchor = useAnchor('costs')
   const load = () => Promise.all([seriesData.reload(), projectsData.reload()])
   const { run: act, attempt, error: actionError } = useAction({ reload: load })
