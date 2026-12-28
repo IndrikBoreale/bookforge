@@ -1,0 +1,139 @@
+{
+  "overview": {
+    "next": "Your next step",
+    "withoutScript": "Start without a script",
+    "byHand": "Plan chapter {{number}} by hand",
+    "way": "How your book comes together",
+    "here": "You are here",
+    "words": "{{words}} words",
+    "activity": "Recent activity",
+    "area": {
+      "plan": "Your script turns into an outline, a story bible and a timeline.",
+      "write": "Claude writes chapter by chapter; you revise and approve.",
+      "check": "Claude looks for errors across the whole book, beta readers report their impression.",
+      "publish": "Cover, book info and sales texts, then the finished book as a file."
+    },
+    "waiting": {
+      "heading": "Waiting for you",
+      "none": "Nothing is waiting for you right now.",
+      "bible_one": "{{count}} proposed story bible entry",
+      "bible_other": "{{count}} proposed story bible entries",
+      "timeline_one": "{{count}} proposed timeline or relationship change",
+      "timeline_other": "{{count}} proposed timeline and relationship changes",
+      "findings_one": "{{count}} open finding",
+      "findings_other": "{{count}} open findings",
+      "book_info_one": "{{count}} suggestion for the book info",
+      "book_info_other": "{{count}} suggestions for the book info"
+    },
+    "step": {
+      "finished": {
+        "title": "Finished",
+        "text": "This book is marked as finished.",
+        "action": "Go to export"
+      },
+      "writing": {
+        "title": "Claude is writing chapter {{number}}",
+        "text": "You can watch it being written or do something else.",
+        "action": "Open chapter {{number}}"
+      },
+      "upload_script": {
+        "title": "Upload your script",
+        "text": "A synopsis, a collection of ideas or a first draft is enough. Claude reads it and finds characters, places and contradictions.",
+        "action": "Upload script"
+      },
+      "analyze_script": {
+        "title": "Have your script analysed",
+        "text": "It is new or has changed. Claude only goes on writing once it is analysed.",
+        "action": "Go to the script"
+      },
+      "resolve_script": {
+        "title": "Resolve the open points in the script",
+        "text_one": "Claude found {{count}} contradiction. Decide what is right, then you can go on.",
+        "text_other": "Claude found {{count}} contradictions. Decide what is right, then you can go on.",
+        "action": "Resolve them"
+      },
+      "chapter_plan": {
+        "title": "Approve the plan for chapter {{number}}",
+        "text": "Read the notes and the scene plan and add what is missing. Then Claude can write the chapter.",
+        "action": "Open chapter {{number}}"
+      },
+      "chapter_draft": {
+        "title": "Have chapter {{number}} written",
+        "text": "The plan is approved. Claude turns it into the first draft.",
+        "action": "Open chapter {{number}}"
+      },
+      "chapter_translation": {
+        "title": "Have chapter {{number}} translated",
+        "text": "This chapter has no English text yet.",
+        "action": "Open chapter {{number}}"
+      },
+      "chapter_check": {
+        "title": "Check chapter {{number}}",
+        "text": "The text is there. Start the automatic check and look at its notes.",
+        "action": "Open chapter {{number}}"
+      },
+      "chapter_approval": {
+        "title": "Approve chapter {{number}}",
+        "text": "Read the text one last time. Your approval completes the chapter.",
+        "action": "Open chapter {{number}}"
+      },
+      "create_outline": {
+        "title": "Create the outline",
+        "text": "Claude suggests from your script what happens in which chapter. You change what you do not like.",
+        "action": "Go to the outline"
+      },
+      "add_script": {
+        "title": "Upload your script",
+        "text": "The outline is ready. The script is still missing before it can become chapters.",
+        "action": "Upload script"
+      },
+      "fill_bible": {
+        "title": "Fill the story bible",
+        "text": "Before the outline can become chapters, Claude needs at least one confirmed character or place.",
+        "action": "Go to the story bible"
+      },
+      "fill_timeline": {
+        "title": "Add to the timeline",
+        "text": "Before the outline can become chapters, Claude needs to know when the story takes place.",
+        "action": "Go to the timeline"
+      },
+      "plan_chapters": {
+        "title": "Create the chapters",
+        "text_one": "{{count}} outline entry has no chapter yet.",
+        "text_other": "{{count}} outline entries have no chapter yet.",
+        "action": "Go to the chapters"
+      },
+      "adopt_variant": {
+        "title": "Compare the variant with the original",
+        "text": "All chapters are approved. If you like this version better, you can adopt it into the original.",
+        "action": "Open the comparison"
+      },
+      "review_book": {
+        "title": "Have the whole book reviewed",
+        "text": "All chapters are approved. Claude now looks for errors that only show in context.",
+        "action": "Go to the whole-book review"
+      },
+      "review_running": {
+        "title": "Claude is reviewing the whole book",
+        "text": "You can do something else meanwhile. The result shows up here.",
+        "action": "Go to the whole-book review"
+      },
+      "fix_findings": {
+        "title": "Work through the findings",
+        "text_one": "There is {{count}} open passage to look at.",
+        "text_other": "There are {{count}} open passages to look at.",
+        "action": "Go to the fixes"
+      },
+      "translate": {
+        "title": "Have the chapters translated",
+        "text": "Claude turns the approved chapters of the original into English.",
+        "action": "Go to the translation"
+      },
+      "export": {
+        "title": "Export your book",
+        "text": "All chapters are approved. Get the book as a Word or EPUB file.",
+        "action": "Go to export"
+      }
+    }
+  }
+}

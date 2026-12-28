@@ -57,13 +57,6 @@ a.button.secondary { background: var(--surf); color: var(--tx); border: 1px soli
 a.button.secondary:hover { background: var(--surf2); color: var(--tx); }
 a.button.ghost { background: transparent; color: var(--mu); }
 a.button.ghost:hover { background: var(--surf2); color: var(--tx); }
-.crumbs { padding: var(--sp-3) var(--sp-5) 0; font-family: var(--font-ui); font-size: 0.8rem; color: var(--mu); }
-.crumbs ol { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; }
-.crumbs li { display: inline-flex; align-items: center; min-width: 0; }
-.crumbs li + li::before { content: '›'; padding: 0 6px; opacity: 0.7; }
-.crumbs a { color: var(--mu); text-decoration: none; }
-.crumbs a:hover { color: var(--tx); text-decoration: underline; }
-.crumbs [aria-current] { color: var(--tx); }
 @media (max-width: 700px) {
   .hero-main { flex-wrap: wrap; }
   .hero-actions { flex: 0 1 auto; flex-wrap: wrap; }

@@ -33,7 +33,7 @@ A series groups books as volumes. All volumes share the genre, style settings, n
 
 - Sidebar → **Projects** (*Projekte*): the series card lists your series and creates a new one.
 - The series page opens from the series card or with **Open series** (*Reihe öffnen*) on a volume. It holds **Volumes** (*Bände*) with their covers and **Cost so far** (*Kosten bisher*) per volume, the import form, the **Series Bible** (*Reihen-Bible*) and **Series settings** (*Einstellungen der Reihe*).
-- In a volume: the breadcrumbs above the title start with the series name and lead back to the series page; the project header shows **Volume … of a series**; the **Story Bible** tab shows the entries from the series; its **Settings** (*Einstellungen*) show which settings are the volume's own.
+- In a volume: the **Overview** (*Übersicht*) names the volume number and the series and links to the series page; the **Story Bible** tab shows the entries from the series; its **Settings** (*Einstellungen*) show under **Series settings** (*Einstellungen der Reihe*) which settings are the volume's own.
 
 ## How to use it
 
@@ -44,7 +44,7 @@ A series groups books as volumes. All volumes share the genre, style settings, n
 5. In a volume's **Story Bible**, click **Move confirmed entries of this volume to the series** to share them with all later volumes.
 6. When a volume is finished, click **Generate recap** (*Rückblick erstellen*) on the series page, and **Edit recap** (*Rückblick bearbeiten*) if needed. Regenerate it when chapters were approved after the recap.
 7. When a volume written in BookForge is done, tick **Book is finished** (*Buch ist fertig*) in its **Export** (*Export*) tab, so it counts fully in the series progress.
-8. If a volume changed shared settings, use **Use series settings** (*Einstellungen der Reihe nutzen*) to undo it or **Apply to whole series** (*Für ganze Reihe übernehmen*) to share it.
+8. If a volume changed shared settings, open its **Settings** and use **Use series settings** (*Einstellungen der Reihe nutzen*) to undo it or **Apply to whole series** (*Für ganze Reihe übernehmen*) to share it.
 
 ## Example
 

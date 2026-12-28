@@ -12,6 +12,7 @@ const heading = (page: Page, key: string) => page.getByRole('heading', { name: t
 
 /** Opens every area and compares its pages; an area with one page has no second row. */
 async function expectAreas(page: Page, slug: string, expected: Record<string, string[]>) {
+  expected = { overview: ['overview=areas.overview'], ...expected }
   await page.goto(`/projects/${slug}/chapters`)
   const links = areas(page).getByRole('link')
   await expect(links).toHaveText([...Object.keys(expected).map((area) => t(`areas.${area}`)), t('tabs.settings')])
@@ -53,18 +54,20 @@ test('the areas and pages of a plot variant', async ({ page, api }) => {
 
 test('every old address still opens its page', async ({ page }) => {
   const base = `/projects/${DEMO.project}`
-  const crumb = page.getByRole('navigation', { name: t('shell.breadcrumbs') }).locator('[aria-current="page"]')
+  const header = page.locator('header.hero')
+  // The link of the open page, or its name if it has none
+  const open = header.locator('.area-pages .active, .area-settings.active, .tab-desc strong')
   await page.goto(base)
-  await expect(page).toHaveURL(`${base}/chapters`)
+  await expect(page).toHaveURL(`${base}/overview`)
   const pages: Record<string, string> = { ...Object.fromEntries([...PLAN, ...WRITE, ...CHECK, ...PUBLISH].map((entry) => entry.split('='))), settings: 'tabs.settings', costs: 'costs.tab' }
   for (const [path, label] of Object.entries(pages)) {
     await page.goto(`${base}/${path}`)
-    await expect(crumb).toHaveText(t(label))
+    await expect(open.first()).toHaveText(t(label))
     await expect(page).toHaveURL(`${base}/${path}`)
   }
   // Without a link of its own in this kind of project, but still there
   await page.goto(`/projects/${DEMO.translation}/outline`)
-  await expect(crumb).toHaveText(t('tabs.outline'))
+  await expect(open).toHaveText(t('tabs.outline'))
   await page.goto(`${base}/chapters/1`)
   await expect(areas(page).locator('[aria-current]')).toHaveText(t('areas.write'))
 })

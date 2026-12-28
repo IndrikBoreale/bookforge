@@ -1,0 +1,139 @@
+{
+  "overview": {
+    "next": "Dein nächster Schritt",
+    "withoutScript": "Ohne Script beginnen",
+    "byHand": "Kapitel {{number}} von Hand planen",
+    "way": "So entsteht dein Buch",
+    "here": "Hier bist du",
+    "words": "{{words}} Wörter",
+    "activity": "Letzte Aktivitäten",
+    "area": {
+      "plan": "Aus deinem Script entstehen Buchplan, Story Bible und Zeitlinie.",
+      "write": "Claude schreibt Kapitel für Kapitel, du überarbeitest und gibst frei.",
+      "check": "Claude sucht im ganzen Buch nach Fehlern, Testleser berichten ihren Eindruck.",
+      "publish": "Cover, Buchangaben und Verkaufstexte, dann das fertige Buch als Datei."
+    },
+    "waiting": {
+      "heading": "Wartet auf dich",
+      "none": "Gerade wartet nichts auf dich.",
+      "bible_one": "{{count}} vorgeschlagener Eintrag der Story Bible",
+      "bible_other": "{{count}} vorgeschlagene Einträge der Story Bible",
+      "timeline_one": "{{count}} vorgeschlagene Änderung an Zeitlinie und Beziehungen",
+      "timeline_other": "{{count}} vorgeschlagene Änderungen an Zeitlinie und Beziehungen",
+      "findings_one": "{{count}} offener Fund aus der Prüfung",
+      "findings_other": "{{count}} offene Funde aus der Prüfung",
+      "book_info_one": "{{count}} Vorschlag für die Buchangaben",
+      "book_info_other": "{{count}} Vorschläge für die Buchangaben"
+    },
+    "step": {
+      "finished": {
+        "title": "Fertig",
+        "text": "Dieses Buch ist als fertig markiert.",
+        "action": "Zum Export"
+      },
+      "writing": {
+        "title": "Claude schreibt gerade Kapitel {{number}}",
+        "text": "Du kannst beim Schreiben zusehen oder etwas anderes tun.",
+        "action": "Kapitel {{number}} öffnen"
+      },
+      "upload_script": {
+        "title": "Lade dein Script hoch",
+        "text": "Ein Exposé, eine Ideensammlung oder ein erster Entwurf reicht. Claude liest es und findet Figuren, Orte und Widersprüche.",
+        "action": "Script hochladen"
+      },
+      "analyze_script": {
+        "title": "Lass dein Script analysieren",
+        "text": "Es ist neu oder hat sich geändert. Claude schreibt erst weiter, wenn es analysiert ist.",
+        "action": "Zum Script"
+      },
+      "resolve_script": {
+        "title": "Kläre die offenen Punkte im Script",
+        "text_one": "Claude hat {{count}} Widerspruch gefunden. Entscheide, was gilt, dann geht es weiter.",
+        "text_other": "Claude hat {{count}} Widersprüche gefunden. Entscheide, was gilt, dann geht es weiter.",
+        "action": "Punkte klären"
+      },
+      "chapter_plan": {
+        "title": "Gib den Plan für Kapitel {{number}} frei",
+        "text": "Lies die Notizen und den Szenenplan und ergänze, was fehlt. Danach kann Claude das Kapitel schreiben.",
+        "action": "Kapitel {{number}} öffnen"
+      },
+      "chapter_draft": {
+        "title": "Lass Kapitel {{number}} schreiben",
+        "text": "Der Plan ist freigegeben. Claude schreibt daraus den ersten Entwurf.",
+        "action": "Kapitel {{number}} öffnen"
+      },
+      "chapter_translation": {
+        "title": "Lass Kapitel {{number}} übersetzen",
+        "text": "Dieses Kapitel hat noch keinen englischen Text.",
+        "action": "Kapitel {{number}} öffnen"
+      },
+      "chapter_check": {
+        "title": "Prüfe Kapitel {{number}}",
+        "text": "Der Text ist da. Starte die automatische Prüfung und sieh dir die Hinweise an.",
+        "action": "Kapitel {{number}} öffnen"
+      },
+      "chapter_approval": {
+        "title": "Gib Kapitel {{number}} frei",
+        "text": "Lies den Text ein letztes Mal. Mit deiner Freigabe ist das Kapitel fertig.",
+        "action": "Kapitel {{number}} öffnen"
+      },
+      "create_outline": {
+        "title": "Erstelle den Buchplan",
+        "text": "Claude schlägt aus deinem Script vor, was in welchem Kapitel passiert. Du änderst, was dir nicht gefällt.",
+        "action": "Zum Buchplan"
+      },
+      "add_script": {
+        "title": "Lade dein Script hoch",
+        "text": "Der Buchplan steht. Damit daraus Kapitel werden, fehlt noch das Script.",
+        "action": "Script hochladen"
+      },
+      "fill_bible": {
+        "title": "Fülle die Story Bible",
+        "text": "Damit aus dem Buchplan Kapitel werden, braucht Claude mindestens eine bestätigte Figur oder einen bestätigten Ort.",
+        "action": "Zur Story Bible"
+      },
+      "fill_timeline": {
+        "title": "Ergänze die Zeitlinie",
+        "text": "Damit aus dem Buchplan Kapitel werden, muss Claude wissen, wann die Geschichte spielt.",
+        "action": "Zur Zeitlinie"
+      },
+      "plan_chapters": {
+        "title": "Lege die Kapitel an",
+        "text_one": "{{count}} Eintrag im Buchplan hat noch kein Kapitel.",
+        "text_other": "{{count}} Einträge im Buchplan haben noch kein Kapitel.",
+        "action": "Zu den Kapiteln"
+      },
+      "adopt_variant": {
+        "title": "Vergleiche die Variante mit dem Original",
+        "text": "Alle Kapitel sind freigegeben. Gefällt dir diese Fassung besser, kannst du sie ins Original übernehmen.",
+        "action": "Vergleich öffnen"
+      },
+      "review_book": {
+        "title": "Lass das ganze Buch prüfen",
+        "text": "Alle Kapitel sind freigegeben. Claude sucht jetzt nach Fehlern, die erst im Zusammenhang auffallen.",
+        "action": "Zur Gesamtprüfung"
+      },
+      "review_running": {
+        "title": "Claude prüft gerade das ganze Buch",
+        "text": "Du kannst solange etwas anderes tun. Das Ergebnis erscheint hier.",
+        "action": "Zur Gesamtprüfung"
+      },
+      "fix_findings": {
+        "title": "Arbeite die Funde durch",
+        "text_one": "Es gibt {{count}} offene Stelle, die du dir ansehen solltest.",
+        "text_other": "Es gibt {{count}} offene Stellen, die du dir ansehen solltest.",
+        "action": "Zur Fix-Liste"
+      },
+      "translate": {
+        "title": "Lass die Kapitel übersetzen",
+        "text": "Claude überträgt die freigegebenen Kapitel des Originals ins Englische.",
+        "action": "Zur Übersetzung"
+      },
+      "export": {
+        "title": "Exportiere dein Buch",
+        "text": "Alle Kapitel sind freigegeben. Hol dir das Buch als Word- oder EPUB-Datei.",
+        "action": "Zum Export"
+      }
+    }
+  }
+}

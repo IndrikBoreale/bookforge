@@ -1,0 +1,168 @@
+"""The overview of a book (M33): its next step by the rules of docs/features/guided-ui.md, and what
+waits for the author. It only reads: it calls no Claude, stores nothing and approves nothing."""
+
+from app.autopilot import state as autopilot
+from app.bible import store as bible
+from app.book import review
+from app.chapters import issues, planning
+from app.chapters import store as chapters
+from app.chapters.models import Chapter
+from app.generation import pipeline
+from app.jobs import runner
+from app.overview.models import ChapterStep, NextStep, Overview, StepCode, Waiting, WaitingKind
+from app.prefill import store as prefill
+from app.projects import store as projects
+from app.projects.models import Project
+from app.relations import store as relations
+from app.script_review import service as script_review
+from app.timeline import script as script_timeline
+from app.timeline import store as timeline
+from app.variants import guards as variants
+
+# Steps for what is missing before the outline can become chapters, in this order
+MISSING: dict[str, StepCode] = {
+    "script": "add_script",
+    "bible": "fill_bible",
+    "timeline": "fill_timeline",
+}
+
+
+def get(slug: str) -> Overview:
+    project = projects.get_project(slug)
+    chapter_list = chapters.list_chapters(slug)
+    findings = _findings(project)
+    return Overview(
+        step=_next_step(project, chapter_list, findings),
+        waiting=_waiting(project, findings),
+        chapters=chapter_list,
+    )
+
+
+# --- Next step -------------------------------------------------------------------------
+
+
+def chapter_step(chapter: Chapter, is_translation: bool) -> ChapterStep:
+    """The step the bar above the chapter shows as the current one. `currentStep` in
+    `ChapterSteps.tsx` decides that; e2e/39-overview.spec.ts compares the two for every state."""
+    has_draft = chapter.version_count > 0
+    if is_translation:
+        return "chapter_approval" if has_draft else "chapter_draft"
+    if chapter.status == "planned":
+        return "chapter_plan"
+    if not has_draft:
+        return "chapter_draft"
+    return "chapter_approval" if chapter.status == "auto_checked" else "chapter_check"
+
+
+def _next_step(project: Project, chapter_list: list[Chapter], findings: int) -> NextStep:
+    """The first rule that applies; the numbers are those of the table in the spec."""
+    slug, is_translation = project.slug, bool(project.translation_of)
+    if project.finished:  # 1
+        return NextStep(code="finished")
+    if (number := _being_written(slug, chapter_list)) is not None:  # 2
+        return NextStep(code="writing", chapter=number)
+    plan = None if is_translation else planning.status(slug)
+    if plan and (step := _script_step(slug, plan.script, plan.outline_entries, chapter_list)):
+        return step  # 3, 4
+    if waiting := next((c for c in chapter_list if c.status != "approved"), None):  # 5
+        return NextStep(code=chapter_step(waiting, is_translation), chapter=waiting.number)
+    if plan is None:  # 11
+        return NextStep(code="translate" if _untranslated(project, chapter_list) else "export")
+
+    following = len(chapter_list) + 1
+    if not plan.outline_entries and not chapter_list:  # 6
+        return NextStep(code="create_outline")
+    if plan.unplanned:  # 7
+        for requirement, code in MISSING.items():
+            if requirement in plan.missing:
+                return NextStep(code=code, by_hand=following)
+        return NextStep(code="plan_chapters", count=len(plan.unplanned))
+    if project.variant_of and projects.stored(project.variant_of):  # 8
+        return NextStep(code="adopt_variant")
+    # Without an outline nothing says that the last chapter is the end of the book
+    by_hand = None if plan.outline_entries else following
+    if not _reviewed(slug, chapter_list):  # 9
+        running = runner.is_running("book_review", slug)
+        return NextStep(code="review_running" if running else "review_book", by_hand=by_hand)
+    if findings:  # 10
+        return NextStep(code="fix_findings", count=findings, by_hand=by_hand)
+    return NextStep(code="export", by_hand=by_hand)  # 11
+
+
+def _being_written(slug: str, chapter_list: list[Chapter]) -> int | None:
+    for chapter in chapter_list:
+        key = (slug, chapter.number)
+        if pipeline.running_request(*key) == "draft" or key in autopilot.RUNNING:
+            return chapter.number
+    return None
+
+
+def _script_step(
+    slug: str, status: str, outline_entries: int, chapter_list: list[Chapter]
+) -> NextStep | None:
+    if status == "no_script":
+        new = not outline_entries and not chapter_list
+        return NextStep(code="upload_script", by_hand=1) if new else None
+    if status in ("not_analyzed", "stale"):
+        return NextStep(code="analyze_script")
+    if status == "needs_resolution":
+        return NextStep(code="resolve_script", count=script_review.get_review(slug).open_count)
+    return None
+
+
+def _untranslated(project: Project, chapter_list: list[Chapter]) -> bool:
+    """Nothing is translated yet, or the original has new approved chapters."""
+    if not chapter_list:
+        return True
+    source = project.translation_of or ""
+    if projects.stored(source) is None:
+        return False
+    here = {c.number for c in chapter_list}
+    return any(
+        c.status == "approved" and c.number not in here for c in chapters.list_chapters(source)
+    )
+
+
+def _reviewed(slug: str, chapter_list: list[Chapter]) -> bool:
+    """The last whole-book review read every chapter as it was approved."""
+    report = review.latest(slug)
+    if report is None or not {c.number for c in chapter_list} <= set(report.chapters):
+        return False
+    return all(c.approved_at is None or c.approved_at <= report.created_at for c in chapter_list)
+
+
+# --- Waiting for the author -----------------------------------------------------------------
+
+
+def _waiting(project: Project, findings: int) -> list[Waiting]:
+    slug = project.slug
+    proposed = sum(e.status == "proposed" for e in bible.list_entities(slug))
+    counts: dict[WaitingKind, int] = {"bible": proposed}
+    if not project.translation_of:  # A translation has no pages for the rest
+        suggestions = prefill.get(slug)
+        counts["timeline"] = _timeline_proposals(slug)
+        counts["findings"] = findings
+        counts["book_info"] = len(suggestions.fields) if suggestions else 0
+    return [Waiting(kind=kind, count=count) for kind, count in counts.items() if count]
+
+
+def _timeline_proposals(slug: str) -> int:
+    """Everything on the timeline page with a "proposed" badge. What a plot variant shares with its
+    original is left out: the variant cannot confirm it."""
+    start = variants.first_open(slug)
+    chapter_rows = [c for c in timeline.overview(slug).chapters if c.number >= start]
+    return (
+        sum(s.status == "proposed" for c in chapter_rows for s in c.states)
+        + sum(bool(c.timeline and c.timeline.status == "proposed") for c in chapter_rows)
+        + sum(r.proposed and r.chapter >= start for r in relations.list_relations(slug))
+        + sum(e.status == "proposed" for e in script_timeline.get_timeline(slug).events)
+    )
+
+
+def _findings(project: Project) -> int:
+    """Open findings of the fix queue; a variant cannot fix those of shared chapters only."""
+    if project.translation_of:
+        return 0
+    start = variants.first_open(project.slug)
+    found = issues.list_issues(project.slug, "open")
+    return sum(max(i.chapters, default=start) >= start for i in found)

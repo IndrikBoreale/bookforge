@@ -1,0 +1,44 @@
+/* First page of a book (components/OverviewTab.tsx): a centred column with rows instead of cards. */
+.book-overview { display: flex; flex-direction: column; gap: var(--sp-7); max-width: 1040px; margin: var(--sp-7) auto 0; }
+.book-overview.new { max-width: 880px; }
+.book-overview h3 { margin: 0 0 var(--sp-2); font-size: 0.95rem; }
+.overview-top { display: flex; align-items: flex-start; gap: var(--sp-6); }
+.overview-cover { display: flex; flex: none; flex-direction: column; align-items: center; gap: var(--sp-2); width: 120px; }
+.overview-cover .book-cover { width: 120px; height: 192px; align-items: flex-start; }
+.cover-change { position: relative; overflow: hidden; border-radius: var(--r-sm); font-family: var(--font-ui); font-size: 0.85rem; color: var(--mu); text-align: center; text-decoration: underline; text-underline-offset: 3px; }
+.cover-change:hover { color: var(--tx); }
+.cover-change:focus-within { box-shadow: var(--focus); }
+/* The whole link opens the file picker, which stays reachable with the keyboard */
+.cover-change input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.overview-main { flex: 1; min-width: 0; }
+.overview-eyebrow { margin: 0 0 var(--sp-2); font-family: var(--font-ui); font-size: 0.85rem; font-weight: 600; color: var(--ac); }
+.overview-step h2 { margin: 0; font-size: 2rem; overflow-wrap: anywhere; }
+.overview-step h2 + p { max-width: 60ch; margin: var(--sp-3) 0 var(--sp-4); }
+.overview-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); font-family: var(--font-ui); font-size: 0.9rem; }
+.overview-actions .button { padding: 9px 18px; }
+.overview-main .labels { align-items: center; margin-top: var(--sp-5); font-family: var(--font-ui); font-size: 0.85rem; color: var(--mu); }
+.book-series { margin-left: var(--sp-1); }
+.overview-columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--sp-7); align-items: start; }
+.overview-rows { margin: 0; padding: 0; list-style: none; font-family: var(--font-ui); font-size: 0.95rem; }
+.overview-rows li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--sp-3); padding: 11px 0; border-top: 1px solid var(--hairline); }
+.overview-rows a { flex: 1 1 160px; min-width: 0; text-decoration: none; overflow-wrap: anywhere; }
+.overview-rows a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.overview-rows svg { align-self: center; color: var(--mu); }
+.overview-number { min-width: 1.4em; color: var(--mu); font-variant-numeric: tabular-nums; }
+.overview-words { min-width: 6.5em; font-size: 0.85rem; text-align: right; }
+.overview-areas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-5); margin: 0; padding: 0; list-style: none; font-family: var(--font-ui); }
+.overview-areas li { padding-top: var(--sp-3); border-top: 2px solid var(--hairline); }
+.overview-areas li[aria-current] { border-top-color: var(--ac); }
+.overview-areas p { margin: 6px 0 0; font-size: 0.88rem; color: var(--mu); }
+.overview-here { margin-left: var(--sp-2); font-size: 0.8rem; color: var(--ac); }
+.overview-more { display: inline-flex; align-items: center; gap: 6px; margin-left: -14px; }
+.overview-more[aria-expanded='true'] svg { transform: rotate(90deg); }
+.book-overview .activity-feed { margin-top: var(--sp-3); }
+@media (max-width: 1000px) {
+  .overview-columns { grid-template-columns: minmax(0, 1fr); }
+  .overview-areas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .overview-top { flex-direction: column; }
+  .overview-words { min-width: 0; margin-left: calc(1.4em + var(--sp-3)); }
+}
