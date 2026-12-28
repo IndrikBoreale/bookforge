@@ -30,11 +30,13 @@ export default function AppSidebar() {
 
   const entry = ({ to, labelKey, icon: Icon, atBottom }: (typeof NAV)[number]) => {
     const fault = atBottom && hasFault(status)
+    const name = fault ? `${t(labelKey)}: ${t('appSettings.fault')}` : t(labelKey)
     return (
-      <NavLink key={to} to={to} end={to === '/'} title={fault ? `${t(labelKey)}: ${t('appSettings.fault')}` : t(labelKey)}>
+      // The label is hidden in a narrow window, so the link says itself what the dot means
+      <NavLink key={to} to={to} end={to === '/'} title={name} aria-label={fault ? name : undefined}>
         <Icon size={16} />
         <span className="side-label">{t(labelKey)}</span>
-        {fault && <span className="side-fault" role="img" aria-label={t('appSettings.fault')} />}
+        {fault && <span className="side-fault" />}
         {to === '/' && projects.length > 0 && <span className="count side-label">{projects.length}</span>}
       </NavLink>
     )

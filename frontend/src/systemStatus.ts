@@ -48,7 +48,8 @@ export const keyMissing = ({ health }: Status) => !!health && !health.api_key_co
 export const hasFault = (s: Status) =>
   s.offline ||
   keyMissing(s) ||
-  !!s.sync?.last_error ||
+  // Switched off, an old error of it no longer matters
+  !!(s.sync?.configured && s.sync.last_error) ||
   !!s.health?.unreadable_projects.length ||
   (s.health?.languagetool === 'unavailable' && seen())
 

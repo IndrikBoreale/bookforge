@@ -1,7 +1,10 @@
 """Context sync with two simulated devices against a local bare repo."""
 
+import contextlib
 import shutil
 import subprocess
+import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -283,3 +286,30 @@ def test_unreachable_remote_reports_error(device, monkeypatch, tmp_path):
     assert exc.value.detail["code"].startswith("sync.")
     # On startup this is not an error.
     sync.pull_on_startup()
+
+
+def test_two_status_requests_do_not_look_like_a_running_sync(device, monkeypatch):
+    """The settings page and the mark in the sidebar ask at the same time."""
+    device("a")
+    first_is_in, go_on = threading.Event(), threading.Event()
+
+    def pending():
+        first_is_in.set()
+        go_on.wait(10)
+        return 0
+
+    monkeypatch.setattr(sync, "_pending", pending)
+    with ThreadPoolExecutor(2) as pool:
+        first = pool.submit(sync.status)
+        assert first_is_in.wait(10)
+        second = pool.submit(sync.status)
+        with contextlib.suppress(TimeoutError):  # it waits for the first one
+            second.result(0.3)
+        go_on.set()
+        assert [first.result(10).state, second.result(10).state] == ["idle", "idle"]
+
+
+def test_a_running_sync_is_busy(device):
+    device("a")
+    with sync._lock:
+        assert sync.status().state == "busy"

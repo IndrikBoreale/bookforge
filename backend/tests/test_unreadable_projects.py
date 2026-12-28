@@ -56,3 +56,13 @@ def test_a_series_shows_its_other_volumes(client, saga, part):
     assert found["missing_volumes"] == [{"number": 2, "slug": second, "files_here": True}]
     assert client.get(f"/api/series/{series}/costs").status_code == 200
     assert series_store.get_series(series).volumes == [first, second]
+
+
+def test_another_damaged_series_is_no_fault_of_the_volumes(client, saga):
+    series, first, second = saga
+    other = series_store.series_root() / "andere"
+    other.mkdir()
+    (other / "series.yaml").write_text("title: [", "utf-8")
+    found = client.get(f"/api/series/{series}").json()
+    assert [v["slug"] for v in found["volume_info"]] == [first, second]
+    assert found["missing_volumes"] == []

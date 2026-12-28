@@ -2,8 +2,8 @@
   "home": {
     "keyMissing": "No API key is configured yet. Without it, Claude can neither write nor check anything. Add ANTHROPIC_API_KEY to the .env file and restart BookForge.",
     "toSettings": "Open the system status",
-    "unreadable_one": "One book cannot be read: the file project.yaml in the folder data/projects/{{folders}} is damaged or locked right now. Reload the page. If that does not help, restore this file from a backup. BookForge does not change the texts in the folder.",
-    "unreadable_other": "{{count}} books cannot be read: the file project.yaml in these folders below data/projects is damaged or locked right now: {{folders}}. Reload the page. If that does not help, restore the files from a backup. BookForge does not change the texts in the folders."
+    "unreadable_one": "One book cannot be read: the file project.yaml in the folder data/projects/{{folders}} is damaged or locked right now. Reload the page. If that does not help, open a backup of the book (ZIP file) and copy project.yaml from the folder project back by hand; “Import project” does not work here. BookForge does not change the texts in the folder.",
+    "unreadable_other": "{{count}} books cannot be read: the file project.yaml in these folders below data/projects is damaged or locked right now: {{folders}}. Reload the page. If that does not help, open a backup of each book (ZIP file) and copy project.yaml from the folder project back by hand; “Import project” does not work here. BookForge does not change the texts in the folders."
   },
   "appSettings": {
     "intro": "These settings apply to BookForge and all books. Genre, sentence lengths and backups are in the settings of each book.",

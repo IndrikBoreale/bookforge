@@ -73,13 +73,32 @@ test('a book that cannot be read is named and does not take the page down', asyn
     await expect(main(page)).toContainText(t('home.unreadable', { count: 1, folders: slug }))
     // The other books and the sidebar work as usual
     await expect(main(page).locator('a[href="/projects/nebelkueste"]').first()).toBeVisible()
-    await expect(settingsLink(page)).toHaveAccessibleName(`${t('nav.settings')} ${t('appSettings.fault')}`)
+    await expect(settingsLink(page)).toHaveAccessibleName(`${t('nav.settings')}: ${t('appSettings.fault')}`)
     await settingsLink(page).click()
     await expect(main(page)).toContainText(slug)
   } finally {
     writeFileSync(`${file}.whole`, text)
     renameSync(`${file}.whole`, file)
   }
+})
+
+test('an old error of a sync that is switched off is no fault', async ({ page, api }) => {
+  const sync = await api.call<object>('GET', '/sync')
+  let configured = true
+  await page.route('**/api/sync', (route) => route.fulfill({ json: { ...sync, configured, last_error: 'sync.git_failed' } }))
+  await page.goto('/settings')
+  await expect(settingsLink(page)).toHaveAccessibleName(new RegExp(t('appSettings.fault')))
+  configured = false
+  await page.reload()
+  await expect(main(page)).toContainText(t('sync.off'))
+  await expect(settingsLink(page)).toHaveAccessibleName(t('nav.settings'))
+})
+
+test('the mark keeps the name of the settings in a narrow window', async ({ page, api }) => {
+  await page.setViewportSize({ width: 800, height: 900 })
+  await withHealth(page, api, { api_key_configured: false })
+  await page.goto('/')
+  await expect(settingsLink(page)).toHaveAccessibleName(`${t('nav.settings')}: ${t('appSettings.fault')}`)
 })
 
 test('the settings fit into a narrow window', async ({ page }) => {

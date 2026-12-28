@@ -53,7 +53,7 @@ It can take a minute or two until new credits are usable. If the error stays aft
 
 1. At https://console.anthropic.com, open **API Keys** → **Create Key**, name it `BookForge` and copy it (it starts with `sk-ant-`; you only see it once).
 2. [Open `.env`](#open-the-env-file) and add the line `ANTHROPIC_API_KEY=` followed by the key.
-3. [Restart BookForge](#restart-bookforge). The **System status** box on the start page should now say **configured**.
+3. [Restart BookForge](#restart-bookforge). The **System status** box under **Settings** (at the bottom of the sidebar) should now say **configured**.
 
 ### API key rejected
 

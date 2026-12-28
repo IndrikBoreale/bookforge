@@ -109,3 +109,13 @@ def test_the_costs_of_a_series_keep_a_damaged_volume(client, saga):
     damage(second)
     assert client.get(f"/api/series/{series}/costs").json() == before
     assert [v["slug"] for v in before["volumes"]] == [first, second]
+
+
+def test_the_costs_of_a_series_are_never_too_low(client, saga):
+    """A translation that cannot be read may belong to a volume: no sum instead of a wrong one."""
+    series, first, _ = saga
+    translation = client.post(f"/api/projects/{first}/translations").json()["slug"]
+    call(translation, 5.0)
+    assert client.get(f"/api/series/{series}/costs").json()["cost_usd"] > 0
+    damage(translation)
+    assert refused(client, "GET", f"/api/series/{series}/costs")
