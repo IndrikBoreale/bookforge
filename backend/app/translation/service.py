@@ -16,12 +16,12 @@ from app.translation.batch import (
     _approved_source_chapters,
     _book_prompt,
     _chapter_prompt,
+    chapters_to_translate,
     latest_job,
-    open_chapters,
+    paying_for,
     poll,
-    require_open_chapters,
+    require_chapters,
     start_batch,
-    translating_alone,
 )
 from app.translation.glossary import (
     GLOSSARY_SCHEMA,
@@ -60,10 +60,9 @@ __all__ = [
     "generate_glossary",
     "latest_job",
     "list_glossary",
-    "open_chapters",
     "overview",
     "poll",
-    "require_open_chapters",
+    "require_chapters",
     "require_translation",
     "retranslate",
     "source_text",
@@ -114,25 +113,20 @@ def create_translation(source_slug: str) -> Project:
 
 
 def retranslate(slug: str, number: int, feedback: str = "") -> None:
-    require_translation(slug)
-    with translating_alone(slug, number):
-        _retranslate(slug, number, feedback)
-
-
-def _retranslate(slug: str, number: int, feedback: str) -> None:
     _target, source = require_translation(slug)
     chapters.require_editable(slug, number)
     if number not in _approved_source_chapters(source.slug):
         raise bad_request("translation.source_not_approved", number=number)
-    previous = chapters.current_content(slug, number) if feedback.strip() else ""
-    data = complete_model(
-        _Chapter,
-        profile="translation_chapter",
-        system=system_prompt(slug),
-        prompt=_chapter_prompt(source.slug, number, previous, feedback),
-        max_tokens=32000,
-    )
-    _save_translation(slug, number, data)
+    with paying_for(slug, number):
+        previous = chapters.current_content(slug, number) if feedback.strip() else ""
+        data = complete_model(
+            _Chapter,
+            profile="translation_chapter",
+            system=system_prompt(slug),
+            prompt=_chapter_prompt(source.slug, number, previous, feedback),
+            max_tokens=32000,
+        )
+        _save_translation(slug, number, data)
 
 
 def source_text(slug: str, number: int) -> dict:
@@ -158,7 +152,7 @@ def overview(slug: str) -> TranslationOverview:
         glossary=list_glossary(slug),
         job=latest_job(slug),
         source_chapters=_approved_source_chapters(source.slug),
-        open_chapters=open_chapters(slug, source.slug),
+        to_translate=chapters_to_translate(slug, source.slug),
         untranslated_rules=_same(target.genre_settings.custom, source.genre_settings.custom),
         untranslated_naming_rules=_same(target.naming_rules, source.naming_rules),
     )

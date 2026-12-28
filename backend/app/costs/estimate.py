@@ -113,7 +113,7 @@ def _translation(slug: str) -> tuple[str, bool, int, int, int]:
     from app.translation import service
 
     _target, source = service.require_translation(slug)
-    numbers = service.require_open_chapters(slug, source.slug)
+    numbers = service.require_chapters(slug, source.slug)
     model = profiles.model("translation_chapter")
     system = tokens(service.system_prompt(slug), model)
     input_tokens = output = 0

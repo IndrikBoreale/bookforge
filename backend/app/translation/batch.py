@@ -5,7 +5,6 @@ goes on instead of a new batch if the API has them after all (`_resumed`), so no
 twice. An answer that cannot be used fails only its part. A poll that was cut off (full disk,
 locked file, crash) goes on with what is still `pending` and adds no text twice."""
 
-import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 
@@ -35,8 +34,6 @@ from app.translation.results import (
     _save_part,
     _version_since,
 )
-
-log = logging.getLogger(__name__)
 
 TABLE = "translation_jobs"
 
@@ -85,24 +82,20 @@ def _approved_source_chapters(source_slug: str) -> list[int]:
     return [c.number for c in chapters.list_chapters(source_slug) if c.status == "approved"]
 
 
-def _approved(slug: str) -> set[int]:
-    return {c.number for c in chapters.list_chapters(slug) if c.status == "approved"}
-
-
-def open_chapters(slug: str, source_slug: str) -> list[int]:
-    """What a batch translates: approved in the original, not yet approved in the translation."""
-    done = _approved(slug)
+def chapters_to_translate(slug: str, source_slug: str) -> list[int]:
+    """What a batch translates. A chapter approved in the translation keeps its text, so its
+    result would be paid and thrown away (#563)."""
+    done = {c.number for c in chapters.list_chapters(slug) if c.status == "approved"}
     return [n for n in _approved_source_chapters(source_slug) if n not in done]
 
 
-def require_open_chapters(slug: str, source_slug: str) -> list[int]:
-    numbers = open_chapters(slug, source_slug)
-    if not numbers:
-        nothing = not _approved_source_chapters(source_slug)
-        # i18n-codes: translation.no_source_chapters translation.all_approved
-        reason = "no_source_chapters" if nothing else "all_approved"
-        raise bad_request(f"translation.{reason}")
-    return numbers
+def require_chapters(slug: str, source_slug: str) -> list[int]:
+    """`chapters_to_translate`, or the reason why there are none."""
+    if numbers := chapters_to_translate(slug, source_slug):
+        return numbers
+    if _approved_source_chapters(source_slug):
+        raise bad_request("translation.nothing_to_translate")
+    raise bad_request("translation.no_source_chapters")
 
 
 def _chapter_request(source_slug: str, system: str, number: int) -> dict:
@@ -143,40 +136,40 @@ def running_job(slug: str) -> TranslationJob | None:
     return job if job and job.status == "in_progress" else None
 
 
-# (project, chapter) that Claude translates on its own right now
-_alone = Busy()
+# What is being sent to Claude right now, before a job or a text says so: the slug for a batch,
+# (slug, chapter) for a chapter on its own. Each claims its own key first and then looks for the
+# others, so of two requests at the same time at most one pays (#558).
+_paying = Busy()
 
 
 @contextmanager
-def translating_alone(slug: str, number: int) -> Iterator[None]:
-    """Around the translation of one chapter. Refused if a batch has the chapter or is being
-    started, or if it is being translated already: it would be paid twice, and one text would be
-    added on top of the other."""
-    with _alone.guard((slug, number), "translation.job_running"):
-        # After the claim, as a start looks at the claims after its own. The starts first: one that
-        # is over by now has stored its job
-        starting = slug in JOBS.starts
-        job = running_job(slug)
-        if starting or (job and str(number) in job.chapters):
+def paying_for(slug: str, number: int) -> Iterator[None]:
+    """While Claude translates this chapter on its own. Refused if a batch pays for it, too."""
+    with _paying.guard((slug, number), "translation.job_running"):
+        # In this order: a start stores its job before it lets go of its key
+        if slug in _paying:
+            raise conflict("translation.job_running")
+        if (job := running_job(slug)) and str(number) in job.chapters:
             raise conflict("translation.job_running")
         yield
 
 
 def start_batch(slug: str) -> TranslationJob:
-    require_translation(slug)
-    with JOBS.starting(slug, "translation.job_running"):
-        return _start(slug)
-
-
-def _start(slug: str) -> TranslationJob:
     _target, source = require_translation(slug)
-    if any((slug, n) in _alone for n in open_chapters(slug, source.slug)):
+    with _paying.guard(slug, "translation.job_running"):
+        if any((slug, n) in _paying for n in _approved_source_chapters(source.slug)):
+            raise conflict("translation.job_running")
+        return _start(slug, source)
+
+
+def _start(slug: str, source: Project) -> TranslationJob:
+    if running_job(slug):
         raise conflict("translation.job_running")
     if _resumed(slug):
         return latest_job(slug)
     if any(e.status == "proposed" for e in list_glossary(slug)):
         raise bad_request("translation.glossary_open")
-    numbers = require_open_chapters(slug, source.slug)
+    numbers = require_chapters(slug, source.slug)
 
     system = system_prompt(slug)
     requests = [_chapter_request(source.slug, system, n) for n in numbers]
@@ -254,7 +247,8 @@ def _take_over(slug: str, row: dict) -> None:
         if custom_id == "book":
             return _book_request(source, system)
         number = int(custom_id.removeprefix("ch-"))
-        if number in _approved(slug):  # Meanwhile: the answer would be thrown away
+        approved = [c.number for c in chapters.list_chapters(slug) if c.status == "approved"]
+        if number in approved:  # Meanwhile: the answer would be thrown away
             return None
         return _chapter_request(source.slug, system, number)
 
