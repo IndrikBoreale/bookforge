@@ -1,5 +1,6 @@
 import pytest
 
+from app.config import get_settings
 from app.costs import calibration, estimate, pricing
 from app.generation import pipeline
 from tests.helpers.usage_rows import call
@@ -141,3 +142,37 @@ def test_a_first_draft_pays_for_writing_the_cache(client, project):
             cache_write_1h_tokens=book,
         )
     )
+
+
+# profile, model, switch BOOKFORGE_PLAN_SHARES_CACHE, whether a draft can read the book block
+LEFT_BEHIND = [
+    ("draft", "claude-opus-5-5", False, True),
+    ("autopilot_passage", "claude-opus-5-5", False, True),
+    ("draft", "claude-opus-5-6", False, False),  # A cache belongs to one model
+    ("clarify", "claude-opus-5-5", False, False),  # An answer schema starts the cache over
+    ("scene_plan", "claude-opus-5-5", False, False),
+    ("clarify", "claude-opus-5-5", True, True),
+    ("scene_plan", "claude-opus-5-5", True, True),
+    ("scene_plan", "claude-sonnet-5-5", True, False),
+    ("autofix_propose", "claude-opus-5-5", True, False),
+    ("entity_extraction", "claude-sonnet-5-5", True, False),
+    (None, "claude-opus-5-5", True, False),  # From before M32: unknown, so not for sure
+]
+
+
+@pytest.mark.parametrize(("profile", "model", "switch", "read"), LEFT_BEHIND)
+def test_only_a_call_without_a_schema_leaves_a_book_block_for_the_draft(
+    client, project, monkeypatch, profile, model, switch, read
+):
+    monkeypatch.setattr(get_settings(), "bookforge_plan_shares_cache", switch)
+    slug = project["slug"]
+    client.post(f"/api/projects/{slug}/chapters", json={"title": "Licht"})
+    first = estimate.estimate(slug, "draft", 1).cost_usd
+
+    call(slug, profile=profile, action="other", model=model)
+
+    after = estimate.estimate(slug, "draft", 1).cost_usd
+    system, *_ = pipeline.draft_parts(slug, 1, "")
+    # Read at USD 0.20 instead of written for an hour at USD 8 per million
+    saved = estimate.tokens(system[0]) * 7.8 / 1_000_000 if read else 0
+    assert first - after == pytest.approx(saved)
