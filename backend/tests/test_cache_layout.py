@@ -62,6 +62,7 @@ def call(client, slug: str, kind: str) -> None:
     elif kind == "outline":
         client.post(f"{base}/outline/generate", json={})
     elif kind == "derive":
+        client.put(f"{base}/outline", json={"entries": [{"title": "Licht"}]})
         client.post(f"{base}/outline/derive", json={})
 
 

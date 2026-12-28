@@ -65,4 +65,4 @@ You published volume 1 of a trilogy before you used BookForge. Create a series "
 - A recap counts towards the budget of its volume. If that is used up, **Generate recap** asks first; **Start next volume** then starts the volume without a recap of the last one, and you can generate it afterwards.
 - A book import costs one summary and Bible suggestion per chapter; an interrupted import does not continue on its own, so use **Resume** (*Fortsetzen*).
 
-Technical spec: [Series](../features/series.md)
+Technical specs: [Series](../features/series.md), [Review an imported book](../features/import-review.md) (planned)

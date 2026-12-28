@@ -1,0 +1,72 @@
+# Review an imported book in one step (M34)
+
+Status and decisions: [roadmap](../roadmap/m34-import-review.md). Builds on the book import in [series](series.md).
+
+## Goal
+A finished book is imported as a volume so that later volumes, written with BookForge, can build on it. Today that takes a lot of manual work, and part of the knowledge never arrives:
+- The import approves every chapter but leaves the Story Bible entries `proposed`. Later volumes see them only after the author confirmed them **and** moved them to the series Bible. The approval of a chapter written in BookForge does both by itself.
+- Each chapter yields only new names. A description stays at the entry's first appearance, and duplicates ("Ivo", "Captain Ivo") stay side by side.
+- Timeline, character states, relationships and plot threads are not filled. The timeline can only be confirmed chapter by chapter.
+- These areas belong to their own volume. Later volumes learn about them only from the recap, which is written from the chapter summaries alone.
+
+**Done when** the author imports a book, waits, opens one page for the whole book, deselects what does not fit and clicks once; the next volume then knows the characters, the places and the state at the end of the book.
+
+**Not a goal:** voice profiles (one call per character, they stay on a click); importing a book without a series; accepting without a look.
+
+**Would be a failure:** wrong or duplicate entries reach later volumes unseen, or entries the author confirmed or edited are lost.
+
+## Approaches
+| Approach | Trade-off |
+|---|---|
+| **A: one review page for the whole book (chosen by the owner)** | One look and one click; nothing reaches the series unseen |
+| B: accept everything during the import | No click, but wrong and duplicate entries go into the context of later volumes |
+| C: a choice in the import form | Both of the above, but two ways to maintain and explain |
+
+Also decided by the owner: one more Claude call per book merges duplicates and writes the descriptions as of the end of the book; relationships, timeline with states and plot threads are filled too.
+
+## The page
+**Review import** (*Import prüfen*, route `import-review`, area Plan) is shown for imported books with something to review. The series page, the note after an import and the overview's list of what is waiting link to it.
+
+- Groups with their number, folded except the first: characters, places, organisations, items, terms, changes to series entries (old and new description), relationships, timeline (one checkbox per chapter), plot threads and setups, "probably minor".
+- Everything is selected except "probably minor". Each group has "all" and "none". Name, aliases and description can be edited in place.
+- One button accepts the selection and says how many entries it holds. What is deselected is rejected; the page says so before the click.
+- A book imported earlier works too, with the proposals it has. "Analyse the book completely" adds the merge and the missing areas, only on a click, because it costs money.
+
+## Accepting
+1. Refused while the import is running.
+2. The automatic project backup runs first.
+3. Edits and merges are applied and the selection is confirmed. Deselected Bible entries are deleted and their names remembered as rejected (`delete_entity` with `remember_rejection`); other deselected proposals are deleted.
+4. Confirmed entries move to the series Bible (`promote_all`).
+   - If the series already has an entry with that name, the new description becomes its description from this volume on (`set_override`). The answer names these entries.
+   - If only an alias clashes, the entry stays in the volume, and the answer names it.
+
+Accepting can be repeated: what is gone or already confirmed is skipped, so a second click finishes an interrupted run. Only proposals are touched, never what the author confirmed.
+
+## Merging (Claude)
+- Runs after the last chapter: one structured call, profile `import_consolidate` (role `review`). It reads the open proposals with their IDs, the series entries the volume sees and all chapter summaries.
+- Answer per entry: source IDs, name, aliases, description as of the end of the book, important or minor; also new descriptions for series entries that changed in this book.
+- Checked in code: only known IDs, each at most once, one type per entry, names and aliases only from the sources. An entry Claude leaves out stays as it is and selected.
+- The result is `import_review.json` in the project folder. It names series entries by name, not by ID, so a restored backup needs no mapping. A plot variant does not copy it. The Bible does not change before the author accepts.
+- When a duplicate is merged, everything stored for it follows to the entry that stays. A plain `remap` is not enough: `entity_states` allows one row per chapter and entry, so two states of one chapter are joined field by field. A relationship of an entry with itself is dropped. All in one transaction of `project.db`.
+- If the call fails, the import still counts as done; the page shows the proposals unmerged and offers "Try again".
+
+## Filling the other areas
+- For each chapter the import uses the shared call of the approval (`generation/approval.py`) instead of the summary call. Its one answer holds the summary, the timeline with states, the relationships and the plot tracking. After the chapter is approved, the timeline, relations and tracking features store their share as proposals. The learning hooks stay out, as before.
+- Analysed chapters are recorded. So "Resume" also catches a chapter that was approved but not analysed when the run stopped, and "Analyse the book completely" adds to older imports without approving their chapters again.
+- The recap of a volume also gets the states at the end of the book, the current relationships and the open threads. This is how these areas reach later volumes.
+
+## Tests that decide
+- Import volume 1, accept, start volume 2: its system prompt holds the accepted entries and the recap, whose prompt had the state at the end of volume 1.
+- Accept twice; accept after an interrupted run; a name the series already has; merging two entries with states in the same chapter; unknown or repeated IDs in Claude's answer; a failed merge call; a book imported before this feature.
+
+## Slices
+A slice starts from `main` once everything in "Depends on" is merged. Slices 1 to 3 delete or rewrite data, so each needs the independent review of the `multi-pr` skill.
+
+| # | Slice | Contains | Depends on | Branch |
+|---|---|---|---|---|
+| 0 | Spec | this file, roadmap file | – | claude/import-review-0-spec |
+| 1 | Review page and accepting | page with the Bible groups, editing, routes `GET .../import/review` and `POST .../import/review/apply`, series conflicts, links from series page, import note and overview (~500 LoC) | 0 | claude/import-review-1-page |
+| 2 | Merging | `book_import/consolidate.py`, prompts, `import_review.json`, merging entries with what is stored for them, groups "changes to series entries" and "probably minor", "Analyse the book completely" with the merge only (~550 LoC) | 1 | claude/import-review-2-merge |
+| 3 | Other areas | shared approval call in the import, record of analysed chapters, recap with the end state, groups for relationships, timeline and threads, catching up on older imports (~600 LoC) | 2 | claude/import-review-3-areas |
+
+`series/bible.py` and `overview/service.py` are close to the 15 KB limit: new logic goes into modules of its own under `book_import/`.

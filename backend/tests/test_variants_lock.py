@@ -115,7 +115,7 @@ def test_outline_entries_stay_in_place(client, variant):
 def test_generated_outline_keeps_the_shared_entries(variant):
     chapter = {"goal": "", "events": "", "pov": "", "target_words": 0}
     answer = {
-        "chapters": [{"title": f"Claude {n}", **chapter} for n in range(1, 6)],
+        "chapters": [{"title": f"Claude {n}", "number": n, **chapter} for n in range(1, 6)],
         "threads": [],
         "setups": [],
     }

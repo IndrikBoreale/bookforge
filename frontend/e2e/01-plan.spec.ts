@@ -39,6 +39,12 @@ test('generate and reorder an outline, derive threads, plan the chapters', async
 
   await page.goto(`/projects/${slug}/outline`)
   await expect(page.getByText(t('outline.empty'))).toBeVisible()
+  // No story matrix before the outline, and no way to generate one
+  const matrix = page.locator('section').filter({ has: page.getByRole('heading', { name: t('storyOverview.matrix.title') }) })
+  const regenerate = matrix.getByRole('button', { name: t('outline.derive') })
+  await expect(matrix.getByText(t('storyOverview.matrix.empty'))).toBeVisible()
+  await expect(regenerate).toBeDisabled()
+  await expect(matrix.getByText(t('outline.deriveNeeds.none'))).toBeVisible()
   await page.getByRole('button', { name: t('outline.generate') }).click()
   const outline = page
     .locator('section')
@@ -47,22 +53,49 @@ test('generate and reorder an outline, derive threads, plan the chapters', async
   await expect(page.getByText(t('outline.empty'))).toBeHidden()
   await expect(page.getByRole('button', { name: t('outline.generate') })).toBeEnabled()
   const generated = await titles.count()
+  // The matrix comes with it: every planned chapter and Claude's proposals
+  const columns = matrix.getByRole('columnheader', { name: /^\d+$/ })
+  await expect(columns).toHaveCount(generated)
+  await expect(matrix.locator('tr.proposed').first()).toBeVisible()
 
   // Add a chapter and move it to the top (TD-022); the order survives a reload.
   await outline.getByRole('button', { name: t('outline.add') }).click()
   await expect(titles).toHaveCount(generated + 1)
   await titles.last().fill('Prolog im Nebel')
+  await expect(regenerate).toBeDisabled()
+  await expect(matrix.getByText(t('outline.deriveNeeds.unsaved'))).toBeVisible()
   for (let i = generated; i > 0; i--) {
     await outline.getByRole('button', { name: t('outline.up') }).nth(i).click()
   }
   await expect(titles.first()).toHaveValue('Prolog im Nebel')
   await outline.getByRole('button', { name: t('common.save'), exact: true }).click()
   await expect(page.getByText(t('outline.saved'))).toBeVisible()
+  await expect(columns).toHaveCount(generated + 1)
   await page.reload()
   await expect(titles.first()).toHaveValue('Prolog im Nebel')
 
-  // Plot threads and setups from the script.
-  await page.getByRole('button', { name: t('outline.derive') }).click()
+  // Pinned chapters stay when Claude proposes the outline again, also a pin not saved yet.
+  const pins = outline.getByRole('button', { name: t('outline.pinned'), exact: true })
+  await titles.nth(1).fill('Bleibt nicht')
+  await outline.getByRole('listitem').first().getByRole('button', { name: t('outline.pin'), exact: true }).click()
+  await expect(pins).toHaveCount(1)
+  await page.getByRole('button', { name: t('outline.generate') }).click()
+  await expect(titles.nth(1)).not.toHaveValue('Bleibt nicht')
+  await expect(titles.first()).toHaveValue('Prolog im Nebel')
+  await page.reload()
+  await expect(titles.first()).toHaveValue('Prolog im Nebel')
+  await expect(pins).toHaveCount(1)
+
+  // With every chapter pinned there is nothing to plan: said without asking Claude.
+  await outline.getByRole('button', { name: t('outline.pinAll') }).click()
+  await page.getByRole('button', { name: t('outline.generate') }).click()
+  await expect(page.getByText(t('errors.outline.nothing_to_plan'))).toBeVisible()
+  await outline.getByRole('button', { name: t('outline.unpinAll') }).click()
+  await outline.getByRole('button', { name: t('common.save'), exact: true }).click()
+  await expect(page.getByText(t('outline.saved'))).toBeVisible()
+
+  // The matrix again: new plot threads and setups from script and outline.
+  await regenerate.click()
   await expect(page.getByText(tPattern('outline.derived'))).toBeVisible()
 
   // The thread list (useCrudList + EditableList): confirm a proposal, edit it, add and delete one.

@@ -3,7 +3,7 @@ from app.bible.models import EntityCreate
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
 from app.outline import store as outline
-from app.outline.models import SetupInput, ThreadEvent, ThreadInput
+from app.outline.models import OutlineEntryInput, SetupInput, ThreadEvent, ThreadInput
 from app.timeline import store as timeline
 from app.timeline.models import StateCreate
 
@@ -56,13 +56,38 @@ def test_matrix_shows_who_appears_where_and_open_setups(client, book):
         "Jonas": ({"1": 1, "2": 1}, [3]),
     }
     assert [r["name"] for r in data["characters"]] == ["Mara Lindqvist", "Jonas"]
-    (lane,) = data["threads"]
+    lane, proposal = data["threads"]
+    assert (lane["proposed"], proposal["title"], proposal["proposed"]) == (False, "Vorschlag", True)
     assert [(e["chapter"], e["kind"]) for e in lane["events"]] == [(1, "opened"), (2, "developed")]
     assert lane["planned_resolve_chapter"] == 3
     assert [(s["description"], s["overdue"]) for s in data["setups"]] == [
         ("Schlüssel", True),
         ("Sturm", False),
     ]
+
+
+def test_matrix_exists_as_soon_as_the_outline_does(client, book):
+    """Before any chapter is created: from the outline and Claude's unconfirmed proposals."""
+    bible.create_entity(book, EntityCreate(type="character", name="Jonas"))
+    entries = [
+        OutlineEntryInput(title="Sturm", pov="Mara", goal="Mara wacht."),
+        OutlineEntryInput(title="Hafen", events="- Jonas' Boot sinkt\n- Mara sucht Jonas"),
+    ]
+    outline.save_outline(book, entries)
+    setup = SetupInput(description="Schlüssel", planted_chapter=1, payoff_chapter=1, proposed=True)
+    outline.create_setup(book, setup)
+    number = chapters.create_chapter(book, ChapterCreate(title="Sturm im Mai")).number
+    chapters.add_version(book, number, "Stille.", "generated")
+
+    data = client.get(f"/api/projects/{book}/story-matrix").json()
+
+    found = [(c["number"], c["title"], c["status"], c["written"]) for c in data["chapters"]]
+    assert found == [(1, "Sturm im Mai", "review_pending", True), (2, "Hafen", None, False)]
+    # Chapter 1 has a text: what it says counts, no longer the plan
+    rows = {r["name"]: (r["mentions"], r["planned"]) for r in data["characters"]}
+    assert rows == {"Jonas": ({}, [2]), "Mara Lindqvist": ({}, [2])}
+    # A proposal is never overdue, although chapter 1 is written
+    assert [(s["proposed"], s["overdue"]) for s in data["setups"]] == [(True, False)]
 
 
 def test_empty_book(client, project):

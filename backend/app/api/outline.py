@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Response
 
 from app.generation import context
-from app.outline import matrix, service, store
+from app.outline import matrix, pinned, service, store
 from app.outline.models import (
     ChapterTarget,
     DeriveResult,
@@ -24,12 +24,13 @@ router = APIRouter(prefix="/api/projects/{slug}", tags=["outline"])
 
 @router.get("/outline")
 def get_outline(slug: str) -> Outline:
-    return store.get_outline(slug)
+    return pinned.with_fixed(slug, store.get_outline(slug))
 
 
 @router.put("/outline")
 def save_outline(slug: str, data: OutlineSave) -> Outline:
-    return store.save_outline(slug, data.entries, data.target_chapters, remap=True)
+    saved = store.save_outline(slug, data.entries, data.target_chapters, remap=True)
+    return pinned.with_fixed(slug, saved)
 
 
 @router.get("/story-matrix")
@@ -46,7 +47,8 @@ def chapter_target(slug: str, number: int) -> ChapterTarget:
 
 @router.post("/outline/generate")
 def generate_outline(slug: str, data: OutlineGenerate) -> Outline:
-    return service.generate_outline(slug, data.target_chapters, data.instructions)
+    outline = service.generate_outline(slug, data.target_chapters, data.instructions)
+    return pinned.with_fixed(slug, outline)
 
 
 @router.post("/outline/derive")
