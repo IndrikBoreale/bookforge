@@ -22,13 +22,14 @@ LIMITS = {
     "timeline_propose": 8000,
     "translation_book": 8000,
     "approval_analysis": 12_000,
-    "book_review": 12_000,
     "beta_reaction": 24_000,
     "beta_report": 32_000,
     "script_review": 32_000,
     "translation_chapter": 32_000,
     "autopilot_draft": 64_000,
+    "book_review": 64_000,
     "draft": 64_000,
+    "outline_generate": 64_000,
     "passage_variant": 64_000,
 }
 # The ceiling an effort above the shipped one needs (xhigh and max: as the API docs advise)

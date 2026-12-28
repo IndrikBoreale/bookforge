@@ -122,8 +122,8 @@ class _Findings(BaseModel):
 
 
 R = load_prompts("book_review")
-# A findings list with quotes and options at high effort; the API default was the same
-REVIEW_MAX_TOKENS = 16000
+# Thinking at high effort counts too: 16,000 cut the review of a 21-chapter book
+REVIEW_MAX_TOKENS = 64_000
 
 
 def _waiting(slug: str, book: list[tuple[int, str, str]], step: Callable[[str, int], None]):

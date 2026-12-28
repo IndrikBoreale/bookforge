@@ -33,7 +33,6 @@ PART_WORDS = 40_000
 # a long-context surcharge split at their own, lower threshold
 SINGLE_CALL_TOKENS = 200_000
 CHARS_PER_TOKEN = 3.5
-PART_MAX_TOKENS = 12000
 PART_ID = "book-review-part-{}"
 
 Book = list[tuple[int, str, str]]
@@ -157,7 +156,7 @@ def review(project: Project, book: Book, batch: review_batch.Waiting | None) -> 
             "system": system,
             "prompt": _part_prompt(project, part),
             "schema": PART_SCHEMA,
-            "max_tokens": PART_MAX_TOKENS,
+            "max_tokens": REVIEW_MAX_TOKENS,
         }
         for i, part in enumerate(parts(book), start=1)
     }

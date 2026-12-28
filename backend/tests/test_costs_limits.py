@@ -155,3 +155,9 @@ def test_the_table_matches_the_call_sites():
     declared = {name: limits.limit(name) for name in profiles.all_profiles()}
 
     assert _found() == declared
+
+
+@pytest.mark.parametrize("profile", ["book_review", "outline_generate"])
+def test_answers_about_the_whole_book_have_room(profile):
+    """At the shipped effort 16,000 tokens cut the outline of 10 chapters and the review of 21."""
+    assert _found()[profile] >= 64_000

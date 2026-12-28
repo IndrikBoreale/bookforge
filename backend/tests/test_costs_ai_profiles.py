@@ -84,7 +84,7 @@ def test_change_and_reset(client):
         ("clarify", {"effort": "high"}, "ai_effort_over_limit"),
         ("chapter_summary", {"effort": "medium"}, "ai_effort_over_limit"),
         ("beta_recap", {"effort": "medium"}, "ai_effort_over_limit"),
-        ("outline_generate", {"effort": "xhigh"}, "ai_effort_over_limit"),
+        ("outline_derive", {"effort": "xhigh"}, "ai_effort_over_limit"),
     ],
 )
 def test_what_would_fail_or_be_cut_is_refused(client, profile, override, code):
