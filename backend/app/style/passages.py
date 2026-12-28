@@ -1,6 +1,7 @@
 """Passages from the library as style examples, with semantic search via embeddings."""
 
 import logging
+import threading
 from collections.abc import Callable, Sequence
 from functools import lru_cache
 
@@ -53,6 +54,9 @@ def fastembed_embedder(texts: Sequence[str]) -> np.ndarray:
 
 
 _embedder: Embedder = fastembed_embedder
+# One run at a time: a second one of the same entry would replace the passages the first is about
+# to give vectors to. It reads the text only once it is its turn, so the newest text wins.
+_indexing = threading.Lock()
 
 
 def set_embedder(embedder: Embedder) -> None:
@@ -74,6 +78,11 @@ def embed(texts: Sequence[str]) -> np.ndarray:
 
 def index_item(item_id: int) -> None:
     """Build and embed passages. Runs as a background task after the upload."""
+    with _indexing:
+        _index_item(item_id)
+
+
+def _index_item(item_id: int) -> None:
     try:
         passages = chunk_passages(library.read_text(item_id))
         with connect() as conn:

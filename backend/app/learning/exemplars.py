@@ -1,6 +1,7 @@
 """Approved chapters of a project as a separate library entry, so later chapters
 get matching passages from what has already been written as style examples."""
 
+import threading
 from datetime import UTC, datetime
 
 from app import jsonfile
@@ -23,8 +24,20 @@ def item_for_project(slug: str) -> int | None:
     return row["id"] if row else None
 
 
+# Two approvals at once would create two entries, or store the older state of the book last
+_rebuilding = threading.Lock()
+
+
 def refresh(slug: str) -> int | None:
     """Rebuild and index the library entry from all approved chapters."""
+    with _rebuilding:
+        item_id = _rebuild(slug)
+    if item_id is not None:
+        index_item(item_id)
+    return item_id
+
+
+def _rebuild(slug: str) -> int | None:
     project = projects.get_project(slug)
     if project.translation_of or project.variant_of:
         return None
@@ -69,7 +82,6 @@ def refresh(slug: str) -> int | None:
             ),
         )
     jsonfile.write_text(library.item_dir(item_id) / library.TEXT_FILE, text)
-    index_item(item_id)
     return item_id
 
 
