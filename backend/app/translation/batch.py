@@ -7,13 +7,14 @@ locked file, crash) goes on with what is still `pending` and adds no text twice.
 
 import logging
 import sqlite3
-from collections.abc import Callable
-from contextlib import suppress
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager, suppress
 
 import yaml
 from pydantic import BaseModel, ValidationError
 
 from app import batch_jobs
+from app.busy import Busy
 from app.chapters import store as chapters
 from app.chapters.models import ChapterUpdate
 from app.clock import now_iso
@@ -93,6 +94,22 @@ def _approved_source_chapters(source_slug: str) -> list[int]:
     return [c.number for c in chapters.list_chapters(source_slug) if c.status == "approved"]
 
 
+def chapters_to_translate(slug: str, source_slug: str) -> list[int]:
+    """What a batch translates. A chapter approved in the translation keeps its text, so its
+    result would be paid and thrown away (#563)."""
+    done = {c.number for c in chapters.list_chapters(slug) if c.status == "approved"}
+    return [n for n in _approved_source_chapters(source_slug) if n not in done]
+
+
+def require_chapters(slug: str, source_slug: str) -> list[int]:
+    """`chapters_to_translate`, or the reason why there are none."""
+    if numbers := chapters_to_translate(slug, source_slug):
+        return numbers
+    if _approved_source_chapters(source_slug):
+        raise bad_request("translation.nothing_to_translate")
+    raise bad_request("translation.no_source_chapters")
+
+
 def _chapter_request(source_slug: str, system: str, number: int) -> dict:
     return llm.batch_request(
         f"ch-{number}",
@@ -131,17 +148,38 @@ def running_job(slug: str) -> TranslationJob | None:
     return job if job and job.status == "in_progress" else None
 
 
+# What is being sent to Claude right now, before a job or a text says so: the slug for a batch,
+# (slug, chapter) for a chapter on its own. Each claims its own key first and then looks for the
+# others, so of two requests at the same time at most one pays (#558).
+_paying = Busy()
+
+
+@contextmanager
+def paying_for(slug: str, number: int) -> Iterator[None]:
+    """While Claude translates this chapter on its own. Refused if a batch pays for it, too."""
+    with _paying.guard((slug, number), "translation.job_running"):
+        job = running_job(slug)
+        if slug in _paying or (job and str(number) in job.chapters):
+            raise conflict("translation.job_running")
+        yield
+
+
 def start_batch(slug: str) -> TranslationJob:
     _target, source = require_translation(slug)
+    with _paying.guard(slug, "translation.job_running"):
+        if any((slug, n) in _paying for n in _approved_source_chapters(source.slug)):
+            raise conflict("translation.job_running")
+        return _start(slug, source)
+
+
+def _start(slug: str, source: Project) -> TranslationJob:
     if running_job(slug):
         raise conflict("translation.job_running")
     if _resumed(slug):
         return latest_job(slug)
     if any(e.status == "proposed" for e in list_glossary(slug)):
         raise bad_request("translation.glossary_open")
-    numbers = _approved_source_chapters(source.slug)
-    if not numbers:
-        raise bad_request("translation.no_source_chapters")
+    numbers = require_chapters(slug, source.slug)
 
     system = system_prompt(slug)
     requests = [_chapter_request(source.slug, system, n) for n in numbers]
