@@ -159,7 +159,10 @@ A slice starts from `main` once everything in "Depends on" is merged. 1 and 2 br
 | 4 | Areas | slim header, areas, Book info and Export pages, redirects (~500 LoC); cover, "Continue writing" and the series note stay in the header until slice 5 | 1, 3 | claude/guided-ui-4-areas |
 | 5 | Overview | next step, waiting list, new first page; the header becomes one line (~600 LoC) | 4 | claude/guided-ui-5-overview |
 | 6 | Chapter view | one bar, scene plan and "More tools" in the rail (~250 LoC) | 4 | claude/guided-ui-6-chapter |
-| 7 | Home, settings, series | book covers, "New" menu, settings page, series list (~500 LoC) | 1, 2, 5 | claude/guided-ui-7-home |
+| 7a | Move the parts of the home and series page | mechanical, no behaviour change: forms, cards and rows get files of their own | 1, 2, 5 | claude/guided-ui-7a-move |
+| 7b | Settings page | `/settings` with theme, language, sync and system status, mark in the sidebar; a book that cannot be read hides only itself (~330 LoC) | 7a, 8 | claude/guided-ui-7b-settings |
+| 7c | Series | list of volumes with a menu each, closed Series Bible and settings (~470 LoC); independent review | 7b | claude/guided-ui-7c-series |
+| 7d | Home | last book with its next step, covers, "New" menu, closed totals (~630 LoC); independent review; closes the milestone | 7c | claude/guided-ui-7d-home |
 | 8 | Calmer pages | neutral notes, shorter texts, closed sections (~400 LoC) | 4 | claude/guided-ui-8-calm |
 
-Slice 6 of [M32](costs.md) (switches and presets) also touches the cost pages; whichever of it and slice 2 comes second starts from the merged state of the other. Each slice updates the guide pages whose "Where to find it" it changes. After slice 7 an owner check: someone who does not know BookForge creates a book and uploads a script without help.
+Slice 6 of [M32](costs.md) (switches and presets) also touches the cost pages; whichever of it and slice 2 comes second starts from the merged state of the other. Each slice updates the guide pages whose "Where to find it" it changes. Slice 7 was split into 7a to 7d on 2026-12-28 because of its size. After slice 7d an owner check: someone who does not know BookForge creates a book and uploads a script without help.
