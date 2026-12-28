@@ -14,11 +14,25 @@ from typing import Any
 from app.clock import now_iso
 from app.costs.tracker import CallInfo
 from app.db import connect
+from app.errors import AppError
 
 log = logging.getLogger(__name__)
 
 # The API keeps the results of a batch for 29 days
 KEEP = timedelta(days=30)
+# From this age on a feature does not count on the results any more
+KEPT = timedelta(days=28)
+
+
+def expired(submitted_at: datetime) -> bool:
+    """The API has no results any more for a batch submitted then."""
+    return datetime.now(UTC) - submitted_at > KEPT
+
+
+def is_unknown(exc: AppError) -> bool:
+    """A poll failed because the API does not know the batch: it is deleted, or belongs to another
+    API key, e.g. as the project came from another computer. Trying again does not help."""
+    return exc.detail["code"] == "llm.model_not_found"
 
 
 def _prompt_chars(params: dict[str, Any]) -> int:

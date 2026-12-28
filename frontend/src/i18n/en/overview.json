@@ -3,6 +3,7 @@
     "next": "Your next step",
     "withoutScript": "Start without a script",
     "byHand": "Plan chapter {{number}} by hand",
+    "reportUnreadable": "All chapters are approved, but the last review report cannot be read. So BookForge does not know whether the whole book has been reviewed. A new review costs money again.",
     "way": "How your book comes together",
     "here": "You are here",
     "words": "{{words}} words",
@@ -140,10 +141,20 @@
         "text": "Claude is working on all chapters at once; this can take a few hours. The result shows up here.",
         "action": "Go to the translation"
       },
+      "translation_failed": {
+        "title": "The translation failed",
+        "text": "Claude no longer has the results, so texts are missing. Start the translation again.",
+        "action": "Go to the translation"
+      },
       "unreadable": {
         "title": "Part of your book cannot be read",
         "text": "A file may be damaged, so BookForge does not know what comes next. In the settings you can restore a backup, also as a copy.",
         "action": "Go to the settings"
+      },
+      "original_unreadable": {
+        "title": "The original “{{original}}” cannot be read",
+        "text": "A file there may be damaged, so BookForge does not know what comes next here. This book itself is fine. The backups of the original are in its settings.",
+        "action": "Go to the settings of the original"
       },
       "export": {
         "title": "Export your book",

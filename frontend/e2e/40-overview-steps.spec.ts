@@ -27,7 +27,9 @@ const TARGETS: Record<string, string> = {
   fix_findings: 'book#fixes',
   translate: 'translation',
   translation_running: 'translation',
+  translation_failed: 'translation',
   unreadable: 'settings',
+  original_unreadable: 'settings',
   export: 'export',
 }
 
@@ -56,19 +58,60 @@ test('the button of every step leads to its page', async ({ page, api }) => {
   test.slow()
   const slug = await newBook(api)
   let code = ''
-  await answer(page, slug, () => ({ step: { code, chapter: 1, count: 2, by_hand: null } }))
+  const original = { slug, title: 'Das Original' }
+  await answer(page, slug, () => ({ step: { code, chapter: 1, count: 2, by_hand: null, original } }))
   for (const [next, target] of Object.entries(TARGETS)) {
     code = next
     await test.step(code, async () => {
       await page.goto(`/projects/${slug}/overview`)
       const step = page.locator('.overview-step')
-      await expect(step.getByRole('heading')).toHaveText(t(`overview.step.${code}.title`, { number: 1, count: 2 }))
+      await expect(step.getByRole('heading')).toHaveText(t(`overview.step.${code}.title`, { number: 1, count: 2, original: original.title }))
       await step.locator('a.button').click()
       // An address without a page would lead back to the overview
       await expect(step).toHaveCount(0)
       await expect(page).toHaveURL(`/projects/${slug}/${target.replace('<slug>', slug)}`)
     })
   }
+})
+
+test('an original that cannot be read is named, and the button leads to its settings', async ({ page, api }) => {
+  const [slug, original] = [await newBook(api), await newBook(api)]
+  const book = { slug: original, title: 'Das Original' }
+  await answer(page, slug, () => ({ step: { code: 'original_unreadable', count: 0, original: book } }))
+  await page.goto(`/projects/${slug}/overview`)
+  const step = page.locator('.overview-step')
+  await expect(step.getByRole('heading')).toHaveText(t('overview.step.original_unreadable.title', { original: book.title }))
+  await step.locator('a.button').click()
+  await expect(page).toHaveURL(`/projects/${original}/settings`)
+})
+
+test('a review is suggested with the reason if the last report cannot be read', async ({ page, api }) => {
+  const slug = await newBook(api)
+  await answer(page, slug, () => ({ step: { code: 'review_book', count: 0, report_unreadable: true } }))
+  await page.goto(`/projects/${slug}/overview`)
+  const step = page.locator('.overview-step')
+  await expect(step.getByRole('heading')).toHaveText(t('overview.step.review_book.title'))
+  await expect(step.getByText(t('overview.reportUnreadable'))).toBeVisible()
+})
+
+test('a failed translation says so and can be started again', async ({ page, api }) => {
+  const source = await newBook(api)
+  await api.call('POST', `/projects/${source}/chapters/1/plan/approve`)
+  await api.call('PUT', `/projects/${source}/chapters/1/content`, { content: 'Mara hielt das Licht am Brennen.' })
+  await api.approveChapter(source, 1)
+  const { slug } = await api.call<{ slug: string }>('POST', `/projects/${source}/translations`)
+  const job = {
+    id: 1, batch_id: 'gone', status: 'failed', chapters: { 1: 'failed' }, errors: {}, counts: {},
+    created_at: '2026-01-01T10:00:00Z', finished_at: '2026-02-01T10:00:00Z',
+  }
+  await page.route(`**/api/projects/${slug}/translation`, async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), job } })
+  })
+  await page.goto(`/projects/${slug}/translation`)
+  await expect(page.getByText(t('translation.failedText'))).toBeVisible()
+  await expect(page.getByText(t('translation.ended'))).toHaveCount(0)
+  await expect(page.getByRole('button', { name: t('translation.startAgain') })).toBeEnabled()
 })
 
 test('what cannot be read is named, never "nothing is waiting"', async ({ page, api }) => {

@@ -26,6 +26,8 @@
     "confirmFirst": "Confirm all glossary entries first.",
     "running": "Translation running, status is checked every 30 seconds.",
     "ended": "Translation finished",
+    "failed": "Translation failed",
+    "failedText": "Claude no longer has the results of this translation, for example because you restored an older backup or use another API key. You can start it again, which costs money again. Texts that are already there are kept.",
     "bookFailed": "The book details could not be translated. Enter them yourself under “Book info”.",
     "review": "Review and approve",
     "reviewIntro": "Open each chapter, compare with the original, correct and approve it. The check also reports German names left in the text.",

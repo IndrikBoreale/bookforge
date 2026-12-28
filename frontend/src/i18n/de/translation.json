@@ -26,6 +26,8 @@
     "confirmFirst": "Bestätige zuerst alle Glossareinträge.",
     "running": "Übersetzung läuft, der Status wird alle 30 Sekunden geprüft.",
     "ended": "Übersetzung abgeschlossen",
+    "failed": "Übersetzung fehlgeschlagen",
+    "failedText": "Claude hat die Ergebnisse dieser Übersetzung nicht mehr, zum Beispiel weil du eine ältere Sicherung wiederhergestellt hast oder einen anderen API-Schlüssel nutzt. Du kannst sie neu starten, das kostet noch einmal. Schon vorhandene Texte bleiben erhalten.",
     "bookFailed": "Die Buchangaben konnten nicht übersetzt werden. Trage sie unter „Buchangaben“ selbst ein.",
     "review": "Prüfen und freigeben",
     "reviewIntro": "Öffne jedes Kapitel, vergleiche mit dem Original, korrigiere und gib es frei. Die Prüfung meldet auch deutsche Namen, die stehen geblieben sind.",

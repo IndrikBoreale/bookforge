@@ -45,6 +45,7 @@ Your German fantasy novel has a city called "Nebelfurt" and a character "Wendeli
 - Only German projects can be translated, and only once; a translation cannot be translated again.
 - All glossary entries must be confirmed before the translation starts.
 - While the batch translation runs, its chapters cannot be translated one by one: you would pay twice.
+- **Translation failed** (*Übersetzung fehlgeschlagen*) means that Claude no longer has the results: it keeps them for about four weeks and only for the API key that started the translation. This can happen after you restore an older backup. Click **Translate again (unapproved chapters)** (*Erneut übersetzen*); that costs money again. A missing connection or a wrong API key does not end a translation: BookForge keeps asking.
 - BookForge does not translate your own rules, and the note about them does not stop you: Claude understands German rules too. A rule counts as translated once it no longer reads exactly as in the original; one that is the same in both languages, for example a list of names, therefore stays listed, which does no harm. A translation created with an older version of BookForge keeps its recipe rules in German; the note names them as well.
 - In a translation, chapters come from the original: there is no drafting, outline, script or autopilot, and located auto-fixes are not available.
 - If the book details could not be translated, enter them yourself under **Book info** of the translation.

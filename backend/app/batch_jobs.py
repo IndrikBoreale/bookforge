@@ -121,8 +121,8 @@ class BatchJob[M: BaseModel]:
             conn.execute(sql, (*values.values(), job_id))
 
     def close(self, slug: str, job_id: int, status: str, **fields) -> None:
-        """Store a polled batch status; an ended batch gets its `finished_at`."""
-        finished = now_iso() if status == "ended" else None
+        """Store a batch status; a job that is over gets its `finished_at`."""
+        finished = None if status == "in_progress" else now_iso()
         self.update(slug, job_id, status=status, finished_at=finished, **fields)
 
     def poll(self, slug: str, advance: Callable[[str, dict], None]) -> M | None:

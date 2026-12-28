@@ -19,7 +19,15 @@ from app.chapters import store as chapters
 from app.chapters.models import Chapter
 from app.generation import pipeline
 from app.jobs import runner
-from app.overview.models import ChapterStep, NextStep, Overview, StepCode, Waiting, WaitingKind
+from app.overview.models import (
+    ChapterStep,
+    NextStep,
+    OtherBook,
+    Overview,
+    StepCode,
+    Waiting,
+    WaitingKind,
+)
 from app.prefill import store as prefill
 from app.projects import store as projects
 from app.projects.models import Project
@@ -33,9 +41,15 @@ from app.variants import guards as variants
 log = logging.getLogger(__name__)
 
 # What a damaged file or row raises. Anything else is an error in the program and stays one
-UNREADABLE = (ValidationError, json.JSONDecodeError, UnicodeDecodeError, OSError)
-# Another book as a whole: its project.yaml and its database, too
-UNREADABLE_BOOK = (*UNREADABLE, yaml.YAMLError, sqlite3.DatabaseError)
+UNREADABLE = (
+    ValidationError,
+    json.JSONDecodeError,
+    UnicodeDecodeError,
+    OSError,
+    sqlite3.DatabaseError,  # A volume also reads the database of its series
+)
+# Another book as a whole: its project.yaml, too
+UNREADABLE_BOOK = (*UNREADABLE, yaml.YAMLError)
 
 # Steps for what is missing before the outline can become chapters, in this order
 MISSING: dict[str, StepCode] = {
@@ -119,37 +133,40 @@ def _step_when_approved(
     slug = project.slug
     if project.variant_of:  # 8
         original = _original_is_here(slug, project.variant_of)
-        if original is not False:
-            return NextStep(code="adopt_variant" if original else "unreadable")
+        if original is None:
+            return _original_unreadable(project.variant_of)
+        if original:
+            return NextStep(code="adopt_variant")
     if runner.is_running("book_review", slug):  # 9
         return NextStep(code="review_running", by_hand=by_hand)
     if findings is None:
         return NextStep(code="unreadable", by_hand=by_hand)
     if findings:  # 10
         return NextStep(code="fix_findings", count=findings, by_hand=by_hand)
-    # 11; a report that cannot be read is no review
-    if not _read(slug, "book review", lambda: _reviewed(slug, chapter_list)):
-        return NextStep(code="review_book", by_hand=by_hand)
+    reviewed = _read(slug, "book review", lambda: _reviewed(slug, chapter_list))
+    if not reviewed:  # 11; a report that cannot be read is no review
+        unreadable = reviewed is None
+        return NextStep(code="review_book", by_hand=by_hand, report_unreadable=unreadable)
     return NextStep(code="export", by_hand=by_hand)  # 12
 
 
 def _translation_step(project: Project, chapter_list: list[Chapter]) -> NextStep:
     slug = project.slug
-    running = _read(slug, "translation job", lambda: translation.running_job(slug) is not None)
-    if running is None:
+    status = _read(slug, "translation job", lambda: _job_status(slug))
+    if status is None:
         return NextStep(code="unreadable")
-    if running:  # Its chapters are there already, still empty
+    if status == "in_progress":  # Its chapters are there already, still empty
         return NextStep(code="translation_running")
+    if status == "failed" and any(c.version_count == 0 for c in chapter_list):
+        return NextStep(code="translation_failed")
     if step := _open_chapter(chapter_list, True):  # 5
         return step
-    if not chapter_list:
-        return NextStep(code="translate")
     untranslated = _read(
         slug, "original", lambda: _untranslated(project, chapter_list), UNREADABLE_BOOK
     )
     if untranslated is None:
-        return NextStep(code="unreadable")
-    return NextStep(code="translate" if untranslated else "export")  # 12
+        return _original_unreadable(project.translation_of or "")
+    return NextStep(code="translate" if untranslated or not chapter_list else "export")  # 12
 
 
 def _open_chapter(chapter_list: list[Chapter], is_translation: bool) -> NextStep | None:
@@ -159,8 +176,26 @@ def _open_chapter(chapter_list: list[Chapter], is_translation: bool) -> NextStep
     return NextStep(code=chapter_step(chapter, is_translation), chapter=chapter.number)
 
 
+def _job_status(slug: str) -> str:
+    job = translation.latest_job(slug)
+    return job.status if job else ""
+
+
 def _original_is_here(slug: str, original: str) -> bool | None:
-    return _read(slug, "original", lambda: projects.stored(original) is not None, UNREADABLE_BOOK)
+    def look() -> bool:
+        if projects.stored(original) is None:
+            return False
+        chapters.list_chapters(original)  # The comparison reads them
+        return True
+
+    return _read(slug, "original", look, UNREADABLE_BOOK)
+
+
+def _original_unreadable(original: str) -> NextStep:
+    """The book itself is fine: the backups of the original help."""
+    stored = _read(original, "project", lambda: projects.stored(original), UNREADABLE_BOOK)
+    book = OtherBook(slug=original, title=stored.title if stored else original)
+    return NextStep(code="original_unreadable", original=book)
 
 
 def _being_written(slug: str, chapter_list: list[Chapter]) -> int | None:

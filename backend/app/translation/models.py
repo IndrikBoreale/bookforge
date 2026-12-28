@@ -34,7 +34,8 @@ ChapterState = Literal["pending", "done", "failed"]
 class TranslationJob(BaseModel):
     id: int
     batch_id: str
-    status: Literal["in_progress", "ended"]
+    # "failed": the API has no results of the batch (any more)
+    status: Literal["in_progress", "ended", "failed"]
     chapters: dict[str, ChapterState]
     errors: dict[str, str]
     counts: dict[str, int]

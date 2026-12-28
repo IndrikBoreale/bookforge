@@ -58,7 +58,7 @@ Five areas replace the tab bar. An area with several pages shows them in a secon
 | 8 | Plot variant whose original is on this computer, all chapters approved | Compare with the original and adopt |
 | 9 | All approved, a whole-book review is running | Say so, with a link to it |
 | 10 | Open findings | Work through the fixes |
-| 11 | No whole-book review of all chapters since the last approval | Start the whole-book review |
+| 11 | No whole-book review of all chapters since the last approval | Start the whole-book review; if the last report cannot be read, the sentence says so, because the review costs money |
 | 12 | Otherwise | Export the book |
 
 Open findings come before the next review (decided by the owner on 2026-12-28): every fix means another approval, so the other way round each single fix would lead to another paid review.
@@ -67,9 +67,9 @@ A review counts (rule 11) only if Claude's part of it succeeded: one that failed
 
 Rule 7: the timeline counts as filled with time information in the script analysis, a chapter's time, or an event with a time that the author confirmed on the timeline page. The last one is all that page offers before there is a chapter. "The next chapter" has the number after the highest one; a gap in the numbers is no missing chapter.
 
-Translation projects use rules 1, 2, 5 and 12 (they have no fix queue). While a batch translation runs, they say so before rule 5: its chapters exist already, still empty. Before rule 12, a translation without chapters, or without one the original has approved, says "translate": there is nothing to export yet.
+Translation projects use rules 1, 2, 5 and 12 (they have no fix queue). While a batch translation runs, they say so before rule 5: its chapters exist already, still empty. If the job failed (see [translation](translation.md)), `translation_failed` leads to the Translation tab as long as a chapter has no text. Before rule 12, a translation without chapters, or without one the original has approved, says "translate": there is nothing to export yet.
 
-**A part that cannot be read** (a damaged file or row) is logged and never hides the rest: the chapters are always listed, and its row under "Waiting for you" says that it cannot be read. It never counts as done. Where the step depends on it, the step says so and leads to the backups in Settings (`unreadable`); an unreadable review report counts as no review.
+**A part that cannot be read** (a damaged file or row) is logged and never hides the rest: the chapters are always listed, and its row under "Waiting for you" says that it cannot be read. It never counts as done. Where the step depends on it, the step says so and leads to the backups in Settings (`unreadable`); an unreadable review report counts as no review, and the step then says why it suggests one (`report_unreadable`). If a translation or plot variant depends on its original and that cannot be read (`project.yaml` or `project.db`), the step names the original (`original`: slug and title, or the slug alone) and leads to the original's settings (`original_unreadable`): the book itself is fine. A finding whose chapters cannot be read is left out of the counts in the chapter list and logged. A volume whose `series.db` is damaged keeps its chapter list, too.
 
 "Claude is writing" includes the autopilot. Without an outline nothing says which chapter is the last one, so rules 9 to 12 then offer "Plan chapter n by hand" as second link.
 
@@ -79,7 +79,7 @@ Rule 11 is a suggestion: Export stays reachable at any time, and nothing here st
 - New book (no chapter yet): the four areas with one sentence each, the current one marked, and below them what is waiting, if anything is. A book whose script changed later (rule 4) keeps its chapter list.
 - Otherwise: all chapters with their status, and "Waiting for you" with proposed Story Bible entries, proposed timeline and relationship changes, open findings and book info suggestions. A row without entries is left out. A variant leaves out what it cannot change (shared chapters); a translation has only the Story Bible row. Recent activity opens on request.
 
-**Code:** `backend/app/overview/` (rules and counts; it only reads), `OverviewTab`, `OverviewStep`, `OverviewLists`, `overviewSteps.ts` (where each step leads). `chapter_step` in the backend and `currentStep` in `ChapterSteps.tsx` decide the chapter's step separately; `e2e/39-overview.spec.ts` compares them for every state. The page loads again after every request that changes something and when a job ends (`useCostUpdates`).
+**Code:** `backend/app/overview/` (rules and counts; it only reads), `OverviewTab`, `OverviewStep`, `OverviewLists`, `overviewSteps.ts` (where each step leads; `stepUrl` is the whole address, as a step can lead to the original). `chapter_step` in the backend and `currentStep` in `ChapterSteps.tsx` decide the chapter's step separately; `e2e/39-overview.spec.ts` compares them for every state. The page loads again after every request that changes something and when a job ends (`useCostUpdates`).
 
 ## Covers
 Built in slice 1; code and details: [export](export.md#cover-m33).
