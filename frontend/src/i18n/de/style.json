@@ -39,6 +39,7 @@
     "export": "Trainingsdaten exportieren",
     "jobRunning": "Claude erstellt {{n}} neutrale Fassungen, Status wird alle 30 Sekunden geprüft.",
     "jobDone": "{{done}} neutrale Fassungen fertig, {{failed}} fehlgeschlagen.",
+    "jobLost": "Claude findet die letzten neutralen Fassungen nicht, zum Beispiel weil dein API-Schlüssel zu einem anderen Workspace gehört. Trage dann zuerst wieder den alten Schlüssel ein und starte noch einmal: Hat Claude sie noch, holt BookForge sie ohne neue Kosten. Sonst entstehen sie neu, und das kostet noch einmal.",
     "pairs": "Trainingspaare: {{corrections}} aus deinen Korrekturen, {{neutral}} aus neutralen Fassungen.",
     "exported": "Exportiert: {{train}} Trainings- und {{val}} Prüfbeispiele ({{date}}).",
     "training": "Training in WSL2",

@@ -139,6 +139,17 @@ def waits_in_job(conn: sqlite3.Connection, job_id: int, issue_id: int) -> bool:
     return row is not None and row["state"] == "pending"
 
 
+def wait_again(conn: sqlite3.Connection, job_id: int, issue_ids: list[int]) -> None:
+    """The job goes on: these findings wait for their proposal again."""
+    for issue_id in issue_ids:
+        key = f'$."{issue_id}"'
+        conn.execute(
+            "UPDATE autofix_jobs SET states = json_replace(states, ?, 'pending'),"
+            " errors = json_remove(errors, ?) WHERE id = ?",
+            (key, key, job_id),
+        )
+
+
 def set_job_state(
     conn: sqlite3.Connection, job_id: int, issue_id: int, state: JobState, error: str
 ) -> None:

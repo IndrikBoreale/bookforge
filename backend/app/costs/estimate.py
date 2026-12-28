@@ -113,9 +113,7 @@ def _translation(slug: str) -> tuple[str, bool, int, int, int]:
     from app.translation import service
 
     _target, source = service.require_translation(slug)
-    numbers = [c.number for c in chapters.list_chapters(source.slug) if c.status == "approved"]
-    if not numbers:
-        raise bad_request("translation.no_source_chapters")
+    numbers = service.require_open_chapters(slug, source.slug)
     model = profiles.model("translation_chapter")
     system = tokens(service.system_prompt(slug), model)
     input_tokens = output = 0

@@ -149,6 +149,19 @@ def batch_ask(batch_id: str) -> dict[str, Any]:
     return _batch_poll(batch_id)
 
 
+def batch_is_there(batch_id: str) -> bool:
+    """Whether the API has a batch that it had lost (batch_calls.is_lost), e.g. as the former API
+    key is back. If the API cannot be asked, its error is raised: whoever would pay for a new batch
+    does not know yet if that is needed."""
+    try:
+        batch_ask(batch_id)
+    except AppError as exc:
+        if batch_calls.is_lost(exc):
+            return False
+        raise
+    return True
+
+
 def batch_poll(
     batch_id: str,
     rebuild: batch_repeat.Rebuild | None = None,

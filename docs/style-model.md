@@ -29,7 +29,7 @@ You only need the families you write in. Own texts in the library without a genr
    - under 20,000 words: too little
    - 20,000 to 50,000 words: good for a first attempt
    - 50,000 words or more: good
-3. Click **Create neutral versions**. Claude rewrites your texts in neutral language via the Batch API (the cost is shown beforehand). The model later learns the way from neutral to your style. This usually takes less than an hour.
+3. Click **Create neutral versions**. Claude rewrites your texts in neutral language via the Batch API (the cost is shown beforehand). The model later learns the way from neutral to your style. This usually takes less than an hour. If the page later says that Claude does not find them, for example because the API key belongs to another workspace, put the old key back and create them again: what Claude still has costs nothing new.
 4. Then click **Export training data**. The files are saved to `data/finetune/<language>-<family>/`, e.g. `data/finetune/de-fantasy/` or `data/finetune/de-suspense/`.
 
 Your corrections to Claude's chapters (the "written" version compared to your approved version) are added as training pairs as well.

@@ -35,7 +35,7 @@ export default function TranslationTab({ project }: { project: Project }) {
   })
   const { job: data, running } = overview
   const { run, busy, busyKey, error: actionError } = useAction({ reload: overview.reload })
-  const batchCost = useCostEstimate(slug, 'translation', undefined, (data?.source_chapters.length ?? 0) > 0)
+  const batchCost = useCostEstimate(slug, 'translation', undefined, (data?.open_chapters.length ?? 0) > 0)
   const job = data?.job ?? null
   const failed = job?.status === 'failed'
   const error = [actionError, ...overview.error]
@@ -119,11 +119,11 @@ export default function TranslationTab({ project }: { project: Project }) {
         <h3>
           2. {t('translation.translate')} <InfoTip text={t('translation.translateTip')} />
         </h3>
-        <p className="muted">{t('translation.translateIntro', { n: data.source_chapters.length })}</p>
+        <p className="muted">{t('translation.translateIntro', { n: data.open_chapters.length })}</p>
         {batchCost.hint}
         <div className="row">
           <button
-            disabled={busy || running || open > 0 || data.source_chapters.length === 0}
+            disabled={busy || running || open > 0 || data.open_chapters.length === 0}
             onClick={() => {
               if (batchCost.confirmBudget()) void run(() => translationApi.startTranslation(slug), 'start')
             }}
@@ -137,6 +137,7 @@ export default function TranslationTab({ project }: { project: Project }) {
           )}
         </div>
         {open > 0 && <p className="hint">{t('translation.confirmFirst')}</p>}
+        {!running && data.source_chapters.length > 0 && data.open_chapters.length === 0 && <p className="hint">{t('errors.translation.all_approved')}</p>}
         {job && (
           <div className="stack">
             <p>

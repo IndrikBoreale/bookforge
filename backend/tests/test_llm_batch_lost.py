@@ -8,6 +8,7 @@ import anthropic
 import httpx
 import pytest
 
+from app.db import connect
 from app.errors import AppError
 from app.llm import batch_calls
 from app.llm import client as llm
@@ -87,3 +88,25 @@ def test_a_batch_whose_results_are_gone(sdk, fields):
 def test_results_that_are_not_there_yet(sdk):
     without_results(sdk, created_at=datetime.now(UTC) - timedelta(hours=1))
     assert llm.batch_poll("msgbatch_1")["status"] == "in_progress"
+
+
+def test_a_connection_cut_while_the_results_are_read(sdk):
+    """The SDK hands on the errors of its HTTP library then (#568)."""
+    results = sdk.messages.batches.results
+
+    def cut(batch_id):
+        yield from results(batch_id)
+        raise httpx.RemoteProtocolError("peer closed connection")
+
+    sdk.messages.batches.results = cut
+    error = failure()
+    assert (error.status_code, error.detail["code"]) == (502, "llm.connection_error")
+    assert usage_rows() == 0
+    sdk.messages.batches.results = results
+    assert llm.batch_poll("msgbatch_1")["results"]["ch-1"]["ok"]
+    assert usage_rows() == 1
+
+
+def usage_rows() -> int:
+    with connect() as conn:
+        return conn.execute("SELECT COUNT(*) FROM llm_usage").fetchone()[0]

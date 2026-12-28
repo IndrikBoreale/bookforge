@@ -36,6 +36,7 @@
       "failed": "Not proposed: {{n}}. Use “Fix error” in the chapter for these.",
       "batchRunning": "Batch running since {{date}}. The page checks every 30 seconds.",
       "batchEnded": "Last batch finished on {{date}}: {{done}} proposed, {{failed}} failed, {{skipped}} skipped.",
+      "batchLost": "Claude does not find the results of the last batch ({{date}}), for example because you restored an older backup or your API key belongs to another workspace. In that case put the old key back first and click “Propose all” again: if Claude still has the results, BookForge fetches them at no new cost. Otherwise the proposals are made anew, which costs money again.",
       "review": "Review",
       "tip": "Collects open findings from the book review, plot threads and repetitions. Claude proposes targeted changes per finding (one Claude call each); nothing changes until you accept it. “Propose all” covers every finding without a proposal; from {{n}} findings on it runs as a batch at half price (usually within an hour). You review each proposal in its chapter."
     },

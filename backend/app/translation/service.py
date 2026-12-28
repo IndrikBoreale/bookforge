@@ -20,9 +20,11 @@ from app.translation.batch import (
     _save_book_info,
     _save_translation,
     latest_job,
+    open_chapters,
     poll,
-    running_job,
+    require_open_chapters,
     start_batch,
+    translating_alone,
 )
 from app.translation.glossary import (
     GLOSSARY_SCHEMA,
@@ -60,8 +62,10 @@ __all__ = [
     "generate_glossary",
     "latest_job",
     "list_glossary",
+    "open_chapters",
     "overview",
     "poll",
+    "require_open_chapters",
     "require_translation",
     "retranslate",
     "source_text",
@@ -112,13 +116,16 @@ def create_translation(source_slug: str) -> Project:
 
 
 def retranslate(slug: str, number: int, feedback: str = "") -> None:
+    require_translation(slug)
+    with translating_alone(slug, number):
+        _retranslate(slug, number, feedback)
+
+
+def _retranslate(slug: str, number: int, feedback: str) -> None:
     _target, source = require_translation(slug)
     chapters.require_editable(slug, number)
     if number not in _approved_source_chapters(source.slug):
         raise bad_request("translation.source_not_approved", number=number)
-    if (job := running_job(slug)) and str(number) in job.chapters:
-        # Paid already, and its text would be added on top of this one
-        raise conflict("translation.job_running")
     previous = chapters.current_content(slug, number) if feedback.strip() else ""
     data = complete_model(
         _Chapter,
@@ -153,6 +160,7 @@ def overview(slug: str) -> TranslationOverview:
         glossary=list_glossary(slug),
         job=latest_job(slug),
         source_chapters=_approved_source_chapters(source.slug),
+        open_chapters=open_chapters(slug, source.slug),
         untranslated_rules=_same(target.genre_settings.custom, source.genre_settings.custom),
         untranslated_naming_rules=_same(target.naming_rules, source.naming_rules),
     )

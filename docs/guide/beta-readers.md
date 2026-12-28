@@ -48,5 +48,6 @@ Your fantasy novel targets young adult readers. Claude suggests four personas, a
 - A whole-book run with several personas is one of the more expensive actions; the estimate is shown before the start. Unchanged chapters reuse earlier recaps.
 - Findings whose passage is no longer in the text cannot be added as issues.
 - If a run fails because the overall report could not be written, the panel says why. Start the run again; chapters already read are reused with the scope **Only changed chapters** (*Nur geänderte Kapitel*).
+- If the panel says that Claude does not find the job, for example because an older backup was restored or the API key belongs to another workspace, put the old key back if you changed it and start the same run again: if Claude still has the results, they are used at no new cost. Otherwise the run is made anew, which costs money again.
 
 Technical spec: [Beta readers](../features/beta-readers.md)

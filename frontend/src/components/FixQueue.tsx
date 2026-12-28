@@ -32,7 +32,7 @@ export default function FixQueue({ slug, refreshKey }: Props) {
     // Poll the batch while it runs; the queue reloads once there is something new to show
     tick: async () => {
       const job = await autofixApi.job(slug)
-      if (job?.status === 'ended' || job?.counts.repeating) await reload()
+      if (job && (!isFixJobRunning(job) || job.counts.repeating)) await reload()
     },
     cost: { slug, action: 'autofix', enabled: (q) => q.candidates.length > 0 },
   })
@@ -120,6 +120,7 @@ function JobStatus({ job, format }: { job: FixJob; format: (date: string) => str
   }
   const states = Object.values(job.states)
   const n = (s: string) => states.filter((x) => x === s).length
+  if (job.status === 'failed') return <p className="error">{t('autofix.queue.batchLost', { date: format(job.finished_at ?? job.created_at) })}</p>
   return (
     <p className="muted">
       {t('autofix.queue.batchEnded', {

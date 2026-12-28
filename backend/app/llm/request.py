@@ -74,6 +74,7 @@ def _content(prompt: str, prefix: str | None, changing: str = "") -> str | list[
 @contextmanager
 def _translate_errors(model: str):
     import anthropic
+    import httpx
 
     try:
         yield
@@ -87,7 +88,8 @@ def _translate_errors(model: str):
         raise AppError(429, "llm.rate_limited") from None
     except anthropic.APIStatusError as exc:
         raise status_error(exc.status_code, str(exc)) from None
-    except anthropic.APIConnectionError:
+    # The SDK passes on the errors of its HTTP library once an answer has begun
+    except (anthropic.APIConnectionError, httpx.TransportError):
         raise AppError(502, "llm.connection_error") from None
 
 

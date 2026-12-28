@@ -20,7 +20,7 @@
     "status": "Status",
     "confirmed": "confirmed",
     "translate": "Translate",
-    "translateIntro": "Translates all {{n}} approved chapters and the book details in one go via Claude's Batch API.",
+    "translateIntro": "Translates {{n}} chapters that are approved in the original and not yet approved here, and the book details, in one go via Claude's Batch API.",
     "start": "Start translation",
     "startAgain": "Translate again (unapproved chapters)",
     "refresh": "Refresh status",
@@ -65,6 +65,7 @@
       "not_stored": "The result could not be stored. Translate this chapter again on its own.",
       "job_running": "A translation is already running.",
       "no_source_chapters": "The original has no approved chapters yet.",
+      "all_approved": "Every chapter is already approved in the translation. To translate one again, reopen it first.",
       "source_not_approved": "Chapter {{number}} is not approved in the original.",
       "chapters_from_source": "In translations, chapters come from the original.",
       "use_retranslate": "In translations please use “Retranslate”."

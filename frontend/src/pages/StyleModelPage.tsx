@@ -132,10 +132,12 @@ export default function StyleModelPage() {
               </button>
             </div>
             {data.job && (
-              <p>
+              <p className={data.job.status === 'failed' ? 'error' : undefined}>
                 {data.job.status === 'in_progress'
                   ? t('styleModel.jobRunning', { n: data.job.passages })
-                  : t('styleModel.jobDone', { done: data.job.done, failed: data.job.failed })}
+                  : data.job.status === 'failed'
+                    ? t('styleModel.jobLost')
+                    : t('styleModel.jobDone', { done: data.job.done, failed: data.job.failed })}
               </p>
             )}
             <p className="muted">{t('styleModel.pairs', { corrections: data.correction_pairs, neutral: data.neutral_pairs })}</p>

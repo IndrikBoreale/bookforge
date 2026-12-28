@@ -7,21 +7,22 @@ locked file, crash) goes on with what is still `pending` and adds no text twice.
 
 import logging
 import sqlite3
-from collections.abc import Callable
-from contextlib import suppress
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager, suppress
 
 import yaml
 from pydantic import BaseModel, ValidationError
 
 from app import batch_jobs
+from app.busy import Busy
 from app.chapters import store as chapters
 from app.chapters.models import ChapterUpdate
 from app.clock import now_iso
 from app.errors import AppError, bad_request, conflict
 from app.jobs.registry import Entry, register_kind
 from app.jobs.sources import batch_entry, polled
-from app.llm import batch_calls, profiles
 from app.llm import client as llm
+from app.llm import profiles
 from app.llm.schema import strict_schema
 from app.llm.tasks import error_code
 from app.llm.typed import batch_result
@@ -93,6 +94,26 @@ def _approved_source_chapters(source_slug: str) -> list[int]:
     return [c.number for c in chapters.list_chapters(source_slug) if c.status == "approved"]
 
 
+def _approved(slug: str) -> set[int]:
+    return {c.number for c in chapters.list_chapters(slug) if c.status == "approved"}
+
+
+def open_chapters(slug: str, source_slug: str) -> list[int]:
+    """What a batch translates: approved in the original, not yet approved in the translation."""
+    done = _approved(slug)
+    return [n for n in _approved_source_chapters(source_slug) if n not in done]
+
+
+def require_open_chapters(slug: str, source_slug: str) -> list[int]:
+    numbers = open_chapters(slug, source_slug)
+    if not numbers:
+        nothing = not _approved_source_chapters(source_slug)
+        # i18n-codes: translation.no_source_chapters translation.all_approved
+        reason = "no_source_chapters" if nothing else "all_approved"
+        raise bad_request(f"translation.{reason}")
+    return numbers
+
+
 def _chapter_request(source_slug: str, system: str, number: int) -> dict:
     return llm.batch_request(
         f"ch-{number}",
@@ -131,17 +152,40 @@ def running_job(slug: str) -> TranslationJob | None:
     return job if job and job.status == "in_progress" else None
 
 
+# (project, chapter) that Claude translates on its own right now
+_alone = Busy()
+
+
+@contextmanager
+def translating_alone(slug: str, number: int) -> Iterator[None]:
+    """Around the translation of one chapter. Refused if a batch has the chapter or is being
+    started, or if it is being translated already: it would be paid twice, and one text would be
+    added on top of the other."""
+    with _alone.guard((slug, number), "translation.job_running"):
+        # After the claim, as a start looks at the claims after its own. The starts first: one that
+        # is over by now has stored its job
+        starting = slug in JOBS.starts
+        job = running_job(slug)
+        if starting or (job and str(number) in job.chapters):
+            raise conflict("translation.job_running")
+        yield
+
+
 def start_batch(slug: str) -> TranslationJob:
+    require_translation(slug)
+    with JOBS.starting(slug, "translation.job_running"):
+        return _start(slug)
+
+
+def _start(slug: str) -> TranslationJob:
     _target, source = require_translation(slug)
-    if running_job(slug):
+    if any((slug, n) in _alone for n in open_chapters(slug, source.slug)):
         raise conflict("translation.job_running")
     if _resumed(slug):
         return latest_job(slug)
     if any(e.status == "proposed" for e in list_glossary(slug)):
         raise bad_request("translation.glossary_open")
-    numbers = _approved_source_chapters(source.slug)
-    if not numbers:
-        raise bad_request("translation.no_source_chapters")
+    numbers = require_open_chapters(slug, source.slug)
 
     system = system_prompt(slug)
     requests = [_chapter_request(source.slug, system, n) for n in numbers]
@@ -170,15 +214,7 @@ def _resumed(slug: str) -> bool:
         states[n] = "done" if _version_since(slug, int(n), since) else "pending"
     if "pending" not in states.values():
         return False
-    try:
-        llm.batch_ask(job.batch_id)
-    except AppError as exc:
-        if batch_calls.is_lost(exc):
-            return False
-        raise
-    fields = {"status": "in_progress", "finished_at": None, "resumed_at": now_iso()}
-    JOBS.update(slug, job.id, chapters=states, **fields)
-    return True
+    return JOBS.resume(slug, job.id, job.batch_id, chapters=states, resumed_at=now_iso())
 
 
 def _version_since(slug: str, number: int, since: str, text: str | None = None) -> bool:
@@ -194,33 +230,37 @@ def _version_since(slug: str, number: int, since: str, text: str | None = None) 
 def poll(slug: str) -> TranslationJob | None:
     """Query the batch status and take over finished results; the original is not needed for it."""
     require_target(slug)
-    return JOBS.poll(slug, _take_over)
+    return JOBS.poll(slug, _take_over, _give_up)
+
+
+def _give_up(slug: str, row: dict, _code: str) -> None:
+    states = {n: "failed" if state == "pending" else state for n, state in row["chapters"].items()}
+    JOBS.close(slug, row["id"], "failed", chapters=states)
 
 
 def _take_over(slug: str, row: dict) -> None:
     job = TranslationJob.model_validate(JOBS.load(row))
 
-    def as_now(custom_id: str) -> dict:
+    def as_now(custom_id: str) -> dict | None:
         _target, source = require_translation(slug)
         system = system_prompt(slug)
         if custom_id == "book":
             return _book_request(source, system)
-        return _chapter_request(source.slug, system, int(custom_id.removeprefix("ch-")))
+        number = int(custom_id.removeprefix("ch-"))
+        if number in _approved(slug):  # Meanwhile: the answer would be thrown away
+            return None
+        return _chapter_request(source.slug, system, number)
 
-    info = _polled(job, as_now)
+    info = llm.batch_poll(job.batch_id, as_now)
     states, errors = dict(job.chapters), dict(job.errors)
-    if info is None:
-        log.warning("The API has no results for batch %s of %s", job.batch_id, slug)
-        states = {n: "failed" if state == "pending" else state for n, state in states.items()}
-        JOBS.close(slug, job.id, "failed", chapters=states)
-        return
     if info["status"] == "ended":
         results = info.get("results", {})
+        titles = _original_titles(slug)
         for key in [n for n, state in states.items() if state == "pending"]:
             outcome = results.get(f"ch-{key}")
             error = _error_of(
-                lambda key=key, outcome=outcome: _save_translation(
-                    slug, int(key), batch_result(outcome, _Chapter), row["created_at"]
+                lambda key=key, outcome=outcome: _save_part(
+                    slug, int(key), batch_result(outcome, _Chapter), job, titles
                 )
             )
             states[key] = "failed" if error else "done"
@@ -239,14 +279,28 @@ def _take_over(slug: str, row: dict) -> None:
         llm.batch_done(job.batch_id)
 
 
-def _polled(job: TranslationJob, as_now: Callable[[str], dict]) -> dict | None:
-    """The state of the batch, or None if the API does not have it."""
+def _original_titles(slug: str) -> dict[int, str] | None:
+    """The chapter titles of the original; None if it cannot be read."""
     try:
-        return llm.batch_poll(job.batch_id, as_now)
-    except AppError as exc:
-        if batch_calls.is_lost(exc):
-            return None
-        raise
+        source = projects.get_project(slug).translation_of or ""
+        return {c.number: c.title for c in chapters.list_chapters(source)}
+    except (AppError, ValueError, OSError, yaml.YAMLError, sqlite3.DatabaseError):
+        log.warning("The original of %s cannot be read", slug, exc_info=True)
+        return None
+
+
+def _save_part(
+    slug: str, number: int, data: _Chapter, job: TranslationJob, titles: dict[int, str] | None
+) -> None:
+    """One chapter of the batch. `titles`: those of the original."""
+    # Missing if BookForge was stopped between the job and its empty chapters
+    chapter = chapters.ensure_chapter(slug, number, (titles or {}).get(number, ""))
+    if job.resumed_at and chapter.title.strip():
+        # The job had failed meanwhile: a title that is not the original's any more is the author's
+        original = titles.get(number) if titles is not None else None
+        if original is None or chapter.title.strip() != original.strip():
+            data = data.model_copy(update={"title": ""})
+    _save_translation(slug, number, data, job.created_at.isoformat())
 
 
 def _error_of(save: Callable[[], None]) -> str | None:

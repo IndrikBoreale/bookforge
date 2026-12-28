@@ -52,6 +52,9 @@ class TranslationOverview(BaseModel):
     glossary: list[GlossaryEntry]
     job: TranslationJob | None
     source_chapters: list[int]
+    open_chapters: list[int] = Field(
+        description="What a batch translates: those not yet approved in the translation."
+    )
     untranslated_rules: list[str] = Field(
         description="The author's own genre rules that still read as in the original."
     )

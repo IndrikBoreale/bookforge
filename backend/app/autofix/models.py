@@ -96,7 +96,8 @@ class FixJob(BaseModel):
 
     id: int
     batch_id: str
-    status: Literal["in_progress", "ended"]
+    # "failed": the API does not show the batch, or has no results of it any more
+    status: Literal["in_progress", "ended", "failed"]
     states: dict[int, JobState]
     errors: dict[int, str]
     counts: dict[str, int]
