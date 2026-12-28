@@ -1,9 +1,7 @@
-// Flatter navigation (M30): breadcrumbs lead back up, the Ctrl+K palette lists actions of the open
+// Flatter navigation (M30): the project header leads back up, the Ctrl+K palette lists actions of the open
 // project and chapter; settings are in the project header, costs behind the sidebar's cost display.
 import type { Page } from '@playwright/test'
-import { areas, DEMO, expect, t, test } from './fixtures.ts'
-
-const crumbs = (page: Page) => page.getByRole('navigation', { name: t('shell.breadcrumbs') })
+import { areas, areaPages, DEMO, expect, openTab, t, test } from './fixtures.ts'
 
 async function runAction(page: Page, labelKey: string) {
   await page.keyboard.press('Control+k')
@@ -15,15 +13,19 @@ async function runAction(page: Page, labelKey: string) {
   await input.press('Enter')
 }
 
-test('breadcrumbs lead from a chapter back to the chapter list and the series', async ({ page }) => {
+test('the header leads from a chapter back to the chapter list, the overview and the series', async ({ page }) => {
   await page.goto(`/projects/${DEMO.project}/chapters/2`)
-  await expect(crumbs(page).locator('[aria-current="page"]')).toContainText(t('chapters.label', { number: 2 }))
-  await crumbs(page).getByRole('link', { name: t('tabs.chapters') }).click()
-  await expect(page).toHaveURL(new RegExp(`/projects/${DEMO.project}/chapters$`))
+  const header = page.locator('header.hero')
+  await expect(header.locator('.tab-desc [aria-current="page"]')).toHaveText(`${t('chapters.label', { number: 2 })}: Fremde Segel`)
+  await expect(areaPages(page).locator('.active')).toHaveText(t('tabs.chapters'))
+  await openTab(page, 'chapters')
+  await expect(page).toHaveURL(`/projects/${DEMO.project}/chapters`)
 
-  // A volume's path starts with its series
   await page.goto(`/projects/${DEMO.volume}/chapters`)
-  await expect(crumbs(page).getByRole('link').first()).toHaveAttribute('href', `/series/${DEMO.series}`)
+  await header.getByRole('heading', { level: 1 }).getByRole('link').click()
+  await expect(page).toHaveURL(`/projects/${DEMO.volume}/overview`)
+  await page.getByRole('main').locator(`a[href="/series/${DEMO.series}"]`).click()
+  await expect(page).toHaveURL(`/series/${DEMO.series}`)
 })
 
 test('settings open from the project header, costs from the cost display', async ({ page }) => {

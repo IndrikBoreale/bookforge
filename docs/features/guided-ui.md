@@ -40,7 +40,8 @@ Five areas replace the tab bar. An area with several pages shows them in a secon
 - The project header shrinks to one line: title, areas, Settings. The cover, labels and "Continue writing" move to the overview. The project's cost page opens from the cost display.
 - Routes keep their paths. `book#export` leads to `export` and `book#cover` to the cover on `book-info`; both keep query and anchor. The preflight on `export` loads again when a change or a job started on another page ends. Links to `book` that mean the book info lead to `book-info`.
 - `Ctrl+K` finds every page and action as before.
-- The series note leaves the top of every page: its link goes to the overview, "use series settings" and "apply to whole series" to Settings. Notes that need attention stay on every page: budget, failed backup, plot variant, import progress.
+- The series note leaves the top of every page: its link goes to the overview, "use series settings" and "apply to whole series" to Settings. Notes that need attention stay on every page: budget, failed backup, plot variant, import progress, and a translation's link to its source.
+- The breadcrumbs are gone: the title leads to the overview, the area and page links show where the author is, and the second row names the open chapter. The series is linked on the overview.
 
 ## Overview of a book
 **Next step:** one heading, one sentence, one button. The backend decides it (`GET /api/projects/{slug}/overview`), so the rules can be tested. The first rule that applies wins:
@@ -53,17 +54,23 @@ Five areas replace the tab bar. An area with several pages shows them in a secon
 | 4 | The script review blocks writing | Analyse the script, or resolve its open points |
 | 5 | A chapter is not approved | The first of them with its current step: approve plan, write, check or approve, the same step the chapter's step bar shows |
 | 6 | No outline, no chapters | Create the outline |
-| 7 | Outline entries without a chapter | The first missing requirement (script, Story Bible, timeline), with "Plan chapter 1 by hand" as second link; else create the chapters |
-| 8 | Plot variant, all chapters approved | Compare with the original and adopt |
-| 9 | All approved, no whole-book review since the last approval | Start the whole-book review |
+| 7 | Outline entries without a chapter | The first missing requirement (script, Story Bible, timeline), with "Plan chapter n by hand" (the next one) as second link; else create the chapters |
+| 8 | Plot variant whose original is on this computer, all chapters approved | Compare with the original and adopt |
+| 9 | All approved, no whole-book review of all chapters since the last approval | Start the whole-book review; while one runs, say so |
 | 10 | Open findings | Work through the fixes |
 | 11 | Otherwise | Export the book |
 
-Translation projects use rules 1, 2, 5 and 11 (they have no fix queue). Rule 9 is a suggestion: Export stays reachable at any time, and nothing here starts Claude or approves anything by itself.
+Translation projects use rules 1, 2, 5 and 11 (they have no fix queue). Before rule 11, a translation without chapters, or without one the original has approved, says "translate": there is nothing to export yet.
+
+"Claude is writing" includes the autopilot. Without an outline nothing says which chapter is the last one, so rules 9 to 11 then offer "Plan chapter n by hand" as second link.
+
+Rule 9 is a suggestion: Export stays reachable at any time, and nothing here starts Claude or approves anything by itself.
 
 **Below it**
-- New book (rules 3 and 4): the four areas with one sentence each, the current one marked.
-- Otherwise: all chapters with their status, and "Waiting for you" with proposed Story Bible entries, proposed timeline and relationship changes, open findings and book info suggestions. A row without entries is left out. Recent activity opens on request.
+- New book (no chapter yet): the four areas with one sentence each, the current one marked, and below them what is waiting, if anything is. A book whose script changed later (rule 4) keeps its chapter list.
+- Otherwise: all chapters with their status, and "Waiting for you" with proposed Story Bible entries, proposed timeline and relationship changes, open findings and book info suggestions. A row without entries is left out. A variant leaves out what it cannot change (shared chapters); a translation has only the Story Bible row. Recent activity opens on request.
+
+**Code:** `backend/app/overview/` (rules and counts; it only reads), `OverviewTab`, `OverviewStep`, `OverviewLists`, `overviewSteps.ts` (where each step leads). `chapter_step` in the backend and `currentStep` in `ChapterSteps.tsx` decide the chapter's step separately; `e2e/39-overview.spec.ts` compares them for every state. The page loads again after every request that changes something and when a job ends (`useCostUpdates`).
 
 ## Covers
 Built in slice 1; code and details: [export](export.md#cover-m33).

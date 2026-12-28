@@ -7,11 +7,13 @@ Button and tab names are given in English with the German label in brackets, for
 ## How the app is organised
 
 - **Sidebar** (left): the pages **Projects** (*Projekte*), **Library** (*Bibliothek*), **Learning** (*Lernen*), **Style model** (*Stilmodell*) and **Costs** (*Kosten*), a search entry for the command palette (`Ctrl+K`), recent projects, what the open book, the open series or all books have cost so far and, while jobs run, the background jobs tray.
-- **Project page**: opens when you click a project. Breadcrumbs at the top (series › project › tab › chapter) lead back up. Its header holds **Continue writing** (*Weiterschreiben*), which jumps to the next open chapter, and the areas of the book: **Plan** (*Planen*), **Write** (*Schreiben*), **Check** (*Prüfen*) and **Publish** (*Veröffentlichen*), with **Settings** (*Einstellungen*) at the right end. A click on an area opens its first tab; the second row shows all tabs of the area and what the open one is for. An area with a single tab has no second row. The costs of the book open from the box at the bottom of the sidebar.
+- **Project page**: opens with the **Overview** (*Übersicht*) when you click a project: your next step with one button, all chapters with their status and what is waiting for you. The header has the title, which always leads back to the overview, and the areas of the book: **Overview**, **Plan** (*Planen*), **Write** (*Schreiben*), **Check** (*Prüfen*) and **Publish** (*Veröffentlichen*), with **Settings** (*Einstellungen*) at the right end. A click on an area opens its first tab; the second row shows all tabs of the area and what the open one is for, or which chapter is open. The overview has no second row. The costs of the book open from the box at the bottom of the sidebar.
 - **Chapter view**: opens when you click a chapter in the **Chapters** tab. Almost all writing and checking of a single chapter happens here.
 - **Info icons**: the small (i) next to a heading or AI action explains in one or two sentences what it does, whether it calls Claude (and costs money) or runs locally, and what it changes. Hover or focus it with `Tab`; a click keeps it open, `Esc` closes it.
 
 ## Your first book, step by step
+
+The **Overview** of the book leads you through these steps one by one; you can also take them on your own.
 
 - On **Projects**, fill in **New project** (*Neues Projekt*): working title, book language and genre, then **Create project** (*Projekt anlegen*). See [Projects, genres and settings](projects.md).
 - Upload your own texts on **Library** and pick them as style sources in the project's **Style** (*Stil*) tab. See [Your style](style.md).

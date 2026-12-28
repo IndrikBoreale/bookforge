@@ -8,26 +8,13 @@ import { useAction, useApiData } from '../useApi'
 import { useEditForm } from '../useEditForm'
 import { useOpenIds } from '../useOpenForms'
 import { ErrorMessage } from './ErrorMessage'
-import { ImportProgress } from './SeriesImportForm'
 import VoiceProfile from './VoiceProfile'
 
-/** Shown above the tabs of a volume: series link and the settings it overrides. */
-export function SeriesBanner({
-  project,
-  onChanged,
-}: {
-  project: Project
-  onChanged: (p: Project) => void
-}) {
+/** Settings of a volume that come from its series: which ones it overrides, and what to do with them. */
+export function SeriesSettingsCard({ project, onChanged }: { project: Project; onChanged: (p: Project) => void }) {
   const { t } = useTranslation()
   const series = project.series
-  // Until the series is loaded (or if that fails) the link shows the series slug.
-  const { data: seriesDetail } = useApiData(
-    () => (series ? seriesApi.get(series) : Promise.resolve(null)),
-    [series],
-  )
-  const title = seriesDetail?.title ?? series ?? ''
-  const { run, error } = useAction()
+  const { run, busy, error } = useAction()
 
   if (!series) return null
 
@@ -40,32 +27,34 @@ export function SeriesBanner({
 
   const fields = project.series_overrides.map((f) => t(`series.field.${f}`)).join(', ')
   return (
-    <div className="hint">
-      <p>
-        {t('series.volumeOf', { number: project.volume })}{' '}
-        <Link to={`/series/${encodeURIComponent(series)}`}>{title}</Link>. {t('series.sharedHint')}
+    <section className="card stack">
+      <h3>{t('series.settingsHeading')}</h3>
+      <p className="muted">
+        {t('series.sharedHint')} <Link to={`/series/${encodeURIComponent(series)}`}>{t('series.openSeries')}</Link>
       </p>
       {/* A plot variant only reads its original's series */}
       {project.series_overrides.length > 0 && !project.variant_of && (
-        <div className="row">
-          <span>{t('series.ownSettings', { fields })}</span>
-          <button className="small secondary" onClick={() => void act(() => seriesApi.reset(series, project.slug))}>
-            {t('series.resetOverrides')}
-          </button>
-          <button
-            className="small secondary"
-            onClick={() => {
-              if (!confirm(t('series.confirmAdopt'))) return
-              void act(() => seriesApi.adopt(series, project.slug))
-            }}
-          >
-            {t('series.adoptOverrides')}
-          </button>
-        </div>
+        <>
+          <p>{t('series.ownSettings', { fields })}</p>
+          <div className="row">
+            <button type="button" className="small secondary" disabled={busy} onClick={() => void act(() => seriesApi.reset(series, project.slug))}>
+              {t('series.resetOverrides')}
+            </button>
+            <button
+              type="button"
+              className="small secondary"
+              disabled={busy}
+              onClick={() => {
+                if (confirm(t('series.confirmAdopt'))) void act(() => seriesApi.adopt(series, project.slug))
+              }}
+            >
+              {t('series.adoptOverrides')}
+            </button>
+          </div>
+        </>
       )}
-      {project.imported && <ImportProgress slug={project.slug} />}
       <ErrorMessage error={error} />
-    </div>
+    </section>
   )
 }
 

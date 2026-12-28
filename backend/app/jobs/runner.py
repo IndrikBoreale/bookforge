@@ -149,6 +149,11 @@ def get(kind: ServerKind, slug: str) -> ServerJob | None:
         return job
 
 
+def is_running(kind: ServerKind, slug: str) -> bool:
+    """Without reading the job file: `get` stores there that a restart ended a job."""
+    return (kind, slug) in _running
+
+
 def cancel(kind: ServerKind, slug: str) -> ServerJob:
     """Asks a running job to stop after its current step."""
     job = get(kind, slug)

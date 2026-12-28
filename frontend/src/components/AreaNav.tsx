@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink } from 'react-router-dom'
 import type { Project } from '../api'
@@ -8,8 +9,8 @@ type Props = {
   tabs: ProjectTab[]
   /** The tab whose page, or a page below it, is open */
   open?: ProjectTab
-  /** Description of the open page */
-  desc?: string
+  /** What the open page is about, or which chapter it shows */
+  desc?: ReactNode
 }
 
 /** The areas of a book with Settings at the right end; below, quieter, the pages of the open area. */

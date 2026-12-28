@@ -1,7 +1,7 @@
 // The chapter page of M33: one bar with steps, words and the step's button, the approved scene plan
 // behind an entry of the tool rail, and the rarely used tools under "More tools".
 import type { Page } from '@playwright/test'
-import { type Api, expect, t, test } from './fixtures.ts'
+import { type Api, DEMO, expect, t, test } from './fixtures.ts'
 
 const TEXT = 'Mara steht am Turm.'
 const url = (slug: string) => `/projects/${slug}/chapters/1`
@@ -327,4 +327,13 @@ test('the text is at most about 640 px wide, and every entry fits into narrow wi
     }
     expect(await page.evaluate('document.documentElement.scrollWidth <= innerWidth')).toBe(true)
   }
+})
+
+test('the text begins at most 320 px from the top, also in a volume of a series', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(url(DEMO.project))
+  await expect(editor(page)).not.toBeEmpty()
+  const { y } = (await editor(page).boundingBox())!
+  console.log(`text starts at ${y}`)
+  expect(y).toBeLessThanOrEqual(320)
 })

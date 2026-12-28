@@ -8,11 +8,7 @@
       "ofBudget": "of {{limit}}",
       "unknown": "not known"
     },
-    "continue": "Continue writing",
-    "volume": "Volume {{number}} of a series",
-    "finished": "Finished",
-    "finishedHint": "This book is marked as finished.",
-    "breadcrumbs": "Breadcrumbs"
+    "continue": "Continue writing"
   },
   "areas": {
     "label": "Areas of the book",

@@ -12,6 +12,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { activityApi, type ActivityEvent, type ActivityKind } from '../activityApi'
+import { useCostUpdates } from '../costUpdates'
 import { useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
 import EmptyState from './ui/EmptyState'
@@ -38,10 +39,12 @@ function target(event: ActivityEvent): string {
 /** Newest events of one project (`slug`) or, without it, of all projects. */
 export default function ActivityFeed({ slug }: { slug?: string }) {
   const { t, i18n } = useTranslation()
-  const { data, loading, error } = useApiData(
+  const { data, loading, error, reload } = useApiData(
     () => (slug ? activityApi.project(slug) : activityApi.all()),
     [slug],
   )
+  // The requests and jobs that may cost something are also those with an event
+  useCostUpdates(reload)
 
   return (
     <section className="card activity-feed">
