@@ -1,0 +1,148 @@
+# Guided interface, covers and costs in view (M33)
+
+Status and decisions: [roadmap](../roadmap/m33-guided-ui.md). Builds on [redesign](redesign.md) (M23) and [ui-workspace](ui-workspace.md) (M30).
+
+## Goal
+BookForge has one main user, the owner, who knows every tool. It is also given away for free to authors who do not know it and need to be led by the hand. Today both see everything at once: a new book opens on "Chapters" with eleven tabs, four red crosses, a disabled button and a "Continue writing" button although there is nothing to continue.
+
+One interface serves both. It says what comes next, groups the tools by the author's workflow and shows rarely used ones on request. The next step guides newcomers and saves the owner the search.
+
+**Done when**
+- A new user gets from an empty book to an uploaded script without knowing any tab.
+- At 1440 × 900 the chapter text starts at most 320 px from the top (today 563 px).
+- Every function reachable today is still reachable, and every old link still works.
+- The cost of what is open is always in view.
+
+**Not a goal:** new colours or a new theme, a UI framework, a simple/expert switch, an onboarding tour, a phone layout, any change to prompts or Claude calls.
+
+**Would be a failure:** the owner needs more clicks for daily work than before, or a tool becomes hard to find.
+
+## Approaches
+| Approach | Trade-off |
+|---|---|
+| A: switch "simple / expert" | The owner's view stays as full as today, and two variants have to be maintained and tested |
+| **B: one interface that follows the book (chosen by the owner)** | Larger rebuild; some tools move to a new place |
+| C: tidy up plus an introduction tour | Fast, but the overload stays, and tours tend to be clicked away |
+
+Decided by the owner: approach B; an uploaded cover is shown as the book's cover; costs stay visible at all times and follow what is open (book, series, everything); the cover is part of the project backup and of the EPUB. The owner approved this spec on 2026-12-28.
+
+## Navigation
+Five areas replace the tab bar. An area with several pages shows them in a second, quieter row; an area without a visible page is hidden.
+
+| Area | Pages (existing route) |
+|---|---|
+| Overview | new, `overview`; opens first instead of `chapters` |
+| Plan | Script, Outline, Story Bible, Timeline, Style |
+| Write | Chapters, Variants, Search; in a translation project also Translation |
+| Check | Whole book (`book`: whole-book review, editorial review of all chapters, fixes, editor import), Beta readers |
+| Publish | Book info (new, `book-info`: suggestions, details, cover, content notes, appendix), Export (new, `export`: finished switch, preflight, Word, EPUB, Markdown, paperback, audiobook, English edition), KDP texts |
+
+- The project header shrinks to one line: title, areas, Settings. The cover, labels and "Continue writing" move to the overview. The project's cost page opens from the cost display.
+- Routes keep their paths. `book#export` leads to `export`; links to `book` that mean the book info lead to `book-info`.
+- `Ctrl+K` finds every page and action as before.
+- The series note leaves the top of every page: its link goes to the overview, "use series settings" and "apply to whole series" to Settings. Notes that need attention stay on every page: budget, failed backup, plot variant, import progress.
+
+## Overview of a book
+**Next step:** one heading, one sentence, one button. The backend decides it (`GET /api/projects/{slug}/overview`), so the rules can be tested. The first rule that applies wins:
+
+| # | Situation | Step |
+|---|---|---|
+| 1 | The book is marked as finished | No step; "Finished" with a link to Export |
+| 2 | Claude is writing a chapter | Open that chapter |
+| 3 | No script, no outline, no chapters | Upload the script; second link "Start without a script" opens the form for chapter 1 |
+| 4 | The script review blocks writing | Analyse the script, or resolve its open points |
+| 5 | A chapter is not approved | The first of them with its current step: approve plan, write, check or approve, the same step the chapter's step bar shows |
+| 6 | No outline, no chapters | Create the outline |
+| 7 | Outline entries without a chapter | The first missing requirement (script, Story Bible, timeline), with "Plan chapter 1 by hand" as second link; else create the chapters |
+| 8 | Plot variant, all chapters approved | Compare with the original and adopt |
+| 9 | All approved, no whole-book review since the last approval | Start the whole-book review |
+| 10 | Open findings | Work through the fixes |
+| 11 | Otherwise | Export the book |
+
+Translation projects use rules 1, 2, 5 and 11 (they have no fix queue). Rule 9 is a suggestion: Export stays reachable at any time, and nothing here starts Claude or approves anything by itself.
+
+**Below it**
+- New book (rules 3 and 4): the four areas with one sentence each, the current one marked.
+- Otherwise: all chapters with their status, and "Waiting for you" with proposed Story Bible entries, proposed timeline and relationship changes, open findings and book info suggestions. A row without entries is left out. Recent activity opens on request.
+
+## Covers
+BookForge cannot store a cover today; the coloured tiles are placeholders.
+
+- **Upload** in the overview and under Book info; replace the same way. Removing asks first.
+- **Formats:** JPEG and PNG, up to 20 MB, checked by content, not by file name. Anything else is refused with a clear message. A picture less than 1,000 px high is accepted with a note that it is small for a shop. Check KDP's current cover rules while building.
+- **Shown** wherever the book appears: home page, overview, series, sidebar. The whole picture, never cropped. Lists load a small version, so a large file does not slow the page.
+- **Without a cover:** a placeholder with the title in serif on a colour derived from the book, stable and different between books. Today every fantasy book is the same purple.
+- **Storage:** a file in the project folder, not a field in `project.yaml`, so an older BookForge still reads the project. The project answer carries a value that changes with the picture, for the browser cache; it is never written to `project.yaml`.
+- **Backup:** the archive already contains the whole project folder, so the cover is included without a new format version. A test exports a project with a cover, imports it and compares the picture. Restoring a backup without a cover leaves the book without one.
+- **EPUB:** embedded as the cover image and first page. Tried with the bundled pandoc on 2026-12-28 (`--epub-cover-image`); no new dependency. Without a cover, the preflight shows a note and the export still works.
+- **Not** in the Word file, Markdown or the paperback PDF: KDP takes those covers separately.
+- **Plot variants** get a copy; the copy list in `variants/create.py` names its files one by one, so the cover has to be added there. Adopting a variant keeps the original's cover. **Translations** have their own cover, because the title on it differs.
+
+## Costs always in view
+The display at the bottom of the sidebar follows what is open; a click opens the details.
+
+| Open | Shown | Opens |
+|---|---|---|
+| A book, any of its pages | Cost of this book so far, with a bar if it has a budget | Cost page of the book |
+| A series | Cost of this series so far | Series page, cost per volume |
+| Anything else | Cost of all books so far | Global cost page |
+
+- Book and total exist already. New: `GET /api/series/{slug}/costs` with the total and one row per volume.
+- A series counts its volumes, their plot variants (as each book does today) and their translations. A volume missing on this computer counts with what was recorded here. A book removed from the series no longer counts.
+- Writing a volume recap is booked to no book today and would be missing. From now on it is booked to its volume; it then counts towards that book's budget. Older recap calls stay in the overall total only.
+- The display loads only when another book is opened today. It also has to update when a background job ends and after a direct Claude request.
+- In the narrow sidebar (up to 900 px) the display is hidden today; it then shows the amount alone.
+- If loading fails, the last amount stays, or a dash if there is none. It never shows 0 for unknown.
+
+## Chapter view
+- One bar below the header: back to all chapters, steps, word count, the current step's button.
+- An approved scene plan no longer takes a card above the text. "Scene plan" in the tool rail opens it in its old place. Until the plan is approved it stays above the text as today.
+- The rail shows Scene plan, Check, Revise, Editorial review and Versions. Autopilot, Beta readers, Style model and Story Bible proposals follow under "More tools". The list opens by itself if one of them is requested by a link, is running or has something new, and it remembers whether the author left it open. So the owner opens it once.
+- Saving, unsaved input, locks while Claude writes and the layout below 1200 px stay as they are (M30).
+
+## Home page and series
+- **Home:** the last book with its next step, then all other books as covers. "New" opens New book, New series and Import project. Totals and activity move into a closed section at the end.
+- **Settings page** (`/settings`, bottom of the sidebar): theme, language, context sync, system status. A missing API key also shows on the home page, because nothing works without it; other faults mark the sidebar entry.
+- **Series:** volumes as a list with cover, state and cost. Recap, order and removing are in a menu per volume; series Bible and series settings follow in closed sections.
+
+## Calmer pages
+- Plain information looks neutral. The warning colour is only for what needs the author's attention.
+- One sentence of explanation per section; the rest moves into the existing info tip. No information is dropped.
+- Rare options start closed: genre guidelines, context budget and automatic backup in Settings; limits, threads and setups in the outline once they are filled in; cover briefing and A+ content in KDP texts. A closed section shows its state in the heading ("14 of 14 rules active"). A section with an error or unsaved input never closes by itself.
+- Unmet requirements read as open steps, not as red errors.
+- Light and dark theme, German and English, keyboard use and contrast (4.5:1) apply to every slice.
+
+## Look
+Layout from the approved mockups; colours, fonts and radii come from the existing tokens.
+- **Header:** one line about 60 px high: book title in serif, the areas as text links with the active one underlined in the accent colour, Settings at the right end.
+- **Overview:** a centred column (about 1,040 px, 880 px for a new book) with generous space. On top the cover (about 120 px wide) with "Change cover" below it, beside it "Your next step" in the accent colour, a large serif heading, one sentence, one filled button. Below, chapters on the left (about 3/5) and "Waiting for you" on the right (2/5), as rows with hairlines instead of cards.
+- **Chapter:** the bar with the steps directly below the header. The text stands on the plain surface without a frame, at most about 640 px wide; the tools are a quiet text list on the right.
+- **Home:** "Your books" in serif with the "New" button, the last book large, the others as covers (about 132 px wide) with title and state below.
+- **Series:** one row per volume with cover, title, state and cost.
+- **Sidebar:** the cost display is a small box at the bottom: label, amount, "of <budget>" and a thin bar if there is a budget.
+- One filled button per screen; everything else is a link or a quiet button.
+
+## Left to the builder
+File and component names, the placeholder palette (contrast checked in both themes), exact spacing, how the small cover is made (PyMuPDF is already there) and how the cost display learns that a job has ended.
+
+## Tests
+- Backend: each rule of the next step; series costs with a variant, a translation and a missing volume; cover upload, replacement, refusal, backup round trip, variant copy and EPUB content.
+- End-to-end: new book to uploaded script; every old route and `book#export`; the cost display in a book, a series and on the home page; "More tools" opened by a link.
+- Tests that open `/projects/<slug>` and expect the chapter list have to name `chapters`.
+
+## Slices
+A slice starts from `main` once everything in "Depends on" is merged. 1 and 2 bring something visible early and are independent of the rebuild; 3 waits for 1 because both touch the Book tab.
+
+| # | Slice | Contains | Depends on | Branch |
+|---|---|---|---|---|
+| 0 | Spec | this file, roadmap file | – | claude/guided-ui-0-spec |
+| 1 | Covers | storage, upload, display in today's pages, placeholder, backup test, variant copy, EPUB (~500 LoC); independent review | 0 | claude/guided-ui-1-covers |
+| 2 | Costs in view | series costs, recap booking, sidebar display and its updates, cost per volume on the series page (~300 LoC) | 0 | claude/guided-ui-2-costs |
+| 3 | Split the Book tab | mechanical, no behaviour change | 1 | claude/guided-ui-3-split-book |
+| 4 | Areas | slim header, areas, Book info and Export pages, redirects (~500 LoC); cover, "Continue writing" and the series note stay in the header until slice 5 | 1, 3 | claude/guided-ui-4-areas |
+| 5 | Overview | next step, waiting list, new first page; the header becomes one line (~600 LoC) | 4 | claude/guided-ui-5-overview |
+| 6 | Chapter view | one bar, scene plan and "More tools" in the rail (~250 LoC) | 4 | claude/guided-ui-6-chapter |
+| 7 | Home, settings, series | book covers, "New" menu, settings page, series list (~500 LoC) | 1, 2, 5 | claude/guided-ui-7-home |
+| 8 | Calmer pages | neutral notes, shorter texts, closed sections (~400 LoC) | 4 | claude/guided-ui-8-calm |
+
+Slice 6 of [M32](costs.md) (switches and presets) also touches the cost pages; whichever of it and slice 2 comes second starts from the merged state of the other. Each slice updates the guide pages whose "Where to find it" it changes. After slice 7 an owner check: someone who does not know BookForge creates a book and uploads a script without help.
