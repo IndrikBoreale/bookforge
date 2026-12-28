@@ -12,15 +12,16 @@ Each rule lives in one place. Side rules: [backend/CLAUDE.md](backend/CLAUDE.md)
 - Only the owner contributes code (`CONTRIBUTING.md`): never review, fix, rebase or reuse a pull request by anyone else. Issues by others are normal input.
 - Run `scripts/check` before every push; a red CI run wakes Auto-fix and costs a session.
 - Merge conflicts: `resolve-conflicts` skill.
-- A PR touching migrations, deleting, backup/restore, unsaved text, approval, the release flow or keys needs an independent review before it is ready (`multi-pr`, section 5).
+- A PR touching migrations, deleting, backup/restore, unsaved text, approval, the release flow or keys needs an independent review, finished with its corrections **before the PR is opened** (`multi-pr`, section 5). An open PR is one the owner may merge as soon as CI is green.
 - PR body: `.github/pull_request_template.md` (three-sentence summary, Risks, Follow-ups, Docs). Anything that needs a later action becomes a GitHub issue via the `follow-ups` skill, never a Risks bullet. Before working in an area, check its open `bug`/`tech-debt` issues.
 - Every PR gets exactly one `release:major|minor|patch|none` label (CI checks it); never edit version numbers or `CHANGELOG.md` ([docs/releasing.md](docs/releasing.md)).
 
 ### Splitting pull requests
 - Split by concern, not by line count; what only works together stays together (e.g. a migration and its code).
-- Never mix mechanical changes (renames, moves, extraction, formatting) with new logic: they get their own PR, merged first, saying "no behaviour change", with no line limit.
-- Size in **logic lines** (added plus deleted in `backend/app/` and `frontend/src/`, without tests, i18n, prompts, migrations, docs); `scripts/check` prints it. Up to 600: one PR. 600–900: one PR if it only works together, with a "Review guide" (reading order, 3–6 lines). Over 900: propose a split first.
-- Split anyway when a part needs its own review (rewriting data, delete paths, keys or security, CI or setup). A planned slice under ~150 logic lines joins its neighbour; bookkeeping rides along with the next real PR.
+- Mechanical changes (renames, moves, extraction, formatting) never share a commit with new logic: they are the first commits of the same PR, saying "no behaviour change", and do not count towards its size. Their own PR, merged first, only when several parallel slices build on them.
+- Size in **logic lines** (added plus deleted in `backend/app/` and `frontend/src/`, without tests, i18n, prompts, migrations, docs); `scripts/check` prints it. Up to 1200: one PR, from 600 with a "Review guide" (reading order, 3–6 lines). Over 1200: propose a split first.
+- Slices aim at 600–1200 logic lines; one under ~400 joins its neighbour. Parts that change the same files belong in one slice, or run one after the other if that gets too big.
+- Split anyway, whatever the size, when a part rewrites or deletes user data, or touches keys, security, CI or the release flow. Bookkeeping rides along with the next real PR.
 - Several PRs: announce slices and merge order, wait for approval, then follow the `multi-pr` skill.
 
 ## Data

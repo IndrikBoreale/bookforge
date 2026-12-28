@@ -192,10 +192,10 @@ def size_report() -> None:
             logic += n
         else:
             other += n
-    if logic > 900:
-        band = "over 900, propose a split or say why not (mechanical PRs have no limit)"
+    if logic > 1200:
+        band = "over 1200, propose a split or say why not (mechanical commits do not count)"
     elif logic > 600:
-        band = "600-900, add a Review guide to the PR description"
+        band = "600-1200, add a Review guide to the PR description"
     else:
         band = "up to 600, one PR"
     print(
