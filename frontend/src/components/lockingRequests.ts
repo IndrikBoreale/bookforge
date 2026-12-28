@@ -128,12 +128,13 @@ export function useChapterLock({ slug, number, chapter, busy, working, dirty, ap
     return true
   }
 
-  const show = (detail: ChapterDetail) => {
+  const show = (detail: ChapterDetail, refused = false) => {
     if (detail.status === 'approved' && latest.current.dirty) {
       // Accepted without this input: the text (of a translation also the title) can be saved once the
       // chapter is open again; the plan stays fixed, so reopening asks before it drops what was typed there
       showAccepted(detail)
-      setError(new ApiError('chapter.locked', { number }))
+      // After a refused action its own error says more
+      if (!refused) setError(new ApiError('chapter.locked', { number }))
     } else apply(detail)
   }
 
@@ -175,7 +176,7 @@ export function useChapterLock({ slug, number, chapter, busy, working, dirty, ap
       (detail) => {
         if (refused && keep(detail)) return
         if (detail.unfinished) setError(null)
-        show(detail)
+        show(detail, refused)
       },
       () => undefined,
     )
