@@ -143,6 +143,7 @@ export default function TranslationTab({ project }: { project: Project }) {
               {t(running ? 'translation.running' : failed ? 'translation.failed' : 'translation.ended')} ·{' '}
               <span className="muted">{fmt.date(job.created_at)}</span>
             </p>
+            {job.resumed_at && <p className="hint">{t('translation.resumed')}</p>}
             {failed && <p className="error">{t('translation.failedText')}</p>}
             {running && (
               <JobProgress

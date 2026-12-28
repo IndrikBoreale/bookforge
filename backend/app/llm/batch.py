@@ -1,7 +1,9 @@
 """Batch API (half price, asynchronous: whole-book translation, "Propose all")."""
 
 from collections.abc import Callable
+from contextlib import contextmanager
 from dataclasses import replace
+from datetime import UTC, datetime
 from typing import Any
 
 from app.config import get_settings
@@ -16,6 +18,7 @@ from app.llm.request import (
     _client,
     _request,
     _translate_errors,
+    status_error,
     stop_error,
 )
 from app.llm.usage import ABORTED, report_usage
@@ -59,11 +62,25 @@ def anthropic_batch_submit(requests: list[dict[str, Any]]) -> str:
         return client.messages.batches.create(requests=requests).id
 
 
+@contextmanager
+def _not_found():
+    """Only the API itself may say that a batch does not exist: a 404 can also come from a proxy."""
+    import anthropic
+
+    try:
+        yield
+    except anthropic.NotFoundError as exc:
+        if exc.type == "not_found_error":
+            raise AppError(400, "batch.unknown") from None
+        raise status_error(exc.status_code, str(exc)) from None
+
+
 def anthropic_batch_poll(batch_id: str) -> dict[str, Any]:
     """Status of a batch. When finished, also the results per custom_id:
-    {"ok": True, "text": ...} or {"ok": False, "error": message-key}."""
+    {"ok": True, "text": ...} or {"ok": False, "error": message-key}.
+    Raises `batch.unknown` or `batch.no_results` if they are lost (batch_calls.is_lost)."""
     client = _client()
-    with _translate_errors(""):
+    with _translate_errors(""), _not_found():
         batch = client.messages.batches.retrieve(batch_id)
         counts = batch.request_counts
         info: dict[str, Any] = {
@@ -74,6 +91,10 @@ def anthropic_batch_poll(batch_id: str) -> dict[str, Any]:
                 "errored": counts.errored + counts.canceled + counts.expired,
             },
         }
+        if info["status"] == "ended" and not batch.results_url:
+            if batch.archived_at or datetime.now(UTC) - batch.created_at > batch_calls.KEPT:
+                raise AppError(400, "batch.no_results")
+            info["status"] = "in_progress"  # They are not there yet
         if info["status"] != "ended":
             return info
         results: dict[str, dict[str, Any]] = {}

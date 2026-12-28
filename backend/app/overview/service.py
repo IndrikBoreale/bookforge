@@ -7,6 +7,7 @@ import json
 import logging
 import sqlite3
 from collections.abc import Callable
+from contextlib import closing
 
 import yaml
 from pydantic import ValidationError
@@ -17,6 +18,7 @@ from app.book import review
 from app.chapters import issues, planning
 from app.chapters import store as chapters
 from app.chapters.models import Chapter
+from app.errors import AppError
 from app.generation import pipeline
 from app.jobs import runner
 from app.overview.models import (
@@ -76,9 +78,22 @@ def _read[T](
     """One part of the book, or None if it cannot be read."""
     try:
         return load()
-    except errors:
+    except errors as exc:
+        _raise_if_not_damaged(exc)
         log.exception("Overview of %s: %s cannot be read", slug, part)
         return None
+
+
+def _raise_if_not_damaged(exc: Exception) -> None:
+    """SQLite reports wrong SQL and a database in use with the classes of a damaged one."""
+    text = str(exc)
+    if isinstance(exc, sqlite3.ProgrammingError):
+        raise exc
+    if isinstance(exc, sqlite3.OperationalError):
+        if "no such" in text or "syntax error" in text:
+            raise exc
+        if "locked" in text:
+            raise AppError(503, "overview.busy") from exc
 
 
 # --- Next step -------------------------------------------------------------------------
@@ -185,16 +200,28 @@ def _original_is_here(slug: str, original: str) -> bool | None:
     def look() -> bool:
         if projects.stored(original) is None:
             return False
-        chapters.list_chapters(original)  # The comparison reads them
+        _approved_in(original)  # The comparison reads its chapters
         return True
 
     return _read(slug, "original", look, UNREADABLE_BOOK)
 
 
+def _approved_in(original: str) -> set[int]:
+    """The approved chapters of another book. Read-only: `projects.db.connect` would create a
+    missing database and bring an old one up to date."""
+    uri = (projects.project_dir(original) / "project.db").as_uri()
+    with closing(sqlite3.connect(f"{uri}?mode=ro", uri=True, timeout=30)) as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'chapters'").fetchone():
+            raise sqlite3.DatabaseError("no chapters table")
+        rows = conn.execute("SELECT number FROM chapters WHERE status = 'approved'")
+        return {number for (number,) in rows}
+
+
 def _original_unreadable(original: str) -> NextStep:
     """The book itself is fine: the backups of the original help."""
     stored = _read(original, "project", lambda: projects.stored(original), UNREADABLE_BOOK)
-    book = OtherBook(slug=original, title=stored.title if stored else original)
+    title = stored.title if stored else original
+    book = OtherBook(slug=original, title=title, opens=stored is not None)
     return NextStep(code="original_unreadable", original=book)
 
 
@@ -224,10 +251,7 @@ def _untranslated(project: Project, chapter_list: list[Chapter]) -> bool:
     source = project.translation_of or ""
     if projects.stored(source) is None:
         return False
-    here = {c.number for c in chapter_list}
-    return any(
-        c.status == "approved" and c.number not in here for c in chapters.list_chapters(source)
-    )
+    return bool(_approved_in(source) - {c.number for c in chapter_list})
 
 
 def _reviewed(slug: str, chapter_list: list[Chapter]) -> bool:

@@ -111,12 +111,12 @@ def answers[M: BaseModel](
         return llm.batch_poll(pending.batch_id, again, batch["asking"])
 
     info, pending = None, _pending.load(slug, phase)
-    if pending is not None and _holds(slug, phase, pending, sent, fingerprint):
+    if pending is not None and _holds(pending, sent, fingerprint):
         batch_calls.reopen(pending.batch_id)
         try:
             info = poll(pending)
         except AppError as exc:
-            if not batch_calls.is_unknown(exc):
+            if not batch_calls.is_lost(exc):
                 raise
             _pending.path(slug, phase).unlink(missing_ok=True)
     if info is None:
@@ -143,12 +143,8 @@ def answers[M: BaseModel](
     return answered
 
 
-def _holds(slug: str, phase: str, pending: Pending, requests: list[dict], fingerprint: str) -> bool:
-    """Whether the pending batch has all these requests, exactly as they would be sent now, and
-    the API still has its results."""
-    modified = _pending.path(slug, phase).stat().st_mtime
-    if batch_calls.expired(pending.submitted_at or datetime.fromtimestamp(modified, UTC)):
-        return False
+def _holds(pending: Pending, requests: list[dict], fingerprint: str) -> bool:
+    """Whether the pending batch has all these requests, exactly as they would be sent now."""
     sent = batch_calls.sent_hashes(pending.batch_id)
     if not sent:  # Submitted before the requests were remembered
         return pending.fingerprint == fingerprint

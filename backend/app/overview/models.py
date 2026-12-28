@@ -38,6 +38,7 @@ WaitingKind = Literal["bible", "timeline", "findings", "book_info"]
 class OtherBook(BaseModel):
     slug: str
     title: str  # The slug if the title cannot be read
+    opens: bool = Field(description="False: its project.yaml is damaged, so no page of it opens.")
 
 
 class NextStep(BaseModel):

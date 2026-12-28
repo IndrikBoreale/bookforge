@@ -156,11 +156,21 @@
         "text": "Vielleicht ist dort eine Datei beschädigt, daher weiß BookForge nicht, was hier als Nächstes kommt. Dieses Buch selbst ist in Ordnung. Die Sicherungen des Originals findest du in dessen Einstellungen.",
         "action": "Zu den Einstellungen des Originals"
       },
+      "original_closed": {
+        "title": "Das Original „{{original}}“ ist nicht lesbar",
+        "text": "Seine Datei project.yaml ist beschädigt, deshalb öffnen sich auch seine Einstellungen nicht. Dieses Buch selbst ist in Ordnung. Kopiere project.yaml aus der neuesten Sicherung des Originals (eine ZIP-Datei) in den Ordner data/projects/{{folder}}. Wo die Sicherungen liegen, steht in den Einstellungen dieses Buchs.",
+        "action": "Zum Sicherungsordner"
+      },
       "export": {
         "title": "Exportiere dein Buch",
         "text": "Alle Kapitel sind freigegeben. Hol dir das Buch als Word- oder EPUB-Datei.",
         "action": "Zum Export"
       }
+    }
+  },
+  "errors": {
+    "overview": {
+      "busy": "Das Buch wird gerade von einem anderen Vorgang benutzt. Lade die Seite gleich noch einmal."
     }
   }
 }

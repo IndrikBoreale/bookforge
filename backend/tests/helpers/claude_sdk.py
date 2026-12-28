@@ -86,6 +86,8 @@ class FakeSdk:
             processing_status="ended",
             created_at=created,
             ended_at=created + timedelta(minutes=3),
+            archived_at=None,
+            results_url=f"https://api.anthropic.com/v1/messages/batches/{batch_id}/results",
             request_counts=SimpleNamespace(
                 processing=0, succeeded=done, errored=0, canceled=0, expired=0
             ),

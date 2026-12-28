@@ -12,57 +12,12 @@ from app.llm import client as llm
 from app.projects import store as projects
 from app.projects.db import connect
 from app.translation import batch as translation_batch
+from tests.helpers import lost_batch
 from tests.helpers import overview as helper
-from tests.helpers.llm import FakeBatch
-from tests.helpers.overview import add_chapter, step
+from tests.helpers.lost_batch import BOOK, TEXT, Batch, poll, retranslate, start, texts
+from tests.helpers.overview import step
 
-slug, translation = helper.slug, helper.translation
-
-BOOK = {"title": "Fog", "subtitle": "A Novel", "acknowledgements": "", "about_author": ""}
-TEXT = "Mara kept the light."
-
-
-class Batch(FakeBatch):
-    """One chapter answer and one book answer; `error` is raised by every poll."""
-
-    def __init__(self, **book) -> None:
-        super().__init__(self._answer)
-        self.book, self.chapter = BOOK | book, {"title": "Light", "text": TEXT}
-        self.error: AppError | None = None
-
-    def _answer(self, custom_id: str, _params: dict) -> dict:
-        return self.book if custom_id == "book" else self.chapter
-
-    def poll(self, batch_id: str) -> dict:
-        if self.error:
-            raise self.error
-        return super().poll(batch_id)
-
-
-@pytest.fixture
-def batch(client, slug, translation) -> Batch:
-    """A batch with two chapters that was just submitted."""
-    add_chapter(slug)
-    batch = Batch().install()
-    assert start(client, translation).status_code == 200
-    return batch
-
-
-def start(client, slug: str):
-    return client.post(f"/api/projects/{slug}/translation/start")
-
-
-def poll(client, slug: str):
-    return client.get(f"/api/projects/{slug}/translation/job")
-
-
-def retranslate(client, slug: str, number: int = 1):
-    url = f"/api/projects/{slug}/translation/chapters/{number}/retranslate"
-    return client.post(url, json={})
-
-
-def texts(slug: str, number: int = 1) -> list[str]:
-    return [v.kind for v in chapters.list_versions(slug, number)]
+slug, translation, batch = helper.slug, helper.translation, lost_batch.batch
 
 
 def assert_failed(client, slug: str) -> None:
@@ -75,19 +30,19 @@ def assert_failed(client, slug: str) -> None:
 
 
 def test_a_batch_the_api_does_not_know_ends_the_job(client, translation, batch):
-    batch.error = AppError(400, "llm.model_not_found", model="")
+    batch.error = AppError(400, "batch.unknown")
     assert_failed(client, translation)
 
-    batch.error = None
     assert start(client, translation).status_code == 200
     assert step(client, translation) == ("translation_running", None)
+    batch.error = None
     assert poll(client, translation).json()["status"] == "ended"
     assert (texts(translation), len(batch.batches)) == (["translated"], 2)
     assert step(client, translation) == ("chapter_approval", 1)
 
 
 def test_after_a_lost_batch_a_chapter_can_be_translated_on_its_own(client, translation, batch):
-    batch.error = AppError(400, "llm.model_not_found", model="")
+    batch.error = AppError(400, "batch.unknown")
     assert retranslate(client, translation).status_code == 409
     poll(client, translation)
     llm.set_llm(lambda **_: '{"title": "", "text": "Alone."}')
@@ -97,14 +52,18 @@ def test_after_a_lost_batch_a_chapter_can_be_translated_on_its_own(client, trans
     assert step(client, translation) == ("chapter_approval", 1)
 
 
-def test_a_batch_older_than_its_results_ends_the_job(client, translation, batch):
-    """The API still knows the batch then, but has no results; the real client fails on that."""
-    with connect(translation) as conn:
-        old = (datetime.now(UTC) - timedelta(days=29)).isoformat()
-        conn.execute("UPDATE translation_jobs SET created_at = ?", (old,))
-    polls = batch.polls
+def test_a_batch_without_results_any_more_ends_the_job(client, translation, batch):
+    batch.error = AppError(400, "batch.no_results")
     assert_failed(client, translation)
-    assert batch.polls == polls
+
+
+def test_the_age_of_the_job_alone_gives_nothing_up(client, translation, batch):
+    """The clock of this computer may be wrong: the API is asked first."""
+    with connect(translation) as conn:
+        old = (datetime.now(UTC) - timedelta(days=40)).isoformat()
+        conn.execute("UPDATE translation_jobs SET created_at = ?", (old,))
+    assert poll(client, translation).json()["status"] == "ended"
+    assert texts(translation) == ["translated"]
 
 
 @pytest.mark.parametrize(
@@ -177,29 +136,97 @@ def test_an_unexpected_error_fails_only_its_part(client, translation, batch, mon
     monkeypatch.setattr(chapters, "add_version", broken)
     job = poll(client, translation).json()
     assert (job["status"], job["chapters"]) == ("ended", {"1": "failed", "2": "done"})
+    assert job["errors"] == {"1": "translation.not_stored"}  # Not Claude's fault
     assert "Traceback" in caplog.text
 
 
-def test_a_take_over_that_was_cut_off_goes_on_where_it_was(client, translation, batch, monkeypatch):
-    """A full disk or a locked file passes: the paid texts stay, each is taken over once."""
-    add_version, full = chapters.add_version, [2]
+@pytest.mark.parametrize(
+    "error",
+    [
+        sqlite3.OperationalError("database or disk is full"),
+        sqlite3.OperationalError("database is locked"),
+        sqlite3.DatabaseError("database disk image is malformed"),
+        OSError(28, "No space left on device"),
+        PermissionError(13, "The file is used by another process"),
+    ],
+)
+def test_a_take_over_that_was_cut_off_goes_on_where_it_was(
+    client, translation, batch, monkeypatch, error
+):
+    """The computer, not the answer: the paid texts stay, each is taken over once."""
+    add_version, broken = chapters.add_version, [2]
 
-    def on_a_full_disk(slug, number, *args, **kwargs):
-        if number in full:
-            raise sqlite3.OperationalError("database or disk is full")
+    def cut_off(slug, number, *args, **kwargs):
+        if number in broken:
+            raise error
         return add_version(slug, number, *args, **kwargs)
 
-    monkeypatch.setattr(chapters, "add_version", on_a_full_disk)
+    monkeypatch.setattr(chapters, "add_version", cut_off)
     for _ in range(2):
-        with pytest.raises(sqlite3.OperationalError):
+        with pytest.raises(type(error)):
             poll(client, translation)
     add_version(translation, 1, "My own words.", "edited")
-    full.clear()
+    broken.clear()
     job = poll(client, translation).json()
     assert (job["status"], job["chapters"]) == ("ended", {"1": "done", "2": "done"})
     assert sorted(texts(translation)) == ["edited", "translated"]
     assert chapters.current_content(translation, 1) == "My own words."
     assert texts(translation, 2) == ["translated"]
+
+
+@pytest.mark.parametrize("error", [sqlite3.IntegrityError, sqlite3.ProgrammingError])
+def test_a_row_that_does_not_fit_ends_the_job(client, translation, batch, monkeypatch, error):
+    def refused(*_args, **_kwargs):
+        raise error("no")
+
+    monkeypatch.setattr(chapters, "add_version", refused)
+    job = poll(client, translation).json()
+    assert (job["status"], set(job["errors"].values())) == ("ended", {"translation.not_stored"})
+
+
+def test_a_text_stored_right_before_a_crash_is_not_added_again(
+    client, translation, batch, monkeypatch
+):
+    """The text is there, but the job does not know it yet."""
+    update = translation_batch.JOBS.update
+
+    def crash(*_args, **_fields):
+        raise SystemExit
+
+    monkeypatch.setattr(translation_batch.JOBS, "update", crash)
+    with pytest.raises(SystemExit):
+        translation_batch.poll(translation)
+    assert texts(translation) == ["translated"]
+    monkeypatch.setattr(translation_batch.JOBS, "update", update)
+    chapters.add_version(translation, 1, "My own words.", "edited")
+    assert poll(client, translation).json()["chapters"] == {"1": "done", "2": "done"}
+    assert sorted(texts(translation)) == ["edited", "translated"]
+
+
+def test_a_new_batch_with_the_same_text_puts_it_on_top_again(client, translation, batch):
+    poll(client, translation)
+    chapters.add_version(translation, 1, "My own words.", "edited")
+    start(client, translation)
+    poll(client, translation)
+    assert chapters.current_content(translation, 1) == TEXT
+
+
+def test_the_text_is_stored_last(client, translation, batch, monkeypatch):
+    """If the title fails, no text is there yet that a second try would add again."""
+    update_chapter, full = chapters.update_chapter, [True]
+
+    def on_a_full_disk(*args, **kwargs):
+        if full:
+            raise OSError(28, "No space left on device")
+        return update_chapter(*args, **kwargs)
+
+    monkeypatch.setattr(chapters, "update_chapter", on_a_full_disk)
+    with pytest.raises(OSError):
+        poll(client, translation)
+    assert texts(translation) == []
+    full.clear()
+    poll(client, translation)
+    assert texts(translation) == ["translated"]
 
 
 def test_the_job_is_stored_before_its_chapters(client, translation, monkeypatch):

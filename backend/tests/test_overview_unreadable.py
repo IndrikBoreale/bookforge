@@ -1,6 +1,8 @@
 """Overview (M33): a part of the book that cannot be read. The page still opens with all chapters,
 says so, and never claims that something is done."""
 
+import sqlite3
+
 import pytest
 
 from app.bible import store as bible
@@ -33,8 +35,10 @@ def damage(slug: str, name: str, text: str = BROKEN[0]) -> None:
 
 
 def named(slug: str, name: str) -> dict:
-    """The original as the step names it: by its slug if its title cannot be read."""
-    return {"slug": slug, "title": slug if name == "project.yaml" else TITLE}
+    """The original as the step names it: by its slug if its title cannot be read. Its settings do
+    not open then either."""
+    opens = name != "project.yaml"
+    return {"slug": slug, "title": TITLE if opens else slug, "opens": opens}
 
 
 def waiting(found: dict) -> dict:
@@ -180,6 +184,55 @@ def test_a_translation_job_that_cannot_be_read(client, translation):
     found = overview(client, translation)
     # The chapter may be on its way: no second translation is suggested
     assert (found["step"]["code"], len(found["chapters"])) == ("unreadable", 1)
+
+
+@pytest.mark.parametrize("kind", ["translation", "variant"])
+def test_the_overview_creates_nothing_in_the_original(client, slug, kind):
+    add_chapter(slug)
+    add_report(slug, 1)
+    if kind == "variant":
+        book = make_variant(slug).slug
+    else:
+        book = client.post(f"/api/projects/{slug}/translations").json()["slug"]
+        chapters.ensure_chapter(book, 1)
+        chapters.add_version(book, 1, "Mara kept the light.", "translated")
+        chapters.mark_approved(book, 1, "Summary")
+    db = projects.project_dir(slug) / "project.db"
+    before = db.read_bytes()
+    overview(client, book)
+    assert db.read_bytes() == before
+    db.unlink()
+    assert overview(client, book)["step"]["code"] == "original_unreadable"
+    assert not db.exists()
+    db.touch()  # Empty: no chapters either
+    assert overview(client, book)["step"]["code"] == "original_unreadable"
+    assert db.stat().st_size == 0
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        sqlite3.ProgrammingError("Incorrect number of bindings supplied"),
+        sqlite3.OperationalError("no such column: chapterz"),
+        sqlite3.OperationalError('near "SELCT": syntax error'),
+    ],
+)
+def test_wrong_sql_is_not_hidden(slug, monkeypatch, error):
+    def wrong(_slug):
+        raise error
+
+    monkeypatch.setattr(service.planning, "status", wrong)
+    with pytest.raises(type(error)):
+        service.get(slug)
+
+
+def test_a_locked_database_is_not_called_damaged(client, slug, monkeypatch):
+    def locked(_slug):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(service.planning, "status", locked)
+    response = client.get(f"/api/projects/{slug}/overview")
+    assert (response.status_code, response.json()["detail"]["code"]) == (503, "overview.busy")
 
 
 def test_an_error_in_the_program_is_not_hidden(slug, monkeypatch):

@@ -156,11 +156,21 @@
         "text": "A file there may be damaged, so BookForge does not know what comes next here. This book itself is fine. The backups of the original are in its settings.",
         "action": "Go to the settings of the original"
       },
+      "original_closed": {
+        "title": "The original “{{original}}” cannot be read",
+        "text": "Its file project.yaml is damaged, so its settings do not open either. This book itself is fine. Copy project.yaml from the latest backup of the original (a ZIP file) into the folder data/projects/{{folder}}. The settings of this book say where the backups are.",
+        "action": "Go to the backup folder"
+      },
       "export": {
         "title": "Export your book",
         "text": "All chapters are approved. Get the book as a Word or EPUB file.",
         "action": "Go to export"
       }
+    }
+  },
+  "errors": {
+    "overview": {
+      "busy": "Another process is using the book right now. Reload the page in a moment."
     }
   }
 }

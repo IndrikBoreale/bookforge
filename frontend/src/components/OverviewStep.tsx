@@ -9,8 +9,10 @@ export default function OverviewStep({ project, step }: { project: Project; step
   const { t } = useTranslation()
   const base = `/projects/${encodeURIComponent(project.slug)}`
   // In a translation the draft of a chapter is its translation
-  const code = step.code === 'chapter_draft' && project.translation_of ? 'chapter_translation' : step.code
-  const params = { number: step.chapter, count: step.count, original: step.original?.title }
+  const translated = step.code === 'chapter_draft' && project.translation_of
+  const closed = step.original?.opens === false
+  const code = translated ? 'chapter_translation' : closed ? 'original_closed' : step.code
+  const params = { number: step.chapter, count: step.count, original: step.original?.title, folder: step.original?.slug }
 
   return (
     <section className="overview-step" aria-labelledby="next-step">

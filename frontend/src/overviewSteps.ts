@@ -28,11 +28,13 @@ export const STEPS: Record<StepCode, { area: Area; to: (step: NextStep, project:
   translation_failed: { area: 'write', to: () => 'translation' },
   // The backups are there
   unreadable: { area: 'plan', to: () => 'settings' },
-  original_unreadable: { area: 'plan', to: () => 'settings' },
+  // Its own settings name the backup folder, if those of the original do not open
+  original_unreadable: { area: 'plan', to: ({ original }) => (original?.opens === false ? 'settings#backup' : 'settings') },
   export: { area: 'publish', to: () => 'export' },
 }
 
 /** The address behind the button. A step can lead to the original instead of the book itself. */
 export function stepUrl(step: NextStep, project: Project): string {
-  return `/projects/${encodeURIComponent(step.original?.slug ?? project.slug)}/${STEPS[step.code].to(step, project)}`
+  const slug = step.original?.opens ? step.original.slug : project.slug
+  return `/projects/${encodeURIComponent(slug)}/${STEPS[step.code].to(step, project)}`
 }

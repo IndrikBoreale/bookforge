@@ -1,8 +1,9 @@
 """Batch translation of all approved chapters and the book details.
 
-Every job ends: with its results, or as `failed` once the API does not have them any more. An
-answer that cannot be used fails only its part. A poll that was cut off (full disk, locked file)
-goes on with what is still `pending`, so no text is taken over twice."""
+Every job ends: with its results, or as `failed` once the API does not have them. A failed one
+goes on instead of a new batch if the API has them after all (`_resumed`), so nothing is paid
+twice. An answer that cannot be used fails only its part. A poll that was cut off (full disk,
+locked file, crash) goes on with what is still `pending` and adds no text twice."""
 
 import logging
 import sqlite3
@@ -14,6 +15,7 @@ from pydantic import BaseModel, ValidationError
 from app import batch_jobs
 from app.chapters import store as chapters
 from app.chapters.models import ChapterUpdate
+from app.clock import now_iso
 from app.errors import AppError, bad_request, conflict
 from app.jobs.registry import Entry, register_kind
 from app.jobs.sources import batch_entry, polled
@@ -23,6 +25,7 @@ from app.llm.schema import strict_schema
 from app.llm.tasks import error_code
 from app.llm.typed import batch_result
 from app.projects import store as projects
+from app.projects.db import connect
 from app.projects.models import Project, ProjectUpdate
 from app.translation.glossary import T, list_glossary, system_prompt
 from app.translation.models import TranslationJob
@@ -128,9 +131,11 @@ def running_job(slug: str) -> TranslationJob | None:
 
 
 def start_batch(slug: str) -> TranslationJob:
-    target, source = require_translation(slug)
+    _target, source = require_translation(slug)
     if running_job(slug):
         raise conflict("translation.job_running")
+    if _resumed(slug):
+        return latest_job(slug)
     if any(e.status == "proposed" for e in list_glossary(slug)):
         raise bad_request("translation.glossary_open")
     numbers = _approved_source_chapters(source.slug)
@@ -148,6 +153,41 @@ def start_batch(slug: str) -> TranslationJob:
     for n in numbers:
         chapters.ensure_chapter(slug, n, chapters.get_chapter(source.slug, n).title)
     return latest_job(slug)
+
+
+def _resumed(slug: str) -> bool:
+    """Whether the last job failed, but the API has its batch now, e.g. with the former API key: it
+    is running again then. If the API cannot be asked, its error is raised: nothing is paid
+    before that is clear."""
+    job = latest_job(slug)
+    if job is None or job.status != "failed":
+        return False
+    since = (job.finished_at or job.created_at).isoformat()
+    states = dict(job.chapters)
+    for n in [n for n in states if states[n] == "failed" and n not in job.errors]:
+        # What the author has got since stays on top
+        states[n] = "done" if _version_since(slug, int(n), since) else "pending"
+    if "pending" not in states.values():
+        return False
+    try:
+        llm.batch_poll(job.batch_id)
+    except AppError as exc:
+        if batch_calls.is_lost(exc):
+            return False
+        raise
+    fields = {"status": "in_progress", "finished_at": None, "resumed_at": now_iso()}
+    JOBS.update(slug, job.id, chapters=states, **fields)
+    return True
+
+
+def _version_since(slug: str, number: int, since: str, text: str | None = None) -> bool:
+    """Whether the chapter has got a version since then; with `text`, this translation."""
+    sql = "SELECT 1 FROM chapter_versions WHERE chapter = ? AND created_at >= ?"
+    values: tuple = (number, since)
+    if text is not None:
+        sql, values = f"{sql} AND kind = 'translated' AND content = ?", (*values, text)
+    with connect(slug) as conn:
+        return conn.execute(sql, values).fetchone() is not None
 
 
 def poll(slug: str) -> TranslationJob | None:
@@ -179,7 +219,7 @@ def _take_over(slug: str, row: dict) -> None:
             outcome = results.get(f"ch-{key}")
             error = _error_of(
                 lambda key=key, outcome=outcome: _save_translation(
-                    slug, int(key), batch_result(outcome, _Chapter)
+                    slug, int(key), batch_result(outcome, _Chapter), row["created_at"]
                 )
             )
             states[key] = "failed" if error else "done"
@@ -187,7 +227,9 @@ def _take_over(slug: str, row: dict) -> None:
                 errors[key] = error
             JOBS.update(slug, job.id, chapters=states, results=errors)
         if book := results.get("book"):
-            error = _error_of(lambda: _save_book_info(slug, batch_result(book, _Book)))
+            error = _error_of(
+                lambda: _save_book_info(slug, batch_result(book, _Book), keep=bool(job.resumed_at))
+            )
             if error:
                 errors["book"] = error
     counts = info.get("counts", {})
@@ -197,28 +239,29 @@ def _take_over(slug: str, row: dict) -> None:
 
 
 def _polled(job: TranslationJob, as_now: Callable[[str], dict]) -> dict | None:
-    """The state of the batch, or None if the API does not have it any more."""
-    if batch_calls.expired(job.created_at):
-        return None
+    """The state of the batch, or None if the API does not have it."""
     try:
         return llm.batch_poll(job.batch_id, as_now)
     except AppError as exc:
-        if batch_calls.is_unknown(exc):
+        if batch_calls.is_lost(exc):
             return None
         raise
 
 
 def _error_of(save: Callable[[], None]) -> str | None:
-    """Stores one part of the results; the error code if its answer cannot be used."""
+    """Stores one part of the results; the error code if it cannot be used. An error of the
+    computer (disk, locked file, damaged database) is raised: the next poll tries again."""
     try:
         save()
     except AppError as exc:
         return _stored_code(error_code(exc))
-    except (OSError, sqlite3.OperationalError):
-        raise  # The computer, not the answer: the next poll tries again
-    except Exception:  # Would fail at every poll, and the job would never end
+    except Exception as exc:
+        of_this_part = (sqlite3.IntegrityError, sqlite3.ProgrammingError, sqlite3.DataError)
+        if isinstance(exc, (OSError, sqlite3.DatabaseError)) and not isinstance(exc, of_this_part):
+            raise
+        # Would fail at every poll, and the job would never end
         log.exception("A part of a batch translation cannot be stored")
-        return "llm.invalid_json"
+        return "translation.not_stored"  # i18n-codes: translation.not_stored
     return None
 
 
@@ -228,13 +271,17 @@ def _stored_code(code: str) -> str:
     return "batch.budget_exceeded" if code == "costs.budget_exceeded" else code
 
 
-def _save_translation(slug: str, number: int, data: _Chapter) -> None:
+def _save_translation(slug: str, number: int, data: _Chapter, since: str | None = None) -> None:
+    """`since`: when the job of a batch began. If its text is there already, the last poll was
+    stopped before the job knew."""
     text = data.text.strip()
     if not text:
         raise AppError(502, "llm.empty")
     chapter = chapters.get_chapter(slug, number)
     if chapter.status == "approved":
         return  # Don't overwrite approved translations
+    if since and _version_since(slug, number, since, text):
+        return
     title = data.title.strip()
     if title:
         with suppress(ValidationError):  # Too long: the chapter keeps its title
@@ -243,17 +290,18 @@ def _save_translation(slug: str, number: int, data: _Chapter) -> None:
     chapters.add_version(slug, number, text, "translated")
 
 
-def _save_book_info(slug: str, data: _Book) -> None:
+def _save_book_info(slug: str, data: _Book, *, keep: bool = False) -> None:
+    """`keep`: the job had failed meanwhile, so what the author has filled in since stays."""
     target = projects.get_project(slug)
-    book = target.book.model_copy(
-        update={
-            k: getattr(data, k).strip() for k in ("subtitle", "acknowledgements", "about_author")
-        }
-    )
+    names = ("subtitle", "acknowledgements", "about_author")
+    new = {k: getattr(data, k).strip() for k in names if not (keep and getattr(target.book, k))}
     title = data.title.strip()
+    if keep:  # A translation starts with the title of its original
+        original = projects.stored(target.translation_of or "")
+        title = title if original and original.title == target.title else ""
     # An empty title is left out: the project keeps its own (#551)
     changes = {"title": title} if title else {}
-    projects.update_project(slug, ProjectUpdate(book=book, **changes))
+    projects.update_project(slug, ProjectUpdate(book=target.book.model_copy(update=new), **changes))
 
 
 def _listed(project: Project) -> list[Entry]:
