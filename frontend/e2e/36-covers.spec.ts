@@ -1,8 +1,8 @@
-// Cover of a book (M33): upload under Book info, shown in the header, sidebar, home page and series,
+// Cover of a book (M33): upload under Book info, shown in the overview, sidebar, home page and series,
 // refusal by content, the note about a small picture, removal. Pictures are generated here.
 import { crc32, deflateSync } from 'node:zlib'
 import type { Locator, Page } from '@playwright/test'
-import { DEMO, expect, hold, openTab, t, tPattern, test } from './fixtures.ts'
+import { DEMO, expect, hold, openArea, openTab, t, tPattern, test } from './fixtures.ts'
 
 /** A PNG in one colour. */
 function png(width: number, height: number, rgb: [number, number, number]): Buffer {
@@ -49,7 +49,6 @@ test('upload, replace and remove the cover', async ({ page, api }) => {
   const image = area.getByRole('img', { name: t('covers.alt', { title: 'Buch mit Cover' }) })
   await shown(image)
   await expect(area.getByText(t('covers.small'))).toBeVisible()
-  await shown(pictures(page.locator('header'), slug))
   await shown(pictures(page.getByRole('complementary'), slug))
   await expect(author).toHaveValue('Ada Autorin')
 
@@ -69,6 +68,31 @@ test('upload, replace and remove the cover', async ({ page, api }) => {
   // Still unsaved: it was neither dropped nor stored along with the cover
   const { book } = await api.call<{ book: { author: string } }>('GET', `/projects/${slug}`)
   expect(book.author).toBe('')
+})
+
+test('the overview shows the cover, replaces it and learns of one uploaded late on the other page', async ({ page, api }) => {
+  const slug = await api.newProject('Cover und Übersicht')
+  await page.goto(`/projects/${slug}/overview`)
+  const top = page.locator('.overview-top')
+  await top.getByLabel(t('covers.action')).setInputFiles(file(png(600, 960, [150, 40, 40])))
+  const image = top.getByRole('img', { name: t('covers.alt', { title: 'Cover und Übersicht' }) })
+  await shown(image)
+  await shown(pictures(page.getByRole('complementary'), slug))
+  await expect(top.getByText(t('covers.small'))).toBeVisible()
+  await top.getByLabel(t('covers.action')).setInputFiles(file(Buffer.from('kein Bild')))
+  await expect(top.getByText(t('errors.covers.invalid_type'))).toBeVisible()
+  await shown(image)
+
+  const before = await image.getAttribute('src')
+  await openArea(page, 'publish')
+  const uploading = await hold(page, 'POST', `/projects/${slug}/cover`)
+  await card(page).getByLabel(t('covers.replace')).setInputFiles(file(png(800, 1280, [30, 60, 160])))
+  await uploading.arrived
+  await openArea(page, 'overview')
+  await expect(image).toHaveAttribute('src', before ?? '')
+  await uploading.release()
+  await expect(image).not.toHaveAttribute('src', before ?? '')
+  await shown(image)
 })
 
 test('the export page knows of a cover changed on the other page', async ({ page, api }) => {

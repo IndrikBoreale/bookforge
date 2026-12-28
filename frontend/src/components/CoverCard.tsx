@@ -1,11 +1,11 @@
 import { useTranslation } from 'react-i18next'
 import type { Project } from '../api'
-import { coverChanged } from '../cover'
-import { coversApi, coverUrl } from '../coversApi'
-import { useAction, useApiData } from '../useApi'
+import { coverUrl } from '../coversApi'
 import { useAnchor } from '../useAnchor'
+import { useCover } from '../useCover'
 import { useFormat } from '../useFormat'
 import BookCover from './BookCover'
+import CoverUpload from './CoverUpload'
 import { ErrorMessage } from './ErrorMessage'
 
 /** Uploads, replaces and removes the book's cover. */
@@ -13,18 +13,8 @@ export default function CoverCard({ project, onSaved }: { project: Project; onSa
   const { t } = useTranslation()
   const fmt = useFormat()
   const anchor = useAnchor('cover')
-  const { slug, cover } = project
-  const { run, busy, busyKey, error } = useAction<'upload' | 'remove'>()
-  const loaded = useApiData(async () => ({ cover, info: cover ? await coversApi.info(slug) : null }), [slug, cover])
-  // Not the size of the picture before
-  const info = loaded.data?.cover === cover ? loaded.data.info : null
-
-  async function change(action: () => Promise<Project>, key: 'upload' | 'remove') {
-    const saved = await run(action, key)
-    if (!saved) return
-    onSaved(saved)
-    coverChanged()
-  }
+  const { cover } = project
+  const { info, upload, remove, busy, uploading, error } = useCover(project, onSaved)
 
   return (
     <section className="card stack cover-card" {...anchor}>
@@ -33,20 +23,10 @@ export default function CoverCard({ project, onSaved }: { project: Project; onSa
         <BookCover project={project} size="large" alt={t('covers.alt', { title: project.title })} />
         <div className="stack">
           <p className="muted">{t('covers.intro')}</p>
-          <label className="upload">
+          <CoverUpload busy={busy} onFile={(file) => void upload(file)}>
             {t(cover ? 'covers.replace' : 'covers.upload')}
-            <input
-              type="file"
-              accept="image/jpeg,image/png"
-              disabled={busy}
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                if (file) void change(() => coversApi.upload(slug, file), 'upload')
-                e.target.value = ''
-              }}
-            />
-          </label>
-          {busyKey === 'upload' && <p className="muted">{t('covers.uploading')}</p>}
+          </CoverUpload>
+          {uploading && <p className="muted">{t('covers.uploading')}</p>}
           {info && <p className="muted">{t('covers.size', { width: fmt.number(info.width), height: fmt.number(info.height) })}</p>}
           {info?.small && <p className="hint">{t('covers.small')}</p>}
           {cover && (
@@ -59,14 +39,14 @@ export default function CoverCard({ project, onSaved }: { project: Project; onSa
                 className="small danger"
                 disabled={busy}
                 onClick={() => {
-                  if (confirm(t('covers.confirmRemove', { title: project.title }))) void change(() => coversApi.remove(slug), 'remove')
+                  if (confirm(t('covers.confirmRemove', { title: project.title }))) void remove()
                 }}
               >
                 {t('covers.remove')}
               </button>
             </div>
           )}
-          <ErrorMessage error={[error, loaded.error]} />
+          <ErrorMessage error={error} />
         </div>
       </div>
     </section>

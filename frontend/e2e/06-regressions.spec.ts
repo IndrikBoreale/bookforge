@@ -116,8 +116,8 @@ test('the areas and pages of a project fit without scrolling at common window wi
 test('the links of the project header stay inside a narrow window', async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 900 })
   await page.goto(`/projects/${DEMO.project}/chapters`)
-  const buttons = page.locator('header.hero').locator('.hero-actions a, .tabs a')
-  // "Continue writing", four areas, settings and the three pages of "Write"
+  const buttons = page.locator('header.hero').locator('.tabs a')
+  // Five areas, settings and the three pages of "Write"
   await expect(buttons).toHaveCount(9)
   for (const button of await buttons.all()) {
     const box = (await button.boundingBox())!

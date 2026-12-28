@@ -1,0 +1,51 @@
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from app.chapters.models import Chapter
+
+# The steps of a chapter as its step bar shows them (frontend: `ChapterSteps.tsx`)
+ChapterStep = Literal["chapter_plan", "chapter_draft", "chapter_check", "chapter_approval"]
+StepCode = (
+    Literal[
+        "finished",
+        "writing",
+        "upload_script",
+        "analyze_script",
+        "resolve_script",
+        "create_outline",
+        "add_script",
+        "fill_bible",
+        "fill_timeline",
+        "plan_chapters",
+        "adopt_variant",
+        "review_book",
+        "review_running",
+        "fix_findings",
+        "translate",
+        "export",
+    ]
+    | ChapterStep
+)
+# What the author has to look through, each with a page of its own
+WaitingKind = Literal["bible", "timeline", "findings", "book_info"]
+
+
+class NextStep(BaseModel):
+    code: StepCode
+    chapter: int | None = None
+    count: int = 0  # Open points of the script, missing chapters or open findings
+    by_hand: int | None = Field(
+        default=None, description="Chapter the author may plan by hand instead of this step."
+    )
+
+
+class Waiting(BaseModel):
+    kind: WaitingKind
+    count: int
+
+
+class Overview(BaseModel):
+    step: NextStep
+    waiting: list[Waiting]  # Only what has entries
+    chapters: list[Chapter]

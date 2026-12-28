@@ -73,8 +73,17 @@ const atPlan = (page: Page, slug: string) => expect(page).toHaveURL(`/projects/$
 // Scripts as strings, because the specs are type-checked without the browser's types.
 const INSIDE: Record<string, { leave: (page: Page, projects: Projects) => Promise<unknown>; target: (projects: Projects) => string }> = {
   'to another chapter': {
-    leave: (page) => page.getByRole('link', { name: t('shell.continue') }).click(),
+    leave: async (page) => {
+      await page.keyboard.press('Control+k')
+      const palette = page.getByRole('dialog', { name: t('palette.open') })
+      await palette.getByRole('combobox').fill('Kapitel 1')
+      await palette.getByRole('option').filter({ hasText: 'Kapitel 1' }).first().click()
+    },
     target: ({ slug }) => url(slug, 1),
+  },
+  'to the overview': {
+    leave: (page) => page.locator('header.hero h1').getByRole('link').click(),
+    target: ({ slug }) => `/projects/${slug}/overview`,
   },
   'to another area': {
     leave: (page) => toPlan(page).click(),
@@ -82,7 +91,7 @@ const INSIDE: Record<string, { leave: (page: Page, projects: Projects) => Promis
   },
   'to another project': {
     leave: (page, { other }) => page.locator(`.side-recent a[href="/projects/${other}"]`).click(),
-    target: ({ other }) => `/projects/${other}/chapters`,
+    target: ({ other }) => `/projects/${other}/overview`,
   },
   'with the browser back button': {
     leave: (page) => page.evaluate('window.history.back()'),
