@@ -25,6 +25,8 @@ type Props = {
   hasDraft: boolean
   busy: string | null
   autopilotRunning: boolean
+  words: number
+  target: number
   /** The plan has notes or scenes, so it can be approved */
   planReady: boolean
   onApprovePlan: () => void
@@ -33,7 +35,7 @@ type Props = {
   onApprove: () => void
 }
 
-/** Thin bar above the chapter: back link, Plan → Draft → Check → Approval, and the current step's main action. */
+/** Thin bar above the chapter: back link, Plan → Draft → Check → Approval, the words, and the current step's main action. */
 export default function ChapterSteps(props: Props) {
   const { t } = useTranslation()
   const { slug, isTranslation, busy, autopilotRunning } = props
@@ -70,6 +72,7 @@ export default function ChapterSteps(props: Props) {
           </li>
         ))}
       </ol>
+      <span className="chapter-steps-words">{t('chapter.wordsOfTarget', { n: props.words, target: props.target })}</span>
       {current === 'done' ? (
         <span className="chapter-steps-done">{t('workspace.steps.done')}</span>
       ) : (

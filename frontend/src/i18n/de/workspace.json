@@ -13,12 +13,17 @@
       "label": "Werkzeuge des Kapitels",
       "close": "Bereich schließen",
       "badge_one": "{{count}} offen",
-      "badge_other": "{{count}} offen"
+      "badge_other": "{{count}} offen",
+      "plan": "Szenenplan",
+      "more": "Weitere Werkzeuge",
+      "unsaved": "nicht gespeichert"
     },
     "plan": {
       "title": "Kapitel {{number}} · Plan",
       "titleTranslation": "Kapitel {{number}} · Titel und Original",
-      "approved": "freigegeben"
+      "approved": "freigegeben",
+      "action": "Szenenplan öffnen",
+      "tip": "Briefing, Notizen und Szenenplan des Kapitels; offene Rückfragen von Claude, solange es noch keinen Text gibt."
     }
   }
 }

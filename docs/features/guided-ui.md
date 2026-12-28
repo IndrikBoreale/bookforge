@@ -96,8 +96,9 @@ The display at the bottom of the sidebar follows what is open; a click opens the
 
 ## Chapter view
 - One bar below the header: back to all chapters, steps, word count, the current step's button.
-- An approved scene plan no longer takes a card above the text. "Scene plan" in the tool rail opens it in its old place. Until the plan is approved it stays above the text as today.
-- The rail shows Scene plan, Check, Revise, Editorial review and Versions. Autopilot, Beta readers, Style model and Story Bible proposals follow under "More tools". The list opens by itself if one of them is requested by a link, is running or has something new, and it remembers whether the author left it open. So the owner opens it once.
+- An approved scene plan no longer takes a card above the text. "Scene plan" in the tool rail opens it in its old place, beside any open tool, and BookForge remembers whether the author left it open. Until the plan is approved it stays above the text as today; a translation has no plan and keeps its card with title and original there. `?panel=plan` and a `Ctrl+K` action open it. The entry counts Claude's questions without an answer. An answer being typed keeps the plan open when it is approved, and an error in it opens it (`useScenePlan`).
+- The rail shows Scene plan, Check, Revise, Editorial review and Versions. Autopilot, Beta readers, Style model and Story Bible proposals follow under "More tools". The list opens by itself if one of them is requested by a link, is running or has something new, and it remembers whether the author left it open. So the owner opens it once. "Something new" is what the tools count: names waiting as Story Bible proposals. Opening by itself is not remembered; once the author closes the list, only a new reason opens it again (`useRememberedOpen`).
+- An entry of the rail, also "More tools" while closed, marks unsaved input in what is closed (`InputScope`).
 - Saving, unsaved input, locks while Claude writes and the layout below 1200 px stay as they are (M30).
 
 ## Home page and series

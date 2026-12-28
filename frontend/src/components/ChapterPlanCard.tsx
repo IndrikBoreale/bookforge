@@ -1,37 +1,57 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation } from 'react-router-dom'
 import Collapsible from './ui/Collapsible'
+import InputScope from './ui/InputScope'
+import { PLAN, PLAN_ENTRY, type ScenePlan } from './useScenePlan'
 
 type Props = {
   number: number
   title: string
   isTranslation: boolean
-  /** The plan is approved (badge in the header) */
-  approved: boolean
-  /** The chapter has text: the card starts folded. Until then the clarifying questions are still due. */
-  written: boolean
+  plan: ScenePlan
   /** Briefing, plan fields and clarifying questions */
   children: ReactNode
 }
 
-/** One card above the editor for everything that leads to the draft; folds once the approved plan is written. */
-export default function ChapterPlanCard({ number, title, isTranslation, approved, written, children }: Props) {
+/** One card above the editor for everything that leads to the draft. Once the plan is approved it is
+ * closed and opens from the tool rail; it stays mounted, so what is typed in it is kept. */
+export default function ChapterPlanCard({ number, title, isTranslation, plan, children }: Props) {
   const { t } = useTranslation()
+  const { key } = useLocation()
+  const card = useRef<HTMLDivElement | null>(null)
+  const { approved, open } = plan
+  const link = plan.requested ? key : null
+
+  // Opened from further down the page: the author must see that something happened
+  useEffect(() => {
+    if (!approved || !open || !card.current) return
+    const { top } = card.current.getBoundingClientRect()
+    if (top < 0 || top > window.innerHeight) card.current.scrollIntoView({ block: 'start' })
+  }, [approved, open, link])
+
   return (
-    <div className="chapter-plan">
+    <div ref={card} id={PLAN} className="chapter-plan" hidden={approved && !open}>
       <Collapsible
-        // Folded or open is remembered separately before and after the first draft
-        id={`chapter-plan-${isTranslation ? 'translation' : written ? 'written' : 'open'}`}
+        id={`chapter-plan-${isTranslation ? 'translation' : 'open'}`}
         title={t(isTranslation ? 'workspace.plan.titleTranslation' : 'workspace.plan.title', { number })}
-        defaultOpen={isTranslation || !written}
+        defaultOpen
+        onClose={
+          approved
+            ? () => {
+                plan.toggle(false)
+                document.getElementById(PLAN_ENTRY)?.focus()
+              }
+            : undefined
+        }
         actions={
           <span className="chapter-plan-meta">
             {title && <span className="chapter-plan-name">{title}</span>}
-            {approved && !isTranslation && <span className="badge chapter-plan_approved">{t('workspace.plan.approved')}</span>}
+            {approved && <span className="badge chapter-plan_approved">{t('workspace.plan.approved')}</span>}
           </span>
         }
       >
-        {children}
+        <InputScope onChange={plan.setUnsaved}>{children}</InputScope>
       </Collapsible>
     </div>
   )

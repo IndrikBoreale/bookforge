@@ -1,17 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
+import { readOpen, storeOpen } from '../../useRememberedOpen'
 import InfoTip from './InfoTip'
-
-const KEY = 'bookforge.panel.'
-
-function stored(id: string, fallback: boolean) {
-  try {
-    const v = localStorage.getItem(KEY + id)
-    return v === null ? fallback : v === '1'
-  } catch {
-    return fallback
-  }
-}
 
 /** Card that folds to its heading. The open state is remembered per `id` in localStorage. */
 export default function Collapsible({
@@ -20,6 +10,7 @@ export default function Collapsible({
   defaultOpen = false,
   tip,
   actions,
+  onClose,
   children,
 }: {
   id: string
@@ -29,16 +20,16 @@ export default function Collapsible({
   tip?: ReactNode
   /** Shown next to the heading, e.g. a run button; clicks do not toggle the card */
   actions?: ReactNode
+  /** The card is open as long as it is shown, and its heading closes it instead of folding it */
+  onClose?: () => void
   children: ReactNode
 }) {
-  const [open, setOpen] = useState(() => stored(id, defaultOpen))
+  const [unfolded, setOpen] = useState(() => readOpen(id, defaultOpen))
+  const open = unfolded || !!onClose
   const toggle = (next: boolean) => {
+    if (onClose) return onClose()
     setOpen(next)
-    try {
-      localStorage.setItem(KEY + id, next ? '1' : '0')
-    } catch {
-      // localStorage not available
-    }
+    storeOpen(id, next)
   }
   return (
     <section className={`card collapsible${open ? ' open' : ''}`}>

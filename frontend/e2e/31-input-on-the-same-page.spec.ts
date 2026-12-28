@@ -1,7 +1,7 @@
 // Actions on the same page (#469): unsaved input of a form stays when the author opens another one or
 // changes the view; before Claude replaces it, one question names the loss, and none is asked without it.
 import type { Locator, Page, Route } from '@playwright/test'
-import { type Api, expect, hold, t, test } from './fixtures.ts'
+import { type Api, expect, hold, openFromRail, t, test } from './fixtures.ts'
 
 const TYPED = 'Ungespeichert'
 const button = (within: Page | Locator, key: string) => within.getByRole('button', { name: t(key), exact: true })
@@ -415,6 +415,7 @@ const tool = (page: Page, key: string) => page.getByRole('tab', { name: new RegE
 
 test('a rewrite asks before input in a tool is lost, and keeps the settings of the autopilot', async ({ page, api }) => {
   const { chapter, decision, answers } = await openTools(page, api)
+  await openFromRail(page, 'more')
   await tool(page, 'autopilot.heading')
   await button(page, 'autopilot.settings.heading').click()
   const cap = page.getByRole('spinbutton', { name: t('autopilot.settings.max_cost_usd'), exact: true })
@@ -504,6 +505,7 @@ test('editing the plan again asks before the settings of the autopilot are lost'
   await button(page, 'autopilot.settings.heading').click()
   const cap = page.getByRole('spinbutton', { name: t('autopilot.settings.max_cost_usd'), exact: true })
   await cap.fill('7.5')
+  await openFromRail(page, 'plan')
   const reopen = button(page, 'chapter.reopenPlan')
   await reopen.click()
   expect(answers.asked).toEqual([t('leave.replacesSettings')])
@@ -552,12 +554,14 @@ test('the first draft and new questions ask before an own answer is lost', async
   await api.call('POST', `${chapter}/plan/approve`)
   const answers = questions(page)
   await page.goto(chapter)
+  await openFromRail(page, 'plan')
   const own = field(page.locator('.clarify-question').first(), 'clarify.ownAnswer')
   await own.fill(TYPED)
   const again = button(page, 'clarify.askAgain')
   const loss = t('leave.replacesAnswer')
   await again.click()
   await button(page, 'chapter.write').click()
+  await openFromRail(page, 'more')
   await tool(page, 'autopilot.heading')
   await button(page, 'autopilot.startDraft').click()
   // The autopilot also asks about the costs, once their estimate is there

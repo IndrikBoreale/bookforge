@@ -22,7 +22,7 @@ The autopilot runs your revision loop for one chapter on its own: it writes the 
 
 ## Where to find it
 
-- Chapter view → tool **Autopilot** in the rail right of the editor (in the **Chapters** (*Kapitel*) tab, open a chapter).
+- Chapter view → **More tools** (*Weitere Werkzeuge*) in the rail right of the editor → **Autopilot** (in the **Chapters** (*Kapitel*) tab, open a chapter).
 - A running autopilot also appears in the background jobs tray in the sidebar.
 
 ## How to use it

@@ -2,7 +2,7 @@
 // shows it, not only in the one that started it: after a reload and in a second tab. The offline
 // fake thinks for some seconds about any text with the mark (`THINK_MARK` in app/llm/fake.py).
 import type { Page } from '@playwright/test'
-import { type Api, expect, hold, t, test } from './fixtures.ts'
+import { type Api, expect, hold, openFromRail, t, test } from './fixtures.ts'
 
 type Chapter = { brief: string; beats: string; content: string; status: string; running: string | null }
 
@@ -247,6 +247,7 @@ test('coming back drops no input of a chapter that has moved on: notes, an answe
 
   // The questions go with the first text
   await page.goto(url(slug))
+  await openFromRail(page, 'plan')
   const own = page.locator('.clarify-question').first().getByRole('textbox', { name: t('clarify.ownAnswer'), exact: true })
   await own.fill('Meine Antwort')
   await api.call('PUT', `${url(slug)}/content`, { content: 'Mara steht am Turm. [langsam]' })

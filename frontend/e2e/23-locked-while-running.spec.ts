@@ -2,7 +2,7 @@
 // could keep new input, so both are locked exactly as long as the request runs, readable and with
 // the cursor where it is. No other chapter or project is ever locked by it.
 import type { Locator, Page } from '@playwright/test'
-import { type Api, expect, hold, t, test } from './fixtures.ts'
+import { type Api, expect, hold, openFromRail, t, test } from './fixtures.ts'
 
 type Chapter = { title: string; brief: string; beats: string; content: string; status: string }
 
@@ -484,6 +484,7 @@ test('approving the plan closes a scene card that is being edited', async ({ pag
   await button(page, t('storyOverview.board.edit', { n: 1 })).click()
   await expect(title).toBeEditable()
   await button(page, t('chapter.approvePlan')).click()
+  await openFromRail(page, 'plan')
   await expect(button(page, t('chapter.reopenPlan'))).toBeVisible()
   await expect(title).toBeHidden()
 })

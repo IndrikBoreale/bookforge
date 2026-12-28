@@ -4,7 +4,8 @@ import { type ChapterPanel, key } from '../chapterPanel'
 
 export const panel: ChapterPanel = {
   id: 'autopilot',
-  order: 30,
+  order: 50,
+  place: 'more',
   icon: Bot,
   titleKey: key('autopilot.heading'),
   tipKey: key('autopilot.tip'),
