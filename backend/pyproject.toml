@@ -12,6 +12,7 @@ dependencies = [
     "fastembed>=0.9.1",
     "httpx>=0.29.0",
     "numpy>=2.5.5",
+    "pillow>=12",
     "pydantic-settings>=2.16.3",
     "pymupdf>=2.2",
     "pypandoc-binary>=1.17",

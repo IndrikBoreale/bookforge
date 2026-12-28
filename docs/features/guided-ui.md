@@ -66,12 +66,12 @@ Translation projects use rules 1, 2, 5 and 11 (they have no fix queue). Rule 9 i
 - Otherwise: all chapters with their status, and "Waiting for you" with proposed Story Bible entries, proposed timeline and relationship changes, open findings and book info suggestions. A row without entries is left out. Recent activity opens on request.
 
 ## Covers
-BookForge cannot store a cover today; the coloured tiles are placeholders.
+Built in slice 1; code and details: [export](export.md#cover-m33).
 
 - **Upload** in the overview and under Book info; replace the same way. Removing asks first.
 - **Formats:** JPEG and PNG, up to 20 MB, checked by content, not by file name. Anything else is refused with a clear message. A picture less than 1,000 px high is accepted with a note that it is small for a shop. Check KDP's current cover rules while building.
 - **Shown** wherever the book appears: home page, overview, series, sidebar. The whole picture, never cropped. Lists load a small version, so a large file does not slow the page.
-- **Without a cover:** a placeholder with the title in serif on a colour derived from the book, stable and different between books. Today every fantasy book is the same purple.
+- **Without a cover:** a placeholder with the title in serif on a colour derived from the book, stable and different between books.
 - **Storage:** a file in the project folder, not a field in `project.yaml`, so an older BookForge still reads the project. The project answer carries a value that changes with the picture, for the browser cache; it is never written to `project.yaml`.
 - **Backup:** the archive already contains the whole project folder, so the cover is included without a new format version. A test exports a project with a cover, imports it and compares the picture. Restoring a backup without a cover leaves the book without one.
 - **EPUB:** embedded as the cover image and first page. Tried with the bundled pandoc on 2026-12-28 (`--epub-cover-image`); no new dependency. Without a cover, the preflight shows a note and the export still works.

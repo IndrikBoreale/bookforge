@@ -91,6 +91,7 @@
       "no_author": "Enter an author name above.",
       "skipped_chapters": "Chapters not approved are left out: {{numbers}}.",
       "no_imprint": "The imprint is missing.",
+      "no_cover": "The book has no cover yet. The export works without one; you can upload it above under “Cover”.",
       "open_proposals": "{{count}} story bible proposals are still open.",
       "untitled_chapters": "Chapters without title (number only): {{numbers}}.",
       "review_findings": "The last full review shows {{count}} notes.",

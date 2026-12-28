@@ -114,7 +114,7 @@ def _prepare_project(
                 update[field] = getattr(series, field)
         update.update(series=None, volume=None)
     project = project.model_copy(update=update)
-    _write_yaml(folder / projects.PROJECT_FILE, project.model_dump(mode="json"))
+    projects.write_file(folder, project)
     return project, missing
 
 

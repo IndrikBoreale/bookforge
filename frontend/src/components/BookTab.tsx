@@ -1,4 +1,4 @@
-import { BookCheck, Download } from 'lucide-react'
+import { BookCheck, Download, Image } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
@@ -13,6 +13,7 @@ import AudiobookCard from './AudiobookCard'
 import BookFinishedCard from './BookFinishedCard'
 import ContentNotesCard from './ContentNotesCard'
 import BookReviewSection from './BookReviewSection'
+import CoverCard from './CoverCard'
 import CraftBatchSection from './CraftBatchSection'
 import EditorImportCard from './EditorImportCard'
 import { ErrorMessage } from './ErrorMessage'
@@ -140,6 +141,14 @@ export default function BookTab({ project, onSaved }: Props) {
         </form>
       </section>
 
+      <CoverCard
+        project={project}
+        onSaved={(saved) => {
+          onSaved(saved)
+          void preflightData.reload()
+        }}
+      />
+
       <BookReviewSection
         slug={slug}
         reviewAction={reviewAction}
@@ -246,6 +255,9 @@ export const tab: ProjectTab = {
   order: 70,
   group: 'review',
   icon: BookCheck,
-  commands: [{ id: 'export', labelKey: 'book.exportAction', descKey: 'book.exportIntro', icon: Download, target: 'book#export' }],
+  commands: [
+    { id: 'export', labelKey: 'book.exportAction', descKey: 'book.exportIntro', icon: Download, target: 'book#export' },
+    { id: 'cover', labelKey: 'covers.action', descKey: 'covers.actionDesc', icon: Image, target: 'book#cover' },
+  ],
   render: ({ project, setProject }) => <BookTab project={project} onSaved={setProject} />,
 }

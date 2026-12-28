@@ -4,8 +4,8 @@ import { BookPlus, PenLine } from 'lucide-react'
 import type { Project } from '../api'
 import { chaptersApi, type Chapter } from '../chaptersApi'
 import { costsApi } from '../costsApi'
-import { coverColor, initials } from '../cover'
 import { useApiData } from '../useApi'
+import BookCover from './BookCover'
 import EmptyState from './ui/EmptyState'
 import KpiCard from './ui/KpiCard'
 import Skeleton from './ui/Skeleton'
@@ -105,9 +105,7 @@ export default function DashboardOverview({ projects, loading }: { projects: Pro
     <div className="stack overview">
       <header className="hero">
         <div className="hero-main">
-          <div className="cover" style={{ background: coverColor(last) }} aria-hidden>
-            {initials(last.title)}
-          </div>
+          <BookCover project={last} />
           <div className="hero-text">
             <span className="kpi-label">{t('ui.lastProject')}</span>
             <h1>
@@ -182,9 +180,7 @@ export default function DashboardOverview({ projects, loading }: { projects: Pro
             const s = stats?.[p.slug]
             return (
               <Link key={p.slug} to={`/projects/${encodeURIComponent(p.slug)}`} className="project-tile">
-                <div className="cover" style={{ background: coverColor(p) }} aria-hidden>
-                  {initials(p.title)}
-                </div>
+                <BookCover project={p} />
                 <span>
                   <strong>{p.title}</strong>
                   {p.genre ? t(`genre.${p.genre}`) : t('genre.none')} · {t(`bookLanguage.${p.language}`)}

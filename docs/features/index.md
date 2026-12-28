@@ -9,7 +9,7 @@ Only features that break the convention are listed. A spec's "Code map" section 
 
 | Feature | Deviation |
 |---|---|
-| Projects, script upload | `projects/`, `ingest/`; UI `pages/ProjectPage`, `ScriptTab`, `SettingsTab`; tests `test_projects`, `test_script`, `test_ingest` |
+| Projects, script upload, cover | `projects/` (cover: `covers.py`, router `api/covers.py`, UI `CoverCard`, `BookCover`), `ingest/`; UI `pages/ProjectPage`, `ScriptTab`, `SettingsTab`; tests `test_projects`, `test_covers`, `test_script`, `test_ingest` |
 | Story Bible | routes in `api/projects.py` (`/bible`); UI `BibleTab` |
 | Script review | UI `ScriptReviewPanel`, `ScriptGateHint`; spec `script-review.md` |
 | Library, style profile (M2) | `library/`, `style/`, `text/`; UI `pages/LibraryPage`, `StyleTab`, `MetricsView` |

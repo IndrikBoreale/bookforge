@@ -1,0 +1,28 @@
+{
+  "covers": {
+    "heading": "Cover",
+    "alt": "Cover von „{{title}}“",
+    "intro": "JPEG oder PNG, bis 20 MB. Das Cover erscheint überall, wo das Buch gezeigt wird, steckt in der Projektsicherung und wird zur ersten Seite der EPUB-Datei. Für den Verkauf lädst du es bei KDP zusätzlich einzeln hoch, dort am besten als JPEG.",
+    "upload": "Cover hochladen",
+    "replace": "Anderes Cover hochladen",
+    "uploading": "Das Bild wird hochgeladen …",
+    "size": "{{width}} × {{height}} Pixel",
+    "small": "Das Bild ist klein für einen Shop: KDP verlangt mindestens 1.000 Pixel Höhe und empfiehlt 2.560 × 1.600 (Höhe × Breite).",
+    "open": "In voller Größe ansehen",
+    "remove": "Cover entfernen",
+    "confirmRemove": "Cover von „{{title}}“ entfernen? BookForge behält keine Kopie des Bildes; nur eine frühere Projektsicherung enthält es noch.",
+    "action": "Cover ändern",
+    "actionDesc": "Bild hochladen, ersetzen oder entfernen"
+  },
+  "errors": {
+    "covers": {
+      "invalid_type": "Diese Datei ist kein JPEG- oder PNG-Bild. Speichere das Cover in einem dieser Formate und lade es noch einmal hoch.",
+      "damaged": "Das Bild ist beschädigt oder unvollständig. Speichere es neu und lade es noch einmal hoch.",
+      "too_large": "Die Datei ist zu groß. Erlaubt sind höchstens {{max_mb}} MB.",
+      "too_many_pixels": "Das Bild hat zu viele Pixel. Erlaubt sind höchstens {{max}} Pixel je Seite.",
+      "in_use": "Das Cover von „{{title}}“ wird gerade von einem anderen Programm benutzt, zum Beispiel von einer Bildbearbeitung, einem Virenscanner oder einer Cloud-Synchronisierung. Es wurde nichts geändert. Versuche es gleich noch einmal.",
+      "file_error": "BookForge kann auf die Cover-Datei von „{{title}}“ nicht zugreifen. Prüfe, ob das Laufwerk mit deinen BookForge-Daten erreichbar und nicht voll ist, und versuche es noch einmal.",
+      "not_found": "Dieses Buch hat kein Cover."
+    }
+  }
+}

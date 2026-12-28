@@ -1,6 +1,6 @@
 # M33: Guided interface, covers and costs in view
 
-- Status: planned
+- Status: in progress
 - Spec: [guided-ui](../features/guided-ui.md)
 
 One interface for the owner and for authors who do not know BookForge: five areas along the workflow, an overview with the next step for every book, real covers, and the cost of what is open always in view.

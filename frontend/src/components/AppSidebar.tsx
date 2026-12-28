@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, useLocation, useMatch } from 'react-router-dom'
 import { Feather, Monitor, Moon, Search, Sun, type LucideIcon } from 'lucide-react'
-import { coverColor, initials } from '../cover'
+import { useCoverChanged } from '../cover'
 import { setUiLanguage, SUPPORTED_LANGUAGES } from '../i18n'
 import { NAV, openPalette } from '../nav'
 import { projectLabel } from '../projectLabel'
 import { projectsApi } from '../projectsApi'
 import { getTheme, setTheme, THEMES, type Theme } from '../theme'
 import { useApiData } from '../useApi'
+import BookCover from './BookCover'
 import CostDisplay from './CostDisplay'
 import JobTray from './JobTray'
 
@@ -21,7 +22,9 @@ export default function AppSidebar() {
   const slug = useMatch('/projects/:slug/*')?.params.slug
   const series = useMatch('/series/:slug/*')?.params.slug
   // Reload when the author opens another project or comes back to the dashboard.
-  const projects = useApiData(() => projectsApi.listProjects(), [slug, pathname === '/']).data ?? []
+  const loaded = useApiData(() => projectsApi.listProjects(), [slug, pathname === '/'])
+  useCoverChanged(loaded.reload)
+  const projects = loaded.data ?? []
   const recent = [...projects].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, RECENT)
   const [theme, setThemeState] = useState<Theme>(getTheme)
   const ThemeIcon = THEME_ICONS[theme]
@@ -64,9 +67,7 @@ export default function AppSidebar() {
           <p className="side-caption side-label">{t('shell.recent')}</p>
           {recent.map((p) => (
             <NavLink key={p.slug} to={`/projects/${encodeURIComponent(p.slug)}`} title={projectLabel(p)}>
-              <span className="mini-cover" style={{ background: coverColor(p) }}>
-                {initials(p.title)}
-              </span>
+              <BookCover project={p} size="mini" />
               <span className="side-label ellipsis">{projectLabel(p)}</span>
             </NavLink>
           ))}

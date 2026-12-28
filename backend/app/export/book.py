@@ -1,6 +1,9 @@
 """Assemble and export the book: DOCX for Kindle Create, Markdown, EPUB."""
 
 import re
+import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -13,6 +16,7 @@ from docx.shared import Cm, Pt
 
 from app.chapters import store as chapters
 from app.export.typography import normalize
+from app.projects import covers
 from app.projects import store as projects
 from app.projects.models import Project
 from app.projects.store import project_dir, slugify
@@ -299,6 +303,19 @@ def build_markdown(book: BookData, title_page: bool = True) -> str:
     return "\n\n".join(parts) + "\n"
 
 
+@contextmanager
+def _cover_args(slug: str) -> Iterator[list[str]]:
+    """Pandoc takes the cover as a file whose name says the format."""
+    cover = covers.for_book(slug)
+    if cover is None:
+        yield []
+        return
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        file = Path(folder) / f"cover{cover.suffix}"
+        file.write_bytes(cover.content)
+        yield [f"--epub-cover-image={file}"]
+
+
 def build_epub(book: BookData, path: Path) -> Path:
     import pypandoc
 
@@ -306,18 +323,20 @@ def build_epub(book: BookData, path: Path) -> Path:
     # Title and author come from the metadata, not as the first chapter
     body = build_markdown(book, title_page=False)
     path.parent.mkdir(parents=True, exist_ok=True)
-    pypandoc.convert_text(
-        body.replace(SCENE_BREAK, "\\* \\* \\*"),
-        "epub3",
-        format="markdown",
-        outputfile=str(path),
-        extra_args=[
-            f"--metadata=title:{project.title}",
-            f"--metadata=author:{project.book.author}",
-            f"--metadata=lang:{'de-DE' if project.language == 'de' else 'en-US'}",
-            "--split-level=1",
-        ],
-    )
+    with _cover_args(project.slug) as cover:
+        pypandoc.convert_text(
+            body.replace(SCENE_BREAK, "\\* \\* \\*"),
+            "epub3",
+            format="markdown",
+            outputfile=str(path),
+            extra_args=[
+                f"--metadata=title:{project.title}",
+                f"--metadata=author:{project.book.author}",
+                f"--metadata=lang:{'de-DE' if project.language == 'de' else 'en-US'}",
+                "--split-level=1",
+                *cover,
+            ],
+        )
     return path
 
 
