@@ -158,8 +158,10 @@ _paying = Busy()
 def paying_for(slug: str, number: int) -> Iterator[None]:
     """While Claude translates this chapter on its own. Refused if a batch pays for it, too."""
     with _paying.guard((slug, number), "translation.job_running"):
-        job = running_job(slug)
-        if slug in _paying or (job and str(number) in job.chapters):
+        # In this order: a start stores its job before it lets go of its key
+        if slug in _paying:
+            raise conflict("translation.job_running")
+        if (job := running_job(slug)) and str(number) in job.chapters:
             raise conflict("translation.job_running")
         yield
 

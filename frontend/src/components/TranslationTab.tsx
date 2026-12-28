@@ -127,7 +127,8 @@ export default function TranslationTab({ project }: { project: Project }) {
         {batchCost.hint}
         <div className="row">
           <button
-            disabled={busy || running || open > 0 || data.to_translate.length === 0}
+            // A failed batch may be there again, with book details that are paid already
+            disabled={busy || running || open > 0 || (data.to_translate.length === 0 && !failed)}
             onClick={() => {
               if (batchCost.confirmBudget()) void run(() => translationApi.startTranslation(slug), 'start')
             }}

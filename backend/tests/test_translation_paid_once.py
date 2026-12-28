@@ -9,6 +9,7 @@ import pytest
 from app.chapters import store as chapters
 from app.errors import AppError
 from app.llm import client as llm
+from app.translation import batch as translation_batch
 from tests.helpers import lost_batch
 from tests.helpers import overview as helper
 from tests.helpers.lost_batch import poll, retranslate, start, texts
@@ -147,6 +148,25 @@ def test_no_single_chapter_while_a_batch_is_sent(client, translation, ended):
         assert refused(retranslate(client, translation))
     assert refused(retranslate(client, translation))  # And while it runs
     assert len(texts(translation)) == 1
+
+
+def test_no_single_chapter_if_a_start_ends_in_between(client, translation, ended, monkeypatch):
+    """The start stores its job and lets go while the other request looks for both."""
+    read, paying = translation_batch.running_job, translation_batch._paying
+    paying.acquire(translation, "translation.job_running")
+
+    def read_before_the_end(slug):
+        job = read(slug)
+        translation_batch.JOBS.insert(slug, batch_id="other", chapters={"1": "pending"})
+        paying.release(slug)
+        return job
+
+    monkeypatch.setattr(translation_batch, "running_job", read_before_the_end)
+    llm.set_llm(lambda **_: ANSWER)
+    try:
+        assert refused(retranslate(client, translation))
+    finally:
+        paying.release(translation)
 
 
 def test_a_chapter_is_translated_once_at_a_time_and_others_beside_it(client, translation, ended):
