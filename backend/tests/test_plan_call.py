@@ -77,7 +77,7 @@ def test_switched_off_the_request_is_the_one_from_before(chapter, monkeypatch, k
         prompt=task(chapter, kind),
         model=call["model"],
         effort=call["effort"],
-        max_tokens=6000 if kind == "clarify" else 16000,
+        max_tokens=16_000,
         schema=SCHEMAS[kind],
     )
     run(chapter, kind)
