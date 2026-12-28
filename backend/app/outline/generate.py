@@ -8,7 +8,7 @@ from app.errors import conflict
 from app.llm.blocks import system_text
 from app.llm.schema import strict_schema
 from app.llm.typed import complete_model
-from app.outline import kept, length, store
+from app.outline import kept, length, pinned, store
 from app.outline.models import (
     DeriveResult,
     Outline,
@@ -21,7 +21,6 @@ from app.outline.models import (
 from app.outline.prompts import T
 from app.outline.sections import (
     chapter_or_none,
-    entry_text,
     require_original,
     section,
     setup_line,
@@ -64,6 +63,20 @@ class _Outline(BaseModel):
 
 class _NextOutline(_Outline, kept.NewEnds):
     """The answer if threads or setups stay whose planned end belongs to the old outline."""
+
+
+class _NumberedChapter(_Chapter):
+    number: int = 0
+
+
+class _OpenOutline(_Outline):
+    """The answer if chapters are kept: only the others, each with its number."""
+
+    chapters: list[_NumberedChapter]
+
+
+class _NextOpenOutline(_OpenOutline, kept.NewEnds):
+    pass
 
 
 class _Plan(BaseModel):
@@ -114,22 +127,13 @@ def _written_section(written: list, t: dict) -> str:
     )
 
 
-def _outline_section(outline: Outline, t: dict) -> str:
-    return section(
-        t["current_outline"],
-        "\n\n".join(
-            f"### {e.number}. {e.title}".rstrip(". ") + f"\n\n{entry_text(e, t)}"
-            for e in outline.entries
-        ),
-    )
-
-
 def generate_outline(
     slug: str, target_chapters: int | None = None, instructions: str = ""
 ) -> Outline:
     """Claude proposes the whole-book outline from script, Bible, genre and target length.
     Planned threads and setups are added as proposals for the author to confirm. Those that stay
-    are shown to Claude, and the unconfirmed ones get a new planned end."""
+    are shown to Claude, and the unconfirmed ones get a new planned end. Chapters that stay
+    (outline/pinned.py) are shown to Claude too, which then writes only the others."""
     from app.generation import context  # Late import: context imports this module
 
     project = projects.get_project(slug)
@@ -138,6 +142,8 @@ def generate_outline(
     script_review.require_ready(slug)
     t = T[project.language]
     current = store.get_outline(slug)
+    held = pinned.held(slug, current)
+    pinned.check(held, current, target_chapters, project)
     written = [c for c in chapters.list_chapters(slug) if c.status == "approved"]
     parts = []
     basis = script_basis(slug, t)
@@ -145,21 +151,27 @@ def generate_outline(
         parts.append(basis)
     if written:
         parts.append(_written_section(written, t))
-    if current.entries:
-        parts.append(_outline_section(current, t))
+    parts += pinned.outline_sections(held, current, t)
     if instructions.strip():
         parts.append(section(t["author_wishes"], instructions))
     last_written = written[-1].number if written else 0
     known, new_ends = kept.prompt_parts(*_kept(slug, last_written), last_written, t)
     count, length_text = length.prompt_texts(project, target_chapters, t)
-    parts.append(t["outline_task"].format(count=count, length=length_text))
+    keep = t["keep_written"]
+    if held:
+        keep = t["keep_pinned"].format(numbers=", ".join(map(str, held)))
+    parts.append(t["outline_task"].format(count=count, length=length_text, keep=keep))
     parts += [*known, new_ends] if new_ends else known
 
     # The book context of the chapter pipeline, but as one text: with its own schema this call
     # shares no cache entry with others, and a one-hour write pays off only if the outline is
     # generated again 5 to 60 minutes later in more than six of ten cases.
+    if held:
+        answer = _NextOpenOutline if new_ends else _OpenOutline
+    else:
+        answer = _NextOutline if new_ends else _Outline
     result = complete_model(
-        _NextOutline if new_ends else _Outline,
+        answer,
         profile="outline_generate",
         system=system_text([*context.system_blocks(project), t["outline_system"]]),
         prompt="\n\n".join(parts),
@@ -167,24 +179,28 @@ def generate_outline(
     )
     if not result.chapters:
         raise conflict("outline.empty")
-    entries = [
-        OutlineEntryInput(title=c.title[:200], goal=c.goal, events=c.events, pov=c.pov[:200])
-        for c in result.chapters
-    ]
-    targets = length.fit_targets([c.target_words or None for c in result.chapters], project)
-    for entry, target in zip(entries, targets, strict=True):
-        entry.target_words = target
-    # Written chapters keep their real titles.
+    new = []
+    for c in result.chapters:
+        entry = OutlineEntryInput(
+            title=c.title[:200], goal=c.goal, events=c.events, pov=c.pov[:200]
+        )
+        entry.target_words = c.target_words or None  # Not checked: brought into the limits below
+        new.append((getattr(c, "number", 0), entry))
+    entries = pinned.merge(held, new)
+    fixed = {number - 1 for number in held}
+    targets = length.fit_targets([e.target_words for e in entries], project, fixed)
+    for i, target in enumerate(targets):
+        if i not in fixed:
+            entries[i].target_words = target
+    # Written chapters keep their real titles, a variant what it shares with its original.
+    shared = {number for number in held if number < variants.first_open(slug)}
     for chapter in written:
-        if chapter.number <= len(entries) and chapter.title:
+        if chapter.number <= len(entries) and chapter.title and chapter.number not in shared:
             entries[chapter.number - 1].title = chapter.title
-    # A variant keeps the entries it shares with its original.
-    shared = [e for e in current.entries if e.number < variants.first_open(slug)]
-    entries[: len(shared)] = [OutlineEntryInput(**e.model_dump()) for e in shared]
     stale = _planned_proposals(slug, last_written)
     outline = store.save_outline(slug, entries, target_chapters, generated=True)
     _replace_planned_proposals(slug, stale, result, len(entries), last_written)
-    if isinstance(result, _NextOutline):
+    if isinstance(result, kept.NewEnds):
         kept.move_ends(slug, result, len(entries), last_written)
     return outline
 
@@ -213,8 +229,7 @@ def derive_plan(slug: str, instructions: str = "") -> DeriveResult:
         parts.append(basis)
     if written:
         parts.append(_written_section(written, t))
-    if outline.entries:
-        parts.append(_outline_section(outline, t))
+    parts += pinned.outline_sections({}, outline, t)
     if kept_threads or kept_setups:
         known = [thread_lines(kept_threads, t)] if kept_threads else []
         known += [setup_line(s, t) for s in kept_setups]

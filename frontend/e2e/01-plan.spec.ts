@@ -61,6 +61,26 @@ test('generate and reorder an outline, derive threads, plan the chapters', async
   await page.reload()
   await expect(titles.first()).toHaveValue('Prolog im Nebel')
 
+  // Pinned chapters stay when Claude proposes the outline again, also a pin not saved yet.
+  const pins = outline.getByRole('button', { name: t('outline.pinned'), exact: true })
+  await titles.nth(1).fill('Bleibt nicht')
+  await outline.getByRole('listitem').first().getByRole('button', { name: t('outline.pin'), exact: true }).click()
+  await expect(pins).toHaveCount(1)
+  await page.getByRole('button', { name: t('outline.generate') }).click()
+  await expect(titles.nth(1)).not.toHaveValue('Bleibt nicht')
+  await expect(titles.first()).toHaveValue('Prolog im Nebel')
+  await page.reload()
+  await expect(titles.first()).toHaveValue('Prolog im Nebel')
+  await expect(pins).toHaveCount(1)
+
+  // With every chapter pinned there is nothing to plan: said without asking Claude.
+  await outline.getByRole('button', { name: t('outline.pinAll') }).click()
+  await page.getByRole('button', { name: t('outline.generate') }).click()
+  await expect(page.getByText(t('errors.outline.nothing_to_plan'))).toBeVisible()
+  await outline.getByRole('button', { name: t('outline.unpinAll') }).click()
+  await outline.getByRole('button', { name: t('common.save'), exact: true }).click()
+  await expect(page.getByText(t('outline.saved'))).toBeVisible()
+
   // Plot threads and setups from the script.
   await page.getByRole('button', { name: t('outline.derive') }).click()
   await expect(page.getByText(tPattern('outline.derived'))).toBeVisible()

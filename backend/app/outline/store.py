@@ -78,6 +78,7 @@ def save_outline(
             e.pov.strip(),
             e.notes,
             e.target_words,
+            int(e.pinned),
         )
         for i, e in enumerate(entries, start=1)
     ]
@@ -91,8 +92,8 @@ def save_outline(
         conn.execute("DELETE FROM outline_entries")
         conn.executemany(
             "INSERT INTO outline_entries"
-            " (number, title, goal, events, pov, notes, target_words)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            " (number, title, goal, events, pov, notes, target_words, pinned)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             rows,
         )
         values = {"updated_at": now, "target_chapters": target_chapters}
@@ -109,7 +110,8 @@ def save_outline(
 def _keep_shared(
     conn: sqlite3.Connection, slug: str, rows: list[tuple], sources: list[int | None] | None
 ) -> None:
-    """A variant keeps the entries before its branch as they are and in their place."""
+    """A variant keeps the entries before its branch as they are and in their place. Whether they
+    are pinned does not matter: they stay anyway."""
     start = variants.first_open(slug)
     shared = conn.execute(
         "SELECT number, title, goal, events, pov, notes, target_words FROM outline_entries"
@@ -117,7 +119,7 @@ def _keep_shared(
         (start,),
     ).fetchall()
     for i, row in enumerate(shared):
-        same = i < len(rows) and rows[i] == tuple(row)
+        same = i < len(rows) and rows[i][: len(row)] == tuple(row)
         if not same or (sources and sources[i] != row["number"]):
             variants.require_open(slug, row["number"])
 

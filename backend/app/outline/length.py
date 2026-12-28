@@ -4,6 +4,7 @@ Pure logic without Claude calls. Limits are optional; without them the guide val
 `style.chapter_words` applies and Claude chooses the lengths freely."""
 
 import math
+from collections.abc import Collection
 
 from app.outline.models import LengthReport
 from app.projects.models import LengthLimits, Project
@@ -43,23 +44,32 @@ def expand_limit(target: int, limits: LengthLimits) -> int:
     return max(target, clamp(upper, limits))
 
 
-def fit_targets(targets: list[int | None], project: Project) -> list[int]:
+def fit_targets(
+    targets: list[int | None], project: Project, fixed: Collection[int] = ()
+) -> list[int]:
     """Fills missing targets with the guide value, keeps every target within the chapter
-    limits and scales all targets so their sum meets the book limits where possible."""
+    limits and scales all targets so their sum meets the book limits where possible.
+    The targets at the positions `fixed` count in the sum, but stay as they are."""
     limits = project.length
     guide = guide_words(project, len(targets))
-    values = [clamp(t or guide, limits) for t in targets]
+    values = [
+        (t or guide) if i in fixed else clamp(t or guide, limits) for i, t in enumerate(targets)
+    ]
+    kept = sum(values[i] for i in fixed)
     goal = None
     total = sum(values)
     if limits.book_words_min and total < limits.book_words_min:
         goal, rounding = limits.book_words_min, math.ceil
     elif limits.book_words_max and total > limits.book_words_max:
         goal, rounding = limits.book_words_max, math.floor
-    if goal is None or not total:
+    if goal is None or total <= kept:
         return values
     for _ in range(5):  # Clamping can leave a rest: spread it over the remaining chapters
-        factor = goal / total
-        values = [clamp(int(rounding(v * factor / STEP) * STEP), limits) for v in values]
+        factor = max(goal - kept, 0) / (total - kept)
+        values = [
+            v if i in fixed else clamp(int(rounding(v * factor / STEP) * STEP), limits)
+            for i, v in enumerate(values)
+        ]
         total = sum(values)
         done = total >= goal if rounding is math.ceil else total <= goal
         if done or factor == 1:
