@@ -418,3 +418,22 @@ test('a text put back while its save fails does not hide what Claude writes', as
   await expect(entryText(page, 'Jonas')).toHaveValue('Von Claude')
   await expect(entryText(page)).toHaveValue('Von Claude')
 })
+
+test('a tick that waits while the page is left does not bring back a dropped text', async ({ page, api }) => {
+  const base = await newVolume(api)
+  await openBookInfo(page, base)
+  await entryText(page).fill('Eigener Text')
+  await entryText(page).blur()
+  await expect(reset(page)).toBeVisible()
+  await settled(page)
+  const sent = await slow(page, `${base}/appendix`)
+  await entryText(page).fill(TYPED)
+  await reset(page).click()
+  await include(page, 'Jonas').click()
+  await openArea(page, 'plan')
+  await expect(page).toHaveURL(`${base}/script`)
+  await expect.poll(async () => (await entry(api, base, 'Jonas'))?.include).toBe(false)
+  await page.waitForTimeout(1000) // a fourth request would follow at once
+  expect(sent).toHaveLength(3)
+  expect(await entry(api, base)).toMatchObject({ text: 'Alt', own_text: false })
+})

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useAction } from './useApi'
 import { same, useEdits } from './useEdits'
@@ -38,6 +38,11 @@ export function useSavedOnBlur<T extends Record<string, string>, Data, Change = 
   useLayoutEffect(() => {
     latest.current = { ...options, values }
   })
+  const left = useRef(false)
+  useEffect(() => {
+    left.current = false
+    return () => void (left.current = true)
+  }, [])
 
   // Also a text put back to the stored one while another is on its way
   const isUnsaved = (key: string) =>
@@ -68,7 +73,8 @@ export function useSavedOnBlur<T extends Record<string, string>, Data, Change = 
   async function sendTexts(texts: Partial<T>, errors: unknown[] = []) {
     for (const [key, text] of Object.entries(texts)) {
       const now = latest.current
-      if (now.values[key] !== text) continue
+      // The page is left only once every text is stored or discarded: then just changes still wait
+      if (left.current || now.values[key] !== text) continue
       const part = { [key]: text } as Partial<T>
       if (differs(text, now.textsOf(now.data)[key])) await send(part).catch((err: unknown) => errors.push(err))
       else stored(part) // put back to what is stored
