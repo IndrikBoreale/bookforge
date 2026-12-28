@@ -76,10 +76,21 @@ def scripted(client, project):
     return slug, fake
 
 
-def test_derive_plan_needs_a_script(client, project, claude):
-    response = client.post(f"/api/projects/{project['slug']}/outline/derive", json={})
+def test_derive_plan_needs_an_outline(client, scripted):
+    slug, fake = scripted
+    asked = len(fake.calls)
+    response = client.post(f"/api/projects/{slug}/outline/derive", json={})
     assert response.status_code == 409
-    assert response.json()["detail"]["code"] == "outline.no_script"
+    assert response.json()["detail"]["code"] == "outline.no_outline"
+    assert len(fake.calls) == asked
+
+
+def test_derive_plan_from_an_outline_without_a_script(client, project):
+    llm.set_llm(ScriptClaude())
+    base = f"/api/projects/{project['slug']}/outline"
+    client.put(base, json={"entries": [{"title": "Eins", "goal": "Mara sieht ein Licht."}]})
+    result = client.post(f"{base}/derive", json={}).json()
+    assert result == {"new_threads": 2, "new_setups": 2}
 
 
 def test_outline_generation_uses_script_analysis(client, scripted):
