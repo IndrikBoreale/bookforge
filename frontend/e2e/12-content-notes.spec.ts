@@ -11,7 +11,7 @@ test.afterEach(async ({ api }) => {
 
 test('rate all chapters and add the content notes page', async ({ page }) => {
   await page.clock.install()
-  await page.goto(`/projects/${DEMO.project}/book`)
+  await page.goto(`/projects/${DEMO.project}/book-info`)
   const card = page.locator('.content-notes')
   if (!(await card.isVisible())) await page.getByRole('button', { name: t('contentNotes.title') }).click()
 

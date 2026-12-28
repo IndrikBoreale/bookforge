@@ -1,6 +1,6 @@
 # Content notes and age recommendation
 
-Spec for the content notes card in the Book tab. Status and decisions: [roadmap](../roadmap/index.md).
+Spec for the content notes card on the page "Book info". Status and decisions: [roadmap](../roadmap/index.md).
 
 ## Rating
 - Only on the author's request: the button "Rate N chapters" starts a server job (`content_notes`) that sends one Batch API request per chapter with text whose rating is missing or stale (`ch-<n>`, fast model, profile `content_notes`, cost action `content_notes` with an estimate before the start). Nothing runs after approval, in the autopilot or on export.
@@ -22,5 +22,5 @@ Spec for the content notes card in the Book tab. Status and decisions: [roadmap]
 
 ## Code map
 - `backend/app/content_notes/` (`models.py`, `rating.py`, `service.py`, `call_profiles.py`), router `api/content_notes.py`, job kind in `jobs/runner.py` and `jobs/models.py`, cost action in `costs/estimate.py` and `costs/context.py`; `export/book.py` puts the page into the front matter.
-- UI: `ContentNotesCard` in `BookTab`, client `contentNotesApi.ts`, texts `contentNotes.json`.
+- UI: `ContentNotesCard` in `BookInfoTab`, client `contentNotesApi.ts`, texts `contentNotes.json`.
 - Tests: `backend/tests/test_content_notes.py`, offline e2e `frontend/e2e/12-content-notes.spec.ts`.

@@ -1,4 +1,4 @@
-// Editor round trip in the Book tab: upload a returned Word file, review its changes, accept some
+// Editor round trip on the page of the whole book: upload a returned Word file, review its changes, accept some
 // or reject all. How changes are placed is covered in detail by backend/tests/test_editor_import.py.
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
@@ -57,7 +57,7 @@ function editDocx(docx: Buffer, edits: string[][]): Buffer {
   return result.stdout
 }
 
-/** Uploads `buffer` in the Book tab; returns the card. */
+/** Uploads `buffer` on the page of the whole book; returns the card. */
 async function upload(page: Page, buffer: Buffer) {
   await page.goto(`/projects/${DEMO.project}/book`)
   const card = page.locator('.editor-import')

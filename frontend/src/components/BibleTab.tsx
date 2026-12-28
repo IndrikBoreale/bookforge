@@ -265,8 +265,8 @@ export const tab: ProjectTab = {
   path: 'bible',
   labelKey: 'tabs.bible',
   descKey: 'tabDesc.bible',
-  order: 40,
-  group: 'write',
+  order: 30,
+  area: 'plan',
   icon: BookOpen,
   render: ({ project, slug }) => (
     <>

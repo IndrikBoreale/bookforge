@@ -1,98 +1,44 @@
-import { BookCheck, Download, Image } from 'lucide-react'
+import { BookCheck } from 'lucide-react'
 import { useState } from 'react'
+import { Navigate, useLocation } from 'react-router-dom'
 import type { Project } from '../api'
-import { bookApi, type ExportFormat } from '../bookApi'
-import { useAction, useApiData } from '../useApi'
-import { useBookInfoForm } from '../useBookInfoForm'
-import AppendixCard from './AppendixCard'
-import AudiobookCard from './AudiobookCard'
-import BookFinishedCard from './BookFinishedCard'
-import BookInfoCard from './BookInfoCard'
-import ContentNotesCard from './ContentNotesCard'
+import type { ProjectTab } from '../projectTab'
 import BookReviewSection from './BookReviewSection'
-import CoverCard from './CoverCard'
 import CraftBatchSection from './CraftBatchSection'
 import EditorImportCard from './EditorImportCard'
-import EnglishEditionCard from './EnglishEditionCard'
-import ExportCard from './ExportCard'
 import FixQueue from './FixQueue'
-import PrefillCard from './PrefillCard'
-import PrintCard from './PrintCard'
-import type { ProjectTab } from '../projectTab'
 
-type Props = { project: Project; onSaved: (p: Project) => void }
-
-export default function BookTab({ project, onSaved }: Props) {
+export default function BookTab({ project }: { project: Project }) {
   const slug = project.slug
   // Counts whole-book reviews, so the fix queue reloads after each one
   const [reviews, setReviews] = useState(0)
-  const preflightData = useApiData(() => bookApi.getPreflight(slug), [slug])
-  const preflight = preflightData.data
-  const reviewAction = useAction()
-  const exportAction = useAction<ExportFormat>()
-  const info = useBookInfoForm(project, onSaved, () => void preflightData.reload())
-
   return (
     <div className="stack">
-      <BookFinishedCard project={project} onSaved={onSaved} />
-      {!project.translation_of && <PrefillCard project={project} onAccepted={info.acceptSuggestions} />}
-      <BookInfoCard info={info} />
-
-      <CoverCard
-        project={project}
-        onSaved={(saved) => {
-          onSaved(saved)
-          void preflightData.reload()
-        }}
-      />
-
-      <BookReviewSection
-        slug={slug}
-        reviewAction={reviewAction}
-        exportBusy={exportAction.busy}
-        onReviewed={async () => {
-          setReviews((n) => n + 1)
-          await preflightData.reload()
-        }}
-      />
-
+      <BookReviewSection slug={slug} onReviewed={() => setReviews((n) => n + 1)} />
       <CraftBatchSection slug={slug} />
-
       {!project.translation_of && <FixQueue slug={slug} refreshKey={reviews} />}
-
-      <ContentNotesCard slug={slug} />
-
-      <AppendixCard slug={slug} />
-
-      <ExportCard
-        slug={slug}
-        preflight={preflight}
-        preflightError={preflightData.error}
-        exportAction={exportAction}
-        reviewBusy={reviewAction.busy}
-      />
-
-      <PrintCard project={project} onSaved={onSaved} ready={!!preflight?.ok} />
-
-      <AudiobookCard slug={slug} />
-
       <EditorImportCard slug={slug} />
-
-      <EnglishEditionCard project={project} />
     </div>
   )
+}
+
+/** Parts that had an address on this page before they got a page of their own (M33). */
+const MOVED: Record<string, string> = { '#export': 'export', '#cover': 'book-info' }
+
+function BookRoute({ project }: { project: Project }) {
+  const { pathname, search, hash } = useLocation()
+  const page = MOVED[hash]
+  // From the address, not the project: that one may still be the previous one while the next one loads
+  if (page) return <Navigate to={{ pathname: pathname.replace(/book\/?$/, page), search, hash }} replace />
+  return <BookTab project={project} />
 }
 
 export const tab: ProjectTab = {
   path: 'book',
   labelKey: 'tabs.book',
   descKey: 'tabDesc.book',
-  order: 70,
-  group: 'review',
+  order: 80,
+  area: 'check',
   icon: BookCheck,
-  commands: [
-    { id: 'export', labelKey: 'book.exportAction', descKey: 'book.exportIntro', icon: Download, target: 'book#export' },
-    { id: 'cover', labelKey: 'covers.action', descKey: 'covers.actionDesc', icon: Image, target: 'book#cover' },
-  ],
-  render: ({ project, setProject }) => <BookTab project={project} onSaved={setProject} />,
+  render: ({ project }) => <BookRoute project={project} />,
 }

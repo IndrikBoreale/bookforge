@@ -10,7 +10,7 @@
       "unrated_one": "{{count}} Kapitel hat keine aktuelle Bewertung.",
       "unrated_other": "{{count}} Kapitel haben keine aktuelle Bewertung.",
       "help": "Trage diese Angaben bei KDP selbst ein. Claude berücksichtigt sie bei Klappentext und Tagline.",
-      "none": "Noch kein Kapitel bewertet. Lass die Kapitel im Tab „Buch“ bewerten, dann stehen hier Altersempfehlung und starke Inhalte.",
+      "none": "Noch kein Kapitel bewertet. Lass die Kapitel unter „Buchangaben“ bewerten, dann stehen hier Altersempfehlung und starke Inhalte.",
       "open": "Zu den Inhaltshinweisen"
     },
     "noSummaries": "Noch keine Kapitelzusammenfassungen. Gib zuerst Kapitel frei, damit Claude die Geschichte kennt.",

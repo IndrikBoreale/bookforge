@@ -10,7 +10,7 @@
     "acceptAll": "Alle übernehmen",
     "dismiss": "Verwerfen",
     "current": "Bisher: {{value}}",
-    "ready": "Claude liest die Angaben zum Buch aus dem Skript; die Vorschläge erscheinen gleich im Tab Buch.",
+    "ready": "Claude liest die Angaben zum Buch aus dem Skript; die Vorschläge erscheinen gleich unter „Buchangaben“.",
     "openBook": "Zu den Buchangaben",
     "tip": "Vorschläge für Buchangaben wie Impressum, Danksagung und Autorentext, gelesen aus Script oder importiertem Buch (ein kleiner Claude-Aufruf beim Hochladen). Übernommen wird nur, was du annimmst."
   }

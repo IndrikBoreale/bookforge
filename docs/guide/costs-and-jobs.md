@@ -49,7 +49,7 @@ Every Claude call costs money on your own Anthropic account. BookForge records e
 ## Where to find it
 
 - Sidebar → **Costs** (*Kosten*): **Claude costs across all projects** with the **Price table** (*Preistabelle*).
-- Project page → button **Costs** (*Kosten*) in the project header, next to **Settings** (*Einstellungen*), or the box **This book so far** (*Dieses Buch bisher*) in the sidebar: the project's costs by action, **By function** (*Nach Funktion*), model and chapter, the **Outlook to the end of the book** (*Ausblick bis zum Buchende*) with **Unusually expensive calls** (*Ungewöhnlich teure Aufrufe*), and the **Budget**.
+- In a project: the box **This book so far** (*Dieses Buch bisher*) at the bottom of the sidebar, or `Ctrl+K` → **Costs** (*Kosten*): the project's costs by action, **By function** (*Nach Funktion*), model and chapter, the **Outlook to the end of the book** (*Ausblick bis zum Buchende*) with **Unusually expensive calls** (*Ungewöhnlich teure Aufrufe*), and the **Budget**.
 - Sidebar → **Costs**, at the bottom: **Advanced: model and effort per function** (*Erweitert: Modell und Aufwand je Funktion*), with the **Preset** (*Voreinstellung*) buttons **Balanced** (*Ausgewogen*), **Best quality** (*Beste Qualität*) and **Economical** (*Sparsam*) at its top.
 - Sidebar, at the bottom: the cost box. In a book it reads **This book so far** and opens the costs of the book; on a series page **This series so far** (*Diese Reihe bisher*), with the cost per volume on that page; everywhere else **All books so far** (*Alle Bücher bisher*), which opens **Costs**. In a narrow window it shows only the amount; point at it to read the rest.
 - Sidebar: the **Background jobs** (*Hintergrund-Abläufe*) tray at the bottom; the tray only appears while there are jobs to show.
@@ -58,7 +58,7 @@ Every Claude call costs money on your own Anthropic account. BookForge records e
 
 ## How to use it
 
-1. In the project, click **Costs** in the project header and enter a **Limit in USD** (*Grenze in USD*) under **Budget**, for example 30 for a novel. Save.
+1. In the project, click the box **This book so far** in the sidebar and enter a **Limit in USD** (*Grenze in USD*) under **Budget**, for example 30 for a novel. Save.
 2. Before an expensive action, read the estimate ("Estimated cost: about …"). If it would exceed the budget, BookForge asks for confirmation.
 3. Check the **Costs** page from time to time: **By action** (*Nach Aktion*) shows where the money goes, **By chapter** (*Nach Kapitel*) which chapters needed many rewrites. The **Cache hits** (*Cache-Treffer*) column shows how much of the prompt was read from Claude's cache; reads cost a tenth of normal input or less.
 4. When Anthropic changes prices or you use a new model, click **Fetch current prices** (*Aktuelle Preise abrufen*) or edit the price table by hand.

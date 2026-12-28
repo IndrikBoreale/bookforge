@@ -17,7 +17,7 @@ type Props = {
   refreshKey: number
 }
 
-/** "Fixes" queue in the Book tab (M20): open findings, their proposal status, "Propose all". */
+/** "Fixes" queue on the page of the whole book (M20): open findings, their proposal status, "Propose all". */
 export default function FixQueue({ slug, refreshKey }: Props) {
   const { t } = useTranslation()
   const fmt = useFormat()

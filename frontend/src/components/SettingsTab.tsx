@@ -168,8 +168,8 @@ export const tab: ProjectTab = {
   path: 'settings',
   labelKey: 'tabs.settings',
   descKey: 'tabDesc.settings',
-  order: 90,
-  group: 'meta',
+  order: 110,
+  area: null,
   icon: Settings,
   render: ({ project, setProject }) => (
     <>

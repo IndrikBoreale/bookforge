@@ -1,7 +1,7 @@
 // Leaving a chapter with unsaved input: BookForge asks inside the app, the browser asks on reload
 // and close. Nothing is asked without unsaved input, and never twice.
 import type { Page } from '@playwright/test'
-import { type Api, expect, hold, t, test } from './fixtures.ts'
+import { type Api, areas, expect, hold, openArea, t, test } from './fixtures.ts'
 
 type Chapter = { title: string; brief: string; beats: string; content: string; status: string; versions: unknown[] }
 type Projects = { slug: string; other: string }
@@ -67,8 +67,8 @@ function countSaves(page: Page, slug: string, number = 2) {
   return saves
 }
 
-const toBible = (page: Page, slug: string) => page.locator(`.tabs a[href="/projects/${slug}/bible"]`)
-const atBible = (page: Page, slug: string) => expect(page).toHaveURL(`/projects/${slug}/bible`)
+const toPlan = (page: Page) => areas(page).getByRole('link', { name: t('areas.plan'), exact: true })
+const atPlan = (page: Page, slug: string) => expect(page).toHaveURL(`/projects/${slug}/script`)
 
 // Scripts as strings, because the specs are type-checked without the browser's types.
 const INSIDE: Record<string, { leave: (page: Page, projects: Projects) => Promise<unknown>; target: (projects: Projects) => string }> = {
@@ -76,9 +76,9 @@ const INSIDE: Record<string, { leave: (page: Page, projects: Projects) => Promis
     leave: (page) => page.getByRole('link', { name: t('shell.continue') }).click(),
     target: ({ slug }) => url(slug, 1),
   },
-  'to another tab': {
-    leave: (page, { slug }) => toBible(page, slug).click(),
-    target: ({ slug }) => `/projects/${slug}/bible`,
+  'to another area': {
+    leave: (page) => toPlan(page).click(),
+    target: ({ slug }) => `/projects/${slug}/script`,
   },
   'to another project': {
     leave: (page, { other }) => page.locator(`.side-recent a[href="/projects/${other}"]`).click(),
@@ -196,9 +196,9 @@ for (const { name, type } of FIELDS) {
     await type(page)
     await reload(page)
     await expect.poll(() => asked).toHaveLength(1)
-    await toBible(page, slug).click()
+    await toPlan(page).click()
     await answer(page, 'save').click()
-    await atBible(page, slug)
+    await atPlan(page, slug)
     expect((await load(api, slug))[name]).toContain(TYPED)
   })
 
@@ -206,9 +206,9 @@ for (const { name, type } of FIELDS) {
     const { slug } = await openChapter(page, api, 'Plan verwerfen', '')
     const before = await load(api, slug)
     await type(page)
-    await toBible(page, slug).click()
+    await toPlan(page).click()
     await answer(page, 'discard').click()
-    await atBible(page, slug)
+    await atPlan(page, slug)
     expect(await load(api, slug)).toEqual(before)
   })
 }
@@ -219,13 +219,13 @@ test('nothing is asked after the input was saved', async ({ page, api }) => {
   await saveText(page).click()
   await expect.poll(async () => (await load(api, slug)).content).toContain(TYPED)
   await expect(saveText(page)).toBeDisabled()
-  await toBible(page, slug).click()
-  await atBible(page, slug)
+  await toPlan(page).click()
+  await atPlan(page, slug)
   await expect(question(page)).toBeHidden()
 })
 
 test('nothing is asked when only the parameters of the address change', async ({ page, api }) => {
-  const { slug } = await openChapter(page, api, 'Werkzeug öffnen')
+  await openChapter(page, api, 'Werkzeug öffnen')
   await typeText(page)
   await page.getByRole('tab', { name: t('chapter.versions') }).click()
   await expect(page).toHaveURL(/panel=versions/)
@@ -243,7 +243,7 @@ test('nothing is asked when only the parameters of the address change', async ({
   await expect(question(page)).toBeHidden()
   await expect(editor(page)).toHaveValue(`${TEXT} ${TYPED}`)
 
-  await toBible(page, slug).click()
+  await toPlan(page).click()
   await expect(question(page)).toBeVisible()
 })
 
@@ -274,7 +274,7 @@ test('after "stay" the author types on where they were, and "discard" is marked 
     () => answer(page, 'stay').click(),
   ]
   for (const [i, act] of stay.entries()) {
-    await toBible(page, slug).click()
+    await toPlan(page).click()
     await expect(answer(page, 'stay')).toBeFocused()
     await expect(answer(page, 'discard')).toHaveClass(/danger/)
     await act()
@@ -285,12 +285,12 @@ test('after "stay" the author types on where they were, and "discard" is marked 
 })
 
 test('after "stay" a scene title is not replaced by the next key', async ({ page, api }) => {
-  const { slug } = await openChapter(page, api, 'Szenentitel', '')
+  await openChapter(page, api, 'Szenentitel', '')
   await button(page, t('storyOverview.board.edit', { n: 1 })).click()
   const title = field(page, t('storyOverview.scene.title'))
   await title.press('End')
   await title.pressSequentially('!')
-  await toBible(page, slug).click()
+  await toPlan(page).click()
   await answer(page, 'stay').click()
   await expect(question(page)).toBeHidden()
   await page.keyboard.type('?')
@@ -316,18 +316,18 @@ test('no shortcut works behind the question, and it comes back after the palette
 test('the second click of a double click never answers the question', async ({ page, api }) => {
   const { slug } = await openChapter(page, api, 'Doppelklick')
   await typeText(page)
-  await toBible(page, slug).dblclick({ delay: 40 })
+  await toPlan(page).dblclick({ delay: 40 })
   await expect(question(page)).toBeVisible()
   await answer(page, 'stay').click()
   await expect(question(page)).toBeHidden()
 
   // The same with a link exactly where "discard" appears
-  await toBible(page, slug).click()
+  await toPlan(page).click()
   const { x, y } = (await answer(page, 'discard').boundingBox())!
   await answer(page, 'stay').click()
   await expect(question(page)).toBeHidden()
   await page.evaluate(
-    `document.querySelector('.tabs a[href$="/bible"]').style.cssText = 'position: fixed; left: ${x}px; top: ${y}px; z-index: 99'`,
+    `document.querySelector('.areas a[href$="/script"]').style.cssText = 'position: fixed; left: ${x}px; top: ${y}px; z-index: 99'`,
   )
   await page.mouse.dblclick(x + 20, y + 15, { delay: 40 })
   await expect(question(page)).toBeVisible()
@@ -338,11 +338,11 @@ test('the second click of a double click never answers the question', async ({ p
 test('the question can come again after the browser closed the dialog on its own', async ({ page, api }) => {
   const { slug } = await openChapter(page, api, 'Dialog zu')
   await typeText(page)
-  await toBible(page, slug).click()
+  await toPlan(page).click()
   await expect(question(page)).toBeVisible()
   await page.evaluate(`document.querySelector('.leave-dialog').close()`)
   await expect(question(page)).toBeHidden()
-  await toBible(page, slug).click()
+  await toPlan(page).click()
   await expect(question(page)).toBeVisible()
   await expect(page).toHaveURL(url(slug))
 })
@@ -384,8 +384,8 @@ test('address, history, cursor and scroll position survive going back several ti
 
 test('two quick steps back leave address and history intact', async ({ page, api }) => {
   const { slug } = await openChapter(page, api, 'Schnell zurück')
-  await toBible(page, slug).click()
-  await page.locator(`.tabs a[href="/projects/${slug}/chapters"]`).click()
+  await toPlan(page).click()
+  await openArea(page, 'write')
   await page.locator('main').getByRole('link', { name: 'Kapitel 2', exact: true }).click()
   await typeText(page)
   const index = await page.evaluate('history.state.idx')
@@ -458,7 +458,7 @@ test('a failed part keeps the author in the chapter with the rest of the input',
   await typeText(page)
   await titleField(page, 1).fill('A new title')
   const text = await hold(page, 'PUT', `${url(slug, 1)}/content`)
-  await toBible(page, slug).click()
+  await toPlan(page).click()
   await answer(page, 'save').click()
   await text.arrived
   await text.fail()
@@ -473,10 +473,10 @@ test('a failed part keeps the author in the chapter with the rest of the input',
   await expect(titleField(page, 1)).toHaveValue('A new title')
   await expect(editor(page)).toHaveValue(`${content} ${TYPED}`)
 
-  await toBible(page, slug).click()
+  await toPlan(page).click()
   await expect(question(page).getByText(t('errors.llm.empty'))).toBeHidden()
   await answer(page, 'save').click()
-  await atBible(page, slug)
+  await expect(page).toHaveURL(`/projects/${slug}/bible`) // the only page to plan in a translation
   expect((await load(api, slug, 1)).content).toBe(`${content} ${TYPED}`)
 })
 
@@ -487,11 +487,11 @@ test('leaving while the text is being saved waits for that save', async ({ page,
   const text = await hold(page, 'PUT', `${url(slug)}/content`)
   await saveText(page).click()
   await text.arrived
-  await toBible(page, slug).click()
+  await toPlan(page).click()
   await expect(question(page).getByText(t('leave.busy'))).toBeVisible()
   await expect(answer(page, 'save')).toBeDisabled()
   await text.release()
-  await atBible(page, slug)
+  await atPlan(page, slug)
   await expect(question(page)).toBeHidden()
   expect((await load(api, slug)).content).toBe(`${TEXT} ${TYPED}`)
   expect(saves).toHaveLength(1)
@@ -503,13 +503,13 @@ test('leaving asks when the running save fails', async ({ page, api }) => {
   const text = await hold(page, 'PUT', `${url(slug)}/content`)
   await saveText(page).click()
   await text.arrived
-  await toBible(page, slug).click()
+  await toPlan(page).click()
   await expect(answer(page, 'save')).toBeDisabled()
   await text.fail()
   await expect(answer(page, 'save')).toBeEnabled()
   await expect(page).toHaveURL(url(slug))
   await answer(page, 'save').click()
-  await atBible(page, slug)
+  await atPlan(page, slug)
   expect((await load(api, slug)).content).toBe(`${TEXT} ${TYPED}`)
 })
 
@@ -524,10 +524,10 @@ test('leaving during an approval waits only for the text to be saved', async ({ 
   const approval = await hold(page, 'POST', `${url(slug)}/approve`)
   await button(page, t('chapter.approve')).click()
   await text.arrived
-  await toBible(page, slug).click()
+  await toPlan(page).click()
   await expect(answer(page, 'save')).toBeDisabled()
   await text.release()
-  await atBible(page, slug)
+  await atPlan(page, slug)
   await approval.arrived
   expect((await load(api, slug)).content).toBe(`${TEXT} ${TYPED}`)
   expect(saves).toHaveLength(1)
@@ -541,7 +541,7 @@ test('leaving during the scene plan generation cannot overwrite the new plan', a
   await button(page, t('chapter.regenerateBeats')).click()
   await beats.arrived
   await titleField(page).fill(TYPED)
-  await toBible(page, slug).click()
+  await toPlan(page).click()
   await expect(question(page).getByText(t('leave.busy'))).toBeVisible()
   await expect(answer(page, 'save')).toBeDisabled()
   await beats.release()
@@ -549,7 +549,7 @@ test('leaving during the scene plan generation cannot overwrite the new plan', a
   const generated = (await load(api, slug)).beats
   expect(generated).not.toBe(PLAN)
   await answer(page, 'save').click()
-  await atBible(page, slug)
+  await atPlan(page, slug)
   expect(await load(api, slug)).toMatchObject({ title: TYPED, beats: generated })
 })
 
@@ -563,10 +563,10 @@ test('leaving while a passage is being accepted cannot bring the old text back',
   const accept = await hold(page, 'POST', `${url(slug)}/passage/accept`)
   await button(page, t('passage.accept')).click()
   await accept.arrived
-  await toBible(page, slug).click()
+  await toPlan(page).click()
   await expect(answer(page, 'save')).toBeDisabled()
   await accept.release()
-  await atBible(page, slug)
+  await atPlan(page, slug)
   const { content } = await load(api, slug)
   expect(content).toContain(TYPED)
   expect(content).not.toContain('Mara steht am Turm.')
@@ -585,7 +585,7 @@ test('text that can no longer be saved is not dropped by "save and leave"', asyn
   await api.approveChapter(slug, 2) // e.g. in a second tab
   await check.release()
   await expect(editor(page)).not.toBeEditable()
-  await toBible(page, slug).click()
+  await toPlan(page).click()
   await answer(page, 'save').click()
   await expect(question(page).getByText(t('errors.chapter.locked', { number: 2 }))).toBeVisible()
   await expect(page).toHaveURL(`${url(slug)}?panel=check`)
@@ -630,9 +630,9 @@ test('discarded text is not saved later by a dialogue check', async ({ page, api
   const saves = countSaves(page, slug)
   const finish = await holdVoiceCheck(page, slug)
   await typeText(page)
-  await toBible(page, slug).click()
+  await toPlan(page).click()
   await answer(page, 'discard').click()
-  await atBible(page, slug)
+  await atPlan(page, slug)
   // The panel reloads the chapter at the end of the check: after that no save can follow any more
   const reloaded = page.waitForResponse((res) => res.url().endsWith(`/api${url(slug)}`) && res.request().method() === 'GET')
   finish()
@@ -646,10 +646,10 @@ test('leaving during a dialogue check stores the text once', async ({ page, api 
   const saves = countSaves(page, slug)
   const finish = await holdVoiceCheck(page, slug)
   await typeText(page)
-  await toBible(page, slug).click()
+  await toPlan(page).click()
   await expect(answer(page, 'save')).toBeDisabled()
   finish()
-  await atBible(page, slug)
+  await atPlan(page, slug)
   expect(saves).toHaveLength(1)
   expect((await load(api, slug)).content).toBe(`${TEXT} ${TYPED}`)
 })
@@ -683,8 +683,8 @@ test('the text is locked while a located fix is stored, so nothing can overwrite
   const { content } = await load(api, slug)
   expect(content).not.toContain(quote)
   await expect(editor(page)).toHaveValue(content)
-  await toBible(page, slug).click()
-  await atBible(page, slug)
+  await toPlan(page).click()
+  await atPlan(page, slug)
 })
 
 test('the text is locked from the start of the autopilot until its result is shown', async ({ page, api }) => {
@@ -727,11 +727,11 @@ test('leaving while the text is saved before a rewrite keeps the text, and Claud
   const text = await hold(page, 'PUT', `${url(slug)}/content`)
   await button(page, t('chapter.rewrite')).click()
   await text.arrived
-  await toBible(page, slug).click()
+  await toPlan(page).click()
   await expect(question(page).getByText(t('leave.busy'))).toBeVisible()
   await expect(answer(page, 'save')).toBeDisabled()
   await text.release()
-  await atBible(page, slug)
+  await atPlan(page, slug)
 
   // The rewrite starts with the saved text, although nobody is there to follow it
   await expect.poll(async () => (await load(api, slug)).versions).toHaveLength(3)
@@ -771,8 +771,8 @@ test('a dialogue check that ends after a rewrite does not bring the old text bac
 
 test('two steps back at once on a slow computer leave address and history intact', async ({ page, api }) => {
   const { slug } = await openChapter(page, api, 'Langsam zurück')
-  await toBible(page, slug).click()
-  await page.locator(`.tabs a[href="/projects/${slug}/chapters"]`).click()
+  await toPlan(page).click()
+  await openArea(page, 'write')
   await page.locator('main').getByRole('link', { name: 'Kapitel 2', exact: true }).click()
   await typeText(page)
   const index = await page.evaluate('history.state.idx')
@@ -795,8 +795,8 @@ test('two steps back at once on a slow computer leave address and history intact
 for (const [direction, key] of [['back', 'discard'], ['forward', 'save']] as const) {
   test(`two steps ${direction} at once lead to the page they were meant for after "${key}"`, async ({ page, api }) => {
     const { slug } = await openChapter(page, api, 'Zwei Schritte')
-    await toBible(page, slug).click()
-    await page.locator(`.tabs a[href="/projects/${slug}/chapters"]`).click()
+    await toPlan(page).click()
+    await openArea(page, 'write')
     await expect(page).toHaveURL(`/projects/${slug}/chapters`)
     if (direction === 'back') await page.locator('main').getByRole('link', { name: 'Kapitel 2', exact: true }).click()
     else await page.evaluate('history.go(-2)')
@@ -806,7 +806,7 @@ for (const [direction, key] of [['back', 'discard'], ['forward', 'save']] as con
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
     await page.evaluate(`history.${direction}(); history.${direction}()`)
     await answer(page, key).click()
-    await expect(page).toHaveURL(`/projects/${slug}/${direction === 'back' ? 'bible' : 'chapters'}`)
+    await expect(page).toHaveURL(`/projects/${slug}/${direction === 'back' ? 'script' : 'chapters'}`)
     await expect(editor(page)).toBeHidden()
     await expect(question(page)).toBeHidden()
   })

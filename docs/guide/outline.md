@@ -42,7 +42,7 @@ The outline (book plan) is the chapter-by-chapter plan of the whole book. Plot t
 
 ## Where to find it
 
-- Project page → tab **Outline** (*Buchplan*) in the group **Write** (*Schreiben*): from top to bottom the card **Length and requirements** (*Umfang und Vorgaben*), the outline editor, the **Story matrix**, the card **Plot threads and setups from the script** (*Handlungsfäden und Vorausdeutungen aus dem Script*), **Plot threads** and **Setups and foreshadowing**.
+- Project page → tab **Outline** (*Buchplan*) in the area **Plan** (*Planen*): from top to bottom the card **Length and requirements** (*Umfang und Vorgaben*), the outline editor, the **Story matrix**, the card **Plot threads and setups from the script** (*Handlungsfäden und Vorausdeutungen aus dem Script*), **Plot threads** and **Setups and foreshadowing**.
 - Chapter view → the button **Expand chapter** (*Kapitel erweitern*) below the editor, shown when a chapter is shorter than its target.
 - Chapter view → the **Briefing for this chapter** lists the threads and setups that are due; see [Writing chapters](chapters.md).
 

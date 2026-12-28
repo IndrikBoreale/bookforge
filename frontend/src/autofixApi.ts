@@ -23,7 +23,7 @@ export const autofixApi = {
   // Runs the verification of an accepted fix again (it failed or was skipped on accept)
   verify: (slug: string, fixId: number) =>
     post<IssueFix>(`${p(slug)}/autofix/fixes/${fixId}/verify`),
-  // Book tab queue and "Propose all" (immediate, or as a batch that `job` polls)
+  // Queue on the page of the whole book and "Propose all" (immediate, or as a batch that `job` polls)
   queue: (slug: string) => request<FixQueue>(`${p(slug)}/autofix/queue`),
   proposeAll: (slug: string) => post<ProposeAllResult>(`${p(slug)}/autofix/propose-all`),
   job: (slug: string) => request<FixJob | null>(`${p(slug)}/autofix/job`),

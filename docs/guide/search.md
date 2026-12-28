@@ -21,7 +21,7 @@ Find every place a word or name appears in your book, replace it in the chapters
 
 ## Where to find it
 
-- Project page → tab **Search** (*Suche*) in the group **Write** (*Schreiben*), or `Ctrl+K` → **Search the book** (*Im Buch suchen*).
+- Project page → tab **Search** (*Suche*) in the area **Write** (*Schreiben*), or `Ctrl+K` → **Search the book** (*Im Buch suchen*).
 - Project page → tab **Story Bible** → **Rename** (*Umbenennen*) on an entry.
 
 ## How to use it

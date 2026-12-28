@@ -103,8 +103,8 @@ export const tab: ProjectTab = {
   path: 'beta-readers',
   labelKey: 'tabs.betaReaders',
   descKey: 'tabDesc.betaReaders',
-  order: 75,
-  group: 'review',
+  order: 85,
+  area: 'check',
   icon: Glasses,
   render: ({ project }) => <BetaReadersTab project={project} />,
 }

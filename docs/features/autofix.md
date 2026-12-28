@@ -41,7 +41,7 @@ Builds on the M3.1 logic issues (`chapter_issues`). Today "Fix error" rewrites t
 
 ### UI
 - Proposal cards in `ChapterIssues` (chapter view).
-- A "Fixes" queue in the Book tab with "Propose all": cost estimate first, then immediately or as a batch.
+- A "Fixes" queue on the page "Whole book" with "Propose all": cost estimate first, then immediately or as a batch.
 - Status per finding: open, proposal ready, needs decision, accepted, rejected, stale.
 
 ### Propose all (slice 3)
@@ -50,7 +50,7 @@ Builds on the M3.1 logic issues (`chapter_issues`). Today "Fix error" rewrites t
 - From 5 candidates on, every finding is located right away (local, maybe one Haiku call per chapter) and the proposal calls go to the Batch API as `issue-<id>`. The located passages and base versions are stored with the job in `autofix_jobs`, so `GET autofix/job` can store the proposals when the batch has ended. Only one batch runs at a time (`autofix.job_running`). A finding that was resolved, replaced by a later review or proposed on its own while the batch ran is `skipped`.
 - All proposal calls of a run share the cached prefix from `propose.book_prefix` (full Story Bible plus all chapter summaries); the per-finding prompt then leaves out its own Bible entries and summaries. A single "Propose fix" keeps the compact prompt without prefix.
 - Estimate action `autofix` (`autofix/estimate.py`): per candidate one writer call (batch price from 5 on) with system prompt, prefix and a typical passage context per chapter involved, plus, on the safe side, one Haiku locate call per chapter involved.
-- UI: `FixQueue` in the Book tab below the review, with the cost hint, the batch status (polled every 30 seconds) and links to the chapters, where the proposals are reviewed in `ChapterIssues`.
+- UI: `FixQueue` on the page "Whole book" below the review, with the cost hint, the batch status (polled every 30 seconds) and links to the chapters, where the proposals are reviewed in `ChapterIssues`.
 - Texts in `i18n/<lang>/autofix.json`, errors as `autofix.*`, calls in `src/autofixApi.ts`.
 
 ### More sources (slice 4)

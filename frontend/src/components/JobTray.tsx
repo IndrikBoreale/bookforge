@@ -40,10 +40,12 @@ export default function JobTray() {
   // A request may have started a job: list it at once and follow it at the fast pace
   useCostUpdates(reload)
   const lastCall = data?.last_call
-  // Also for the first list: a call may have been recorded after the costs were loaded, before it
+  const ended = jobs.filter((j) => j.status !== 'running').map((j) => j.id).join()
+  // Also for the first list: a call may have been recorded after the costs were loaded, before it.
+  // The end of a job counts by itself: it stores its result after its last call, or makes none.
   useEffect(() => {
     if (lastCall !== undefined) costsMayHaveChanged()
-  }, [lastCall])
+  }, [lastCall, ended])
 
   if (!jobs.length) return null
   const running = jobs.filter((j) => j.status === 'running').length

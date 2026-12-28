@@ -49,7 +49,7 @@ def verify(slug: str, fix_id: int) -> IssueFix:
 
 @router.get("/queue")
 def get_queue(slug: str) -> FixQueue:
-    """Open findings with their proposal status, for the Book tab."""
+    """Open findings with their proposal status, for the page of the whole book."""
     projects.get_project(slug)
     return service.get_queue(slug)
 

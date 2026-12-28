@@ -1,4 +1,4 @@
-"""M20 slice 3: the Book tab's fix queue and "Propose all" (immediate and as a batch)."""
+"""M20 slice 3: the whole-book page's fix queue and "Propose all" (immediate and as a batch)."""
 
 import json
 

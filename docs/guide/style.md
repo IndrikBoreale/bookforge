@@ -37,7 +37,7 @@ BookForge learns how you write and keeps getting closer to it. Your own texts an
 ## Where to find it
 
 - Sidebar → **Library** (*Bibliothek*): upload, type, language, genre and weight per text.
-- Project page → tab **Style** (*Stil*) in the group **Review** (*Prüfen*): **Style sources** (*Stilquellen*), metrics, **Word choice** (*Wortwahl*), **Style guide** (*Stilrichtlinie*) and **Style template** (*Stilvorlage*).
+- Project page → tab **Style** (*Stil*) in the area **Plan** (*Planen*): **Style sources** (*Stilquellen*), metrics, **Word choice** (*Wortwahl*), **Style guide** (*Stilrichtlinie*) and **Style template** (*Stilvorlage*).
 - Sidebar → **Learning** (*Lernen*): **Proposals** (*Vorschläge*), **Active rules** (*Aktive Regeln*), **Rejected** (*Verworfen*) and recent learning runs.
 - Sidebar → **Style model** (*Stilmodell*): amount of text, training data, training steps, status, **Adapter versions** (*Adapter-Versionen*) and **Retraining** (*Nachtrainieren*).
 - Chapter view → tool **Style model** (*Stilmodell*) in the rail right of the editor, with **Rate style** (*Stil bewerten*).

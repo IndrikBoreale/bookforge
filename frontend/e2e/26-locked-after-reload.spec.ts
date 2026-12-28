@@ -295,7 +295,7 @@ test('coming back keeps a passage that waits to be accepted, and feedback for a 
   await api.approveChapter(slug, 1)
   await comeBack(page)
   await expect(button(page, t('chapter.reopen'))).toBeVisible()
-  await page.locator(`.tabs a[href="/projects/${slug}/bible"]`).click()
+  await page.locator(`.tabs a[href="/projects/${slug}/script"]`).click()
   await expect(page.getByRole('alertdialog').getByText(t('leave.notStored'))).toBeVisible()
 })
 

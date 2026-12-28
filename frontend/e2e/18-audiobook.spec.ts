@@ -1,4 +1,4 @@
-// Audiobook preparation in the Book tab: suggest pronunciations with the offline fake, edit
+// Audiobook preparation on the Export page: suggest pronunciations with the offline fake, edit
 // them and export the recording script; on the seeded demo.
 import { DEMO, expect, t, tPattern, test } from './fixtures.ts'
 
@@ -10,7 +10,7 @@ test.beforeEach(async ({ api }) => {
 })
 
 test('suggest, edit and export pronunciations', async ({ page, api }) => {
-  await page.goto(`/projects/${DEMO.project}/book`)
+  await page.goto(`/projects/${DEMO.project}/export`)
   const card = page.locator('.audiobook')
   if (!(await card.isVisible())) await page.getByRole('button', { name: t('audiobook.title'), exact: true }).click()
 

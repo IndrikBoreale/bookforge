@@ -1,0 +1,18 @@
+/* Header of a project (components/ProjectHero.tsx, AreaNav.tsx): title row, areas, pages of the open area. */
+.hero.project .crumbs { padding-top: var(--sp-2); }
+.hero.project .hero-main { gap: var(--sp-4); padding: var(--sp-2) var(--sp-5) var(--sp-3); }
+.hero.project .book-cover { width: 40px; height: 60px; }
+.hero.project .hero-text { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--sp-4); }
+.hero.project h1 { margin: 0; font-size: 1.5rem; }
+.tabs.areas { gap: var(--sp-5); padding: 0 var(--sp-5); border-top: 1px solid var(--hairline); font-size: 0.95rem; }
+.tabs.areas a { padding: 9px 0; }
+.tabs.areas .area-settings { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 0.85rem; }
+.area-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-5); padding: 6px var(--sp-5); }
+.tabs.area-pages { flex-wrap: wrap; gap: 4px; margin-left: -8px; border-bottom: none; font-size: 0.85rem; }
+.tabs.area-pages a { padding: 4px 8px; border-bottom: none; border-radius: var(--r-sm); }
+.tabs.area-pages a.active { background: var(--surf2); }
+.tab-desc { margin: 2px 0; font-size: 0.85rem; color: var(--mu); }
+@media (max-width: 700px) {
+  .hero.project .hero-text { flex-basis: 200px; }
+  .tabs.areas { flex-wrap: wrap; gap: 0 var(--sp-4); }
+}

@@ -1,7 +1,7 @@
 // Leaving a page with unsaved input in one of its forms: all forms of a page share one question
 // (`useUnsavedInput`). The question itself is tested with the chapter view (24-…).
 import type { Locator, Page } from '@playwright/test'
-import { type Api, expect, hold, t, test } from './fixtures.ts'
+import { type Api, expect, hold, openArea, openTab, t, test } from './fixtures.ts'
 
 const field = (page: Page, key: string) => page.getByRole('textbox', { name: t(key), exact: true })
 const number = (page: Page, name: string) => page.getByRole('spinbutton', { name, exact: true })
@@ -11,8 +11,6 @@ const card = (page: Page, heading: string) =>
 const question = (page: Page) => page.getByRole('alertdialog', { name: t('leave.title') })
 const answer = (page: Page, key: 'save' | 'discard' | 'stay') =>
   question(page).getByRole('button', { name: t(`leave.${key}`), exact: true })
-const openTab = (page: Page, tab: string) =>
-  page.locator('header.hero').getByRole('link', { name: t(`tabs.${tab}`), exact: true }).click()
 
 const settingsForm = (page: Page) => page.locator('form').filter({ has: field(page, 'settings.namingRules') })
 const chapterMin = `${t('lengthLimits.chapter')} (${t('lengthLimits.min')})`
@@ -122,8 +120,8 @@ const FORMS: Record<string, Form> = {
   'A+ content': { tab: 'marketing', type: (page, v) => field(page, 'marketing.aplus.image').fill(v) },
   style: { tab: 'style', type: (page, v) => field(page, 'style.forbidden').fill(v) },
   settings: { tab: 'settings', path: '', type: (page, v) => field(page, 'settings.namingRules').fill(v) },
-  'book info': { tab: 'book', path: '', type: (page, v) => field(page, 'book.subtitle').fill(v) },
-  audiobook: { tab: 'book', path: '/audiobook', type: async (page, v) => (await openAudiobook(page), field(page, 'audiobook.narrator').fill(v)) },
+  'book info': { tab: 'book-info', path: '', type: (page, v) => field(page, 'book.subtitle').fill(v) },
+  audiobook: { tab: 'export', path: '/audiobook', type: async (page, v) => (await openAudiobook(page), field(page, 'audiobook.narrator').fill(v)) },
   'Story Bible entry': {
     tab: 'bible',
     arrange: addCharacters,
@@ -444,14 +442,14 @@ test('a form the backend refuses keeps the author on the page', async ({ page, a
   await page.goto(`/projects/${slug}/marketing`)
   await FORMS['KDP texts'].type(page, 'Ungespeichert')
   const held = await hold(page, 'PUT', `/projects/${slug}/marketing`)
-  await openTab(page, 'timeline')
+  await openArea(page, 'plan')
   await answer(page, 'save').click()
   await expect(answer(page, 'save')).toBeDisabled()
   await held.fail()
   await expect(question(page).getByRole('alert')).toHaveText(t('errors.llm.empty'))
   await expect(page).toHaveURL(`/projects/${slug}/marketing`)
   await answer(page, 'save').click()
-  await expect(page).toHaveURL(`/projects/${slug}/timeline`)
+  await expect(page).toHaveURL(`/projects/${slug}/script`)
   const { texts } = await api.call<{ texts: { keywords: string[] } }>('GET', `/projects/${slug}/marketing`)
   expect(texts.keywords[0]).toBe('Ungespeichert')
 })
@@ -476,7 +474,7 @@ test('a form that closes once it is saved stays open with its input when the bac
 
 test('a pronunciation without its word is not dropped silently', async ({ page, api }) => {
   const slug = await newProject(api)
-  await page.goto(`/projects/${slug}/book`)
+  await page.goto(`/projects/${slug}/export`)
   await openAudiobook(page)
   await button(page, 'audiobook.add').click()
   // An empty row is nothing to save
@@ -511,7 +509,7 @@ test('input typed while the form is being saved stays, and counts as unsaved', a
   await held.release()
   await expect.poll(() => api.call('GET', `/projects/${slug}`)).toMatchObject({ naming_rules: ['Gespeichert'], description: 'Alt' })
   await expect(field(page, 'settings.description')).toHaveValue('Danach getippt')
-  await openTab(page, 'timeline')
+  await openArea(page, 'plan')
   await expect(question(page)).toBeVisible()
 })
 
@@ -521,11 +519,11 @@ test('genre settings changed and changed back ask nothing', async ({ page, api }
   const rules = settingsForm(page).locator('.genre-settings .tip-row input[type=checkbox]')
   // Order must not matter: both off, then on again the other way round
   for (const i of [0, 1]) await rules.nth(i).uncheck()
-  await openTab(page, 'timeline')
+  await openArea(page, 'plan')
   await answer(page, 'stay').click()
   for (const i of [0, 1]) await rules.nth(i).check()
-  await openTab(page, 'timeline')
-  await expect(page).toHaveURL(`/projects/${slug}/timeline`)
+  await openArea(page, 'plan')
+  await expect(page).toHaveURL(`/projects/${slug}/script`)
   await expect(question(page)).toBeHidden()
 })
 

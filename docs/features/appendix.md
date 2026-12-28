@@ -19,5 +19,5 @@ Spec for the appendices of the exported book. Status and decisions: [roadmap](..
 
 ## Code map
 - `backend/app/appendix/` (`models.py`, `service.py`, `call_profiles.py`), prompts `app/prompts/<lang>/appendix.yaml`, router `api/appendix.py`; export headings in `prompts/<lang>/export.yaml`; `export/book.py` renders `BookData.front_matter`/`back_matter` in DOCX, Markdown and EPUB.
-- UI: `AppendixCard` in `BookTab` (above the export card), client `appendixApi.ts`, texts `appendix.json`.
+- UI: `AppendixCard` in `BookInfoTab`, client `appendixApi.ts`, texts `appendix.json`.
 - Tests: `backend/tests/test_appendix.py`.

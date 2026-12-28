@@ -1,4 +1,4 @@
-/* Suggested book info (PrefillCard in the Book tab) */
+/* Suggested book info (PrefillCard on the page Book info) */
 .prefill { border-left: 3px solid var(--ac); }
 .prefill-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
 .prefill-list li { border-bottom: 1px solid var(--line); padding-bottom: 10px; }

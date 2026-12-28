@@ -132,8 +132,8 @@ export const tab: ProjectTab = {
   path: 'timeline',
   labelKey: 'tabs.timeline',
   descKey: 'tabDesc.timeline',
-  order: 50,
-  group: 'write',
+  order: 40,
+  area: 'plan',
   icon: Clock,
   visible: (project) => !project.translation_of,
   render: ({ slug }) => (

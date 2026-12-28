@@ -85,6 +85,8 @@ def test_job_rates_each_chapter_and_recommends_an_age(client, book):
     # Nothing left to rate: a second run is refused
     again = client.post(_url(book, "/job"))
     assert again.json()["detail"]["code"] == "content_notes.nothing_to_rate"
+    job = next(j for j in client.get("/api/jobs").json()["jobs"] if j["kind"] == "content_notes")
+    assert job["link"] == f"/projects/{book}/book-info"
 
 
 def _notes(client, slug, levels, *notes):

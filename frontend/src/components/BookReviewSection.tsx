@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { ApiError, storedError } from '../api'
 import { bookApi } from '../bookApi'
-import { useApiData, type useAction } from '../useApi'
+import { useAction, useApiData } from '../useApi'
 import { useJob } from '../useJob'
 import { isServerJobRunning } from '../jobsApi'
 import JobProgress from './ui/JobProgress'
@@ -26,13 +26,10 @@ function savedBatch(): boolean {
 
 type Props = {
   slug: string
-  // Owned by BookTab, so the export buttons stay disabled while a review runs.
-  reviewAction: ReturnType<typeof useAction>
-  exportBusy: boolean
-  onReviewed: () => Promise<void>
+  onReviewed: () => void
 }
 
-export default function BookReviewSection({ slug, reviewAction, exportBusy, onReviewed }: Props) {
+export default function BookReviewSection({ slug, onReviewed }: Props) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const errorText = useErrorText()
@@ -40,6 +37,7 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
   const base = `/projects/${encodeURIComponent(slug)}`
   const reviewData = useApiData(() => bookApi.getBookReview(slug), [slug])
   const report = reviewData.data
+  const reviewAction = useAction()
   const [withClaude, setWithClaude] = useState(true)
   // Batch API: half the price for the logic review, the answer can take up to a day
   const [batch, setBatch] = useState(savedBatch)
@@ -59,13 +57,13 @@ export default function BookReviewSection({ slug, reviewAction, exportBusy, onRe
     ms: POLL_MS,
     onFinished: () => {
       void reviewData.reload()
-      void onReviewed()
+      onReviewed()
     },
     cost: { slug, action: batch ? 'review_batch' : 'review', enabled: withClaude },
     action: reviewAction,
   })
   const { job, running } = reviewJob
-  const busy = reviewAction.busy || exportBusy || running
+  const busy = reviewAction.busy || running
   const jobError = job?.error ? storedError(job.error) : null
   const reviewError = [reviewAction.error, reviewData.error, reviewJob.pollError, jobError]
 

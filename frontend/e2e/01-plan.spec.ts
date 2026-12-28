@@ -1,6 +1,6 @@
 // From a new script to planned chapters: script analysis with contradictions, Story Bible
 // adoption, outline, plot threads and setups, chapters and scene plans (TD-005, TD-006, TD-034).
-import { expect, t, test, tPattern } from './fixtures.ts'
+import { expect, openArea, t, test, tPattern } from './fixtures.ts'
 
 test('analyse a script, resolve its contradictions and adopt its names', async ({ page, api }) => {
   const slug = await api.newProject('Skript-Analyse')
@@ -85,7 +85,7 @@ test('generate and reorder an outline, derive threads, plan the chapters', async
   await expect(added).toHaveCount(0)
 
   // Chapters from the outline, then the scene plans for all of them (TD-006, TD-034).
-  await page.getByRole('link', { name: t('tabs.chapters') }).click()
+  await openArea(page, 'write')
   await page.getByRole('button', { name: t('planning.create') }).click()
   await expect(page.getByText(t('planning.allPlanned'))).toBeVisible()
   await page.getByRole('button', { name: tPattern('planning.beats', 'other') }).click()

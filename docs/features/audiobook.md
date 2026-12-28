@@ -1,6 +1,6 @@
 # Audiobook preparation
 
-Spec for the pronunciation lexicon and the recording script in the Book tab. Status and decisions: [roadmap](../roadmap/index.md).
+Spec for the pronunciation lexicon and the recording script on the Export page. Status and decisions: [roadmap](../roadmap/index.md).
 
 ## Lexicon
 - `data/projects/<slug>/audiobook.json`: entries with `term` (one word as written), `spoken` (spelled the way it sounds) and `ipa` (without slashes), plus an optional `narrator` for the announcements. One entry per word rather than per Story Bible entry: a text mostly uses parts of a name ("Mara", "Lindqvists"), and words outside the Bible can be listed too.
@@ -19,5 +19,5 @@ Spec for the pronunciation lexicon and the recording script in the Book tab. Sta
 
 ## Code map
 - `backend/app/audiobook/` (`models.py`, `service.py`, `script.py`, `call_profiles.py`), prompts and labels `audiobook.yaml`, router `api/audiobook.py`.
-- UI: `AudiobookCard` in `BookTab`, client `audiobookApi.ts`, texts `audiobook.json`.
+- UI: `AudiobookCard` in `ExportTab`, client `audiobookApi.ts`, texts `audiobook.json`.
 - Tests: `backend/tests/test_audiobook.py`, offline e2e `frontend/e2e/18-audiobook.spec.ts`.

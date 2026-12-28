@@ -1,6 +1,6 @@
 """Whole-book review auto-fix (M20): entry point. Locate (`locate.py`), propose
 (`propose.py`), accept or reject (`apply.py`); proposals with a local diff per edit.
-The Book tab's queue and "Propose all" live in `queue.py`."""
+The whole-book page's queue and "Propose all" live in `queue.py`."""
 
 from app.autofix import (
     estimate,  # noqa: F401  registers the "autofix" cost estimate

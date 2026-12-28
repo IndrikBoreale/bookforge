@@ -9,7 +9,8 @@ let timer: ReturnType<typeof setTimeout> | undefined
 
 /** Money may have been spent, or what counts has changed (a budget, the volumes of a series): the
  * shown costs load again. `api.ts` calls it after every request that is not a GET and after every
- * stream, `JobTray` when the backend has recorded a call meanwhile, e.g. one of a background job. */
+ * stream, `JobTray` when a background job has ended or the backend has recorded a call meanwhile. The
+ * export page checks the book again then, as the same requests and jobs change it. */
 export function costsMayHaveChanged() {
   clearTimeout(timer)
   timer = setTimeout(() => listeners.forEach((listener) => listener()), SETTLE_MS)

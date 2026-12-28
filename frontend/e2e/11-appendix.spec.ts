@@ -15,7 +15,7 @@ test.afterEach(async ({ api }) => {
 })
 
 test('choose appendices, edit an entry and let Claude write spoiler-free', async ({ page }) => {
-  await page.goto(`/projects/${DEMO.project}/book`)
+  await page.goto(`/projects/${DEMO.project}/book-info`)
   const card = page.locator('.appendix-card')
   if (!(await card.isVisible())) await page.getByRole('button', { name: t('appendix.title') }).click()
 

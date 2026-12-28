@@ -27,7 +27,7 @@ One interface serves both. It says what comes next, groups the tools by the auth
 Decided by the owner: approach B; an uploaded cover is shown as the book's cover; costs stay visible at all times and follow what is open (book, series, everything); the cover is part of the project backup and of the EPUB. The owner approved this spec on 2026-12-28.
 
 ## Navigation
-Five areas replace the tab bar. An area with several pages shows them in a second, quieter row; an area without a visible page is hidden.
+Five areas replace the tab bar. An area with several pages shows them in a second, quieter row; an area without a visible page is hidden. A click on an area opens its first page. Code: `area` in `projectTab.ts`, `AreaNav`.
 
 | Area | Pages (existing route) |
 |---|---|
@@ -38,7 +38,7 @@ Five areas replace the tab bar. An area with several pages shows them in a secon
 | Publish | Book info (new, `book-info`: suggestions, details, cover, content notes, appendix), Export (new, `export`: finished switch, preflight, Word, EPUB, Markdown, paperback, audiobook, English edition), KDP texts |
 
 - The project header shrinks to one line: title, areas, Settings. The cover, labels and "Continue writing" move to the overview. The project's cost page opens from the cost display.
-- Routes keep their paths. `book#export` leads to `export`; links to `book` that mean the book info lead to `book-info`.
+- Routes keep their paths. `book#export` leads to `export` and `book#cover` to the cover on `book-info`; both keep query and anchor. The preflight on `export` loads again when a change or a job started on another page ends. Links to `book` that mean the book info lead to `book-info`.
 - `Ctrl+K` finds every page and action as before.
 - The series note leaves the top of every page: its link goes to the overview, "use series settings" and "apply to whole series" to Settings. Notes that need attention stay on every page: budget, failed backup, plot variant, import progress.
 

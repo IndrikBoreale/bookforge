@@ -18,7 +18,7 @@ Fills in as much as possible after an import or script upload, so the author onl
 
 ## Approval
 - Suggestions are stored in `data/projects/<slug>/prefill.json`; the project is not changed until the author accepts.
-- The Book tab shows a card with every suggestion and the current value: accept one, accept all, or dismiss.
+- The page "Book info" shows a card with every suggestion and the current value: accept one, accept all, or dismiss.
 - API: `GET /api/projects/{slug}/prefill`, `POST /api/projects/{slug}/prefill/accept` (`{"fields": [...]}`), `DELETE /api/projects/{slug}/prefill`.
 
 ## Import split

@@ -2,7 +2,7 @@
 // the second, and a save that is still running may not bring the first project back. The question
 // about unsaved input is answered with "discard" here (27-leaving-forms.spec.ts tests it).
 import type { Page } from '@playwright/test'
-import { type Api, expect, t, test } from './fixtures.ts'
+import { type Api, areas, expect, openArea, openTab, t, test } from './fixtures.ts'
 
 type Project = { title: string; description: string; naming_rules: string[]; dictionary: string[] }
 type StyleOverview = { profile: { preferred_words: string[]; forbidden_words: string[]; guideline: string } }
@@ -56,19 +56,21 @@ async function expectStyle(page: Page, label: string) {
 // Moving inside the app: page.goto would reload the page and hide input that is carried over.
 // Scripts as strings, because the specs are type-checked without the browser's types.
 const historyIndex = (page: Page) => page.evaluate<number>('window.history.state.idx')
-const openTab = (page: Page, tab: string) =>
-  page.locator('header.hero').getByRole('link', { name: t(`tabs.${tab}`), exact: true }).click()
 
 /** Opens `tab` of project B, then the same tab of A through links; returns the way straight back to B,
  * for a page with unsaved input. */
-async function openBThenA(page: Page, a: string, b: string, tab: string) {
+async function openBThenA(page: Page, a: string, b: string, tab: 'settings' | 'style') {
   await page.goto(url(b, tab))
   await expect(page.locator('header.hero')).toBeVisible()
   const start = await historyIndex(page)
   await page.locator(`.side-recent a[href="/projects/${a}"]`).click()
   // The header still shows B until A is loaded.
-  await expect(page.locator(`header.hero a[href="${url(a, tab)}"]`)).toBeVisible()
-  await openTab(page, tab)
+  await expect(areas(page).locator(`a[href="${url(a, 'settings')}"]`)).toBeVisible()
+  if (tab === 'settings') await areas(page).getByRole('link', { name: t('tabs.settings'), exact: true }).click()
+  else {
+    await openArea(page, 'plan')
+    await openTab(page, tab)
+  }
   await expect(page).toHaveURL(url(a, tab))
   return async () => {
     const steps = start - (await historyIndex(page))

@@ -15,7 +15,7 @@
 .book-cover.mini .cover-placeholder { padding: 0; border-radius: 2px; box-shadow: none; }
 .book-cover.mini .cover-placeholder > span { font-size: 0.62rem; }
 
-/* Upload in the Book tab */
+/* Upload under Book info */
 .cover-card .cover-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-5); }
 .cover-card .cover-row > .stack { flex: 1 1 280px; margin-top: 0; }
 

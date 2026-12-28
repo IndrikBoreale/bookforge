@@ -25,8 +25,8 @@ readme:
 - section: around
   order: 10
   name: Dashboard and navigation
-  text: A dashboard with key figures per project, project tabs grouped by Write, Review and Publish
-    with labelled Settings and Costs buttons, breadcrumbs back up from any chapter, and a `Ctrl+K`
+  text: A dashboard with key figures per project, every book divided into the areas
+    Plan, Write, Check and Publish, breadcrumbs back up from any chapter, and a `Ctrl+K`
     command palette that finds pages, chapters and actions such as "Check chapter" or "Export book".
 -->
 
@@ -49,8 +49,8 @@ Every book is a project. The dashboard lists your projects and creates new ones;
 ## Where to find it
 
 - Sidebar → **Projects** (*Projekte*): the dashboard with the **New project** (*Neues Projekt*) form, **Your genre is missing? Combine it** (*Dein Genre fehlt? So kombinierst du es*), the series, import and sync cards and the **System status** (*Systemstatus*).
-- Project page → button **Settings** (*Einstellungen*) in the project header, next to **Continue writing** (*Weiterschreiben*): all project settings, the **Genre** section with **Genre blend** (*Genremix*) and **Genre guidelines** (*Genre-Richtlinien*), the card **Context budget** (*Kontextbudget*) and the backup card.
-- Project page → tab **Book** (*Buch*): the card **Suggested book info** (*Vorschläge für die Buchangaben*) appears on top when there are suggestions.
+- Project page → **Settings** (*Einstellungen*) at the right end of the areas: all project settings, the **Genre** section with **Genre blend** (*Genremix*) and **Genre guidelines** (*Genre-Richtlinien*), the card **Context budget** (*Kontextbudget*) and the backup card.
+- Project page → tab **Book info** (*Buchangaben*) in the area **Publish** (*Veröffentlichen*): the card **Suggested book info** (*Vorschläge für die Buchangaben*) appears on top when there are suggestions.
 
 ## How to use it
 
@@ -64,7 +64,7 @@ Every book is a project. The dashboard lists your projects and creates new ones;
 8. Click **Save** (*Speichern*).
 9. Optional, for long books: in the card **Context budget** (*Kontextbudget*) set **Latest chapters with full summary** (*Letzte Kapitel mit voller Zusammenfassung*, default 5) and **Condense the recap every … chapters** (*Zusammenfassung verdichten alle … Kapitel*, default 5), then click **Save**.
 10. To use a genre recipe, search for it under **Your genre is missing? Combine it** on the dashboard or in the genre section of the settings and click **Apply** (*Übernehmen*). It replaces genre, subgenres and mixed-in genres; you can adjust them afterwards. The list says when a recipe switches off or adds rules: you find them deselected under **Genre guidelines** or as text under **Custom genre rules**, and can switch them on again or delete them.
-11. After a script upload or book import, open **Book** and check **Suggested book info**: **Accept** (*Übernehmen*) single suggestions or **Accept all** (*Alle übernehmen*), and **Dismiss** (*Verwerfen*) the rest.
+11. After a script upload or book import, open **Book info** and check **Suggested book info**: **Accept** (*Übernehmen*) single suggestions or **Accept all** (*Alle übernehmen*), and **Dismiss** (*Verwerfen*) the rest.
 
 ## Example
 

@@ -160,8 +160,8 @@ export const tab: ProjectTab = {
   path: 'costs',
   labelKey: 'costs.tab',
   descKey: 'costs.tabDesc',
-  order: 100,
-  group: 'meta',
+  order: 120,
+  area: null,
   icon: Coins,
   render: ({ slug }) => <CostsTab slug={slug} />,
 }

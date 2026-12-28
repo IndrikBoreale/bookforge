@@ -1,4 +1,4 @@
-"""The Book tab's fix queue and "Propose all" (M20 slice 3).
+"""The whole-book page's fix queue and "Propose all" (M20 slice 3).
 
 Below `BATCH_FROM` findings the proposals are made right away; from there on they go to the
 Batch API at half price. Locating stays immediate in both cases (local, at most one Haiku

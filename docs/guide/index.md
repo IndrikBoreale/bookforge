@@ -2,12 +2,12 @@
 
 This guide explains every feature of BookForge for authors: what it does, where you find it in the app, how to use it step by step, and an example from a real book project. Installation is covered in the [setup guide](../setup.md); error messages in [troubleshooting](../troubleshooting.md).
 
-Button and tab names are given in English with the German label in brackets, for example **Book** (*Buch*). Switch the interface language and the light or dark theme in the sidebar.
+Button and tab names are given in English with the German label in brackets, for example **Chapters** (*Kapitel*). Switch the interface language and the light or dark theme in the sidebar.
 
 ## How the app is organised
 
 - **Sidebar** (left): the pages **Projects** (*Projekte*), **Library** (*Bibliothek*), **Learning** (*Lernen*), **Style model** (*Stilmodell*) and **Costs** (*Kosten*), a search entry for the command palette (`Ctrl+K`), recent projects, what the open book, the open series or all books have cost so far and, while jobs run, the background jobs tray.
-- **Project page**: opens when you click a project. Breadcrumbs at the top (series › project › tab › chapter) lead back up. Its tab bar is grouped into **Write** (*Schreiben*), **Review** (*Prüfen*) and **Publish** (*Veröffentlichen*). The project header above it holds **Continue writing** (*Weiterschreiben*), which jumps to the next open chapter, and the labelled buttons **Settings** (*Einstellungen*) and **Costs** (*Kosten*). Below the tab bar, one line describes what the open tab is for.
+- **Project page**: opens when you click a project. Breadcrumbs at the top (series › project › tab › chapter) lead back up. Its header holds **Continue writing** (*Weiterschreiben*), which jumps to the next open chapter, and the areas of the book: **Plan** (*Planen*), **Write** (*Schreiben*), **Check** (*Prüfen*) and **Publish** (*Veröffentlichen*), with **Settings** (*Einstellungen*) at the right end. A click on an area opens its first tab; the second row shows all tabs of the area and what the open one is for. An area with a single tab has no second row. The costs of the book open from the box at the bottom of the sidebar.
 - **Chapter view**: opens when you click a chapter in the **Chapters** tab. Almost all writing and checking of a single chapter happens here.
 - **Info icons**: the small (i) next to a heading or AI action explains in one or two sentences what it does, whether it calls Claude (and costs money) or runs locally, and what it changes. Hover or focus it with `Tab`; a click keeps it open, `Esc` closes it.
 
@@ -22,9 +22,9 @@ Button and tab names are given in English with the German label in brackets, for
 - In **Chapters** (*Kapitel*), click **Create chapters from the outline** (*Kapitel aus dem Buchplan anlegen*) and let Claude write the scene plans. See [Writing chapters](chapters.md).
 - Open chapter 1, check notes and scene plan, answer Claude's clarifying questions and click **Approve plan** (*Plan freigeben*).
 - Click **Write chapter with Claude** (*Kapitel mit Claude schreiben*), revise it with feedback or by hand, run **Check text** (*Text prüfen*) and accept it with **Complete human check and accept** (*Menschliche Prüfung abschließen und akzeptieren*). Repeat for every chapter.
-- In **Book** (*Buch*), run the whole-book review and fix its findings. See [Checks and review](checks-and-review.md).
+- In **Whole book** (*Ganzes Buch*), run the whole-book review and fix its findings. See [Checks and review](checks-and-review.md).
 - Optionally let simulated readers read the book. See [Beta readers](beta-readers.md).
-- Export the Word file for Kindle Create and draft the KDP texts. See [Publishing](publish.md).
+- Fill in **Book info** (*Buchangaben*), then export the Word file for Kindle Create under **Export** (*Export*) and draft the KDP texts. See [Publishing](publish.md).
 
 ## All pages of this guide
 
