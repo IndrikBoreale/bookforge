@@ -1,7 +1,7 @@
 """Runs the CI checks locally, but only for the parts this branch changes
 (compared with origin/main, including uncommitted and untracked files). It is a quick filter
 before a push: backend changes run only the affected test files plus a smoke set, and of the
-end-to-end tests only the spec files the branch changes. The complete suites run in CI.
+end-to-end tests only the spec files the branch changes, each test three times. The complete suites run in CI.
 Prints failures only, plus the PR size and docs hints.
 
 --all runs everything, like CI. --no-e2e skips the end-to-end tests. --e2e <spec> ... runs only
@@ -25,6 +25,7 @@ import time
 from pathlib import Path
 
 import check_queue
+import review_gate
 
 ROOT = Path(__file__).resolve().parent.parent
 USAGE = (
@@ -45,6 +46,11 @@ SHARED = re.compile(
 )
 # The release scripts: their tests are in the backend, so they run too (as in CI).
 RELEASE = re.compile(r"^scripts/release[^/]*\.py$")
+# Other scripts whose tests are in the backend, and those tests.
+SCRIPT_TESTS = {
+    "scripts/review_gate.py": "test_review_gate.py",
+    "scripts/followup.py": "test_followup.py",
+}
 FINETUNE = ["uv", "run", "--no-project", "--python", "3.12"]
 FINETUNE += ["--with", "pytest", "--with", "ruff", "--with", "pyyaml"]
 
@@ -250,9 +256,7 @@ def size_report() -> None:
         band = "600-1200, add a Review guide to the PR description"
     else:
         band = "up to 600, one PR"
-    print(
-        f"PR size: {logic} logic lines (+{tests} tests, +{other} other). Band: {band}"
-    )
+    print(f"PR size: {logic} logic lines (+{tests} tests, +{other} other). Band: {band}")
 
 
 def docs_hints(changed: list[str]) -> None:
@@ -260,9 +264,7 @@ def docs_hints(changed: list[str]) -> None:
     hints = [
         f"{doc} ({why})"
         for pattern, doc, why in DOC_HINTS
-        if not any(
-            p == doc or (doc.endswith("/") and p.startswith(doc)) for p in changed
-        )
+        if not any(p == doc or (doc.endswith("/") and p.startswith(doc)) for p in changed)
         and any(re.match(pattern, p) for p in changed)
     ]
     added = lines("diff", "--name-only", "--diff-filter=A", "origin/main...HEAD")
@@ -274,13 +276,18 @@ def docs_hints(changed: list[str]) -> None:
         print(paint("Docs to check:", "33"), "; ".join(dict.fromkeys(hints)))
 
 
+def review_hint(changed: list[str]) -> None:
+    """Says if the paths ask for an independent review. Informational only: the labels are not
+    known here, so a new feature or code that is only moved is up to the reader."""
+    if why := review_gate.reasons(changed, ()):
+        print(paint("Independent review before the PR:", "33"), ", ".join(why))
+
+
 def fetched_recently(minutes: int = 10) -> bool:
     """True if origin/main was fetched in the last minutes (e.g. by the SessionStart hook)."""
     head = git("rev-parse", "--git-path", "FETCH_HEAD").stdout.strip()
     path = ROOT / head if head else None
-    return bool(
-        path and path.exists() and time.time() - path.stat().st_mtime < minutes * 60
-    )
+    return bool(path and path.exists() and time.time() - path.stat().st_mtime < minutes * 60)
 
 
 def helper_users(module: str, texts: dict[str, str]) -> set[str]:
@@ -304,6 +311,8 @@ def helper_users(module: str, texts: dict[str, str]) -> set[str]:
 
 def tests_for(path: str, texts: dict[str, str]) -> set[str]:
     """The test files that a changed file affects most directly."""
+    if path in SCRIPT_TESTS:
+        return {SCRIPT_TESTS[path]}
     if SHARED.match(path) or RELEASE.match(path):
         prefixes = ("test_release",) if RELEASE.match(path) else ("test_check", "test_release")
         return {n for n in texts if n.startswith(prefixes)}
@@ -356,10 +365,11 @@ def changed_areas() -> tuple[dict[str, bool], list[str]] | None:
         return None
     size_report()
     docs_hints(changed)
+    review_hint(changed)
     shared = any(SHARED.match(p) for p in changed)
     backend = shared or any(p.startswith("backend/") for p in changed)
     return {
-        "backend": backend or any(RELEASE.match(p) for p in changed),
+        "backend": backend or any(RELEASE.match(p) or p in SCRIPT_TESTS for p in changed),
         "docs": any(DOCS.match(p) for p in changed),
         # the build generates api.gen.ts from the backend
         "frontend": backend or any(p.startswith("frontend/") for p in changed),
@@ -380,13 +390,13 @@ def run_backend_tests(r: Runner, tests: list[str] | None) -> None:
     r.heavy("pytest", "backend", "uv", "run", "pytest", "-q", *split, *files)
 
 
-def run_e2e(r: Runner, specs: list[str]) -> None:
+def run_e2e(r: Runner, specs: list[str], *more: str) -> None:
     """Runs these end-to-end specs, or all of them for an empty list."""
     # api.gen.ts exists by now, so not `npm run e2e`. A missing browser fails with Playwright's
     # install hint.
     r.start("e2e")
     began, waited = time.monotonic(), r.waited
-    r.heavy("playwright", "frontend", "npx", "playwright", "test", *specs)
+    r.heavy("playwright", "frontend", "npx", "playwright", "test", *specs, *more)
     print(f"e2e: {time.monotonic() - began - (r.waited - waited):.0f} s", flush=True)
 
 
@@ -480,7 +490,8 @@ def main(argv: list[str]) -> int:
         if "frontend/build" in r.failed:
             print("e2e: skipped, the frontend build failed", flush=True)
         else:
-            run_e2e(r, specs)
+            # Three times: a test that fails now and then is found before the PR, not after it
+            run_e2e(r, specs, *(["--repeat-each=3"] if specs else []))
     if areas["finetune"]:
         r.start("finetune")
         r.step("ruff check", "finetune", *FINETUNE, "ruff", "check", ".")

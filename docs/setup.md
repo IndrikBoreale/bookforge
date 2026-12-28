@@ -304,7 +304,7 @@ macOS (Terminal):
 bash scripts/check.sh
 ```
 
-Of the offline end-to-end tests, the checks run only the spec files your branch changes; `--no-e2e` skips these too. To run single specs while you work on them, add `--e2e` and their names, e.g. `--e2e 09-navigation`. They need Chromium once: `npx playwright install chromium` in the `frontend` folder.
+Of the offline end-to-end tests, the checks run only the spec files your branch changes, each test three times to find flaky ones; `--no-e2e` skips these too. To run single specs while you work on them, add `--e2e` and their names, e.g. `--e2e 09-navigation`. They need Chromium once: `npx playwright install chromium` in the `frontend` folder.
 
 On GitHub, every pull request shows one summary check, **CI**, which passes only if every CI job that ran passed. It is the check required before a merge.
 

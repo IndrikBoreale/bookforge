@@ -12,7 +12,7 @@ Each rule lives in one place. Side rules: [backend/CLAUDE.md](backend/CLAUDE.md)
 - Only the owner contributes code (`CONTRIBUTING.md`): never review, fix, rebase or reuse a pull request by anyone else. Issues by others are normal input.
 - Run `scripts/check` once before every push; a red CI run wakes Auto-fix and costs a session. It is a quick filter: the complete suites run in CI, never start them locally (`--all`, a bare `pytest`, `npm run e2e`) unless the owner asks. Checks of all worktrees take turns, so run it in the background and do not start it again while it waits.
 - Merge conflicts: `resolve-conflicts` skill.
-- A PR touching migrations, deleting, backup/restore, unsaved text, approval, the release flow or keys needs an independent review, finished with its corrections **before the PR is opened** (`multi-pr`, section 5). An open PR is one the owner may merge as soon as CI is green.
+- A PR with a new feature (`release:minor`) or touching migrations, deleting, backup/restore, unsaved text, approval, paid Claude calls, the release flow or keys needs an independent review, finished with its corrections **before the PR is opened** (`multi-pr`, section 5). Not for code that is only moved (`release:none`). Set the label `reviewed` only then. The status "Review" waits for it where labels or paths show the need, but it cannot see every case: green does not replace this rule. An open PR is one the owner may merge as soon as its checks are green.
 - PR body: `.github/pull_request_template.md` (three-sentence summary, Risks, Follow-ups, Docs). Anything that needs a later action becomes a GitHub issue via the `follow-ups` skill, never a Risks bullet. Before working in an area, check its open `bug`/`tech-debt` issues.
 - Every PR gets exactly one `release:major|minor|patch|none` label (CI checks it); never edit version numbers or `CHANGELOG.md` ([docs/releasing.md](docs/releasing.md)).
 
@@ -29,7 +29,7 @@ Each rule lives in one place. Side rules: [backend/CLAUDE.md](backend/CLAUDE.md)
 
 ## Code
 - Docs, guides, i18n files: Grep the heading or key, read only that part.
-- Test at the cheapest level that finds the error (function, then API, then end-to-end); a removed test names the test that still protects the behaviour. Every bug fix starts with a test that fails for the right reason.
+- Test at the cheapest level that finds the error (function, then API, then end-to-end); a removed test names the test that still protects the behaviour. Every bug fix starts with a test that fails for the right reason. It then searches the code for the same mistake elsewhere, fixes all places in the same PR and, where possible, adds a test or lint rule that catches the next one.
 - While working run only the affected test file (`cd backend && uv run pytest tests/test_<feature>.py -q`) and `uv run ruff format .`; a single end-to-end spec only through `scripts/check --e2e <spec>` (never `npx playwright test` directly: parallel sessions share its ports). `scripts/check` runs lint, build, the affected backend tests and the end-to-end specs the branch changes.
 - `frontend/src/api.gen.ts` is generated and not committed: never read or edit it; after backend model or route changes during dev run `cd frontend && npm run gen:api`.
 - UI texts only via i18n keys, backend errors as `{code, params}`, prompt texts in YAML: details in the side rules. New feature: `new-feature` skill.
