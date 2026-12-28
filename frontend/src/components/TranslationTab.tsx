@@ -35,7 +35,7 @@ export default function TranslationTab({ project }: { project: Project }) {
   })
   const { job: data, running } = overview
   const { run, busy, busyKey, error: actionError } = useAction({ reload: overview.reload })
-  const batchCost = useCostEstimate(slug, 'translation', undefined, (data?.source_chapters.length ?? 0) > 0)
+  const batchCost = useCostEstimate(slug, 'translation', undefined, (data?.to_translate.length ?? 0) > 0)
   const job = data?.job ?? null
   const failed = job?.status === 'failed'
   const error = [actionError, ...overview.error]
@@ -48,6 +48,7 @@ export default function TranslationTab({ project }: { project: Project }) {
 
   const glossary = data.glossary
   const open = glossary.filter((g) => g.status === 'proposed').length
+  const approved = data.source_chapters.length - data.to_translate.length
 
   return (
     <div className="stack">
@@ -119,11 +120,15 @@ export default function TranslationTab({ project }: { project: Project }) {
         <h3>
           2. {t('translation.translate')} <InfoTip text={t('translation.translateTip')} />
         </h3>
-        <p className="muted">{t('translation.translateIntro', { n: data.source_chapters.length })}</p>
+        {(data.to_translate.length > 0 || approved === 0) && (
+          <p className="muted">{t('translation.translateIntro', { n: data.to_translate.length })}</p>
+        )}
+        {approved > 0 && <p className="muted">{t('translation.leftOut', { count: approved })}</p>}
         {batchCost.hint}
         <div className="row">
           <button
-            disabled={busy || running || open > 0 || data.source_chapters.length === 0}
+            // A failed batch may be there again, with book details that are paid already
+            disabled={busy || running || open > 0 || (data.to_translate.length === 0 && !failed)}
             onClick={() => {
               if (batchCost.confirmBudget()) void run(() => translationApi.startTranslation(slug), 'start')
             }}
