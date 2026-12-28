@@ -2,7 +2,8 @@
   "covers": {
     "heading": "Cover",
     "alt": "Cover of “{{title}}”",
-    "intro": "JPEG or PNG, up to 20 MB. The cover appears wherever the book is shown, is part of the project backup and becomes the first page of the EPUB file. To sell the book, you also upload it to KDP on its own, there preferably as JPEG.",
+    "intro": "JPEG or PNG, up to 20 MB; the cover appears wherever the book is shown.",
+    "introMore": "It is part of the project backup and becomes the first page of the EPUB file. To sell the book, you also upload it to KDP on its own, there preferably as JPEG.",
     "upload": "Upload cover",
     "replace": "Upload another cover",
     "uploading": "Uploading the picture …",

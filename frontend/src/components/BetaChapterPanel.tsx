@@ -43,7 +43,7 @@ export default function BetaChapterPanel({ slug, number, onShow, onAdded }: Prop
   return (
     <div className="stack">
       <p className="muted">{t('betaReaders.hypothesis')}</p>
-      {data.outdated && <p className="warning">{t('betaReaders.chapter.outdated')}</p>}
+      {data.outdated && <p className="hint warn">{t('betaReaders.chapter.outdated')}</p>}
 
       <ul className="issue-list">
         {data.reactions.map((r) => (

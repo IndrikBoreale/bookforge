@@ -7,6 +7,7 @@ import { useFormat } from '../useFormat'
 import BookCover from './BookCover'
 import CoverUpload from './CoverUpload'
 import { ErrorMessage } from './ErrorMessage'
+import Intro from './ui/Intro'
 
 /** Uploads, replaces and removes the book's cover. */
 export default function CoverCard({ project, onSaved }: { project: Project; onSaved: (p: Project) => void }) {
@@ -22,13 +23,13 @@ export default function CoverCard({ project, onSaved }: { project: Project; onSa
       <div className="cover-row">
         <BookCover project={project} size="large" alt={t('covers.alt', { title: project.title })} />
         <div className="stack">
-          <p className="muted">{t('covers.intro')}</p>
+          <Intro textKey="covers.intro" />
           <CoverUpload busy={busy} onFile={(file) => void upload(file)}>
             {t(cover ? 'covers.replace' : 'covers.upload')}
           </CoverUpload>
           {uploading && <p className="muted">{t('covers.uploading')}</p>}
           {info && <p className="muted">{t('covers.size', { width: fmt.number(info.width), height: fmt.number(info.height) })}</p>}
-          {info?.small && <p className="hint">{t('covers.small')}</p>}
+          {info?.small && <p className="hint warn">{t('covers.small')}</p>}
           {cover && (
             <div className="row">
               <a href={coverUrl(project, 'full')} target="_blank" rel="noreferrer">

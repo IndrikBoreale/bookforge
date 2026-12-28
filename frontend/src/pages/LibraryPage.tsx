@@ -11,6 +11,7 @@ import { useJob } from '../useJob'
 import MetricsView from '../components/MetricsView'
 import { useFormat } from '../useFormat'
 import type { Page } from '../page'
+import Intro from '../components/ui/Intro'
 
 export const page: Page = { path: '/library', labelKey: 'nav.library', descKey: 'navDesc.library', icon: Library, navOrder: 20 }
 
@@ -66,7 +67,7 @@ export default function LibraryPage() {
     <main>
       <h2 className="project-title">{t('library.heading')}</h2>
       <section className="card">
-        <p className="muted">{t('library.intro')}</p>
+        <Intro textKey="library.intro" />
         <div className="row">
           <label>
             {t('library.kind')}

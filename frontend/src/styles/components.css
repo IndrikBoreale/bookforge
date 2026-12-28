@@ -1,5 +1,7 @@
 
-.hint { font-family: var(--font-ui); font-size: 0.88rem; color: var(--tx); background: var(--warn-bg); border: 1px solid transparent; border-left: 3px solid var(--warn); border-radius: var(--r-sm); padding: 10px 14px; margin: 12px 0 0; overflow-wrap: break-word; }
+.hint { font-family: var(--font-ui); font-size: 0.88rem; color: var(--tx); background: color-mix(in srgb, var(--surf2) 60%, transparent); border: 1px solid transparent; border-left: 3px solid var(--line); border-radius: var(--r-sm); padding: 10px 14px; margin: 12px 0 0; overflow-wrap: break-word; }
+/* Only for what needs the author's attention; plain information is a .hint */
+.hint.warn { background: var(--warn-bg); border-left-color: var(--warn); }
 .chapter-list { padding-left: 0; list-style: none; margin: 0; }
 .chapter-list li { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; padding: 14px 0; border-bottom: 1px solid var(--hairline); }
 .chapter-list a { font-family: var(--font-title); font-size: 1.15rem; text-decoration: none; }
@@ -17,7 +19,8 @@
 .planning { border-bottom: 1px solid var(--hairline); padding-bottom: 12px; margin-bottom: 12px; }
 .requirements { list-style: none; padding-left: 0; margin: 0; font-family: var(--font-ui); font-size: 0.9rem; }
 .requirements li.ok span { color: var(--ok); }
-.requirements li.missing { color: var(--bad); }
+/* An open step, not an error */
+.requirements li.missing { color: var(--mu); }
 .new-chapter { margin-top: var(--sp-5); padding-top: var(--sp-5); border-top: 1px solid var(--hairline); }
 /* The chapter title field reads as the page title */
 .chapter-title { font-family: var(--font-title); font-size: 1.6rem; font-weight: 400; padding: 4px 8px; margin-inline: -8px; border-color: transparent; background: transparent; }
@@ -41,7 +44,8 @@ textarea:disabled, input:disabled { opacity: 0.75; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { background: var(--surf); color: var(--mu); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; font-size: 0.85rem; }
-.chip.active { background: var(--ac-bg); color: var(--ac); border-color: var(--ac); }
+button.chip:hover:not(:disabled) { background: var(--surf2); color: var(--tx); border-color: var(--mu); }
+.chip.active, button.chip.active:hover:not(:disabled) { background: var(--surf); color: var(--ac); border-color: var(--ac); }
 .issue-list { list-style: none; padding: 0; margin: 0; max-height: 60vh; overflow: auto; }
 .issue { padding: 10px 0 10px 12px; border-bottom: 1px solid var(--line); border-left: 3px solid var(--line); display: flex; flex-direction: column; gap: 6px; font-family: var(--font-ui); font-size: 0.9rem; }
 .issue-spelling, .issue-grammar, .issue-name { border-left-color: var(--bad); }
@@ -63,8 +67,10 @@ textarea:disabled, input:disabled { opacity: 0.75; }
 .repetition-list { list-style: none; padding: 0; margin: 0; font-family: var(--font-ui); font-size: 0.9rem; }
 .repetition-list li { display: flex; gap: 12px; flex-wrap: wrap; padding: 4px 0; border-bottom: 1px solid var(--line); }
 .preflight { list-style: none; padding: 0; margin: 0; font-family: var(--font-ui); font-size: 0.9rem; }
-.preflight li { padding: 6px 0 6px 10px; border-left: 3px solid var(--warn); margin-bottom: 4px; display: flex; gap: 8px; align-items: baseline; }
-.preflight li.error { border-left-color: var(--bad); color: var(--bad); }
+.preflight li { padding: 6px 0 6px 10px; border-left: 3px solid var(--line); margin-bottom: 4px; display: flex; gap: 8px; align-items: baseline; }
+.preflight .badge { flex: none; color: var(--tx); }
+/* Still missing for the export: an open step, not an error */
+.preflight li.error { border-left-color: var(--warn); font-weight: 500; }
 
 .glossary input[type=text], .glossary input:not([type]) { width: 100%; min-width: 140px; }
 .glossary tr.proposed td { background: color-mix(in srgb, var(--warn) 7%, transparent); }
@@ -115,7 +121,7 @@ textarea:disabled, input:disabled { opacity: 0.75; }
 /* A hint inside a hint (series banner with import progress) is not boxed twice */
 .hint .hint { background: none; border: none; border-radius: 0; padding: 0; margin: 6px 0 0; }
 .hint.status-ready { border-left-color: var(--ok); background: var(--ok-bg); }
-.hint.status-needs_resolution, .hint.status-stale, .hint.status-not_analyzed { border-left-color: var(--bad); background: var(--bad-bg); }
+.hint.status-needs_resolution, .hint.status-stale { border-left-color: var(--warn); background: var(--warn-bg); }
 
 .genre-recipes summary { cursor: pointer; font-family: var(--font-ui); }
 .genre-recipes input[type='search'] { margin: 6px 0; max-width: 320px; }

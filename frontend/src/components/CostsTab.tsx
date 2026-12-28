@@ -12,6 +12,7 @@ import CostOutlook from './CostOutlook'
 import type { ProjectTab } from '../projectTab'
 import Skeleton from './ui/Skeleton'
 import InfoTip from './ui/InfoTip'
+import Intro from './ui/Intro'
 
 /** Warning line for the project page when the budget is nearly or fully used up. */
 export function BudgetBanner({ slug }: { slug: string }) {
@@ -22,7 +23,7 @@ export function BudgetBanner({ slug }: { slug: string }) {
   if (!budget || (budget.state !== 'warning' && budget.state !== 'exceeded')) return null
   const params = { spent: money(budget.spent_usd), limit: money(budget.limit_usd ?? 0) }
   return (
-    <p className="hint" role="status">
+    <p className="hint warn" role="status">
       {t(budget.state === 'exceeded' ? 'costs.budgetExceeded' : 'costs.budgetWarning', params)}
     </p>
   )
@@ -64,7 +65,7 @@ export default function CostsTab({ slug }: { slug: string }) {
     <div className="stack">
       <section className="card stack">
         <h3>{t('costs.heading')}</h3>
-        <p className="muted">{t('costs.intro')}</p>
+        <Intro textKey="costs.intro" />
         <p>
           <strong>
             {t('costs.total')}: {money(usage.total.cost_usd)}
@@ -150,7 +151,7 @@ function BudgetState({ budget }: { budget: Budget }) {
   if (budget.state !== 'warning' && budget.state !== 'exceeded') return null
   const params = { spent: money(budget.spent_usd), limit: money(budget.limit_usd ?? 0) }
   return (
-    <p className="hint">
+    <p className="hint warn">
       {t(budget.state === 'exceeded' ? 'costs.budgetExceeded' : 'costs.budgetWarning', params)}
     </p>
   )

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import type { ProjectInsight, Projection } from '../costsApi'
 import CalibrationNote from './CalibrationNote'
 import { useMoney, useProfileLabel } from './useCosts'
+import Intro from './ui/Intro'
 
 /** Projection to the end of the book and the note on unusually expensive calls. */
 export default function CostOutlook({ insight }: { insight: ProjectInsight }) {
@@ -16,7 +17,7 @@ export default function CostOutlook({ insight }: { insight: ProjectInsight }) {
       {insight.unusual.length > 0 && (
         <>
           <h4>{t('costs.unusual')}</h4>
-          <p className="muted">{t('costs.unusualIntro')}</p>
+          <Intro textKey="costs.unusualIntro" />
           <ul>
             {insight.unusual.map((c) => (
               <li key={`${c.profile} ${c.created_at}`}>
@@ -58,13 +59,7 @@ function ProjectionText({ projection }: { projection: Projection }) {
           })}
         </strong>
       </p>
-      <p className="muted">
-        {t('costs.projectionBasis', {
-          basis: projection.basis_chapters,
-          remaining: projection.remaining_chapters,
-          perChapter: money(projection.per_chapter_usd ?? 0),
-        })}
-      </p>
+      <Intro textKey="costs.projectionBasis" params={{ basis: projection.basis_chapters, remaining: projection.remaining_chapters, perChapter: money(projection.per_chapter_usd ?? 0), }} />
       {projection.variant && <p className="muted">{t('costs.projectionVariant')}</p>}
     </>
   )

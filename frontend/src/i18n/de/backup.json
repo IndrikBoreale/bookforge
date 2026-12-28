@@ -1,7 +1,8 @@
 {
   "backup": {
     "heading": "Sicherung",
-    "intro": "Projekte gehören nicht zum Kontext-Sync. Exportiere das Projekt als einzelne Datei oder stelle eine automatische Sicherung wieder her. Nach jeder Kapitelfreigabe wird automatisch gesichert.",
+    "intro": "Exportiere das Projekt als einzelne Datei oder stelle eine automatische Sicherung wieder her.",
+    "introMore": "Nach jeder Kapitelfreigabe wird automatisch gesichert. Projekte gehören nicht zum Kontext-Sync.",
     "export": "Projekt exportieren",
     "backupNow": "Jetzt sichern",
     "failed": "Die automatische Sicherung vom {{date}} ist fehlgeschlagen.",
@@ -29,7 +30,10 @@
     "settingsUnsaved": "Was du in „Automatische Sicherung“ geändert und noch nicht gespeichert hast, geht dabei verloren.",
     "deleted": "Sicherung gelöscht.",
     "settingsHeading": "Automatische Sicherung",
-    "settingsIntro": "Gilt für alle Projekte. Ein Cloud-Ordner (OneDrive, Dropbox, iCloud Drive) schützt die Sicherungen auch vor einem Festplattenschaden.",
+    "settingsIntro": "Gilt für alle Projekte.",
+    "settingsTip": "Ein Cloud-Ordner (OneDrive, Dropbox, iCloud Drive) schützt die Sicherungen auch vor einem Festplattenschaden.",
+    "stateOn": "eingeschaltet, behält die neuesten {{keep}}",
+    "stateOff": "ausgeschaltet",
     "enabled": "Nach jeder Kapitelfreigabe sichern",
     "folder": "Sicherungsordner (vollständiger Pfad, leer = Standard)",
     "folderNow": "Sicherungen liegen in:",

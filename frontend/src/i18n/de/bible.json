@@ -1,6 +1,7 @@
 {
   "bible": {
-    "intro": "Die Story Bible hält Figuren, Orte und Begriffe fest. Jeder Name und Alias ist im Projekt eindeutig. Vom Tool erfundene Einträge erscheinen als Vorschlag, bis du sie bestätigst.",
+    "intro": "Die Story Bible hält Figuren, Orte und Begriffe fest.",
+    "introMore": "Jeder Name und Alias ist im Projekt eindeutig. Vom Tool erfundene Einträge erscheinen als Vorschlag, bis du sie bestätigst.",
     "filter": "Typ filtern",
     "allTypes": "Alle Typen",
     "add": "Eintrag hinzufügen",
@@ -19,7 +20,8 @@
     "confirmDelete": "„{{name}}“ aus der Story Bible löschen?",
     "fromScript": "Aus dem Script erstellen",
     "fromScriptBusy": "Claude liest das Script …",
-    "fromScriptHint": "Übernimmt alle Figuren, Orte, Organisationen, Gegenstände und Begriffe aus dem Script, die noch fehlen, samt Beschreibung und Merkmalen als Vorschlag. Bestehende Einträge bleiben unverändert, abgelehnte Vorschläge kommen nicht wieder. Ist das Script noch nicht analysiert, wird es dabei analysiert.",
+    "fromScriptHint": "Übernimmt alle Figuren, Orte, Organisationen, Gegenstände und Begriffe aus dem Script, die noch fehlen, samt Beschreibung und Merkmalen als Vorschlag.",
+    "fromScriptHintMore": "Bestehende Einträge bleiben unverändert, abgelehnte Vorschläge kommen nicht wieder. Ist das Script noch nicht analysiert, wird es dabei analysiert.",
     "fromScriptDone_one": "{{count}} neuer Vorschlag aus dem Script ({{skipped}} schon vorhanden oder abgelehnt). Prüfe und bestätige ihn unten.",
     "fromScriptDone_other": "{{count}} neue Vorschläge aus dem Script ({{skipped}} schon vorhanden oder abgelehnt). Prüfe und bestätige sie unten.",
     "fromScriptNothing": "Das Script enthält keine neuen Einträge. Alles ist schon in der Story Bible oder wurde abgelehnt.",

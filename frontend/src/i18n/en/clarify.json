@@ -4,7 +4,7 @@
     "ask": "Clarify open points",
     "askAgain": "New questions",
     "asking": "Claude is checking the plan …",
-    "intro": "Before Claude writes, it can check the notes and scene plan against the script, Bible and earlier chapters and ask you about open points. Your answers go into the draft.",
+    "intro": "Before Claude writes, it can check the notes and scene plan against the script, Bible and earlier chapters and ask you about open points.",
     "thinking": "Claude is reading the plan and looking for open points …",
     "options": "Answer options",
     "ownAnswer": "Or your own answer …",

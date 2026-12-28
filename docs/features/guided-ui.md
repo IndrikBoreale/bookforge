@@ -123,10 +123,12 @@ The display at the bottom of the sidebar follows what is open; a click opens the
 - **Series:** volumes as a list with cover, state and cost. Recap, order and removing are in a menu per volume; series Bible and series settings follow in closed sections.
 
 ## Calmer pages
-- Plain information looks neutral. The warning colour is only for what needs the author's attention.
-- One sentence of explanation per section; the rest moves into the existing info tip. No information is dropped.
-- Rare options start closed: genre guidelines, context budget and automatic backup in Settings; limits, threads and setups in the outline once they are filled in; cover briefing and A+ content in KDP texts. A closed section shows its state in the heading ("14 of 14 rules active"). A section with an error or unsaved input never closes by itself.
-- Unmet requirements read as open steps, not as red errors.
+- Plain information looks neutral (`.hint`). The warning colour (`.hint.warn`) is only for what needs the author's attention: something failed, is out of date, exceeds a limit, will be lost or is not saved.
+- One sentence of explanation per section; the rest moves into the info tip of the heading or, without one, behind the sentence (`ui/Intro.tsx`). No information is dropped.
+- Rare options start closed: genre guidelines, context budget and automatic backup in Settings; limits, threads and setups in the outline once they are filled in; cover briefing and A+ content in KDP texts. A closed section shows its state in the heading ("14 of 14 rules active"). A section with an error or unsaved input never closes by itself. Code: `ui/Collapsible.tsx`.
+  - It opens by itself for a link to `#<id>`, a failed save, a field that cannot be saved as it is, and in the outline for new proposals; automatic backup also when a backup failed or the folder cannot be read. That is not remembered; what the author opens is, for all books.
+  - Closed, its heading also says that input in it is not saved.
+- Unmet requirements read as open steps, not as red errors: planning, script review and the check before the export ("To do" instead of "Error").
 - Light and dark theme, German and English, keyboard use and contrast (4.5:1) apply to every slice.
 
 ## Look

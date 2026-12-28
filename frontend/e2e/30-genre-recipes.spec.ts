@@ -1,7 +1,9 @@
 // Genre recipes that switch off or add single rules: applying one keeps the author's own choices,
 // and the settings show what it changed.
 import type { Page } from '@playwright/test'
-import { expect, t, test } from './fixtures.ts'
+import { expect, openSections, t, test } from './fixtures.ts'
+
+test.beforeEach(({ page }) => openSections(page))
 
 type Project = {
   slug: string

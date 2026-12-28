@@ -3,6 +3,7 @@ import type { LogicIssue } from '../chaptersApi'
 import IssueBadges from './IssueBadges'
 import DecisionCard from './DecisionCard'
 import IssueFixCard from './IssueFixCard'
+import Intro from './ui/Intro'
 
 type Props = {
   slug: string
@@ -29,9 +30,8 @@ export default function ChapterIssues({ slug, issues, fixedIssues, fixParam, bus
   return (
     <section className="stack issues-card">
       <h4>{t('chapter.issues')}</h4>
-      <p className="muted">{t('chapter.issuesIntro')}</p>
-      <p className="muted">{t('autofix.intro')}</p>
-      {dirty && <p className="hint">{t('autofix.unsaved')}</p>}
+      <Intro textKey="chapter.issuesIntro" />
+      {dirty && <p className="hint warn">{t('autofix.unsaved')}</p>}
       <ul className="issue-list">
         {issues.map((issue) => (
           <li key={issue.id} id={`issue-${issue.id}`} className={issue.id === fixParam ? 'highlight' : undefined}>

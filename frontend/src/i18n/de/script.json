@@ -1,6 +1,7 @@
 {
   "script": {
-    "intro": "Lade hier dein Script als Markdown-, Text-, EPUB- oder PDF-Dateien hoch. EPUB und PDF werden in Text umgewandelt und als .md gespeichert. Es darf lückenhaft sein, Fehlendes ergänzt das Tool später.",
+    "intro": "Lade hier dein Script als Markdown-, Text-, EPUB- oder PDF-Dateien hoch.",
+    "introMore": "EPUB und PDF werden in Text umgewandelt und als .md gespeichert. Es darf lückenhaft sein, Fehlendes ergänzt das Tool später.",
     "upload": "Dateien hochladen (.md, .txt, .epub, .pdf)",
     "empty": "Noch keine Script-Dateien.",
     "confirmDelete": "„{{name}}“ wirklich löschen?"

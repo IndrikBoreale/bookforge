@@ -12,6 +12,7 @@ import type { ProjectTab } from '../projectTab'
 import { SeriesBiblePanel } from './SeriesPanels'
 import RenameEntityForm from './RenameEntityForm'
 import VoiceProfile from './VoiceProfile'
+import Intro from './ui/Intro'
 
 type BibleDraft = EntityDraft & Pick<EntityInput, 'first_chapter' | 'status' | 'always_include'> & { attrText: string }
 
@@ -111,7 +112,7 @@ export default function BibleTab({ slug }: { slug: string }) {
 
   return (
     <section className="card">
-      <p className="muted">{t('bible.intro')}</p>
+      <Intro textKey="bible.intro" />
       <div className="row">
         <select
           aria-label={t('bible.filter')}
@@ -135,7 +136,7 @@ export default function BibleTab({ slug }: { slug: string }) {
           </button>
         )}
       </div>
-      <p className="muted small-text">{t('bible.fromScriptHint')}</p>
+      <Intro textKey="bible.fromScriptHint" small />
       {notice && <p className="hint">{notice}</p>}
       <ErrorMessage error={[list.error, loadError]} />
 

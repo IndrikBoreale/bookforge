@@ -6,13 +6,15 @@ import { backupApi, type BackupInfo, type BackupSettings } from '../backupApi'
 import { deleteBackupQuestion } from './deleteBackupQuestion'
 import { otherBookQuestion } from './otherBookQuestion'
 import { ErrorMessage } from './ErrorMessage'
+import Collapsible from './ui/Collapsible'
 import Skeleton from './ui/Skeleton'
 import { useAnchor } from '../useAnchor'
 import { useAction, useApiData } from '../useApi'
-import { backupStatusChanged } from '../useBackupStatus'
+import { backupStatusChanged, useBackupFailure } from '../useBackupStatus'
 import { useEdits } from '../useEdits'
 import { useFormat } from '../useFormat'
 import { useDiscardUnsavedInput, useUnsavedInput } from '../useUnsavedInput'
+import Intro from './ui/Intro'
 
 /** Until the settings are loaded; the form is not shown yet. */
 const NO_SETTINGS: BackupSettings = { enabled: true, folder: '', keep: 10, resolved_folder: '' }
@@ -35,6 +37,7 @@ export default function BackupCard({ project }: { project: Project }) {
   const saving = useAction()
   const busy = action.busy || saving.busy
   const anchor = useAnchor('backup')
+  const failure = useBackupFailure(slug)
 
   const when = (value: string) => fmt.date(value, 'medium')
   const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`
@@ -129,7 +132,7 @@ export default function BackupCard({ project }: { project: Project }) {
   return (
     <section className="card" {...anchor}>
       <h3>{t('backup.heading')}</h3>
-      <p className="muted">{t('backup.intro')}</p>
+      <Intro textKey="backup.intro" />
       <div className="row">
         <button disabled={busy} onClick={() => void exportNow()}>
           {t('backup.export')}
@@ -180,43 +183,53 @@ export default function BackupCard({ project }: { project: Project }) {
       <ErrorMessage error={action.error} />
 
       {settingsData.data && (
-        <form ref={form} className="stack" onSubmit={saveSettings}>
-          <h4>{t('backup.settingsHeading')}</h4>
-          <p className="muted">{t('backup.settingsIntro')}</p>
-          <label className="check">
-            <input type="checkbox" checked={enabled} onChange={(e) => change({ enabled: e.target.checked })} />
-            {t('backup.enabled')}
-          </label>
-          <label>
-            {t('backup.folder')}
-            <input
-              value={folder}
-              placeholder={resolved_folder}
-              onChange={(e) => change({ folder: e.target.value })}
-            />
-          </label>
-          <p className="muted">
-            {t('backup.folderNow')} <code>{resolved_folder}</code>
-          </p>
-          <label>
-            {t('backup.keep')}
-            <input
-              type="number"
-              min={1}
-              max={500}
-              value={keep}
-              onChange={(e) => change({ keep: Number(e.target.value) })}
-            />
-          </label>
-          <p className="muted">{t('backup.keepHint')}</p>
-          <div className="row">
-            <button type="submit" disabled={busy}>
-              {t('common.save')}
-            </button>
-          </div>
-        </form>
+        <Collapsible
+          id="auto-backup"
+          inner
+          title={t('backup.settingsHeading')}
+          state={settingsData.data.enabled ? t('backup.stateOn', { keep: settingsData.data.keep }) : t('backup.stateOff')}
+          tip={`${t('backup.settingsTip')} ${t('backup.keepHint')}`}
+          unsaved={settings.dirty}
+          // A backup that failed or a folder that cannot be read is put right here
+          reasons={[!!failure, !!backupList.error, !!saving.error]}
+        >
+          <form ref={form} className="stack" onSubmit={saveSettings}>
+            <p className="muted">{t('backup.settingsIntro')}</p>
+            <label className="check">
+              <input type="checkbox" checked={enabled} onChange={(e) => change({ enabled: e.target.checked })} />
+              {t('backup.enabled')}
+            </label>
+            <label>
+              {t('backup.folder')}
+              <input
+                value={folder}
+                placeholder={resolved_folder}
+                onChange={(e) => change({ folder: e.target.value })}
+              />
+            </label>
+            <p className="muted">
+              {t('backup.folderNow')} <code>{resolved_folder}</code>
+            </p>
+            <label>
+              {t('backup.keep')}
+              <input
+                type="number"
+                min={1}
+                max={500}
+                value={keep}
+                onChange={(e) => change({ keep: Number(e.target.value) })}
+              />
+            </label>
+            <div className="row">
+              <button type="submit" disabled={busy}>
+                {t('common.save')}
+              </button>
+            </div>
+            <ErrorMessage error={saving.error} />
+          </form>
+        </Collapsible>
       )}
-      <ErrorMessage error={[saving.error, settingsData.error]} />
+      <ErrorMessage error={settingsData.error} />
     </section>
   )
 }

@@ -4,6 +4,7 @@ import type { Project } from '../api'
 import { translationApi } from '../translationApi'
 import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
+import Intro from './ui/Intro'
 
 /** Creates or opens the English edition of a German book; nothing for translations and plot variants. */
 export default function EnglishEditionCard({ project }: { project: Project }) {
@@ -31,7 +32,7 @@ export default function EnglishEditionCard({ project }: { project: Project }) {
         </p>
       ) : (
         <>
-          <p className="muted">{t('translation.createIntro')}</p>
+          <Intro textKey="translation.createIntro" />
           <div className="row">
             <button
               className="secondary"

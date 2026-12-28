@@ -97,7 +97,7 @@ export default function CraftPanel({ slug, number, content, language, locked, en
       <ErrorMessage error={error} />
       {data && (
         <>
-          {(stale || data.review_stale) && <p className="hint">{t('craft.stale')}</p>}
+          {(stale || data.review_stale) && <p className="hint warn">{t('craft.stale')}</p>}
 
           <h4>{t('craft.metricsHeading')}</h4>
           <div className="table-wrap">
