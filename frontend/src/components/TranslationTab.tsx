@@ -1,5 +1,5 @@
 import { Languages } from 'lucide-react'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ApiError, type Project } from '../api'
@@ -51,7 +51,9 @@ export default function TranslationTab({ project }: { project: Project }) {
       const patch = change ?? { id: Number(id), name: (name ?? '').trim() }
       const { id: sourceId, ...changes } = patch
       // An emptied name is no name: the stored one comes back. The same for an entry that is gone
-      if (changes.name === '' || !entries?.some((g) => g.source_id === sourceId)) return entries ?? []
+      const entry = entries?.find((g) => g.source_id === sourceId)
+      if (changes.name === '' || !entries || !entry) return entries ?? []
+      if (entry.keep) delete changes.name // It was typed before the original name was kept
       const saved = await translationApi.updateGlossary(slug, sourceId, changes)
       return entries.map((g) => (g.source_id === sourceId ? saved : g))
     },
@@ -59,15 +61,18 @@ export default function TranslationTab({ project }: { project: Project }) {
   })
   const error = [names.error, actionError, ...overview.error]
   // Claude's answer replaces the entries, or a translation starts with them: no name may be typed
-  const replacing = busyKey === 'glossary' || busyKey === 'confirm' || busyKey === 'start'
   const waiting = useRef(false)
+  const [storing, setStoring] = useState(false)
+  const replacing = storing || busyKey === 'glossary' || busyKey === 'confirm' || busyKey === 'start'
 
   /** After the names, which must be stored first; not at all if that fails. */
   async function afterNames(request: () => Promise<unknown>, key: string) {
     if (waiting.current) return // A second click while the names are being stored
     waiting.current = true
+    setStoring(true)
     const stored = await names.save().then(() => true, () => false) // `names.error` shows it
     waiting.current = false
+    setStoring(false)
     if (stored) await run(request, key)
   }
 

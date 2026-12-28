@@ -217,6 +217,23 @@ test('confirming a name that could not be saved confirms the typed one', async (
   expect(await place.stored()).toBe(place.typed)
 })
 
+test('a kept entry confirmed at once keeps the original name', async ({ page, api }) => {
+  const place = await glossary(page, api)
+  await place.field(page).fill(place.typed)
+  const allow = await refuse(page, place.path)
+  await place.field(page).blur()
+  await expect(page.getByText(t('errors.llm.empty'))).toBeVisible()
+  await allow()
+  const held = await hold(page, 'PATCH', place.path)
+  await row(page, 'Mara').getByRole('checkbox').click()
+  await held.arrived
+  await row(page, 'Mara').getByRole('button', { name: t('common.confirm'), exact: true }).click()
+  await held.release()
+  await expect(row(page, 'Mara').getByText(t('translation.confirmed'), { exact: true })).toBeVisible()
+  await expect(place.field(page)).toHaveValue('Mara')
+  expect(await place.stored()).toBe('Mara')
+})
+
 test('nothing starts with a name that could not be saved, and its error goes with the save', async ({ page, api }) => {
   const place = await glossary(page, api)
   await place.field(page).fill(place.typed)
