@@ -20,6 +20,7 @@ Try another turn of the story without risking the one you have: a plot variant i
 
 - Copies the book from the chapter you choose. The chapters before it are the same in both versions and locked in the variant.
 - From that chapter on, the variant keeps the outline, chapter titles and notes. Scene plans, texts, summaries, timeline and relationships start empty, plot threads and setups go back to where they stood before. A thread status you set yourself stays.
+- Copies the cover. You can change it in the variant; adopting the variant keeps the original's.
 - Copies the Story Bible whole. Entries that do not fit the new turn stay until you remove them.
 - Gives you every tool of BookForge in the variant: outline, scene plans, drafts, checks, reviews, export and backups.
 - Compares a variant with the original, chapter by chapter from the branch on: the plan side by side, and on request the texts and the beta reader reports both versions already have.

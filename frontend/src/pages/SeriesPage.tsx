@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import type { Project } from '../api'
 import { projectsApi } from '../projectsApi'
+import BookCover from '../components/BookCover'
 import { ErrorMessage } from '../components/ErrorMessage'
 import SeriesImportForm, { ImportProgress } from '../components/SeriesImportForm'
 import { useAction, useApiData } from '../useApi'
@@ -24,12 +26,15 @@ const removeVolume = (series: string, volume: string) => async () => {
 function VolumeRow({
   series,
   volume,
+  book,
   onUpdate,
   onMove,
   note,
 }: {
   series: SeriesDetail
   volume: VolumeInfo
+  /** For the cover; missing until the projects are loaded. */
+  book?: Project
   /** Runs the action and shows its result; rejects if it failed. */
   onUpdate: (action: () => Promise<SeriesDetail | null>) => Promise<void>
   /** Stores the new order of the volumes. */
@@ -64,7 +69,8 @@ function VolumeRow({
   }
 
   return (
-    <li>
+    <li className="with-cover">
+      {book && <BookCover project={book} />}
       <div className="library-head">
         <span className="badge">{t('series.volumeNumber', { number: volume.number })}</span>
         <Link to={`/projects/${encodeURIComponent(volume.slug)}`}>{volume.title}</Link>
@@ -251,6 +257,7 @@ export default function SeriesPage() {
                     key={name}
                     series={series}
                     volume={volume}
+                    book={projects.find((p) => p.slug === name)}
                     onUpdate={updateVolume}
                     onMove={(volumes) => moveVolume(name, volumes)}
                     note={moved?.volume === name && <MovedVolumeNote series={series} hidden={moved.hidden} onClose={() => setMoved(null)} />}

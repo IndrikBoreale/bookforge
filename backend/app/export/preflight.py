@@ -8,6 +8,7 @@ from app.bible import store as bible
 from app.export.book import BookData, collect
 from app.outline import length
 from app.outline import service as outline
+from app.projects import covers
 
 Severity = Literal["error", "warning"]
 
@@ -26,6 +27,15 @@ class Preflight(BaseModel):
     # Book length limits for the progress display (None = no limit)
     words_min: int | None = None
     words_max: int | None = None
+
+
+def _missing(book: BookData) -> list[str]:
+    """Parts the export works without."""
+    missing = {
+        "export.no_imprint": not book.project.book.imprint.strip(),
+        "export.no_cover": covers.info(book.project.slug) is None,
+    }
+    return [code for code, is_missing in missing.items() if is_missing]
 
 
 def run(slug: str, review_issue_count: int | None = None) -> tuple[Preflight, BookData]:
@@ -47,8 +57,8 @@ def run(slug: str, review_issue_count: int | None = None) -> tuple[Preflight, Bo
         add("error", "export.no_author")
     if book.skipped:
         add("warning", "export.skipped_chapters", numbers=", ".join(map(str, book.skipped)))
-    if not info.imprint.strip():
-        add("warning", "export.no_imprint")
+    for code in _missing(book):
+        add("warning", code)
     proposed = [e for e in bible.list_entities(slug) if e.status == "proposed"]
     if proposed:
         add("warning", "export.open_proposals", count=len(proposed))

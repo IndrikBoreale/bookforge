@@ -36,12 +36,13 @@ Every book is a project. The dashboard lists your projects and creates new ones;
 
 ## What it does
 
-- **Dashboard**: key figures across all projects (total words, approved chapters, open issues, costs this month), your projects with their progress, recent activity, and a system status that tells you whether the API key, LanguageTool and the local style model are reachable.
+- **Dashboard**: key figures across all projects (total words, approved chapters, open issues, costs this month), your projects with their covers and progress, recent activity, and a system status that tells you whether the API key, LanguageTool and the local style model are reachable.
 - **New project**: creates a book with title, book language (German or English), genre and optionally a style template.
 - **Genre catalogue**: twelve fiction genres, each with subgenres and researched default guidelines for tone, worldbuilding and language. Genres can be mixed, for example fantasy with science fiction for LitRPG.
 - **Genre recipes**: styles without a genre of their own (erotica, mystery, romantasy, space western and more) as ready-made combinations of genre, subgenres, mixed-in genres and spice level. A recipe can also switch off single default rules (erotica needs no happy end, magical realism no price of magic) or add a rule of its own (reverse harem: several love interests).
 - **Project settings**: title, short description, target and maximum sentence length, chapter length, naming rules, genre settings and a custom dictionary for the spell check.
 - **Context budget**: how much of the earlier book goes into each chapter prompt. The latest chapters go along with their full summary, older ones as one condensed "story so far", so the cost per chapter stays flat as the book grows.
+- **Covers**: every book shows its cover, or a placeholder with its title in a colour of its own; how to upload one: [Publishing](publish.md).
 - **Breadcrumbs**: a path above the project title (series › project › tab › chapter) shows where you are; click a part to go up.
 - **Book info suggestions**: after a script upload or a book import, BookForge suggests author name, imprint, acknowledgements and similar details for the book info.
 

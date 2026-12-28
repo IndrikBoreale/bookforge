@@ -168,7 +168,7 @@ def _build(staging: Path, variant: Project, original: Project) -> merge.MergedBi
     combine.files(theirs, staging, variant.branch_from or 1, merged)
     stored = projects.stored(original.slug) or original
     stored = stored.model_copy(update={"updated_at": datetime.now(UTC)})
-    jsonfile.write_yaml(staging / projects.PROJECT_FILE, stored.model_dump(mode="json"))
+    projects.write_file(staging, stored)
     return merged
 
 

@@ -9,6 +9,15 @@ Spec for M5. Status and decisions: [roadmap](../roadmap/index.md).
 - DOCX for Kindle Create: chapter titles as Heading 1, page break before every chapter, clean styles, front matter, no headers/footers, correct quotation marks per language.
 - Checks before export: empty chapters, missing titles, open spelling errors.
 
+## Cover (M33)
+- One file, `cover.image` in the project folder, exactly as uploaded; the content says whether it is JPEG or PNG. One name for both formats makes replacing a single atomic step. The backup includes it with the folder; plot variants copy it (`FILES` in `variants/create.py`), adopting keeps the original's, translations have their own.
+- `POST /api/projects/{slug}/cover` checks the content with Pillow: JPEG or PNG, completely readable, up to 20 MB and 10,000 px per side. `GET .../cover/info` returns the size and `small` (under 1,000 px high). `DELETE` removes it.
+- `GET .../cover?size=small&v=<value>`: a JPEG of at most 480 px, made on request and kept in memory only (`projects/covers.py`), so there is no second file that could be out of date. `v` is the project's `cover` value (change time and size of the file); with the current value the browser may keep the picture for good. `cover` is filled in on reading and never written to `project.yaml` (`write_file` in `projects/store.py`).
+- A file that is no picture (it may come from an archive) is never served and counts as no cover.
+- EPUB: `--epub-cover-image` of pandoc, cover image and first page. Without a cover the preflight notes `export.no_cover`. Not in Word, Markdown or the paperback PDF.
+- KDP's rules for the eBook cover (checked 2026-12-28): ideally 2,560 × 1,600 px (height × width), at most 10,000 px per side, up to 50 MB, always a separate upload. The pages disagree on the rest: the [cover criteria](https://kdp.amazon.com/en_US/help/topic/G200645690) take JPEG or TIFF from 1,000 × 625 px, the [cover guidelines](https://kdp.amazon.com/en_US/help/topic/G6GTK3T3NUHKLEFX) also PNG and GIF, from 500 px on the longest side, with JPEG preferred. BookForge's note follows the stricter 1,000 px. The guidelines also ask for no HTML cover page beside the cover image in the EPUB; pandoc writes one, as the first page the spec wants.
+- UI: `BookCover` (every page; the placeholder's colour comes from the slug, `cover.ts`), `CoverCard` in `BookTab`; texts `covers.json`; tests `test_covers.py`, offline e2e `36-covers.spec.ts`.
+
 ## Paperback PDF for KDP Print (feature 1)
 - Only on request: the button "Create paperback PDF" in the Book tab calls `POST /api/projects/{slug}/book/export/pdf` (same preflight as the other formats). Nothing builds it automatically. Typeset locally with Typst (Python package `typst`, fonts embedded), no Claude call.
 - Settings in `BookInfo.print`: trim size `5x8`, `5.06x7.81`, `5.25x8`, `5.5x8.5` (default) or `6x9` inches, font size 9 to 14 pt (default 11), paper `cream` (default) or `white`.

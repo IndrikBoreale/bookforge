@@ -8,6 +8,13 @@ readme:
     errors.
   links: '[Spec](docs/features/export.md)'
 - section: publish
+  order: 12
+  name: Book cover
+  text: Upload your cover as JPEG or PNG. It is shown wherever the book appears, is part of the
+    project backup and becomes the first page of the EPUB; a book without one gets a placeholder
+    with its title in a colour of its own.
+  links: '[Spec](docs/features/export.md#cover-m33)'
+- section: publish
   order: 15
   name: Paperback PDF for KDP Print
   text: Typesets the book locally as a print-ready PDF for the paperback in a KDP trim size, with
@@ -56,37 +63,39 @@ When the chapters are approved, BookForge exports the book as a Word file ready 
 ## What it does
 
 - **Book details**: author name, copyright year, subtitle, imprint (copyright page), acknowledgements and about the author, used for the front and back matter.
+- **Cover**: your cover picture, shown on the dashboard, in the project header, in the sidebar and on the series page, always whole and never cropped. It is part of the project backup and becomes the cover image and first page of the EPUB. Without one, BookForge shows a placeholder with the title in a colour that belongs to this book.
 - **Export**: all approved chapters with title page, copyright page, acknowledgements and about the author. The Word file uses chapter titles as Heading 1, a page break before every chapter, clean styles, no headers or footers, and the right quotation marks for the book language.
 - **Paperback PDF for KDP Print** (*Taschenbuch-PDF für KDP Print*): typesets the approved chapters locally (no Claude call) as a print-ready PDF in a KDP trim size, with mirrored margins that grow with the page count as KDP requires, page numbers, running heads, chapters on right-hand pages and hyphenation. It shows the page count, the spine width for the cover and warnings (fewer than 24 pages, too many pages, no spine text under 80 pages).
 - **Audiobook** (*Hörbuch*): a pronunciation list for the names in your book and a recording script of the approved chapters, one file per chapter: SSML with pauses, emphasis and pronunciations for speech synthesis, or plain text for a narrator. It also estimates the length of the audiobook. BookForge does not record audio.
 - **Appendices**: optional **Characters** (*Personenverzeichnis*), **Places** (*Orte*) and **Glossary** (*Glossar*) after the last chapter, and in volume 2 or later of a series **Previously** (*Was bisher geschah*) before the first chapter. Entries are the confirmed Story Bible entries named in an approved chapter, with their Bible description or your own line; on request Claude rewrites them spoiler-free.
 - **Content notes and age recommendation** (*Inhaltshinweise und Altersempfehlung*): on request, Claude rates each chapter in nine categories (violence, sexual content, language, alcohol and drugs, suicide and self-harm, abuse, death and grief, horror, discrimination) from none to strong. BookForge shows a table per chapter, a recommended minimum age and, for children's and YA books, a warning when the book is above the target group, and can add a **Content notes** (*Inhaltshinweise*) page before chapter 1.
 - **Cover briefing and A+ content** (*Cover-Briefing*, *A+-Inhalte*): in **KDP texts**, Claude drafts on request a cover briefing (mood, motifs, colours, lettering, layout, genre conventions, things to avoid and an English image prompt without lettering) and up to five image-and-text modules for Amazon A+ content, with length and contact-data checks.
-- **Preflight**: before exporting, lists errors that block the export (no approved chapter, empty chapter, no title) and notes (missing author or imprint, chapters without title, unapproved chapters left out, open Bible proposals, open plot threads and setups, findings of the last full review, length requirements not met).
+- **Preflight**: before exporting, lists errors that block the export (no approved chapter, empty chapter, no title, no author) and notes (missing imprint or cover, chapters without title, unapproved chapters left out, open Bible proposals, open plot threads and setups, findings of the last full review, length requirements not met).
 - **Finished flag**: marks the book as done. A finished book shows **Finished** (*Fertig*) in the project header, no longer asks you to continue writing, and counts fully in its series. Chapters, Bible and summaries stay as they are.
 - **KDP listing texts**: book description (blurb) as KDP-ready HTML, tagline, keywords for KDP's keyword boxes, category suggestions, author bio and a reading excerpt, generated from the Story Bible, chapter summaries, style guide and genre. Each field shows KDP's limits and flags rule violations. **Age and content for KDP** (*Alter und Inhalt für KDP*) shows the recommended age and the categories rated moderate or strong, with a hint when KDP's question about sexually explicit content may need a yes.
 
 ## Where to find it
 
-- Project page → tab **Book** (*Buch*): **Book details** (*Buchangaben*) on top, **Content notes and age recommendation** (*Inhaltshinweise und Altersempfehlung*), **Appendices** (*Anhänge*), **Export for Kindle Create** (*Export für Kindle Create*), **Paperback PDF for KDP Print** (*Taschenbuch-PDF für KDP Print*) and **Audiobook** (*Hörbuch*) below the review. The tab is in the group **Review** (*Prüfen*). From anywhere in the project, `Ctrl+K` → **Export book** (*Buch exportieren*) jumps straight to the export card.
+- Project page → tab **Book** (*Buch*): **Book details** (*Buchangaben*) on top, **Cover** (*Cover*) below them, **Content notes and age recommendation** (*Inhaltshinweise und Altersempfehlung*), **Appendices** (*Anhänge*), **Export for Kindle Create** (*Export für Kindle Create*), **Paperback PDF for KDP Print** (*Taschenbuch-PDF für KDP Print*) and **Audiobook** (*Hörbuch*) below the review. The tab is in the group **Review** (*Prüfen*). From anywhere in the project, `Ctrl+K` → **Export book** (*Buch exportieren*) jumps straight to the export card, and `Ctrl+K` → **Change cover** (*Cover ändern*) to the cover.
 - Project page → tab **KDP texts** (*KDP-Texte*) in the group **Publish** (*Veröffentlichen*).
 
 ## How to use it
 
 1. Open **Book** and fill in **Book details**: **Author name** (*Autorenname*), **Copyright year**, **Subtitle**, **Imprint / copyright page** (*Impressum*; required for KDP in Germany), **Acknowledgements** (*Danksagung*) and **About the author** (*Über den Autor*). Save.
-2. Run the whole-book review and fix what matters; see [Checks and review](checks-and-review.md).
-3. Optionally open **Content notes and age recommendation** and click **Rate N chapters** (*N Kapitel bewerten*); the ratings arrive as a batch, usually within minutes. The recommended age also appears in **KDP texts**, for KDP's age range and adult content settings. Tick **Add a "Content notes" page before chapter 1** (*Seite „Inhaltshinweise“ vor Kapitel 1 in den Export aufnehmen*) if you want readers warned; edit its text if needed.
-4. Optionally open **Appendices** (*Anhänge*) and tick the appendices you want. Untick entries that should not appear, write your own line where the Bible description gives too much away, or click **Write spoiler-free with Claude** (*Spoilerfrei mit Claude formulieren*) and edit the result. **Use Bible text** (*Bible-Text verwenden*) goes back to the description.
-5. Under **Export for Kindle Create**, read the preflight. Fix errors; notes are warnings you may accept.
-6. Click **Word file for Kindle Create** (*Word-Datei für Kindle Create*), **EPUB** or **Markdown**.
-7. For a paperback, choose **Trim size** (*Format*), **Font size** (*Schriftgröße*) and **Paper** (*Papier*) under **Paperback PDF for KDP Print** and click **Create paperback PDF** (*Taschenbuch-PDF erstellen*). Upload the PDF in KDP as the paperback manuscript and enter the page count and paper in KDP's cover calculator.
-8. Tick **Book is finished** (*Buch ist fertig*) in the **Book** tab once the book is published or complete.
-9. In Kindle Create choose "New project from file", open the Word file and confirm the suggested chapters. Then mark the title page and copyright page as such.
-10. Open **KDP texts** and click **Generate all texts** (*Alle Texte erstellen*), or **Generate** (*Erstellen*) per field.
-11. Edit each field freely. To improve one, write feedback (e.g. "more mysterious, less plot") and click **Regenerate** (*Neu erstellen*). Fix every warning shown below a field.
-12. Use **Copy** (*Kopieren*) to paste each text into KDP. Paste the blurb into the "Source" view of the KDP description editor. Optionally include the blurb in the book export (**front matter** or **back matter**), and use the author bio as **About the author**.
-13. Below the listing texts, click **Generate** (*Erstellen*) in **Cover briefing** and **A+ content**. Edit and **Save** (*Speichern*) them, then **Copy** the briefing for your designer or paste the image prompt into an image AI, and set up the A+ modules in KDP under Marketing.
-14. For an audiobook, open **Audiobook** in **Book**. Click **Suggest pronunciations** (*Aussprache vorschlagen*, at most one Claude call) or **Add word** (*Wort hinzufügen*), one word per entry. Fill in **Sounds like** (*Klingt wie*), the **IPA** (*Lautschrift*) or both, and **Save**. Then choose **Export for speech synthesis (SSML)** (*Für Sprachsynthese exportieren*) or **Export for a narrator (text)** (*Für Sprecher exportieren*).
+2. Under **Cover**, choose your picture with **Upload cover** (*Cover hochladen*): JPEG or PNG, up to 20 MB. **Upload another cover** (*Anderes Cover hochladen*) replaces it, **View full size** (*In voller Größe ansehen*) opens it, and **Remove cover** (*Cover entfernen*) asks before it removes it.
+3. Run the whole-book review and fix what matters; see [Checks and review](checks-and-review.md).
+4. Optionally open **Content notes and age recommendation** and click **Rate N chapters** (*N Kapitel bewerten*); the ratings arrive as a batch, usually within minutes. The recommended age also appears in **KDP texts**, for KDP's age range and adult content settings. Tick **Add a "Content notes" page before chapter 1** (*Seite „Inhaltshinweise“ vor Kapitel 1 in den Export aufnehmen*) if you want readers warned; edit its text if needed.
+5. Optionally open **Appendices** (*Anhänge*) and tick the appendices you want. Untick entries that should not appear, write your own line where the Bible description gives too much away, or click **Write spoiler-free with Claude** (*Spoilerfrei mit Claude formulieren*) and edit the result. **Use Bible text** (*Bible-Text verwenden*) goes back to the description.
+6. Under **Export for Kindle Create**, read the preflight. Fix errors; notes are warnings you may accept.
+7. Click **Word file for Kindle Create** (*Word-Datei für Kindle Create*), **EPUB** or **Markdown**.
+8. For a paperback, choose **Trim size** (*Format*), **Font size** (*Schriftgröße*) and **Paper** (*Papier*) under **Paperback PDF for KDP Print** and click **Create paperback PDF** (*Taschenbuch-PDF erstellen*). Upload the PDF in KDP as the paperback manuscript and enter the page count and paper in KDP's cover calculator.
+9. Tick **Book is finished** (*Buch ist fertig*) in the **Book** tab once the book is published or complete.
+10. In Kindle Create choose "New project from file", open the Word file and confirm the suggested chapters. Then mark the title page and copyright page as such.
+11. Open **KDP texts** and click **Generate all texts** (*Alle Texte erstellen*), or **Generate** (*Erstellen*) per field.
+12. Edit each field freely. To improve one, write feedback (e.g. "more mysterious, less plot") and click **Regenerate** (*Neu erstellen*). Fix every warning shown below a field.
+13. Use **Copy** (*Kopieren*) to paste each text into KDP. Paste the blurb into the "Source" view of the KDP description editor. Optionally include the blurb in the book export (**front matter** or **back matter**), and use the author bio as **About the author**.
+14. Below the listing texts, click **Generate** (*Erstellen*) in **Cover briefing** and **A+ content**. Edit and **Save** (*Speichern*) them, then **Copy** the briefing for your designer or paste the image prompt into an image AI, and set up the A+ modules in KDP under Marketing.
+15. For an audiobook, open **Audiobook** in **Book**. Click **Suggest pronunciations** (*Aussprache vorschlagen*, at most one Claude call) or **Add word** (*Wort hinzufügen*), one word per entry. Fill in **Sounds like** (*Klingt wie*), the **IPA** (*Lautschrift*) or both, and **Save**. Then choose **Export for speech synthesis (SSML)** (*Für Sprachsynthese exportieren*) or **Export for a narrator (text)** (*Für Sprecher exportieren*).
 
 ## Example
 
@@ -94,6 +103,10 @@ Your crime novel is finished. The preflight warns "The imprint is missing" and "
 
 ## Tips and limits
 
+- BookForge looks at the content of a cover file, not at its name, and refuses anything but JPEG and PNG, damaged pictures and more than 10,000 pixels on a side. A picture less than 1,000 pixels high is accepted with a note that it is small for a shop; KDP recommends 2,560 × 1,600 pixels (height × width).
+- The cover is not in the Word file, the Markdown file or the paperback PDF: KDP takes it separately. KDP's help pages disagree on whether a PNG is accepted for the eBook cover, so upload a JPEG there.
+- Replacing or removing a cover deletes the old picture in BookForge; only an earlier project backup still has it.
+- A plot variant starts with a copy of the cover; adopting the variant keeps the original's. A translation has its own cover, because the title on it differs.
 - A pronunciation applies to the word wherever it stands, also in the German genitive ("Skarviks"). Listen to a short sample first: not every speech service supports IPA for every voice; without IPA, SSML uses **Sounds like** instead.
 - Many speech services limit the length of one request, so a long chapter may have to be split there. Check the rules of your audiobook distributor for announcements and for synthetic voices.
 - Only approved chapters are exported; others are left out with a note.

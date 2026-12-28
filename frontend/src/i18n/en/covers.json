@@ -1,0 +1,26 @@
+{
+  "covers": {
+    "heading": "Cover",
+    "alt": "Cover of “{{title}}”",
+    "intro": "JPEG or PNG, up to 20 MB. The cover appears wherever the book is shown, is part of the project backup and becomes the first page of the EPUB file. To sell the book, you also upload it to KDP on its own, there preferably as JPEG.",
+    "upload": "Upload cover",
+    "replace": "Upload another cover",
+    "uploading": "Uploading the picture …",
+    "size": "{{width}} × {{height}} pixels",
+    "small": "The picture is small for a shop: KDP asks for a height of at least 1,000 pixels and recommends 2,560 × 1,600 (height × width).",
+    "open": "View full size",
+    "remove": "Remove cover",
+    "confirmRemove": "Remove the cover of “{{title}}”? BookForge keeps no copy of the picture; only an earlier project backup still has it.",
+    "action": "Change cover",
+    "actionDesc": "Upload, replace or remove the picture"
+  },
+  "errors": {
+    "covers": {
+      "invalid_type": "This file is not a JPEG or PNG picture. Save the cover in one of these formats and upload it again.",
+      "damaged": "The picture is damaged or incomplete. Save it again and upload it once more.",
+      "too_large": "The file is too large. The limit is {{max_mb}} MB.",
+      "too_many_pixels": "The picture has too many pixels. The limit is {{max}} pixels per side.",
+      "not_found": "This book has no cover."
+    }
+  }
+}
