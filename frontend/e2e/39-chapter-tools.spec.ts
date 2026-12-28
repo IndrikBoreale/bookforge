@@ -334,6 +334,5 @@ test('the text begins at most 320 px from the top, also in a volume of a series'
   await page.goto(url(DEMO.project))
   await expect(editor(page)).not.toBeEmpty()
   const { y } = (await editor(page).boundingBox())!
-  console.log(`text starts at ${y}`)
   expect(y).toBeLessThanOrEqual(320)
 })
