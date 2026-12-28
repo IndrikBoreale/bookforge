@@ -437,3 +437,32 @@ test('a tick that waits while the page is left does not bring back a dropped tex
   expect(sent).toHaveLength(3)
   expect(await entry(api, base)).toMatchObject({ text: 'Alt', own_text: false })
 })
+
+test('a text typed while the next book loads is still saved to its own book', async ({ page, api }) => {
+  const other = `/projects/${await api.newProject('Anderes Buch')}`
+  const base = await newVolume(api)
+  const historyIndex = () => page.evaluate<number>('window.history.state.idx')
+  await page.goto(`${other}/book-info`)
+  await expect(page.locator('header.hero')).toBeVisible()
+  const start = await historyIndex()
+  await page.locator(`.side-recent a[href="${base}"]`).click()
+  await openArea(page, 'publish')
+  await expect(page.locator(`header.hero a[href="${base}/book-info"]`)).toBeVisible()
+  await openTab(page, 'bookInfo')
+  await page.getByRole('button', { name: t('appendix.title'), exact: true }).click()
+
+  const saves = await hold(page, 'PUT', `${base}/appendix`)
+  await include(page, 'Jonas').click()
+  await saves.arrived
+  // Straight back to the other book: until it is loaded, the page still shows this one
+  const load = await hold(page, 'GET', other)
+  await page.evaluate(`window.history.go(${start - (await historyIndex())})`)
+  await load.arrived
+  await entryText(page).fill(TYPED)
+  await entryText(page).blur()
+  await load.release()
+  await expect(entryText(page)).toHaveCount(0)
+  await saves.release()
+  await expect.poll(() => entry(api, base)).toMatchObject({ text: TYPED })
+  expect(await entry(api, base, 'Jonas')).toMatchObject({ include: false })
+})
