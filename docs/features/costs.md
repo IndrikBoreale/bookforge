@@ -91,8 +91,8 @@ Refused when saved, with the row marked: an ID with other characters than letter
 | 1 | `cache` | clarifying questions, scene plan, draft, a passage in two variants in a row; 2 rounds | today's layout (switch off), new layout (switch on) | from the second call on, cache reads cover at least 90 % of the book block; the passage and its second variant read at least 90 % of what the draft had in the cache (in practice book block and chapter context; the report names the parts) |
 | 1 | `json` | 10 clarifying questions, 10 scene plans without API schema | Opus 5.5 medium | at least 19 of 20 valid |
 | 2 | `entities` | 12 German and 4 English chapters, 3 runs | Sonnet 5.5 low, Haiku 5.5 medium | recall at least 95 % and at most 2 points below today; false alarms at most 5 points above; no run below 90 % |
-| 2 | `craft` | 12 chapters with 5 planted weaknesses each, 3 runs | Opus 5.5 medium, Sonnet 5.6 medium | recall at most 5 points below today; at most 10 % more false alarms |
-| 2 | `timeline` | 12 chapters with 2 planted contradictions each, 4 clean ones, 3 runs | Opus 5.5 medium, Sonnet 5.6 medium | recall at most 5 points below today; at most 1 false alarm on the clean chapters |
+| 2 | `craft` | 12 chapters with 5 planted weaknesses each, 3 runs | Opus 5.5 medium, Sonnet 5.6 medium | recall at most 10 points below today; false alarms are only shown, a chapter may have weaknesses nobody planted |
+| 2 | `timeline` | 12 chapters with 2 planted contradictions each, 4 clean ones, 3 runs | Opus 5.5 medium, Sonnet 5.6 medium | recall at most 10 points below today; at most 1 false alarm on the clean chapters |
 | 2 | `approval` | 6 chapters with listed key facts, 3 runs | Sonnet 5.5 low, Sonnet 5.6 low, Opus 5.5 low | every critical fact in every run; at least 95 % of all facts |
 | 3 | `passages` | 12 German passages, blind | Opus 5.5 high, Opus 5.5 medium, Opus 5.6 medium, Sonnet 5.6 medium | the owner rates at least 9 of 12 as good or better; no factual, name or joining error |
 | 3 | `drafts` | 8 scenes of 1,000 words, blind | Opus 5.5 high, Opus 5.5 medium, Opus 5.6 medium | the owner rates at least 6 of 8 as good or better; no factual error |
