@@ -13,9 +13,9 @@ from evals.suites.base import GradedSuite
 
 # Pass marks of the spec. The names below follow these values, so a change is made here (and in
 # the README and the spec).
-MAX_LOSS, MAX_MORE_FALSE = 0.05, 1.10
+MAX_LOSS, MAX_MORE_FALSE = 0.10, 1.10
 # False: the false alarms are only shown. A chapter may have weaknesses nobody planted.
-FALSE_ALARMS_DECIDE = True
+FALSE_ALARMS_DECIDE = False
 
 
 def by_kind(

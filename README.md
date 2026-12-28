@@ -139,8 +139,9 @@ After the first run, put your API key into `.env` (`ANTHROPIC_API_KEY=sk-ant-...
 | `ANTHROPIC_API_KEY` | (empty) | Required. Your Anthropic API key. |
 | `BOOKFORGE_MODEL_WRITER` | `claude-opus-5-5` | Model that writes chapters. |
 | `BOOKFORGE_MODEL_ANALYSIS` | `claude-opus-5-5` | Model for checks and analysis. |
-| `BOOKFORGE_MODEL_REVIEW` | `claude-sonnet-5-5` | Cheaper model for review steps (e.g. the autopilot's chapter review) and routine steps after a draft or approval: chapter summaries, entity extraction, outline tracking and timeline proposals. |
-| `BOOKFORGE_MODEL_FAST` | `claude-haiku-5-5` | Fast model for small picks, e.g. locating the passage of a review finding or the autopilot's check of a rewritten passage. |
+| `BOOKFORGE_MODEL_CHECK` | `claude-sonnet-5-6` | Model for the editorial review and the timeline check of a chapter. |
+| `BOOKFORGE_MODEL_REVIEW` | `claude-sonnet-5-5` | Cheaper model for review steps (e.g. the autopilot's chapter review) and routine steps after a draft or approval: chapter summaries, outline tracking and timeline proposals. |
+| `BOOKFORGE_MODEL_FAST` | `claude-haiku-5-5` | Fast model for small jobs, e.g. the Story Bible suggestions from a chapter, locating the passage of a review finding or the autopilot's check of a rewritten passage. |
 | `BOOKFORGE_PLAN_SHARES_CACHE` | `true` | Saves costs: clarifying questions and scene plans read the book context that a draft keeps in Claude's prompt cache. Claude's answer format is then described in the prompt instead of enforced by the API; an unusable answer is asked for once more. `false` goes back to the enforced format. |
 | `DEFAULT_BOOK_LANGUAGE` | `de` | Book language reported to the interface as the default. |
 | `BOOKFORGE_DATA` | `./data` | Where books, texts and databases are stored. |

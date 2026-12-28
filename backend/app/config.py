@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     bookforge_model_analysis: str = "claude-opus-5-5"
     # Cheaper model for evaluation steps (M19 autopilot review)
     bookforge_model_review: str = "claude-sonnet-5-5"
+    # M32: editorial review and timeline check, compared with the analysis model before the switch
+    bookforge_model_check: str = "claude-sonnet-5-6"
     # Fast model for small picks (M20: locating the passage of a finding)
     bookforge_model_fast: str = "claude-haiku-5-5"
     # M32: clarifying questions and scene plan read the draft's cached book block. Their JSON is

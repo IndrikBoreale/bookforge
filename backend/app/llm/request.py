@@ -12,6 +12,8 @@ Effort = Literal["low", "medium", "high", "xhigh", "max"]
 
 # If the safety filters refuse, a fallback model takes over on the server side.
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
+# Models the API offers no server-side fallback for (by the start of their ID)
+WITHOUT_FALLBACK = ("claude-haiku-",)
 
 
 def _client():

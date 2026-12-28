@@ -27,6 +27,7 @@ from app.llm.blocks import System
 from app.llm.reading import answer_begun, current_cancel, read_in_thread
 from app.llm.request import (  # noqa: F401 (re-exported)
     FALLBACK_BETA,
+    WITHOUT_FALLBACK,
     Effort,
     _check_key,
     _client,
@@ -207,8 +208,9 @@ def complete_json(
     read: Callable[[Any], Any] | None = None,
     second_try: bool = True,
 ) -> Any:
-    """Response as JSON, guaranteed schema-conformant by output_config.format; an invalid one is
-    asked again once from the next stronger model (`profiles.stronger_model`).
+    """Response as JSON, guaranteed schema-conformant by output_config.format; an invalid one, or
+    a refusal of a model without server-side fallback, is asked again once from the next stronger
+    model (`profiles.stronger_model`).
     prefix, profile: as for complete().
     read: turns the parsed JSON into the result; if it raises `llm.invalid_json`, the answer
     counts as invalid too.
@@ -226,12 +228,14 @@ def complete_json(
     try:
         return ask(first)
     except AppError as exc:
-        if profile is None or not second_try or exc.detail["code"] != "llm.invalid_json":
+        code = exc.detail["code"]
+        refused = code == "llm.refused" and first.startswith(WITHOUT_FALLBACK)
+        if profile is None or not second_try or not (code == "llm.invalid_json" or refused):
             raise
         stronger = profiles.stronger_model(profile, first)
         if stronger is None:
             raise
-    log.warning("Invalid answer from %s for %s, asking %s", first, profile, stronger)
+    log.warning("%s from %s for %s, asking %s", code, first, profile, stronger)
     return ask(stronger)
 
 
