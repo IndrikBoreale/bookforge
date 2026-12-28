@@ -149,7 +149,7 @@ export function useChapterActions({
   }
 
   async function expand() {
-    if (!ask(t('lengthLimits.confirmExpand', { number }), lostByWriting())) return
+    if (!ask(t('lengthLimits.confirmExpand', { number }), acceptedLoss, lostByWriting())) return
     setDecision(null)
     await writing.write((onEvent, signal) => chaptersApi.streamExpand(slug, number, onEvent, signal), { save: ensureSaved })
   }

@@ -75,6 +75,22 @@ for (const what of ['text', 'notes'] as const) {
     await expect(input).not.toHaveValue(HERE)
     expect(asked.texts).toHaveLength(2)
   })
+
+  test(`an expansion by Claude asks before it drops unsaved ${what} of the accepted chapter`, async ({ page, api }) => {
+    const { slug, input } = await typedAndAccepted(page, api, what)
+    const asked = questions(page)
+    const expand = button(page, t('lengthLimits.expand'))
+    await expand.click()
+    expect(asked.texts).toEqual([`${t('lengthLimits.confirmExpand', { number: 1 })}\n\n${t('leave.replacesAccepted')}`])
+    await expect(input).toHaveValue(HERE)
+    expect(await status(api, slug)).toBe('approved')
+
+    asked.accept = true
+    await expand.click()
+    await expect(editor(page)).toBeEditable()
+    await expect(input).not.toHaveValue(HERE)
+    expect(asked.texts).toHaveLength(2)
+  })
 }
 
 test('an accepted correction asks before it drops unsaved notes of the accepted chapter', async ({ page, api }) => {
