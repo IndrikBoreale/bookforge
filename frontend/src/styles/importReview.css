@@ -1,0 +1,8 @@
+/* Review page of an imported book (M34) */
+.import-review .import-review-entry { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 0 var(--sp-3); }
+.import-review .import-review-entry > input { margin-top: 5px; }
+.import-review .entity-head label { color: var(--tx); cursor: pointer; }
+.import-review .import-review-entry.rejected > div > :is(.entity-head, p) { opacity: 0.55; }
+/* Always in reach below a long list, so it stays low */
+.import-review .import-review-accept { position: sticky; bottom: var(--sp-3); display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); padding-block: var(--sp-3); }
+.import-review .import-review-accept p { margin: 0; }

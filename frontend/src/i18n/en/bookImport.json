@@ -1,4 +1,10 @@
 {
+  "tabs": {
+    "importReview": "Review import"
+  },
+  "tabDesc": {
+    "importReview": "Everything the imported book suggests on one page, accepted with one click."
+  },
   "bookImport": {
     "file": "Finished book (EPUB, PDF, Markdown or text)",
     "title": "Title of the volume",
@@ -6,11 +12,55 @@
     "importing": "Importing…",
     "hint": "For volumes written outside BookForge: the book becomes the next volume, split into chapters at its headings. Claude then writes a summary and Bible suggestions for every chapter, so later volumes know the story. Use its menu to move the volume up if it comes earlier in the series.",
     "started": "Imported. Claude is now writing the chapter summaries and Bible suggestions.",
-    "checkBible": "Check the suggested Bible entries afterwards and move them to the series Bible.",
+    "checkImport": "Then check on one page what goes into the series.",
     "progress": "Import: {{done}} of {{total}} chapters processed.",
     "checkBook": "The suggested book info is then waiting on its own page.",
     "resume": "Resume",
     "interrupted": "The last run was interrupted by a restart. It does not continue on its own, so no costs arise unasked."
+  },
+  "importReview": {
+    "intro": "Everything is selected: deselect what does not fit and accept the rest with one click.",
+    "introMore": "Accepted entries go into the series Bible, so later volumes know them. If it already has an entry with the same name, the new description applies from this volume on. What you deselect is rejected and not suggested again. BookForge backs up the project first if automatic backups are on.",
+    "introBook": "Everything is selected: deselect what does not fit and accept the rest with one click.",
+    "introBookMore": "Accepted entries are confirmed in the Story Bible of this book. What you deselect is rejected and not suggested again. BookForge backs up the project first if automatic backups are on.",
+    "running": "The import is still running and may add suggestions. You can accept them once it is done.",
+    "empty": "Nothing is waiting for you here.",
+    "group": {
+      "character": "Characters",
+      "place": "Places",
+      "organization": "Organisations",
+      "item": "Items",
+      "term": "Terms"
+    },
+    "selected": "{{selected}} of {{total}} selected",
+    "all": "All",
+    "none": "None",
+    "allOf": "Select all: {{group}}",
+    "noneOf": "Select none: {{group}}",
+    "fromChapter": "from chapter {{number}}",
+    "changed": "changed",
+    "closeEdit": "Close",
+    "undo": "Undo change",
+    "finish": "Accept",
+    "rejects_one": "{{count}} deselected entry will be rejected and not suggested again.",
+    "rejects_other": "{{count}} deselected entries will be rejected and not suggested again.",
+    "toMove_one": "{{count}} entry of this volume you already confirmed moves to the series Bible too.",
+    "toMove_other": "{{count}} entries of this volume you already confirmed move to the series Bible too.",
+    "accept_one": "Accept {{count}} entry",
+    "accept_other": "Accept {{count}} entries",
+    "rejectAll_one": "Reject {{count}} entry",
+    "rejectAll_other": "Reject {{count}} entries",
+    "move_one": "Move {{count}} entry to the series",
+    "move_other": "Move {{count}} entries to the series",
+    "accepting": "Accepting …",
+    "done": "Accepted: {{accepted}}, rejected: {{rejected}}.",
+    "moved_one": "{{count}} entry is new in the series Bible.",
+    "moved_other": "{{count}} entries are new in the series Bible.",
+    "described": "Already in the series, described anew from this volume on: {{names}}.",
+    "kept": "These entries stay in the volume because they overlap with an entry of the series Bible: {{names}}. Later volumes do not know them.",
+    "openBible": "Open Story Bible",
+    "waiting_one": "{{count}} suggestion from the import is waiting for you.",
+    "waiting_other": "{{count}} suggestions from the import are waiting for you."
   },
   "costs": {
     "actions": {
@@ -19,7 +69,9 @@
   },
   "errors": {
     "book_import": {
-      "empty": "The file contains no text."
+      "empty": "The file contains no text.",
+      "not_imported": "BookForge did not import this book, so there is nothing to review here.",
+      "running": "The import is still running. You can accept the suggestions once it is done."
     }
   },
   "ui": {

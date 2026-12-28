@@ -52,7 +52,7 @@ Every book is a project. The dashboard lists your projects and creates new ones;
 - **Covers**: every book shows its cover, or a placeholder with its title in a colour of its own; how to upload one: [Publishing](publish.md).
 - **Overview**: the first page of every book. **Your next step** says what comes next and why, with one button that leads there. Nothing starts or is approved by itself, and every other page stays open to you at any time.
   - Until there is a first chapter, it shows how a book comes together: plan, write, check, publish, with the part you are in.
-  - After that, it lists all chapters with their status, and **Waiting for you** with proposed Story Bible entries, proposed timeline and relationship changes, open findings and suggestions for the book info. Only what is there is listed.
+  - After that, it lists all chapters with their status, and **Waiting for you** with proposed Story Bible entries (for an imported book the link leads to **Review import**), proposed timeline and relationship changes, open findings and suggestions for the book info. Only what is there is listed.
   - It also shows genre, language and the series of the book, and its cover, which you can change right there.
 - **Book info suggestions**: after a script upload or a book import, BookForge suggests author name, imprint, acknowledgements and similar details for the book info.
 

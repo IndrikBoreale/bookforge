@@ -6,7 +6,7 @@
     "save": "Save and leave",
     "discard": "Discard",
     "anyway": "Leave anyway",
-    "notStored": "What you entered for Claude here (feedback, an instruction, a decision or an edited fix) is not stored by BookForge. If you leave, it is lost.",
+    "notStored": "What you entered here (feedback or an instruction for Claude, a decision, an edited fix, your selection when reviewing an import) is not stored by BookForge. If you leave, it is lost.",
     "stay": "Stay",
     "replacesProposal": "You are editing a proposal and have not saved it yet. New proposals can replace it, and your text is lost then. Continue anyway?",
     "replacesAnswer": "You entered an answer of your own and have not saved it yet. It will be lost. Continue anyway?",

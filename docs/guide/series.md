@@ -11,8 +11,9 @@ readme:
   order: 90
   name: Import finished books
   text: Imports an existing book (e.g. an already published volume) into a series, split into chapters
-    and marked as finished, so the next volume can build on it.
-  links: '[Spec](docs/features/series.md)'
+    and marked as finished. One page lists what Claude found in it; one click accepts it, so the next
+    volume can build on it.
+  links: '[Spec](docs/features/series.md), [Review](docs/features/import-review.md)'
 -->
 
 # Series and book import
@@ -28,27 +29,29 @@ A series groups books as volumes. All volumes share the genre, style settings, n
 - **Costs of the series**: the series page shows what the series and each volume have cost so far, with plot variants and translations.
 - **Recap**: a summary per volume that later volumes use as context and in their whole-book review.
 - **Book import**: imports a finished book (EPUB, PDF, Markdown or text) as the next volume, split into chapters at its headings and marked as finished. Claude then writes a summary and Bible suggestions for every chapter.
+- **Review import**: one page lists the characters, places, organisations, items and terms Claude found in the imported book. All are selected; you deselect or edit what does not fit and accept the rest with one click. They then go into the series Bible, so later volumes know them.
 
 ## Where to find it
 
 - Sidebar → **Projects** (*Projekte*): the series card lists your series and creates a new one.
 - The series page opens from the series card or with **Open series** (*Reihe öffnen*) on a volume. It lists the **Volumes** (*Bände*) with cover, state and **Cost so far** (*Kosten bisher*). The menu (three dots) at the right end of a volume has **View recap** (*Rückblick ansehen*), **Move up** (*Nach oben verschieben*), **Move down** (*Nach unten verschieben*) and **Remove from series** (*Aus Reihe entfernen*). Below the volumes are the forms for the next volume and the import and, closed at first, the **Series Bible** (*Reihen-Bible*) with the number of its entries and the **Series settings** (*Einstellungen der Reihe*) with the description and **Delete series** (*Reihe löschen*).
 - In a volume: the **Overview** (*Übersicht*) names the volume number and the series and links to the series page; the **Story Bible** tab shows the entries from the series; its **Settings** (*Einstellungen*) show under **Series settings** (*Einstellungen der Reihe*) which settings are the volume's own.
+- In an imported volume: the tab **Review import** (*Import prüfen*) in the area **Plan** (*Planen*). The series page, the note after an import and **Waiting for you** (*Wartet auf dich*) on the **Overview** link to it.
 
 ## How to use it
 
 1. On **Projects**, enter a **Series title** (*Titel der Reihe*) in the series card. Under **Start from** (*Beginnen mit*), choose **Empty series** (*Leere Reihe*) or an existing book as volume 1, then **Create series** (*Reihe anlegen*).
 2. On the series page, add volumes with **Start next volume** (*Nächsten Band beginnen*) or **Add as volume** (*Als Band hinzufügen*) for an existing book of the same language and genre.
 3. To import a finished book, choose the file under **Finished book**, enter the **Title of the volume** (*Titel des Bands*) and click **Import finished book** (*Fertiges Buch importieren*). Move the volume up with **Move up** in its menu if it comes earlier in the series; its entries and descriptions move with it. The import runs in the background.
-4. After the import, check the suggested Bible entries in the volume's **Story Bible** and the suggested book info under **Book info** (*Buchangaben*).
-5. In a volume's **Story Bible**, click **Move confirmed entries of this volume to the series** to share them with all later volumes.
+4. When the import is done, open **Review import** (*Import prüfen*). Clear the checkbox of what does not fit, or use **All** (*Alle*) and **None** (*Keine*) for a whole group. **Edit** (*Bearbeiten*) changes the name, the aliases and the description in place. Then click **Accept … entries** (*… Einträge übernehmen*). The suggested book info waits under **Book info** (*Buchangaben*).
+5. In a volume written in BookForge, entries move to the series Bible when you approve their chapter. For others, click **Move confirmed entries of this volume to the series** in its **Story Bible**.
 6. When a volume is finished, choose **View recap** in its menu on the series page, click **Generate recap** (*Rückblick erstellen*), and **Edit recap** (*Rückblick bearbeiten*) if needed. Regenerate it when chapters were approved after the recap.
 7. When a volume written in BookForge is done, tick **Book is finished** (*Buch ist fertig*) in its **Export** (*Export*) tab, so it counts fully in the series progress.
 8. If a volume changed shared settings, open its **Settings** and use **Use series settings** (*Einstellungen der Reihe nutzen*) to undo it or **Apply to whole series** (*Für ganze Reihe übernehmen*) to share it.
 
 ## Example
 
-You published volume 1 of a trilogy before you used BookForge. Create a series "The Salt Crown", import the volume 1 EPUB, and let Claude summarise its 32 chapters. You confirm the 40 suggested Bible entries and move them to the series Bible. Then you start volume 2: its first chapter already knows that Captain Ivo lost his ship in volume 1, and its whole-book review reports a contradiction with an earlier volume when Ivo suddenly sails it again. In volume 2, you describe Ivo for this volume as "now a harbour master", which applies from volume 2 on.
+You published volume 1 of a trilogy before you used BookForge. Create a series "The Salt Crown", import the volume 1 EPUB, and let Claude summarise its 32 chapters. On **Review import** you deselect 3 of the 40 suggested entries, correct the name of a ship and accept the rest with one click. Then you start volume 2: its first chapter already knows that Captain Ivo lost his ship in volume 1, and its whole-book review reports a contradiction with an earlier volume when Ivo suddenly sails it again. In volume 2, you describe Ivo for this volume as "now a harbour master", which applies from volume 2 on.
 
 ## Tips and limits
 
@@ -65,5 +68,9 @@ You published volume 1 of a trilogy before you used BookForge. Create a series "
 - The costs are those recorded on this computer, also for a volume that is not here. A book you remove from the series no longer counts, and neither does a translation whose project is not on this computer.
 - A recap counts towards the budget of its volume. If that is used up, **Generate recap** asks first; **Start next volume** then starts the volume without a recap of the last one, and you can generate it afterwards.
 - A book import costs one summary and Bible suggestion per chapter; an interrupted import does not continue on its own, so use **Resume** (*Fortsetzen*).
+- What you deselect on **Review import** is rejected and not suggested again; the page says so before you click. BookForge backs up the project first, if automatic backups are on. Entries you confirmed yourself in the **Story Bible** are not listed, but they move to the series too.
+- If the series Bible already has an entry of the same kind and name, the new description applies from the imported volume on. A later volume in which that entry began keeps the description it had. Entries that only overlap, for example in an alias, stay in the volume's **Story Bible**, and the page names them: rename one of the two there or on the series page, then use **Move confirmed entries of this volume to the series**.
+- You can accept only once the import has ended, also if it stopped halfway. If accepting is interrupted, open the page again and click once more: it goes on where it stopped.
+- Books you imported with an older version have the page too, with the suggestions that are still open.
 
-Technical specs: [Series](../features/series.md), [Review an imported book](../features/import-review.md) (planned)
+Technical specs: [Series](../features/series.md), [Review an imported book](../features/import-review.md)

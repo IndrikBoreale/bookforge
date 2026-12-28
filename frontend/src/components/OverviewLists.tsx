@@ -7,7 +7,7 @@ import type { Area } from '../projectTab'
 import { useFormat } from '../useFormat'
 
 const AREAS: Area[] = ['plan', 'write', 'check', 'publish']
-const PAGES: Record<WaitingKind, string> = { bible: 'bible', timeline: 'timeline', findings: 'book#fixes', book_info: 'book-info' }
+const PAGES: Record<WaitingKind, string> = { bible: 'bible', import_review: 'import-review', timeline: 'timeline', findings: 'book#fixes', book_info: 'book-info' }
 
 /** The way of a book, for one that has no chapter yet. */
 export function OverviewAreas({ current }: { current: Area }) {

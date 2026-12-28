@@ -32,7 +32,7 @@ StepCode = (
     | ChapterStep
 )
 # What the author has to look through, each with a page of its own
-WaitingKind = Literal["bible", "timeline", "findings", "book_info"]
+WaitingKind = Literal["bible", "import_review", "timeline", "findings", "book_info"]
 
 
 class OtherBook(BaseModel):

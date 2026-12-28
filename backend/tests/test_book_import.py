@@ -1,26 +1,17 @@
-import json
-
 import pytest
 
 from app.bible import store as bible_store
 from app.book_import import service
 from app.book_import.split import CHUNK_WORDS, split_chapters
 from app.chapters import store as chapters
-from app.errors import AppError
 from app.generation import context
 from app.jobs import runner
 from app.llm import client as llm
 from app.projects import store as projects
 from app.series import bible as series_bible
 from app.series import recap
+from tests.helpers.book_import import STORY, book, fake_llm, upload
 from tests.helpers.threads import hold, run_inline
-
-STORY = " ".join(["Die Wellen schlugen an die Klippen."] * 20)
-
-
-def book(*chapters_: str) -> str:
-    return "Die Nebelküste\n\nRoman\n\n" + "\n\n".join(chapters_)
-
 
 # --- Splitting -------------------------------------------------------------------
 
@@ -89,29 +80,6 @@ def series(client):
     return response.json()["slug"]
 
 
-def fake_llm(calls=None, fail_at=None):
-    def fake(**kw):
-        if calls is not None:
-            calls.append(kw)
-        if fail_at is not None and len(calls) >= fail_at:
-            raise AppError(502, "llm.unavailable")
-        if "schema" in kw:
-            return json.dumps(
-                {"entities": [{"type": "character", "name": "Mara", "description": "Fischerin"}]}
-            )
-        return "Zusammenfassung."
-
-    return fake
-
-
-def upload(client, series, text, name="band1.md", title="Die Nebelküste"):
-    return client.post(
-        f"/api/series/{series}/volumes/import",
-        files={"file": (name, text.encode("utf-8"), "text/markdown")},
-        data={"title": title},
-    )
-
-
 def test_import_creates_processed_volume(client, series):
     llm.set_llm(fake_llm())
     response = upload(client, series, book(f"Kapitel 1\n\n{STORY}", f"Kapitel 2\n\n{STORY}"))
@@ -140,7 +108,14 @@ def test_import_creates_processed_volume(client, series):
     assert series_bible.list_entities(series) == []
 
     status = client.get(f"/api/projects/{slug}/import").json()
-    assert status == {"total": 2, "done": 2, "running": False, "error": None, "interrupted": False}
+    assert status == {
+        "total": 2,
+        "done": 2,
+        "running": False,
+        "to_review": 1,
+        "error": None,
+        "interrupted": False,
+    }
 
 
 def test_next_volume_gets_recap_of_imported_volume(client, series):
@@ -166,7 +141,14 @@ def test_failed_processing_can_be_resumed(client, series):
     llm.set_llm(fake_llm())
     status = client.post(f"/api/projects/{slug}/import/resume").json()
     status = client.get(f"/api/projects/{slug}/import").json()
-    assert status == {"total": 2, "done": 2, "running": False, "error": None, "interrupted": False}
+    assert status == {
+        "total": 2,
+        "done": 2,
+        "running": False,
+        "to_review": 1,
+        "error": None,
+        "interrupted": False,
+    }
 
 
 def restart(slug: str) -> None:
@@ -198,7 +180,14 @@ def test_state_survives_a_restart(client, series, monkeypatch):
     llm.set_llm(fake_llm())
     client.post(f"/api/projects/{slug}/import/resume")
     status = client.get(f"/api/projects/{slug}/import").json()
-    assert status == {"total": 2, "done": 2, "running": False, "error": None, "interrupted": False}
+    assert status == {
+        "total": 2,
+        "done": 2,
+        "running": False,
+        "to_review": 1,
+        "error": None,
+        "interrupted": False,
+    }
 
 
 def test_import_rejects_empty_and_unknown_files(client, series):

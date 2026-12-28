@@ -19,6 +19,8 @@
       "none": "Gerade wartet nichts auf dich.",
       "bible_one": "{{count}} vorgeschlagener Eintrag der Story Bible",
       "bible_other": "{{count}} vorgeschlagene Einträge der Story Bible",
+      "import_review_one": "{{count}} vorgeschlagener Eintrag aus dem Import",
+      "import_review_other": "{{count}} vorgeschlagene Einträge aus dem Import",
       "timeline_one": "{{count}} vorgeschlagene Änderung an Zeitlinie und Beziehungen",
       "timeline_other": "{{count}} vorgeschlagene Änderungen an Zeitlinie und Beziehungen",
       "findings_one": "{{count}} offener Fund aus der Prüfung",
@@ -28,6 +30,7 @@
     },
     "unreadable": {
       "bible": "Einträge der Story Bible nicht lesbar",
+      "import_review": "Vorschläge aus dem Import nicht lesbar",
       "timeline": "Zeitlinie nicht lesbar",
       "findings": "Funde nicht lesbar",
       "book_info": "Vorschläge für die Buchangaben nicht lesbar"
