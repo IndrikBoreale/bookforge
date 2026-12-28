@@ -92,7 +92,8 @@
       "payoff_before_planted": "The payoff cannot come before the chapter where the setup is planted.",
       "nothing_to_plan": "All chapters are pinned or already approved. Unpin a chapter or raise the number of chapters.",
       "pinned_beyond_target": "Chapter {{number}} is pinned or already approved, but the outline should have only {{target}} chapters. Unpin it or raise the number of chapters.",
-      "incomplete": "Claude returned too few chapters to fill the outline up to the pinned chapter {{number}}. The current outline stays. Please try again."
+      "incomplete": "Claude's proposal does not fit between the pinned chapters: chapters are missing or numbers appear twice. The current outline stays. Please try again.",
+      "changed": "The outline was changed while Claude was planning it. Your changes stay and the proposal was discarded. Reload the page and try again."
     }
   }
 }

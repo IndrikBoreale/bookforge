@@ -92,7 +92,8 @@
       "payoff_before_planted": "Die Auflösung kann nicht vor dem Kapitel liegen, in dem die Vorausdeutung gesetzt wird.",
       "nothing_to_plan": "Alle Kapitel sind fixiert oder schon freigegeben. Löse ein Kapitel oder erhöhe die Anzahl der Kapitel.",
       "pinned_beyond_target": "Kapitel {{number}} ist fixiert oder schon freigegeben, der Buchplan soll aber nur {{target}} Kapitel haben. Löse es oder erhöhe die Anzahl der Kapitel.",
-      "incomplete": "Claude hat zu wenige Kapitel geliefert, um den Plan bis zum fixierten Kapitel {{number}} zu füllen. Der bisherige Buchplan bleibt. Bitte erneut versuchen."
+      "incomplete": "Claudes Vorschlag passt nicht zwischen die fixierten Kapitel: Es fehlen Kapitel oder Nummern kommen doppelt vor. Der bisherige Buchplan bleibt. Bitte erneut versuchen.",
+      "changed": "Der Buchplan wurde geändert, während Claude ihn geplant hat. Deine Änderungen bleiben, der Vorschlag wurde verworfen. Lade die Seite neu und versuche es erneut."
     }
   }
 }

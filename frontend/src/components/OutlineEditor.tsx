@@ -55,6 +55,8 @@ export default function OutlineEditor({
   const outline = useApiData(() => outlineApi.getOutline(slug), [slug, limitsVersion])
   const { values, dirty, edit, discard } = useEdits(toDraft(outline.data))
   const { entries, target } = values
+  // Without the loaded outline a save would store an empty one
+  const locked = busy || !outline.data
   const length = outline.data?.length ?? null
   // Approved chapters and those shared with the original stay anyway; the number is the place in the list
   const fixed = (index: number) => index < shared || (outline.data?.fixed ?? []).includes(index + 1)
@@ -126,7 +128,7 @@ export default function OutlineEditor({
               type="number"
               min={1}
               max={200}
-              disabled={busy}
+              disabled={locked}
               placeholder={t('outline.targetAuto')}
               value={target ?? ''}
               onChange={(e) => edit({ target: chapterValue(e.target.value) })}
@@ -140,7 +142,7 @@ export default function OutlineEditor({
               onChange={(e) => setInstructions(e.target.value)}
             />
           </label>
-          <button disabled={busy} onClick={() => void generate()}>
+          <button disabled={locked} onClick={() => void generate()}>
             {busyKey === 'generate' ? t('outline.generating') : t('outline.generate')}
           </button>
         </div>
@@ -230,10 +232,10 @@ export default function OutlineEditor({
           ))}
         </ol>
         <div className="row">
-          <button className="secondary" disabled={busy} onClick={() => insert(entries.length)}>
+          <button className="secondary" disabled={locked} onClick={() => insert(entries.length)}>
             {t('outline.add')}
           </button>
-          <button disabled={busy || !dirty} onClick={() => void run(store, 'save')}>
+          <button disabled={locked || !dirty} onClick={() => void run(store, 'save')}>
             {t('common.save')}
           </button>
           {saved && !dirty && <span className="good">{t('outline.saved')}</span>}

@@ -49,7 +49,8 @@ def fit_targets(
 ) -> list[int]:
     """Fills missing targets with the guide value, keeps every target within the chapter
     limits and scales all targets so their sum meets the book limits where possible.
-    The targets at the positions `fixed` count in the sum, but stay as they are."""
+    The targets at the positions `fixed` count in the sum, but stay as they are; if they leave
+    the others too little room, the sum misses the book limits."""
     limits = project.length
     guide = guide_words(project, len(targets))
     values = [
@@ -64,8 +65,11 @@ def fit_targets(
         goal, rounding = limits.book_words_max, math.floor
     if goal is None or total <= kept:
         return values
+    least = limits.chapter_words_min or guide // 2
+    if fixed and goal - kept < least * (len(values) - len(fixed)):
+        return values  # No room for real chapters: the length report warns instead
     for _ in range(5):  # Clamping can leave a rest: spread it over the remaining chapters
-        factor = max(goal - kept, 0) / (total - kept)
+        factor = (goal - kept) / (total - kept)
         values = [
             v if i in fixed else clamp(int(rounding(v * factor / STEP) * STEP), limits)
             for i, v in enumerate(values)

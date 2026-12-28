@@ -187,6 +187,7 @@ def generate_outline(
         entry.target_words = c.target_words or None  # Not checked: brought into the limits below
         new.append((getattr(c, "number", 0), entry))
     entries = pinned.merge(held, new)
+    pinned.check_unchanged(slug, current)
     fixed = {number - 1 for number in held}
     targets = length.fit_targets([e.target_words for e in entries], project, fixed)
     for i, target in enumerate(targets):

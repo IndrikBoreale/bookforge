@@ -2,6 +2,7 @@
 
 import pytest
 
+from app.llm import client as client_module
 from app.outline import length, store
 from app.outline.models import OutlineEntryInput
 from app.projects import store as projects
@@ -77,8 +78,18 @@ def test_new_chapters_fill_the_places_between(client, slug, numbers, expected):
     assert titles(slug) == expected
 
 
-@pytest.mark.parametrize(("numbers", "code"), [((1,), "incomplete"), ((2, 4), "empty")])
-def test_an_answer_with_too_few_chapters_changes_nothing(client, slug, numbers, code):
+@pytest.mark.parametrize(
+    ("numbers", "code"),
+    [
+        ((1,), "incomplete"),  # Too few for chapter 4
+        ((1, 3, 6), "incomplete"),  # "Neu 6" follows a chapter 5 that is missing
+        ((1, 1, 3), "incomplete"),  # "Neu 3" would land behind chapter 4
+        ((2, 4), "empty"),
+    ],
+)
+def test_an_answer_that_does_not_fit_between_the_kept_chapters_changes_nothing(
+    client, slug, numbers, code
+):
     before = store.get_outline(slug)
     claude(*numbers)
     response = generate(client, slug)
@@ -99,6 +110,32 @@ def test_what_cannot_work_is_refused_before_claude_is_asked(client, slug):
         response = generate(client, slug, target_chapters=target)
         assert response.json()["detail"]["code"] == "outline.nothing_to_plan"
     assert llm.calls == []
+
+
+def test_an_approved_outline_can_be_continued_without_a_number(client, slug):
+    store.save_outline(slug, [OutlineEntryInput(title="Alt")])
+    approve_chapter(slug, 1)
+    claude(2, 3)
+    generate(client, slug)
+    assert titles(slug) == ["K1", "Neu 2", "Neu 3"]
+
+
+@pytest.mark.parametrize("edit", [{"notes": "Neu notiert"}, {"pinned": False}])
+def test_an_outline_changed_while_claude_plans_is_not_overwritten(client, slug, edit):
+    entries = [OutlineEntryInput(**e.model_dump()) for e in store.get_outline(slug).entries]
+    entries[1] = entries[1].model_copy(update=edit)
+    llm = claude(1, 3)
+    answer = llm.__call__
+
+    def meanwhile(**kwargs):
+        store.save_outline(slug, entries, 4)
+        return answer(**kwargs)
+
+    client_module.set_llm(meanwhile)
+    response = generate(client, slug)
+    assert response.json()["detail"]["code"] == "outline.changed"
+    assert titles(slug) == ["Alt 1", "Alt 2", "Alt 3", "Alt 4"]
+    assert store.get_outline(slug).entries[1].model_dump().items() >= edit.items()
 
 
 def test_a_fully_pinned_outline_can_grow(client, slug):
@@ -134,8 +171,16 @@ def test_word_targets_of_kept_chapters_count_but_stay(client, slug):
     assert words == [4000, 2000, 4000, 2000]
 
 
-def test_kept_chapters_above_the_book_maximum_leave_the_smallest_target(client, slug):
-    limits = {"book_words_max": 3000, "chapter_words_min": 500}
+@pytest.mark.parametrize(
+    ("limits", "expected"),
+    [
+        ({"book_words_max": 3000}, 3000),  # Nothing left: the length report warns instead
+        ({"book_words_max": 4200}, 3000),  # 200 words are no chapter
+        ({"book_words_max": 6500}, 2500),
+        ({"book_words_max": 4200, "chapter_words_max": 2500}, 2500),
+    ],
+)
+def test_kept_chapters_never_squeeze_the_others_to_nothing(client, slug, limits, expected):
     client.patch(f"/api/projects/{slug}", json={"length": limits})
     project = projects.get_project(slug)
-    assert length.fit_targets([1000, 2000, 2000], project, {1, 2}) == [500, 2000, 2000]
+    assert length.fit_targets([3000, 2000, 2000], project, {1, 2}) == [expected, 2000, 2000]

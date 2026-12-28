@@ -3,6 +3,7 @@ or shared with the original of a variant. Claude plans around them and writes on
 
 from app.chapters import store as chapters
 from app.errors import conflict
+from app.outline import store
 from app.outline.models import Outline, OutlineEntry, OutlineEntryInput
 from app.outline.sections import entry_text, section
 from app.projects.models import Project
@@ -35,9 +36,19 @@ def check(kept: Held, outline: Outline, target: int | None, project: Project) ->
         return
     if target and max(kept) > target:
         raise conflict("outline.pinned_beyond_target", number=max(kept), target=target)
+    if target is None and not any(e.pinned for e in kept.values()):
+        return  # Everything planned is approved: Claude may continue the outline
     wanted = target or max(len(outline.entries), project.length.chapters_min or 0)
     if wanted <= len(kept):
         raise conflict("outline.nothing_to_plan")
+
+
+def check_unchanged(slug: str, before: Outline) -> None:
+    """Claude takes minutes: what the author saved or pinned meanwhile must not be overwritten."""
+    now = store.get_outline(slug)
+    pins = any(e.pinned for e in [*before.entries, *now.entries])
+    if pins and now.entries != before.entries:
+        raise conflict("outline.changed")
 
 
 def outline_sections(kept: Held, outline: Outline, t: dict) -> list[str]:
@@ -61,18 +72,22 @@ def outline_sections(kept: Held, outline: Outline, t: dict) -> list[str]:
 
 def merge(kept: Held, new: list[tuple[int, OutlineEntryInput]]) -> list[OutlineEntryInput]:
     """The kept entries at their number, the new ones (with the number Claude gave them) in the
-    places between and after them."""
+    places between and after them. The numbers must fit these places: threads and setups refer to
+    them, and a chapter written to follow a kept one must not end up before it."""
     if not kept:
         return [entry for _, entry in new]
     # An answer for a kept chapter is ignored
     new = [(number, entry) for number, entry in new if number not in kept]
-    if all(number > 0 for number, _ in new):
-        new.sort(key=lambda item: item[0])
     if not new:
         raise conflict("outline.empty")
     total = len(kept) + len(new)
-    if max(kept) > total:
-        raise conflict("outline.incomplete", number=max(kept))
+    if any(number for number, _ in new):  # Without any number their order counts
+        new.sort(key=lambda item: item[0])
+        fits = [number for number, _ in new] == [n for n in range(1, total + 1) if n not in kept]
+    else:
+        fits = max(kept) <= total
+    if not fits:
+        raise conflict("outline.incomplete")
     rest = iter(entry for _, entry in new)
     return [
         OutlineEntryInput(**kept[n].model_dump()) if n in kept else next(rest)
