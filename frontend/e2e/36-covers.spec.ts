@@ -32,7 +32,8 @@ const pictures = (area: Locator, slug: string) => area.locator(`img[src*="/proje
 /** The picture is there and complete, not only its element. */
 async function shown(picture: Locator) {
   await expect(picture).toBeVisible()
-  await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+  await expect(picture).toHaveJSProperty('complete', true)
+  await expect(picture).not.toHaveJSProperty('naturalWidth', 0)
 }
 
 test('upload, replace and remove the cover', async ({ page, api }) => {
