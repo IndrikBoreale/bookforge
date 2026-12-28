@@ -14,22 +14,25 @@ import '../styles/appendix.css'
 /** A change beside the texts: ticks, or an entry that is left out, taken in or gets its Bible text back. */
 type Change = { settings: AppendixSettings } | { entity_id: number; include?: boolean; reset?: boolean }
 
+/** The texts by entry ID, and "Previously". */
+const textsOf = (appendix: Appendix | null): Record<string, string> => ({
+  previously: appendix?.previously || appendix?.previously_default || '',
+  ...Object.fromEntries((appendix?.entries ?? []).map((entry) => [entry.entity_id, entry.text])),
+})
+
 /** Appendices of the export: which ones, which entries and their (spoiler-free) texts. */
 export default function AppendixCard({ slug }: { slug: string }) {
   const { t } = useTranslation()
   const data = useApiData(() => appendixApi.get(slug), [slug])
   const appendix = data.data
 
-  // The texts by entry ID, and "Previously"
-  const saved: Record<string, string> = { previously: appendix?.previously || appendix?.previously_default || '' }
-  for (const entry of appendix?.entries ?? []) saved[entry.entity_id] = entry.text
-  const form = useSavedOnBlur<Record<string, string>, Appendix, Change>({ saved, store, onStored: data.setData })
+  const form = useSavedOnBlur<Record<string, string>, Appendix, Change>({ data: appendix, textsOf, store, onStored: data.setData })
 
-  function store({ previously, ...texts }: Partial<Record<string, string>>, change?: Change) {
+  function store(now: Appendix | null, { previously, ...texts }: Partial<Record<string, string>>, change?: Change) {
     if (change && 'settings' in change) return appendixApi.update(slug, change)
     if (previously !== undefined) return appendixApi.update(slug, { previously })
     const id = change?.entity_id ?? Number(Object.keys(texts)[0])
-    const entry = appendix?.entries.find((e) => e.entity_id === id)
+    const entry = now?.entries.find((e) => e.entity_id === id)
     // Without a new text the stored one stays: an own one, or the Bible text (null)
     const text = texts[id] ?? (entry?.own_text && !change?.reset ? entry.text : null)
     return appendixApi.update(slug, { entries: [{ entity_id: id, text, include: change?.include ?? entry?.include ?? true }] })

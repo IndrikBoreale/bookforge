@@ -4,14 +4,15 @@ import { useAction } from './useApi'
 import { same, useEdits } from './useEdits'
 import { useUnsavedInput } from './useUnsavedInput'
 
-type Options<T, Change, Answer> = {
-  /** The texts as they are stored. */
-  saved: T
-  /** Sends one text, or a `change` of the card beside the texts (a tick); reads what else it needs
-   * from the latest answer. */
-  store: (texts: Partial<T>, change?: Change) => Promise<Answer>
-  /** Shows the answer, so `saved` is up to date. */
-  onStored: (answer: Answer) => void
+type Options<T, Change, Data> = {
+  /** What is stored, i.e. the latest answer of the backend; null while it loads. */
+  data: Data | null
+  /** The texts in it. */
+  textsOf: (data: Data | null) => T
+  /** Sends one text, or a `change` of the card beside the texts (a tick). What else it needs it reads
+   * from `data`, which is up to date even if the page was left meanwhile. */
+  store: (data: Data | null, texts: Partial<T>, change?: Change) => Promise<Data>
+  onStored: (data: Data) => void
 }
 
 const differs = (a = '', b = '') => a.trim() !== b.trim()
@@ -23,14 +24,16 @@ const differs = (a = '', b = '') => a.trim() !== b.trim()
  * its turn comes, so it cannot bring back what an earlier one replaced, a discarded text is not sent
  * any more, and a refused text holds back no other. Every save tries the texts again that failed.
  */
-export function useSavedOnBlur<T extends Record<string, string>, Answer, Change = never>(options: Options<T, Change, Answer>) {
-  const { saved } = options
+export function useSavedOnBlur<T extends Record<string, string>, Data, Change = never>(options: Options<T, Change, Data>) {
+  const saved = options.textsOf(options.data)
   const { values, edit, discard, stored } = useEdits<T>(saved)
   const action = useAction<'save' | 'replace'>()
   const { attempt, busy, busyKey, error } = action
   const [sending, setSending] = useState<Partial<T>>({})
   const last = useRef<Promise<unknown>>(Promise.resolve())
   const waiting = useRef<Partial<T> | null>(null)
+  const turns = useRef(0)
+  const changeError = useRef<unknown>(null)
   const latest = useRef({ ...options, values })
   useLayoutEffect(() => {
     latest.current = { ...options, values }
@@ -42,16 +45,20 @@ export function useSavedOnBlur<T extends Record<string, string>, Answer, Change 
   const unsaved = Object.fromEntries(Object.entries(values).filter(([key]) => isUnsaved(key))) as Partial<T>
   const dirty = Object.keys(unsaved).length > 0
 
+  /** Shows an answer at once, as the next request reads `latest`. */
+  function show(data: Data, replaced: Partial<T> = {}) {
+    latest.current = { ...latest.current, data } // nothing is rendered any more once the page was left
+    flushSync(() => {
+      latest.current.onStored(data)
+      stored(replaced)
+    })
+  }
+
   /** `replaced`: texts that are settled with this request, unless they were changed since. */
   async function send(texts: Partial<T>, change?: Change, replaced: Partial<T> = texts) {
     setSending(texts)
     try {
-      const answer = await latest.current.store(texts, change)
-      // At once: the next request reads `latest`
-      flushSync(() => {
-        latest.current.onStored(answer)
-        stored(replaced)
-      })
+      show(await latest.current.store(latest.current.data, texts, change), replaced)
     } finally {
       setSending({})
     }
@@ -61,18 +68,22 @@ export function useSavedOnBlur<T extends Record<string, string>, Answer, Change 
   async function sendTexts(texts: Partial<T>, errors: unknown[] = []) {
     for (const [key, text] of Object.entries(texts)) {
       const now = latest.current
-      if (now.values[key] !== text || !differs(text, now.saved[key])) continue
-      await send({ [key]: text } as Partial<T>).catch((err: unknown) => errors.push(err))
+      if (now.values[key] !== text) continue
+      const part = { [key]: text } as Partial<T>
+      if (differs(text, now.textsOf(now.data)[key])) await send(part).catch((err: unknown) => errors.push(err))
+      else stored(part) // put back to what is stored
     }
     if (errors.length > 0) throw errors[0]
   }
 
   function enqueue(texts: Partial<T>, turn: () => Promise<unknown>, key: 'save' | 'replace') {
     waiting.current = texts
+    if (turns.current++ === 0) changeError.current = null
     const done = last.current.then(() => attempt(turn, key))
     last.current = done
       .catch(() => {})
       .then(() => {
+        turns.current--
         if (waiting.current === texts) waiting.current = null
       })
     return done
@@ -90,7 +101,9 @@ export function useSavedOnBlur<T extends Record<string, string>, Answer, Change 
       texts,
       async () => {
         const errors: unknown[] = []
-        if (change !== undefined) await send({}, change, replaced).catch((err: unknown) => errors.push(err))
+        if (change !== undefined) await send({}, change, replaced).catch((err: unknown) => void (changeError.current ??= err))
+        // A failed text is tried again and keeps its error; a failed change is reported until all is done
+        if (changeError.current) errors.push(changeError.current)
         await sendTexts(texts, errors)
       },
       'save',
@@ -110,13 +123,12 @@ export function useSavedOnBlur<T extends Record<string, string>, Answer, Change 
     /** Rejects if something failed; `error` shows it. */
     save,
     /** For a request that replaces the texts: stores them first, and is not sent if that fails. */
-    replace: (request: () => Promise<Answer>) =>
+    replace: (request: () => Promise<Data>) =>
       void enqueue(
         unsaved,
         async () => {
           await sendTexts(unsaved)
-          const answer = await request()
-          flushSync(() => latest.current.onStored(answer))
+          show(await request())
         },
         'replace',
       ).catch(() => {}),

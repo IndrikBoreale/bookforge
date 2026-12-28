@@ -364,3 +364,57 @@ test('the old text, put back while the new one is being saved, is stored', async
   await expect(page).toHaveURL(`${base}/script`)
   expect(await entry(api, base)).toMatchObject({ text: 'Alt' })
 })
+
+for (const order of ['leave out, then reset', 'reset, then leave out']) {
+  test(`two changes of an entry both hold when the page is left at once: ${order}`, async ({ page, api }) => {
+    const base = await newVolume(api)
+    await openBookInfo(page, base)
+    await entryText(page).fill('Eigener Text')
+    await entryText(page).blur()
+    await expect(reset(page)).toBeVisible()
+    await settled(page)
+    const sent = await slow(page, `${base}/appendix`)
+    const steps = [() => include(page, 'Mara').click(), () => reset(page).click()]
+    for (const step of order.startsWith('reset') ? steps.reverse() : steps) await step()
+    await openArea(page, 'plan')
+    await expect(page).toHaveURL(`${base}/script`)
+    await expect.poll(() => sent.length).toBe(2)
+    await expect.poll(() => entry(api, base)).toMatchObject({ own_text: false, include: false })
+  })
+}
+
+test('a change that failed is still reported after a waiting save went well', async ({ page, api }) => {
+  const base = await newVolume(api)
+  await openBookInfo(page, base)
+  const held = await hold(page, 'PUT', `${base}/appendix`)
+  await include(page, 'Mara').click()
+  await held.arrived
+  await entryText(page, 'Jonas').fill('Zwei')
+  await entryText(page, 'Jonas').blur()
+  await held.fail()
+  await expect.poll(async () => (await entry(api, base, 'Jonas'))?.text).toBe('Zwei')
+  await settled(page)
+  await expect(page.getByText(t('errors.llm.empty'))).toBeVisible()
+  await expect(include(page, 'Mara')).toBeChecked()
+})
+
+test('a text put back while its save fails does not hide what Claude writes', async ({ page, api }) => {
+  const base = await newVolume(api)
+  await openBookInfo(page, base)
+  await entryText(page).fill(TYPED)
+  const held = await hold(page, 'PUT', `${base}/appendix`)
+  await entryText(page).blur()
+  await held.arrived
+  await entryText(page).fill('Alt')
+  await entryText(page).blur()
+  await held.fail()
+  await settled(page)
+  await page.route(`**/api${base}/appendix/generate`, async (route) => {
+    const appendix = await api.call<Entries>('GET', `${base}/appendix`)
+    const entries = appendix.entries.map((e) => ({ ...e, text: 'Von Claude', own_text: true }))
+    await route.fulfill({ json: { ...appendix, entries } })
+  })
+  await page.getByRole('button', { name: t('appendix.generate'), exact: true }).click()
+  await expect(entryText(page, 'Jonas')).toHaveValue('Von Claude')
+  await expect(entryText(page)).toHaveValue('Von Claude')
+})

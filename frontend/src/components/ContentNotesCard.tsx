@@ -49,8 +49,9 @@ export default function ContentNotesCard({ slug }: { slug: string }) {
   })
   const notes = data.data
   const page = useSavedOnBlur<{ text: string }, ContentNotes, { export: boolean }>({
-    saved: { text: notes?.text || notes?.text_default || '' },
-    store: (texts, change) => contentNotesApi.update(slug, { ...texts, ...change }),
+    data: notes,
+    textsOf: (stored) => ({ text: stored?.text || stored?.text_default || '' }),
+    store: (_, texts, change) => contentNotesApi.update(slug, { ...texts, ...change }),
     onStored: data.setData,
   })
   const jobError = job.job?.error ? storedError(job.job.error) : null
