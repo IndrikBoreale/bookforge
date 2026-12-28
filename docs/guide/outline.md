@@ -4,7 +4,8 @@ readme:
   order: 50
   name: Book outline and length
   text: Claude proposes a chapter outline from the script, and you edit, add and reorder chapters.
-    Word and chapter limits plus a word target per chapter keep the book at the length you plan.
+    Pin the chapters you like, and a new proposal rewrites only the others. Word and chapter limits
+    plus a word target per chapter keep the book at the length you plan.
   links: '[Spec](docs/features/outline.md)'
 - section: plan
   order: 60
@@ -53,10 +54,11 @@ The outline (book plan) is the chapter-by-chapter plan of the whole book. Plot t
 2. Optionally fill in **Length and requirements**: at least / at most words in the book, words per chapter, number of chapters. Empty fields mean Claude decides.
 3. Choose **Number of chapters** (*Anzahl Kapitel*, or *automatisch*) and a **Word target** (*Wortziel*), write **Wishes for the outline** (*Wünsche zum Buchplan*) such as "a twist in the middle, an open ending", and click **Propose outline with Claude** (*Buchplan von Claude vorschlagen lassen*).
 4. Edit the chapters: change title, **Point of view** (*Perspektive*), **Goal of the chapter** (*Ziel des Kapitels*), **Key events** (*Schlüsselereignisse*) and **Notes** (*Notizen*); reorder with **Move up** / **Move down**, add with **Insert below** (*Darunter einfügen*) or **Add chapter** (*Kapitel hinzufügen*). Save.
-5. Look at the **Story matrix**: it is filled from the outline and the plot threads and setups Claude proposed with it. To have them planned again, for example after you changed the outline, write **Wishes for the story matrix** (*Wünsche zur Story-Matrix*) if you have any and click **Regenerate story matrix**.
-6. Review **Plot threads** and **Setups and foreshadowing**, which open by themselves while proposals wait: confirm or delete proposals, adjust the chapters for opening, resolving, planting and payoff, or leave them empty (flexible). Add your own with **Add thread** (*Faden hinzufügen*) and **Add setup** (*Vorausdeutung hinzufügen*).
-7. While you write, check the **Story matrix**: click a chapter number to jump into it; red marks show setups whose payoff is overdue.
-8. If a chapter ends up too short, open it and click **Expand chapter**; the automatic check and your own review are needed again afterwards.
+5. Not happy with some chapters? Click **Pin** (*Fixieren*) on those you want to keep, or **Pin all** (*Alle fixieren*) and release single ones, then **Propose outline with Claude** again. Claude writes only the chapters that are not pinned.
+6. Look at the **Story matrix**: it is filled from the outline and the plot threads and setups Claude proposed with it. To have them planned again, for example after you changed the outline, write **Wishes for the story matrix** (*Wünsche zur Story-Matrix*) if you have any and click **Regenerate story matrix**.
+7. Review **Plot threads** and **Setups and foreshadowing**, which open by themselves while proposals wait: confirm or delete proposals, adjust the chapters for opening, resolving, planting and payoff, or leave them empty (flexible). Add your own with **Add thread** (*Faden hinzufügen*) and **Add setup** (*Vorausdeutung hinzufügen*).
+8. While you write, check the **Story matrix**: click a chapter number to jump into it; red marks show setups whose payoff is overdue.
+9. If a chapter ends up too short, open it and click **Expand chapter**; the automatic check and your own review are needed again afterwards.
 
 ## Example
 
@@ -64,7 +66,9 @@ A publisher asks for 80,000 to 90,000 words in 24 to 30 chapters of at most 4,00
 
 ## Tips and limits
 
-- **Propose outline** replaces the current outline and its unconfirmed planned threads and setups; confirmed ones are kept, and so are proposals that belong to chapters already written. Claude knows what is kept and does not propose it again. Of what is kept, only unconfirmed proposals get a new planned chapter for their resolution or payoff that fits the new outline; if you want to keep a chapter you chose, confirm the entry first. **Regenerate story matrix** never changes the outline itself.
+- **Pinned** (*Fixiert*) chapters keep their content, word target and number in a new proposal. You can still edit, move and delete them yourself. Approved chapters always stay, and in a plot variant those shared with the original. Because Claude does not write kept chapters again, a proposal with many pins costs less; Claude still reads them so that the new chapters fit. Changes you have not saved are saved before Claude starts.
+- If all chapters are pinned, there is nothing to plan: release one or raise **Number of chapters**.
+- **Propose outline** replaces the chapters that are not pinned and the unconfirmed planned threads and setups; confirmed ones are kept, and so are proposals that belong to chapters already written. Claude knows what is kept and does not propose it again. Of what is kept, only unconfirmed proposals get a new planned chapter for their resolution or payoff that fits the new outline; if you want to keep a chapter you chose, confirm the entry first. **Regenerate story matrix** never changes the outline itself.
 - **Regenerate story matrix** needs an outline and is locked until there is one, and while the outline has unsaved changes. It replaces unconfirmed planned proposals and keeps confirmed threads and setups. It costs one Claude call; showing the matrix costs nothing.
 - In the matrix a dashed box means that the outline names the character in a chapter that has no text yet. A chapter number without a link is planned but not created.
 - The resolution of a thread cannot come before it opens, and a payoff cannot come before its setup is planted.
