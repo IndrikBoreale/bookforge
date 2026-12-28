@@ -46,8 +46,8 @@
     },
     "matrix": {
       "title": "Story matrix",
-      "empty": "No chapters yet",
-      "emptyHint": "Once there are chapters, the matrix shows who appears where and how the plot threads run.",
+      "empty": "No story matrix yet",
+      "emptyHint": "It appears as soon as you have created the outline and shows who appears where and how the plot threads run.",
       "chapter": "Chapter",
       "chapterTitle": "Chapter {{n}}: {{title}}",
       "chapterNumber": "Chapter {{n}}",
@@ -67,8 +67,11 @@
         "paid": "Paid off in chapter {{n}}",
         "payoff": "Payoff planned in chapter {{n}}"
       },
-      "legend": "Colour: how often a character is named in the chapter text; green dot: state in the timeline. ○ opened · ● developed · ✓ resolved · ◌ resolution planned · ▲ planted · ◆ paid off · ◇ payoff planned. Dashed: still open. Red: payoff overdue.",
-      "tip": "Shows which characters appear in which chapter and how the plot threads run. Built locally from the chapter texts, the timeline and the outline; costs nothing."
+      "legend": "Colour: how often a character is named in the chapter text; green dot: state in the timeline. ○ opened · ● developed · ✓ resolved · ◌ resolution planned · ▲ planted · ◆ paid off · ◇ payoff planned. Dashed: still open. Red: payoff overdue. Dashed box: character planned in the outline. Pale and italic: proposal, not confirmed yet.",
+      "tip": "Shows which characters appear in which chapter and how the plot threads run. The view is built locally from the outline, the chapter texts and the timeline and costs nothing; only regenerating calls Claude.",
+      "planned": "named in the outline",
+      "proposed": "proposal, not confirmed yet",
+      "notCreated": "not created yet"
     }
   }
 }

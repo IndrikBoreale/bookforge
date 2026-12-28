@@ -1,6 +1,6 @@
 import { ListTree, Lock, LockOpen } from 'lucide-react'
 import EmptyState from './ui/EmptyState'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { outlineApi, type Outline, type OutlineEntryInput } from '../outlineApi'
 import { useAction, useApiData } from '../useApi'
@@ -8,7 +8,7 @@ import { useEdits } from '../useEdits'
 import { useUnsavedInput } from '../useUnsavedInput'
 import { ErrorMessage } from './ErrorMessage'
 import { chapterValue } from './outlineChapters'
-import type { ReplaceProposals } from './OutlineDeriveCard'
+import type { ReplaceProposals } from './StoryMatrixRegenerate'
 import OutlineLengthSummary from './OutlineLengthSummary'
 import ScriptGateHint from './ScriptGateHint'
 import '../styles/outline.css'
@@ -38,6 +38,7 @@ export default function OutlineEditor({
   shared,
   proposals,
   limitsVersion,
+  onOutline,
 }: {
   slug: string
   /** The first entries a plot variant shares with its original: shown, not editable. */
@@ -46,6 +47,8 @@ export default function OutlineEditor({
   proposals: ReplaceProposals
   /** Bumped when the length limits were saved: reload the length report, keep unsaved edits. */
   limitsVersion: number
+  /** Reports the stored outline and whether there are unsaved edits. */
+  onOutline: (state: { saved: Outline | null; dirty: boolean }) => void
 }) {
   const { t } = useTranslation()
   const [instructions, setInstructions] = useState('')
@@ -55,6 +58,7 @@ export default function OutlineEditor({
   const outline = useApiData(() => outlineApi.getOutline(slug), [slug, limitsVersion])
   const { values, dirty, edit, discard } = useEdits(toDraft(outline.data))
   const { entries, target } = values
+  useEffect(() => onOutline({ saved: outline.data, dirty }), [onOutline, outline.data, dirty])
   // Without the loaded outline a save would store an empty one
   const locked = busy || !outline.data
   const length = outline.data?.length ?? null

@@ -46,8 +46,8 @@
     },
     "matrix": {
       "title": "Story-Matrix",
-      "empty": "Noch keine Kapitel",
-      "emptyHint": "Sobald es Kapitel gibt, zeigt die Matrix, wer wo vorkommt und wie die Handlungsstränge laufen.",
+      "empty": "Noch keine Story-Matrix",
+      "emptyHint": "Sie entsteht, sobald du den Buchplan erstellt hast, und zeigt, wer wo vorkommt und wie die Handlungsstränge laufen.",
       "chapter": "Kapitel",
       "chapterTitle": "Kapitel {{n}}: {{title}}",
       "chapterNumber": "Kapitel {{n}}",
@@ -67,8 +67,11 @@
         "paid": "Eingelöst in Kapitel {{n}}",
         "payoff": "Einlösung geplant in Kapitel {{n}}"
       },
-      "legend": "Farbe: wie oft eine Figur im Kapiteltext genannt wird; grüner Punkt: Zustand in der Zeitlinie. ○ eröffnet · ● weitergeführt · ✓ aufgelöst · ◌ Auflösung geplant · ▲ vorbereitet · ◆ eingelöst · ◇ Einlösung geplant. Gestrichelt: noch offen. Rot: Einlösung überfällig.",
-      "tip": "Zeigt, welche Figuren in welchem Kapitel auftreten und wie die Handlungsfäden verlaufen. Wird lokal aus den Kapiteltexten, der Zeitlinie und dem Buchplan berechnet und kostet nichts."
+      "legend": "Farbe: wie oft eine Figur im Kapiteltext genannt wird; grüner Punkt: Zustand in der Zeitlinie. ○ eröffnet · ● weitergeführt · ✓ aufgelöst · ◌ Auflösung geplant · ▲ vorbereitet · ◆ eingelöst · ◇ Einlösung geplant. Gestrichelt: noch offen. Rot: Einlösung überfällig. Gestricheltes Feld: Figur laut Buchplan vorgesehen. Blass und kursiv: Vorschlag, noch nicht bestätigt.",
+      "tip": "Zeigt, welche Figuren in welchem Kapitel auftreten und wie die Handlungsfäden verlaufen. Die Anzeige wird lokal aus Buchplan, Kapiteltexten und Zeitlinie berechnet und kostet nichts; nur das Neugenerieren ruft Claude auf.",
+      "planned": "im Buchplan genannt",
+      "proposed": "Vorschlag, noch nicht bestätigt",
+      "notCreated": "noch nicht angelegt"
     }
   }
 }

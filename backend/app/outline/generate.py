@@ -207,18 +207,19 @@ def generate_outline(
 
 
 def derive_plan(slug: str, instructions: str = "") -> DeriveResult:
-    """Claude derives plot threads and setups from the script and assigns them to the
-    outline's chapters (0 = flexible). The outline itself stays unchanged. New items are
-    proposals; unconfirmed planning proposals from an earlier run are replaced."""
+    """Claude derives plot threads and setups from script and outline and assigns them to the
+    outline's chapters (0 = flexible): what the story matrix shows.
+    The outline itself stays unchanged. New items are proposals; unconfirmed planning proposals
+    from an earlier run are replaced."""
     from app.generation import context  # Late import: context imports this module
 
     project = projects.get_project(slug)
     require_original(project)
-    if script_review.get_review(slug).status == "no_script":
-        raise conflict("outline.no_script")
+    outline = store.get_outline(slug)
+    if not outline.entries:
+        raise conflict("outline.no_outline")
     script_review.require_ready(slug)
     t = T[project.language]
-    outline = store.get_outline(slug)
     written = [c for c in chapters.list_chapters(slug) if c.status == "approved"]
     last_written = written[-1].number if written else 0
     stale = _planned_proposals(slug, last_written)
