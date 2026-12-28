@@ -124,7 +124,7 @@ def start(slug: str, request: RunRequest) -> BetaJob:
 
 def _resumed(slug: str, draft: dict, book: reading.Book) -> bool:
     """Whether the last run had lost its batch, but goes on as the API has it now: only for the
-    same run (`draft`) of the same texts."""
+    same run (`draft`) of the same texts and, in phase B, the same readers."""
     job = _row(slug)
     if (
         job is None
@@ -134,10 +134,14 @@ def _resumed(slug: str, draft: dict, book: reading.Book) -> bool:
         return False
     if any(job[name] != value for name, value in draft.items()):
         return False
-    sent = job["hashes"].get("recaps", {}).items()
     if job["phase"] == "reactions":
-        sent = [(n, text) for n, (_, text) in job["hashes"].get("reactions", {}).items()]
-    if any(book.hashes.get(int(n)) != text for n, text in sent):
+        _system, planned, _reused = plan_reactions(slug, job)
+        now = {str(n): [input_hash, text_hash] for n, _, input_hash, text_hash in planned}
+        same = now == job["hashes"].get("reactions")
+    else:
+        recaps = job["hashes"].get("recaps", {})
+        same = all(book.hashes.get(int(n)) == text for n, text in recaps.items())
+    if not same:
         return False
     errors = {k: v for k, v in job["errors"].items() if k != "report"}
     return JOBS.resume(slug, job["id"], job["batch_id"], errors=errors)

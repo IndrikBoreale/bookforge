@@ -63,6 +63,20 @@ def test_chapters_missing_after_a_stopped_start_get_their_texts(
     assert len(batch.batches) == 1
 
 
+@pytest.mark.parametrize("lost_first", [False, True])
+def test_a_chapter_deleted_meanwhile_does_not_come_back(client, translation, batch, lost_first):
+    if lost_first:
+        batch.error = AppError(400, "batch.unknown")
+        poll(client, translation)
+    assert client.delete(f"/api/projects/{translation}/chapters/2").status_code == 204
+    if lost_first:
+        batch.error = None
+        assert start(client, translation).json()["resumed_at"]
+    job = poll(client, translation).json()
+    assert (job["status"], job["chapters"], job["errors"]) == ("ended", {"1": "done"}, {})
+    assert [c.number for c in chapters.list_chapters(translation)] == [1]
+
+
 def test_a_chapter_title_typed_after_the_loss_stays(client, translation, batch):
     batch.error = AppError(400, "batch.unknown")
     poll(client, translation)

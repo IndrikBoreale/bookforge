@@ -117,7 +117,7 @@ def _resumed(slug: str, queue: FixQueue) -> bool:
     if job is None or job.status != "failed":
         return False
     lost = [i for i in queue.candidates if job.errors.get(i) in batch_calls.LOST]
-    if not lost or not JOBS.resume(slug, job.id, job.batch_id):
+    if not lost or not llm.batch_is_there(job.batch_id):
         return False
     with writing(slug) as conn:
         store.wait_again(conn, job.id, lost)

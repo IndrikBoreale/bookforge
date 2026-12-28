@@ -71,7 +71,7 @@ export default function FixQueue({ slug, refreshKey }: Props) {
           {Object.keys(result.failed).length > 0 && ` ${t('autofix.queue.failed', { n: Object.keys(result.failed).length })}`}
         </p>
       )}
-      {queue.job && <JobStatus job={queue.job} format={(d) => fmt.date(d)} />}
+      {queue.job && <JobStatus job={queue.job} canRepeat={count > 0} format={(d) => fmt.date(d)} />}
       {queue.items.length === 0 ? (
         <p className="good">{t('autofix.queue.empty')}</p>
       ) : (
@@ -101,7 +101,8 @@ export default function FixQueue({ slug, refreshKey }: Props) {
   )
 }
 
-function JobStatus({ job, format }: { job: FixJob; format: (date: string) => string }) {
+/** `canRepeat`: "Propose all" is there, so a lost batch can be asked for again. */
+function JobStatus({ job, canRepeat, format }: { job: FixJob; canRepeat: boolean; format: (date: string) => string }) {
   const { t } = useTranslation()
   if (job.status === 'in_progress') {
     const states = Object.values(job.states)
@@ -120,7 +121,8 @@ function JobStatus({ job, format }: { job: FixJob; format: (date: string) => str
   }
   const states = Object.values(job.states)
   const n = (s: string) => states.filter((x) => x === s).length
-  if (job.status === 'failed') return <p className="error">{t('autofix.queue.batchLost', { date: format(job.finished_at ?? job.created_at) })}</p>
+  if (job.status === 'failed' && canRepeat)
+    return <p className="error">{t('autofix.queue.batchLost', { date: format(job.finished_at ?? job.created_at) })}</p>
   return (
     <p className="muted">
       {t('autofix.queue.batchEnded', {

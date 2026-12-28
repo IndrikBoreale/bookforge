@@ -131,7 +131,7 @@ export default function StyleModelPage() {
                 {t('styleModel.export')}
               </button>
             </div>
-            {data.job && (
+            {data.job && (data.job.status !== 'failed' || data.new_passages > 0) && (
               <p className={data.job.status === 'failed' ? 'error' : undefined}>
                 {data.job.status === 'in_progress'
                   ? t('styleModel.jobRunning', { n: data.job.passages })

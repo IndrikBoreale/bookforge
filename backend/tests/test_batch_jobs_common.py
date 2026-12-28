@@ -85,3 +85,43 @@ def test_two_starts_at_the_same_time_pay_once(feature: Feature):
     assert second[1].status_code == 409
     assert second[1].json()["detail"]["code"].endswith(".job_running")
     assert len(feature.batch.batches) == 1
+
+
+def test_a_stop_while_a_lost_job_goes_on_again_loses_no_proposal(client, project, monkeypatch):
+    """The job runs and its findings wait again, or neither."""
+    from app.autofix import queue
+
+    autofix = batch_features._autofix(client, project["slug"], batch_features.LostBatch().install())
+    autofix.start()
+    autofix.batch.error = AppError(400, "batch.unknown")
+    autofix.poll()
+    autofix.batch.error = None
+
+    def stop(conn, *_args):
+        wait_again(conn, *_args)
+        raise KeyboardInterrupt
+
+    wait_again = queue.store.wait_again
+    with monkeypatch.context() as patch:
+        patch.setattr(queue.store, "wait_again", stop)
+        with pytest.raises(KeyboardInterrupt):
+            queue.propose_all(project["slug"])
+    assert autofix.latest()["status"] == "failed"
+    autofix.start()
+    assert "failed" not in autofix.latest()["states"].values()
+    assert len(autofix.batch.batches) == 1
+
+
+def test_an_edited_reader_is_asked_anew(client, project, monkeypatch):
+    """What the old batch says comes from the reader as they were."""
+    batch_features.run_inline(monkeypatch)
+    beta = batch_features._beta(client, project["slug"], batch_features.LostBatch().install())
+    beta.start()
+    beta.batch.error = AppError(400, "batch.unknown")
+    beta.poll()
+    beta.batch.error = None
+    base = f"/api/projects/{project['slug']}/beta-readers/personas"
+    reader = client.get(base).json()[0]
+    assert client.put(f"{base}/{reader['id']}", json={"portrait": "Reads slowly."}).is_success
+    beta.start()
+    assert len(beta.batch.batches) == 2

@@ -19,6 +19,7 @@ from app.chapters import store as chapters
 from app.chapters.models import ChapterUpdate
 from app.clock import now_iso
 from app.errors import AppError, bad_request, conflict
+from app.hooks import on_chapter_deleted
 from app.jobs.registry import Entry, register_kind
 from app.jobs.sources import batch_entry, polled
 from app.llm import client as llm
@@ -233,8 +234,34 @@ def poll(slug: str) -> TranslationJob | None:
     return JOBS.poll(slug, _take_over, _give_up)
 
 
+@on_chapter_deleted
+def _forget_chapter(slug: str, number: int) -> None:
+    """The author does not want the chapter: its text does not bring it back."""
+    key = f'$."{number}"'
+    with connect(slug) as conn:
+        conn.execute(
+            f"UPDATE {TABLE} SET chapters = json_remove(chapters, ?),"
+            " results = json_remove(results, ?) WHERE status IN ('in_progress', 'failed')",
+            (key, key),
+        )
+
+
+def _waiting(slug: str, job_id: int) -> dict[str, str]:
+    """The chapters of the job now: one deleted since the poll began is gone."""
+    return JOBS.row(slug, job_id)["chapters"]
+
+
+def _set_state(slug: str, job_id: int, key: str, state: str) -> None:
+    with connect(slug) as conn:
+        sql = f"UPDATE {TABLE} SET chapters = json_replace(chapters, ?, ?) WHERE id = ?"
+        conn.execute(sql, (f'$."{key}"', state, job_id))
+
+
 def _give_up(slug: str, row: dict, _code: str) -> None:
-    states = {n: "failed" if state == "pending" else state for n, state in row["chapters"].items()}
+    states = {
+        n: "failed" if state == "pending" else state
+        for n, state in _waiting(slug, row["id"]).items()
+    }
     JOBS.close(slug, row["id"], "failed", chapters=states)
 
 
@@ -252,21 +279,23 @@ def _take_over(slug: str, row: dict) -> None:
         return _chapter_request(source.slug, system, number)
 
     info = llm.batch_poll(job.batch_id, as_now)
-    states, errors = dict(job.chapters), dict(job.errors)
+    errors = dict(job.errors)
     if info["status"] == "ended":
         results = info.get("results", {})
         titles = _original_titles(slug)
-        for key in [n for n, state in states.items() if state == "pending"]:
+        for key in job.chapters:
+            if _waiting(slug, job.id).get(key) != "pending":
+                continue
             outcome = results.get(f"ch-{key}")
             error = _error_of(
                 lambda key=key, outcome=outcome: _save_part(
                     slug, int(key), batch_result(outcome, _Chapter), job, titles
                 )
             )
-            states[key] = "failed" if error else "done"
             if error:
                 errors[key] = error
-            JOBS.update(slug, job.id, chapters=states, results=errors)
+                JOBS.update(slug, job.id, results=errors)
+            _set_state(slug, job.id, key, "failed" if error else "done")
         if book := results.get("book"):
             error = _error_of(
                 lambda: _save_book_info(slug, batch_result(book, _Book), keep=bool(job.resumed_at))
@@ -274,7 +303,7 @@ def _take_over(slug: str, row: dict) -> None:
             if error:
                 errors["book"] = error
     counts = info.get("counts", {})
-    JOBS.close(slug, job.id, info["status"], chapters=states, results=errors, counts=counts)
+    JOBS.close(slug, job.id, info["status"], results=errors, counts=counts)
     if info["status"] == "ended":
         llm.batch_done(job.batch_id)
 
