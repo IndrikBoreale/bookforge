@@ -59,6 +59,10 @@ test('the button of every step leads to its page', async ({ page, api }) => {
   const slug = await newBook(api)
   let code = ''
   const original = { slug, title: 'Das Original' }
+  // Both read every project of the run. Pages follow each other faster than they are answered, and the
+  // backend finishes them for the pages left, too: late in the suite each page then waits longer.
+  await page.route('**/api/jobs', (route) => route.fulfill({ json: { jobs: [], last_call: 0 } }))
+  await page.route('**/api/projects', (route) => route.fulfill({ json: [] }))
   await answer(page, slug, () => ({ step: { code, chapter: 1, count: 2, by_hand: null, original } }))
   for (const [next, target] of Object.entries(TARGETS)) {
     code = next
