@@ -103,7 +103,7 @@ def rewrite_passage(
     number: int,
     data: PassageRequest,
     *,
-    profile: str = "rewrite_passage",
+    profile: str = "autopilot_passage",
     model: str | None = None,
     effort: llm.Effort | None = None,
 ) -> str:

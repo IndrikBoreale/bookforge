@@ -4,5 +4,5 @@ from app.llm.profiles import Profile
 
 # Craft review
 PROFILES = {
-    "craft": Profile("analysis", "medium"),
+    "craft": Profile("check", "medium"),
 }

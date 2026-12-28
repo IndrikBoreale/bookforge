@@ -6,7 +6,6 @@ from evals.graders.matching import Grade
 from evals.scoring import (
     FAIL,
     INCOMPLETE,
-    INFO,
     LOOK,
     PASS,
     ArmStats,
@@ -129,11 +128,11 @@ def test_a_plain_mark_is_decided_by_its_count_and_only_shows_the_interval():
         assert ("for information" in found.value) == plain
 
 
-def test_the_owner_can_turn_the_craft_false_alarms_into_information(monkeypatch, tmp_path):
+def test_the_owner_can_let_the_craft_false_alarms_decide(monkeypatch, tmp_path):
     from evals.suites import craft
 
-    monkeypatch.setattr(craft, "FALSE_ALARMS_DECIDE", False)
-    assert states("craft", tmp_path, lambda a, case, run: ideal("craft", case)) == [PASS, INFO]
+    monkeypatch.setattr(craft, "FALSE_ALARMS_DECIDE", True)
+    assert states("craft", tmp_path, lambda a, case, run: ideal("craft", case)) == [PASS, PASS]
     assert craft.recall_name(0.10) == "recall at most 10 points below today"
 
 

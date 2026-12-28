@@ -12,6 +12,7 @@
     "replacesAnswer": "You entered an answer of your own and have not saved it yet. It will be lost. Continue anyway?",
     "replacesPersona": "You are editing a persona and have not saved it yet. Your text will be lost. Continue anyway?",
     "replacesTool": "You entered something for Claude in the tools and have not used it yet (an instruction, a decision of your own or an edited fix). It will be lost. Continue anyway?",
+    "replacesAiInput": "You changed model or effort and have not saved it yet. The preset replaces it. Continue anyway?",
     "replacesSettings": "You changed the settings of the autopilot and have not saved them yet. They will be lost. Continue anyway?"
   },
   "errors": {

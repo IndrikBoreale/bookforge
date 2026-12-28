@@ -13,6 +13,7 @@ from evals.rundir import RunDir, fingerprint
 from evals.scoring import (
     FAIL,
     INCOMPLETE,
+    INFO,
     LOOK,
     PASS,
 )
@@ -52,7 +53,8 @@ def test_requests_are_the_same_in_every_process(name):
 @pytest.mark.parametrize("name", STAGE_2)
 def test_perfect_answers_pass(name, tmp_path):
     found = states(name, tmp_path, lambda arm, case, run: ideal(name, case))
-    assert set(found) == {PASS}
+    # The false alarms of the craft suite are only shown
+    assert found == [PASS, INFO] if name == "craft" else set(found) == {PASS}
 
 
 @pytest.mark.parametrize("name", STAGE_2)
@@ -84,7 +86,7 @@ def test_conflicts_on_clean_chapters_fail(tmp_path):
 def test_missing_answers_give_no_verdict(tmp_path):
     suite, cases = SUITES["craft"], few("craft")
     result = suite.evaluate(RunDir.create(tmp_path, "craft", {}), cases)
-    assert {c.state for c in result.criteria} == {INCOMPLETE}
+    assert [c.state for c in result.criteria] == [INCOMPLETE, INFO]
 
 
 def test_more_false_alarms_on_planted_chapters_call_for_a_look(tmp_path):
@@ -183,7 +185,7 @@ def test_the_app_decides_how_long_an_answer_may_be():
             items = SUITES[name].items(few(name), "x")
         found[name] = {i.params["max_tokens"] for i in items}
     assert found == {
-        "entities": {8000},
+        "entities": {16_000},
         "craft": {16000},
         "timeline": {16000},
         "approval": {12000},

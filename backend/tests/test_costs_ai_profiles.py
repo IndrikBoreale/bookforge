@@ -50,7 +50,6 @@ def test_shipped_values_and_warnings(client):
     assert "claude-haiku-4-5" not in client.get(URL).json()["models"]
     assert all(r["problem"] is None for r in found.values())
     assert found["beta_reaction"]["model"] is None  # Picked per run
-    assert "rewrite_passage" not in found  # Nothing calls it
 
 
 def test_change_and_reset(client):

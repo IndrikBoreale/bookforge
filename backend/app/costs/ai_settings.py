@@ -6,8 +6,8 @@ import threading
 
 from pydantic import BaseModel
 
-from app.costs import limits, pricing
-from app.errors import bad_request
+from app.costs import limits, presets, pricing
+from app.errors import bad_request, conflict
 from app.llm import profiles
 from app.llm.overrides import ProfileOverride, ProfileOverrides
 from app.llm.request import Effort
@@ -25,8 +25,6 @@ SPREADS = (
     "outline_generate",
     "entity_extraction",
 )
-# Declared, but no call uses it
-HIDDEN = ("rewrite_passage",)
 _MODEL_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,99}")
 # What the API rejects, for the models known to reject it; the app always sends an effort
 _NO_EFFORT = re.compile(r"claude-(3.*|haiku-4.*|(opus-4(-[01])?|sonnet-4(-[05])?)(-\d{8})?)")
@@ -34,7 +32,7 @@ _NO_XHIGH = re.compile(r"claude-((opus|sonnet)-4-6(-\d{8})?|mythos-preview)")
 _UP_TO_HIGH = re.compile(r"claude-opus-4-5(-\d{8})?")
 
 
-# One save at a time: each reads the file, merges and writes it
+# One change at a time: a save reads the file, merges and writes it
 _saving = threading.Lock()
 
 
@@ -58,15 +56,15 @@ class ProfileSetting(BaseModel):
 class AiSettings(BaseModel):
     profiles: list[ProfileSetting]
     models: list[str]  # Models with a known price, as suggestions
+    preset: presets.Preset | None  # None: the author's own settings
 
 
 def view() -> AiSettings:
     table = pricing.get_pricing()
-    stored = profiles.overrides().profiles
+    loaded = profiles.overrides()
+    stored = loaded.profiles
     found = []
     for name, declared in profiles.all_profiles().items():
-        if name in HIDDEN:
-            continue
         override = stored.get(name, ProfileOverride())
         per_run = declared.role is None
         model = None if per_run else profiles.model(name)
@@ -84,7 +82,12 @@ def view() -> AiSettings:
             )
         )
     usable = [m for m in sorted(table.models) if not _NO_EFFORT.fullmatch(m)]
-    return AiSettings(profiles=found, models=usable)
+    return AiSettings(profiles=found, models=usable, preset=_preset(loaded))
+
+
+def _preset(loaded: ProfileOverrides) -> presets.Preset | None:
+    """The preset in force; None also if the file says more than applies."""
+    return None if profiles.ignores_overrides() else presets.matching(loaded)
 
 
 def _problem(name: str, override: ProfileOverride) -> Problem | None:
@@ -143,4 +146,14 @@ def reset(name: str | None = None) -> AiSettings:
         kept = profiles.overrides().profiles if name else {}
         kept.pop(name, None)
         profiles.save_overrides(ProfileOverrides(profiles=kept))
+    return view()
+
+
+def choose(preset: presets.Preset, replace_own: bool = False) -> AiSettings:
+    """Replaces all stored overrides with those of the preset; own settings only with consent,
+    checked here because a page may be out of date."""
+    with _saving:
+        if not replace_own and _preset(profiles.overrides()) is None:
+            raise conflict("costs.ai_own_settings")
+        profiles.save_overrides(presets.overrides(preset))
     return view()
