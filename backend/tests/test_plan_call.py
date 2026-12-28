@@ -61,6 +61,10 @@ def rows() -> list[tuple]:
 KINDS = pytest.mark.parametrize("kind", ["clarify", "scene_plan"])
 
 
+def test_the_switch_is_on_as_shipped():
+    assert type(get_settings()).model_fields["bookforge_plan_shares_cache"].default is True
+
+
 @KINDS
 def test_switched_off_the_request_is_the_one_from_before(chapter, monkeypatch, kind):
     assert get_settings().bookforge_plan_shares_cache is False
