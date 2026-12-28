@@ -177,6 +177,47 @@ for (const { field, typed } of [
   })
 }
 
+test('reopening a chapter asks before it drops notes that can no longer be saved', async ({ page, api }) => {
+  const slug = await newChapter(api, 'Öffnen mit Eingabe', 'planned')
+  await page.goto(url(slug))
+  await notes(page).fill('Nur hier getippt')
+  await api.call('POST', `${url(slug)}/plan/approve`)
+  await api.call('PUT', `${url(slug)}/content`, { content: TEXT })
+  await api.approveChapter(slug, 1)
+  await comeBack(page)
+  const reopen = button(page, t('chapter.reopen'))
+  await expect(reopen).toBeVisible()
+  // The text written there is shown, although the notes typed here are kept
+  await expect(editor(page)).toHaveValue(TEXT)
+
+  let accept = false
+  const questions: string[] = []
+  page.removeAllListeners('dialog')
+  page.on('dialog', (dialog) => {
+    questions.push(dialog.message())
+    void (accept ? dialog.accept() : dialog.dismiss())
+  })
+  await reopen.click()
+  await expect.poll(() => questions).toEqual([t('leave.replacesPlan')])
+  await expect(reopen).toBeEnabled()
+  await expect(notes(page)).toHaveValue('Nur hier getippt')
+  expect((await api.call<{ status: string }>('GET', url(slug))).status).toBe('approved')
+
+  accept = true
+  await reopen.click()
+  await expect(reopen).toHaveCount(0)
+  await expect(notes(page)).toHaveValue('Notizen')
+  await expect(editor(page)).toHaveValue(TEXT)
+  expect(questions).toHaveLength(2)
+
+  // Nothing unsaved in the plan: no question
+  await api.approveChapter(slug, 1)
+  await page.reload()
+  await reopen.click()
+  await expect(reopen).toHaveCount(0)
+  expect(questions).toHaveLength(2)
+})
+
 test('notes saved with the approval of the plan do not keep it open', async ({ page, api }) => {
   const slug = await newChapter(api, 'Mit Freigabe gespeichert', 'planned')
   await page.goto(url(slug))
