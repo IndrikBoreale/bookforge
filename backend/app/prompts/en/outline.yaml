@@ -35,6 +35,9 @@ written: Chapters already written (summaries, binding)
 current_outline: The author's current outline (use as a starting point)
 author_wishes: The author's wishes for the outline
 outline_task: "Design the complete chapter outline for the whole book in English. {count} {length} Keep the chapters already written unchanged as the first entries. Per chapter: title, word target (target_words), goal (what changes for plot and characters, one or two sentences), key events (Markdown list) and point-of-view character. The script is the basis: take over its plot, plot points and order as completely as possible and distribute them over the chapters. Only invent where the script leaves gaps, and then true to the genre. Also list the script's plot threads (opened_chapter and resolved_chapter: the chapters where each opens and is resolved) and the setups (chapter where planted, expected payoff and its chapter). If a chapter cannot sensibly be fixed, give 0 (flexible)."
+kept_setups: "Setups already tracked (with ID)"
+kept_task: "The plot threads and setups already tracked stay. Do not repeat them in threads and setups, not under another title or in other words either; list there only what is still missing. Chapters given for entries without the mark (proposal) were set by the author: fit the outline to them."
+new_ends_task: "For entries with the mark (proposal), the planned chapter of the resolution or payoff comes from the old outline and no longer applies. For each of them that is still open, give its ID and the chapter where the new outline resolves it: plot threads in kept_threads (resolved_chapter), setups in kept_setups (payoff_chapter), 0 for flexible."
 count_fixed: The book has exactly {n} chapters.
 count_free: Choose a suitable number of chapters for a novel of this genre.
 count_range: The book has between {min} and {max} chapters.
