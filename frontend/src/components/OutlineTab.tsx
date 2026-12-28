@@ -2,15 +2,15 @@ import { ListTree } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Project } from '../api'
-import { outlineApi } from '../outlineApi'
+import { outlineApi, type Outline } from '../outlineApi'
 import { useApiData } from '../useApi'
 import { editsProposal } from '../useCrudList'
 import { ErrorMessage } from './ErrorMessage'
 import LengthLimitsCard from './LengthLimitsCard'
-import DeriveCard, { type ReplaceProposals } from './OutlineDeriveCard'
 import OutlineEditor from './OutlineEditor'
 import SetupsCard from './OutlineSetupsCard'
 import StoryMatrix from './StoryMatrix'
+import type { ReplaceProposals } from './StoryMatrixRegenerate'
 import ThreadsCard from './OutlineThreadsCard'
 import { useSetupList, useThreadList } from './outlineLists'
 import type { ProjectTab } from '../projectTab'
@@ -26,6 +26,8 @@ export default function OutlineTab({
   const slug = project.slug
   // Saved limits change the outline's length report; the editor refreshes it and keeps its edits
   const [limitsVersion, setLimitsVersion] = useState(0)
+  // The matrix shows the saved outline and is planned from it
+  const [outline, setOutline] = useState<{ saved: Outline | null; dirty: boolean }>({ saved: null, dirty: false })
   const { data, error, reload } = useApiData(
     () => Promise.all([outlineApi.listThreads(slug), outlineApi.listSetups(slug)]),
     [slug],
@@ -41,6 +43,7 @@ export default function OutlineTab({
   const editing = editsProposal(planned, threadList) || editsProposal(setups, setupList)
   const proposals: ReplaceProposals = {
     warning: editing ? t('leave.replacesProposal') : '',
+    running: replacing > 0,
     replace: async (action) => {
       setReplacing((n) => n + 1)
       try {
@@ -63,9 +66,14 @@ export default function OutlineTab({
           setLimitsVersion((v) => v + 1)
         }}
       />
-      <OutlineEditor key={slug} slug={slug} shared={(project.branch_from ?? 1) - 1} proposals={proposals} limitsVersion={limitsVersion} />
-      <StoryMatrix slug={slug} reloadKey={data} />
-      <DeriveCard slug={slug} proposals={proposals} />
+      <OutlineEditor key={slug} slug={slug} shared={(project.branch_from ?? 1) - 1} proposals={proposals} limitsVersion={limitsVersion} onOutline={setOutline} />
+      <StoryMatrix
+        slug={slug}
+        lists={data}
+        outline={outline.saved}
+        plan={!outline.saved?.entries.length ? 'none' : outline.dirty ? 'unsaved' : 'saved'}
+        proposals={proposals}
+      />
       <ThreadsCard threads={data && threads} list={threadList} locked={replacing > 0} />
       <SetupsCard setups={data && setups} threads={threads} list={setupList} locked={replacing > 0} />
     </>

@@ -89,3 +89,13 @@ for (const { why, report, text } of reports) test(`a beta run without its overal
   // No step is ticked as if it had worked
   await expect(page.getByRole('listitem').filter({ hasText: t('betaReaders.phase.reactions') })).toHaveCount(0)
 })
+
+test('an outline that could not be loaded cannot be overwritten with an empty one', async ({ page, api }) => {
+  const slug = await api.newProject('Buchplan nicht geladen')
+  await page.route(`**/api/projects/${slug}/outline`, (route) => route.abort())
+  await page.goto(`/projects/${slug}/outline`)
+  await expect(page.getByRole('alert').first()).toBeVisible()
+  await expect(page.getByRole('button', { name: t('outline.generate') })).toBeDisabled()
+  await expect(page.getByRole('spinbutton', { name: t('outline.targetChapters'), exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: t('outline.add') })).toBeDisabled()
+})

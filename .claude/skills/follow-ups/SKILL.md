@@ -15,6 +15,8 @@ description: How a BookForge PR turns open work into GitHub issues instead of Ri
 | Known wrong behaviour | **issue**, label `bug` |
 | Known limitation or debt to fix later (never pruned, in-memory state, heuristic thresholds, missing test) | **issue**, label `tech-debt` |
 
+A bug that this PR itself causes is fixed in the PR, never filed.
+
 Something Claude can test itself before the PR (a script, a unit test, a local run, an offline e2e spec) is tested, not filed. Claude never runs the live suite itself: it costs real money and only the owner starts it. An owner check is still right when a live spec cannot judge the result (prose quality on a real manuscript).
 
 ## 2. Create (right after the PR is opened, so its number is known)
@@ -49,6 +51,7 @@ Issue body (`.github/ISSUE_TEMPLATE/issue.yml`):
 ## 4. Closing
 - Owner check: only the owner closes it, after the check or on purpose without testing. Claude may run what it can and post the evidence as a comment, then ask; it never closes a TD. A PR that makes a TD possible or easier says `Refs #N`, never `Fixes #N` (that would auto-close it).
 - Issue: the fixing PR says `Fixes #N`; it closes when the owner merges. If a later check shows it is not fixed, reopen it.
+- Fix issues in batches: one PR per area for its open `bug`/`tech-debt` issues, up to the normal size limit (`CLAUDE.md`), not one PR per issue. At once only what loses data, costs the author money or blocks a workflow.
 - A failed owner check becomes a `bug` issue that references the TD; the TD stays open until the owner closes it.
 
 ## 5. Multi-PR series

@@ -8,7 +8,6 @@ enforced by the API: from the next stronger model as elsewhere, or from the same
 
 import json
 import logging
-import re
 from typing import Any
 
 from pydantic import BaseModel
@@ -22,13 +21,15 @@ from app.prompts import load_prompts
 
 log = logging.getLogger(__name__)
 T = load_prompts("structured")
-_FENCE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL)
+_FENCE = "```"
 
 
 def unfenced(text: str) -> str:
     """The text without a code block around it."""
-    fenced = _FENCE.match(text.strip())
-    return fenced[1] if fenced else text
+    block = text.strip()
+    if len(block) < 2 * len(_FENCE) or not (block.startswith(_FENCE) and block.endswith(_FENCE)):
+        return text
+    return block[len(_FENCE) : -len(_FENCE)].removeprefix("json").strip()
 
 
 def problem(text: str, schema: dict[str, Any]) -> str:

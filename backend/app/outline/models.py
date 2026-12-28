@@ -17,6 +17,7 @@ class OutlineEntryFields(BaseModel):
     pov: str = Field(default="", max_length=200)
     notes: str = ""
     target_words: int | None = Field(default=None, ge=100, le=50_000)
+    pinned: bool = False  # Stays as it is when Claude proposes the outline again
 
 
 class OutlineEntryInput(OutlineEntryFields):
@@ -55,6 +56,8 @@ class Outline(BaseModel):
     generated_at: datetime | None
     updated_at: datetime | None
     length: LengthReport = Field(default_factory=LengthReport)
+    # Chapters that stay like pinned ones: approved, or shared with a variant's original
+    fixed: list[int] = Field(default_factory=list)
 
 
 class OutlineSave(BaseModel):

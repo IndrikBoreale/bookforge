@@ -1,6 +1,6 @@
 // Fails if a source file grows over the size limit, so a one-line change never
 // costs a full read of a huge file. Files on the allowlist only warn; split them
-// in their own mechanical PR and remove them from the list.
+// in their own mechanical commit and remove them from the list.
 // Usage: node scripts/check-size.mjs  (run by `npm run lint`)
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
@@ -64,7 +64,7 @@ if (warnings.length) console.warn(`File size warnings (limit ${LIMIT / 1000} KB)
 if (errors.length) {
   console.error(
     `File size check failed, over ${LIMIT / 1000} KB:\n  ${errors.join('\n  ')}\n` +
-      'Split the file along existing seams in its own mechanical PR first (see "Splitting pull requests" in CLAUDE.md).',
+      'Split the file along existing seams in its own mechanical commit first (see "Splitting pull requests" in CLAUDE.md).',
   )
   process.exit(1)
 }

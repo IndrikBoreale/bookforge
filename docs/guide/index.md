@@ -19,7 +19,7 @@ The **Overview** of the book leads you through these steps one by one; you can a
 - Upload your own texts on **Library** and pick them as style sources in the project's **Style** (*Stil*) tab. See [Your style](style.md).
 - In the **Script** tab, upload your script (even an incomplete one) and click **Analyse script** (*Script analysieren*). Resolve every contradiction Claude lists. See [Script and script review](script.md).
 - Add the extracted names to the **Story Bible**. See [Story Bible](story-bible.md).
-- In **Outline** (*Buchplan*), let Claude propose the chapter plan and adjust it; derive plot threads and setups from the script. See [Outline, plot threads and story matrix](outline.md).
+- In **Outline** (*Buchplan*), let Claude propose the chapter plan and adjust it; the story matrix shows its plot threads and setups and can be regenerated. See [Outline, plot threads and story matrix](outline.md).
 - Optionally create the timeline from the script in **Timeline** (*Zeitlinie*). See [Timeline and character state](timeline.md).
 - In **Chapters** (*Kapitel*), click **Create chapters from the outline** (*Kapitel aus dem Buchplan anlegen*) and let Claude write the scene plans. See [Writing chapters](chapters.md).
 - Open chapter 1, check notes and scene plan, answer Claude's clarifying questions and click **Approve plan** (*Plan freigeben*).

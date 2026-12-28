@@ -50,7 +50,8 @@ BANNED_KEYWORD_TERMS = {
     ],
 }
 
-TAG_RE = re.compile(r"<\s*(/?)\s*([a-zA-Z0-9]+)[^>]*>")
+# Possessive (`*+`, `++`): a long run of spaces or digits after "<" is read only once
+TAG_RE = re.compile(r"<\s*+(/?)\s*+([a-zA-Z0-9]++)[^>]*>")
 URL_RE = re.compile(r"(https?://|www\.)\S+|\b[\w.-]+\.(com|de|net|org|io|at|ch)\b", re.I)
 EMAIL_RE = re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")
 PHONE_RE = re.compile(r"(?:\+|\b0)\d[\d\s/-]{6,}\d")
@@ -84,11 +85,11 @@ def strip_unsupported_tags(html: str) -> str:
 
 def html_to_markdown(html: str) -> str:
     """Blurb HTML as Markdown paragraphs for the book export."""
-    text = re.sub(r"<\s*br\s*/?>", "\n", html, flags=re.I)
-    text = re.sub(r"<\s*/?\s*(p|h4|h5|h6|ul|ol)\s*>", "\n\n", text, flags=re.I)
-    text = re.sub(r"<\s*li\s*>", "\n\n- ", text, flags=re.I)
-    text = re.sub(r"<\s*/?\s*(b|strong)\s*>", "**", text, flags=re.I)
-    text = re.sub(r"<\s*/?\s*(i|em)\s*>", "*", text, flags=re.I)
+    text = re.sub(r"<\s*+br\s*+/?>", "\n", html, flags=re.I)
+    text = re.sub(r"<\s*+/?\s*+(p|h4|h5|h6|ul|ol)\s*+>", "\n\n", text, flags=re.I)
+    text = re.sub(r"<\s*+li\s*+>", "\n\n- ", text, flags=re.I)
+    text = re.sub(r"<\s*+/?\s*+(b|strong)\s*+>", "**", text, flags=re.I)
+    text = re.sub(r"<\s*+/?\s*+(i|em)\s*+>", "*", text, flags=re.I)
     text = TAG_RE.sub("", text)
     text = unescape(text)
     blocks = [b.strip() for b in re.split(r"\n\s*\n", text)]

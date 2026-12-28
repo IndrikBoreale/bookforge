@@ -13,6 +13,7 @@
     "generate": "Buchplan von Claude vorschlagen lassen",
     "generating": "Plane das Buch …",
     "confirmGenerate": "Den aktuellen Buchplan durch einen neuen Vorschlag ersetzen? Nicht bestätigte geplante Fäden und Vorausdeutungen werden ebenfalls ersetzt.",
+    "confirmGenerateKept": "{{kept}} von {{total}} Kapiteln bleiben unverändert, den Rest des Buchplans schlägt Claude neu vor. Nicht bestätigte geplante Fäden und Vorausdeutungen werden ebenfalls ersetzt.",
     "empty": "Noch kein Buchplan. Lass Claude einen vorschlagen oder lege Kapitel selbst an.",
     "title": "Titel",
     "pov": "Perspektive",
@@ -22,6 +23,13 @@
     "up": "Nach oben",
     "down": "Nach unten",
     "insertAfter": "Darunter einfügen",
+    "pin": "Fixieren",
+    "pinned": "Fixiert",
+    "pinTip": "Ein fixiertes Kapitel bleibt mit Inhalt, Wortziel und Nummer erhalten, wenn Claude den Buchplan neu vorschlägt.",
+    "pinnedAnyway": "Freigegebene und mit dem Original geteilte Kapitel bleiben immer erhalten.",
+    "pinAll": "Alle fixieren",
+    "unpinAll": "Alle lösen",
+    "pinHint": "Fixierte Kapitel bleiben bei einem neuen Vorschlag erhalten; Claude schreibt nur die anderen.",
     "add": "Kapitel hinzufügen",
     "saved": "Buchplan gespeichert.",
     "threads": "Handlungsfäden",
@@ -54,14 +62,18 @@
     "payoffPlan": "Auflösung: Kapitel {{chapter}}",
     "thread": "Handlungsfaden",
     "noThread": "(keiner)",
-    "deriveHeading": "Handlungsfäden und Vorausdeutungen aus dem Script",
-    "deriveIntro": "Claude liest das Script und schlägt die Handlungsfäden und Vorausdeutungen vor, die es anlegt.",
+    "deriveIntro": "Claude plant die Handlungsfäden und Vorausdeutungen der Matrix aus Script und Buchplan neu.",
     "deriveInstructionsPlaceholder": "z. B. mehr falsche Fährten, Fokus auf die Liebesgeschichte",
-    "derive": "Aus dem Script ableiten",
-    "deriving": "Lese das Script …",
+    "derive": "Story-Matrix neu generieren",
+    "deriving": "Plane Fäden und Vorausdeutungen …",
     "derived": "{{threads}} Handlungsfäden und {{setups}} Vorausdeutungen vorgeschlagen.",
-    "confirmDerive": "Handlungsfäden und Vorausdeutungen aus dem Script ableiten? Nicht bestätigte geplante Vorschläge werden dabei ersetzt; bestätigte bleiben erhalten.",
-    "deriveTip": "Claude leitet Handlungsfäden und Vorausdeutungen aus dem Script ab und ordnet sie, wenn möglich, Kapiteln zu. Kostet einen Claude-Aufruf; der Buchplan selbst bleibt unverändert. Die Kapitel für Setzen, Eröffnen und Auflösen kannst du danach jederzeit ändern oder leer lassen (flexibel)."
+    "confirmDerive": "Die Handlungsfäden und Vorausdeutungen der Story-Matrix neu planen? Nicht bestätigte geplante Vorschläge werden dabei ersetzt; bestätigte bleiben erhalten.",
+    "deriveTip": "Kostet einen Claude-Aufruf; der Buchplan selbst bleibt unverändert. Bestätigte Fäden und Vorausdeutungen bleiben erhalten. Die Kapitel für Setzen, Eröffnen und Auflösen kannst du danach jederzeit ändern oder leer lassen (flexibel).",
+    "deriveInstructions": "Wünsche zur Story-Matrix",
+    "deriveNeeds": {
+      "none": "Erstelle zuerst den Buchplan: Die Story-Matrix entsteht daraus.",
+      "unsaved": "Speichere zuerst den Buchplan: Claude liest den gespeicherten Stand."
+    }
   },
   "threadStatus": {
     "opened": "eröffnet",
@@ -79,9 +91,13 @@
       "setup_not_found": "Vorausdeutung nicht gefunden.",
       "translation": "Übersetzungen haben keinen eigenen Buchplan.",
       "empty": "Claude hat keinen Buchplan geliefert. Bitte erneut versuchen.",
-      "no_script": "Das Projekt hat noch kein Script. Lade zuerst ein Script hoch.",
       "resolve_before_open": "Die Auflösung kann nicht vor der Eröffnung des Handlungsfadens liegen.",
-      "payoff_before_planted": "Die Auflösung kann nicht vor dem Kapitel liegen, in dem die Vorausdeutung gesetzt wird."
+      "payoff_before_planted": "Die Auflösung kann nicht vor dem Kapitel liegen, in dem die Vorausdeutung gesetzt wird.",
+      "no_outline": "Es gibt noch keinen Buchplan. Erstelle ihn zuerst.",
+      "nothing_to_plan": "Alle Kapitel sind fixiert oder schon freigegeben. Löse ein Kapitel oder erhöhe die Anzahl der Kapitel.",
+      "pinned_beyond_target": "Kapitel {{number}} ist fixiert oder schon freigegeben, der Buchplan soll aber nur {{target}} Kapitel haben. Löse es oder erhöhe die Anzahl der Kapitel.",
+      "incomplete": "Claudes Vorschlag passt nicht zwischen die fixierten Kapitel: Es fehlen Kapitel oder Nummern kommen doppelt vor. Der bisherige Buchplan bleibt. Bitte erneut versuchen.",
+      "changed": "Der Buchplan wurde geändert, während Claude ihn geplant hat. Deine Änderungen bleiben, der Vorschlag wurde verworfen. Lade die Seite neu und versuche es erneut."
     }
   }
 }

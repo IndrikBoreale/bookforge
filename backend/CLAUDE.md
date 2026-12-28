@@ -3,7 +3,7 @@
 Details and examples for storage, background work and test fakes: `backend-patterns` skill.
 
 ## Commands
-- In `backend/`: `uv run ruff format . && uv run ruff check . && uv run pytest`; while working one file: `uv run pytest tests/test_<feature>.py -q`. CI runs `pytest -q -n auto` (xdist: tests must not share state). Ruff: line length 100, rules `E F I UP B SIM`; a hook formats edited `backend/**/*.py`.
+- In `backend/`: `uv run ruff format . && uv run ruff check .`; while working one test file: `uv run pytest tests/test_<feature>.py -q`; before a push `scripts/check`. Only CI runs the whole suite, `pytest -q -n auto` (xdist: tests must not share state). Ruff: line length 100, rules `E F I UP B SIM`; a hook formats edited `backend/**/*.py`.
 
 ## Module layout
 - One package per feature in `app/<feature>/`: `models.py` (Pydantic), `store.py` (persistence), `service.py` (logic, Claude calls; may be split, `service.py` re-exports the public names), `prompts.py` when needed.
