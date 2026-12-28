@@ -40,12 +40,11 @@ async function newBook(api: Api): Promise<string> {
   return slug
 }
 
-/** The overview shows this step; everything else of the answer stays. */
-async function answer(page: Page, slug: string, change: () => object) {
-  await page.route(`**/api/projects/${slug}/overview`, async (route) => {
-    const response = await route.fetch()
-    await route.fulfill({ response, json: { ...(await response.json()), ...change() } })
-  })
+/** The overview shows this step; everything else of the answer stays. The backend is asked only once:
+ * a request it still answers when the page or the test has moved on would fail the test. */
+async function answer(page: Page, api: Api, slug: string, change: () => object) {
+  const found = await api.call<object>('GET', `/projects/${slug}/overview`)
+  await page.route(`**/api/projects/${slug}/overview`, (route) => route.fulfill({ json: { ...found, ...change() } }))
 }
 
 test('every step has a target in this test', () => {
@@ -63,7 +62,7 @@ test('the button of every step leads to its page', async ({ page, api }) => {
   // backend finishes them for the pages left, too: late in the suite each page then waits longer.
   await page.route('**/api/jobs', (route) => route.fulfill({ json: { jobs: [], last_call: 0 } }))
   await page.route('**/api/projects', (route) => route.fulfill({ json: [] }))
-  await answer(page, slug, () => ({ step: { code, chapter: 1, count: 2, by_hand: null, original } }))
+  await answer(page, api, slug, () => ({ step: { code, chapter: 1, count: 2, by_hand: null, original } }))
   for (const [next, target] of Object.entries(TARGETS)) {
     code = next
     await test.step(code, async () => {
@@ -81,7 +80,7 @@ test('the button of every step leads to its page', async ({ page, api }) => {
 test('an original that cannot be read is named, and the button leads to its settings', async ({ page, api }) => {
   const [slug, original] = [await newBook(api), await newBook(api)]
   const book = { slug: original, title: 'Das Original' }
-  await answer(page, slug, () => ({ step: { code: 'original_unreadable', count: 0, original: book } }))
+  await answer(page, api, slug, () => ({ step: { code: 'original_unreadable', count: 0, original: book } }))
   await page.goto(`/projects/${slug}/overview`)
   const step = page.locator('.overview-step')
   await expect(step.getByRole('heading')).toHaveText(t('overview.step.original_unreadable.title', { original: book.title }))
@@ -91,7 +90,7 @@ test('an original that cannot be read is named, and the button leads to its sett
 
 test('a review is suggested with the reason if the last report cannot be read', async ({ page, api }) => {
   const slug = await newBook(api)
-  await answer(page, slug, () => ({ step: { code: 'review_book', count: 0, report_unreadable: true } }))
+  await answer(page, api, slug, () => ({ step: { code: 'review_book', count: 0, report_unreadable: true } }))
   await page.goto(`/projects/${slug}/overview`)
   const step = page.locator('.overview-step')
   await expect(step.getByRole('heading')).toHaveText(t('overview.step.review_book.title'))
@@ -122,7 +121,7 @@ test('what cannot be read is named, never "nothing is waiting"', async ({ page, 
   const slug = await newBook(api)
   const kinds = ['bible', 'timeline', 'findings', 'book_info']
   const step = { code: 'unreadable', chapter: null, count: 0, by_hand: null }
-  await answer(page, slug, () => ({ step, waiting: kinds.map((kind) => ({ kind, count: null })) }))
+  await answer(page, api, slug, () => ({ step, waiting: kinds.map((kind) => ({ kind, count: null })) }))
   await page.goto(`/projects/${slug}/overview`)
   const waiting = page.getByRole('region', { name: t('overview.waiting.heading') })
   await expect(waiting.getByRole('listitem')).toHaveText(kinds.map((kind) => t(`overview.unreadable.${kind}`)))
