@@ -1,34 +1,24 @@
-"""JSON answers without an API schema: does the app's own reader get everything out of them?"""
+"""JSON answers without an API schema: could the app use them without asking a second time?"""
 
 import json
-import re
+from typing import Any
 
 from pydantic import BaseModel
 
+from app.llm import described
 from app.llm.typed import lenient
 
-_FENCE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.DOTALL)
 
-
-def problem(text: str, model: type[BaseModel], field: str) -> str:
-    """Why the answer is no use, or "" if it is valid. `lenient` drops list items that do not
-    fit and reads a missing list as empty, so both are checked here: an answer that lost
-    something or has nothing in `field` is not valid."""
-    fenced = _FENCE.match(text.strip())
-    try:
-        raw = json.loads(fenced[1] if fenced else text)
-    except ValueError:
-        return "no JSON"
-    try:
-        read = lenient(raw, model)
-    except ValueError:
-        return "does not fit the answer model"
-    items = raw.get(field)
-    if not isinstance(items, list) or not items:
-        return f"no {field}"
-    lost = len(items) - len(getattr(read, field))
-    return f"{lost} of {len(items)} {field} do not fit" if lost else ""
+def problem(
+    text: str, model: type[BaseModel], schema: dict[str, Any], needed: str | None = None
+) -> str:
+    """Why the answer is no use, or "" if it is valid: the app's own check, and at least one
+    entry in the list `needed`, for a call the app cannot do without one."""
+    if why := described.problem(text, schema):
+        return why
+    read = lenient(json.loads(described.unfenced(text)), model)
+    return f"no {needed}" if needed and not getattr(read, needed) else ""
 
 
 def is_fenced(text: str) -> bool:
-    return _FENCE.match(text.strip()) is not None
+    return described.unfenced(text) != text

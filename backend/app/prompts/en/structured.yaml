@@ -1,0 +1,6 @@
+# The wanted JSON, for a call without a schema enforced by the API (app/llm/described.py)
+json_only: |-
+  Answer with one JSON object only, without a code block and without text before or after it.
+  It must match this JSON schema exactly:
+
+  {schema}

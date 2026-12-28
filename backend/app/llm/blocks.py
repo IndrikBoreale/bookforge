@@ -8,8 +8,8 @@ from typing import Any
 System = str | list[str]
 # The API allows four cache markers per request. With a user prefix, split_changing
 # moves the blocks after the first behind it, so prefix and changing block take two more.
-# Without one, a feature's own instructions (outline) keep a marker of their own after the
-# Bible instead of joining its block, so the Bible block stays readable for other calls.
+# Without one, a feature's own instructions after the Bible would keep a marker of their own
+# instead of joining its block, so the Bible block stays readable for other calls.
 MAX_SYSTEM_MARKERS = 3
 MARKER = {"type": "ephemeral"}
 # The stable book block (role, style, script) stays cached for an hour: authors read between

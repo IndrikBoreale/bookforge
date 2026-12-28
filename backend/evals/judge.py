@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 from typing import Literal
 
+import yaml
 from pydantic import BaseModel
 
 from app.llm import client as llm
@@ -19,9 +20,9 @@ from evals.cases import Case
 from evals.rundir import RunDir
 from evals.runner import Item
 from evals.suites.blind_base import BlindSuite, Sheet, Texts
-from evals.suites.json_format import TEXTS
 from evals.wire import OK
 
+TEXTS = yaml.safe_load((Path(__file__).parent / "texts.yaml").read_text("utf-8"))
 ARM = Arm(OPUS_55, "low", output=900)
 LIMIT_USD = 4.0
 MAX_TOKENS = 4000

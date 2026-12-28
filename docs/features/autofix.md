@@ -93,7 +93,7 @@ A proposal, single or from a batch, is stored only if the finding is still open 
   - summaries of the chapters involved,
   - the character state of the chapter.
   - Output is only the replacement texts.
-- Prompt cache: system blocks (`context.system_blocks`) plus a book-wide prefix (Story Bible and chapter summaries) via `llm.complete(prefix=...)`. The prefix is the same for every finding of a run.
+- Prompt cache: system blocks (`context.system_blocks`) plus a book-wide prefix (Story Bible and chapter summaries) via `llm.complete(prefix=...)`. The prefix and the answer schema are the same for every finding of a run; an edit that names an unknown passage makes the answer invalid (`propose.known_passages`).
 - Models: Haiku 5.5 for locating and verifying, the writer model only for replacement texts, effort `medium`.
 - Batch API (half price) for "Propose all" from 5 findings on.
 - M13:

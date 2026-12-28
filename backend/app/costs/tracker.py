@@ -215,17 +215,25 @@ def spent_since(slug: str, chapter: int, since: str, action_prefix: str) -> floa
 
 
 def last_call_at(
-    slug: str, chapter: int | None = None, actions: tuple[str, ...] = ()
+    slug: str,
+    chapter: int | None = None,
+    actions: tuple[str, ...] = (),
+    profiles: tuple[str, ...] = (),
+    model: str | None = None,
 ) -> datetime | None:
-    """When the project's (or chapter's) last call, of one of `actions` if given, was made:
-    whether its cache entries may still be alive (costs/estimate.py)."""
+    """When the project's (or chapter's) last call, of one of `actions` or `profiles` and on
+    `model` if given, was made: whether its cache entries may still be alive (costs/estimate.py)."""
     where, params = "WHERE project = ?", [slug]
     if chapter is not None:
         where += " AND chapter = ?"
         params.append(chapter)
-    if actions:
-        where += f" AND action IN ({', '.join('?' for _ in actions)})"
-        params += actions
+    for column, allowed in (("action", actions), ("profile", profiles)):
+        if allowed:
+            where += f" AND {column} IN ({', '.join('?' for _ in allowed)})"
+            params += allowed
+    if model is not None:
+        where += " AND model = ?"
+        params.append(model)
     with connect() as conn:
         row = conn.execute(f"SELECT MAX(created_at) FROM llm_usage {where}", params).fetchone()
     return datetime.fromisoformat(row[0]) if row and row[0] else None

@@ -4,6 +4,7 @@ tests/data/llm_schemas.json holds the hand-written schema dicts as they were bef
 migration to Pydantic models; every built schema must still be equal to its snapshot.
 """
 
+import copy
 import json
 from pathlib import Path
 from typing import Literal
@@ -29,10 +30,19 @@ from app.translation import batch, glossary
 
 SNAPSHOT = json.loads((Path(__file__).parent / "data" / "llm_schemas.json").read_text("utf-8"))
 
+
+def _naming(schema: dict, ids: list[str]) -> dict:
+    """The auto-fix schema as it was when it listed the passages of the finding. Since M32 it is
+    the same for every finding, and `propose.known_passages` checks the IDs."""
+    named = copy.deepcopy(schema)
+    named["properties"]["edits"]["items"]["properties"]["passage_id"]["enum"] = ids
+    return named
+
+
 BUILT = {
     "autofix.locate_fallback": lambda: locate_fallback.PICK_SCHEMA,
     "autofix.locate_plan": lambda: locate_plan.PICK_SCHEMA,
-    "autofix.propose[p1,p2]": lambda: propose._schema(["p1", "p2"]),
+    "autofix.propose[p1,p2]": lambda: _naming(propose.SCHEMA, ["p1", "p2"]),
     "autofix.verify": lambda: verify.SCHEMA,
     "autopilot.review": lambda: autopilot.REVIEW_SCHEMA,
     "autopilot.verify": lambda: autopilot.VERIFY_SCHEMA,

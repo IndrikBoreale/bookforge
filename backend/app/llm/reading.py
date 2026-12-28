@@ -66,10 +66,23 @@ def current_cancel() -> Cancel:
     return _cancel.get() or Cancel()
 
 
-def read_in_thread(inner: Iterator[str], context: Context) -> Generator[str]:
+_begun: ContextVar[Callable[[], None] | None] = ContextVar("bookforge_begun", default=None)
+
+
+def answer_begun() -> None:
+    """Called by a stream when Claude begins to answer, long before the first text while it thinks.
+    From then on other calls can read what this one wrote to the prompt cache."""
+    if (begun := _begun.get()) is not None:
+        begun()
+
+
+def read_in_thread(
+    inner: Iterator[str], context: Context, begun: Callable[[], None] | None = None
+) -> Generator[str]:
     """The pieces of `inner`, and `WAITING` while there is none. `inner` runs in `context`, which
     holds what the usage is booked to, and is read only as far as asked for. Its errors arrive
-    here."""
+    here. `begun` is called, from the reading thread, once the answer has begun; at the latest
+    with the first piece or the end, but not for an error."""
     cancel = Cancel()
     # True asks for the next piece, False ends the thread
     asked: queue.SimpleQueue[bool] = queue.SimpleQueue()
@@ -78,11 +91,14 @@ def read_in_thread(inner: Iterator[str], context: Context) -> Generator[str]:
 
     def read() -> None:
         _cancel.set(cancel)
+        _begun.set(begun)
         pieces: Any = iter(inner)
         try:
             while asked.get():
                 try:
-                    answers.put((next(pieces, None), None))
+                    piece = next(pieces, None)
+                    answer_begun()
+                    answers.put((piece, None))
                 except BaseException as exc:  # Raised again by the reader below
                     answers.put((None, exc))
         finally:

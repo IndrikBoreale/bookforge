@@ -50,6 +50,8 @@ def _isolate(tmp_path, monkeypatch):
     monkeypatch.setenv("BOOKFORGE_DATA", str(tmp_path / "data"))
     monkeypatch.setenv("ANTHROPIC_API_KEY", "")
     monkeypatch.setenv("BOOKFORGE_FAKE_LLM", "false")
+    # Fakes answer calls with an API schema; test_plan_call.py covers the shipped default (on)
+    monkeypatch.setenv("BOOKFORGE_PLAN_SHARES_CACHE", "false")
     # Default: no LanguageTool reachable. Individual tests simulate or use a server.
     monkeypatch.setenv("LANGUAGETOOL_URL", DEAD_URL)
     monkeypatch.setenv("STYLE_MODEL_URL", DEAD_URL)

@@ -11,7 +11,10 @@ from evals.scoring import INCOMPLETE, Criterion, percent, unseen
 from evals.suites.base import Result, Suite
 from evals.wire import NO_USAGE, Answer
 
-ESTIMATE = "All amounts are estimates (3.5 characters per token, assumed answer lengths)."
+ESTIMATE = (
+    f"All amounts are estimates ({prices.EXPECTED_CHARS} characters per token, assumed answer"
+    " lengths)."
+)
 _USAGE = ("input", "output", "cache_read", "cache_write_5m", "cache_write_1h")
 
 

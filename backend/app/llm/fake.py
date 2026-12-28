@@ -37,6 +37,7 @@ LABELS = {
     "place": "Leuchtturm",
     "time": "Abend",
     "language": "de",
+    "passage_id": "p1",  # Auto-fix numbers the passages of a finding from p1
 }
 
 SENTENCES = [

@@ -10,6 +10,7 @@ direct call first asks once more, on the next stronger model (`llm.complete_json
 
 import json
 import types
+from contextlib import AbstractContextManager
 from typing import Any, Union, get_args, get_origin, overload
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
@@ -81,6 +82,12 @@ def parse[M: BaseModel](raw: Any, model: type[M]) -> M:
         raise AppError(502, "llm.invalid_json") from None
 
 
+def booked(profile: str, action: str | None) -> AbstractContextManager[object]:
+    """Books a call to `action`, else to the request's action, else to `profile`."""
+    current = tracker.current().action
+    return tracker.usage_context(action=action or (current if current != "other" else profile))
+
+
 def complete_model[M: BaseModel](
     model: type[M],
     /,
@@ -99,9 +106,7 @@ def complete_model[M: BaseModel](
     else to the request's action, else (no action set, e.g. a background task) to `profile`.
     `model=` is a model the user picked instead of the profile's. Other keyword arguments
     (`prefix`, `max_tokens`, ...) go to `llm.complete_json`."""
-    current = tracker.current().action
-    booked = action or (current if current != "other" else profile)
-    with tracker.usage_context(action=booked):
+    with booked(profile, action):
         return llm.complete_json(
             system=system,
             prompt=prompt,

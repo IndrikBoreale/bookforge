@@ -8,17 +8,21 @@ but is not part of `prompt_chars`.
 
 import re
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 from statistics import median
 
 from pydantic import BaseModel
 
+from app.config import get_settings
 from app.db import connect
+from app.errors import AppError
+from app.projects import store as projects
 
-# Until enough calls are recorded. Claude 4.7 and later count the same text as about 30 % more
-# tokens than the models before (docs, "Token counting"), so their start value is lower.
-DEFAULT = 2.5
+# Until enough calls are recorded, by book language. German: measured on 2026-12-27 with 16
+# prompts on Claude Opus 5.5 (1.97 to 2.05); English is not measured yet. The models before
+# Claude 4.7 count about 30 % fewer tokens (docs, "Token counting"), so their value is higher.
+DEFAULT = {"de": 2.0, "en": 2.5}
 DEFAULT_OLDER = 3.5
 # Values outside are a mistake in the data, not a language
 BOUNDS = (1.8, 4.5)
@@ -74,12 +78,21 @@ def _rows(older: bool, project: str | None) -> list:
     return [r for r in rows if bool(_OLDER.fullmatch(r["model"])) == older]
 
 
+def _start(older: bool, slug: str | None) -> float:
+    if older:
+        return DEFAULT_OLDER
+    language = get_settings().default_book_language
+    with suppress(AppError):  # No project, or one that is gone
+        language = projects.get_project(slug).language if slug else language
+    return DEFAULT.get(language, min(DEFAULT.values()))
+
+
 def _measure(older: bool, project: str | None) -> Calibration:
     rows = _rows(older, project) if project else []
     if len(rows) < MIN_CALLS:
         rows = _rows(older, None)
     if len(rows) < MIN_CALLS:
-        return Calibration(chars_per_token=DEFAULT_OLDER if older else DEFAULT, calls=len(rows))
+        return Calibration(chars_per_token=_start(older, project), calls=len(rows))
     ratio = median(r["prompt_chars"] / r["tokens"] for r in rows)
     low, high = BOUNDS
     return Calibration(
