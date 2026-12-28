@@ -10,6 +10,7 @@ import ScriptReviewPanel, { ANSWERS } from './ScriptReviewPanel'
 import { useAction, useApiData } from '../useApi'
 import { ask, useLoss } from '../useLoss'
 import type { ProjectTab } from '../projectTab'
+import Intro from './ui/Intro'
 
 export default function ScriptTab({ slug }: { slug: string }) {
   const { t } = useTranslation()
@@ -66,7 +67,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
   return (
     <>
       <section className="card">
-        <p className="muted">{t('script.intro')}</p>
+        <Intro textKey="script.intro" />
         <label className="upload">
           {t('script.upload')}
           <input

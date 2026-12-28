@@ -6,6 +6,7 @@ import { useEditForm } from '../useEditForm'
 import { ask, useLoss } from '../useLoss'
 import { useOpenIds } from '../useOpenForms'
 import { ErrorMessage } from './ErrorMessage'
+import Intro from './ui/Intro'
 
 type Draft = { time_anchor: string; event: string; chapter: string }
 
@@ -165,9 +166,9 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
           )}
         </div>
       </div>
-      <p className="muted small-text">{t('scriptTimeline.intro')}</p>
+      <Intro textKey="scriptTimeline.intro" small />
       <ErrorMessage error={error} />
-      {timeline?.stale && <p className="hint">{t('scriptTimeline.stale')}</p>}
+      {timeline?.stale && <p className="hint warn">{t('scriptTimeline.stale')}</p>}
       {timeline?.sufficient === false && (
         <p className="hint">
           {t('scriptTimeline.insufficient')}

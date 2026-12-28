@@ -13,7 +13,7 @@ export default function MovedVolumeNote({ series, hidden, onClose }: Props) {
   const lines = hidden.filter((v) => series.volumes.includes(v.slug))
   if (!lines.length) return null
   return (
-    <div className="hint" role="status">
+    <div className="hint warn" role="status">
       <strong>{t('series.movedHidden')}</strong>
       <ul>
         {lines.map(({ slug, entries }) => (

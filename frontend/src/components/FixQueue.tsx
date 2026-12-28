@@ -50,7 +50,7 @@ export default function FixQueue({ slug, refreshKey }: Props) {
     <section className="card stack" {...anchor}>
       <div className="row spread">
         <h3>
-          {t('autofix.queue.title')} <InfoTip text={t('autofix.queue.tip')} />
+          {t('autofix.queue.title')} <InfoTip text={t('autofix.queue.tip', { n: queue.batch_from })} />
         </h3>
         {count > 0 && (
           <button
@@ -62,7 +62,7 @@ export default function FixQueue({ slug, refreshKey }: Props) {
           </button>
         )}
       </div>
-      <p className="muted">{t('autofix.queue.intro', { n: queue.batch_from })}</p>
+      <p className="muted">{t('autofix.queue.intro')}</p>
       {hint}
       <ErrorMessage error={error} />
       {result && result.mode === 'immediate' && (

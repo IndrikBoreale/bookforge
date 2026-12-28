@@ -1,8 +1,8 @@
 {
   "print": {
     "title": "Taschenbuch-PDF für KDP Print",
-    "tip": "Setzt das Buch lokal als druckfertiges PDF für das Taschenbuch (kein Claude-Aufruf, keine Kosten): Format, gespiegelte Ränder, Seitenzahlen, Kolumnentitel, Kapitel auf rechten Seiten, Silbentrennung. Entsteht nur, wenn du den Knopf drückst.",
-    "intro": "Lade das PDF in KDP als Manuskript des Taschenbuchs hoch. Der Innenrand wächst mit der Seitenzahl, wie KDP es verlangt; das Cover erstellst du getrennt mit dem Cover-Rechner von KDP und der Rückenbreite unten.",
+    "tip": "Setzt das Buch lokal als druckfertiges PDF für das Taschenbuch (kein Claude-Aufruf, keine Kosten): Format, gespiegelte Ränder, Seitenzahlen, Kolumnentitel, Kapitel auf rechten Seiten, Silbentrennung. Entsteht nur, wenn du den Knopf drückst. Der Innenrand wächst mit der Seitenzahl, wie KDP es verlangt; das Cover erstellst du getrennt mit dem Cover-Rechner von KDP und der Rückenbreite unten.",
+    "intro": "Lade das PDF in KDP als Manuskript des Taschenbuchs hoch.",
     "trim": "Format",
     "trims": {
       "5x8": "5 × 8 Zoll (12,7 × 20,3 cm)",

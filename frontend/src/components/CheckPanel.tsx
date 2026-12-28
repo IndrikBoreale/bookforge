@@ -42,8 +42,8 @@ export default function CheckPanel({ report, content, stale, locked, frozen, onS
 
   return (
     <div className="check-panel stack">
-      {report.languagetool === 'unavailable' && <p className="hint">{t('check.ltUnavailable')}</p>}
-      {stale && <p className="hint">{t('check.stale')}</p>}
+      {report.languagetool === 'unavailable' && <p className="hint warn">{t('check.ltUnavailable')}</p>}
+      {stale && <p className="hint warn">{t('check.stale')}</p>}
       {report.issues.length === 0 ? (
         <p className="good">{t('check.noIssues')}</p>
       ) : (

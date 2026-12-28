@@ -4,7 +4,8 @@
     "nav": "Costs",
     "heading": "Costs and tokens",
     "overallHeading": "Claude costs across all projects",
-    "intro": "Every Claude call is recorded with its tokens and cost. Costs are calculated from the price table below; the Anthropic invoice is authoritative.",
+    "intro": "Every Claude call is recorded with its tokens and cost.",
+    "introMore": "Costs are calculated from the price table below; the Anthropic invoice is authoritative.",
     "total": "Total",
     "calls": "Calls",
     "input": "Input",
@@ -23,7 +24,7 @@
     "noProject": "(no project)",
     "empty": "No Claude calls recorded yet.",
     "budget": "Budget",
-    "budgetIntro": "Optional cost limit for this project. From 80 % you see a warning; once it is used up, every further Claude call needs a confirmation.",
+    "budgetIntro": "Optional cost limit for this project.",
     "budgetLimit": "Limit in USD",
     "budgetNone": "No budget set.",
     "budgetState": "{{spent}} of {{limit}} used",
@@ -35,7 +36,8 @@
     "estimateExceeds": "This would exceed the budget ({{spent}} of {{limit}} used).",
     "estimateConfirm": "This action costs about {{cost}} and would exceed the budget ({{spent}} of {{limit}} used). Continue?",
     "pricing": "Price table",
-    "pricingIntro": "USD per million tokens. 'Cache write' is the 5-minute cache, 'Cache write (1 h)' the one-hour cache that keeps the book context (script, style) between drafts. Adjust when Anthropic changes prices or you use a new model.",
+    "pricingIntro": "USD per million tokens.",
+    "pricingIntroMore": "'Cache write' is the 5-minute cache, 'Cache write (1 h)' the one-hour cache that keeps the book context (script, style) between drafts. Adjust when Anthropic changes prices or you use a new model.",
     "model": "Model",
     "batchDiscount": "Batch factor (0.5 = half price)",
     "addModel": "Add model",
@@ -55,7 +57,7 @@
     },
     "tabDesc": "Claude costs and tokens of this project, by action and chapter.",
     "navDesc": "Claude costs of all projects, price table and budgets.",
-    "budgetTip": "The meter in the sidebar shows spending against this limit. The limit itself costs nothing; once it is reached, BookForge asks before further Claude calls and background runs stop."
+    "budgetTip": "The meter in the sidebar shows spending against this limit. The limit itself costs nothing; once it is reached, BookForge asks before further Claude calls and background runs stop. From 80 % you see a warning."
   },
   "errors": {
     "costs": {

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { SETUP_STATUSES, type PlotThread, type Setup, type SetupStatus } from '../outlineApi'
 import EditableList from './EditableList'
 import { ChapterField } from './outlineFields'
+import ListSection from './OutlineListSection'
 import type { SetupDraft, useSetupList } from './outlineLists'
 
 function SetupForm({
@@ -56,7 +57,8 @@ function SetupForm({
 }
 
 type Props = {
-  setups: Setup[]
+  /** Null while they load */
+  setups: Setup[] | null
   threads: PlotThread[]
   list: ReturnType<typeof useSetupList>
   /** Claude is replacing the proposals: nothing typed into one meanwhile could stay. */
@@ -68,11 +70,9 @@ export default function SetupsCard({ setups, threads, list, locked }: Props) {
   const threadTitle = (id: number | null) => threads.find((th) => th.id === id)?.title
 
   return (
-    <section className="card" inert={locked}>
-      <h3>{t('outline.setups')}</h3>
-      <p className="muted">{t('outline.setupsIntro')}</p>
+    <ListSection kind="setups" items={setups} error={list.error} locked={locked}>
       <EditableList
-        items={setups}
+        items={setups ?? []}
         locked={locked}
         list={list}
         name={(setup) => setup.description}
@@ -111,6 +111,6 @@ export default function SetupsCard({ setups, threads, list, locked }: Props) {
         addLabel={t('outline.addSetup')}
         deleteKey="outline.confirmDelete"
       />
-    </section>
+    </ListSection>
   )
 }

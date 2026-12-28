@@ -61,7 +61,7 @@ export function OverviewWaiting({ base, waiting }: { base: string; waiting: Over
       ) : (
         <ul className="overview-rows">
           {waiting.map(({ kind, count }) => (
-            <li key={kind}>
+            <li key={kind} className={count == null ? 'unreadable' : undefined}>
               <Link to={`${base}/${PAGES[kind]}`}>
                 {count == null ? t(`overview.unreadable.${kind}`) : t(`overview.waiting.${kind}`, { count })}
               </Link>

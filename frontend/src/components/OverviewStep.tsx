@@ -4,6 +4,9 @@ import type { Project } from '../api'
 import type { NextStep } from '../overviewApi'
 import { stepUrl } from '../overviewSteps'
 
+/** Something is broken, not just the next thing to do. */
+const BROKEN = ['unreadable', 'original_unreadable', 'translation_failed']
+
 /** What to do next: heading, one sentence, the only filled button of the page. */
 export default function OverviewStep({ project, step }: { project: Project; step: NextStep }) {
   const { t } = useTranslation()
@@ -18,7 +21,9 @@ export default function OverviewStep({ project, step }: { project: Project; step
     <section className="overview-step" aria-labelledby="next-step">
       {step.code !== 'finished' && <p className="overview-eyebrow">{t('overview.next')}</p>}
       <h2 id="next-step">{t(`overview.step.${code}.title`, params)}</h2>
-      <p>{step.report_unreadable ? t('overview.reportUnreadable') : t(`overview.step.${code}.text`, params)}</p>
+      <p className={step.report_unreadable || BROKEN.includes(step.code) ? 'warn' : undefined}>
+        {step.report_unreadable ? t('overview.reportUnreadable') : t(`overview.step.${code}.text`, params)}
+      </p>
       <div className="overview-actions">
         <Link to={stepUrl(step, project)} className="button">
           {t(`overview.step.${code}.action`, params)}

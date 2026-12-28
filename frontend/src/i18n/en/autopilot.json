@@ -1,7 +1,7 @@
 {
   "autopilot": {
     "heading": "Autopilot",
-    "intro": "The autopilot writes the draft (if needed), checks the chapter against your quality thresholds and revises individual passages until the thresholds are met, the rounds are used up or the cost limit is reached. Every round is saved as its own version. You still approve the chapter yourself.",
+    "intro": "The autopilot writes the draft (if needed), checks the chapter against your quality thresholds and revises individual passages until the thresholds are met, the rounds are used up or the cost limit is reached.",
     "estimate": "Estimated cost: typically {{typical}}, at most {{max}}.",
     "exceedsBudget": "This may exceed the project budget.",
     "confirmStart": "Start the autopilot? Estimated cost: typically {{typical}}, at most {{max}}.",

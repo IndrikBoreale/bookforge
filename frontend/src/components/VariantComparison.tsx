@@ -6,6 +6,7 @@ import Skeleton from './ui/Skeleton'
 import VariantReports from './VariantReports'
 import VariantTexts from './VariantTexts'
 import '../styles/variants.css'
+import Intro from './ui/Intro'
 
 type Field = ComparedChapter['changed'][number]
 
@@ -95,7 +96,7 @@ export default function VariantComparison({ variant }: { variant: string }) {
       <h3 id="variant-comparison">
         {t('variants.compare.title', { variant: data.variant_title, original: data.original_title })}
       </h3>
-      <p className="muted">{t('variants.compare.intro', { start: data.branch_from })}</p>
+      <Intro textKey="variants.compare.intro" params={{ start: data.branch_from }} />
       {data.chapters.length === 0 ? (
         <p>{t('variants.compare.empty')}</p>
       ) : (

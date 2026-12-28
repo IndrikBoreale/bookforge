@@ -4,7 +4,7 @@ import { type BookLanguage, type Genre, type Project } from './api'
 import { applyRules, recipeExtras, recipeSettings } from './genreRecipes'
 import { projectsApi, type GenreInfo, type GenreItem, type GenreRecipe, type Subgenre } from './projectsApi'
 import { useApiData } from './useApi'
-import { useEdits } from './useEdits'
+import { same, useEdits } from './useEdits'
 
 /** The entries of a text field, one per line (or as `separator` says), without empty ones. */
 export const toList = (text: string, separator: string | RegExp = '\n') =>
@@ -165,10 +165,13 @@ export function useGenreSettings(project: Project, language: BookLanguage) {
   // The spice level only matters where a guideline uses it (romance, romantasy)
   const usesSpice = [...guidelines, ...criteria].some((g) => g.text.includes('{spice}'))
 
+  /** The guidelines or the author's own rules are changed and not saved. */
+  const rulesChanged = form.dirty && !(same(disabled, saved.disabled) && same(toList(values.custom), toList(saved.custom)))
+
   const error = infoData.error ?? extraData.error
   return {
     ...values, form, edit, usesSpice, info, extraInfos, activeExtras, guidelines, criteria, texts, changeGenre,
-    toggleExtra, toggleGuideline, fill, applyRecipe, subOf, language, payload: () => toPayload(values), error,
+    toggleExtra, toggleGuideline, rulesChanged, fill, applyRecipe, subOf, language, payload: () => toPayload(values), error,
   }
 }
 

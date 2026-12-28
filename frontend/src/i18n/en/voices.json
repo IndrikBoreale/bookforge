@@ -4,7 +4,7 @@
     "add": "Add voice profile",
     "edit": "Edit voice profile",
     "formLabel": "Voice profile of {{name}}",
-    "intro": "How this character speaks. Claude uses the profile when writing chapters, and the dialogue check compares lines with it.",
+    "intro": "How this character speaks: Claude uses the profile when writing chapters, and the dialogue check compares lines with it.",
     "suggest": "Suggest from approved chapters",
     "suggestHint": "One Claude call. It fills the fields below; nothing is saved until you do.",
     "style": "Word choice and tone",

@@ -4,7 +4,7 @@
     "add": "Stimmprofil anlegen",
     "edit": "Stimmprofil bearbeiten",
     "formLabel": "Stimmprofil von {{name}}",
-    "intro": "Wie diese Figur spricht. Claude nutzt das Profil beim Schreiben der Kapitel, und die Dialogprüfung vergleicht Zeilen damit.",
+    "intro": "Wie diese Figur spricht: Claude nutzt das Profil beim Schreiben der Kapitel, und die Dialogprüfung vergleicht Zeilen damit.",
     "suggest": "Aus freigegebenen Kapiteln vorschlagen",
     "suggestHint": "Ein Claude-Aufruf. Er füllt die Felder unten; gespeichert wird erst, wenn du es tust.",
     "style": "Wortwahl und Ton",

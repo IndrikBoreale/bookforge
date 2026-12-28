@@ -1,7 +1,11 @@
 {
   "lengthLimits": {
     "heading": "Length and requirements",
-    "intro": "Requirements, for example from a publisher, that the book plan and drafts follow. Empty fields mean Claude decides (guide value {{words}} words per chapter from the settings).",
+    "intro": "Requirements, for example from a publisher, that the book plan and drafts follow.",
+    "tip": "Empty fields mean Claude decides (guide value {{words}} words per chapter from the settings).",
+    "state_one": "{{count}} limit set",
+    "state_other": "{{count}} limits set",
+    "stateNone": "no limits set",
     "book": "Words in the book",
     "chapter": "Words per chapter",
     "count": "Number of chapters",

@@ -21,7 +21,7 @@ export default function VariantUpdate({ variant, onUpdated }: Props) {
   }
 
   return (
-    <section className="hint" aria-label={t('variants.update.heading', { title })}>
+    <section className="hint warn" aria-label={t('variants.update.heading', { title })}>
       <p>
         {t('variants.update.changed', { title, count: changed.length, numbers: changed.map((c) => c.number).join(', ') })}{' '}
         <InfoTip text={t('variants.update.tip')} />

@@ -12,6 +12,7 @@ import ScriptTimelinePanel from './ScriptTimelinePanel'
 import type { ProjectTab } from '../projectTab'
 import ChapterBlock from './TimelineChapterBlock'
 import '../styles/timeline.css'
+import Intro from './ui/Intro'
 
 function EntityView({ overview }: { overview: TimelineOverview }) {
   const { t } = useTranslation()
@@ -92,7 +93,7 @@ export default function TimelineTab({ slug }: { slug: string }) {
     <section className="card stack">
       <ScriptTimelinePanel slug={slug} onChaptersChanged={reload} />
       <h3>{t('timeline.chapterTitle')}</h3>
-      <p className="muted">{t('timeline.intro')}</p>
+      <Intro textKey="timeline.intro" />
       <div className="row">
         <select
           aria-label={t('timeline.view')}

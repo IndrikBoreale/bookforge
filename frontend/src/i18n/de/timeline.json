@@ -1,6 +1,7 @@
 {
   "timeline": {
-    "intro": "Die Zeitlinie hält fest, wann jedes Kapitel in der Erzählwelt spielt und wie sich Figuren, Orte und Gegenstände verändern: Ort, Zustand, Wissen, Besitz, Beziehungen, Magie oder Technik. Nach jeder Freigabe schlägt Claude die Änderungen vor, du bestätigst oder korrigierst sie. Der Stand fließt in das nächste Kapitel ein.",
+    "intro": "Die Zeitlinie hält fest, wann jedes Kapitel in der Erzählwelt spielt und wie sich Figuren, Orte und Gegenstände verändern: Ort, Zustand, Wissen, Besitz, Beziehungen, Magie oder Technik.",
+    "introMore": "Nach jeder Freigabe schlägt Claude die Änderungen vor, du bestätigst oder korrigierst sie. Der Stand fließt in das nächste Kapitel ein.",
     "view": "Ansicht",
     "byChapter": "Nach Kapitel",
     "byEntity": "Nach Figur oder Element",
@@ -14,7 +15,7 @@
     "noAnchor": "noch nicht festgelegt",
     "changes": "Änderungen in diesem Kapitel",
     "noChanges": "Keine Änderungen erfasst.",
-    "fieldsHint": "Nur ausfüllen, was sich in diesem Kapitel ändert. Leere Felder bleiben wie zuvor.",
+    "fieldsHint": "Nur ausfüllen, was sich in diesem Kapitel ändert; leere Felder bleiben wie zuvor.",
     "entity": "Figur oder Element",
     "chooseEntity": "Figur oder Element wählen …",
     "addChange": "Änderung hinzufügen",
@@ -47,7 +48,8 @@
   },
   "scriptTimeline": {
     "title": "Zeitlinie aus dem Script",
-    "intro": "Claude ordnet die Ereignisse des Scripts chronologisch in der Erzählwelt. Du bearbeitest, sortierst, ergänzt und bestätigst sie. Bestätigte Ereignisse bleiben beim erneuten Erstellen erhalten. Ereignisse mit Kapitelnummer werden als Zeitpunkt-Vorschlag in die passenden Kapitel übernommen, sofern dort noch nichts bestätigt ist.",
+    "intro": "Claude ordnet die Ereignisse des Scripts chronologisch in der Erzählwelt.",
+    "introMore": "Du bearbeitest, sortierst, ergänzt und bestätigst sie. Bestätigte Ereignisse bleiben beim erneuten Erstellen erhalten. Ereignisse mit Kapitelnummer werden als Zeitpunkt-Vorschlag in die passenden Kapitel übernommen, sofern dort noch nichts bestätigt ist.",
     "generate": "Aus dem Script erstellen",
     "regenerate": "Neu erstellen",
     "generating": "Claude liest das Script …",

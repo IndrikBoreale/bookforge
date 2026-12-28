@@ -1,8 +1,8 @@
 {
   "editorImport": {
     "title": "Lektorat (Word mit Änderungsverfolgung)",
-    "tip": "Liest die Word-Datei, die deine Lektorin oder dein Lektor mit „Änderungen nachverfolgen“ und Kommentaren zurückgeschickt hat, lokal und ohne Claude. Du nimmst jede Änderung pro Kapitel an; Kommentare erscheinen als Befunde im Kapiteltext. Läuft nur, wenn du eine Datei hochlädst.",
-    "intro": "Schick die Word-Datei aus „Export für Kindle Create“ ins Lektorat und bitte darum, mit „Änderungen nachverfolgen“ zu arbeiten. Lade die zurückgeschickte Datei hier hoch: Änderungen werden Absatz für Absatz den Kapiteln zugeordnet, Kommentare werden Befunde ihres Kapitels. Kapitel, die du nach dem Export geändert hast, werden ausgelassen.",
+    "tip": "Liest die Word-Datei, die deine Lektorin oder dein Lektor mit „Änderungen nachverfolgen“ und Kommentaren zurückgeschickt hat, lokal und ohne Claude. Du nimmst jede Änderung pro Kapitel an; Kommentare erscheinen als Befunde im Kapiteltext. Läuft nur, wenn du eine Datei hochlädst. Änderungen werden Absatz für Absatz zugeordnet. Kapitel, die du nach dem Export geändert hast, werden ausgelassen.",
+    "intro": "Schick die Word-Datei aus „Export für Kindle Create“ ins Lektorat, bitte darum, mit „Änderungen nachverfolgen“ zu arbeiten, und lade die zurückgeschickte Datei hier hoch.",
     "file": "Zurückgeschickte Word-Datei (.docx)",
     "imported": "{{file}}, importiert {{date}}, {{comments}} Kommentar(e).",
     "noTracked": "Die Datei enthält keine nachverfolgten Änderungen. War „Änderungen nachverfolgen“ eingeschaltet?",

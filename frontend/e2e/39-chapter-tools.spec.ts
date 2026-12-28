@@ -533,3 +533,82 @@ test('the text begins at most 320 px from the top, also in a volume of a series'
   const { y } = (await editor(page).boundingBox())!
   expect(y).toBeLessThanOrEqual(320)
 })
+
+// --- The folding cards above the text (`ui/Collapsible`) ---
+
+const card = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^${title}`) })
+const briefing = (page: Page) => card(page, t('storyOverview.briefing.title'))
+const planCard = (page: Page) => card(page, t('workspace.plan.title', { number: 1 }))
+
+test('a link opens the folded plan card; typing in it moves neither page nor focus', async ({ page, api }) => {
+  await page.setViewportSize({ width: 1000, height: 500 })
+  const slug = await newChapter(api, 'Plan per Anker', 'planned')
+  await page.goto(url(slug))
+  await planCard(page).click()
+  await expect(notes(page)).toBeHidden()
+  await page.goto('/library')
+  await page.goto(`${url(slug)}#chapter-plan-open`)
+  await expect(notes(page)).toBeVisible()
+  await expect(planCard(page)).toBeFocused()
+
+  await button(page, t('chapter.generateBeats')).or(button(page, t('chapter.regenerateBeats'))).scrollIntoViewIfNeeded()
+  await notes(page).press('Control+End')
+  await notes(page).pressSequentially(' und mehr')
+  await expect(notes(page)).toBeFocused()
+  await expect(notes(page)).toHaveValue('Notizen und mehr')
+  await expect(notes(page)).toBeInViewport()
+})
+
+test('a link opens the folded briefing; a tool opened afterwards does not lead back to it', async ({ page, api }) => {
+  await page.setViewportSize({ width: 1000, height: 500 })
+  const slug = await newChapter(api, 'Briefing per Anker')
+  await page.goto(url(slug))
+  await plan(page).click() // The briefing is in the plan, which stays open from now on
+  await expect(briefing(page)).toHaveAttribute('aria-expanded', 'false')
+  await page.goto('/library')
+  await page.goto(`${url(slug)}#chapter-briefing-written`)
+  await expect(briefing(page)).toHaveAttribute('aria-expanded', 'true')
+  await expect(briefing(page)).toBeFocused()
+
+  const entry = tool(page, 'check.heading')
+  await entry.click()
+  await expect(page).toHaveURL(/panel=check/)
+  await expect(entry).toBeFocused()
+  // At the end of the page: closing the tool changes the address again
+  await button(page, t('chapter.delete')).scrollIntoViewIfNeeded()
+  await expect(briefing(page)).not.toBeInViewport()
+  await entry.evaluate((el) => (el as unknown as { click(): void }).click()) // without scrolling to it
+  await expect(page).not.toHaveURL(/panel=/)
+  await expect(briefing(page)).not.toBeInViewport()
+
+  // Opened by the link only: folded again on the next visit
+  await page.goto('/library')
+  await page.goto(url(slug))
+  await expect(briefing(page)).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('the folded plan card says that an answer in it is not saved, and typing keeps the focus', async ({ page, api }) => {
+  const slug = await newChapter(api, 'Eingabe in der Karte', 'planned')
+  await api.call('POST', `${url(slug)}/questions`)
+  await page.goto(url(slug))
+  await ownAnswer(page).pressSequentially('Meine Antwort')
+  await expect(ownAnswer(page)).toBeFocused()
+  await planCard(page).click()
+  await expect(ownAnswer(page)).toBeHidden()
+  await expect(planCard(page)).toContainText(t('workspace.rail.unsaved'))
+  await planCard(page).click()
+  await expect(ownAnswer(page)).toHaveValue('Meine Antwort')
+})
+
+test('"Edit plan again" shows the fields, also if the card was folded before the approval', async ({ page, api }) => {
+  const slug = await newChapter(api, 'Plan wieder öffnen', 'planned')
+  await page.goto(url(slug))
+  await planCard(page).click()
+  await expect(notes(page)).toBeHidden()
+  await button(page, t('chapter.approvePlan')).click()
+  await plan(page).click()
+  await expect(notes(page)).toBeVisible()
+  await button(page, t('chapter.reopenPlan')).click()
+  await expect(notes(page)).toBeEnabled()
+  await expect(notes(page)).toBeVisible()
+})

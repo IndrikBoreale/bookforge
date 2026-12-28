@@ -7,6 +7,7 @@ import { useAction, useApiData } from '../useApi'
 import { useEdits } from '../useEdits'
 import { useFormat } from '../useFormat'
 import { useUnsavedInput } from '../useUnsavedInput'
+import Intro from './ui/Intro'
 
 type Props = { language: BookLanguage; genre: Genre; /** A run that starts or ends changes what is new. */ runs: number }
 type Mode = 'off' | 'propose' | 'automatic'
@@ -98,7 +99,7 @@ export default function RetrainSettingsForm({ language, genre, runs }: Props) {
                 ))}
               </select>
             </label>
-            <p className="muted">{t('retrain.settings.modeHint')}</p>
+            <Intro textKey="retrain.settings.modeHint" />
             <div className="row">
               <label>
                 {t('retrain.settings.windowStart')}

@@ -1,7 +1,8 @@
 {
   "library": {
     "heading": "Bibliothek",
-    "intro": "Hier liegen deine eigenen Texte und Referenzbücher anderer Autoren (PDF, EPUB, TXT, MD). Sie bleiben nur auf deinem Rechner. Aus ihnen entstehen die Stilprofile deiner Projekte. Eigene Texte zählen standardmäßig dreifach.",
+    "intro": "Hier liegen deine eigenen Texte und Referenzbücher anderer Autoren (PDF, EPUB, TXT, MD).",
+    "introMore": "Sie bleiben nur auf deinem Rechner. Aus ihnen entstehen die Stilprofile deiner Projekte. Eigene Texte zählen standardmäßig dreifach.",
     "kind": "Art",
     "language": "Sprache",
     "weight": "Gewicht",

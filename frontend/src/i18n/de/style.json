@@ -1,7 +1,8 @@
 {
   "style": {
     "sources": "Stilquellen",
-    "sourcesIntro": "Wähle die Texte aus der Bibliothek, an denen sich dieses Buch orientiert. Ohne eigenes Gewicht gilt das Gewicht aus der Bibliothek.",
+    "sourcesIntro": "Wähle die Texte aus der Bibliothek, an denen sich dieses Buch orientiert.",
+    "sourcesIntroMore": "Ohne eigenes Gewicht gilt das Gewicht aus der Bibliothek.",
     "noLibrary": "Die Bibliothek ist noch leer. Lade zuerst Texte unter „Bibliothek“ hoch.",
     "weight": "Gewicht",
     "metrics": "Kennzahlen der gewählten Quellen",
@@ -20,7 +21,8 @@
   },
   "styleModel": {
     "heading": "Lokales Stilmodell",
-    "intro": "Ein kleines Sprachmodell, das auf deinen eigenen Texten nachtrainiert wird und auf deiner Grafikkarte läuft. Es bewertet, wie sehr ein Absatz nach dir klingt, und überarbeitet Absätze in deiner Wortwahl. Claude bleibt der Hauptautor. Anleitung: docs/style-model.md im Repo.",
+    "intro": "Ein kleines Sprachmodell, das auf deinen eigenen Texten nachtrainiert wird und auf deiner Grafikkarte läuft.",
+    "introMore": "Es bewertet, wie sehr ein Absatz nach dir klingt, und überarbeitet Absätze in deiner Wortwahl. Claude bleibt der Hauptautor. Anleitung: docs/style-model.md im Repo.",
     "material": "Textmenge",
     "readiness": {
       "too_little": "Zu wenig Text für ein Training",
@@ -28,9 +30,11 @@
       "good": "Gute Grundlage"
     },
     "words": "{{total}} Wörter (eigene Texte {{own}}, freigegebene Kapitel {{chapters}})",
-    "thresholds": "Unter 20.000 Wörter lohnt sich das Training kaum, ab 50.000 Wörter trifft das Modell deinen Stil deutlich. Lade eigene Texte unter „Bibliothek“ mit der Art „Eigener Text“ hoch.",
+    "thresholds": "Unter 20.000 Wörter lohnt sich das Training kaum, ab 50.000 Wörter trifft das Modell deinen Stil deutlich.",
+    "thresholdsMore": "Lade eigene Texte unter „Bibliothek“ mit der Art „Eigener Text“ hoch.",
     "data": "Trainingsdaten",
-    "dataIntro": "Claude schreibt {{passages}} Passagen deiner Texte per Batch-API in neutrale Sprache um (geschätzt {{cost}}). Das Modell lernt den Weg von neutral zu deinem Stil. Dazu kommen deine Korrekturen an Claudes Kapiteln.",
+    "dataIntro": "Claude schreibt {{passages}} Passagen deiner Texte per Batch-API in neutrale Sprache um (geschätzt {{cost}}).",
+    "dataIntroMore": "Das Modell lernt den Weg von neutral zu deinem Stil. Dazu kommen deine Korrekturen an Claudes Kapiteln.",
     "neutralize": "Neutrale Fassungen erstellen",
     "export": "Trainingsdaten exportieren",
     "jobRunning": "Claude erstellt {{n}} neutrale Fassungen, Status wird alle 30 Sekunden geprüft.",
@@ -38,7 +42,7 @@
     "pairs": "Trainingspaare: {{corrections}} aus deinen Korrekturen, {{neutral}} aus neutralen Fassungen.",
     "exported": "Exportiert: {{train}} Trainings- und {{val}} Prüfbeispiele ({{date}}).",
     "training": "Training in WSL2",
-    "trainingIntro": "In Ubuntu (WSL2) nacheinander ausführen. Die Einrichtung beim ersten Mal erklärt die Anleitung.",
+    "trainingIntro": "In Ubuntu (WSL2) nacheinander ausführen; die Einrichtung beim ersten Mal erklärt die Anleitung.",
     "guide": "Anleitung mit allen Schritten und Hilfe bei Problemen: docs/style-model.md",
     "status": "Status",
     "running": "Stilmodell läuft ({{lang}}, {{genre}}, Basis {{base}}, {{examples}} Trainingsbeispiele).",
@@ -55,7 +59,8 @@
     "accept": "Übernehmen",
     "suggestion": "Vorschlag des Stilmodells",
     "genre": "Genrefamilie",
-    "genreIntro": "Verwandte Genres teilen sich ein Modell. Eigene Texte ohne Genre (Bibliothek) zählen für alle Modelle, Korrekturen nur für Projekte, deren Hauptgenre zum gewählten Modell gehört.",
+    "genreIntro": "Verwandte Genres teilen sich ein Modell.",
+    "genreIntroMore": "Eigene Texte ohne Genre (Bibliothek) zählen für alle Modelle, Korrekturen nur für Projekte, deren Hauptgenre zum gewählten Modell gehört.",
     "server": "BookForge erwartet dieses Modell unter {{url}}.",
     "familyTipLabel": "Welche Genres dieses Modell nutzen",
     "familyUsedBy": "Das Modell {{family}} nutzen Projekte mit dem Hauptgenre: {{genres}}.",
@@ -63,7 +68,8 @@
   },
   "learning": {
     "heading": "Lernen",
-    "intro": "Bei jeder Freigabe vergleicht BookForge Claudes letzte Fassung mit deiner freigegebenen Fassung und wertet deine Rückmeldungen aus. Daraus entstehen Regelvorschläge. Aktive Regeln gelten für alle Projekte der jeweiligen Sprache und fließen in jedes neue Kapitel ein. Deine freigegebenen Kapitel dienen außerdem automatisch als Stilbeispiele.",
+    "intro": "Bei jeder Freigabe vergleicht BookForge Claudes letzte Fassung mit deiner freigegebenen Fassung und wertet deine Rückmeldungen aus.",
+    "introMore": "Daraus entstehen Regelvorschläge. Aktive Regeln gelten für alle Projekte der jeweiligen Sprache und fließen in jedes neue Kapitel ein. Deine freigegebenen Kapitel dienen außerdem automatisch als Stilbeispiele. Neue Regeln gehören zum Genre des Projekts, aus dem sie gelernt wurden; „Alle Genres“ macht eine Regel genreübergreifend.",
     "language": "Sprache",
     "newRule": "Neue Regel",
     "newRulePlaceholder": "Eigene Regel, z.B. Keine Rückblenden im Präsens",
@@ -73,7 +79,7 @@
       "active": "Aktive Regeln",
       "rejected": "Verworfen"
     },
-    "proposedIntro": "Aus deinen Korrekturen abgeleitet. Aktiviere, was dir wichtig ist, oder passe die Formulierung an.",
+    "proposedIntro": "Aus deinen Korrekturen abgeleitet: Aktiviere, was dir wichtig ist, oder passe die Formulierung an.",
     "noActive": "Noch keine aktiven Regeln.",
     "ruleText": "Regeltext",
     "evidence_one": "{{count}} Beleg",
@@ -86,7 +92,6 @@
     "runDone": "{{changes}} geänderte Stellen, {{created}} neue und {{updated}} bestätigte Regeln",
     "runSkipped": "Kaum Änderungen, nichts gelernt",
     "genre": "Gilt für",
-    "genreIntro": "Neue Regeln gehören zum Genre des Projekts, aus dem sie gelernt wurden. „Alle Genres“ macht eine Regel genreübergreifend.",
     "tip": "Bei jeder Freigabe vergleicht BookForge Claudes letzte Fassung mit deiner und leitet daraus Regelvorschläge ab (ein Claude-Aufruf). Aktive Regeln fließen in jedes neue Kapitel dieser Sprache ein."
   },
   "errors": {

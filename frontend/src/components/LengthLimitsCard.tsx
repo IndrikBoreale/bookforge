@@ -6,6 +6,7 @@ import { useAction } from '../useApi'
 import { useEdits } from '../useEdits'
 import { useUnsavedInput } from '../useUnsavedInput'
 import { ErrorMessage } from './ErrorMessage'
+import Collapsible from './ui/Collapsible'
 
 type Limits = Project['length']
 type Key = keyof Limits
@@ -43,10 +44,18 @@ export default function LengthLimitsCard({ project, onSaved }: { project: Projec
     void run(store)
   }
 
+  const set = Object.values(project.length).filter((limit) => limit != null).length
   return (
-    <section className="card">
-      <h3>{t('lengthLimits.heading')}</h3>
-      <p className="muted">{t('lengthLimits.intro', { words: project.style.chapter_words })}</p>
+    <Collapsible
+      id="length-limits"
+      title={t('lengthLimits.heading')}
+      state={set > 0 ? t('lengthLimits.state', { count: set }) : t('lengthLimits.stateNone')}
+      tip={t('lengthLimits.tip', { words: project.style.chapter_words })}
+      unsaved={dirty}
+      defaultOpen={set === 0}
+      reasons={[!!error]}
+    >
+      <p className="muted">{t('lengthLimits.intro')}</p>
       <form ref={form} className="stack" onSubmit={save}>
         {GROUPS.map((g) => (
           <div className="row" key={g.name}>
@@ -74,6 +83,6 @@ export default function LengthLimitsCard({ project, onSaved }: { project: Projec
         </div>
         <ErrorMessage error={error} />
       </form>
-    </section>
+    </Collapsible>
   )
 }

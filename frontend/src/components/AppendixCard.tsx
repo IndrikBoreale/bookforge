@@ -53,7 +53,7 @@ export default function AppendixCard({ slug }: { slug: string }) {
   }
 
   return (
-    <Collapsible id="appendix" title={t('appendix.title')} tip={t('appendix.tip')}>
+    <Collapsible id="appendix" title={t('appendix.title')} tip={t('appendix.tip')} unsaved={form.dirty} reasons={[!!form.error]}>
       <div className="stack appendix-card">
         <p className="muted">{t('appendix.intro')}</p>
         <ErrorMessage error={[form.error, data.error]} />
