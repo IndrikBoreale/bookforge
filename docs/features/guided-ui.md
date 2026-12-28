@@ -58,7 +58,7 @@ Five areas replace the tab bar. An area with several pages shows them in a secon
 | 8 | Plot variant whose original is on this computer, all chapters approved | Compare with the original and adopt |
 | 9 | All approved, a whole-book review is running | Say so, with a link to it |
 | 10 | Open findings | Work through the fixes |
-| 11 | No whole-book review of all chapters since the last approval | Start the whole-book review |
+| 11 | No whole-book review of all chapters since the last approval | Start the whole-book review; if the last report cannot be read, the sentence says so, because the review costs money |
 | 12 | Otherwise | Export the book |
 
 Open findings come before the next review (decided by the owner on 2026-12-28): every fix means another approval, so the other way round each single fix would lead to another paid review.
@@ -67,9 +67,9 @@ A review counts (rule 11) only if Claude's part of it succeeded: one that failed
 
 Rule 7: the timeline counts as filled with time information in the script analysis, a chapter's time, or an event with a time that the author confirmed on the timeline page. The last one is all that page offers before there is a chapter. "The next chapter" has the number after the highest one; a gap in the numbers is no missing chapter.
 
-Translation projects use rules 1, 2, 5 and 12 (they have no fix queue). While a batch translation runs, they say so before rule 5: its chapters exist already, still empty. Before rule 12, a translation without chapters, or without one the original has approved, says "translate": there is nothing to export yet.
+Translation projects use rules 1, 2, 5 and 12 (they have no fix queue). While a batch translation runs, they say so before rule 5: its chapters exist already, still empty. If the job failed (see [translation](translation.md)), `translation_failed` leads to the Translation tab as long as a chapter has no text. Before rule 12, a translation without chapters, or without one the original has approved, says "translate": there is nothing to export yet.
 
-**A part that cannot be read** (a damaged file or row) is logged and never hides the rest: the chapters are always listed, and its row under "Waiting for you" says that it cannot be read. It never counts as done. Where the step depends on it, the step says so and leads to the backups in Settings (`unreadable`); an unreadable review report counts as no review.
+**A part that cannot be read** (a damaged file or row) is logged and never hides the rest: the chapters are always listed, and its row under "Waiting for you" says that it cannot be read. It never counts as done. Where the step depends on it, the step says so and leads to the backups in Settings (`unreadable`); an unreadable review report counts as no review, and the step then says why it suggests one (`report_unreadable`). If a translation or plot variant depends on its original and that cannot be read (`project.yaml` or `project.db`), the step names the original (`original`: slug and title, or the slug alone) and leads to the original's settings (`original_unreadable`): the book itself is fine. With a damaged `project.yaml` those do not open (`opens` is false, #560); the step then says how to put the file back from a backup and leads to the book's own settings, which name the backup folder. The original is only read, never created or migrated (`_approved_in`); after a power cut SQLite may first undo a write that was cut off. Wrong SQL is raised as an error of the program, and a locked database answers `overview.busy`: neither is called damaged. A finding whose chapters cannot be read is left out of the counts in the chapter list and logged. A volume whose `series.db` is damaged keeps its chapter list, too.
 
 "Claude is writing" includes the autopilot. Without an outline nothing says which chapter is the last one, so rules 9 to 12 then offer "Plan chapter n by hand" as second link.
 
@@ -79,7 +79,7 @@ Rule 11 is a suggestion: Export stays reachable at any time, and nothing here st
 - New book (no chapter yet): the four areas with one sentence each, the current one marked, and below them what is waiting, if anything is. A book whose script changed later (rule 4) keeps its chapter list.
 - Otherwise: all chapters with their status, and "Waiting for you" with proposed Story Bible entries, proposed timeline and relationship changes, open findings and book info suggestions. A row without entries is left out. A variant leaves out what it cannot change (shared chapters); a translation has only the Story Bible row. Recent activity opens on request.
 
-**Code:** `backend/app/overview/` (rules and counts; it only reads), `OverviewTab`, `OverviewStep`, `OverviewLists`, `overviewSteps.ts` (where each step leads). `chapter_step` in the backend and `currentStep` in `ChapterSteps.tsx` decide the chapter's step separately; `e2e/39-overview.spec.ts` compares them for every state. The page loads again after every request that changes something and when a job ends (`useCostUpdates`).
+**Code:** `backend/app/overview/` (rules and counts; it only reads), `OverviewTab`, `OverviewStep`, `OverviewLists`, `overviewSteps.ts` (where each step leads; `stepUrl` is the whole address, as a step can lead to the original). `chapter_step` in the backend and `currentStep` in `ChapterSteps.tsx` decide the chapter's step separately; `e2e/39-overview.spec.ts` compares them for every state. The page loads again after every request that changes something and when a job ends (`useCostUpdates`).
 
 ## Covers
 Built in slice 1; code and details: [export](export.md#cover-m33).
@@ -159,7 +159,10 @@ A slice starts from `main` once everything in "Depends on" is merged. 1 and 2 br
 | 4 | Areas | slim header, areas, Book info and Export pages, redirects (~500 LoC); cover, "Continue writing" and the series note stay in the header until slice 5 | 1, 3 | claude/guided-ui-4-areas |
 | 5 | Overview | next step, waiting list, new first page; the header becomes one line (~600 LoC) | 4 | claude/guided-ui-5-overview |
 | 6 | Chapter view | one bar, scene plan and "More tools" in the rail (~250 LoC) | 4 | claude/guided-ui-6-chapter |
-| 7 | Home, settings, series | book covers, "New" menu, settings page, series list (~500 LoC) | 1, 2, 5 | claude/guided-ui-7-home |
+| 7a | Move the parts of the home and series page | mechanical, no behaviour change: forms, cards and rows get files of their own | 1, 2, 5 | claude/guided-ui-7a-move |
+| 7b | Settings page | `/settings` with theme, language, sync and system status, mark in the sidebar; a book that cannot be read hides only itself (~330 LoC) | 7a, 8 | claude/guided-ui-7b-settings |
+| 7c | Series | list of volumes with a menu each, closed Series Bible and settings (~470 LoC); independent review | 7b | claude/guided-ui-7c-series |
+| 7d | Home | last book with its next step, covers, "New" menu, closed totals (~630 LoC); independent review; closes the milestone | 7c | claude/guided-ui-7d-home |
 | 8 | Calmer pages | neutral notes, shorter texts, closed sections (~400 LoC) | 4 | claude/guided-ui-8-calm |
 
-Slice 6 of [M32](costs.md) (switches and presets) also touches the cost pages; whichever of it and slice 2 comes second starts from the merged state of the other. Each slice updates the guide pages whose "Where to find it" it changes. After slice 7 an owner check: someone who does not know BookForge creates a book and uploads a script without help.
+Slice 6 of [M32](costs.md) (switches and presets) also touches the cost pages; whichever of it and slice 2 comes second starts from the merged state of the other. Each slice updates the guide pages whose "Where to find it" it changes. Slice 7 was split into 7a to 7d on 2026-12-28 because of its size. After slice 7d an owner check: someone who does not know BookForge creates a book and uploads a script without help.

@@ -24,7 +24,9 @@ StepCode = (
         "fix_findings",
         "translate",
         "translation_running",
+        "translation_failed",
         "unreadable",
+        "original_unreadable",
         "export",
     ]
     | ChapterStep
@@ -33,12 +35,24 @@ StepCode = (
 WaitingKind = Literal["bible", "timeline", "findings", "book_info"]
 
 
+class OtherBook(BaseModel):
+    slug: str
+    title: str  # The slug if the title cannot be read
+    opens: bool = Field(description="False: its project.yaml is damaged, so no page of it opens.")
+
+
 class NextStep(BaseModel):
     code: StepCode
     chapter: int | None = None
     count: int = 0  # Open points of the script, missing chapters or open findings
     by_hand: int | None = Field(
         default=None, description="Chapter the author may plan by hand instead of this step."
+    )
+    original: OtherBook | None = Field(
+        default=None, description="The step leads to this book, the original, not to its own."
+    )
+    report_unreadable: bool = Field(
+        default=False, description="A review is suggested as the last report cannot be read."
     )
 
 

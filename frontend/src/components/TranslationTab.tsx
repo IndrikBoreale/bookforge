@@ -37,6 +37,7 @@ export default function TranslationTab({ project }: { project: Project }) {
   const { run, busy, busyKey, error: actionError } = useAction({ reload: overview.reload })
   const batchCost = useCostEstimate(slug, 'translation', undefined, (data?.source_chapters.length ?? 0) > 0)
   const job = data?.job ?? null
+  const failed = job?.status === 'failed'
   const error = [actionError, ...overview.error]
 
   function patchEntry(entry: GlossaryEntry, changes: Partial<GlossaryEntry>) {
@@ -139,9 +140,11 @@ export default function TranslationTab({ project }: { project: Project }) {
         {job && (
           <div className="stack">
             <p>
-              {running ? t('translation.running') : t('translation.ended')} ·{' '}
+              {t(running ? 'translation.running' : failed ? 'translation.failed' : 'translation.ended')} ·{' '}
               <span className="muted">{fmt.date(job.created_at)}</span>
             </p>
+            {job.resumed_at && <p className="hint">{t('translation.resumed')}</p>}
+            {failed && <p className="error">{t('translation.failedText')}</p>}
             {running && (
               <JobProgress
                 running

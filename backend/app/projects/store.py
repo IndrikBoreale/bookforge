@@ -6,12 +6,16 @@ import threading
 import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from app import hooks, jsonfile
 from app.config import get_settings
 from app.errors import bad_request, conflict, not_found
 from app.ingest import Extracted
 from app.projects.models import Project, ProjectCreate, ProjectUpdate, ScriptFile
+
+if TYPE_CHECKING:
+    from app.series.models import Series
 
 PROJECT_FILE = "project.yaml"
 SCRIPT_DIR = "script"
@@ -100,12 +104,20 @@ def cover_version(folder: Path) -> str | None:
     return f"{stat.st_mtime_ns:x}-{stat.st_size:x}"
 
 
-def _resolved(project: Project) -> Project:
+def _resolved(project: Project, series: "list[Series] | None" = None) -> Project:
     # M18: a volume takes the shared settings from its series.
     from app.series.store import resolve
 
     cover = cover_version(projects_root() / project.slug)
-    return resolve(project).model_copy(update={"cover": cover})
+    return resolve(project, series).model_copy(update={"cover": cover})
+
+
+def _all_resolved(stored: list[Project]) -> list[Project]:
+    """Reads the series once for all of them, not once per project."""
+    from app.series.store import list_series
+
+    series = list_series() if stored else []
+    return [_resolved(p, series) for p in stored]
 
 
 def replace_project(project: Project) -> None:
@@ -119,7 +131,7 @@ def _all_stored() -> list[Project]:
 
 def list_projects(variants: bool = False) -> list[Project]:
     """All books, the latest first; plot variants (M31) only on request."""
-    found = [_resolved(p) for p in _all_stored() if variants or not p.variant_of]
+    found = _all_resolved([p for p in _all_stored() if variants or not p.variant_of])
     return sorted(found, key=lambda p: p.updated_at, reverse=True)
 
 
@@ -129,7 +141,7 @@ def list_projects(variants: bool = False) -> list[Project]:
 def variants_of(slug: str) -> list[Project]:
     """The plot variants of a book, the oldest first. A restored copy has the creation time of
     the variant it came from; the slug keeps their order the same on every file system."""
-    found = [_resolved(p) for p in _all_stored() if p.variant_of == slug]
+    found = _all_resolved([p for p in _all_stored() if p.variant_of == slug])
     return sorted(found, key=lambda p: (p.created_at, p.slug))
 
 
