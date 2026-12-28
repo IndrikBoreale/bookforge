@@ -290,7 +290,7 @@ git switch stable
 
 ## Checking changes before a push (contributors only)
 
-If you change code, run the checks before you push. The frontend's API types (`frontend/src/api.gen.ts`) are not stored in Git: they are generated from the backend on every start, build and check. After changing backend models or routes while BookForge runs, run `npm run gen:api` in the `frontend` folder. They run only what your branch changes (compared with `main`; for backend code only the affected test files plus a few smoke tests), print only failures and a one-line summary, and fail if something is wrong. Add `--all` to run every check. Both commands start the same `scripts/check.py` through `uv`, so they behave identically. Run the command for your system in the `bookforge` folder.
+If you change code, run the checks before you push. The frontend's API types (`frontend/src/api.gen.ts`) are not stored in Git: they are generated from the backend on every start, build and check. After changing backend models or routes while BookForge runs, run `npm run gen:api` in the `frontend` folder. They run only what your branch changes (compared with `main`; for backend code only the affected test files plus a few smoke tests), print only failures and a short summary, and fail if something is wrong. They are a quick filter: the complete test suites run on GitHub in every pull request. Add `--all` to run every check on your computer. If checks run in several worktrees at once, their test runs and builds take turns: a waiting one says so and goes on by itself. Both commands start the same `scripts/check.py` through `uv`, so they behave identically. Run the command for your system in the `bookforge` folder.
 
 Windows (PowerShell):
 
@@ -304,7 +304,7 @@ macOS (Terminal):
 bash scripts/check.sh
 ```
 
-When a change touches the frontend or the backend code it depends on, the checks also run the offline end-to-end tests (about two minutes). They need Chromium once: `npx playwright install chromium` in the `frontend` folder. Add `--no-e2e` to skip them for a quick run in between, but run the full check before a push.
+Of the offline end-to-end tests, the checks run only the spec files your branch changes; `--no-e2e` skips these too. To run single specs while you work on them, add `--e2e` and their names, e.g. `--e2e 09-navigation`. They need Chromium once: `npx playwright install chromium` in the `frontend` folder.
 
 On GitHub, every pull request shows one summary check, **CI**, which passes only if every CI job that ran passed. It is the check required before a merge.
 
