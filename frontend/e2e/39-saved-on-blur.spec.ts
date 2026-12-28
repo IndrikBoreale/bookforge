@@ -178,13 +178,12 @@ test('a text typed while another one is being saved stays', async ({ page, api }
 test('"use Bible text" drops the own text, also one typed just before', async ({ page, api }) => {
   const base = await newVolume(api)
   await openBookInfo(page, base)
-  const reset = page.getByRole('button', { name: t('appendix.reset'), exact: true })
   await entryText(page).fill('Eigener Text')
   await entryText(page).blur()
-  await expect(reset).toBeVisible()
+  await expect(reset(page)).toBeVisible()
   await entryText(page).fill(TYPED)
-  await reset.click()
-  await expect(reset).toBeHidden()
+  await reset(page).click()
+  await expect(reset(page)).toBeHidden()
   await expect(entryText(page)).toHaveValue('Alt')
   expect(await entry(api, base)).toMatchObject({ text: 'Alt', own_text: false })
 })
@@ -217,4 +216,151 @@ test('Claude replaces no text that is not saved, and takes no input while writin
   await expect(page.locator('.appendix-texts')).toHaveAttribute('inert')
   await writing.release()
   await expect(page.locator('.appendix-texts')).not.toHaveAttribute('inert')
+})
+
+/** Makes every save of `path` take a while, so that several wait for each other; collects them. */
+async function slow(page: Page, path: string) {
+  const sent: string[] = []
+  await page.route(`**/api${path}`, async (route) => {
+    if (route.request().method() !== 'PUT') return route.fallback()
+    sent.push(route.request().postData() ?? '')
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    await route.continue()
+  })
+  return sent
+}
+const reset = (page: Page) => page.getByRole('button', { name: t('appendix.reset'), exact: true })
+/** Nothing is on its way any more: the tick boxes are locked while a save runs. */
+const settled = (page: Page) =>
+  expect(async () => {
+    const places = page.getByRole('checkbox', { name: t('appendix.section.places'), exact: true })
+    for (let i = 0; i < 5; i++) {
+      await expect(places).toBeEnabled({ timeout: 100 })
+      await page.waitForTimeout(50)
+    }
+  }).toPass()
+
+test('several quick changes: an entry that was left out stays out', async ({ page, api }) => {
+  const base = await newVolume(api)
+  await openBookInfo(page, base)
+  const sent = await slow(page, `${base}/appendix`)
+  await entryText(page).fill(TYPED)
+  await include(page, 'Mara').click()
+  await include(page, 'Jonas').click()
+  await expect.poll(() => sent.length).toBe(3)
+  await settled(page)
+  expect(await entry(api, base)).toMatchObject({ text: TYPED, include: false })
+  expect(await entry(api, base, 'Jonas')).toMatchObject({ own_text: false, include: false })
+})
+
+test('a text typed right after leaving out its entry does not include it again', async ({ page, api }) => {
+  const base = await newVolume(api)
+  await openBookInfo(page, base)
+  const sent = await slow(page, `${base}/appendix`)
+  await include(page, 'Mara').click()
+  await entryText(page).fill(TYPED)
+  await entryText(page).blur()
+  await expect.poll(() => sent.length).toBe(2)
+  await settled(page)
+  expect(await entry(api, base)).toMatchObject({ text: TYPED, include: false })
+})
+
+test('"use Bible text" is not undone by the next save', async ({ page, api }) => {
+  const base = await newVolume(api)
+  await openBookInfo(page, base)
+  await entryText(page).fill('Eigener Text')
+  await entryText(page).blur()
+  await expect(reset(page)).toBeVisible()
+  await settled(page)
+  const sent = await slow(page, `${base}/appendix`)
+  await entryText(page).fill(TYPED)
+  await reset(page).click()
+  await entryText(page, 'Jonas').fill('Zwei')
+  await entryText(page, 'Jonas').blur()
+  await expect.poll(() => sent.length).toBe(3)
+  await settled(page)
+  expect(await entry(api, base)).toMatchObject({ text: 'Alt', own_text: false })
+  expect(await entry(api, base, 'Jonas')).toMatchObject({ text: 'Zwei' })
+})
+
+test('"discard" keeps a waiting save from being sent', async ({ page, api }) => {
+  const base = await newVolume(api)
+  await openBookInfo(page, base)
+  await entryText(page).fill('Eins')
+  const held = await hold(page, 'PUT', `${base}/appendix`)
+  await entryText(page, 'Jonas').fill(TYPED)
+  await held.arrived
+  await openArea(page, 'plan')
+  await answer(page, 'discard').click()
+  await expect(page).toHaveURL(`${base}/script`)
+  let more = 0
+  page.on('request', (r) => void (r.method() === 'PUT' && more++))
+  await held.release()
+  await page.waitForTimeout(500)
+  expect(more).toBe(0)
+  expect(await entry(api, base, 'Jonas')).toMatchObject({ own_text: false })
+})
+
+test('a space at the end makes no own text, whatever is saved next', async ({ page, api }) => {
+  const base = await newVolume(api)
+  await openBookInfo(page, base)
+  await entryText(page, 'Jonas').fill('Alt ')
+  await entryText(page).fill(TYPED)
+  await entryText(page).blur()
+  await expect.poll(async () => (await entry(api, base))?.text).toBe(TYPED)
+  await include(page, 'Jonas').click()
+  await expect(include(page, 'Jonas')).not.toBeChecked()
+  await settled(page)
+  expect(await entry(api, base, 'Jonas')).toMatchObject({ own_text: false, include: false })
+})
+
+test('a text the backend refuses holds back no other change', async ({ page, api }) => {
+  const base = await newVolume(api)
+  await openBookInfo(page, base)
+  const previously = TEXTS.previously.field(page)
+  await previously.fill('x'.repeat(20_001))
+  await previously.blur()
+  const refused = page.getByText(t('errors.validation'))
+  await expect(refused).toBeVisible()
+  await entryText(page).fill(TYPED)
+  await entryText(page).blur()
+  await settled(page)
+  await include(page, 'Jonas').click()
+  await expect(include(page, 'Jonas')).not.toBeChecked()
+  await settled(page)
+  await expect(refused).toBeVisible()
+  await expect(previously).toHaveValue('x'.repeat(20_001))
+  expect(await entry(api, base)).toMatchObject({ text: TYPED })
+})
+
+test('the fields are locked from the click on "write with Claude"', async ({ page, api }) => {
+  const base = await newVolume(api)
+  await openBookInfo(page, base)
+  const allow = await refuse(page, `${base}/appendix`)
+  await entryText(page).fill(TYPED)
+  await entryText(page).blur()
+  await expect(page.getByText(t('errors.llm.empty'))).toBeVisible()
+  await settled(page)
+  await allow()
+  const held = await hold(page, 'PUT', `${base}/appendix`)
+  await page.getByRole('button', { name: t('appendix.generate'), exact: true }).click()
+  await held.arrived
+  await expect(page.locator('.appendix-texts')).toHaveAttribute('inert')
+  await held.release()
+  await expect(page.locator('.appendix-texts')).not.toHaveAttribute('inert')
+})
+
+test('the old text, put back while the new one is being saved, is stored', async ({ page, api }) => {
+  const base = await newVolume(api)
+  await openBookInfo(page, base)
+  await entryText(page).fill(TYPED)
+  const held = await hold(page, 'PUT', `${base}/appendix`)
+  await entryText(page).blur()
+  await held.arrived
+  await entryText(page).fill('Alt')
+  await openArea(page, 'plan')
+  await expect(question(page)).toBeVisible()
+  await held.release()
+  await expect(page).toHaveURL(`${base}/script`)
+  expect(await entry(api, base)).toMatchObject({ text: 'Alt' })
 })
