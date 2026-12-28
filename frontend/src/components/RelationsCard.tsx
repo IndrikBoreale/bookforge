@@ -132,7 +132,7 @@ export default function RelationsCard({ slug, data, setData, reload }: Props) {
   }
 
   return (
-    <Collapsible id="relations" title={t('relations.title')} tip={t('relations.tip')} defaultOpen={data.relations.length > 0}>
+    <Collapsible id="relations" title={t('relations.title')} tip={t('relations.tip')} defaultOpen={data.relations.length > 0} reasons={[!!list.error]}>
       <div className="stack">
         {confirmed === 0 ? (
           <p className="muted">{t('relations.empty')}</p>

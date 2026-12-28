@@ -20,7 +20,7 @@
     "status": "Status",
     "confirmed": "confirmed",
     "translate": "Translate",
-    "translateIntro": "Translates all {{n}} approved chapters and the book details in one go via Claude's Batch API. It costs about half and usually takes under an hour, at most 24 hours.",
+    "translateIntro": "Translates all {{n}} approved chapters and the book details in one go via Claude's Batch API.",
     "start": "Start translation",
     "startAgain": "Translate again (unapproved chapters)",
     "refresh": "Refresh status",

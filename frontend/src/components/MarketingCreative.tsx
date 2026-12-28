@@ -147,7 +147,7 @@ export function CoverBriefCard({ slug, overview, onChange }: Props) {
       dirty={dirty}
       payload={() => ({ cover_brief: brief })}
       copyText={overview.texts.cover_brief ? briefText(brief, t) : ''}
-      state={overview.texts.cover_brief ? t('marketing.cover.state') : ''}
+      state={Object.values(overview.texts.cover_brief ?? {}).some((value) => value.length > 0) ? t('marketing.cover.state') : ''}
       onStored={() => stored(brief)}
       onDiscard={discard}
     >

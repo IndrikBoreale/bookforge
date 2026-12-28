@@ -76,6 +76,8 @@ export default function ContentNotesCard({ slug }: { slug: string }) {
       id="content-notes"
       title={t('contentNotes.title')}
       tip={t('contentNotes.tip')}
+      unsaved={page.dirty}
+      reasons={[!!page.error]}
       actions={
         <button
           className="secondary"

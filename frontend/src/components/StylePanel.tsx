@@ -60,7 +60,7 @@ export default function StylePanel({ slug, language, genre, number, content, loc
   return (
     <div className="stack">
       {!hasFamily && <p className="hint">{t('styleModel.panelNoFamily')}</p>}
-      {hasFamily && available === false && <p className="hint">{t('styleModel.panelUnavailable')}</p>}
+      {hasFamily && available === false && <p className="hint warn">{t('styleModel.panelUnavailable')}</p>}
       <RetrainHint language={language} family={family} compact />
       <div className="row">
         <button className="small secondary" disabled={!available || busy || dirty} onClick={() => void score()}>

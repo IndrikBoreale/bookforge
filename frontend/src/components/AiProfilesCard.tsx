@@ -128,7 +128,7 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
   const changed = (r: ProfileSetting) => !!(r.override.model || r.override.effort || r.override.role)
 
   return (
-    <Collapsible id="costs.ai" title={t('costs.advanced')}>
+    <Collapsible id="costs.ai" title={t('costs.advanced')} unsaved={form.dirty} reasons={[!!error, !!presets.error]}>
       <Intro textKey="costs.advancedIntro" />
       <ErrorMessage error={loadError} />
       {data && (

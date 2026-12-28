@@ -74,7 +74,7 @@ export default function AudiobookCard({ slug }: { slug: string }) {
   }
 
   return (
-    <Collapsible id="audiobook" title={t('audiobook.title')} tip={t('audiobook.tip')} unsaved={dirty}>
+    <Collapsible id="audiobook" title={t('audiobook.title')} tip={t('audiobook.tip')} unsaved={dirty} reasons={[!!error]}>
       <div className="stack audiobook">
         <p className="muted">{t('audiobook.intro')}</p>
         <ErrorMessage error={[error, loadError]} />

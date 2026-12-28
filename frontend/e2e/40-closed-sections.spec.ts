@@ -225,6 +225,30 @@ test('a link on the open page opens a section, which is not remembered', async (
   await expect(threads).toHaveAttribute('aria-expanded', 'false')
 })
 
+test('an empty section the author closed stays closed', async ({ page, api }) => {
+  const slug = await api.newProject('Leer und zu')
+  const headings = ['lengthLimits.heading', 'outline.threads', 'outline.setups']
+  await page.goto(`/projects/${slug}/outline`)
+  for (const heading of headings) {
+    await expect(head(page, heading)).toHaveAttribute('aria-expanded', 'true')
+    await head(page, heading).click()
+  }
+  await page.reload()
+  for (const [i, heading] of headings.entries()) {
+    await expect(head(page, heading)).toContainText(t(i ? 'outline.stateNone' : 'lengthLimits.stateNone'))
+    await expect(head(page, heading)).toHaveAttribute('aria-expanded', 'false')
+  }
+})
+
+test('a cover briefing whose fields were all cleared counts as empty', async ({ page, api }) => {
+  const slug = await filledBook(api)
+  await page.goto(`/projects/${slug}/marketing#cover-brief`)
+  await expect(head(page, 'marketing.field.cover_brief')).toContainText(t('marketing.cover.state'))
+  await text('marketing.field.cover_brief', 'marketing.cover.mood')(page).fill('')
+  await section(page, 'marketing.field.cover_brief').getByRole('button', { name: t('common.save'), exact: true }).click()
+  await expect(head(page, 'marketing.field.cover_brief')).toContainText(t('marketing.stateEmpty'))
+})
+
 test('a section the author opened is open the next time', async ({ page, api }) => {
   const slug = await filledBook(api)
   await page.goto(`/projects/${slug}/outline`)

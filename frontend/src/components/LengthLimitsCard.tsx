@@ -52,7 +52,8 @@ export default function LengthLimitsCard({ project, onSaved }: { project: Projec
       state={set > 0 ? t('lengthLimits.state', { count: set }) : t('lengthLimits.stateNone')}
       tip={t('lengthLimits.tip', { words: project.style.chapter_words })}
       unsaved={dirty}
-      reasons={[set === 0, !!error]}
+      defaultOpen={set === 0}
+      reasons={[!!error]}
     >
       <p className="muted">{t('lengthLimits.intro')}</p>
       <form ref={form} className="stack" onSubmit={save}>
