@@ -35,6 +35,9 @@
     "cannotOpen": "This volume is on this computer but cannot be opened right now. Reload the page. If it stays like this, restart BookForge. If that does not help either, the file project.yaml is probably missing in the folder of the volume: restore it.",
     "confirmRemoveMissing": "“{{volume}}” is not on this computer. Remove it from the series anyway? Its recap is deleted here. What the other volumes see in the series Bible stays the same. Its backups stay. If you import one of them later, the volume joins the series again.",
     "volumeNumber": "Volume {{number}}",
+    "cost": "Cost so far: {{cost}}",
+    "costTranslations": "(translations: {{cost}})",
+    "costTotal": "Cost of the series so far, with plot variants and translations:",
     "chapterCount": "{{approved}} of {{total}} chapters approved",
     "overrides": "own: {{fields}}",
     "field": {
@@ -74,6 +77,11 @@
     "closeNote": "Close note",
     "finished": "Finished",
     "progress": "{{percent}} of the series done ({{finished}} of {{total}} volumes finished)"
+  },
+  "costs": {
+    "actions": {
+      "series_recap": "Recap of a volume"
+    }
   },
   "errors": {
     "series": {

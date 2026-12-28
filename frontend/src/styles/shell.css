@@ -22,8 +22,6 @@
 .mini-cover { display: inline-grid; place-items: center; width: 20px; height: 20px; flex: none; border-radius: 4px; font-size: 0.62rem; font-weight: 700; color: var(--ac-tx); }
 .ellipsis { overflow: hidden; text-overflow: ellipsis; }
 .side-foot { margin-top: auto; display: flex; flex-direction: column; gap: var(--sp-3); }
-.budget-meter { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--hairline); border-radius: var(--r-md); background: var(--surf); text-decoration: none; color: var(--mu); font-size: 0.8rem; }
-.budget-meter strong { color: var(--tx); font-weight: 600; }
 .meter { display: block; height: 6px; border-radius: var(--r-pill); background: var(--surf2); overflow: hidden; }
 .meter > span { display: block; height: 100%; background: var(--ac); }
 .meter.warning > span { background: var(--warn); }

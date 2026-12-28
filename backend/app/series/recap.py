@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from app.chapters import store as chapters
+from app.costs.context import usage_context
 from app.errors import AppError, bad_request
 from app.llm import client as llm
 from app.llm import profiles
@@ -91,12 +92,14 @@ def generate_summary(slug: str, project_slug: str) -> str:
     if not source:
         raise bad_request("series.no_approved_chapters")
     number = series.volumes.index(project_slug) + 1
-    summary = llm.complete(
-        system=s["summary_system"],
-        prompt=f"## {s['chapters']}\n\n{source}\n\n"
-        + s["summary_task"].format(number=number, title=project.title),
-        **profiles.kwargs("series_recap"),
-    )
+    # The URL names the series, or the project that is made from it: book the call to the volume
+    with usage_context(project=project_slug, chapter=None, action="series_recap"):
+        summary = llm.complete(
+            system=s["summary_system"],
+            prompt=f"## {s['chapters']}\n\n{source}\n\n"
+            + s["summary_task"].format(number=number, title=project.title),
+            **profiles.kwargs("series_recap"),
+        )
     set_summary(slug, project_slug, summary, generated=True)
     return summary
 

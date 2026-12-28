@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Response
 
 from app.projects.models import Project
-from app.series import bible, moving, recap, removal, store
+from app.series import bible, costs, moving, recap, removal, store
 from app.series.models import (
     FieldsRequest,
     NextVolume,
@@ -38,6 +38,11 @@ def create_series(data: SeriesCreate) -> SeriesDetail:
 @router.get("/{slug}")
 def get_series(slug: str) -> SeriesDetail:
     return store.detail(store.get_series(slug))
+
+
+@router.get("/{slug}/costs")
+def series_costs(slug: str) -> costs.SeriesCosts:
+    return costs.series_costs(slug)
 
 
 @router.patch("/{slug}")

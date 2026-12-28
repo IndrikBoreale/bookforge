@@ -5,6 +5,7 @@ export type Series = Model<'Series'>
 export type VolumeInfo = Model<'VolumeInfo'>
 export type MissingVolume = Model<'MissingVolume'>
 export type SeriesDetail = Model<'SeriesDetail'>
+export type SeriesCosts = Model<'SeriesCosts'>
 export type SeriesUpdated = Model<'SeriesUpdated'>
 export type NoLongerSeen = Model<'NoLongerSeen'>
 export type EntityOverride = Model<'EntityOverride'>
@@ -25,6 +26,8 @@ export const seriesApi = {
     genre?: Genre
   }) => request<SeriesDetail>('/api/series', json('POST', data)),
   get: (slug: string) => request<SeriesDetail>(s(slug)),
+  /** What the series has cost so far, in total and per volume. */
+  costs: (slug: string) => request<SeriesCosts>(`${s(slug)}/costs`),
   update: (slug: string, data: Partial<{ title: string; description: string; volumes: string[] }>) =>
     request<SeriesUpdated>(s(slug), json('PATCH', data)),
   remove: (slug: string) => del(s(slug)),

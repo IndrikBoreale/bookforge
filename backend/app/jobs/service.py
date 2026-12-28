@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 
+from app.costs import tracker
 from app.jobs import sources, store
 from app.jobs.models import Job, JobList
 
@@ -34,4 +35,4 @@ def list_jobs() -> JobList:
         key=lambda j: j.finished_at or j.started_at,
         reverse=True,
     )
-    return JobList(jobs=running + ended)
+    return JobList(jobs=running + ended, last_call=tracker.last_call())

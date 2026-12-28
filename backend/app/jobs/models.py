@@ -48,3 +48,5 @@ class JobList(BaseModel):
     """Running jobs first, then jobs that ended in the last minutes."""
 
     jobs: list[Job]
+    # Number of the last recorded Claude call: when it changes, the shown costs are out of date
+    last_call: int = 0

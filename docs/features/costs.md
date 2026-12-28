@@ -18,6 +18,12 @@ Spec for M13. Status and decisions: [roadmap](../roadmap/index.md).
 - Optional budget per project (`project_budgets` in `global.db`): warning from 80 %. Once used up, every further Claude call of that project is blocked (`costs.budget_exceeded`) until the author confirms it; `request()` in `api.ts` asks and repeats the request with the header `X-BookForge-Budget-Confirmed`. Actions whose estimate would exceed the budget also ask first.
 - Streams aborted or failed mid-way have no final usage: input and cache tokens come from the message snapshot, output tokens are estimated from the text and thinking received so far (about four characters per token; a flat 4,000 tokens per thinking block whose text is omitted or redacted, the default display on current models). A call cancelled before Claude has begun to answer is booked by its first event, a moment after the cancel.
 
+## M33 Costs in view
+- The box at the bottom of the sidebar (`CostDisplay.tsx`) shows what is open: the spend and limit of the book's budget (a plot variant shows those of its original), the series total ([series](series.md)), or all books. In the narrow sidebar only the amount.
+- `costUpdates.ts` tells it when to load again: `api.ts` after every request that is not a GET, also a failed one, and after every stream; `JobTray` when `last_call` of the job list changed, which covers background jobs and what runs after an approval. The tray polls every 5 s while a job runs, else every 30 s. The series page uses the same (`useLiveCosts`).
+- If loading fails, the last amount of the same book or series stays; without one it is a dash, never 0.
+- Tests: `test_series_costs`, `e2e/36-cost-display.spec.ts`.
+
 ## M32 Lower Claude costs per book
 Goal, basis and decisions: [m32](../roadmap/m32-ai-cost-optimization.md).
 
