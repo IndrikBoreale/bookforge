@@ -2,7 +2,7 @@
 
 /* Step bar: back link, Plan → Draft → Check → Approval as dots, the current step's action */
 .chapter-workspace { margin-top: var(--sp-4); }
-.chapter-workspace .chapter-steps { display: flex; align-items: center; gap: var(--sp-3) var(--sp-5); flex-wrap: wrap; padding-bottom: var(--sp-3); border-bottom: 1px solid var(--hairline); font-family: var(--font-ui); }
+.chapter-workspace .chapter-steps { container: chapter-steps / inline-size; display: flex; align-items: center; gap: var(--sp-3) var(--sp-4); flex-wrap: wrap; padding-bottom: var(--sp-3); border-bottom: 1px solid var(--hairline); font-family: var(--font-ui); }
 .chapter-workspace .chapter-steps-back { color: var(--mu); text-decoration: none; font-size: 0.9rem; }
 .chapter-workspace .chapter-steps-back:hover { color: var(--ac); }
 .chapter-workspace .chapter-steps ol { display: flex; flex-wrap: wrap; gap: 4px 18px; list-style: none; padding: 0; margin: 0 auto 0 0; font-size: 0.85rem; }
@@ -14,7 +14,27 @@
 .chapter-workspace .chapter-steps li.current { color: var(--tx); font-weight: 600; }
 .chapter-workspace .chapter-steps li.current::before { background: var(--ac); box-shadow: 0 0 0 3px var(--ac-bg); }
 .chapter-workspace .chapter-steps-words { color: var(--mu); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.chapter-workspace .chapter-steps-words-short { display: none; }
 .chapter-workspace .chapter-steps-done { color: var(--ok); font-size: 0.9rem; font-weight: 600; }
+
+/* One line as long as possible: first the words get shorter, then the steps other than the current one
+   are dots. The button of the last step is the longest, so its bar gives way earlier. */
+@container chapter-steps (max-width: 880px) {
+  .chapter-workspace .chapter-steps ol { gap: 4px 12px; }
+  .chapter-workspace .chapter-steps-words-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .chapter-workspace .chapter-steps-words-short { display: inline; }
+}
+@container chapter-steps (max-width: 1030px) {
+  .chapter-workspace .chapter-steps:has(li:last-child.current) ol { gap: 4px 12px; }
+  .chapter-workspace .chapter-steps:has(li:last-child.current) .chapter-steps-words-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .chapter-workspace .chapter-steps:has(li:last-child.current) .chapter-steps-words-short { display: inline; }
+}
+@container chapter-steps (max-width: 760px) {
+  .chapter-workspace .chapter-steps li:not(.current) .chapter-steps-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@container chapter-steps (max-width: 910px) {
+  .chapter-workspace .chapter-steps:has(li:last-child.current) li:not(.current) .chapter-steps-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 
 .chapter-workspace .chapter-outdated { position: sticky; top: 0; z-index: 5; background: linear-gradient(var(--warn-bg), var(--warn-bg)), var(--bg); }
 
@@ -102,10 +122,15 @@
   .chapter-workspace { padding-bottom: calc(var(--bar, 0px) + var(--sheet, 0px) + var(--sp-3)); }
   .chapter-workspace:has(.has-panel) .chapter-text:not(.focus-mode) textarea.editor { min-height: 0; max-height: calc(100vh - var(--bar) - var(--sheet) - 2 * var(--sp-3)); }
   .chapter-rail { position: static; display: contents; }
-  .chapter-rail-tabs { position: fixed; left: var(--sidebar); right: 0; bottom: 0; z-index: 40; height: var(--bar); width: auto; flex-direction: row; align-items: center; justify-content: space-around; padding: 4px; overflow: visible; background: var(--surf); border-top: 1px solid var(--hairline); box-shadow: var(--shadow-1); }
+  .chapter-rail-tabs { position: fixed; left: var(--sidebar); right: 0; bottom: 0; z-index: 40; height: var(--bar); width: auto; flex-direction: row; align-items: center; justify-content: space-around; padding: 4px; overflow: auto hidden; background: var(--surf); border-top: 1px solid var(--hairline); box-shadow: var(--shadow-1); }
   .chapter-rail-list { flex: 1 1 auto; flex-direction: row; justify-content: space-around; }
   .chapter-rail-panels { position: fixed; left: var(--sidebar); right: 0; bottom: var(--bar); z-index: 39; width: auto; max-height: var(--sheet); border-radius: var(--r-lg) var(--r-lg) 0 0; box-shadow: var(--shadow-3); }
   .chapter-rail-panels:has(.popover-pop:not([hidden])) { height: var(--sheet); }
+}
+
+/* All ten icons side by side on a phone; where even that is too wide, the bar scrolls */
+@media (max-width: 480px) {
+  .chapter-rail-tab { padding-inline: 5px; }
 }
 
 /* Settings popover inside a rail panel: spans the panel instead of hanging out of it */

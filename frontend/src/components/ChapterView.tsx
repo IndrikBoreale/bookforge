@@ -191,6 +191,7 @@ export default function ChapterView({ project, number }: Props) {
   const plan = useScenePlan({
     approved: !!chapter && !isTranslation && chapter.status !== 'planned',
     requested: panelParam === 'plan',
+    dirtyMeta,
     onClose: () => openPanel(null),
   })
 

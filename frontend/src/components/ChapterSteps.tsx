@@ -42,6 +42,7 @@ export default function ChapterSteps(props: Props) {
   const steps = isTranslation ? TRANSLATION : ORIGINAL
   const current = currentStep(props.status, props.hasDraft, isTranslation)
   const index = current === 'done' ? steps.length : steps.indexOf(current)
+  const words = t('chapter.wordsOfTarget', { n: props.words, target: props.target })
   const blocked = !!busy || autopilotRunning
 
   const action =
@@ -66,13 +67,18 @@ export default function ChapterSteps(props: Props) {
       </Link>
       <ol>
         {steps.map((step, i) => (
-          <li key={step} className={i < index ? 'done' : i === index ? 'current' : undefined} aria-current={i === index ? 'step' : undefined}>
+          <li key={step} title={t(`workspace.steps.${step}`)} className={i < index ? 'done' : i === index ? 'current' : undefined} aria-current={i === index ? 'step' : undefined}>
             {i < index && <Check size={12} aria-hidden />}
-            {t(`workspace.steps.${step}`)}
+            <span className="chapter-steps-name">{t(`workspace.steps.${step}`)}</span>
           </li>
         ))}
       </ol>
-      <span className="chapter-steps-words">{t('chapter.wordsOfTarget', { n: props.words, target: props.target })}</span>
+      <span className="chapter-steps-words" title={words}>
+        <span className="chapter-steps-words-full">{words}</span>
+        <span className="chapter-steps-words-short" aria-hidden>
+          {props.words}/{props.target}
+        </span>
+      </span>
       {current === 'done' ? (
         <span className="chapter-steps-done">{t('workspace.steps.done')}</span>
       ) : (
