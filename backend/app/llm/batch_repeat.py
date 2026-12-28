@@ -27,14 +27,13 @@ from app.costs import tracker
 from app.errors import AppError
 from app.jobs import threads
 from app.llm import batch_calls, profiles
+from app.llm.request import WITHOUT_FALLBACK
 
 log = logging.getLogger(__name__)
 
 REFUSED = "llm.refused"
 TEMPORARY = ("llm.rate_limited", "llm.overloaded", "llm.connection_error")
 MAX_TRIES = 3
-# Models the API offers no server-side fallback for: the repeat goes to the next stronger role
-WITHOUT_FALLBACK = ("claude-haiku-",)
 
 # The request of a custom ID, built anew with `llm.batch_request`; None: do not repeat it
 type Rebuild = Callable[[str], dict[str, Any] | None]

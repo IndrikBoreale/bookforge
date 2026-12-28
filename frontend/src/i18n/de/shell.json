@@ -1,8 +1,13 @@
 {
   "shell": {
     "recent": "Zuletzt bearbeitet",
-    "budget": "Projektbudget",
-    "spentTotal": "Ausgaben gesamt",
+    "cost": {
+      "book": "Dieses Buch bisher",
+      "series": "Diese Reihe bisher",
+      "all": "Alle Bücher bisher",
+      "ofBudget": "von {{limit}}",
+      "unknown": "nicht bekannt"
+    },
     "continue": "Weiterschreiben",
     "volume": "Band {{number}} einer Reihe",
     "finished": "Fertig",

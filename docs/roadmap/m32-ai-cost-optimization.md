@@ -1,6 +1,6 @@
 # M32: Lower Claude costs per book
 
-- Status: in progress
+- Status: done
 - Spec: [costs](../features/costs.md), section "M32 Lower Claude costs per book"
 
 Cut the Claude API cost of a finished book without losing quality. Priorities when they conflict: text quality and data safety, cost, waiting time, simple code.
@@ -18,6 +18,7 @@ Cut the Claude API cost of a finished book without losing quality. Priorities wh
 - Claude Opus 5.6 and Sonnet 5.6 cost the same as 5.5, so they are test arms, not a saving. Opus 5.6 requires 30-day data retention at Anthropic.
 - The whole-book review goes through the Batch API by default and can be switched back.
 - Choosing model and effort per function is an advanced setting; three presets (economical, balanced, best quality) cover normal use. "Best quality" is exactly the state before M32.
+- Not run: the blind comparison of prose (stage 3, `passages` and `drafts`) and the `approval` suite. First real chapters are to be measured; until then the approval call and everything that writes text keep their models.
 
 ## Rejected
 - Cheaper models for the small one-off calls (`prefill`, `appendix`, `audiobook_lexicon`, `translation_glossary`, `series_recap`, `beta_personas`): together under 0.50 USD per book, less than proving it costs.

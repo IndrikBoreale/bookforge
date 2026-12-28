@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, useLocation, useMatch } from 'react-router-dom'
 import { Feather, Monitor, Moon, Search, Sun, type LucideIcon } from 'lucide-react'
-import { costsApi } from '../costsApi'
 import { useCoverChanged } from '../cover'
 import { setUiLanguage, SUPPORTED_LANGUAGES } from '../i18n'
 import { NAV, openPalette } from '../nav'
@@ -11,43 +10,17 @@ import { projectsApi } from '../projectsApi'
 import { getTheme, setTheme, THEMES, type Theme } from '../theme'
 import { useApiData } from '../useApi'
 import BookCover from './BookCover'
+import CostDisplay from './CostDisplay'
 import JobTray from './JobTray'
-import { useMoney } from './useCosts'
 
 const THEME_ICONS: Record<Theme, LucideIcon> = { system: Monitor, light: Sun, dark: Moon }
 const RECENT = 5
-
-/** Spend of the open project against its budget, or the total spend outside a project. */
-function BudgetMeter({ slug }: { slug?: string }) {
-  const { t } = useTranslation()
-  const money = useMoney()
-  // Errors are ignored: the meter simply stays hidden.
-  const project = useApiData(() => (slug ? costsApi.projectCosts(slug) : Promise.resolve(null)), [slug]).data
-  const overall = useApiData(() => (slug ? Promise.resolve(null) : costsApi.overallCosts()), [slug]).data
-  const budget = project?.budget
-  if (!budget && !overall) return null
-  const spent = budget ? budget.spent_usd : (overall?.total.cost_usd ?? 0)
-  const limit = budget?.limit_usd ?? null
-  const share = limit ? Math.min(1, spent / limit) : 0
-  return (
-    <Link to={slug ? `/projects/${encodeURIComponent(slug)}/costs` : '/costs'} className="budget-meter">
-      <span className="row spread">
-        <span>{t(slug ? 'shell.budget' : 'shell.spentTotal')}</span>
-        <strong>{limit ? `${money(spent)} / ${money(limit)}` : money(spent)}</strong>
-      </span>
-      {limit != null && (
-        <span className={`meter ${budget?.state ?? ''}`}>
-          <span style={{ width: `${share * 100}%` }} />
-        </span>
-      )}
-    </Link>
-  )
-}
 
 export default function AppSidebar() {
   const { t, i18n } = useTranslation()
   const { pathname } = useLocation()
   const slug = useMatch('/projects/:slug/*')?.params.slug
+  const series = useMatch('/series/:slug/*')?.params.slug
   // Reload when the author opens another project or comes back to the dashboard.
   const loaded = useApiData(() => projectsApi.listProjects(), [slug, pathname === '/'])
   useCoverChanged(loaded.reload)
@@ -102,9 +75,7 @@ export default function AppSidebar() {
       )}
       <div className="side-foot">
         <JobTray />
-        <span className="side-label">
-          <BudgetMeter slug={slug} />
-        </span>
+        <CostDisplay project={slug} series={series} />
         <div className="side-prefs">
           <button
             className="icon-btn"

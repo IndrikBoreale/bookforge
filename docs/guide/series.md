@@ -5,7 +5,7 @@ readme:
   name: Series
   text: Groups books as volumes with shared genre, style and a series Bible. Later volumes get a recap
     of earlier ones and the same translation glossary. The series page shows how much of the series
-    is done; a book marked as finished counts fully.
+    is done and what each volume has cost; a book marked as finished counts fully.
   links: '[Spec](docs/features/series.md)'
 - section: plan
   order: 90
@@ -25,13 +25,14 @@ A series groups books as volumes. All volumes share the genre, style settings, n
 - **Shared settings**: genre, mixed-in genres, style profile, style targets, genre settings and naming rules come from the series. A volume that changes them keeps its own values, which you can reset or apply to the whole series.
 - **Series Bible**: characters, places and terms shared by all volumes. An entry is visible from its first volume on, and can be described differently for a later volume (for example a changed state). It belongs to the book it began in: if you change the order of the volumes, it goes along with that book. Tick **Always include** (*Immer mitsenden*) on a series entry so main characters and world rules go into every chapter prompt even when a long Bible is cut down to the entries a chapter names; the entry shows the badge **always in prompt** (*immer im Prompt*).
 - **Series progress**: the series page shows how much of the series is done. A volume marked as finished counts fully; other volumes count by their share of approved chapters.
+- **Costs of the series**: the series page shows what the series and each volume have cost so far, with plot variants and translations.
 - **Recap**: a summary per volume that later volumes use as context and in their whole-book review.
 - **Book import**: imports a finished book (EPUB, PDF, Markdown or text) as the next volume, split into chapters at its headings and marked as finished. Claude then writes a summary and Bible suggestions for every chapter.
 
 ## Where to find it
 
 - Sidebar → **Projects** (*Projekte*): the series card lists your series and creates a new one.
-- The series page opens from the series card or with **Open series** (*Reihe öffnen*) on a volume. It holds **Volumes** (*Bände*) with their covers, the import form, the **Series Bible** (*Reihen-Bible*) and **Series settings** (*Einstellungen der Reihe*).
+- The series page opens from the series card or with **Open series** (*Reihe öffnen*) on a volume. It holds **Volumes** (*Bände*) with their covers and **Cost so far** (*Kosten bisher*) per volume, the import form, the **Series Bible** (*Reihen-Bible*) and **Series settings** (*Einstellungen der Reihe*).
 - In a volume: the breadcrumbs above the title start with the series name and lead back to the series page; the project header shows **Volume … of a series**; the **Story Bible** tab shows the entries from the series; its **Settings** (*Einstellungen*) show which settings are the volume's own.
 
 ## How to use it
@@ -60,6 +61,8 @@ You published volume 1 of a trilogy before you used BookForge. Create a series "
 - **Delete series** (*Reihe löschen*) leaves out volumes that are not on this computer, and the question names them. If you import a backup of one of them later, the series is created again; the volumes you kept stay books of their own.
 - If you leave the series page with an unsaved description, volume summary or Series Bible entry, or the **Story Bible** tab with an unsaved description for one volume, BookForge asks: **Save and leave** (*Speichern und verlassen*), **Discard** (*Verwerfen*) or **Stay** (*Bleiben*).
 - **Edit** (*Bearbeiten*) on another entry of the Series Bible keeps the open one if you changed something in it.
+- The costs are those recorded on this computer, also for a volume that is not here. A book you remove from the series no longer counts, and neither does a translation whose project is not on this computer.
+- A recap counts towards the budget of its volume. If that is used up, **Generate recap** asks first; **Start next volume** then starts the volume without a recap of the last one, and you can generate it afterwards.
 - A book import costs one summary and Bible suggestion per chapter; an interrupted import does not continue on its own, so use **Resume** (*Fortsetzen*).
 
 Technical spec: [Series](../features/series.md)

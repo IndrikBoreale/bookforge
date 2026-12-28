@@ -22,6 +22,7 @@ def test_every_profile_resolves_to_a_configured_model_and_valid_effort():
         get_settings().bookforge_model_analysis,
         get_settings().bookforge_model_review,
         get_settings().bookforge_model_fast,
+        get_settings().bookforge_model_check,
     }
     for name, profile in profiles.PROFILES.items():
         assert profile.effort in get_args(Effort), name
@@ -57,6 +58,7 @@ def distinct_models(monkeypatch):
     monkeypatch.setenv("BOOKFORGE_MODEL_WRITER", "claude-test-writer")
     monkeypatch.setenv("BOOKFORGE_MODEL_ANALYSIS", "claude-test-analysis")
     monkeypatch.setenv("BOOKFORGE_MODEL_REVIEW", "claude-test-review")
+    monkeypatch.setenv("BOOKFORGE_MODEL_FAST", "claude-test-fast")
     get_settings.cache_clear()
     yield "claude-test-writer", "claude-test-analysis", "claude-test-review"
     get_settings.cache_clear()
@@ -74,7 +76,7 @@ def test_key_calls_send_the_expected_model_and_effort(client, book, claude, dist
     assert _sent(claude.stream_calls[0]) == (writer, "high")
     entity_calls = [c for c in claude.calls if c.get("schema") and "entities" in str(c["schema"])]
     assert entity_calls
-    assert _sent(entity_calls[0]) == (review, "low")
+    assert _sent(entity_calls[0]) == ("claude-test-fast", "medium")
 
     claude.calls.clear()
     pipeline.chapter_summary(book, 1, "de")

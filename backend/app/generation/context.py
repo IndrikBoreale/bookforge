@@ -32,9 +32,11 @@ def _section(title: str, body: str) -> str:
     return f"## {title}\n\n{body.strip()}\n"
 
 
-def bible_text(slug: str, lang: str) -> str:
-    """The whole Bible, series entries included (extraction, reviews, outline)."""
-    return entity_lines(bible.list_entities(slug) + series_entities(slug), lang)
+def bible_text(slug: str, lang: str, without: Collection[int] = ()) -> str:
+    """The whole Bible, series entries included (extraction, reviews, outline).
+    without: IDs of entries to leave out."""
+    entries = bible.list_entities(slug) + series_entities(slug)
+    return entity_lines([e for e in entries if e.id not in without], lang)
 
 
 def entity_lines(entities: list, lang: str) -> str:

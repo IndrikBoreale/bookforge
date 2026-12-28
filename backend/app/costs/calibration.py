@@ -35,7 +35,6 @@ TEXT_PROFILES = (
     "autopilot_draft",
     "passage_variant",
     "autopilot_passage",
-    "rewrite_passage",
 )
 _OLDER = re.compile(r"claude-(3.*|(opus|sonnet|haiku)-4(-[0-6])?(-\d{8})?)")
 

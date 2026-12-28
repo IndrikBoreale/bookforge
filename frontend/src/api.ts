@@ -1,4 +1,5 @@
 import type { components } from './api.gen'
+import { costsMayHaveChanged } from './costUpdates'
 import i18n from './i18n'
 
 // Types come from the backend's OpenAPI schema (`npm run gen:api` writes api.gen.ts).
@@ -85,9 +86,14 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 async function send<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetchOrThrow(path, init)
-  if (response.status === 204) return undefined as T
-  return (await response.json().catch(() => null)) as T
+  try {
+    const response = await fetchOrThrow(path, init)
+    if (response.status === 204) return undefined as T
+    return (await response.json().catch(() => null)) as T
+  } finally {
+    // Also after an error: an answer of Claude that cannot be used was paid for
+    if ((init?.method ?? 'GET') !== 'GET') costsMayHaveChanged()
+  }
 }
 
 /** `fetch` that throws `ApiError('network')` when the backend is unreachable and `throwApiError` on an error status. */
@@ -118,16 +124,20 @@ export async function readSse<T>(response: Response, onEvent: (event: T) => void
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
-  for (;;) {
-    const { value, done } = await readChunk(reader, maxSilence)
-    if (done) break
-    buffer += decoder.decode(value, { stream: true })
-    let idx
-    while ((idx = buffer.indexOf('\n\n')) >= 0) {
-      const block = buffer.slice(0, idx)
-      buffer = buffer.slice(idx + 2)
-      if (block.startsWith('data: ')) onEvent(JSON.parse(block.slice(6)) as T)
+  try {
+    for (;;) {
+      const { value, done } = await readChunk(reader, maxSilence)
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      let idx
+      while ((idx = buffer.indexOf('\n\n')) >= 0) {
+        const block = buffer.slice(0, idx)
+        buffer = buffer.slice(idx + 2)
+        if (block.startsWith('data: ')) onEvent(JSON.parse(block.slice(6)) as T)
+      }
     }
+  } finally {
+    costsMayHaveChanged()
   }
 }
 

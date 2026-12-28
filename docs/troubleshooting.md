@@ -74,7 +74,7 @@ The key belongs to a workspace that may not use this model or feature. Create a 
 
 > „Modell „…“ nicht gefunden …“ / "Model "…" not found …"
 
-`BOOKFORGE_MODEL_WRITER` or `BOOKFORGE_MODEL_ANALYSIS` in `.env` contains a model ID that doesn't exist (often a typo) or that your account can't use. Delete both lines from `.env` to use the defaults, then restart.
+A `BOOKFORGE_MODEL_…` line in `.env` contains a model ID that doesn't exist (often a typo) or that your account can't use. Delete those lines from `.env` to use the defaults, then restart.
 
 ### Too many requests
 

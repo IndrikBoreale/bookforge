@@ -19,7 +19,20 @@
     "calibrationMeasured": "Schätzungen rechnen mit {{chars}} Zeichen je Token, gemessen an {{calls}} deiner Aufrufe.",
     "calibrationDefault": "Schätzungen rechnen mit {{chars}} Zeichen je Token, einem Standardwert. Gemessen wird er an deinen Aufrufen, sobald genug Entwürfe erfasst sind.",
     "advanced": "Erweitert: Modell und Aufwand je Funktion",
-    "advancedIntro": "Jede Funktion nutzt Standardmodell und -aufwand, solange du hier nichts änderst. Das gilt ab dem nächsten Aufruf für alle Projekte; Autopilot- und Testleser-Einstellungen mit eigenem Modell haben Vorrang. Ein kleineres Modell oder weniger Aufwand spart Geld und kann die Qualität senken.",
+    "advancedIntro": "Wähle eine Voreinstellung oder ändere unten einzelne Funktionen. Das gilt ab dem nächsten Aufruf für alle Projekte; Autopilot- und Testleser-Einstellungen mit eigenem Modell haben Vorrang. Ein kleineres Modell oder weniger Aufwand spart Geld und kann die Qualität senken.",
+    "presetTitle": "Voreinstellung",
+    "presetOwn": "Eigene Einstellungen",
+    "presetConfirm": "Eine Voreinstellung ersetzt deine eigenen Einstellungen für Modell und Aufwand aller Funktionen. Fortfahren?",
+    "presets": {
+      "balanced": "Ausgewogen",
+      "best": "Beste Qualität",
+      "economical": "Sparsam"
+    },
+    "presetHints": {
+      "balanced": "Die Standardwerte von BookForge.",
+      "best": "Modelle und Aufwand wie vor dem Wechsel von Lektorat, Zeitleisten-Prüfung und Story-Bible-Vorschlägen auf günstigere Modelle. Kostet mehr.",
+      "economical": "Wie Ausgewogen, und Kapitelentwürfe und Passagen-Überarbeitungen denken weniger nach (Aufwand mittel). Die Qualität dieses Textes wurde nicht verglichen und kann schlechter sein."
+    },
     "aiFunction": "Funktion",
     "aiModel": "Modell",
     "aiEffort": "Aufwand",
@@ -73,7 +86,6 @@
       "prefill": "Projekt aus Skript vorausfüllen",
       "relations_book": "Beziehungen im ganzen Buch",
       "relations_chapter": "Beziehungen eines Kapitels",
-      "rewrite_passage": "Passage überarbeiten (automatisch)",
       "scene_plan": "Szenenplan",
       "script_review": "Skriptanalyse",
       "series_recap": "Rückblick der Reihe",
@@ -94,6 +106,7 @@
   },
   "errors": {
     "costs": {
+      "ai_own_settings": "Die Einstellungen sind deine eigenen oder wurden geändert, seit diese Seite geladen wurde. Sie wurden nicht ersetzt.",
       "ai_unknown_profile": "Unbekannte Funktion „{{profile}}“.",
       "ai_model_invalid": "„{{model}}“ ist keine Modell-ID. Nutze eine wie claude-opus-5-5, ohne Leerzeichen.",
       "ai_model_without_effort": "{{model}} unterstützt die Aufwand-Einstellung nicht, die BookForge immer mitschickt. Bitte ein anderes Modell wählen.",

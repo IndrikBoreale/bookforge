@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api'
-import { costsApi, EFFORTS, type Pricing, type ProfileChange, type ProfileSetting } from '../costsApi'
+import {
+  costsApi,
+  EFFORTS,
+  type Preset,
+  type Pricing,
+  type ProfileChange,
+  type ProfileSetting,
+} from '../costsApi'
 import { useAction, useApiData } from '../useApi'
 import { changes, useEdits } from '../useEdits'
+import { ask } from '../useLoss'
 import { useUnsavedInput } from '../useUnsavedInput'
+import AiPresets from './AiPresets'
 import { ErrorMessage } from './ErrorMessage'
 import { useProfileLabel } from './useCosts'
 import { useErrorText } from './useErrorText'
@@ -29,7 +38,10 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
   const { data, setData, error: loadError } = useApiData(() => costsApi.aiProfiles(), [pricing])
   const rows = data?.profiles ?? []
   const form = useEdits<Record<string, string>>(toValues(rows))
-  const { run, attempt, busy, error } = useAction()
+  const { run, attempt, busy: saving, error } = useAction()
+  // Its own, so its error shows at the preset buttons
+  const presets = useAction()
+  const busy = saving || presets.busy
   const errorText = useErrorText()
   const [saved, setSaved] = useState(false)
   const table = useRef<HTMLTableElement>(null)
@@ -90,6 +102,26 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
     form.discard()
   }
 
+  // Replaces all settings, so it asks first about what would be lost
+  async function choose(preset: Preset) {
+    const own = data?.preset === null
+    if (!ask(own ? t('costs.presetConfirm') : '', form.dirty ? t('leave.replacesAiInput') : '')) return
+    setSaved(false)
+    setDismissed(error)
+    let result
+    try {
+      result = await costsApi.chooseAiPreset(preset, own)
+    } catch (refusal) {
+      if (!(refusal instanceof ApiError && refusal.code === 'costs.ai_own_settings')) throw refusal
+      // Changed elsewhere since this page was loaded: show that and ask
+      setData(await costsApi.aiProfiles())
+      if (!ask(t('costs.presetConfirm'))) return
+      result = await costsApi.chooseAiPreset(preset, true)
+    }
+    setData(result)
+    form.discard()
+  }
+
   useUnsavedInput({ dirty: form.dirty, busy, onSave: () => attempt(store), onDiscard: () => form.discard() })
 
   const changed = (r: ProfileSetting) => !!(r.override.model || r.override.effort || r.override.role)
@@ -98,6 +130,14 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
     <Collapsible id="costs.ai" title={t('costs.advanced')}>
       <p className="muted">{t('costs.advancedIntro')}</p>
       <ErrorMessage error={loadError} />
+      {data && (
+        <AiPresets
+          active={data.preset}
+          busy={busy}
+          error={presets.error}
+          onChoose={(preset) => void presets.run(() => choose(preset))}
+        />
+      )}
       <datalist id="ai-models">
         {data?.models.map((m) => (
           <option key={m} value={m} />

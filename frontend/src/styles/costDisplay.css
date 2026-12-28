@@ -1,0 +1,12 @@
+/* M33: cost of what is open, at the bottom of the sidebar */
+.cost-display { display: flex; flex-direction: column; gap: 4px; padding: 10px; border: 1px solid var(--hairline); border-radius: var(--r-md); background: var(--surf); text-decoration: none; color: var(--mu); font-size: 0.8rem; transition: border-color var(--ease); }
+.cost-display:hover { border-color: var(--mu); }
+.cost-display strong { color: var(--tx); font-weight: 600; font-variant-numeric: tabular-nums; }
+.cost-display span > strong { font-size: 0.95rem; }
+.cost-display .meter { margin-top: 2px; }
+.cost-display .cost-narrow { display: none; }
+
+@media (max-width: 900px) {
+  .cost-display { width: 100%; padding: 6px 0; border-color: transparent; background: none; text-align: center; }
+  .cost-display .cost-narrow { display: block; font-size: 0.72rem; white-space: nowrap; }
+}
