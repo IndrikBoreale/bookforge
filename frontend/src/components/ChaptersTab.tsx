@@ -270,8 +270,8 @@ export const tab: ProjectTab = {
   path: 'chapters',
   labelKey: 'tabs.chapters',
   descKey: 'tabDesc.chapters',
-  order: 10,
-  group: 'write',
+  order: 60,
+  area: 'write',
   icon: NotebookPen,
   commands: [
     { id: 'new', labelKey: 'chapters.newAction', icon: Plus, target: 'chapters#new-chapter', when: (p) => !p.translation_of },

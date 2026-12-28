@@ -32,7 +32,7 @@ The timeline records when each chapter takes place in the story world and how ch
 
 ## Where to find it
 
-- Project page → tab **Timeline** (*Zeitlinie*) in the group **Write** (*Schreiben*). Switch the **View** (*Ansicht*) between **By chapter** (*Nach Kapitel*) and **By character or element** (*Nach Figur oder Element*). The panel **Timeline from the script** (*Zeitlinie aus dem Script*) is on the same tab.
+- Project page → tab **Timeline** (*Zeitlinie*) in the area **Plan** (*Planen*). Switch the **View** (*Ansicht*) between **By chapter** (*Nach Kapitel*) and **By character or element** (*Nach Figur oder Element*). The panel **Timeline from the script** (*Zeitlinie aus dem Script*) is on the same tab.
 - The cards **Relationships** (*Beziehungen*) and **Places** (*Orte*) are at the top of the same tab.
 - Chapter view → tool **Check** (*Prüfung*) in the rail right of the editor contains **Check against state** (*Gegen den Stand prüfen*).
 - Chapter view → the **Briefing for this chapter** shows where the chapter's characters stand at its start.

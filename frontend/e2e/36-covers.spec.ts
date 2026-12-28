@@ -1,8 +1,8 @@
-// Cover of a book (M33): upload in the Book tab, shown in the header, sidebar, home page and series,
+// Cover of a book (M33): upload under Book info, shown in the header, sidebar, home page and series,
 // refusal by content, the note about a small picture, removal. Pictures are generated here.
 import { crc32, deflateSync } from 'node:zlib'
 import type { Locator, Page } from '@playwright/test'
-import { DEMO, expect, t, test } from './fixtures.ts'
+import { DEMO, expect, openTab, t, tPattern, test } from './fixtures.ts'
 
 /** A PNG in one colour. */
 function png(width: number, height: number, rgb: [number, number, number]): Buffer {
@@ -38,9 +38,8 @@ async function shown(picture: Locator) {
 
 test('upload, replace and remove the cover', async ({ page, api }) => {
   const slug = await api.newProject('Buch mit Cover')
-  await page.goto(`/projects/${slug}/book`)
+  await page.goto(`/projects/${slug}/book-info`)
   const area = card(page)
-  await expect(page.getByText(t('errors.export.no_cover'))).toBeVisible()
   await expect(pictures(page.locator('body'), slug)).toHaveCount(0)
 
   // Unsaved book details stay while the cover changes
@@ -50,7 +49,6 @@ test('upload, replace and remove the cover', async ({ page, api }) => {
   const image = area.getByRole('img', { name: t('covers.alt', { title: 'Buch mit Cover' }) })
   await shown(image)
   await expect(area.getByText(t('covers.small'))).toBeVisible()
-  await expect(page.getByText(t('errors.export.no_cover'))).toBeHidden()
   await shown(pictures(page.locator('header'), slug))
   await shown(pictures(page.getByRole('complementary'), slug))
   await expect(author).toHaveValue('Ada Autorin')
@@ -67,11 +65,29 @@ test('upload, replace and remove the cover', async ({ page, api }) => {
 
   await area.getByRole('button', { name: t('covers.remove') }).click()
   await expect(pictures(page.locator('body'), slug)).toHaveCount(0)
-  await expect(page.getByText(t('errors.export.no_cover'))).toBeVisible()
   await expect(author).toHaveValue('Ada Autorin')
   // Still unsaved: it was neither dropped nor stored along with the cover
   const { book } = await api.call<{ book: { author: string } }>('GET', `/projects/${slug}`)
   expect(book.author).toBe('')
+})
+
+test('the export page knows of a cover changed on the other page', async ({ page, api }) => {
+  const slug = await api.newProject('Cover und Export')
+  await page.goto(`/projects/${slug}/export`)
+  const summary = page.getByText(tPattern('book.exportSummary'))
+  const noCover = page.getByText(t('errors.export.no_cover'))
+  await expect(noCover).toBeVisible()
+  await openTab(page, 'bookInfo')
+  await card(page).getByLabel(t('covers.upload')).setInputFiles(file(png(640, 1024, [90, 90, 40])))
+  await shown(pictures(card(page), slug))
+  await openTab(page, 'export')
+  await expect(summary).toBeVisible()
+  await expect(noCover).toBeHidden()
+  await openTab(page, 'bookInfo')
+  await card(page).getByRole('button', { name: t('covers.remove') }).click()
+  await expect(pictures(card(page), slug)).toHaveCount(0)
+  await openTab(page, 'export')
+  await expect(noCover).toBeVisible()
 })
 
 test('the home page and the series show the cover', async ({ page, api }) => {

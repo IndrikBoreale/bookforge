@@ -1,27 +1,25 @@
 import { useTranslation } from 'react-i18next'
 import { saveBlob } from '../api'
 import { bookApi, type ExportFormat, type Preflight } from '../bookApi'
-import type { useAction } from '../useApi'
+import { useAction } from '../useApi'
 import { useAnchor } from '../useAnchor'
 import { useFormat } from '../useFormat'
 import { ErrorMessage } from './ErrorMessage'
 
 type Props = {
   slug: string
-  // Owned by the page, which reloads it when another part changes the book.
+  // Owned by the page, as the paperback needs it too.
   preflight: Preflight | null
   preflightError: unknown
-  // Owned by the page, so a review cannot start during an export.
-  exportAction: ReturnType<typeof useAction<ExportFormat>>
-  reviewBusy: boolean
 }
 
 /** Preflight and export as Word, EPUB and Markdown. */
-export default function ExportCard({ slug, preflight, preflightError, exportAction, reviewBusy }: Props) {
+export default function ExportCard({ slug, preflight, preflightError }: Props) {
   const { t } = useTranslation()
   const exportAnchor = useAnchor('export')
   const fmt = useFormat()
-  const busy = reviewBusy || exportAction.busy
+  const exportAction = useAction<ExportFormat>()
+  const busy = exportAction.busy
   const exportError = [exportAction.error, preflightError]
 
   async function download(fmt: ExportFormat) {

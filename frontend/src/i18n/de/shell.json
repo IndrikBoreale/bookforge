@@ -14,10 +14,13 @@
     "finishedHint": "Dieses Buch ist als fertig markiert.",
     "breadcrumbs": "Pfad"
   },
-  "tabGroups": {
+  "areas": {
+    "label": "Bereiche des Buchs",
+    "pages": "Seiten dieses Bereichs",
+    "overview": "Übersicht",
+    "plan": "Planen",
     "write": "Schreiben",
-    "review": "Prüfen",
-    "publish": "Veröffentlichen",
-    "meta": "Projekt"
+    "check": "Prüfen",
+    "publish": "Veröffentlichen"
   }
 }

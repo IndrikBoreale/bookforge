@@ -21,7 +21,7 @@ The script is your plan for the story: plot, characters, world, whatever you hav
 
 ## Where to find it
 
-- Project page → tab **Script** in the group **Write** (*Schreiben*): file list, upload and the section **What was extracted from the script** (*Was aus dem Script erkannt wurde*).
+- Project page → tab **Script** in the area **Plan** (*Planen*): file list, upload and the section **What was extracted from the script** (*Was aus dem Script erkannt wurde*).
 - In the **Chapters** (*Kapitel*) tab and the chapter view, a hint with **Go to script** (*Zum Script*) appears while the script blocks writing.
 
 ## How to use it
@@ -46,6 +46,6 @@ Your script says in chapter notes that Mara is 17, but the character sheet says 
 - If you leave the tab with an answer of your own to a contradiction that is not saved yet, BookForge asks: **Save and leave** (*Speichern und verlassen*), **Discard** (*Verwerfen*) or **Stay** (*Bleiben*).
 - **Analyse again** (*Erneut analysieren*), an upload and deleting a file replace the contradictions. If you typed an answer of your own and have not saved it, BookForge says so first; **Cancel** (*Abbrechen*) keeps it. Until the new analysis is there you cannot type an answer.
 - Translation projects have no script of their own; their tab is hidden.
-- Book info found in the script (author, imprint, acknowledgements) appears as suggestions in the **Book** tab; see [Projects, genres and settings](projects.md).
+- Book info found in the script (author, imprint, acknowledgements) appears as suggestions under **Book info** (*Buchangaben*); see [Projects, genres and settings](projects.md).
 
 Technical spec: [Script review](../features/script-review.md)

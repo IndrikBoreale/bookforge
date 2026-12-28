@@ -87,7 +87,7 @@ Chapters are written one after another. Each chapter moves through the same step
 
 ## Where to find it
 
-- Project page → tab **Chapters** (*Kapitel*) in the group **Write** (*Schreiben*): the card **Plan chapters ahead** (*Kapitel vorausplanen*), the chapter list with status and progress, the activity feed, and **Plan chapter … by hand** (*Kapitel … von Hand planen*).
+- Project page → tab **Chapters** (*Kapitel*) in the area **Write** (*Schreiben*): the card **Plan chapters ahead** (*Kapitel vorausplanen*), the chapter list with status and progress, the activity feed, and **Plan chapter … by hand** (*Kapitel … von Hand planen*).
 - Click a chapter to open the **chapter view**:
   - On top, the step bar **Plan → Draft → Check → Approval** (*Plan → Entwurf → Prüfung → Abnahme*) with the current step's button, e.g. **Approve plan** (*Plan freigeben*), **Write chapter with Claude** (*Kapitel mit Claude schreiben*), **Run automatic check** (*Automatische Prüfung starten*) or **Complete human check and accept** (*Menschliche Prüfung abschließen und akzeptieren*).
   - Below it the plan card **Chapter … · Plan** (*Kapitel … · Plan*) with the **Briefing for this chapter** (*Briefing zu diesem Kapitel*), title, notes, **Scene plan** (*Szenenplan*) and **Questions from Claude** (*Rückfragen von Claude*). It folds once the chapter has text; click its heading to open it again.
@@ -131,7 +131,7 @@ Chapter 9 should be the first kiss, but your scene plan only says "they talk at 
 - Saving a changed chapter text sets the chapter back to **review needed**, also from that question. Spaces or empty lines at the end of the text do not count as a change.
 - The automatic check must run before you can accept a chapter.
 - The book context (script, style) stays in Claude's prompt cache for an hour, so several drafts in one sitting are cheaper.
-- To get the editorial comment for many chapters at once at half the price, use **Review all chapters** (*Alle Kapitel lektorieren*) on the **Book** (*Buch*) tab; see [Checks and review](checks-and-review.md).
+- To get the editorial comment for many chapters at once at half the price, use **Review all chapters** (*Alle Kapitel lektorieren*) on the tab **Whole book** (*Ganzes Buch*); see [Checks and review](checks-and-review.md).
 - Passage rewrites are limited in length; for larger changes, revise the whole chapter.
 - Variants cost about as many times more as there are variants.
 - In focus mode, press Escape or click **Leave focus** (*Fokus verlassen*) to return.

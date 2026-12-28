@@ -1,6 +1,6 @@
 # KDP paperback rules: margins, page limits, spine (feature 1)
 
-BookForge typesets the paperback interior as a print-ready PDF for KDP Print (Book tab,
+BookForge typesets the paperback interior as a print-ready PDF for KDP Print (Export page,
 **Paperback PDF for KDP Print**). This page collects the KDP rules the layout and the warnings
 are based on.
 

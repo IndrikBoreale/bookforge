@@ -40,10 +40,10 @@ A series groups books as volumes. All volumes share the genre, style settings, n
 1. On **Projects**, enter a **Series title** (*Titel der Reihe*) in the series card. Under **Start from** (*Beginnen mit*), choose **Empty series** (*Leere Reihe*) or an existing book as volume 1, then **Create series** (*Reihe anlegen*).
 2. On the series page, add volumes with **Start next volume** (*Nächsten Band beginnen*) or **Add as volume** (*Als Band hinzufügen*) for an existing book of the same language and genre.
 3. To import a finished book, choose the file under **Finished book**, enter the **Title of the volume** (*Titel des Bands*) and click **Import finished book** (*Fertiges Buch importieren*). Move the volume up with ↑ if it comes earlier in the series; its entries and descriptions move with it. The import runs in the background.
-4. After the import, check the suggested Bible entries in the volume's **Story Bible** and the suggested book info in its **Book** (*Buch*) tab.
+4. After the import, check the suggested Bible entries in the volume's **Story Bible** and the suggested book info under **Book info** (*Buchangaben*).
 5. In a volume's **Story Bible**, click **Move confirmed entries of this volume to the series** to share them with all later volumes.
 6. When a volume is finished, click **Generate recap** (*Rückblick erstellen*) on the series page, and **Edit recap** (*Rückblick bearbeiten*) if needed. Regenerate it when chapters were approved after the recap.
-7. When a volume written in BookForge is done, tick **Book is finished** (*Buch ist fertig*) in its **Book** tab, so it counts fully in the series progress.
+7. When a volume written in BookForge is done, tick **Book is finished** (*Buch ist fertig*) in its **Export** (*Export*) tab, so it counts fully in the series progress.
 8. If a volume changed shared settings, use **Use series settings** (*Einstellungen der Reihe nutzen*) to undo it or **Apply to whole series** (*Für ganze Reihe übernehmen*) to share it.
 
 ## Example

@@ -30,7 +30,7 @@ async function newChapter(api: Api, title: string, text = '') {
 
 /** The address changes before the chapter view is gone. */
 async function leftFor(page: Page, slug: string) {
-  await expect(page).toHaveURL(`/projects/${slug}/bible`)
+  await expect(page).toHaveURL(`/projects/${slug}/script`)
   await expect(page.locator('.chapter-steps')).toHaveCount(0)
 }
 
@@ -69,7 +69,7 @@ for (const [kind, { text, start }] of Object.entries(KINDS)) {
     else await expect.poll(async () => (await load(api, slug)).running).toBe('draft')
     const { version_count: versions } = await load(api, slug)
 
-    await page.locator(`.tabs a[href="/projects/${slug}/bible"]`).click()
+    await page.locator(`.tabs a[href="/projects/${slug}/script"]`).click()
     await leftFor(page, slug)
     await page.goBack()
     await expect(cancel(page)).toBeVisible()
@@ -225,7 +225,7 @@ test('a chapter opened again before its rewrite has started offers no cancel yet
   const save = await hold(page, 'PUT', `${url(slug)}/content`)
   await button(page, t('chapter.rewrite')).click()
   await save.arrived
-  await page.locator(`.tabs a[href="/projects/${slug}/bible"]`).click()
+  await page.locator(`.tabs a[href="/projects/${slug}/script"]`).click()
   await page.getByRole('alertdialog').getByRole('button', { name: t('leave.discard') }).click()
   await leftFor(page, slug)
   await page.goBack()

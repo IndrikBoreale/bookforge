@@ -33,7 +33,7 @@ Creating, comparing, updating, adopting and discarding run locally and cost noth
 
 ## Where to find it
 
-- Project page → tab **Variants** (*Varianten*): card **Plot variants** (*Handlungsvarianten*) with all versions of the book, and below it **New variant** (*Neue Variante*).
+- Project page → tab **Variants** (*Varianten*) in the area **Write** (*Schreiben*): card **Plot variants** (*Handlungsvarianten*) with all versions of the book, and below it **New variant** (*Neue Variante*).
 - An open variant shows a banner above its tabs with links to the original and to **All versions** (*Alle Fassungen*).
 - **Compare with the original** (*Mit dem Original vergleichen*): in the row of each variant in the **Variants** tab, and in the banner of an open variant. The comparison opens below the list of versions.
 - **Adopt** (*Übernehmen*): in the row of each variant, next to the comparison. The preview opens below the list of versions.

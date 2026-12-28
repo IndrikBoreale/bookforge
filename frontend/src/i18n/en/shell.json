@@ -14,10 +14,13 @@
     "finishedHint": "This book is marked as finished.",
     "breadcrumbs": "Breadcrumbs"
   },
-  "tabGroups": {
+  "areas": {
+    "label": "Areas of the book",
+    "pages": "Pages of this area",
+    "overview": "Overview",
+    "plan": "Plan",
     "write": "Write",
-    "review": "Review",
-    "publish": "Publish",
-    "meta": "Project"
+    "check": "Check",
+    "publish": "Publish"
   }
 }

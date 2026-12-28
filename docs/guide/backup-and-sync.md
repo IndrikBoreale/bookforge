@@ -30,14 +30,14 @@ Your books live in the `data/` folder on your computer. BookForge backs up each 
 
 ## Where to find it
 
-- Project page → button **Settings** (*Einstellungen*) in the project header → card **Backup** (*Sicherung*): **Export project**, **Back up now**, the list of **Backups** (*Sicherungen*) and **Automatic backups** (*Automatische Sicherung*).
+- Project page → **Settings** (*Einstellungen*) at the right end of the areas → card **Backup** (*Sicherung*): **Export project**, **Back up now**, the list of **Backups** (*Sicherungen*) and **Automatic backups** (*Automatische Sicherung*).
 - Any page of a project, above the open tab: **The automatic backup from … failed** (*Die automatische Sicherung vom … ist fehlgeschlagen*), only while there is something to tell.
 - Sidebar → **Projects** (*Projekte*) → card **Import project** (*Projekt importieren*).
 - Sidebar → **Projects** → card **Context sync** (*Kontext-Sync*).
 
 ## How to use it
 
-1. Open a project, click **Settings** in the project header and scroll to **Backup**. Under **Automatic backups**, keep **Back up after every chapter approval** on, and set a **Backup folder** (full path), ideally a cloud-synced folder (OneDrive, Dropbox, iCloud Drive). Choose how many backups to keep per project; the number applies separately to automatic and to manual backups. These settings apply to all projects.
+1. Open a project, click **Settings** and scroll to **Backup**. Under **Automatic backups**, keep **Back up after every chapter approval** on, and set a **Backup folder** (full path), ideally a cloud-synced folder (OneDrive, Dropbox, iCloud Drive). Choose how many backups to keep per project; the number applies separately to automatic and to manual backups. These settings apply to all projects.
 2. Click **Back up now** (*Jetzt sichern*) before a big change, or **Export project** (*Projekt exportieren*) to get a single file.
 3. To go back, pick a backup in the list and click **Restore** (*Wiederherstellen*) or **Restore as copy** (*Als Kopie wiederherstellen*). Each entry shows the title the book had at that time. If an entry is marked **another book** (*anderes Buch*), **Restore** first asks whether the open book, named with its title, may be replaced with the other one.
 4. To remove a backup you no longer need, click **Delete** (*Löschen*) next to it. BookForge asks first and names the date and the reason of the backup. Deleting is final: the file is gone from the backup folder, and in a cloud-synced folder on your other computers too. All other backups stay.

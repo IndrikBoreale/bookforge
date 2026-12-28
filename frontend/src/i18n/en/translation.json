@@ -26,7 +26,7 @@
     "confirmFirst": "Confirm all glossary entries first.",
     "running": "Translation running, status is checked every 30 seconds.",
     "ended": "Translation finished",
-    "bookFailed": "The book details could not be translated. Enter them yourself in the Book tab.",
+    "bookFailed": "The book details could not be translated. Enter them yourself under “Book info”.",
     "review": "Review and approve",
     "reviewIntro": "Open each chapter, compare with the original, correct and approve it. The check also reports German names left in the text.",
     "toChapters": "Go to chapters",

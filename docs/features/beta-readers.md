@@ -47,7 +47,7 @@ Readers never see the Story Bible, the outline, scene plans or the approval summ
 - Accepting a fix in an approved chapter follows the M20 rule: the chapter goes back to `review_pending` and needs approval again.
 
 ### UI
-- New project tab "Beta readers" (`BetaReadersTab`), after "Book" in `ProjectPage.tsx`: persona cards; start area with model (default `BOOKFORGE_MODEL_REVIEW`, Sonnet 5.5; Opus 5.5 or Haiku 5.5 selectable), scope (whole book, sample = first N chapters, only changed chapters) and cost estimate; progress per phase; engagement curve and report.
+- New project tab "Beta readers" (`BetaReadersTab`), after "Whole book" in the area Check: persona cards; start area with model (default `BOOKFORGE_MODEL_REVIEW`, Sonnet 5.5; Opus 5.5 or Haiku 5.5 selectable), scope (whole book, sample = first N chapters, only changed chapters) and cost estimate; progress per phase; engagement curve and report.
 - Chapter view: a small "Beta readers" panel (`BetaChapterPanel`) with the chapter's findings, click to select the passage in the editor, and "Add as issue". Reactions are marked outdated when the chapter text changed since the run.
 - A note in the UI says the results are a hypothesis about readers, not a replacement for real beta readers, and scores are comparable within one run only.
 - Calls in `frontend/src/betaReadersApi.ts`, texts in `i18n/<lang>/betaReaders.json`, prompts in `prompts/<lang>/beta_readers.yaml`, errors as `beta.*`.

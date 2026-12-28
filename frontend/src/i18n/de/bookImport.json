@@ -8,7 +8,7 @@
     "started": "Importiert. Claude schreibt jetzt die Kapitelzusammenfassungen und Bible-Vorschläge.",
     "checkBible": "Prüfe danach die vorgeschlagenen Bible-Einträge und übernimm sie in die Reihen-Bible.",
     "progress": "Import: {{done}} von {{total}} Kapiteln verarbeitet.",
-    "checkBook": "Die Vorschläge für die Buchangaben stehen danach im Tab Buch.",
+    "checkBook": "Die Vorschläge für die Buchangaben stehen danach auf ihrer eigenen Seite.",
     "resume": "Fortsetzen",
     "interrupted": "Der letzte Lauf wurde durch einen Neustart unterbrochen. Er läuft nicht von selbst weiter, damit keine Kosten ungefragt entstehen."
   },

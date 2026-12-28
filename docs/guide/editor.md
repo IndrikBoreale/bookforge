@@ -23,12 +23,12 @@ Work with a human editor in Word: they edit the exported book with "Track change
 
 ## Where to find it
 
-- Project page → tab **Book** (*Buch*) → card **Editor round trip (Word with tracked changes)** (*Lektorat (Word mit Änderungsverfolgung)*), below the export.
+- Project page → tab **Whole book** (*Ganzes Buch*) in the area **Check** (*Prüfen*) → card **Editor round trip (Word with tracked changes)** (*Lektorat (Word mit Änderungsverfolgung)*), at the bottom.
 - The comments appear in the chapter view under the chapter's findings, with the badge **editor** (*Lektorat*).
 
 ## How to use it
 
-1. In **Book**, export the **Word file for Kindle Create** (*Word-Datei für Kindle Create*) and send it to your editor. Ask them to switch on **Track changes** in Word (Review → Track Changes) and to keep the chapter headings.
+1. In **Export** (*Export*) in the area **Publish** (*Veröffentlichen*), create the **Word file for Kindle Create** (*Word-Datei für Kindle Create*) and send it to your editor. Ask them to switch on **Track changes** in Word (Review → Track Changes) and to keep the chapter headings.
 2. Don't change chapters while the editor works on them; a changed chapter can no longer be matched.
 3. When the file comes back, open **Editor round trip**, choose the file under **Returned Word file (.docx)** (*Zurückgeschickte Word-Datei (.docx)*).
 4. Click **Review N changes** (*N Änderungen prüfen*) at a chapter. Each change shows the old text crossed out and the new text; untick the ones you don't want.

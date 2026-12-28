@@ -213,6 +213,6 @@ register_estimator("content_notes", estimate)
 register_kind(
     "content_notes",
     listed("content_notes"),
-    link=lambda slug, e: f"/projects/{slug}/book",
+    link=lambda slug, e: f"/projects/{slug}/book-info",
     cancel=lambda slug, e: f"/api/projects/{slug}/content-notes/job/cancel",
 )

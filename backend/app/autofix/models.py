@@ -119,7 +119,7 @@ class QueueItem(BaseModel):
 
 
 class FixQueue(BaseModel):
-    """Open findings of the whole-book review with their proposal status (Book tab)."""
+    """Open findings of the whole-book review with their proposal status."""
 
     items: list[QueueItem]
     # Findings that "Propose all" would propose (no proposal yet, or an outdated one)

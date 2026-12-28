@@ -9,9 +9,9 @@ export type BookInfoForm = ReturnType<typeof useBookInfoForm>
 
 /**
  * The input of the book info form (`BookInfoCard`) with its guard. Called by the page, because the
- * accepted suggestions (`PrefillCard`) go into the same form. `onStored` runs after each change.
+ * accepted suggestions (`PrefillCard`) go into the same form.
  */
-export function useBookInfoForm(project: Project, onSaved: (p: Project) => void, onStored: () => void) {
+export function useBookInfoForm(project: Project, onSaved: (p: Project) => void) {
   const { values: info, dirty, edit, discard, stored } = useEdits<BookInfo>(project.book)
   const form = useRef<HTMLFormElement>(null)
   const [saved, setSaved] = useState(false)
@@ -22,7 +22,6 @@ export function useBookInfoForm(project: Project, onSaved: (p: Project) => void,
     onSaved(await projectsApi.updateProject(project.slug, { book: info }))
     stored(info)
     setSaved(true)
-    onStored()
   }
 
   useUnsavedInput({ dirty, busy, onSave: () => attempt(storeInfo), onDiscard: discard, form })
@@ -43,7 +42,6 @@ export function useBookInfoForm(project: Project, onSaved: (p: Project) => void,
     const accepted = Object.keys(changes(updated.book, project.book)) as (keyof BookInfo)[]
     onSaved(updated)
     if (accepted.length > 0) discard(...accepted)
-    onStored()
   }
 
   return { form, field, saveInfo, acceptSuggestions, busy, error, saved: saved && !dirty }

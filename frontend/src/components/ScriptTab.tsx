@@ -83,7 +83,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
         <ErrorMessage error={[error, previewError, loadError]} />
         {uploaded && (
           <p className="hint">
-            {t('prefill.ready')} <Link to={`/projects/${encodeURIComponent(slug)}/book`}>{t('prefill.openBook')}</Link>
+            {t('prefill.ready')} <Link to={`/projects/${encodeURIComponent(slug)}/book-info`}>{t('prefill.openBook')}</Link>
           </p>
         )}
 
@@ -125,8 +125,8 @@ export const tab: ProjectTab = {
   path: 'script',
   labelKey: 'tabs.script',
   descKey: 'tabDesc.script',
-  order: 20,
-  group: 'write',
+  order: 10,
+  area: 'plan',
   icon: ScrollText,
   visible: (project) => !project.translation_of,
   render: ({ slug }) => <ScriptTab slug={slug} />,

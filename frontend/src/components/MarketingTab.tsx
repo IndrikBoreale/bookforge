@@ -322,8 +322,8 @@ export const tab: ProjectTab = {
   path: 'marketing',
   labelKey: 'tabs.marketing',
   descKey: 'tabDesc.marketing',
-  order: 80,
-  group: 'publish',
+  order: 100,
+  area: 'publish',
   icon: Megaphone,
   render: ({ project, setProject }) => <MarketingTab project={project} onSaved={setProject} />,
 }

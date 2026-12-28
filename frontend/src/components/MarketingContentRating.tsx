@@ -30,7 +30,7 @@ export default function MarketingContentRating({ slug, rating }: { slug: string;
       ) : (
         <p className="muted">{t('marketing.rating.none')}</p>
       )}
-      <Link to={`/projects/${slug}/book`}>{t('marketing.rating.open')}</Link>
+      <Link to={`/projects/${slug}/book-info`}>{t('marketing.rating.open')}</Link>
     </section>
   )
 }

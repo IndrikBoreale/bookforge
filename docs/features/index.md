@@ -15,7 +15,7 @@ Only features that break the convention are listed. A spec's "Code map" section 
 | Library, style profile (M2) | `library/`, `style/`, `text/`; UI `pages/LibraryPage`, `StyleTab`, `MetricsView` |
 | Chapters (M3, M16) | `chapters/` + `generation/`; UI `ChaptersTab`, `ChapterView` and `Chapter*` sections, `DiffView`, `PassageRewrite`; tests also `test_passage` |
 | Checks (M4) | routes in `api/chapters.py` (`/check`), `api/projects.py` (`/dictionary`, `/ignored-issues`); UI `CheckPanel` |
-| Book review, export (M5) | `book/`, `export/`; UI `BookTab` (puts the parts together), `BookInfoCard` with `useBookInfoForm`, `BookReviewSection`, `ExportCard`; spec `export.md` |
+| Book review, export (M5) | `book/`, `export/`; UI `BookTab` (`BookReviewSection`), `BookInfoTab` (`BookInfoCard` with `useBookInfoForm`), `ExportTab` (`ExportCard`); spec `export.md` |
 | Style model (M8) | `finetune/` (training: top-level `finetune/`); UI `pages/StyleModelPage`, `StylePanel`; tests `test_style_model` |
 | Genres (M9) | data in `genres/data/*.yaml`; UI `SettingsTab` |
 | Sync (M10) | UI `SyncCard` (Dashboard), `StyleTab` |

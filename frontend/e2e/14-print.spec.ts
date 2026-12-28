@@ -10,7 +10,7 @@ test.beforeEach(async ({ api }) => {
 })
 
 test('create the paperback PDF with a chosen trim size', async ({ page }) => {
-  await page.goto(`/projects/${DEMO.project}/book`)
+  await page.goto(`/projects/${DEMO.project}/export`)
   const trim = page.getByRole('combobox', { name: t('print.trim') })
   await trim.selectOption('6x9')
   await expect(trim).toHaveValue('6x9')

@@ -20,5 +20,5 @@ Spec for the search tab and the Story Bible rename. Status and decisions: [roadm
 
 ## Code map
 - `backend/app/search/` (`models.py`, `service.py`, `own_texts.py`), router `backend/app/api/search.py`: `POST /api/projects/{slug}/search`, `POST /api/projects/{slug}/search/replace`, `POST /api/projects/{slug}/bible/{id}/rename`.
-- UI: `SearchTab` (tab **Search**, group Write, palette action "Search the book"), `RenameEntityForm` in `BibleTab`; texts `search.json`; client `searchApi.ts`.
+- UI: `SearchTab` (tab **Search**, area Write, palette action "Search the book"), `RenameEntityForm` in `BibleTab`; texts `search.json`; client `searchApi.ts`.
 - Tests: `backend/tests/test_search.py`.

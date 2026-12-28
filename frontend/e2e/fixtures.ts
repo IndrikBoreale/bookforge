@@ -100,6 +100,19 @@ export async function hold(page: Page, method: string, path: string) {
   }
 }
 
+/** The areas of a book in the project header (M33). */
+export const areas = (page: Page) => page.getByRole('navigation', { name: t('areas.label'), exact: true })
+/** The second row: the pages of the open area; not there for an area with a single page. */
+export const areaPages = (page: Page) => page.getByRole('navigation', { name: t('areas.pages'), exact: true })
+
+/** Opens an area, i.e. its first page. */
+export const openArea = (page: Page, area: string) =>
+  areas(page).getByRole('link', { name: t(`areas.${area}`), exact: true }).click()
+
+/** Opens a page of the open area. */
+export const openTab = (page: Page, tab: string) =>
+  areaPages(page).getByRole('link', { name: t(`tabs.${tab}`), exact: true }).click()
+
 let counter = 0
 
 /** Calls of the backend used to arrange data, so each spec starts from a known state. */

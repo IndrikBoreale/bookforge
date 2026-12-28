@@ -26,7 +26,7 @@
     "confirmFirst": "Bestätige zuerst alle Glossareinträge.",
     "running": "Übersetzung läuft, der Status wird alle 30 Sekunden geprüft.",
     "ended": "Übersetzung abgeschlossen",
-    "bookFailed": "Die Buchangaben konnten nicht übersetzt werden. Trage sie im Tab „Buch“ selbst ein.",
+    "bookFailed": "Die Buchangaben konnten nicht übersetzt werden. Trage sie unter „Buchangaben“ selbst ein.",
     "review": "Prüfen und freigeben",
     "reviewIntro": "Öffne jedes Kapitel, vergleiche mit dem Original, korrigiere und gib es frei. Die Prüfung meldet auch deutsche Namen, die stehen geblieben sind.",
     "toChapters": "Zu den Kapiteln",

@@ -1,7 +1,7 @@
 // Flatter navigation (M30): breadcrumbs lead back up, the Ctrl+K palette lists actions of the open
-// project and chapter, and settings and costs are labelled buttons in the project header.
+// project and chapter; settings are in the project header, costs behind the sidebar's cost display.
 import type { Page } from '@playwright/test'
-import { DEMO, expect, t, test } from './fixtures.ts'
+import { areas, DEMO, expect, t, test } from './fixtures.ts'
 
 const crumbs = (page: Page) => page.getByRole('navigation', { name: t('shell.breadcrumbs') })
 
@@ -26,12 +26,11 @@ test('breadcrumbs lead from a chapter back to the chapter list and the series', 
   await expect(crumbs(page).getByRole('link').first()).toHaveAttribute('href', `/series/${DEMO.series}`)
 })
 
-test('settings and costs are labelled buttons in the project header', async ({ page }) => {
+test('settings open from the project header, costs from the cost display', async ({ page }) => {
   await page.goto(`/projects/${DEMO.project}/chapters`)
-  const header = page.locator('header.hero')
-  await header.getByRole('link', { name: t('tabs.settings'), exact: true }).click()
+  await areas(page).getByRole('link', { name: t('tabs.settings'), exact: true }).click()
   await expect(page).toHaveURL(/\/settings$/)
-  await header.getByRole('link', { name: t('costs.tab'), exact: true }).click()
+  await page.getByRole('complementary').getByRole('link', { name: new RegExp(`^${t('shell.cost.book')}`) }).click()
   await expect(page).toHaveURL(/\/costs$/)
 })
 
@@ -44,7 +43,7 @@ test('palette actions open a chapter panel and the export card', async ({ page }
   await expect(page.getByRole('tab', { name: new RegExp(t('check.heading')) })).toHaveAttribute('aria-selected', 'true')
 
   await runAction(page, 'book.exportAction')
-  await expect(page).toHaveURL(/\/book#export$/)
+  await expect(page).toHaveURL(/\/export#export$/)
   await expect(page.getByRole('heading', { name: t('book.export') })).toBeInViewport()
 
   await runAction(page, 'chapters.newAction')
