@@ -6,6 +6,26 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.21.0 (2026-12-28)
+
+### Features
+
+- [5/8] Open every book with an overview of its next step, with a header of one line (PR #545)
+- [6/8] Give the chapter text the page: one bar, scene plan and "More tools" in the rail (PR #547)
+- [8/8] Calm the pages: neutral notes, one-sentence explanations, closed sections (PR #552)
+- [1/2] Pin chapters of the outline so that a new proposal keeps them (PR #574)
+- [2/2] Show the story matrix from the outline on and let Claude plan it again (PR #576)
+
+### Fixes
+
+- Give the derived plan and the clarifying questions room to think (PR #543)
+- Keep unsaved texts of the appendices and content notes when leaving the page (PR #548)
+- Correct the next step and unreadable parts of the overview of [5/8] (PR #550)
+- Correct unsaved input, page jumps and narrow windows on the chapter page of [6/8] (PR #555)
+- End lost translation batches and name what the overview cannot read (PR #557)
+- Read the series once for the list of all projects (PR #566)
+- Read odd model answers and blurbs without slow regexes (PR #571)
+
 ## 1.20.0 (2026-12-28)
 
 ### Features
