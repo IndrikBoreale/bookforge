@@ -32,6 +32,19 @@ Dependabot PRs (`.github/dependabot.yml`: backend, frontend, GitHub Actions; wee
 with `release:none`. Before merging, switch to `release:patch` if the update fixes a security
 alert or changes something users notice.
 
+## Review gate
+The `Review gate` workflow (`.github/workflows/review-gate.yml`) sets the commit status
+"Review". It stays **pending**, never red, while a PR that needs an independent review does not
+have the label `reviewed`. `scripts/review_gate.py` decides what needs one: new features
+(`release:minor`, `release:major`), migrations, the release flow and the gate itself, and, unless
+the PR has `release:none`, the paths for backups, deleting, chapter texts and approval, settings,
+paid Claude calls and unsaved input. It is a safety net, not the rule: `CLAUDE.md` also asks for a
+review where no path shows it. A Dependabot PR that updates an action in the release or review
+workflows waits, too; the owner checks it and sets the label. The label is set once the review and its corrections are done; it stays when more
+is pushed. The owner can set it to waive a review.
+
+The status blocks a merge only while the ruleset requires it (see "One-time setup").
+
 ## From a merge to a release
 1. **CI on `main`:** every push to `main` runs the full suite to the end. Runs on `main` are
    never cancelled; only pull requests cancel their older runs.
@@ -201,6 +214,9 @@ of that commit to `main` it refuses, and no input skips this. `dry_run` is on by
      `STABLE_DEPLOY_KEY`, paste the whole content of `stable_deploy_key` (private key).
   4. Delete both files. The next release run should be green, without the warning about the
      missing secret.
+- Label `reviewed` exists, and Settings › Rules › Rulesets › `main-protection` › Require status
+  checks to pass lists `Review` (source: GitHub Actions). It can be picked once the workflow has
+  run on a PR. A PR opened before the workflow existed gets the status with its next push or label.
 - Branch `stable` has no branch protection or ruleset that blocks the deploy key.
 - Because `release/next` is pushed with the deploy key, CI and the "Release label" check
   run on every update of the release PR without "Approve and run". For a newly opened one see
