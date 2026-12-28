@@ -10,17 +10,18 @@ Each rule lives in one place. Side rules: [backend/CLAUDE.md](backend/CLAUDE.md)
 - **Never open a pull request automatically**: only when the owner approves it in chat or uses the "Create PR" button. Exception: a slice table approved in chat (`multi-pr` skill) lets each of its slices open its PR. Auto-fix only works on an existing PR.
 - **Never merge pull requests**, even if GitHub allows it: only the owner does, and on a red `main` only the fix or the revert.
 - Only the owner contributes code (`CONTRIBUTING.md`): never review, fix, rebase or reuse a pull request by anyone else. Issues by others are normal input.
-- Run `scripts/check` before every push; a red CI run wakes Auto-fix and costs a session.
+- Run `scripts/check` once before every push; a red CI run wakes Auto-fix and costs a session. It is a quick filter: the complete suites run in CI, never start them locally (`--all`, a bare `pytest`, `npm run e2e`) unless the owner asks. Checks of all worktrees take turns, so run it in the background and do not start it again while it waits.
 - Merge conflicts: `resolve-conflicts` skill.
-- A PR touching migrations, deleting, backup/restore, unsaved text, approval, the release flow or keys needs an independent review before it is ready (`multi-pr`, section 5).
+- A PR with a new feature (`release:minor`) or touching migrations, deleting, backup/restore, unsaved text, approval, paid Claude calls, the release flow or keys needs an independent review, finished with its corrections **before the PR is opened** (`multi-pr`, section 5). Not for code that is only moved (`release:none`). Set the label `reviewed` only then. The status "Review" waits for it where labels or paths show the need, but it cannot see every case: green does not replace this rule. An open PR is one the owner may merge as soon as its checks are green.
 - PR body: `.github/pull_request_template.md` (three-sentence summary, Risks, Follow-ups, Docs). Anything that needs a later action becomes a GitHub issue via the `follow-ups` skill, never a Risks bullet. Before working in an area, check its open `bug`/`tech-debt` issues.
 - Every PR gets exactly one `release:major|minor|patch|none` label (CI checks it); never edit version numbers or `CHANGELOG.md` ([docs/releasing.md](docs/releasing.md)).
 
 ### Splitting pull requests
 - Split by concern, not by line count; what only works together stays together (e.g. a migration and its code).
-- Never mix mechanical changes (renames, moves, extraction, formatting) with new logic: they get their own PR, merged first, saying "no behaviour change", with no line limit.
-- Size in **logic lines** (added plus deleted in `backend/app/` and `frontend/src/`, without tests, i18n, prompts, migrations, docs); `scripts/check` prints it. Up to 600: one PR. 600–900: one PR if it only works together, with a "Review guide" (reading order, 3–6 lines). Over 900: propose a split first.
-- Split anyway when a part needs its own review (rewriting data, delete paths, keys or security, CI or setup). A planned slice under ~150 logic lines joins its neighbour; bookkeeping rides along with the next real PR.
+- Mechanical changes (renames, moves, extraction, formatting) never share a commit with new logic: they are the first commits of the same PR, saying "no behaviour change", and do not count towards its size. Their own PR, merged first, only when several parallel slices build on them.
+- Size in **logic lines** (added plus deleted in `backend/app/` and `frontend/src/`, without tests, i18n, prompts, migrations, docs); `scripts/check` prints it. Up to 1200: one PR, from 600 with a "Review guide" (reading order, 3–6 lines). Over 1200: propose a split first.
+- Slices aim at 600–1200 logic lines; one under ~400 joins its neighbour. Parts that change the same files belong in one slice, or run one after the other if that gets too big.
+- Split anyway, whatever the size, when a part rewrites or deletes user data, or touches keys, security, CI or the release flow. Bookkeeping rides along with the next real PR.
 - Several PRs: announce slices and merge order, wait for approval, then follow the `multi-pr` skill.
 
 ## Data
@@ -28,8 +29,8 @@ Each rule lives in one place. Side rules: [backend/CLAUDE.md](backend/CLAUDE.md)
 
 ## Code
 - Docs, guides, i18n files: Grep the heading or key, read only that part.
-- Test at the cheapest level that finds the error (function, then API, then end-to-end); a removed test names the test that still protects the behaviour. Every bug fix starts with a test that fails for the right reason.
-- While working run only the affected test file (`cd backend && uv run pytest tests/test_<feature>.py -q`) and `uv run ruff format .`; `scripts/check` (`--all` for everything, `--no-e2e` for a quick run in between) runs what CI runs for the branch, end-to-end tests included.
+- Test at the cheapest level that finds the error (function, then API, then end-to-end); a removed test names the test that still protects the behaviour. Every bug fix starts with a test that fails for the right reason. It then searches the code for the same mistake elsewhere, fixes all places in the same PR and, where possible, adds a test or lint rule that catches the next one.
+- While working run only the affected test file (`cd backend && uv run pytest tests/test_<feature>.py -q`) and `uv run ruff format .`; a single end-to-end spec only through `scripts/check --e2e <spec>` (never `npx playwright test` directly: parallel sessions share its ports). `scripts/check` runs lint, build, the affected backend tests and the end-to-end specs the branch changes.
 - `frontend/src/api.gen.ts` is generated and not committed: never read or edit it; after backend model or route changes during dev run `cd frontend && npm run gen:api`.
 - UI texts only via i18n keys, backend errors as `{code, params}`, prompt texts in YAML: details in the side rules. New feature: `new-feature` skill.
 - Source files stay under 15 KB (`npm run lint`); split an oversized one first.

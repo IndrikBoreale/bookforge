@@ -63,9 +63,12 @@ jobs:
               - scripts/release_base.py
               - frontend/scripts/check-size.mjs
               - scripts/check.py
+              - scripts/check_queue.py
             backend:
               - *shared
               - backend/**
+              - scripts/review_gate.py
+              - scripts/followup.py
             # Only tests/test_docs.py reads these: the README (.env table, links, the markers of
             # the Features list, which the release writes), the docs' links, and the guide pages
             # with the tabs, pages and UI texts they name.
@@ -227,7 +230,7 @@ jobs:
       - run: npm run build --ignore-scripts
 
   # Playwright end-to-end tests (frontend/e2e) against the offline fake of Claude: a seeded
-  # temporary data folder, never a real API call. scripts/check runs them too (--no-e2e skips).
+  # temporary data folder, never a real API call. scripts/check runs only the specs a branch changes.
   # A backend-only change runs them only if it changes the API schema or code listed in "e2e".
   # Three parts (Playwright shards), each on its own runner. A runner runs two workers with their
   # own servers and data folders (playwright.config.ts). The tests are split one by one, so the

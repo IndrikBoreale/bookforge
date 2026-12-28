@@ -1,9 +1,10 @@
 import { Grid3x3 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { outlineApi } from '../outlineApi'
-import { useApiData } from '../useApi'
+import { outlineApi, type Outline } from '../outlineApi'
+import { useAction, useApiData } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
+import StoryMatrixRegenerate, { type PlanState, type ReplaceProposals } from './StoryMatrixRegenerate'
 import { setupCell, threadCell, type LaneCell } from './storyMatrixLanes'
 import Collapsible from './ui/Collapsible'
 import EmptyState from './ui/EmptyState'
@@ -12,8 +13,12 @@ import '../styles/storyOverview.css'
 
 type Props = {
   slug: string
-  /** Changes when the outline tab reloaded its threads and setups: the matrix follows */
-  reloadKey: unknown
+  /** The threads and setups of the outline tab: loaded again, the matrix follows */
+  lists: unknown
+  /** The stored outline: saved or proposed again, the matrix follows */
+  outline: Outline | null
+  plan: PlanState
+  proposals: ReplaceProposals
 }
 
 const MARKS: Record<NonNullable<LaneCell['mark']>, string> = {
@@ -40,9 +45,12 @@ function Lane({ cell, label }: { cell: LaneCell; label: string }) {
 }
 
 /** M29: the book in one picture: who appears where, how threads run, which setups are still open. */
-export default function StoryMatrix({ slug, reloadKey }: Props) {
+export default function StoryMatrix({ slug, lists, outline, plan, proposals }: Props) {
   const { t } = useTranslation()
-  const { data, loading, error } = useApiData(() => outlineApi.storyMatrix(slug), [slug, reloadKey])
+  const { data, loading, error } = useApiData(() => outlineApi.storyMatrix(slug), [slug, lists, outline])
+  const action = useAction()
+  const derive = (instructions: string) =>
+    action.run(() => proposals.replace(() => outlineApi.derivePlan(slug, instructions)))
   const chapters = data?.chapters ?? []
   const last = chapters.length ? chapters[chapters.length - 1].number : 0
   const max = Math.max(1, ...(data?.characters ?? []).flatMap((c) => Object.values(c.mentions)))
@@ -50,6 +58,8 @@ export default function StoryMatrix({ slug, reloadKey }: Props) {
     c.title ? t('storyOverview.matrix.chapterTitle', { n: c.number, title: c.title }) : t('storyOverview.matrix.chapterNumber', { n: c.number })
   const to = (n: number) => `/projects/${encodeURIComponent(slug)}/chapters/${n}`
   const mark = (kind: LaneCell['mark'], n: number) => (kind ? t(`storyOverview.matrix.mark.${kind}`, { n }) : '')
+  const rowTitle = (title: string, proposed: boolean, overdue = false) =>
+    [title, proposed && t('storyOverview.matrix.proposed'), overdue && t('storyOverview.matrix.overdue')].filter(Boolean).join(' · ')
   const group = (title: string) => (
     <tr className="matrix-group">
       <th scope="rowgroup" colSpan={chapters.length + 1}>
@@ -59,9 +69,9 @@ export default function StoryMatrix({ slug, reloadKey }: Props) {
   )
 
   return (
-    <Collapsible id="story-matrix" title={t('storyOverview.matrix.title')} tip={t('storyOverview.matrix.tip')} defaultOpen>
+    <Collapsible id="story-matrix" title={t('storyOverview.matrix.title')} tip={t('storyOverview.matrix.tip')} reasons={[!!action.error]} defaultOpen>
       {loading && !data && <Skeleton height={160} />}
-      <ErrorMessage error={error} />
+      <ErrorMessage error={[action.error, error]} />
       {data && chapters.length === 0 && <EmptyState icon={Grid3x3} title={t('storyOverview.matrix.empty')} text={t('storyOverview.matrix.emptyHint')} />}
       {data && chapters.length > 0 && (
         <>
@@ -72,9 +82,13 @@ export default function StoryMatrix({ slug, reloadKey }: Props) {
                   <th scope="col" className="matrix-corner">{t('storyOverview.matrix.chapter')}</th>
                   {chapters.map((c) => (
                     <th key={c.number} scope="col" className={c.written ? '' : 'unwritten'}>
-                      <Link to={to(c.number)} title={chapterLabel(c)}>
-                        {c.number}
-                      </Link>
+                      {c.status ? (
+                        <Link to={to(c.number)} title={chapterLabel(c)}>
+                          {c.number}
+                        </Link>
+                      ) : (
+                        <span title={`${chapterLabel(c)} · ${t('storyOverview.matrix.notCreated')}`}>{c.number}</span>
+                      )}
                     </th>
                   ))}
                 </tr>
@@ -87,10 +101,12 @@ export default function StoryMatrix({ slug, reloadKey }: Props) {
                     {chapters.map((c) => {
                       const n = row.mentions[c.number] ?? 0
                       const state = row.states.includes(c.number)
-                      const label = [n ? t('storyOverview.matrix.mentions', { count: n }) : '', state ? t('storyOverview.matrix.state') : ''].filter(Boolean).join(' · ')
+                      const planned = row.planned.includes(c.number)
+                      const label = [n ? t('storyOverview.matrix.mentions', { count: n }) : '', planned ? t('storyOverview.matrix.planned') : '', state ? t('storyOverview.matrix.state') : ''].filter(Boolean).join(' · ')
                       return (
                         <td key={c.number} className="heat-cell" title={label ? `${row.name}, ${chapterLabel(c)}: ${label}` : undefined}>
                           {n > 0 && <span className="heat" style={{ opacity: 0.18 + 0.82 * (n / max) }} />}
+                          {planned && <span className="heat-planned" />}
                           {state && <span className="state-dot" />}
                         </td>
                       )
@@ -99,8 +115,8 @@ export default function StoryMatrix({ slug, reloadKey }: Props) {
                 ))}
                 {data.threads.length > 0 && group(t('storyOverview.matrix.threads'))}
                 {data.threads.map((lane) => (
-                  <tr key={`t${lane.id}`}>
-                    <th scope="row" title={lane.title}>{lane.title}</th>
+                  <tr key={`t${lane.id}`} className={lane.proposed ? 'proposed' : undefined}>
+                    <th scope="row" title={rowTitle(lane.title, lane.proposed)}>{lane.title}</th>
                     {chapters.map((c) => {
                       const cell = threadCell(lane, c.number, last)
                       return <Lane key={c.number} cell={cell} label={mark(cell.mark, c.number)} />
@@ -109,8 +125,8 @@ export default function StoryMatrix({ slug, reloadKey }: Props) {
                 ))}
                 {data.setups.length > 0 && group(t('storyOverview.matrix.setups'))}
                 {data.setups.map((setup) => (
-                  <tr key={`s${setup.id}`} className={`setup-${setup.status}${setup.overdue ? ' overdue' : ''}`}>
-                    <th scope="row" title={setup.overdue ? `${setup.description} · ${t('storyOverview.matrix.overdue')}` : setup.description}>
+                  <tr key={`s${setup.id}`} className={`setup-${setup.status}${setup.overdue ? ' overdue' : ''}${setup.proposed ? ' proposed' : ''}`}>
+                    <th scope="row" title={rowTitle(setup.description, setup.proposed, setup.overdue)}>
                       {setup.description}
                     </th>
                     {chapters.map((c) => {
@@ -125,6 +141,7 @@ export default function StoryMatrix({ slug, reloadKey }: Props) {
           <p className="muted matrix-legend">{t('storyOverview.matrix.legend')}</p>
         </>
       )}
+      <StoryMatrixRegenerate key={slug} slug={slug} plan={plan} proposals={proposals} busy={action.busy} derive={derive} />
     </Collapsible>
   )
 }
