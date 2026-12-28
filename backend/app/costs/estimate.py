@@ -14,6 +14,7 @@ from typing import Literal, get_args
 from pydantic import BaseModel
 
 from app.chapters import store as chapters
+from app.config import get_settings
 from app.costs import calibration, pricing, tracker
 from app.errors import bad_request
 from app.llm import profiles
@@ -41,6 +42,10 @@ PROMPT_OVERHEAD = 1500  # task texts and genre notes not built here
 # Cache lifetimes (llm/blocks.py): the stable book block for an hour, a prefix for 5 minutes
 BOOK_BLOCK_TTL = timedelta(hours=1)
 PREFIX_TTL = timedelta(minutes=5)
+# Calls that send the book block without an answer schema, so a draft can read what they wrote; the
+# planning calls do so only with BOOKFORGE_PLAN_SHARES_CACHE (generation/plan_call.py)
+BOOK_PROFILES = calibration.TEXT_PROFILES
+PLAN_PROFILES = ("clarify", "scene_plan")
 
 
 class Estimate(BaseModel):
@@ -166,10 +171,14 @@ def _chapter(
 
 def _cached_input(slug: str, number: int, system: list[str], base: str, model: str) -> int:
     """Prompt tokens a draft or rewrite reads from the cache for sure: the stable book block
-    within an hour of the project's last call, the chapter context (cached prefix) within
-    five minutes of the chapter's last draft or rewrite."""
+    within an hour of the project's last call that left one it can read, the chapter context
+    (cached prefix) within five minutes of the chapter's last draft or rewrite."""
     now = datetime.now(UTC)
-    last = tracker.last_call_at(slug)
+    # An entry belongs to one model, and one of a call with an answer schema only to that schema
+    leave_a_book = BOOK_PROFILES
+    if get_settings().bookforge_plan_shares_cache:
+        leave_a_book += PLAN_PROFILES
+    last = tracker.last_call_at(slug, profiles=leave_a_book, model=model)
     if not system or last is None or now - last > BOOK_BLOCK_TTL:
         return 0
     cached = tokens(system[0], model)

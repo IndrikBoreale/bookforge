@@ -9,7 +9,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 import app
-from app.autofix import propose
 from app.config import get_settings
 from app.costs import tracker
 from app.generation.scenes import ScenePlan
@@ -86,7 +85,6 @@ def app_schemas() -> dict[str, dict]:
                 found[f"{module.name}.{name}"] = value
     found["scenes"] = strict_schema(ScenePlan)
     found["marketing"] = marketing.answer_schema(list(marketing.FIELD_TYPES))
-    found["autofix.propose"] = propose._schema(["p1", "p2"])
     return found
 
 

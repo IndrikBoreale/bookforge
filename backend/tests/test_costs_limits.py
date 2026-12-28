@@ -24,6 +24,8 @@ INDIRECT = {
     "autofix/queue.py": ("autofix_propose",),
     # Only hands on what its callers give; they are read at their `answers` calls
     "book/review_batch.py": (),
+    # Only hands on what its callers give; they are read at their `plan_call.ask` calls
+    "generation/plan_call.py": (),
     "generation/passage.py": ("autopilot_passage", "rewrite_passage"),
 }
 
@@ -50,9 +52,20 @@ def _number(node, module) -> int:
     return node.value if isinstance(node, ast.Constant) else getattr(module, _name(node))
 
 
+def _plans(func: ast.expr) -> bool:
+    """`plan_call.ask`, which goes on to `complete_model`."""
+    return isinstance(func, ast.Attribute) and (_name(func.value), func.attr) == (
+        "plan_call",
+        "ask",
+    )
+
+
 def _is_claude_call(call: ast.Call) -> bool:
-    """`llm.<function>`, `complete_model` or a Batch API run of `review_batch.answers`."""
+    """`llm.<function>`, `complete_model`, `plan_call.ask` or a Batch API run of
+    `review_batch.answers`."""
     func = call.func
+    if _plans(func):
+        return True
     if isinstance(func, ast.Name):
         return func.id == "complete_model"
     receiver = _name(func.value) if isinstance(func, ast.Attribute) else ""
@@ -96,7 +109,7 @@ def _found() -> dict[str, int]:
         for call in calls:
             profile = _profile(call)
             given = next((k.value for k in call.keywords if k.arg == "max_tokens"), None)
-            name = _name(call.func)
+            name = "complete_model" if _plans(call.func) else _name(call.func)
             # `**request`: the number may come from a dict
             spread = any(k.arg is None and isinstance(k.value, ast.Name) for k in call.keywords)
             if profile and name in DEFAULTS:
@@ -121,6 +134,7 @@ def _found() -> dict[str, int]:
         "args = profiles.kwargs('draft')\nllm.stream(system=s, **args)",
         "complete_model(Answer, profile=p, system=s)",
         "review_batch.answers(slug, requests, profile=p)",
+        "plan_call.ask(Answer, project, 1, profile=p, prompt=s)",
     ],
 )
 def test_a_call_with_an_unreadable_profile_is_found(source):

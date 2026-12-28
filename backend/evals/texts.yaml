@@ -1,15 +1,4 @@
 # Prompt texts only the comparisons need. The prompts under test are always the app's own.
-json_only:
-  de: |-
-    Antworte nur mit einem JSON-Objekt, ohne Codeblock und ohne Text davor oder danach. Es muss
-    diesem JSON-Schema genau entsprechen:
-
-    {schema}
-  en: |-
-    Answer with one JSON object only, without a code block and without text before or after it.
-    It must match this JSON schema exactly:
-
-    {schema}
 judge_system: |-
   Du bist eine erfahrene Lektorin für deutschsprachige Romane. Du vergleichst zwei Fassungen
   derselben Stelle und weißt nicht, wer sie geschrieben hat. Die Reihenfolge sagt nichts aus.

@@ -5,13 +5,12 @@ import json
 import pytest
 
 from app.bible.models import EntityBase
-from app.clarify.service import _Questions
 from app.craft.service import Finding, _anchored
-from app.generation.scenes import ScenePlan
 from app.timeline.models import StateConflict
 from evals.cases import Contradiction, Entities, Fact, Weakness
 from evals.graders import answers, entities, facts, spots
 from evals.graders.matching import name_key, same_name
+from evals.suites.json_format import STEPS
 
 EXPECTED = Entities(
     expected=[
@@ -274,24 +273,47 @@ QUESTION = {
 SCENE = {"title": "A", "pov": "", "place": "", "time": "", "characters": [], "summary": "B"}
 
 
+def _json_problem(data, step: str = "questions") -> str:
+    _profile, *expected = STEPS[step]
+    return answers.problem(data if isinstance(data, str) else json.dumps(data), *expected)
+
+
 def test_json_valid_answers():
     text = json.dumps({"questions": [QUESTION]})
-    assert answers.problem(text, _Questions, "questions") == ""
-    assert answers.problem(f"```json\n{text}\n```", _Questions, "questions") == ""
-    assert answers.problem(json.dumps({"scenes": [SCENE]}), ScenePlan, "scenes") == ""
+    assert _json_problem(text) == ""
+    assert _json_problem(f"```json\n{text}\n```") == ""
+    assert _json_problem({"scenes": [SCENE]}, "scenes") == ""
+    # The prompt prefers no question to an unnecessary one
+    assert _json_problem({"questions": []}) == ""
+    # The app drops a question with one option, whether the API has a schema or not
+    assert _json_problem({"questions": [QUESTION, {**QUESTION, "options": ["Mara"]}]}) == ""
 
 
 @pytest.mark.parametrize(
-    ("text", "why"),
+    ("data", "why"),
     [
         ("", "no JSON"),
         ("Hier sind meine Fragen: 1. Wer?", "no JSON"),
-        ("[]", "does not fit"),
-        ("{}", "no questions"),
-        ('{"questions": []}', "no questions"),
-        ('{"questions": "keine"}', "no questions"),
-        (json.dumps({"questions": [QUESTION, {"question": "Und?"}]}), "1 of 2"),
+        ([], "$ is not object"),
+        ({}, "$.questions is missing"),
+        ({"questions": "keine"}, "$.questions is not array"),
+        ({"questions": [QUESTION, {"question": "Und?"}]}, "$.questions[1].options is missing"),
+        ({"questions": [{**QUESTION, "options": ["a", 1]}]}, "$.questions[0].options[1] is not"),
+        ({"questions": [{**QUESTION, "entity_type": "Figur"}]}, "entity_type"),
     ],
 )
-def test_json_bad_answers_are_not_valid(text, why):
-    assert why in answers.problem(text, _Questions, "questions")
+def test_json_bad_answers_are_not_valid(data, why):
+    assert why in _json_problem(data)
+
+
+@pytest.mark.parametrize(
+    ("scenes", "why"),
+    [
+        ([], "no scenes"),
+        ([{**SCENE, "title": ""}], "no scenes"),
+        ([{**SCENE, "characters": "Mara, Jonas"}], "$.scenes[0].characters is not array"),
+        ([{k: v for k, v in SCENE.items() if k != "pov"}], "$.scenes[0].pov is missing"),
+    ],
+)
+def test_json_incomplete_scenes_are_not_valid(scenes, why):
+    assert why in _json_problem({"scenes": scenes}, "scenes")

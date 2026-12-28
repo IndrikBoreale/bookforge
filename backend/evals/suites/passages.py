@@ -12,12 +12,16 @@ from evals.suites.blind_base import BlindSuite, Sheet
 CONTEXT_WORDS = 130
 
 
-def passage_text(slug: str, case: Case) -> str:
-    """One rewrite of the case's passage, as the editor would show it."""
+def passage_text(slug: str, case: Case, variants: int = 1) -> str:
+    """The (first) rewrite of the case's passage, as the editor would show it."""
     assert case.book.passage is not None
     start, end = span(case.text, case.book.passage)
     request = PassageRequest(
-        content=case.text, start=start, end=end, instruction=case.book.passage.instruction
+        content=case.text,
+        start=start,
+        end=end,
+        instruction=case.book.passage.instruction,
+        variants=variants,
     )
     stream = passage.stream_passage(slug, case.number, request)
     events = [json.loads(e.removeprefix("data: ")) for e in stream if e.startswith("data: ")]

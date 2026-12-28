@@ -52,6 +52,13 @@ def use(profile: str, arm: Arm) -> Iterator[None]:
         setattr(settings, setting, before)
 
 
+@contextmanager
+def plan_shares_cache(on: bool) -> Iterator[None]:
+    """The app's switch BOOKFORGE_PLAN_SHARES_CACHE inside the block."""
+    with patch.object(get_settings(), "bookforge_plan_shares_cache", on):
+        yield
+
+
 def check(params: dict, arm: Arm) -> dict:
     """The request really carries the arm. Without this, a change in how the app resolves
     profiles would silently compare a model with itself."""

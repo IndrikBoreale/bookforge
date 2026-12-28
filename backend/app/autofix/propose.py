@@ -1,15 +1,15 @@
 """Propose located edits for one finding (M20): one writer-model call covering all passages
 in all chapters involved, so the edits fit together. Only the replacement texts come back."""
 
+import re
 import sqlite3
-from typing import Literal
 
-from pydantic import create_model
+from pydantic import BaseModel
 
 from app.autofix import store
 from app.autofix.locate import locate
 from app.autofix.locate_plan import locate_plan
-from app.autofix.models import FixEdit, IssueFix, Passage
+from app.autofix.models import EditOp, FixEdit, IssueFix, Passage
 from app.autofix.repetitions import SOURCE as REPETITION
 from app.autofix.repetitions import locate_repetition
 from app.autofix.sources import PLAN_SOURCES
@@ -34,19 +34,50 @@ T = load_prompts("autofix")
 CONTEXT_WORDS = 150
 
 
-def _schema(ids: list[str]) -> dict:
-    """The answer schema; `passage_id` may only name one of the given passages."""
-    edit = create_model(
-        "ProposedEdit",
-        passage_id=(Literal[tuple(ids)], ...),
-        op=(Literal["replace", "insert_after"], ...),
-        replacement=(str, ...),
-        rationale=(str, ...),
-    )
-    answer = create_model(
-        "Proposal", edits=(list[edit], ...), needs_author=(bool, ...), question=(str, ...)
-    )
-    return strict_schema(answer)
+class _Edit(BaseModel):
+    passage_id: str
+    op: EditOp
+    replacement: str
+    rationale: str
+
+
+class _Proposal(BaseModel):
+    edits: list[_Edit]
+    needs_author: bool
+    question: str
+
+
+# The same for every finding: a schema that lists the passages would start the prompt cache over
+# whenever their number changes. `known_passages` checks the IDs instead.
+SCHEMA = strict_schema(_Proposal)
+
+
+# "p1", "P1 ", "Passage p1", 'id="p1"' or just "1"; not "p1, p2" and not "chapter 1"
+_PASSAGE_ID = re.compile(r"\W*(?:passage\W*)?(?:id\W*)?(?:p\W*)?0*(\d+)\W*", re.IGNORECASE)
+
+
+def _passage_id(named: object) -> str:
+    """The ID Claude means, or "" if it is unclear."""
+    match = _PASSAGE_ID.fullmatch(named) if isinstance(named, str) else None
+    return f"p{match[1]}" if match else ""
+
+
+def known_passages(result: dict, passages: list[Passage]) -> dict:
+    """The answer with the IDs as given to Claude, if its edits name only these passages. The
+    edits belong together, so an unknown one makes the whole answer invalid instead of leaving
+    half of a fix."""
+    ids = {p.id for p in passages}
+    edits = result.get("edits", []) if isinstance(result, dict) else None
+    if not isinstance(edits, list):
+        raise AppError(502, "llm.invalid_json")
+    read = []
+    for raw in edits:
+        if isinstance(raw, dict):
+            raw = {**raw, "passage_id": _passage_id(raw.get("passage_id"))}
+            if raw["passage_id"] not in ids:
+                raise AppError(502, "llm.invalid_json")
+        read.append(raw)
+    return {**result, "edits": read}
 
 
 def _tail(text: str) -> str:
@@ -186,7 +217,7 @@ def call_args(
     return {
         "system": context.system_blocks(project),
         "prompt": _prompt(slug, issue, passages, instruction, project.language, book=bool(prefix)),
-        "schema": _schema([p.id for p in passages]),
+        "schema": SCHEMA,
         **profiles.kwargs("autofix_propose"),
         "prefix": prefix or None,
     }
@@ -212,19 +243,14 @@ def store_result(
 ) -> IssueFix:
     """Keep the valid edits of a proposal answer and store it as the issue's new proposal, in
     the transaction (`writing`) that checked `require_current`."""
-    ids = [p.id for p in passages]
     edits: list[FixEdit] = []
-    for raw in result.get("edits", []):
+    for raw in known_passages(result, passages).get("edits", []):
         try:
             edit = FixEdit.model_validate(raw)
         except ValueError:
             continue
         edit.replacement = edit.replacement.strip()
-        if (
-            edit.passage_id in ids
-            and edit.replacement
-            and edit.passage_id not in {e.passage_id for e in edits}
-        ):
+        if edit.replacement and edit.passage_id not in {e.passage_id for e in edits}:
             edits.append(edit)
     question = (result.get("question") or "").strip()
     needs_author = bool(result.get("needs_author")) and bool(question)
@@ -245,8 +271,11 @@ def store_result(
 def propose(slug: str, issue_id: int, instruction: str = "", prefix: str = "") -> IssueFix:
     project, issue, passages, bases = prepare(slug, issue_id)
     with usage_context(action="autofix_propose", chapter=passages[0].chapter):
-        # Stays on complete_json: dynamic schema, and the arguments are shared with the Batch API.
-        result = llm.complete_json(**call_args(slug, project, issue, passages, instruction, prefix))
+        # Stays on complete_json: the arguments are shared with the Batch API.
+        result = llm.complete_json(
+            **call_args(slug, project, issue, passages, instruction, prefix),
+            read=lambda raw: known_passages(raw, passages),
+        )
     with writing(slug) as conn:
         require_current(conn, issue_id, passages)
         return store_result(conn, issue_id, instruction, passages, bases, result)

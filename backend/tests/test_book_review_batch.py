@@ -7,7 +7,7 @@ import pytest
 
 from app.book import review, review_batch
 from app.costs import estimate, tracker
-from app.costs.tracker import UsageContext
+from app.costs.tracker import CallInfo, UsageContext
 from app.errors import AppError
 from app.jobs import runner
 from app.llm import client as llm
@@ -178,6 +178,7 @@ def _record(slug: str, action: str, chapter: int, ago: timedelta) -> None:
         "claude-opus-5-5",
         {"input_tokens": 1, "output_tokens": 1},
         ctx=UsageContext(project=slug, chapter=chapter, action=action),
+        info=CallInfo(profile="draft"),
     )
     at = (datetime.now(UTC) - ago).isoformat()
     with tracker.connect() as conn:

@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     bookforge_model_review: str = "claude-sonnet-5-5"
     # Fast model for small picks (M20: locating the passage of a finding)
     bookforge_model_fast: str = "claude-haiku-5-5"
+    # M32: clarifying questions and scene plan read the draft's cached book block. Their JSON is
+    # then described in the prompt instead of enforced by the API (generation/plan_call.py). On
+    # since stage 1 of the comparison passed (docs/features/costs.md); off: the request from before.
+    bookforge_plan_shares_cache: bool = True
 
     bookforge_data: Path = Field(default=REPO_ROOT / "data")
     languagetool_url: str = "http://localhost:8010"

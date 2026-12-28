@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 from app.chapters import store as chapters
 from app.errors import conflict
+from app.llm.blocks import system_text
 from app.llm.schema import strict_schema
 from app.llm.typed import complete_model
 from app.outline import length, store
@@ -143,12 +144,13 @@ def generate_outline(
     count, length_text = length.prompt_texts(project, target_chapters, t)
     parts.append(t["outline_task"].format(count=count, length=length_text))
 
-    # Same system blocks as the chapter pipeline (style, script, Bible): cached. The own
-    # instruction joins the last block (llm/client.py _system), the stable block stays first.
+    # The book context of the chapter pipeline, but as one text: with its own schema this call
+    # shares no cache entry with others, and a one-hour write pays off only if the outline is
+    # generated again 5 to 60 minutes later in more than six of ten cases.
     result = complete_model(
         _Outline,
         profile="outline_generate",
-        system=[*context.system_blocks(project), t["outline_system"]],
+        system=system_text([*context.system_blocks(project), t["outline_system"]]),
         prompt="\n\n".join(parts),
     )
     if not result.chapters:
@@ -210,11 +212,11 @@ def derive_plan(slug: str, instructions: str = "") -> DeriveResult:
     if instructions.strip():
         parts.append(section(t["author_wishes"], instructions))
     parts.append(t["derive_task"])
-    # Same system blocks as the chapter pipeline, own instruction last (see above): cached.
+    # As one text, see above
     result = complete_model(
         _Plan,
         profile="outline_derive",
-        system=[*context.system_blocks(project), t["derive_system"]],
+        system=system_text([*context.system_blocks(project), t["derive_system"]]),
         prompt="\n\n".join(parts),
     )
     total = len(outline.entries) or None
