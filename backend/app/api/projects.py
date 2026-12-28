@@ -16,7 +16,8 @@ router = APIRouter(prefix="/api/projects", tags=["projects"])
 
 @router.get("")
 def list_projects() -> list[Project]:
-    return store.list_projects()
+    """A book that cannot be read is left out; /api/health names it."""
+    return store.readable_projects()
 
 
 @router.post("", status_code=201)

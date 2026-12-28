@@ -222,11 +222,11 @@ Save (`Ctrl+S` on Windows, `Cmd+S` on macOS) and close the editor.
 
    The first start, and the first one after an update, can take several minutes: BookForge downloads the spell check (several hundred MB) and its packages. The window shows the progress; leave it open.
 3. Your browser opens http://localhost:5173. If not, open that address yourself.
-4. On the start page, the **System status** box should show:
+4. Click **Settings** (*Einstellungen*) at the bottom of the sidebar. The **System status** (*Systemstatus*) box should show:
    - Backend: **reachable**
    - Anthropic API key: **configured**
    - Spell check (LanguageTool): **running** (or "not reachable" if you skipped Docker; that is fine)
-5. To switch the interface to English, use the **Language** selector at the top.
+5. To switch the interface to English, use the **Language** (*Sprache*) selector at the top of the same page.
 
 **Keep the window open while you use BookForge** (the black window on Windows, the Terminal on macOS). Closing it, or pressing `Ctrl+C` in it, stops BookForge. Your work is saved automatically.
 

@@ -4,7 +4,7 @@ BookForge is a tool that runs on your own computer and writes books chapter by c
 
 The workflow: plan the book, write it chapter by chapter, check and revise it, then publish it.
 
-- **Interface:** German and English (switch in the sidebar), light and dark theme.
+- **Interface:** German and English (switch in the settings), light and dark theme.
 - **Book output:** primarily German, with a built-in translation to English.
 - **License:** free for non-commercial use (private persons, pupils, students, schools). Commercial use, including selling books written with BookForge, is not allowed without a separate license. See [License](#license).
 

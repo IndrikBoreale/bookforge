@@ -42,7 +42,8 @@ Every book is a project. The dashboard lists your projects and creates new ones;
 
 ## What it does
 
-- **Dashboard**: key figures across all projects (total words, approved chapters, open issues, costs this month), your projects with their covers and progress, recent activity, and a system status that tells you whether the API key, LanguageTool and the local style model are reachable.
+- **Dashboard**: key figures across all projects (total words, approved chapters, open issues, costs this month), your projects with their covers and progress, and recent activity.
+- **Settings of BookForge**: light or dark theme, language of the interface, context sync and the system status, which tells you whether the API key, LanguageTool and the local style model are reachable. A dot at the entry in the sidebar says that something there needs your attention; a missing API key is also shown on the dashboard.
 - **New project**: creates a book with title, book language (German or English), genre and optionally a style template.
 - **Genre catalogue**: twelve fiction genres, each with subgenres and researched default guidelines for tone, worldbuilding and language. Genres can be mixed, for example fantasy with science fiction for LitRPG.
 - **Genre recipes**: styles without a genre of their own (erotica, mystery, romantasy, space western and more) as ready-made combinations of genre, subgenres, mixed-in genres and spice level. A recipe can also switch off single default rules (erotica needs no happy end, magical realism no price of magic) or add a rule of its own (reverse harem: several love interests).
@@ -57,7 +58,8 @@ Every book is a project. The dashboard lists your projects and creates new ones;
 
 ## Where to find it
 
-- Sidebar → **Projects** (*Projekte*): the dashboard with the **New project** (*Neues Projekt*) form, **Your genre is missing? Combine it** (*Dein Genre fehlt? So kombinierst du es*), the series, import and sync cards and the **System status** (*Systemstatus*).
+- Sidebar → **Projects** (*Projekte*): the dashboard with the **New project** (*Neues Projekt*) form, **Your genre is missing? Combine it** (*Dein Genre fehlt? So kombinierst du es*), the series and the import card.
+- Sidebar, at the bottom → **Settings** (*Einstellungen*): **Appearance** (*Darstellung*) with **Theme** (*Design*) and **Language** (*Sprache*), **Context sync** (*Kontext-Sync*) and **System status** (*Systemstatus*).
 - Project page → area **Overview** (*Übersicht*): opens with the project; the book's title in the header leads back to it. **Change cover** (*Cover ändern*) is below the cover, **Recent activity** (*Letzte Aktivitäten*) at the end of the page.
 - Project page → **Settings** (*Einstellungen*) at the right end of the areas: all project settings, the **Genre** section with **Genre blend** (*Genremix*) and **Genre guidelines** (*Genre-Richtlinien*), the card **Context budget** (*Kontextbudget*), the backup card and, for a volume, **Series settings** (*Einstellungen der Reihe*).
 - Project page → tab **Book info** (*Buchangaben*) in the area **Publish** (*Veröffentlichen*): the card **Suggested book info** (*Vorschläge für die Buchangaben*) appears on top when there are suggestions.
@@ -93,12 +95,13 @@ For a romantasy, search "romantasy" in the genre recipes and click **Apply**: th
 - A recipe is applied once: a project that already uses one does not change when the recipe does.
 - Projects without a genre get no genre guidelines and no local style model; the dashboard reminds you to assign one.
 - In a series, genre and book language are set by the series; see [Series and book import](series.md).
-- `Ctrl+K` and "Settings" opens the settings from anywhere in the project.
+- `Ctrl+K` and "Settings" (*Einstellungen*) opens the settings from anywhere: with a book open, its own come first, those of BookForge follow, marked as page.
+- If the file `project.yaml` of a book is damaged or locked, the dashboard says so and names its folder; all other books work as usual. Reload the page. If that does not help, restore the file from a backup.
 - If you leave the settings with changes that are not saved yet, BookForge asks: **Save and leave** (*Speichern und verlassen*), **Discard** (*Verwerfen*) or **Stay** (*Bleiben*). A field changed back to its saved value does not count. The same holds for the backup settings further down, which have their own **Save** button.
 - Settings take effect with the next Claude request; chapters already written are not changed.
 - Context budget: the recap is condensed on chapter approval by the cheaper review model (cost action "Story so far (condense)" on the costs page). After you change an earlier chapter's summary, the next prompts send all summaries in full until the next approval condenses again. Raise **Latest chapters with full summary** if Claude loses track of recent details; a lower value saves more.
 - If the numbers of a project cannot be loaded, the dashboard marks it with **Numbers not loaded** (*Zahlen nicht geladen*) and the totals say how many projects they cover, for example "in 4 of 5 projects". Click **Load again** (*Neu laden*) to try once more; your texts are not affected.
-- The system status on the dashboard is the first place to look when spell check or the style model do not work; see [troubleshooting](../troubleshooting.md).
+- The system status in the settings of BookForge is the first place to look when spell check or the style model do not work; see [troubleshooting](../troubleshooting.md). A spell check that is not running marks the settings only if it has run on this computer before.
 
 Technical spec: [Genres](../features/genres.md)
 Technical spec: [Book info suggestions](../features/prefill.md)

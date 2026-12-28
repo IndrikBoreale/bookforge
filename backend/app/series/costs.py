@@ -23,7 +23,7 @@ def series_costs(slug: str) -> SeriesCosts:
     series = store.get_series(slug)
     spent = tracker.spent_by_book()
     translations = dict.fromkeys(series.volumes, 0.0)
-    for project in projects.list_projects():
+    for project in projects.readable_projects():
         if project.translation_of in translations:
             translations[project.translation_of] += spent.get(project.slug, 0.0)
     volumes = [

@@ -37,6 +37,7 @@
     "configured": "hinterlegt",
     "missing": "fehlt (in .env eintragen)",
     "dataDir": "Datenordner",
+    "unreadable": "Nicht lesbare Bücher (Ordner)",
     "languagetool": "Rechtschreibprüfung (LanguageTool)",
     "ltOk": "läuft",
     "ltMissing": "nicht erreichbar (Docker Desktop starten)",
@@ -48,7 +49,8 @@
     "projects": "Projekte",
     "library": "Bibliothek",
     "learning": "Lernen",
-    "styleModel": "Stilmodell"
+    "styleModel": "Stilmodell",
+    "settings": "Einstellungen"
   },
   "tabs": {
     "script": "Script",
@@ -84,6 +86,7 @@
     "timeline": "Wann jedes Kapitel spielt, in welchem Zustand die Figuren sind und wie sie zueinander stehen."
   },
   "navDesc": {
+    "settings": "Design, Sprache, Kontext-Sync und Systemstatus, für alle Bücher.",
     "projects": "Alle Buchprojekte und Serien, neues Projekt anlegen.",
     "library": "Deine eigenen Texte, aus denen BookForge deinen Stil lernt.",
     "learning": "Was BookForge aus deinen Korrekturen gelernt hat, mit Freigabe und Verlauf.",

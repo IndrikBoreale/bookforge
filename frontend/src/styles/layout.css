@@ -9,6 +9,7 @@ h3, h4 { font-family: var(--font-ui); font-weight: 600; letter-spacing: -0.01em;
 dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; font-family: var(--font-ui); font-size: 0.95rem; }
 dt { color: var(--mu); }
 dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 600px) { dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } dd { margin-bottom: 8px; } }
 .good { color: var(--ok); }
 .bad { color: var(--bad); }
 

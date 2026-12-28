@@ -4,7 +4,7 @@ import { expect, t, test } from './fixtures.ts'
 const FAMILIES = ['fantasy', 'scifi', 'suspense', 'romance', 'literary', 'light']
 
 test('the system status lists only running style models', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/settings')
   const row = page.locator('dt', { hasText: t('status.styleModel') }).locator('xpath=following-sibling::dd[1]')
   // No style model server runs offline: one short note instead of a list per family
   await expect(row).toHaveText(t('status.styleModelOff'))

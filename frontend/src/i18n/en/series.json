@@ -32,7 +32,7 @@
     "confirmDeleteMissing_one": "The volume {{volumes}} is not on this computer. Its backups stay as they are. If you import one of them later, the series is created again.",
     "confirmDeleteMissing_other": "The volumes {{volumes}} are not on this computer. Their backups stay as they are. If you import one of them later, the series is created again.",
     "notHere": "This volume is not on this computer. Import one of its backups to work on it here, or remove it from the series.",
-    "cannotOpen": "This volume is on this computer but cannot be opened right now. Reload the page. If it stays like this, restart BookForge. If that does not help either, the file project.yaml is probably missing in the folder of the volume: restore it.",
+    "cannotOpen": "This volume is on this computer but cannot be opened right now. Reload the page. If it stays like this, restart BookForge. If that does not help either, the file project.yaml is probably missing in the folder of the volume, or damaged: restore it.",
     "confirmRemoveMissing": "“{{volume}}” is not on this computer. Remove it from the series anyway? Its recap is deleted here. What the other volumes see in the series Bible stays the same. Its backups stay. If you import one of them later, the volume joins the series again.",
     "volumeNumber": "Volume {{number}}",
     "cost": "Cost so far: {{cost}}",

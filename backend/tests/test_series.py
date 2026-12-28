@@ -272,8 +272,10 @@ def test_the_series_page_leaves_out_only_a_missing_volume(client, series, projec
     [volume] = client.get(f"/api/series/{s}").json()["volume_info"]
     assert (volume["slug"], volume["number"]) == (second, 2)
     lock_reads(monkeypatch, "project.yaml", times=float("inf"))
-    with pytest.raises(PermissionError):
-        client.get(f"/api/series/{s}")
+    found = client.get(f"/api/series/{s}").json()
+    # Named as "cannot be opened", never as gone
+    assert found["volume_info"] == []
+    assert {"number": 2, "slug": second, "files_here": True} in found["missing_volumes"]
 
 
 def test_the_series_page_leaves_out_a_volume_that_goes_away_meanwhile(
