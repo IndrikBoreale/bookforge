@@ -73,3 +73,37 @@ test('a preset replaces the settings and asks before it drops own ones', async (
   await expect(effort).toHaveValue('')
   await expect(own).toBeHidden()
 })
+
+test('a preset asks about settings made elsewhere and keeps focus and errors at its buttons', async ({ page, api }) => {
+  await api.call('DELETE', '/costs/ai-profiles')
+  await page.goto('/costs')
+  await page.getByRole('button', { name: t('costs.advanced') }).click()
+  const presets = page.getByRole('group', { name: t('costs.presetTitle') })
+  const preset = (name: string) => presets.getByRole('button', { name: t(`costs.presets.${name}`), exact: true })
+  await expect(preset('balanced')).toHaveAttribute('aria-pressed', 'true')
+
+  // Chosen with the keyboard, the button keeps the focus
+  await preset('best').press('Enter')
+  await expect(preset('best')).toHaveAttribute('aria-pressed', 'true')
+  await expect(preset('best')).toBeFocused()
+
+  // Changed by another page after this one was loaded: asked, and declined
+  await api.call('PATCH', '/costs/ai-profiles', { profiles: { clarify: { effort: 'low' } } })
+  page.removeAllListeners('dialog')
+  const questions: string[] = []
+  page.on('dialog', (dialog) => {
+    questions.push(dialog.message())
+    void (questions.length === 1 ? dialog.dismiss() : dialog.accept())
+  })
+  await preset('economical').click()
+  await expect(presets.getByText(t('costs.presetOwn'))).toBeVisible()
+  expect(questions).toEqual([t('costs.presetConfirm')])
+  await preset('economical').click()
+  await expect(preset('economical')).toHaveAttribute('aria-pressed', 'true')
+
+  await page.route('**/api/costs/ai-preset', (route) =>
+    route.fulfill({ status: 502, json: { detail: { code: 'llm.empty', params: {} } } }),
+  )
+  await preset('balanced').click()
+  await expect(presets.getByRole('alert')).toBeVisible()
+})

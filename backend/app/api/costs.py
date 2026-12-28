@@ -26,6 +26,7 @@ class BudgetUpdate(BaseModel):
 
 class PresetChoice(BaseModel):
     preset: presets.Preset
+    replace_own: bool = False  # The author agreed to lose their own settings
 
 
 class OverallInsight(BaseModel):
@@ -58,7 +59,7 @@ def get_ai_profiles() -> ai_settings.AiSettings:
 
 @router.put("/api/costs/ai-preset")
 def choose_ai_preset(data: PresetChoice) -> ai_settings.AiSettings:
-    return ai_settings.choose(data.preset)
+    return ai_settings.choose(data.preset, data.replace_own)
 
 
 @router.patch("/api/costs/ai-profiles")

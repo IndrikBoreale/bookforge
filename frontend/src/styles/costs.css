@@ -26,5 +26,6 @@
 .ai-preset { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .ai-preset button { min-width: 11rem; }
 .ai-preset button[aria-pressed='true'] { border-color: var(--ac); box-shadow: inset 0 0 0 1px var(--ac); font-weight: 600; }
+.ai-preset button[aria-disabled='true'] { opacity: 0.6; cursor: default; }
 .ai-preset span { flex: 1 1 18rem; }
 .ai-own { margin: 0; font-weight: 600; }

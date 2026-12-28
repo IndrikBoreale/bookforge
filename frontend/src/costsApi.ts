@@ -43,7 +43,9 @@ export const costsApi = {
   overallInsight: () => request<OverallInsight>('/api/costs/insight'),
   projectInsight: (slug: string) => request<ProjectInsight>(`${p(slug)}/costs/insight`),
   aiProfiles: () => request<AiSettings>('/api/costs/ai-profiles'),
-  chooseAiPreset: (preset: Preset) => request<AiSettings>('/api/costs/ai-preset', json('PUT', { preset })),
+  /** replace_own: the author agreed to lose their own settings; without it those stay (409). */
+  chooseAiPreset: (preset: Preset, replace_own: boolean) =>
+    request<AiSettings>('/api/costs/ai-preset', json('PUT', { preset, replace_own })),
   saveAiProfiles: (profiles: Record<string, ProfileChange>) =>
     request<AiSettings>('/api/costs/ai-profiles', json('PATCH', { profiles })),
   resetAiProfiles: () => request<AiSettings>('/api/costs/ai-profiles', { method: 'DELETE' }),

@@ -185,7 +185,7 @@ def test_the_app_decides_how_long_an_answer_may_be():
             items = SUITES[name].items(few(name), "x")
         found[name] = {i.params["max_tokens"] for i in items}
     assert found == {
-        "entities": {8000},
+        "entities": {16_000},
         "craft": {16000},
         "timeline": {16000},
         "approval": {12000},

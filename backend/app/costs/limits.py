@@ -18,7 +18,6 @@ LIMITS = {
     "clarify": 6000,
     "story_recap": 6000,
     "beta_personas": 8000,
-    "entity_extraction": 8000,
     "outline_tracking": 8000,
     "timeline_propose": 8000,
     "translation_book": 8000,

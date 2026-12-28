@@ -38,7 +38,10 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
   const { data, setData, error: loadError } = useApiData(() => costsApi.aiProfiles(), [pricing])
   const rows = data?.profiles ?? []
   const form = useEdits<Record<string, string>>(toValues(rows))
-  const { run, attempt, busy, error } = useAction()
+  const { run, attempt, busy: saving, error } = useAction()
+  // Its own, so its error shows at the preset buttons
+  const presets = useAction()
+  const busy = saving || presets.busy
   const errorText = useErrorText()
   const [saved, setSaved] = useState(false)
   const table = useRef<HTMLTableElement>(null)
@@ -101,11 +104,21 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
 
   // Replaces all settings, so it asks first about what would be lost
   async function choose(preset: Preset) {
-    const own = data?.preset === null ? t('costs.presetConfirm') : ''
-    if (!ask(own, form.dirty ? t('leave.replacesAiInput') : '')) return
+    const own = data?.preset === null
+    if (!ask(own ? t('costs.presetConfirm') : '', form.dirty ? t('leave.replacesAiInput') : '')) return
     setSaved(false)
     setDismissed(error)
-    setData(await costsApi.chooseAiPreset(preset))
+    let result
+    try {
+      result = await costsApi.chooseAiPreset(preset, own)
+    } catch (refusal) {
+      if (!(refusal instanceof ApiError && refusal.code === 'costs.ai_own_settings')) throw refusal
+      // Changed elsewhere since this page was loaded: show that and ask
+      setData(await costsApi.aiProfiles())
+      if (!ask(t('costs.presetConfirm'))) return
+      result = await costsApi.chooseAiPreset(preset, true)
+    }
+    setData(result)
     form.discard()
   }
 
@@ -118,7 +131,12 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
       <p className="muted">{t('costs.advancedIntro')}</p>
       <ErrorMessage error={loadError} />
       {data && (
-        <AiPresets active={data.preset} busy={busy} onChoose={(preset) => void run(() => choose(preset))} />
+        <AiPresets
+          active={data.preset}
+          busy={busy}
+          error={presets.error}
+          onChoose={(preset) => void presets.run(() => choose(preset))}
+        />
       )}
       <datalist id="ai-models">
         {data?.models.map((m) => (

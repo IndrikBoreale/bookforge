@@ -218,8 +218,42 @@ def test_both_calls_are_recorded(monkeypatch):
 def test_other_failures_are_not_asked_again(monkeypatch, stop_reason):
     sdk = FakeSdk(("{", stop_reason)).install(monkeypatch)
     with pytest.raises(AppError):
-        complete_model(Answer, profile="entity_extraction", system="s", prompt="p")
+        complete_model(Answer, profile="chapter_summary", system="s", prompt="p")
     assert len(sdk.requests) == 1
+
+
+def refusing(monkeypatch, *stops: str):
+    left = iter(stops)
+    return FakeSdk(lambda params: (GOOD, next(left))).install(monkeypatch)
+
+
+def used() -> list[tuple[str, str]]:
+    with connect() as conn:
+        rows = conn.execute("SELECT model, stop_reason FROM llm_usage ORDER BY id").fetchall()
+    return [tuple(row) for row in rows]
+
+
+def test_a_refusal_without_server_fallback_goes_once_to_the_stronger_model(monkeypatch):
+    refusing(monkeypatch, "refusal", "end_turn")
+    answer = complete_model(Answer, profile="entity_extraction", system="s", prompt="p")
+    assert answer.text == "gut"
+    assert used() == [(HAIKU, "refusal"), (SONNET, "end_turn")]
+
+
+@pytest.mark.parametrize("second", ["refusal", "schema_enforcement_failed"])
+def test_a_refusal_is_never_followed_by_a_third_call(monkeypatch, second):
+    sdk = refusing(monkeypatch, "refusal", second, "end_turn")
+    with pytest.raises(AppError):
+        complete_model(Answer, profile="entity_extraction", system="s", prompt="p")
+    assert len(sdk.requests) == 2
+
+
+@pytest.mark.parametrize(("writer", "asked"), [(CHECK, [CHECK, OPUS]), ("claude-x", [CHECK, OPUS])])
+def test_a_writer_on_the_check_model_keeps_the_second_try(monkeypatch, writer, asked):
+    monkeypatch.setenv("BOOKFORGE_MODEL_WRITER", writer)
+    get_settings.cache_clear()
+    assert ask("craft", ["{", GOOD]) == (asked, "gut")
+    assert ask("timeline_check", ["{", GOOD]) == (asked, "gut")
 
 
 def test_the_second_try_respects_the_budget(client, project):

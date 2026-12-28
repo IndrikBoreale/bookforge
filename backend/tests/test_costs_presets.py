@@ -13,8 +13,8 @@ PROFILES_URL = "/api/costs/ai-profiles"
 ECONOMICAL = ("autopilot_draft", "draft", "passage_variant")
 
 
-def choose(client, preset):
-    response = client.put(URL, json={"preset": preset})
+def choose(client, preset, **consent):
+    response = client.put(URL, json={"preset": preset, **consent})
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -45,7 +45,7 @@ def test_a_preset_replaces_every_stored_override(client):
     patch = {"profiles": {"clarify": {"effort": "low"}, "draft": {"model": "claude-opus-6"}}}
     assert client.patch(PROFILES_URL, json=patch).json()["preset"] is None  # Own settings
 
-    assert choose(client, "economical")["preset"] == "economical"
+    assert choose(client, "economical", replace_own=True)["preset"] == "economical"
     assert set(stored()) == set(ECONOMICAL)
 
 
@@ -91,3 +91,44 @@ def test_what_is_left_of_the_removed_profile_breaks_nothing(client):
     patch = {"profiles": {"clarify": {"effort": "low"}}}
     assert client.patch(PROFILES_URL, json=patch).status_code == 200
     assert set(stored()) == {"clarify"}
+
+
+def write(content: str) -> str:
+    path = get_settings().bookforge_data / "ai-profiles.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, "utf-8")
+    return content
+
+
+def assert_kept(client, content: str):
+    """Own settings: replaced only with consent."""
+    assert client.get(PROFILES_URL).json()["preset"] is None
+    response = client.put(URL, json={"preset": "balanced"})
+    assert response.status_code == 409
+    assert response.json()["detail"]["code"] == "costs.ai_own_settings"
+    assert (get_settings().bookforge_data / "ai-profiles.json").read_text("utf-8") == content
+    assert choose(client, "balanced", replace_own=True)["preset"] == "balanced"
+
+
+def test_a_preset_does_not_replace_own_settings_without_consent(client):
+    """As from a page that was loaded before the settings were changed elsewhere."""
+    assert client.get(PROFILES_URL).json()["preset"] == "balanced"
+    client.patch(PROFILES_URL, json={"profiles": {"clarify": {"effort": "low"}}})
+    path = get_settings().bookforge_data / "ai-profiles.json"
+
+    assert_kept(client, path.read_text("utf-8"))
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "{broken",
+        "[]",
+        '{"profiles": {"clarfy": {"effort": "low"}}}',
+        '{"profiles": {"clarify": {"effort": "lowest"}}}',
+        '{"profiles": {"clarify": "low"}}',
+        '{"profile": {}, "profiles": {}}',
+    ],
+)
+def test_a_file_that_is_not_read_fully_counts_as_own_settings(client, content):
+    assert_kept(client, write(content))

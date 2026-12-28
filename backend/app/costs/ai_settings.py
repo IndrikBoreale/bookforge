@@ -7,7 +7,7 @@ import threading
 from pydantic import BaseModel
 
 from app.costs import limits, presets, pricing
-from app.errors import bad_request
+from app.errors import bad_request, conflict
 from app.llm import profiles
 from app.llm.overrides import ProfileOverride, ProfileOverrides
 from app.llm.request import Effort
@@ -82,7 +82,12 @@ def view() -> AiSettings:
             )
         )
     usable = [m for m in sorted(table.models) if not _NO_EFFORT.fullmatch(m)]
-    return AiSettings(profiles=found, models=usable, preset=presets.matching(loaded))
+    return AiSettings(profiles=found, models=usable, preset=_preset(loaded))
+
+
+def _preset(loaded: ProfileOverrides) -> presets.Preset | None:
+    """The preset in force; None also if the file says more than applies."""
+    return None if profiles.ignores_overrides() else presets.matching(loaded)
 
 
 def _problem(name: str, override: ProfileOverride) -> Problem | None:
@@ -144,8 +149,11 @@ def reset(name: str | None = None) -> AiSettings:
     return view()
 
 
-def choose(preset: presets.Preset) -> AiSettings:
-    """Replaces all stored overrides with those of the preset."""
+def choose(preset: presets.Preset, replace_own: bool = False) -> AiSettings:
+    """Replaces all stored overrides with those of the preset; own settings only with consent,
+    checked here because a page may be out of date."""
     with _saving:
+        if not replace_own and _preset(profiles.overrides()) is None:
+            raise conflict("costs.ai_own_settings")
         profiles.save_overrides(presets.overrides(preset))
     return view()

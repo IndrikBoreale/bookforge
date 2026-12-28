@@ -80,6 +80,11 @@ def overrides() -> ProfileOverrides:
     return stored.load(all_profiles())
 
 
+def ignores_overrides() -> bool:
+    """Whether `data/ai-profiles.json` says something that does not apply."""
+    return stored.ignores(all_profiles())
+
+
 def save_overrides(changed: ProfileOverrides) -> ProfileOverrides:
     """Replaces all settings; a profile without one is as declared. Raises ValueError for an
     unknown profile."""
@@ -127,7 +132,10 @@ def stronger_model(name: str, tried: str) -> str | None:
     """The model of the next stronger role after `tried` gave an invalid answer; None if `tried`
     already is a strongest one. A model that belongs to no role (picked by the user or named in
     an override) counts as the profile's role."""
-    if tried in (role_model("analysis"), role_model("writer")):
+    # `check` is weaker than the strongest roles even where the writer runs on its model
+    if tried == role_model("analysis") or (
+        tried == role_model("writer") and _resolved(name)[0].role != "check"
+    ):
         return None
     role = next((r for r in LADDER if role_model(r) == tried), _resolved(name)[0].role)
     above = LADDER[LADDER.index(role) + 1 :] if role in LADDER else ()

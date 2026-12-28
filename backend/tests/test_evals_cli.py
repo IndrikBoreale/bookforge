@@ -166,7 +166,7 @@ def test_a_paid_run_from_start_to_report(real_data, paid, capsys):
 def test_a_run_stopped_by_the_limit_goes_on_with_resume(real_data, paid, capsys):
     perfect = paid.answer
     paid.answer = lambda p: message(perfect(p), p["model"], output_tokens=p["max_tokens"])
-    args = ["run", "entities", "--only", "c01", "--confirm", "--limit-usd", "0.06"]
+    args = ["run", "entities", "--only", "c01", "--confirm", "--limit-usd", "0.12"]
     assert cli.main(args) == 1
     run = only_run(real_data)
     assert "Stopped before the limit" in capsys.readouterr().out
@@ -180,7 +180,7 @@ def test_a_run_stopped_by_the_limit_goes_on_with_resume(real_data, paid, capsys)
 
 
 def test_a_run_with_other_prompts_is_not_continued(real_data, paid, capsys):
-    args = ["run", "entities", "--only", "c01", "--confirm", "--limit-usd", "0.06"]
+    args = ["run", "entities", "--only", "c01", "--confirm", "--limit-usd", "0.12"]
     cli.main(args)
     run = only_run(real_data)
     run.meta["prompts"] = {k: "changed" for k in run.meta["prompts"]}
@@ -262,7 +262,7 @@ def test_a_case_changed_after_the_run_is_noted_in_the_report(real_data, paid):
 
 
 def test_a_run_in_use_is_left_alone(real_data, paid, capsys):
-    cli.main(["run", "entities", "--only", "c01", "--confirm", "--limit-usd", "0.06"])
+    cli.main(["run", "entities", "--only", "c01", "--confirm", "--limit-usd", "0.12"])
     run = only_run(real_data)
     sent = len(paid.sent)
     (run.path / "answers.jsonl").unlink()
