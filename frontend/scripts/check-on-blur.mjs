@@ -23,7 +23,7 @@ for (const path of files) {
   readFileSync(path, 'utf8')
     .split('\n')
     .forEach((line, i) => {
-      if (!/\bonBlur(Capture)?\s*[=:]/.test(line)) return
+      if (!/\bonBlur(Capture)?\b/.test(line) || /^\s*(\/\/|\/?\*)/.test(line)) return
       used.add(file)
       if (!ALLOWED.has(file)) errors.push(`src/${file}:${i + 1}`)
     })

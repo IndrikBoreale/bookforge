@@ -1,4 +1,5 @@
 import { Languages } from 'lucide-react'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ApiError, type Project } from '../api'
@@ -57,19 +58,26 @@ export default function TranslationTab({ project }: { project: Project }) {
     onStored: (glossary) => overview.setJob((d) => (d ? { ...d, glossary } : d)),
   })
   const error = [names.error, actionError, ...overview.error]
-  // Claude's answer replaces the entries: no name may be typed meanwhile
-  const replacing = busyKey === 'glossary' || busyKey === 'confirm'
+  // Claude's answer replaces the entries, or a translation starts with them: no name may be typed
+  const replacing = busyKey === 'glossary' || busyKey === 'confirm' || busyKey === 'start'
+  const waiting = useRef(false)
 
   /** After the names, which must be stored first; not at all if that fails. */
-  const afterNames = <T,>(request: () => Promise<T>, key: string) =>
-    void run(async () => {
-      await names.save()
-      return request()
-    }, key)
+  async function afterNames(request: () => Promise<unknown>, key: string) {
+    if (waiting.current) return // A second click while the names are being stored
+    waiting.current = true
+    const stored = await names.save().then(() => true, () => false) // `names.error` shows it
+    waiting.current = false
+    if (stored) await run(request, key)
+  }
 
-  /** Keeping the original name replaces a typed one. */
-  const change = (entry: GlossaryEntry, changes: Omit<EntryChange, 'id'>) =>
-    void names.save({ id: entry.source_id, ...changes }, ...(changes.keep ? [String(entry.source_id)] : [])).catch(() => {}) // `error` shows it
+  /** With the name as it is typed, so that no old one is confirmed; keeping the original replaces it. */
+  function change(entry: GlossaryEntry, changes: Omit<EntryChange, 'id'>) {
+    const key = String(entry.source_id)
+    const name = names.field(key).value.trim()
+    const typed = !changes.keep && name && name !== entry.name ? { name } : {}
+    void names.save({ id: entry.source_id, ...typed, ...changes }, key).catch(() => {}) // `error` shows it
+  }
 
   if (!data) return <ErrorMessage error={error} />
 
@@ -85,11 +93,11 @@ export default function TranslationTab({ project }: { project: Project }) {
         </h3>
         <p className="muted">{t('translation.glossaryIntro')}</p>
         <div className="row">
-          <button className="secondary" disabled={busy} onClick={() => afterNames(() => translationApi.generateGlossary(slug), 'glossary')}>
+          <button className="secondary" disabled={busy} onClick={() => void afterNames(() => translationApi.generateGlossary(slug), 'glossary')}>
             {busyKey === 'glossary' ? t('common.working') : glossary.length ? t('translation.regenerateGlossary') : t('translation.generateGlossary')}
           </button>
           {open > 0 && (
-            <button disabled={busy} onClick={() => afterNames(() => translationApi.confirmGlossary(slug), 'confirm')}>
+            <button disabled={busy} onClick={() => void afterNames(() => translationApi.confirmGlossary(slug), 'confirm')}>
               {t('translation.confirmAll', { n: open })}
             </button>
           )}
@@ -143,7 +151,7 @@ export default function TranslationTab({ project }: { project: Project }) {
           <button
             disabled={busy || running || open > 0 || data.source_chapters.length === 0}
             onClick={() => {
-              if (batchCost.confirmBudget()) afterNames(() => translationApi.startTranslation(slug), 'start')
+              if (batchCost.confirmBudget()) void afterNames(() => translationApi.startTranslation(slug), 'start')
             }}
           >
             {job ? t('translation.startAgain') : t('translation.start')}

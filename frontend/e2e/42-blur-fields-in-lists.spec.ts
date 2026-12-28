@@ -200,3 +200,64 @@ test('another change of a text keeps a weight that could not be saved', async ({
   await arrived(page)
   expect(await place.stored()).toBe(place.typed)
 })
+
+test('confirming a name that could not be saved confirms the typed one', async ({ page, api }) => {
+  const place = await glossary(page, api)
+  await place.field(page).fill(place.typed)
+  const allow = await refuse(page, place.path)
+  await place.field(page).blur()
+  await expect(page.getByText(t('errors.llm.empty'))).toBeVisible()
+  await allow()
+  const sent: unknown[] = []
+  page.on('request', (r) => r.method() === 'PATCH' && sent.push(r.postDataJSON()))
+  await row(page, 'Mara').getByRole('button', { name: t('common.confirm'), exact: true }).click()
+  await expect(row(page, 'Mara').getByText(t('translation.confirmed'), { exact: true })).toBeVisible()
+  await expect(page.getByText(t('errors.llm.empty'))).toBeHidden()
+  expect(sent.at(-1)).toEqual({ name: place.typed, status: 'confirmed' })
+  expect(await place.stored()).toBe(place.typed)
+})
+
+test('nothing starts with a name that could not be saved, and its error goes with the save', async ({ page, api }) => {
+  const place = await glossary(page, api)
+  await place.field(page).fill(place.typed)
+  const allow = await refuse(page, place.path)
+  const generated: string[] = []
+  page.on('request', (r) => r.method() === 'POST' && r.url().endsWith('/translation/glossary') && generated.push(r.url()))
+  await page.getByRole('button', { name: t('translation.regenerateGlossary') }).click()
+  await expect(page.getByText(t('errors.llm.empty'))).toBeVisible()
+  await allow()
+  await place.field(page).fill('Greymantle')
+  await place.field(page).blur()
+  await expect(page.getByText(t('errors.llm.empty'))).toBeHidden()
+  expect(generated).toEqual([])
+  expect(await place.stored()).toBe('Greymantle')
+})
+
+test('a weight that is saved late brings back nothing older', async ({ page, api }) => {
+  const place = await library(page, api)
+  const item = place.field(page).locator('xpath=ancestor::li')
+  await place.field(page).fill(place.typed)
+  const held = await hold(page, 'PATCH', place.path)
+  await place.field(page).blur()
+  await held.arrived
+  await api.call('PATCH', place.path, { language: 'en' }) // stored by something else meanwhile
+  await held.release()
+  await expect(item.getByRole('combobox', { name: t('library.language') })).toHaveValue('en')
+  await expect(place.field(page)).toHaveValue(place.typed)
+})
+
+test('a deleted text leaves no question about its weight', async ({ page, api }) => {
+  const place = await library(page, api)
+  const item = place.field(page).locator('xpath=ancestor::li')
+  await place.field(page).fill(place.typed)
+  await refuse(page, place.path)
+  await place.field(page).blur()
+  await expect(page.getByText(t('errors.llm.empty'))).toBeVisible()
+  page.removeAllListeners('dialog')
+  page.on('dialog', (dialog) => void dialog.accept())
+  await item.getByRole('button', { name: t('common.delete'), exact: true }).click()
+  await expect(place.field(page)).toBeHidden()
+  await expect(page.getByText(t('errors.llm.empty'))).toBeHidden()
+  await place.leave(page)
+  await arrived(page)
+})

@@ -39,11 +39,14 @@ export default function LibraryPage() {
       return stored.map((i) => (i.id === saved.id ? saved : i))
     },
     onStored: (stored) => {
-      libraryJob.setJob(stored)
+      // Only the weights: other changes may have been stored since. They are in the list loaded next
+      const weightOf = (item: LibraryItem) => stored.find((i) => i.id === item.id)?.weight ?? item.weight
+      libraryJob.setJob((now) => now?.map((i) => ({ ...i, weight: weightOf(i) })) ?? null)
+      void reload()
       setOpen((shown) => shown && { ...shown, weight: stored.find((i) => i.id === shown.id)?.weight ?? shown.weight })
     },
   })
-  const error = [weights.error, actionError, ...libraryJob.error]
+  const error = [actionError, ...libraryJob.error]
 
   async function upload(list: FileList | null) {
     if (!list?.length) return
@@ -108,6 +111,7 @@ export default function LibraryPage() {
           </label>
         </div>
         <ErrorMessage error={error} />
+        {weights.dirty && <ErrorMessage error={weights.error} />}
 
         {items.length === 0 ? (
           <EmptyState icon={Library} title={t('library.empty')} />
