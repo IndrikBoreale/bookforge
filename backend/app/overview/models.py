@@ -23,6 +23,8 @@ StepCode = (
         "review_running",
         "fix_findings",
         "translate",
+        "translation_running",
+        "unreadable",
         "export",
     ]
     | ChapterStep
@@ -42,7 +44,7 @@ class NextStep(BaseModel):
 
 class Waiting(BaseModel):
     kind: WaitingKind
-    count: int
+    count: int | None = Field(description="None: this part of the book cannot be read.")
 
 
 class Overview(BaseModel):

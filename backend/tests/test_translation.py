@@ -254,6 +254,35 @@ def test_failed_chapter_and_retranslate(client, source, fakes, monkeypatch):
     assert "translation.use_retranslate" in events
 
 
+def test_no_retranslation_of_a_chapter_the_running_batch_translates(client, source, fakes):
+    """It would be paid twice, and the batch would add its text on top."""
+    batch, calls = fakes
+    slug = create(client, source)["slug"]
+    chapters.ensure_chapter(slug, 1)
+    chapters.reopen(source, 2)
+    client.post(f"/api/projects/{slug}/translation/glossary")
+    client.post(f"/api/projects/{slug}/translation/glossary/confirm")
+    batch.pending = 0
+    assert client.post(f"/api/projects/{slug}/translation/start").status_code == 200
+    chapters.mark_approved(source, 2, "Zusammenfassung 2")
+    chapters.ensure_chapter(slug, 2)
+    before = len(calls)
+
+    def retranslate(number: int):
+        path = f"/api/projects/{slug}/translation/chapters/{number}/retranslate"
+        return client.post(path, json={"feedback": ""})
+
+    refused = retranslate(1)
+    assert refused.status_code == 409
+    assert refused.json()["detail"]["code"] == "translation.job_running"
+    assert len(calls) == before
+    assert retranslate(2).status_code == 200  # Not part of the batch
+
+    assert client.get(f"/api/projects/{slug}/translation/job").json()["status"] == "ended"
+    assert len(client.get(f"/api/projects/{slug}/chapters/1").json()["versions"]) == 1
+    assert retranslate(1).status_code == 200
+
+
 def test_glossary_check_finds_german_names(client, source, fakes):
     slug = create(client, source)["slug"]
     client.post(f"/api/projects/{slug}/translation/glossary")

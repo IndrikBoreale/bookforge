@@ -23,5 +23,8 @@ export const STEPS: Record<StepCode, { area: Area; to: (step: NextStep, project:
   review_running: { area: 'check', to: () => 'book' },
   fix_findings: { area: 'check', to: () => 'book#fixes' },
   translate: { area: 'write', to: () => 'translation' },
+  translation_running: { area: 'write', to: () => 'translation' },
+  // The backups are there
+  unreadable: { area: 'plan', to: () => 'settings' },
   export: { area: 'publish', to: () => 'export' },
 }

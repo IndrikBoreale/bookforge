@@ -25,6 +25,12 @@
       "book_info_one": "{{count}} suggestion for the book info",
       "book_info_other": "{{count}} suggestions for the book info"
     },
+    "unreadable": {
+      "bible": "Story bible entries cannot be read",
+      "timeline": "The timeline cannot be read",
+      "findings": "The findings cannot be read",
+      "book_info": "Suggestions for the book info cannot be read"
+    },
     "step": {
       "finished": {
         "title": "Finished",
@@ -94,7 +100,7 @@
       },
       "fill_timeline": {
         "title": "Add to the timeline",
-        "text": "Before the outline can become chapters, Claude needs to know when the story takes place.",
+        "text": "Before the outline can become chapters, Claude needs to know when the story takes place. One confirmed event with a time is enough.",
         "action": "Go to the timeline"
       },
       "plan_chapters": {
@@ -128,6 +134,16 @@
         "title": "Have the chapters translated",
         "text": "Claude turns the approved chapters of the original into English.",
         "action": "Go to the translation"
+      },
+      "translation_running": {
+        "title": "The chapters are being translated",
+        "text": "Claude is working on all chapters at once; this can take a few hours. The result shows up here.",
+        "action": "Go to the translation"
+      },
+      "unreadable": {
+        "title": "Part of your book cannot be read",
+        "text": "A file may be damaged, so BookForge does not know what comes next. In the settings you can restore a backup, also as a copy.",
+        "action": "Go to the settings"
       },
       "export": {
         "title": "Export your book",

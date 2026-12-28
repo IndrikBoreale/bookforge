@@ -82,6 +82,8 @@ class Repetition(BaseModel):
 
 class BookReport(BaseModel):
     created_at: datetime
+    # When the texts were read: a later change is not in the report. Old reports have none
+    read_at: datetime | None = None
     chapters: list[int]
     continuity: list[Finding] | None
     continuity_error: dict | None = None
@@ -326,6 +328,7 @@ def run_review(
     then one check per chapter, then the summary; it may raise to stop the run. `batch`:
     the logic check goes over the Batch API (background runs only, they can wait)."""
     step = progress or (lambda _phase, _done: None)
+    read_at = datetime.now(UTC)
     book = _book_chapters(slug)
     if not book:
         raise bad_request("book.no_text")
@@ -358,6 +361,7 @@ def run_review(
     rows, means = drift(slug, book)
     report = BookReport(
         created_at=datetime.now(UTC),
+        read_at=read_at,
         chapters=[n for n, _, _ in book],
         continuity=findings,
         continuity_error=continuity_error,

@@ -2,6 +2,8 @@
 Bible and timeline have content, every outline entry can become a planned chapter.
 The scene plans are then generated chapter by chapter (POST .../{n}/beats)."""
 
+import logging
+
 from app.bible import store as bible
 from app.chapters import store as chapters
 from app.chapters.models import Chapter, ChapterCreate, PlanningStatus
@@ -12,12 +14,25 @@ from app.outline.sections import entry_text
 from app.projects import store as projects
 from app.projects.db import connect
 from app.script_review import service as script_review
+from app.timeline import script as timeline
+
+log = logging.getLogger(__name__)
 
 
 def _timeline_entries(slug: str, script_timeline: int) -> int:
     with connect(slug) as conn:
         anchors = conn.execute("SELECT COUNT(*) FROM chapter_timeline").fetchone()[0]
-    return script_timeline + anchors
+    return script_timeline + anchors + _timed_events(slug)
+
+
+def _timed_events(slug: str) -> int:
+    """What the author confirmed on the timeline page before there is a chapter to anchor."""
+    try:
+        events = timeline.get_timeline(slug).events
+    except ValueError:  # Unreadable file: the rest of the planning still counts
+        log.warning("Script timeline of %s cannot be read", slug, exc_info=True)
+        return 0
+    return sum(e.status == "confirmed" and bool(e.time_anchor) for e in events)
 
 
 def status(slug: str) -> PlanningStatus:
@@ -36,7 +51,8 @@ def status(slug: str) -> PlanningStatus:
         missing.append("bible")
     if timeline_count == 0:
         missing.append("timeline")
-    existing = {c.number for c in chapters.list_chapters(slug)}
+    # A new chapter gets the number after the last one, so nothing can fill a gap
+    last = max((c.number for c in chapters.list_chapters(slug)), default=0)
     return PlanningStatus(
         script=review.status,
         outline_entries=len(entries),
@@ -44,7 +60,7 @@ def status(slug: str) -> PlanningStatus:
         timeline_entries=timeline_count,
         missing=missing,
         ready=not missing,
-        unplanned=[e.number for e in entries if e.number not in existing],
+        unplanned=[e.number for e in entries if e.number > last],
     )
 
 

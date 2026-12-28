@@ -62,7 +62,9 @@ export function OverviewWaiting({ base, waiting }: { base: string; waiting: Over
         <ul className="overview-rows">
           {waiting.map(({ kind, count }) => (
             <li key={kind}>
-              <Link to={`${base}/${PAGES[kind]}`}>{t(`overview.waiting.${kind}`, { count })}</Link>
+              <Link to={`${base}/${PAGES[kind]}`}>
+                {count == null ? t(`overview.unreadable.${kind}`) : t(`overview.waiting.${kind}`, { count })}
+              </Link>
               <ChevronRight size={15} aria-hidden />
             </li>
           ))}

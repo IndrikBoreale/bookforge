@@ -29,7 +29,7 @@ export default function ProjectHero({ project, tabs }: { project: Project; tabs:
         tabs={tabs}
         open={open}
         desc={
-          below ? (
+          /^\d+$/.test(below ?? '') ? (
             <ChapterName slug={project.slug} number={Number(below)} />
           ) : (
             open?.descKey && (

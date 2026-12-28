@@ -111,10 +111,14 @@ def latest_job(slug: str) -> TranslationJob | None:
     return JOBS.latest(slug)
 
 
+def running_job(slug: str) -> TranslationJob | None:
+    job = latest_job(slug)
+    return job if job and job.status == "in_progress" else None
+
+
 def start_batch(slug: str) -> TranslationJob:
     target, source = require_translation(slug)
-    job = latest_job(slug)
-    if job and job.status == "in_progress":
+    if running_job(slug):
         raise conflict("translation.job_running")
     if any(e.status == "proposed" for e in list_glossary(slug)):
         raise bad_request("translation.glossary_open")
@@ -128,9 +132,10 @@ def start_batch(slug: str) -> TranslationJob:
     requests.append(_book_request(source, system))
     batch_id = llm.batch_submit(requests)
 
+    # The job first: an empty chapter without it looks as if nobody translated it
+    JOBS.insert(slug, batch_id=batch_id, chapters={str(n): "pending" for n in numbers})
     for n in numbers:
         chapters.ensure_chapter(slug, n, chapters.get_chapter(source.slug, n).title)
-    JOBS.insert(slug, batch_id=batch_id, chapters={str(n): "pending" for n in numbers})
     return latest_job(slug)
 
 

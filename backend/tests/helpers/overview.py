@@ -70,6 +70,13 @@ def add_chapter(slug: str, status: str = "approved") -> int:
     return number
 
 
+def approve_again(slug: str, number: int) -> None:
+    """An approved chapter gets another text and its approval back."""
+    chapters.unlock_for_fix(slug, number)
+    chapters.add_version(slug, number, f"{TEXT} Dann kam der Sturm.", "edited")
+    chapters.mark_approved(slug, number, "Zusammenfassung")
+
+
 def add_outline(slug: str, count: int) -> None:
     outline.save_outline(slug, [OutlineEntryInput(title=f"Teil {n + 1}") for n in range(count)])
 

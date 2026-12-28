@@ -247,7 +247,21 @@ test('what a volume changed itself is handled in its settings, and typed input s
 
   await own(['Für alle'])
   await page.goto(`/projects/${slug}/settings`)
-  await card.getByRole('button', { name: t('series.adoptOverrides') }).click()
+  const adopt = card.getByRole('button', { name: t('series.adoptOverrides') })
+  // It changes every other volume, so it asks; refused, nothing is sent
+  const sent: string[] = []
+  page.on('request', (request) => request.method() !== 'GET' && sent.push(request.url()))
+  const asked: string[] = []
+  page.removeAllListeners('dialog')
+  page.once('dialog', (dialog) => (asked.push(dialog.message()), void dialog.dismiss()))
+  await adopt.click()
+  expect(asked).toEqual([t('series.confirmAdopt')])
+  await expect(adopt).toBeEnabled()
+  expect(sent).toEqual([])
+  expect(await rules(first)).toEqual([])
+
+  page.once('dialog', (dialog) => void dialog.accept())
+  await adopt.click()
   await expect(card.getByRole('button')).toHaveCount(0)
   expect(await rules(first)).toEqual(['Für alle'])
 })
