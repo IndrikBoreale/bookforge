@@ -1,12 +1,12 @@
 // Sections that start closed (M33): the heading says what is set, a link opens them, and input in
 // them is as safe as in an open one. The sections of a book's Settings, the outline and the KDP texts.
 import type { Page } from '@playwright/test'
-import { type Api, expect, t, test } from './fixtures.ts'
+import { type Api, expect, t, test, tPattern } from './fixtures.ts'
 
 const section = (page: Page, heading: string) =>
   page.locator('section.collapsible').filter({ has: page.getByRole('heading', { name: t(heading), exact: true }) })
 /** The heading as a button; it also carries the state. */
-const head = (page: Page, heading: string) => section(page, heading).getByRole('button', { name: new RegExp(`^${t(heading).replace(/[+()]/g, '\\$&')}`) })
+const head = (page: Page, heading: string) => section(page, heading).getByRole('button', { name: new RegExp(`^${tPattern(heading).source}`) })
 const question = (page: Page) => page.getByRole('alertdialog', { name: t('leave.title') })
 const answer = (page: Page, key: 'save' | 'discard' | 'stay') => question(page).getByRole('button', { name: t(`leave.${key}`), exact: true })
 const leave = (page: Page) => page.getByRole('complementary').getByRole('link', { name: t('nav.library'), exact: true }).click()
