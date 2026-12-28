@@ -23,11 +23,17 @@ readme:
     similar book info. You accept what fits and dismiss the rest.
   links: '[Spec](docs/features/prefill.md)'
 - section: around
+  order: 5
+  name: Overview with the next step
+  text: Every book opens with its next step - upload the script, approve a plan, write, check, export -
+    and one button that leads there, next to all chapters with their status and what is waiting for
+    your decision. A new book shows the way from the plan to the finished file.
+  links: '[Spec](docs/features/guided-ui.md#overview-of-a-book)'
+- section: around
   order: 10
   name: Dashboard and navigation
   text: A dashboard with key figures per project, every book divided into the areas
-    Plan, Write, Check and Publish, breadcrumbs back up from any chapter, and a `Ctrl+K`
-    command palette that finds pages, chapters and actions such as "Check chapter" or "Export book".
+    Overview, Plan, Write, Check and Publish, and a `Ctrl+K` command palette that finds pages, chapters and actions such as "Check chapter" or "Export book".
 -->
 
 # Projects, genres and settings
@@ -43,19 +49,23 @@ Every book is a project. The dashboard lists your projects and creates new ones;
 - **Project settings**: title, short description, target and maximum sentence length, chapter length, naming rules, genre settings and a custom dictionary for the spell check.
 - **Context budget**: how much of the earlier book goes into each chapter prompt. The latest chapters go along with their full summary, older ones as one condensed "story so far", so the cost per chapter stays flat as the book grows.
 - **Covers**: every book shows its cover, or a placeholder with its title in a colour of its own; how to upload one: [Publishing](publish.md).
-- **Breadcrumbs**: a path above the project title (series › project › tab › chapter) shows where you are; click a part to go up.
+- **Overview**: the first page of every book. **Your next step** says what comes next and why, with one button that leads there. Nothing starts or is approved by itself, and every other page stays open to you at any time.
+  - Until there is a first chapter, it shows how a book comes together: plan, write, check, publish, with the part you are in.
+  - After that, it lists all chapters with their status, and **Waiting for you** with proposed Story Bible entries, proposed timeline and relationship changes, open findings and suggestions for the book info. Only what is there is listed.
+  - It also shows genre, language and the series of the book, and its cover, which you can change right there.
 - **Book info suggestions**: after a script upload or a book import, BookForge suggests author name, imprint, acknowledgements and similar details for the book info.
 
 ## Where to find it
 
 - Sidebar → **Projects** (*Projekte*): the dashboard with the **New project** (*Neues Projekt*) form, **Your genre is missing? Combine it** (*Dein Genre fehlt? So kombinierst du es*), the series, import and sync cards and the **System status** (*Systemstatus*).
-- Project page → **Settings** (*Einstellungen*) at the right end of the areas: all project settings, the **Genre** section with **Genre blend** (*Genremix*) and **Genre guidelines** (*Genre-Richtlinien*), the card **Context budget** (*Kontextbudget*) and the backup card.
+- Project page → area **Overview** (*Übersicht*): opens with the project; the book's title in the header leads back to it. **Change cover** (*Cover ändern*) is below the cover, **Recent activity** (*Letzte Aktivitäten*) at the end of the page.
+- Project page → **Settings** (*Einstellungen*) at the right end of the areas: all project settings, the **Genre** section with **Genre blend** (*Genremix*) and **Genre guidelines** (*Genre-Richtlinien*), the card **Context budget** (*Kontextbudget*), the backup card and, for a volume, **Series settings** (*Einstellungen der Reihe*).
 - Project page → tab **Book info** (*Buchangaben*) in the area **Publish** (*Veröffentlichen*): the card **Suggested book info** (*Vorschläge für die Buchangaben*) appears on top when there are suggestions.
 
 ## How to use it
 
 1. Open **Projects** and fill in **New project**: **Title** (*Titel*), **Book language** (*Buchsprache*) and **Genre**. If you saved a style template on another project, pick it under **Style template** (*Stilvorlage*) to copy sources, word lists and style guide.
-2. Click **Create project** (*Projekt anlegen*). The project opens.
+2. Click **Create project** (*Projekt anlegen*). The project opens with its overview: click **Upload script** (*Script hochladen*), or **Start without a script** (*Ohne Script beginnen*) to plan chapter 1 by hand.
 3. Open **Settings** (*Einstellungen*). Choose a **Subgenre**. Every genre and subgenre shows an info icon that explains its default style.
 4. Under **Genre guidelines** (*Genre-Richtlinien*), deselect rules that do not fit your book and add your own under **Custom genre rules** (*Eigene Genre-Regeln*), one per line. A review criterion that belongs to a deselected rule is dropped too.
 5. To mix genres, add one under **Genre blend** (*Genremix*). Mixed-in genres add their guidelines and review criteria; the main genre still decides the local style model.
@@ -74,6 +84,9 @@ For a romantasy, search "romantasy" in the genre recipes and click **Apply**: th
 
 ## Tips and limits
 
+- The next step is a suggestion. Once all chapters are approved, the overview suggests a whole-book review, then the open findings, then the export; you can export without them.
+- In a translation, the overview leads from translating over the approval of each chapter to the export.
+- If your book has no outline, BookForge cannot know which chapter is the last one: next to the next step the overview then offers to plan the next chapter by hand.
 - Changing the genre resets the subgenre and deselected guidelines.
 - Applying a recipe keeps your custom rules, and your deselected rules as long as their genre is still part of the book. If you try several recipes before saving, each one takes back the rules of the one before; after saving, remove rules you no longer want yourself.
 - A recipe is applied once: a project that already uses one does not change when the recipe does.
@@ -88,5 +101,5 @@ For a romantasy, search "romantasy" in the genre recipes and click **Apply**: th
 
 Technical spec: [Genres](../features/genres.md)
 Technical spec: [Book info suggestions](../features/prefill.md)
-Planned, not built yet: [Guided interface, covers and costs in view](../features/guided-ui.md)
+Technical spec: [Guided interface, covers and costs in view](../features/guided-ui.md) (in progress)
 Background: [Genre guide](../GENRES.md)

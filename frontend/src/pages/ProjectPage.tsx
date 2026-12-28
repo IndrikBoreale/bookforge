@@ -9,7 +9,7 @@ import ChapterView from '../components/ChapterView'
 import { BudgetBanner } from '../components/CostsTab'
 import { ErrorMessage } from '../components/ErrorMessage'
 import ProjectHero from '../components/ProjectHero'
-import { SeriesBanner } from '../components/SeriesPanels'
+import { ImportProgress } from '../components/SeriesImportForm'
 import VariantBanner from '../components/VariantBanner'
 import { useApiData } from '../useApi'
 import Skeleton from '../components/ui/Skeleton'
@@ -59,11 +59,11 @@ export default function ProjectPage() {
         </p>
       )}
       <VariantBanner project={project} />
-      <SeriesBanner project={project} onChanged={setProject} />
+      {project.series && project.imported && <ImportProgress slug={project.slug} />}
       <BudgetBanner slug={project.slug} />
       <BackupNote slug={project.slug} />
       <Routes>
-        <Route index element={<Navigate to="chapters" replace />} />
+        <Route index element={<Navigate to="overview" replace />} />
         <Route path="chapters/:number" element={<ChapterRoute project={project} />} />
         {TABS.map((tab) => (
           <Route key={tab.path} path={tab.path} element={tab.render({ project, slug: project.slug, setProject })} />

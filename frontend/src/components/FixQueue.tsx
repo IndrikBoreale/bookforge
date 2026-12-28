@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { autofixApi, isFixJobRunning, type FixJob, type ProposeAllResult } from '../autofixApi'
+import { useAnchor } from '../useAnchor'
 import { useJob } from '../useJob'
 import { ErrorMessage } from './ErrorMessage'
 import IssueBadges from './IssueBadges'
@@ -21,6 +22,7 @@ type Props = {
 export default function FixQueue({ slug, refreshKey }: Props) {
   const { t } = useTranslation()
   const fmt = useFormat()
+  const anchor = useAnchor('fixes')
   const [result, setResult] = useState<ProposeAllResult | null>(null)
   const { job: queue, reload, running, start, busy, hint, error } = useJob({
     load: () => autofixApi.queue(slug),
@@ -45,7 +47,7 @@ export default function FixQueue({ slug, refreshKey }: Props) {
   const base = `/projects/${encodeURIComponent(slug)}`
 
   return (
-    <section className="card stack">
+    <section className="card stack" {...anchor}>
       <div className="row spread">
         <h3>
           {t('autofix.queue.title')} <InfoTip text={t('autofix.queue.tip')} />

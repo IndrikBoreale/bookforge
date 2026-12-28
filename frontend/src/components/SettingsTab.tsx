@@ -12,6 +12,7 @@ import { ErrorMessage } from './ErrorMessage'
 import type { ProjectTab } from '../projectTab'
 import BackupCard from './BackupCard'
 import ContextBudgetCard from './ContextBudgetCard'
+import { SeriesSettingsCard } from './SeriesPanels'
 
 const toFields = (project: Project) => ({
   title: project.title,
@@ -173,6 +174,7 @@ export const tab: ProjectTab = {
   icon: Settings,
   render: ({ project, setProject }) => (
     <>
+      <SeriesSettingsCard project={project} onChanged={setProject} />
       <SettingsTab project={project} onSaved={setProject} />
       {!project.translation_of && <ContextBudgetCard project={project} onSaved={setProject} />}
       <BackupCard project={project} />
