@@ -16,7 +16,7 @@ async function runAction(page: Page, labelKey: string) {
 test('the header leads from a chapter back to the chapter list, the overview and the series', async ({ page }) => {
   await page.goto(`/projects/${DEMO.project}/chapters/2`)
   const header = page.locator('header.hero')
-  await expect(header.locator('p[aria-current="page"]')).toHaveText(`${t('chapters.label', { number: 2 })}: Fremde Segel`)
+  await expect(header.locator('.tab-desc [aria-current="page"]')).toHaveText(`${t('chapters.label', { number: 2 })}: Fremde Segel`)
   await expect(areaPages(page).locator('.active')).toHaveText(t('tabs.chapters'))
   await openTab(page, 'chapters')
   await expect(page).toHaveURL(`/projects/${DEMO.project}/chapters`)

@@ -1,13 +1,13 @@
 /* Header of a project (components/ProjectHero.tsx, AreaNav.tsx): title, areas and settings in one line,
    below it the pages of the open area. */
-.project-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-5); min-height: 58px; padding: 0 var(--sp-5); }
-.project-line h1 { flex: 1 1 140px; min-width: 0; margin: 0; padding: var(--sp-2) 0; overflow: hidden; font-size: 1.35rem; text-overflow: ellipsis; white-space: nowrap; }
-.project-line h1 a { text-decoration: none; }
-.project-line h1 a:focus-visible { box-shadow: none; text-decoration: underline; }
+.hero.project { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-5); padding: 0 var(--sp-5); }
+.hero.project h1 { flex: 1 1 140px; min-width: 0; margin: 0; padding: var(--sp-2) 0; overflow: hidden; font-size: 1.35rem; text-overflow: ellipsis; white-space: nowrap; }
+.hero.project h1 a { text-decoration: none; }
+.hero.project h1 a:focus-visible { box-shadow: none; text-decoration: underline; }
 .tabs.areas { flex: 0 1 auto; gap: var(--sp-5); max-width: 100%; border-bottom: none; font-size: 0.95rem; }
-.tabs.areas a { padding: 17px 0 15px; }
+.tabs.areas a { padding: 18px 0 16px; }
 .tabs.areas .area-settings { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; }
-.area-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-5); padding: 4px var(--sp-5); border-top: 1px solid var(--hairline); }
+.area-row { flex: 0 0 calc(100% + 2 * var(--sp-5)); margin-inline: calc(-1 * var(--sp-5)); display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-5); padding: 4px var(--sp-5); border-top: 1px solid var(--hairline); }
 .tabs.area-pages { flex-wrap: wrap; gap: 4px; margin-left: -8px; border-bottom: none; font-size: 0.85rem; }
 .tabs.area-pages a { padding: 4px 8px; border-bottom: none; border-radius: var(--r-sm); }
 .tabs.area-pages a.active { background: var(--surf2); }
