@@ -23,7 +23,7 @@ from app.llm.request import Effort
 
 log = logging.getLogger(__name__)
 
-Role = Literal["writer", "analysis", "review", "fast"]
+Role = Literal["writer", "analysis", "review", "check", "fast"]
 
 
 class ProfileOverride(BaseModel):

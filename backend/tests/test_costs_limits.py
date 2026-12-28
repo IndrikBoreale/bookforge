@@ -26,7 +26,7 @@ INDIRECT = {
     "book/review_batch.py": (),
     # Only hands on what its callers give; they are read at their `plan_call.ask` calls
     "generation/plan_call.py": (),
-    "generation/passage.py": ("autopilot_passage", "rewrite_passage"),
+    "generation/passage.py": ("autopilot_passage",),
 }
 
 

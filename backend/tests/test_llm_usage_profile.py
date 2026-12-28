@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 import app
+from app.config import get_settings
 from app.costs import tracker
 from app.db import connect
 from app.llm import batch_calls, profiles
@@ -183,10 +184,11 @@ def test_every_call_site_names_a_profile():
 WRITER = ANALYSIS = "claude-opus-5-5"
 REVIEW = "claude-sonnet-5-5"
 FAST = "claude-haiku-5-5"
-# Model and effort of every profile as declared (None: the user picks the model). Before M32 they
+CHECK = "claude-sonnet-5-6"
+# Model and effort of every profile before M32 (None: the user picks the model). Declared they
 # were the same, except that `autopilot_verify` was declared with REVIEW: it ran on FAST anyway,
 # because the default of the autopilot setting said so.
-DECLARED = {
+BEFORE = {
     "appendix": (ANALYSIS, "low"),
     "approval_analysis": (REVIEW, "low"),
     "audiobook_lexicon": (ANALYSIS, "low"),
@@ -218,7 +220,6 @@ DECLARED = {
     "prefill": (ANALYSIS, "low"),
     "relations_book": (ANALYSIS, "medium"),
     "relations_chapter": (REVIEW, "low"),
-    "rewrite_passage": (WRITER, "medium"),
     "scene_plan": (WRITER, "medium"),
     "script_review": (ANALYSIS, "medium"),
     "series_recap": (ANALYSIS, "low"),
@@ -233,6 +234,29 @@ DECLARED = {
     "voice_check": (REVIEW, "medium"),
     "voice_suggest": (ANALYSIS, "medium"),
 }
+# What M32 shipped differently after the quality comparison (docs/features/costs.md, "Results")
+SWITCHED = {
+    "craft": (CHECK, "medium"),
+    "entity_extraction": (FAST, "medium"),
+    "timeline_check": (CHECK, "medium"),
+}
+DECLARED = BEFORE | SWITCHED
+
+
+def test_the_preset_best_quality_resolves_every_profile_as_before_m32(client, monkeypatch):
+    def resolved(name, model):
+        call = profiles.kwargs(name, None if model else "claude-picked")
+        return call["model"] if model else None, call["effort"]
+
+    assert client.put("/api/costs/ai-preset", json={"preset": "best"}).status_code == 200
+    assert {n: resolved(n, m) for n, (m, _) in BEFORE.items()} == BEFORE
+    assert set(profiles.all_profiles()) == set(BEFORE)
+
+    # By role, so that .env still counts
+    monkeypatch.setattr(get_settings(), "bookforge_model_analysis", "claude-test-analysis")
+    monkeypatch.setattr(get_settings(), "bookforge_model_review", "claude-test-review")
+    assert profiles.model("craft") == profiles.model("timeline_check") == "claude-test-analysis"
+    assert profiles.model("entity_extraction") == "claude-test-review"
 
 
 def test_without_overrides_each_profile_sends_its_declared_model_and_effort_and_no_name(

@@ -19,7 +19,20 @@
     "calibrationMeasured": "Estimates count {{chars}} characters per token, measured from {{calls}} of your calls.",
     "calibrationDefault": "Estimates count {{chars}} characters per token, a standard value. It is measured from your calls once enough drafts are recorded.",
     "advanced": "Advanced: model and effort per function",
-    "advancedIntro": "Each function uses the default model and effort unless you change it here. It applies to all projects from the next call on; autopilot and beta reader settings that name a model still win. A lower model or effort saves money and may lower quality.",
+    "advancedIntro": "Choose a preset, or change single functions below. It applies to all projects from the next call on; autopilot and beta reader settings that name a model still win. A lower model or effort saves money and may lower quality.",
+    "presetTitle": "Preset",
+    "presetOwn": "Own settings",
+    "presetConfirm": "A preset replaces your own settings for model and effort of all functions. Continue?",
+    "presets": {
+      "balanced": "Balanced",
+      "best": "Best quality",
+      "economical": "Economical"
+    },
+    "presetHints": {
+      "balanced": "The default values of BookForge.",
+      "best": "The models and efforts from before the editorial review, the timeline check and the Story Bible suggestions moved to cheaper models. Costs more.",
+      "economical": "Like Balanced, and chapter drafts and passage rewrites think less (effort medium). The quality of this text has not been compared and may be worse."
+    },
     "aiFunction": "Function",
     "aiModel": "Model",
     "aiEffort": "Effort",
@@ -73,7 +86,6 @@
       "prefill": "Project setup from a script",
       "relations_book": "Relationships of the whole book",
       "relations_chapter": "Relationships of one chapter",
-      "rewrite_passage": "Rewriting a passage (automatic)",
       "scene_plan": "Scene plan",
       "script_review": "Script analysis",
       "series_recap": "Series recap",

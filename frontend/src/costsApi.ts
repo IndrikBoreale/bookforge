@@ -23,6 +23,8 @@ export type ProfileOverride = Model<'ProfileOverride'>
 export type ProfileChange = Partial<ProfileOverride>
 export type Effort = ProfileSetting['effort']
 export const EFFORTS: Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
+export type Preset = NonNullable<AiSettings['preset']>
+export const PRESETS: Preset[] = ['balanced', 'best', 'economical']
 
 export const costsApi = {
   overallCosts: (since?: Date) =>
@@ -41,6 +43,7 @@ export const costsApi = {
   overallInsight: () => request<OverallInsight>('/api/costs/insight'),
   projectInsight: (slug: string) => request<ProjectInsight>(`${p(slug)}/costs/insight`),
   aiProfiles: () => request<AiSettings>('/api/costs/ai-profiles'),
+  chooseAiPreset: (preset: Preset) => request<AiSettings>('/api/costs/ai-preset', json('PUT', { preset })),
   saveAiProfiles: (profiles: Record<string, ProfileChange>) =>
     request<AiSettings>('/api/costs/ai-profiles', json('PATCH', { profiles })),
   resetAiProfiles: () => request<AiSettings>('/api/costs/ai-profiles', { method: 'DELETE' }),

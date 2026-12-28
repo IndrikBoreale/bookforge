@@ -22,7 +22,8 @@ from app.llm import overrides as stored
 from app.llm.overrides import ProfileOverride, ProfileOverrides, Role
 from app.llm.request import Effort
 
-# From weak to strong, for an answer that was invalid (see stronger_model)
+# From weak to strong, for an answer that was invalid (see stronger_model). `check` is not on it:
+# it leads straight to `analysis`.
 LADDER: tuple[Role, ...] = ("fast", "review", "analysis")
 
 

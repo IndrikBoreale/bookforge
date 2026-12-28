@@ -3,7 +3,15 @@ from datetime import datetime
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 
-from app.costs import ai_settings, calibration, insight, price_fetch, pricing, tracker
+from app.costs import (
+    ai_settings,
+    calibration,
+    insight,
+    presets,
+    price_fetch,
+    pricing,
+    tracker,
+)
 from app.costs import estimate as estimates
 from app.llm.overrides import ProfileOverrides
 from app.outlook import projection
@@ -14,6 +22,10 @@ router = APIRouter(tags=["costs"])
 
 class BudgetUpdate(BaseModel):
     limit_usd: float | None = Field(default=None, ge=0)
+
+
+class PresetChoice(BaseModel):
+    preset: presets.Preset
 
 
 class OverallInsight(BaseModel):
@@ -42,6 +54,11 @@ def overall_insight() -> OverallInsight:
 @router.get("/api/costs/ai-profiles")
 def get_ai_profiles() -> ai_settings.AiSettings:
     return ai_settings.view()
+
+
+@router.put("/api/costs/ai-preset")
+def choose_ai_preset(data: PresetChoice) -> ai_settings.AiSettings:
+    return ai_settings.choose(data.preset)
 
 
 @router.patch("/api/costs/ai-profiles")

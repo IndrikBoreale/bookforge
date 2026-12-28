@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api'
-import { costsApi, EFFORTS, type Pricing, type ProfileChange, type ProfileSetting } from '../costsApi'
+import {
+  costsApi,
+  EFFORTS,
+  type Preset,
+  type Pricing,
+  type ProfileChange,
+  type ProfileSetting,
+} from '../costsApi'
 import { useAction, useApiData } from '../useApi'
 import { changes, useEdits } from '../useEdits'
+import { ask } from '../useLoss'
 import { useUnsavedInput } from '../useUnsavedInput'
+import AiPresets from './AiPresets'
 import { ErrorMessage } from './ErrorMessage'
 import { useProfileLabel } from './useCosts'
 import { useErrorText } from './useErrorText'
@@ -90,6 +99,16 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
     form.discard()
   }
 
+  // Replaces all settings, so it asks first about what would be lost
+  async function choose(preset: Preset) {
+    const own = data?.preset === null ? t('costs.presetConfirm') : ''
+    if (!ask(own, form.dirty ? t('leave.replacesAiInput') : '')) return
+    setSaved(false)
+    setDismissed(error)
+    setData(await costsApi.chooseAiPreset(preset))
+    form.discard()
+  }
+
   useUnsavedInput({ dirty: form.dirty, busy, onSave: () => attempt(store), onDiscard: () => form.discard() })
 
   const changed = (r: ProfileSetting) => !!(r.override.model || r.override.effort || r.override.role)
@@ -98,6 +117,9 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
     <Collapsible id="costs.ai" title={t('costs.advanced')}>
       <p className="muted">{t('costs.advancedIntro')}</p>
       <ErrorMessage error={loadError} />
+      {data && (
+        <AiPresets active={data.preset} busy={busy} onChoose={(preset) => void run(() => choose(preset))} />
+      )}
       <datalist id="ai-models">
         {data?.models.map((m) => (
           <option key={m} value={m} />

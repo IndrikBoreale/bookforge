@@ -20,6 +20,7 @@ from tests.helpers.claude_sdk import FakeSdk
 from tests.helpers.llm import FakeLLM
 
 OPUS, SONNET, HAIKU = "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"
+CHECK = "claude-sonnet-5-6"
 
 
 def path():
@@ -148,15 +149,15 @@ GOOD = '{"text": "gut"}'
 
 def test_an_invalid_answer_goes_once_to_the_next_stronger_role():
     assert ask("content_notes", ["{", GOOD]) == ([HAIKU, SONNET], "gut")
-    assert ask("entity_extraction", ["{", GOOD]) == ([SONNET, OPUS], "gut")
+    assert ask("chapter_summary", ["{", GOOD]) == ([SONNET, OPUS], "gut")
     assert ask("content_notes", ["{", "{", GOOD]) == ([HAIKU, SONNET], "llm.invalid_json")
     assert ask("content_notes", [GOOD]) == ([HAIKU], "gut")
 
 
 def test_an_answer_that_does_not_fit_the_model_counts_as_invalid():
     odd = '{"text": 1}'
-    assert ask("entity_extraction", [odd, GOOD]) == ([SONNET, OPUS], "gut")
-    assert ask("entity_extraction", ["{", odd, GOOD]) == ([SONNET, OPUS], "llm.invalid_json")
+    assert ask("chapter_summary", [odd, GOOD]) == ([SONNET, OPUS], "gut")
+    assert ask("chapter_summary", ["{", odd, GOOD]) == ([SONNET, OPUS], "llm.invalid_json")
     assert ask("clarify", [odd, GOOD]) == ([OPUS], "llm.invalid_json")
 
 
@@ -186,6 +187,20 @@ def test_roles_with_the_same_model_are_skipped(monkeypatch):
     assert ask("content_notes", ["{", GOOD]) == ([HAIKU, OPUS], "gut")
 
 
+@pytest.mark.parametrize(
+    ("profile", "used"),
+    [
+        # The role `check` is not on the ladder: straight to the analysis model
+        ("craft", [CHECK, OPUS]),
+        ("timeline_check", [CHECK, OPUS]),
+        ("entity_extraction", [HAIKU, SONNET]),
+        ("autopilot_review", [SONNET, OPUS]),  # `review` leads to `analysis`, not to `check`
+    ],
+)
+def test_the_switched_profiles_fall_back_to_a_stronger_model(profile, used):
+    assert ask(profile, ["{", GOOD]) == (used, "gut")
+
+
 def test_both_calls_are_recorded(monkeypatch):
     stops = iter([("", "schema_enforcement_failed"), (GOOD, "end_turn")])
     FakeSdk(lambda params: next(stops)).install(monkeypatch)
@@ -194,8 +209,8 @@ def test_both_calls_are_recorded(monkeypatch):
     with connect() as conn:
         rows = conn.execute("SELECT profile, model, stop_reason FROM llm_usage").fetchall()
     assert [tuple(row) for row in rows] == [
-        ("entity_extraction", SONNET, "schema_enforcement_failed"),
-        ("entity_extraction", OPUS, "end_turn"),
+        ("entity_extraction", HAIKU, "schema_enforcement_failed"),
+        ("entity_extraction", SONNET, "end_turn"),
     ]
 
 
@@ -220,6 +235,6 @@ def test_the_second_try_respects_the_budget(client, project):
 
     llm.set_llm(answer)
     with tracker.usage_context(project=slug), pytest.raises(AppError) as caught:
-        complete_model(Answer, profile="entity_extraction", system="s", prompt="p")
+        complete_model(Answer, profile="chapter_summary", system="s", prompt="p")
     assert caught.value.detail["code"] == "costs.budget_exceeded"
     assert calls == [SONNET]

@@ -20,3 +20,11 @@
 
 /* The function a refused save is about */
 .ai-table tr.ai-bad td:first-child { border-left: 3px solid var(--bad); padding-left: 8px; }
+
+/* The presets above the table: each button with its sentence beside it. */
+.ai-presets { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.ai-preset { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.ai-preset button { min-width: 11rem; }
+.ai-preset button[aria-pressed='true'] { border-color: var(--ac); box-shadow: inset 0 0 0 1px var(--ac); font-weight: 600; }
+.ai-preset span { flex: 1 1 18rem; }
+.ai-own { margin: 0; font-weight: 600; }
