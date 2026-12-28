@@ -13,6 +13,7 @@
     "generate": "Propose outline with Claude",
     "generating": "Planning the book …",
     "confirmGenerate": "Replace the current outline with a new proposal? Unconfirmed planned threads and setups are replaced as well.",
+    "confirmGenerateKept": "{{kept}} of {{total}} chapters stay as they are, Claude proposes the rest of the outline again. Unconfirmed planned threads and setups are replaced as well.",
     "empty": "No outline yet. Let Claude propose one or add chapters yourself.",
     "title": "Title",
     "pov": "Point of view",
@@ -22,6 +23,13 @@
     "up": "Move up",
     "down": "Move down",
     "insertAfter": "Insert below",
+    "pin": "Pin",
+    "pinned": "Pinned",
+    "pinTip": "A pinned chapter keeps its content, word target and number when Claude proposes the outline again.",
+    "pinnedAnyway": "Approved chapters and those shared with the original always stay.",
+    "pinAll": "Pin all",
+    "unpinAll": "Unpin all",
+    "pinHint": "Pinned chapters stay when you get a new proposal; Claude writes only the others.",
     "add": "Add chapter",
     "saved": "Outline saved.",
     "threads": "Plot threads",
@@ -81,7 +89,11 @@
       "empty": "Claude did not return an outline. Please try again.",
       "no_script": "The project has no script yet. Upload a script first.",
       "resolve_before_open": "The resolution cannot come before the thread opens.",
-      "payoff_before_planted": "The payoff cannot come before the chapter where the setup is planted."
+      "payoff_before_planted": "The payoff cannot come before the chapter where the setup is planted.",
+      "nothing_to_plan": "All chapters are pinned or already approved. Unpin a chapter or raise the number of chapters.",
+      "pinned_beyond_target": "Chapter {{number}} is pinned or already approved, but the outline should have only {{target}} chapters. Unpin it or raise the number of chapters.",
+      "incomplete": "Claude's proposal does not fit between the pinned chapters: chapters are missing or numbers appear twice. The current outline stays. Please try again.",
+      "changed": "The outline was changed while Claude was planning it. Your changes stay and the proposal was discarded. Reload the page and try again."
     }
   }
 }
