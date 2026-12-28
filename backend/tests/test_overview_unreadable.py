@@ -2,6 +2,7 @@
 says so, and never claims that something is done."""
 
 import sqlite3
+from contextlib import closing
 
 import pytest
 
@@ -226,13 +227,75 @@ def test_wrong_sql_is_not_hidden(slug, monkeypatch, error):
         service.get(slug)
 
 
-def test_a_locked_database_is_not_called_damaged(client, slug, monkeypatch):
-    def locked(_slug):
-        raise sqlite3.OperationalError("database is locked")
+@pytest.fixture
+def impatient(monkeypatch) -> None:
+    """The app waits 30 seconds for a lock."""
+    connect = sqlite3.connect
+    monkeypatch.setattr(
+        sqlite3, "connect", lambda *args, **kwargs: connect(*args, **(kwargs | {"timeout": 0.05}))
+    )
 
-    monkeypatch.setattr(service.planning, "status", locked)
-    response = client.get(f"/api/projects/{slug}/overview")
-    assert (response.status_code, response.json()["detail"]["code"]) == (503, "overview.busy")
+
+@pytest.mark.parametrize("which", ["own", "original"])
+def test_a_locked_database_is_not_called_damaged(client, slug, impatient, which):
+    add_chapter(slug)
+    book = make_variant(slug).slug
+    locked = book if which == "own" else slug
+    with closing(sqlite3.connect(projects.project_dir(locked) / "project.db")) as conn:
+        conn.execute("BEGIN EXCLUSIVE")
+        response = client.get(f"/api/projects/{book}/overview")
+        assert (response.status_code, response.json()["detail"]["code"]) == (503, "overview.busy")
+        conn.rollback()
+    assert overview(client, book)["step"]["code"] == "adopt_variant"
+
+
+@pytest.mark.parametrize("kind", ["translation", "variant"])
+def test_a_relative_data_folder(client, slug, monkeypatch, kind):
+    """`./data` is the default in the README."""
+    add_chapter(slug)
+    if kind == "variant":
+        book = make_variant(slug).slug
+    else:
+        book = client.post(f"/api/projects/{slug}/translations").json()["slug"]
+    monkeypatch.chdir(get_settings().bookforge_data.parent)
+    monkeypatch.setenv("BOOKFORGE_DATA", "./data")
+    get_settings.cache_clear()
+    assert not get_settings().bookforge_data.is_absolute()
+    expected = "adopt_variant" if kind == "variant" else "translate"
+    assert overview(client, book)["step"]["code"] == expected
+
+
+@pytest.mark.parametrize(
+    ("path", "uri"),
+    [
+        ("G:/Bücher/50% #1?/project.db", "file:///G:/B%C3%BCcher/50%25%20%231%3F/project.db"),
+        ("/home/ada/data/project.db", "file:///home/ada/data/project.db"),
+        ("//nas/books/project.db", "file:////nas/books/project.db"),  # A network share
+    ],
+)
+def test_the_address_of_a_database(path, uri):
+    assert service._uri(path) == uri
+
+
+def test_an_original_left_in_the_middle_of_a_write(client, slug):
+    """After a power cut SQLite first has to undo the write, which a read-only connection cannot."""
+    add_chapter(slug)
+    variant = make_variant(slug).slug
+    db = projects.project_dir(slug) / "project.db"
+    journal = db.with_name("project.db-journal")
+    with closing(sqlite3.connect(db, isolation_level=None)) as conn:
+        conn.execute("PRAGMA cache_size = 1")
+        conn.execute("BEGIN")
+        conn.execute("UPDATE chapters SET status = 'planned'")
+        conn.execute("CREATE TABLE filler (t TEXT)")
+        for _ in range(200):  # More than the cache holds: written before the commit
+            conn.execute("INSERT INTO filler VALUES (?)", ("x" * 2000,))
+        cut = db.read_bytes(), journal.read_bytes()
+        conn.execute("ROLLBACK")
+    db.write_bytes(cut[0])
+    journal.write_bytes(cut[1])
+    assert overview(client, variant)["step"]["code"] == "adopt_variant"
+    assert chapters.list_chapters(slug)[0].status == "approved"
 
 
 def test_an_error_in_the_program_is_not_hidden(slug, monkeypatch):

@@ -8,6 +8,7 @@ import logging
 import sqlite3
 from collections.abc import Callable
 from contextlib import closing
+from urllib.parse import quote
 
 import yaml
 from pydantic import ValidationError
@@ -62,9 +63,17 @@ MISSING: dict[str, StepCode] = {
 
 
 def get(slug: str) -> Overview:
-    project = projects.get_project(slug)
-    chapter_list = chapters.list_chapters(slug)
-    findings = _read(slug, "findings", lambda: _findings(project))
+    try:
+        return _overview(projects.get_project(slug))
+    except sqlite3.OperationalError as exc:
+        if "locked" not in str(exc):
+            raise
+        raise AppError(503, "overview.busy") from exc
+
+
+def _overview(project: Project) -> Overview:
+    chapter_list = chapters.list_chapters(project.slug)
+    findings = _read(project.slug, "findings", lambda: _findings(project))
     return Overview(
         step=_next_step(project, chapter_list, findings),
         waiting=_waiting(project, findings),
@@ -79,21 +88,17 @@ def _read[T](
     try:
         return load()
     except errors as exc:
-        _raise_if_not_damaged(exc)
+        if not _is_damage(exc):
+            raise
         log.exception("Overview of %s: %s cannot be read", slug, part)
         return None
 
 
-def _raise_if_not_damaged(exc: Exception) -> None:
+def _is_damage(exc: Exception) -> bool:
     """SQLite reports wrong SQL and a database in use with the classes of a damaged one."""
-    text = str(exc)
-    if isinstance(exc, sqlite3.ProgrammingError):
-        raise exc
     if isinstance(exc, sqlite3.OperationalError):
-        if "no such" in text or "syntax error" in text:
-            raise exc
-        if "locked" in text:
-            raise AppError(503, "overview.busy") from exc
+        return not any(text in str(exc) for text in ("no such", "syntax error", "locked"))
+    return not isinstance(exc, sqlite3.ProgrammingError)
 
 
 # --- Next step -------------------------------------------------------------------------
@@ -207,10 +212,25 @@ def _original_is_here(slug: str, original: str) -> bool | None:
 
 
 def _approved_in(original: str) -> set[int]:
-    """The approved chapters of another book. Read-only: `projects.db.connect` would create a
-    missing database and bring an old one up to date."""
-    uri = (projects.project_dir(original) / "project.db").as_uri()
-    with closing(sqlite3.connect(f"{uri}?mode=ro", uri=True, timeout=30)) as conn:
+    """The approved chapters of another book. `projects.db.connect` would create a missing
+    database and bring an old one up to date; this only reads."""
+    uri = _uri((projects.project_dir(original) / "project.db").resolve().as_posix())
+    try:
+        return _approved(f"{uri}?mode=ro")
+    except sqlite3.OperationalError as exc:
+        if "readonly" not in str(exc):
+            raise
+        # A write was cut off, e.g. by a power cut: SQLite has to undo it before anyone can read
+        return _approved(f"{uri}?mode=rw")
+
+
+def _uri(path: str) -> str:
+    """`Path.as_uri` for SQLite, which takes a network share only without a host."""
+    return ("file://" if path.startswith("/") else "file:///") + quote(path, safe="/:")
+
+
+def _approved(uri: str) -> set[int]:
+    with closing(sqlite3.connect(uri, uri=True, timeout=30)) as conn:
         if not conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'chapters'").fetchone():
             raise sqlite3.DatabaseError("no chapters table")
         rows = conn.execute("SELECT number FROM chapters WHERE status = 'approved'")

@@ -141,6 +141,14 @@ def batch_submit(requests: list[dict[str, Any]]) -> str:
     return batch_id
 
 
+def batch_ask(batch_id: str) -> dict[str, Any]:
+    """What the API says about a batch, without booking or repeating anything: whoever takes over
+    the results uses `batch_poll`."""
+    if _batch_poll is anthropic_batch_poll and not get_settings().api_key_configured:
+        raise AppError(400, "llm.no_api_key")
+    return _batch_poll(batch_id)
+
+
 def batch_poll(
     batch_id: str,
     rebuild: batch_repeat.Rebuild | None = None,
@@ -152,11 +160,9 @@ def batch_poll(
     background; until it is done the batch is reported as still in progress, with the number of
     these parts as `repeating` in its counts. `asking`: the caller may wait, so ask right here
     and call `asking()` before each part. Call `batch_done` once the results are stored."""
-    if _batch_poll is anthropic_batch_poll and not get_settings().api_key_configured:
-        raise AppError(400, "llm.no_api_key")
     if (known := batch_repeat.under_way(batch_id)) is not None:
         return known
-    info = _batch_poll(batch_id)
+    info = batch_ask(batch_id)
     if not info.get("results"):
         return info
     _report_results(batch_id, info)

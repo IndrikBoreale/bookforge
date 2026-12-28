@@ -10,6 +10,7 @@ import sqlite3
 from collections.abc import Callable
 from contextlib import suppress
 
+import yaml
 from pydantic import BaseModel, ValidationError
 
 from app import batch_jobs
@@ -170,7 +171,7 @@ def _resumed(slug: str) -> bool:
     if "pending" not in states.values():
         return False
     try:
-        llm.batch_poll(job.batch_id)
+        llm.batch_ask(job.batch_id)
     except AppError as exc:
         if batch_calls.is_lost(exc):
             return False
@@ -297,7 +298,10 @@ def _save_book_info(slug: str, data: _Book, *, keep: bool = False) -> None:
     new = {k: getattr(data, k).strip() for k in names if not (keep and getattr(target.book, k))}
     title = data.title.strip()
     if keep:  # A translation starts with the title of its original
-        original = projects.stored(target.translation_of or "")
+        try:
+            original = projects.stored(target.translation_of or "")
+        except (ValueError, OSError, yaml.YAMLError):  # Damaged: the project keeps its title
+            original = None
         title = title if original and original.title == target.title else ""
     # An empty title is left out: the project keeps its own (#551)
     changes = {"title": title} if title else {}

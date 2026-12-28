@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 import pytest
 
 from app.chapters import store as chapters
+from app.db import connect as global_db
 from app.errors import AppError
 from app.llm import client as llm
 from app.projects import store as projects
@@ -118,3 +119,32 @@ def test_a_title_changed_since_the_loss_stays(client, translation, lost):
     start(client, translation)
     poll(client, translation)
     assert projects.get_project(translation).title == "My title"
+
+
+def test_book_details_arrive_although_the_original_is_damaged(client, slug, translation, lost):
+    """Only the title depends on it: the project keeps its own."""
+    title = projects.get_project(translation).title
+    lost.error = None
+    start(client, translation)
+    (projects.project_dir(slug) / "project.yaml").write_text("title: [", "utf-8")
+    job = poll(client, translation).json()
+    assert (job["status"], job["errors"]) == ("ended", {})
+    project = projects.get_project(translation)
+    assert (project.title, project.book.subtitle) == (title, "A Novel")
+
+
+def test_asking_for_the_old_batch_books_nothing(client, translation, lost):
+    """On another computer `global.db` does not know the batch, so nothing marks it as booked."""
+    lost.usage = {"input_tokens": 1000, "output_tokens": 50}
+    with global_db() as conn:
+        conn.execute("DELETE FROM llm_batch_calls")
+    lost.error = None
+    start(client, translation)
+    assert booked() == 0
+    poll(client, translation)
+    assert booked() == 3  # Two chapters and the book details
+
+
+def booked() -> int:
+    with global_db() as conn:
+        return conn.execute("SELECT COUNT(*) FROM llm_usage").fetchone()[0]

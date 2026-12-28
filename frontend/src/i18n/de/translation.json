@@ -28,7 +28,7 @@
     "ended": "Übersetzung abgeschlossen",
     "failed": "Übersetzung fehlgeschlagen",
     "failedText": "Claude findet die Ergebnisse dieser Übersetzung nicht, zum Beispiel weil du eine ältere Sicherung wiederhergestellt hast oder dein API-Schlüssel zu einem anderen Workspace gehört. Trage dann zuerst wieder den alten Schlüssel ein und starte noch einmal: Hat Claude die Ergebnisse noch, holt BookForge sie ohne neue Kosten. Sonst wird neu übersetzt, und das kostet noch einmal. Schon vorhandene Texte bleiben erhalten.",
-    "resumed": "Claude hatte die frühere Übersetzung noch, deshalb geht sie weiter und du zahlst nicht noch einmal. Sie entspricht dem Original, wie es damals war.",
+    "resumed": "Claude hatte die frühere Übersetzung noch, deshalb geht sie weiter und du zahlst nicht noch einmal. Sie entspricht Original und Glossar, wie sie damals waren; spätere Änderungen sind nicht enthalten. Klickst du danach auf „Erneut übersetzen“, entsteht eine neue Übersetzung, die wieder Geld kostet.",
     "bookFailed": "Die Buchangaben konnten nicht übersetzt werden. Trage sie unter „Buchangaben“ selbst ein.",
     "review": "Prüfen und freigeben",
     "reviewIntro": "Öffne jedes Kapitel, vergleiche mit dem Original, korrigiere und gib es frei. Die Prüfung meldet auch deutsche Namen, die stehen geblieben sind.",
