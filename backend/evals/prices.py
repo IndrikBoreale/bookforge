@@ -9,10 +9,11 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from app.costs import pricing
+from app.costs import calibration, pricing
 
-# Characters per token: as in app/costs/estimate.py, and a deliberately low value for the bound
-EXPECTED_CHARS, SAFE_CHARS = 3.5, 2.5
+# Characters per token: as the app counts German books (nearly all cases are German; English has
+# more), and for the bound a value below everything measured so far (1.97 to 2.05)
+EXPECTED_CHARS, SAFE_CHARS = calibration.DEFAULT["de"], 1.6
 SAFE_OVERHEAD = 500  # tokens the API adds itself (answer format, roles)
 
 

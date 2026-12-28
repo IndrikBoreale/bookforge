@@ -59,19 +59,19 @@ What a grader cannot decide goes into `doubtful.yaml` in the folder of the run, 
 
 | Stage | Suite | Requests | Expected | Default limit |
 |---|---|---|---|---|
-| 1 | `cache` | 10 per layout | $0.45 per layout | $1.50 |
-| 1 | `json` | 20 | $1.17 | $2.00 |
-| 2 | `entities` | 96, batch | $0.49 | $2.50 |
-| 2 | `craft` | 72, batch | $2.71 | $6.00 |
-| 2 | `timeline` | 96, batch | $1.76 | $6.00 |
-| 2 | `approval` | 54, batch | $1.14 | $5.00 |
-| 3 | `passages` | 48 | $2.72 | $6.00 |
-| 3 | `drafts` | 24 | $2.94 | $6.00 |
-| 3 | `judge` | 72 or 32, batch | $0.86 (passages), $0.59 (drafts) | $4.00 |
+| 1 | `cache` | 10 per layout | $0.56 per layout | $1.50 |
+| 1 | `json` | 20 | $1.30 | $2.00 |
+| 2 | `entities` | 96, batch | $0.57 | $2.50 |
+| 2 | `craft` | 72, batch | $2.91 | $6.00 |
+| 2 | `timeline` | 96, batch | $2.00 | $6.00 |
+| 2 | `approval` | 54, batch | $1.32 | $5.00 |
+| 3 | `passages` | 48 | $3.14 | $6.00 |
+| 3 | `drafts` | 24 | $3.10 | $6.00 |
+| 3 | `judge` | 72 or 32, batch | about $1.00 (passages), $0.80 (drafts) | $4.00 |
 
-All amounts are estimates: 3.5 characters per token and an assumed answer length per arm (`output` in the suite), thinking included. The report shows the real usage values of the API and the cost they add up to by the app's price table. Your bill in the Claude Console is what counts.
+All amounts are estimates: 2.0 characters per token (measured on 2026-12-27 with 16 German prompts on Claude Opus 5.5: 1.97 to 2.05; the few English cases have more, so theirs is slightly too high) and an assumed answer length per arm (`output` in the suite), thinking included. The report shows the real usage values of the API and the cost they add up to by the app's price table. Your bill in the Claude Console is what counts.
 
-**The limit is a reserve, not the expected bill.** It is checked before anything is sent, against the most a request could cost: 2.5 characters per token, everything written to the cache, and an answer that fills `max_tokens`, which stays as the app sets it. A batch is paid as a whole, so one that could exceed the limit is split and the next part waits for the real cost of the last. A higher limit means fewer batches and less waiting, not a higher cost. Only the `cache` suite cuts its answers short: nobody reads them, it counts cache tokens.
+**The limit is a reserve, not the expected bill.** It is checked before anything is sent, against the most a request could cost: 1.6 characters per token, everything written to the cache, and an answer that fills `max_tokens`, which stays as the app sets it. A batch is paid as a whole, so one that could exceed the limit is split and the next part waits for the real cost of the last. A higher limit means fewer batches and less waiting, not a higher cost. Only the `cache` suite cuts its answers short: nobody reads them, it counts cache tokens.
 
 **Errors.** The SDK does not repeat requests here. After an overload or a lost connection the tool waits and tries again, shows it, and stops after five errors in a row. Attempts are counted from the start of each `run` or `resume`. What can be billed without a result is a direct call that breaks off after Claude has begun to answer: it is booked at its highest possible cost, and repeating it is paid again. A batch is never sent twice. If the connection breaks while one is being sent, the run stops and asks you to look into the Claude Console first (`resume --batch-id`, which you can repeat with another ID after a typing error).
 

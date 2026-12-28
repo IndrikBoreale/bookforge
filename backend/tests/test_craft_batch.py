@@ -130,7 +130,7 @@ def test_estimate_is_batch_at_half_the_price(client, book):
         input_tokens=estimate["input_tokens"],
         output_tokens=estimate["output_tokens"],
     )
-    assert estimate["cost_usd"] == pytest.approx(direct / 2)
+    assert estimate["cost_usd"] == pytest.approx(direct / 2, abs=1e-5)  # each call is rounded
 
 
 def test_job_is_listed(client, book):

@@ -24,10 +24,23 @@ def test_the_standard_value_until_there_are_enough_calls(project):
 
     result = calibration.chars_per_token()
 
-    assert (result.chars_per_token, result.calls, result.measured) == (2.5, 9, False)
-    assert estimate.tokens("x" * 2500) == 1001
+    assert (result.chars_per_token, result.calls, result.measured) == (2.0, 9, False)
+    assert estimate.tokens("x" * 2000) == 1001
     # Models before Claude 4.7 count fewer tokens for the same text
     assert calibration.chars_per_token("claude-haiku-4-5").chars_per_token == 3.5
+
+
+def test_the_standard_value_follows_the_language_of_the_book(client, project):
+    data = {"title": "The Coast", "genre": "fantasy", "language": "en"}
+    english = client.post("/api/projects", json=data).json()
+
+    def standard(slug, model=None):
+        return calibration.chars_per_token(model, slug).chars_per_token
+
+    assert standard(project["slug"]) == 2.0
+    assert standard(english["slug"]) == 2.5
+    assert standard("a-project-that-is-gone") == 2.0  # the default language
+    assert standard(english["slug"], "claude-haiku-4-5") == 3.5
 
 
 def test_measured_from_input_and_cache_tokens(project):
@@ -107,7 +120,7 @@ def test_output_follows_the_measured_value(project):
 
     calls(project["slug"], 1.8)
 
-    assert (before, estimate.word_tokens(1000)) == (2520, 3500)
+    assert (before, estimate.word_tokens(1000)) == (3150, 3500)
 
 
 def test_each_call_is_priced_by_itself():
