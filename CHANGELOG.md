@@ -6,6 +6,21 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.19.0 (2026-12-27)
+
+### Features
+
+- [4/6] Run the whole-book review as a batch by default and ask refused batch parts once more (PR #503)
+- [5/6] Show costs per function, an outlook to the end of the book and model settings per function (PR #506)
+
+### Fixes
+
+- Show a failed automatic backup on every page of the project, and delete a series with volumes that are not on this computer (PR #490)
+- Keep the series Bible right when a volume leaves, joins or moves, and go on without the last volume (PR #495)
+- Name the entries a moved volume no longer sees, and close gaps in imports and translations of a series (PR #499)
+- [1/6] Record every Claude call per call profile, refuse cut answers and allow profile overrides (PR #500)
+- Use only checked project names in paths when a volume leaves its series (PR #512)
+
 ## 1.18.0 (2026-12-26)
 
 ### Features
