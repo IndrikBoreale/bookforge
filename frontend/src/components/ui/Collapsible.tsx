@@ -40,7 +40,8 @@ export default function Collapsible({
   tip?: ReactNode
   /** Shown next to the heading, e.g. a run button; clicks do not toggle the card */
   actions?: ReactNode
-  /** The card is open as long as it is shown, and its heading closes it instead of folding it */
+  /** The card is open as long as it is shown, and its heading closes it instead of folding it. Once
+   * that is over it stays open, also if the author had folded it before. */
   onClose?: () => void
   children: ReactNode
 }) {
@@ -49,7 +50,7 @@ export default function Collapsible({
   const anchor = useAnchor(id)
   const [dirty, setDirty] = useState(false)
   const [invalid, setInvalid] = useState(0)
-  const [unfolded, toggle] = useRememberedOpen(id, [hash === `#${id}` && key, invalid, ...reasons], defaultOpen)
+  const [unfolded, toggle] = useRememberedOpen(id, [hash === `#${id}` && key, invalid, !!onClose, ...reasons], defaultOpen)
   const open = unfolded || !!onClose
   const Heading = inner ? 'h4' : 'h3'
   return (

@@ -207,6 +207,24 @@ test('empty lists and limits are open, and stay open while they are filled in', 
   await expect(head(page, 'outline.threads')).toHaveAttribute('aria-expanded', 'true')
 })
 
+test('a link on the open page opens a section, which is not remembered', async ({ page, api }) => {
+  const slug = await filledBook(api)
+  await page.goto(`/projects/${slug}/outline`)
+  const threads = head(page, 'outline.threads')
+  await expect(threads).toHaveAttribute('aria-expanded', 'false')
+  await page.goto(`/projects/${slug}/outline#outline-threads`) // Only the anchor changes: the page stays
+  await expect(threads).toHaveAttribute('aria-expanded', 'true')
+  // Gone from the address: it stays open and in place
+  await page.goBack()
+  await expect(page).toHaveURL(`/projects/${slug}/outline`)
+  await expect(threads).toHaveAttribute('aria-expanded', 'true')
+
+  await page.goto('/library')
+  await page.goto(`/projects/${slug}/outline`)
+  await expect(head(page, 'outline.setups')).toHaveAttribute('aria-expanded', 'false')
+  await expect(threads).toHaveAttribute('aria-expanded', 'false')
+})
+
 test('a section the author opened is open the next time', async ({ page, api }) => {
   const slug = await filledBook(api)
   await page.goto(`/projects/${slug}/outline`)

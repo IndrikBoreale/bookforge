@@ -84,7 +84,7 @@ export default function ImportCard({ onImported }: { onImported?: () => void }) 
               )}
             </dd>
           </dl>
-          {info.exists && <p className="hint">{t('backup.exists', { slug: m.project.slug })}</p>}
+          {info.exists && <p className="hint warn">{t('backup.exists', { slug: m.project.slug })}</p>}
           <div className="row">
             {info.exists ? (
               <>
@@ -110,7 +110,7 @@ export default function ImportCard({ onImported }: { onImported?: () => void }) 
             <Link to={`/projects/${encodeURIComponent(result.project.slug)}`}>{result.project.title}</Link>
           </p>
           {result.warnings.map((w) => (
-            <p key={w.code} className="hint">
+            <p key={w.code} className="hint warn">
               {errorText(new ApiError(w.code, w.params))}
             </p>
           ))}
