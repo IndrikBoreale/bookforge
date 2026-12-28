@@ -87,4 +87,5 @@ For a romantasy, search "romantasy" in the genre recipes and click **Apply**: th
 
 Technical spec: [Genres](../features/genres.md)
 Technical spec: [Book info suggestions](../features/prefill.md)
+Planned, not built yet: [Guided interface, covers and costs in view](../features/guided-ui.md)
 Background: [Genre guide](../GENRES.md)
