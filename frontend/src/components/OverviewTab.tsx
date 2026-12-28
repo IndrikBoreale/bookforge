@@ -42,7 +42,7 @@ export default function OverviewTab({ project, onSaved }: { project: Project; on
         <div className="overview-main">
           {data ? <OverviewStep project={project} step={data.step} /> : !error && <Skeleton lines={3} />}
           <BookLabels project={project} />
-          {cover.uploaded && cover.info?.small && <p className="hint">{t('covers.small')}</p>}
+          {cover.uploaded && cover.info?.small && <p className="hint warn">{t('covers.small')}</p>}
           <ErrorMessage error={[...cover.error, error]} />
         </div>
       </div>

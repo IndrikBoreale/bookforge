@@ -4,4 +4,3 @@
 .content-notes .level-2 { color: var(--warn); font-weight: 600; }
 .content-notes .level-3 { color: var(--bad); font-weight: 700; }
 .content-notes tr.stale td { opacity: 0.6; }
-.content-notes .hint.warn { color: var(--warn); }

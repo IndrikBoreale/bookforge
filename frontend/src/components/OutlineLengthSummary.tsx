@@ -16,7 +16,7 @@ export default function OutlineLengthSummary({ length, dirty }: { length: Outlin
       {length.issues.length > 0 && (
         <ul className="issue-list">
           {length.issues.map((issue) => (
-            <li key={issue} className="hint">
+            <li key={issue} className="hint warn">
               {t(`lengthLimits.issue.${issue}`, {
                 short: chapters(length.short_chapters),
                 long: chapters(length.long_chapters),

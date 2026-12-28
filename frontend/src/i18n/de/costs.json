@@ -4,7 +4,8 @@
     "nav": "Kosten",
     "heading": "Kosten und Tokens",
     "overallHeading": "Claude-Kosten über alle Projekte",
-    "intro": "Jeder Claude-Aufruf wird mit Tokens und Kosten erfasst. Die Kosten werden aus der Preistabelle unten berechnet; maßgeblich ist die Rechnung von Anthropic.",
+    "intro": "Jeder Claude-Aufruf wird mit Tokens und Kosten erfasst.",
+    "introMore": "Die Kosten werden aus der Preistabelle unten berechnet; maßgeblich ist die Rechnung von Anthropic.",
     "total": "Gesamt",
     "calls": "Aufrufe",
     "input": "Eingabe",
@@ -23,7 +24,7 @@
     "noProject": "(kein Projekt)",
     "empty": "Noch keine Claude-Aufrufe erfasst.",
     "budget": "Budget",
-    "budgetIntro": "Optionale Kostengrenze für dieses Projekt. Ab 80 % erscheint eine Warnung; ist es aufgebraucht, muss jeder weitere Claude-Aufruf bestätigt werden.",
+    "budgetIntro": "Optionale Kostengrenze für dieses Projekt.",
     "budgetLimit": "Grenze in USD",
     "budgetNone": "Kein Budget festgelegt.",
     "budgetState": "{{spent}} von {{limit}} verbraucht",
@@ -35,7 +36,8 @@
     "estimateExceeds": "Damit würde das Budget überschritten ({{spent}} von {{limit}} verbraucht).",
     "estimateConfirm": "Diese Aktion kostet etwa {{cost}} und würde das Budget überschreiten ({{spent}} von {{limit}} verbraucht). Fortfahren?",
     "pricing": "Preistabelle",
-    "pricingIntro": "USD pro Million Tokens. „Cache geschrieben“ gilt für den 5-Minuten-Cache, „Cache geschrieben (1 Std.)“ für den Stunden-Cache, der den Buchkontext (Skript, Stil) zwischen Entwürfen hält. Anpassen, wenn Anthropic die Preise ändert oder du ein neues Modell nutzt.",
+    "pricingIntro": "USD pro Million Tokens.",
+    "pricingIntroMore": "„Cache geschrieben“ gilt für den 5-Minuten-Cache, „Cache geschrieben (1 Std.)“ für den Stunden-Cache, der den Buchkontext (Skript, Stil) zwischen Entwürfen hält. Anpassen, wenn Anthropic die Preise ändert oder du ein neues Modell nutzt.",
     "model": "Modell",
     "batchDiscount": "Batch-Faktor (0,5 = halber Preis)",
     "addModel": "Modell hinzufügen",
@@ -55,7 +57,7 @@
     },
     "tabDesc": "Claude-Kosten und Tokens dieses Projekts, nach Aktion und Kapitel.",
     "navDesc": "Claude-Kosten aller Projekte, Preistabelle und Budgets.",
-    "budgetTip": "Die Leiste in der Seitenleiste zeigt die Ausgaben gegen diese Grenze. Die Grenze selbst kostet nichts, ist sie erreicht, fragt BookForge vor weiteren Claude-Aufrufen nach, und Abläufe im Hintergrund halten an."
+    "budgetTip": "Die Leiste in der Seitenleiste zeigt die Ausgaben gegen diese Grenze. Die Grenze selbst kostet nichts, ist sie erreicht, fragt BookForge vor weiteren Claude-Aufrufen nach, und Abläufe im Hintergrund halten an. Ab 80 % erscheint eine Warnung."
   },
   "errors": {
     "costs": {

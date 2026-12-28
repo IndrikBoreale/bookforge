@@ -101,7 +101,7 @@ export default function IssueFixCard({ slug, issue, scope, disabled, onApplied, 
             {verification.note && <span className="muted">{verification.note}</span>}
           </div>
           {(verification.new_issues ?? []).length > 0 && (
-            <p className="hint">{t('autofix.verify.newIssues', { n: verification.new_issues?.length })}</p>
+            <p className="hint warn">{t('autofix.verify.newIssues', { n: verification.new_issues?.length })}</p>
           )}
         </div>
       )}

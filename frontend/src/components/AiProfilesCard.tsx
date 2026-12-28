@@ -19,6 +19,7 @@ import { useProfileLabel } from './useCosts'
 import { useErrorText } from './useErrorText'
 import Collapsible from './ui/Collapsible'
 import '../styles/costs.css'
+import Intro from './ui/Intro'
 
 const modelKey = (name: string) => `model ${name}`
 const effortKey = (name: string) => `effort ${name}`
@@ -127,8 +128,8 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
   const changed = (r: ProfileSetting) => !!(r.override.model || r.override.effort || r.override.role)
 
   return (
-    <Collapsible id="costs.ai" title={t('costs.advanced')}>
-      <p className="muted">{t('costs.advancedIntro')}</p>
+    <Collapsible id="costs.ai" title={t('costs.advanced')} unsaved={form.dirty} reasons={[!!error, !!presets.error]}>
+      <Intro textKey="costs.advancedIntro" />
       <ErrorMessage error={loadError} />
       {data && (
         <AiPresets
@@ -174,7 +175,7 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
                           {t('costs.aiInForce', { model: r.model, effort: t(`costs.efforts.${r.effort}`) })}
                         </span>
                       )}
-                      {r.spreads && <span className="warning-text ai-note">{t('costs.aiSpreads')}</span>}
+                      {r.spreads && <span className="muted ai-note">{t('costs.aiSpreads')}</span>}
                       {/* Also here: focus is on this row, far from the button */}
                       {refused && badRow === r.profile && (
                         <span className="warning-text ai-note">{errorText(describe(refused.code, refused.params))}</span>

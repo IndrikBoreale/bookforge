@@ -6,6 +6,7 @@ import { variantsApi, type AdoptedVariant } from '../variantsApi'
 import { ErrorMessage } from './ErrorMessage'
 import Skeleton from './ui/Skeleton'
 import VariantAdoptionNotes from './VariantAdoptionNotes'
+import Intro from './ui/Intro'
 
 type Props = { variant: string; onAdopted: (result: AdoptedVariant) => void }
 
@@ -41,7 +42,7 @@ export default function VariantAdoption({ variant, onAdopted }: Props) {
   return (
     <section className="card stack variant-notice" aria-label={title}>
       <h3>{title}</h3>
-      <p className="muted">{t('variants.adopt.intro', { start })}</p>
+      <Intro textKey="variants.adopt.intro" params={{ start }} />
       <p>
         {t('variants.adopt.brings', { chapters: data.chapters, approved: data.approved, words: fmt.number(data.words) })}
       </p>

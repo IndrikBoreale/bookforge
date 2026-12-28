@@ -11,7 +11,7 @@ export default function UntranslatedRules({ overview, settings }: { overview: Tr
   ].filter(({ rules }) => rules.length > 0)
   if (!groups.length) return null
   return (
-    <div className="hint" role="note">
+    <div className="hint warn" role="note">
       <strong>{t('translation.rulesLeft')}</strong>
       {groups.map(({ label, rules }) => (
         <div key={label}>

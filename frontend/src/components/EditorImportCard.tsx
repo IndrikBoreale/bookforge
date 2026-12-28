@@ -106,7 +106,7 @@ export default function EditorImportCard({ slug }: { slug: string }) {
                 comments: result.comments,
               })}
             </p>
-            {!result.tracked && <p className="hint">{t('editorImport.noTracked')}</p>}
+            {!result.tracked && <p className="hint warn">{t('editorImport.noTracked')}</p>}
             {result.chapters.length === 0 && <p className="muted">{t('editorImport.noChanges')}</p>}
             <ul className="stack editor-chapters">
               {result.chapters.map((item) => (
@@ -133,7 +133,7 @@ export default function EditorImportCard({ slug }: { slug: string }) {
                   {item.comments > 0 && (
                     <p className="small-text muted">{t('editorImport.comments', { count: item.comments })}</p>
                   )}
-                  {item.status === 'stale' && <p className="hint">{t('editorImport.staleHint')}</p>}
+                  {item.status === 'stale' && <p className="hint warn">{t('editorImport.staleHint')}</p>}
                   {open === item.chapter && item.status === 'pending' && (
                     <ChapterChanges
                       slug={slug}

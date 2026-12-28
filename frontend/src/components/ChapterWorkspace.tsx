@@ -18,7 +18,7 @@ export default function ChapterWorkspace({ outdated, steps, plan, editor, footer
   return (
     <div className="chapter-workspace">
       {steps}
-      {outdated && <p className="hint chapter-outdated" role="alert">{t('chapter.outdated')}</p>}
+      {outdated && <p className="hint warn chapter-outdated" role="alert">{t('chapter.outdated')}</p>}
       <div className="chapter-workspace-grid">
         <div className="stack chapter-workspace-main">
           {plan}

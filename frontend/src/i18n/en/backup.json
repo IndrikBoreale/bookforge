@@ -1,7 +1,8 @@
 {
   "backup": {
     "heading": "Backup",
-    "intro": "Projects are not part of the context sync. Export the project as a single file or restore an automatic backup. An automatic backup is written after every chapter approval.",
+    "intro": "Export the project as a single file or restore an automatic backup.",
+    "introMore": "An automatic backup is written after every chapter approval. Projects are not part of the context sync.",
     "export": "Export project",
     "backupNow": "Back up now",
     "failed": "The automatic backup from {{date}} failed.",
@@ -29,7 +30,10 @@
     "settingsUnsaved": "What you changed under “Automatic backups” and have not saved yet is lost.",
     "deleted": "Backup deleted.",
     "settingsHeading": "Automatic backups",
-    "settingsIntro": "Applies to all projects. A cloud-synced folder (OneDrive, Dropbox, iCloud Drive) also protects the backups against a broken disk.",
+    "settingsIntro": "Applies to all projects.",
+    "settingsTip": "A cloud-synced folder (OneDrive, Dropbox, iCloud Drive) also protects the backups against a broken disk.",
+    "stateOn": "on, keeps the latest {{keep}}",
+    "stateOff": "off",
     "enabled": "Back up after every chapter approval",
     "folder": "Backup folder (full path, empty = default)",
     "folderNow": "Backups are saved in:",

@@ -66,8 +66,8 @@ export default function OutlineTab({
       <OutlineEditor key={slug} slug={slug} shared={(project.branch_from ?? 1) - 1} proposals={proposals} limitsVersion={limitsVersion} />
       <StoryMatrix slug={slug} reloadKey={data} />
       <DeriveCard slug={slug} proposals={proposals} />
-      <ThreadsCard threads={threads} list={threadList} locked={replacing > 0} />
-      <SetupsCard setups={setups} threads={threads} list={setupList} locked={replacing > 0} />
+      <ThreadsCard threads={data && threads} list={threadList} locked={replacing > 0} />
+      <SetupsCard setups={data && setups} threads={threads} list={setupList} locked={replacing > 0} />
     </>
   )
 }

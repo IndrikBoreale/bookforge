@@ -121,7 +121,7 @@ export default function BookReviewSection({ slug, onReviewed }: Props) {
           onCancel={() => void stop()}
         />
       )}
-      {job?.status === 'interrupted' && <p className="hint">{t('book.reviewInterrupted')}</p>}
+      {job?.status === 'interrupted' && <p className="hint warn">{t('book.reviewInterrupted')}</p>}
       <ErrorMessage error={reviewError} />
       {report && (
         <div className="stack">
@@ -190,7 +190,7 @@ export default function BookReviewSection({ slug, onReviewed }: Props) {
           )}
 
           <h4>{t('book.checks')}</h4>
-          {report.languagetool === 'unavailable' && <p className="hint">{t('check.ltUnavailable')}</p>}
+          {report.languagetool === 'unavailable' && <p className="hint warn">{t('check.ltUnavailable')}</p>}
           <table className="table">
             <thead>
               <tr>

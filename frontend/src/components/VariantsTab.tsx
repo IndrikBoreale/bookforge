@@ -18,6 +18,7 @@ import VariantComparison from './VariantComparison'
 import VariantUpdate from './VariantUpdate'
 import { useMoney } from './useCosts'
 import '../styles/variants.css'
+import Intro from './ui/Intro'
 
 function CreateForm({ slug, last }: { slug: string; last: number }) {
   const { t } = useTranslation()
@@ -105,7 +106,7 @@ function Versions({ project, data, onUpdated, onDiscarded }: VersionsProps) {
   return (
     <section className="card">
       <h3>{t('variants.heading')}</h3>
-      <p className="muted">{t('variants.intro')}</p>
+      <Intro textKey="variants.intro" />
       {data.variants.length === 0 ? (
         <EmptyState icon={GitBranch} title={t('variants.empty')} />
       ) : (

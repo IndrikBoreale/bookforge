@@ -1,8 +1,8 @@
 {
   "editorImport": {
     "title": "Editor round trip (Word with tracked changes)",
-    "tip": "Reads the Word file your editor returned with \"Track changes\" and comments, locally and without Claude. You accept each change per chapter; comments appear as findings in the chapter text. Runs only when you upload a file.",
-    "intro": "Send the Word file from \"Export for Kindle Create\" to your editor and ask them to work with \"Track changes\" on. Upload the returned file here: changes are placed on the chapters paragraph by paragraph, comments become findings of their chapter. Chapters you changed after the export are left out.",
+    "tip": "Reads the Word file your editor returned with \"Track changes\" and comments, locally and without Claude. You accept each change per chapter; comments appear as findings in the chapter text. Runs only when you upload a file. Changes are placed paragraph by paragraph. Chapters you changed after the export are left out.",
+    "intro": "Send the Word file from \"Export for Kindle Create\" to your editor, ask them to work with \"Track changes\" on, and upload the returned file here.",
     "file": "Returned Word file (.docx)",
     "imported": "{{file}}, imported {{date}}, {{comments}} comment(s).",
     "noTracked": "The file has no tracked changes. Was \"Track changes\" switched on?",

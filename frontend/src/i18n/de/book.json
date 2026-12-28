@@ -14,7 +14,7 @@
     "withClaude": "Logik-Prüfung mit Claude",
     "runReview": "Gesamtprüfung starten",
     "reviewing": "Prüfe das ganze Buch …",
-    "reviewIntro": "Prüft alle Kapitel mit Text: Claude liest das ganze Manuskript auf Widersprüche, Zeitfehler und offene Handlungsfäden. Dazu kommen die Kapitelprüfungen, Abweichungen im Stil und wiederkehrende Wendungen. Die Logik-Prüfung läuft als Batch zum halben Preis, je nach Buchlänge etwa 0,15 bis 0,75 US-Dollar; sie dauert meist unter einer Stunde, höchstens 24 Stunden. Ohne Batch beginnt sie sofort und kostet doppelt so viel.",
+    "reviewIntro": "Claude liest das ganze Manuskript auf Widersprüche, Zeitfehler und offene Handlungsfäden.",
     "reviewedAt": "Letzte Prüfung: {{date}}",
     "reviewInterrupted": "Die letzte Gesamtprüfung wurde durch einen Neustart unterbrochen. Sie läuft nicht von selbst weiter, damit keine Kosten ungefragt entstehen. Starte sie bei Bedarf erneut: Ein bereits abgeschickter Batch wird übernommen, ohne noch einmal zu bezahlen.",
     "continuity": "Logik und Kontinuität",
@@ -37,7 +37,7 @@
     "exportEpub": "EPUB",
     "exportMd": "Markdown",
     "exporting": "Erstelle Datei …",
-    "kindleHint": "In Kindle Create „Neues Projekt aus Datei“ wählen, die Word-Datei öffnen und die vorgeschlagenen Kapitel bestätigen. Danach Titelseite und Impressum als solche markieren.",
+    "kindleHint": "In Kindle Create „Neues Projekt aus Datei“ wählen, die Word-Datei öffnen, die vorgeschlagenen Kapitel bestätigen und danach Titelseite und Impressum als solche markieren.",
     "plan": "Offene Handlungsfäden und Vorausdeutungen",
     "planClear": "Alle verfolgten Fäden und Vorausdeutungen sind aufgelöst.",
     "openSetup": "Offene Vorausdeutung",
@@ -48,8 +48,8 @@
       "summary": "Auswertung"
     },
     "finished": "Buch ist fertig",
-    "finishedHint": "Ein fertiges Buch fordert nicht mehr zum Weiterschreiben auf und zählt in seiner Reihe voll. Kapitel, Bible und Zusammenfassungen bleiben unverändert.",
-    "reviewTip": "Claude liest das ganze Manuskript auf Widersprüche, Zeitfehler und offene Handlungsfäden (als Batch etwa 0,15 bis 0,75 USD); dazu kommen kostenlose lokale Prüfungen. Der Text wird nicht geändert.",
+    "finishedHint": "Ein fertiges Buch fordert nicht mehr zum Weiterschreiben auf und zählt in seiner Reihe voll; Kapitel, Bible und Zusammenfassungen bleiben unverändert.",
+    "reviewTip": "Prüft alle Kapitel mit Text. Zur Logik-Prüfung von Claude kommen kostenlose lokale Prüfungen: die Kapitelprüfungen, Abweichungen im Stil und wiederkehrende Wendungen. Die Logik-Prüfung läuft als Batch zum halben Preis, je nach Buchlänge etwa 0,15 bis 0,75 US-Dollar; sie dauert meist unter einer Stunde, höchstens 24 Stunden. Ohne Batch beginnt sie sofort und kostet doppelt so viel. Der Text wird nicht geändert.",
     "driftTip": "Vergleicht jedes Kapitel lokal mit deinem Stilprofil und der Längenvorgabe. Kostet nichts; zu kurze Kapitel kannst du von hier aus erweitern lassen.",
     "exportAction": "Buch exportieren"
   },
@@ -77,7 +77,7 @@
     "too_short": "Kapitel zu kurz"
   },
   "preflightSeverity": {
-    "error": "Fehler",
+    "error": "Noch offen",
     "warning": "Hinweis"
   },
   "errors": {

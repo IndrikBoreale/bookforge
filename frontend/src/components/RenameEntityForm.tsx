@@ -4,6 +4,7 @@ import type { Entity } from '../bibleApi'
 import { searchApi, type RenameResult } from '../searchApi'
 import { useAction } from '../useApi'
 import { ErrorMessage } from './ErrorMessage'
+import Intro from './ui/Intro'
 
 /** Renames a Story Bible entry in the entry, every chapter text and the book data. */
 export default function RenameEntityForm({
@@ -33,7 +34,7 @@ export default function RenameEntityForm({
 
   return (
     <form className="stack" onSubmit={(e) => void submit(e)}>
-      <p className="muted small-text">{t('search.rename.hint')}</p>
+      <Intro textKey="search.rename.hint" small />
       <div className="inline-form">
         <input
           aria-label={t('search.rename.newName')}

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { THREAD_STATUSES, type PlotThread, type ThreadStatus } from '../outlineApi'
 import EditableList from './EditableList'
 import { ChapterField } from './outlineFields'
+import ListSection from './OutlineListSection'
 import type { ThreadDraft, useThreadList } from './outlineLists'
 
 function ThreadForm({
@@ -37,7 +38,8 @@ function ThreadForm({
 }
 
 type Props = {
-  threads: PlotThread[]
+  /** Null while they load */
+  threads: PlotThread[] | null
   list: ReturnType<typeof useThreadList>
   /** Claude is replacing the proposals: nothing typed into one meanwhile could stay. */
   locked: boolean
@@ -47,11 +49,9 @@ export default function ThreadsCard({ threads, list, locked }: Props) {
   const { t } = useTranslation()
 
   return (
-    <section className="card" inert={locked}>
-      <h3>{t('outline.threads')}</h3>
-      <p className="muted">{t('outline.threadsIntro')}</p>
+    <ListSection kind="threads" items={threads} error={list.error} locked={locked}>
       <EditableList
-        items={threads}
+        items={threads ?? []}
         locked={locked}
         list={list}
         name={(thread) => thread.title}
@@ -98,6 +98,6 @@ export default function ThreadsCard({ threads, list, locked }: Props) {
         addLabel={t('outline.addThread')}
         deleteKey="outline.confirmDelete"
       />
-    </section>
+    </ListSection>
   )
 }

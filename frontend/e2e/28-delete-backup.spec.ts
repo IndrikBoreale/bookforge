@@ -1,7 +1,9 @@
 // Deleting single backups (#388): the question names the backup, warns about a safety backup and
 // about one of another book; only the chosen backup goes, and unsaved input stays.
 import type { Page } from '@playwright/test'
-import { type Api, expect, t, test, tPattern } from './fixtures.ts'
+import { type Api, expect, openSections, t, test, tPattern } from './fixtures.ts'
+
+test.beforeEach(({ page }) => openSections(page))
 
 const backups = (page: Page, reason: string) =>
   page

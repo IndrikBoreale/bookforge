@@ -1,8 +1,8 @@
 {
   "print": {
     "title": "Paperback PDF for KDP Print",
-    "tip": "Typesets the book locally as a print-ready PDF for the paperback (no Claude call, no cost): trim size, mirrored margins, page numbers, running heads, chapters on right-hand pages, hyphenation. Built only when you click the button.",
-    "intro": "Upload the PDF in KDP as the paperback manuscript. The inside margin grows with the page count as KDP requires; the cover is created separately with KDP's cover calculator using the spine width below.",
+    "tip": "Typesets the book locally as a print-ready PDF for the paperback (no Claude call, no cost): trim size, mirrored margins, page numbers, running heads, chapters on right-hand pages, hyphenation. Built only when you click the button. The inside margin grows with the page count as KDP requires; the cover is created separately with KDP's cover calculator using the spine width below.",
+    "intro": "Upload the PDF in KDP as the paperback manuscript.",
     "trim": "Trim size",
     "trims": {
       "5x8": "5 × 8 in (12.7 × 20.3 cm)",

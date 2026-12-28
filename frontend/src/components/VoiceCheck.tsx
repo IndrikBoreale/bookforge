@@ -47,7 +47,7 @@ export default function VoiceCheck() {
       </div>
       <ErrorMessage error={error} />
       {result && (
-        <p className={result.findings ? 'hint' : 'good'}>
+        <p className={result.findings ? 'hint warn' : 'good'}>
           {result.findings
             ? t('voices.found', { count: result.findings })
             : t('voices.nothing', { names: result.characters.join(', ') })}

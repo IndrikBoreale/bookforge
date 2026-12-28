@@ -5,10 +5,16 @@
       "aplus": "A+ content"
     },
     "help": {
-      "cover_brief": "A briefing for a cover designer or an image AI: mood, motifs, colours, lettering, layout and what covers of your genre usually show. The image prompt is in English and describes only the picture; add title and author yourself. One Claude call, only when you click the button.",
-      "aplus": "Image-and-text modules for Amazon A+ content (set up in KDP under Marketing). BookForge keeps headlines under {{aplus_headline}} and texts under {{aplus_text}} characters so they fit common modules; check the module limits in KDP. One Claude call, only when you click the button."
+      "cover_brief": "A briefing for a cover designer or an image AI: mood, motifs, colours, lettering, layout and what covers of your genre usually show.",
+      "aplus": "Image-and-text modules for Amazon A+ content (set up in KDP under Marketing)."
     },
+    "tips": {
+      "cover_brief": "The image prompt is in English and describes only the picture; add title and author yourself. One Claude call, only when you click the button.",
+      "aplus": "BookForge keeps headlines under {{aplus_headline}} and texts under {{aplus_text}} characters so they fit common modules; check the module limits in KDP. One Claude call, only when you click the button."
+    },
+    "stateEmpty": "still empty",
     "cover": {
+      "state": "filled in",
       "mood": "Mood",
       "motifs": "Motifs",
       "palette": "Colours",
@@ -20,6 +26,10 @@
       "onePerLine": "One per line"
     },
     "aplus": {
+      "state_one": "{{count}} module",
+      "state_other": "{{count}} modules",
+      "stateIssues_one": "{{count}} text too long",
+      "stateIssues_other": "{{count}} texts too long",
       "module": "Module {{n}}",
       "headline": "Headline",
       "text": "Text",

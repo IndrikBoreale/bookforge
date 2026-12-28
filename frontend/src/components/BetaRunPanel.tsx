@@ -99,7 +99,7 @@ export default function BetaRunPanel({ slug, readers, onFinished }: { slug: stri
           )}
         </p>
       )}
-      {!running && !e && estimate.error != null && <p className="hint">{errorText(estimate.error)}</p>}
+      {!running && !e && estimate.error != null && <p className="hint warn">{errorText(estimate.error)}</p>}
       <div className="row">
         <button type="button" disabled={busy || running || !e} onClick={() => void start(() => betaReadersApi.startRun(slug, settings), setJob)}>
           {running ? t('betaReaders.run.running') : t('betaReaders.run.start')}

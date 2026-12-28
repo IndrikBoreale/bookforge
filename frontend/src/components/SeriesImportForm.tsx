@@ -23,7 +23,8 @@ export function ImportProgress({ slug, onDone }: { slug: string; onDone?: () => 
 
   if (!data || data.total === 0 || (data.done === data.total && !running)) return null
   return (
-    <div className="hint">
+    // Stopped before the end: it waits for "resume"
+    <div className={running ? 'hint' : 'hint warn'}>
       <span>{t('bookImport.progress', { done: data.done, total: data.total })}</span>{' '}
       {!running && (
         <>

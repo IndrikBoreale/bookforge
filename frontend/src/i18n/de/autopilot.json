@@ -1,7 +1,7 @@
 {
   "autopilot": {
     "heading": "Autopilot",
-    "intro": "Der Autopilot schreibt (falls nötig) den Entwurf, prüft das Kapitel mit deinen Qualitätsschwellen und überarbeitet gezielt einzelne Passagen, bis die Schwellen erfüllt sind, die Runden aufgebraucht sind oder das Kostenlimit erreicht ist. Jede Runde wird als eigene Version gespeichert. Freigeben musst du weiterhin selbst.",
+    "intro": "Der Autopilot schreibt (falls nötig) den Entwurf, prüft das Kapitel mit deinen Qualitätsschwellen und überarbeitet gezielt einzelne Passagen, bis die Schwellen erfüllt sind, die Runden aufgebraucht sind oder das Kostenlimit erreicht ist.",
     "estimate": "Geschätzte Kosten: typisch {{typical}}, höchstens {{max}}.",
     "exceedsBudget": "Das kann das Projektbudget überschreiten.",
     "confirmStart": "Autopilot starten? Geschätzte Kosten: typisch {{typical}}, höchstens {{max}}.",

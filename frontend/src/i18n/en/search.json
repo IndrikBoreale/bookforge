@@ -3,7 +3,8 @@
   "tabDesc": { "search": "Find a word or phrase in every chapter and replace it throughout the book." },
   "search": {
     "action": "Search the book",
-    "intro": "Searches the current text of every chapter. The search text is taken literally; no Claude call, no cost.",
+    "intro": "Searches the current text of every chapter.",
+    "introMore": "The search text is taken literally; no Claude call, no cost.",
     "query": "Search for …",
     "search": "Search",
     "searching": "Searching …",
@@ -25,7 +26,8 @@
     "replaced": "{{count}} replacement(s) in {{chapters}} chapter(s).",
     "rename": {
       "action": "Rename",
-      "hint": "Replaces the name in this entry, every chapter text (including the genitive, e.g. \"Maras\"), summaries, scene plans, the outline, plot threads, the timeline, the other Bible entries, the project description, the KDP texts and your own texts for the appendices and content notes. Aliases stay. Approved chapters lose their approval.",
+      "hint": "Replaces the name everywhere in this book; approved chapters lose their approval.",
+      "hintMore": "It is replaced in this entry, every chapter text (including the genitive, e.g. \"Maras\"), summaries, scene plans, the outline, plot threads, the timeline, the other Bible entries, the project description, the KDP texts and your own texts for the appendices and content notes. Aliases stay.",
       "newName": "New name",
       "keepAlias": "Keep the old name as an alias",
       "submit": "Rename everywhere",

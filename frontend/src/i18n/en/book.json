@@ -14,7 +14,7 @@
     "withClaude": "Logic review with Claude",
     "runReview": "Start full review",
     "reviewing": "Reviewing the whole book …",
-    "reviewIntro": "Reviews all chapters with text: Claude reads the full manuscript for contradictions, timeline errors and open plot threads. Plus the chapter checks, style deviations and recurring phrases. The logic review runs as a batch at half the price, roughly 0.15 to 0.75 USD depending on book length; it usually takes under an hour, at most 24 hours. Without the batch it starts at once and costs twice as much.",
+    "reviewIntro": "Claude reads the full manuscript for contradictions, timeline errors and open plot threads.",
     "reviewedAt": "Last review: {{date}}",
     "reviewInterrupted": "The last full review was interrupted by a restart. It does not continue on its own, so no costs arise unasked. Start it again when you want: a batch that was already sent is picked up without paying again.",
     "continuity": "Logic and continuity",
@@ -37,7 +37,7 @@
     "exportEpub": "EPUB",
     "exportMd": "Markdown",
     "exporting": "Creating file …",
-    "kindleHint": "In Kindle Create choose “New project from file”, open the Word file and confirm the suggested chapters. Then mark the title page and copyright page as such.",
+    "kindleHint": "In Kindle Create choose “New project from file”, open the Word file, confirm the suggested chapters and then mark the title page and copyright page as such.",
     "plan": "Open plot threads and setups",
     "planClear": "All tracked threads and setups are resolved.",
     "openSetup": "Open setup",
@@ -48,8 +48,8 @@
       "summary": "Summary"
     },
     "finished": "Book is finished",
-    "finishedHint": "A finished book no longer asks you to continue writing and counts fully in its series. Chapters, Bible and summaries stay as they are.",
-    "reviewTip": "Claude reads the whole manuscript for contradictions, timeline errors and open plot threads (as a batch about 0.15 to 0.75 USD), plus free local checks. The text is not changed.",
+    "finishedHint": "A finished book no longer asks you to continue writing and counts fully in its series; chapters, Bible and summaries stay as they are.",
+    "reviewTip": "Reviews all chapters with text. Claude's logic review is joined by free local checks: the chapter checks, style deviations and recurring phrases. The logic review runs as a batch at half the price, roughly 0.15 to 0.75 USD depending on book length; it usually takes under an hour, at most 24 hours. Without the batch it starts at once and costs twice as much. The text is not changed.",
     "driftTip": "Compares each chapter locally with your style profile and length requirements. Costs nothing; chapters that are too short can be lengthened from here.",
     "exportAction": "Export book"
   },
@@ -77,7 +77,7 @@
     "too_short": "chapter too short"
   },
   "preflightSeverity": {
-    "error": "Error",
+    "error": "To do",
     "warning": "Note"
   },
   "errors": {

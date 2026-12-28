@@ -1,10 +1,12 @@
 {
   "contextBudget": {
     "heading": "Context budget",
-    "intro": "How much of the earlier book goes into each chapter prompt. The latest chapters go along with their full summary, older ones as one condensed \"story so far\". This keeps the cost per chapter from growing with the book.",
+    "intro": "How much of the earlier book goes into each chapter prompt.",
+    "tip": "The latest chapters go along with their full summary, older ones as one condensed \"story so far\". This keeps the cost per chapter from growing with the book.",
+    "state": "latest {{chapters}} chapters in full, condensed every {{every}} chapters",
     "recentChapters": "Latest chapters with full summary",
     "recapEvery": "Condense the recap every … chapters",
-    "recapEveryHint": "Smaller: a fresher recap, more often one short call on approval. Larger: more full summaries in the prompt."
+    "recapEveryHint": "A smaller number means a fresher recap and more often one short call on approval, a larger one more full summaries in the prompt."
   },
   "costs": {
     "actions": {

@@ -108,7 +108,7 @@ export default function PrintCard({ project, onSaved, ready }: Props) {
             <span className="muted">{t('print.builtAt', { date: fmt.date(last.built_at, 'medium') })}</span>
           </p>
           {last.warnings.map((code) => (
-            <p key={code} className="hint">
+            <p key={code} className="hint warn">
               {t(`print.warning.${code}`)}
             </p>
           ))}
