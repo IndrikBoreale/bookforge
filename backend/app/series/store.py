@@ -80,9 +80,10 @@ def get_series(slug: str) -> Series:
     return series
 
 
-def series_of_volume(project_slug: str) -> Series | None:
-    """The series that lists the project itself as a volume."""
-    return next((s for s in list_series() if project_slug in s.volumes), None)
+def series_of_volume(project_slug: str, among: list[Series] | None = None) -> Series | None:
+    """The series that lists the project itself as a volume, out of `among` or all."""
+    found = list_series() if among is None else among
+    return next((s for s in found if project_slug in s.volumes), None)
 
 
 @keeps_slug
@@ -127,11 +128,11 @@ def _shared_value(series: Series, field: SharedField) -> object:
     return value.model_copy(deep=True) if hasattr(value, "model_copy") else list(value)
 
 
-def resolve(project: Project) -> Project:
+def resolve(project: Project, among: list[Series] | None = None) -> Project:
     """Fill in series membership and the shared settings the volume doesn't override. A plot
     variant takes the place of its original."""
     book = project.variant_of or project.slug
-    series = series_of_volume(book)
+    series = series_of_volume(book, among)
     if series is None:
         if project.series is None and project.volume is None:
             return project
