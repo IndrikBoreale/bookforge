@@ -63,7 +63,7 @@ A publisher asks for 80,000 to 90,000 words in 24 to 30 chapters of at most 4,00
 
 ## Tips and limits
 
-- **Propose outline** replaces the current outline and its unconfirmed planned threads and setups; confirmed ones are kept. **Derive from the script** never changes the outline itself.
+- **Propose outline** replaces the current outline and its unconfirmed planned threads and setups; confirmed ones are kept, and so are proposals that belong to chapters already written. Claude knows what is kept and does not propose it again. Of what is kept, only unconfirmed proposals get a new planned chapter for their resolution or payoff that fits the new outline; if you want to keep a chapter you chose, confirm the entry first. **Derive from the script** never changes the outline itself.
 - The resolution of a thread cannot come before it opens, and a payoff cannot come before its setup is planted.
 - If you reopen a chapter, change it and approve it again, only the new text counts: a setup the old text paid off is open again unless the new text pays it off too, and the unconfirmed proposals from the old text are replaced. Proposals that a later chapter has already developed, resolved or paid off stay, and so do threads planned from the script.
 - If you delete a chapter that was already approved (**Delete chapter**, *Kapitel löschen*), the threads it resolved and the setups it paid off are open again, and its unconfirmed proposals go. Threads and setups you added or confirmed stay. So does a status you set yourself, unless the deleted chapter did the same: if you marked a thread as resolved and the chapter resolved it too, it is open again.
