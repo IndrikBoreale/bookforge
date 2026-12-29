@@ -57,6 +57,8 @@
     "moved_one": "{{count}} Eintrag steht jetzt neu in der Reihen-Bible.",
     "moved_other": "{{count}} Einträge stehen jetzt neu in der Reihen-Bible.",
     "described": "Schon in der Reihe, ab diesem Band neu beschrieben: {{names}}.",
+    "unchanged": "Schon in der Reihe, ohne etwas Neues: {{names}}.",
+    "skipped": "Inzwischen an anderer Stelle bestätigt oder entfernt, deshalb wirkt deine Änderung oder Abwahl hier nicht: {{names}}.",
     "kept": "Diese Einträge bleiben im Band, weil sie sich mit einem Eintrag der Reihen-Bible überschneiden: {{names}}. Spätere Bände kennen sie nicht.",
     "openBible": "Story Bible öffnen",
     "waiting_one": "{{count}} Vorschlag aus dem Import wartet auf dich.",

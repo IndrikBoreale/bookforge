@@ -18,14 +18,18 @@ import Skeleton from './ui/Skeleton'
 
 const POLL_MS = 3000
 
+/** The answer with names for `skipped`. */
+type Shown = Omit<ReviewResult, 'skipped'> & { skipped: string[] }
+
 /** Everything an import proposes on one page, accepted with one click (M34). */
 export default function ImportReviewTab({ slug }: { slug: string }) {
   const { t } = useTranslation()
   const { data, error: loadError, reload } = useApiData(() => bookImportApi.review(slug), [slug])
   const pollError = usePolling(!!data?.running, reload, POLL_MS)
   const { run, busy, error } = useAction()
-  const [result, setResult] = useState<ReviewResult | null>(null)
-  const review = useImportReview(data?.entries ?? [])
+  const [result, setResult] = useState<Shown | null>(null)
+  const entries = data?.entries ?? []
+  const review = useImportReview(entries)
   const form = useRef<HTMLFormElement>(null)
   useUnsavedInput({ dirty: review.dirty, busy, onDiscard: review.discard, form })
 
@@ -35,13 +39,17 @@ export default function ImportReviewTab({ slug }: { slug: string }) {
     // A name that is missing opens its group
     if (!form.current?.reportValidity()) return
     setResult(null)
-    const done = await run(() => bookImportApi.applyReview(slug, review.decision()))
-    if (done) {
-      setResult(done)
-      review.discard()
-    }
-    // After an error too: a part may be done
-    await reload()
+    const names = new Map(entries.map((entry) => [entry.id, review.draft(entry).name]))
+    const done = await run(async () => {
+      try {
+        return await bookImportApi.applyReview(slug, review.decision())
+      } finally {
+        await reload() // After an error too: a part may be done
+      }
+    })
+    if (!done) return
+    setResult({ ...done, skipped: done.skipped.map((id) => names.get(id) ?? '') })
+    review.discard()
   }
 
   // One group per kind of proposal
@@ -115,15 +123,17 @@ export default function ImportReviewTab({ slug }: { slug: string }) {
   )
 }
 
-function Result({ slug, result, inSeries }: { slug: string; result: ReviewResult; inSeries: boolean }) {
+function Result({ slug, result, inSeries }: { slug: string; result: Shown; inSeries: boolean }) {
   const { t } = useTranslation()
-  const { accepted, rejected, moved, described, kept } = result
+  const { accepted, rejected, moved, described, unchanged, kept, skipped } = result
   return (
     <div className="stack" role="status">
       <p className="hint">
         {t('importReview.done', { accepted, rejected })} {inSeries && moved.length > 0 && t('importReview.moved', { count: moved.length })}
       </p>
       {described.length > 0 && <p className="hint">{t('importReview.described', { names: described.join(', ') })}</p>}
+      {unchanged.length > 0 && <p className="hint">{t('importReview.unchanged', { names: unchanged.join(', ') })}</p>}
+      {skipped.length > 0 && <p className="hint warn">{t('importReview.skipped', { names: skipped.join(', ') })}</p>}
       {kept.length > 0 && (
         <p className="hint warn">
           {t('importReview.kept', { names: kept.join(', ') })}{' '}

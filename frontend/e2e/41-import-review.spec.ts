@@ -85,7 +85,8 @@ test('all and none of a group, and the question before a selection is lost', asy
 
 test('an entry that clashes is named, and nothing can be accepted while the import runs', async ({ page, api }) => {
   const { series, slug } = await importedVolume(api, page)
-  await api.call('POST', `/series/${series}/bible`, { type: 'character', name: 'Ivo', description: 'Schiffsjunge.' })
+  // Without a description: one the author wrote for this volume would stay
+  await api.call('POST', `/series/${series}/bible`, { type: 'character', name: 'Ivo' })
   await api.call('POST', `/series/${series}/bible`, { type: 'place', name: 'Klippe', aliases: ['Möwenfels'] })
   let running = true
   await page.route(`**/api/projects/${slug}/import/review`, async (route) => {

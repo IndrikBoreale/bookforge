@@ -56,13 +56,28 @@ def apply(slug: str, decision: ReviewDecision) -> ReviewResult:
         if accepted or rejected or (series and into_series.waiting(series, slug)):
             backup.auto_backup_safely(slug)
         with writing(slug) as conn:
-            accepted, rejected = _plan(bible.entities.list(conn), decision)
+            entities = bible.entities.list(conn)
+            accepted, rejected = _plan(entities, decision)
             for entity in rejected:
                 bible.remove(conn, entity, remember_rejection=True)
             for entity_id, entity in accepted.items():
                 bible.entities.update(conn, entity_id, entity.model_dump())
         changes = into_series.move(series, slug) if series else SeriesChanges()
-        return ReviewResult(accepted=len(accepted), rejected=len(rejected), **changes.model_dump())
+        return ReviewResult(
+            accepted=len(accepted),
+            rejected=len(rejected),
+            skipped=_skipped(entities, decision),
+            **changes.model_dump(),
+        )
+
+
+def _skipped(entities: list[Entity], decision: ReviewDecision) -> list[int]:
+    """What the author decided here for entries that were confirmed or removed elsewhere."""
+    status = {e.id: e.status for e in entities}
+    edited = [c.id for c in decision.accept if len(c.model_dump(exclude_none=True)) > 1]
+    return [i for i in edited if status.get(i) != "proposed"] + [
+        i for i in decision.reject if status.get(i) == "confirmed"
+    ]
 
 
 def _names(entity: EntityCreate | Entity) -> dict[str, str]:

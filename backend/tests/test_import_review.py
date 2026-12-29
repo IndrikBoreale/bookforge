@@ -116,6 +116,7 @@ def test_what_the_author_confirmed_is_never_rejected_or_edited(client, series, v
     edit = {"id": found["Ivo"], "description": "Anders"}
     response = send(client, volume, [edit], [found["Mara"], found["Skarvik"]])
     assert (response.json()["accepted"], response.json()["rejected"]) == (0, 1)
+    assert response.json()["skipped"] == [found["Ivo"], found["Mara"]]
     entries = in_series(series)
     assert entries["Mara"].description == "Fischerin" and entries["Ivo"].description == "Kapitän"
     assert bible.rejected_names(volume) == {"skarvik"}

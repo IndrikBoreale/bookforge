@@ -57,6 +57,8 @@
     "moved_one": "{{count}} entry is new in the series Bible.",
     "moved_other": "{{count}} entries are new in the series Bible.",
     "described": "Already in the series, described anew from this volume on: {{names}}.",
+    "unchanged": "Already in the series, with nothing new: {{names}}.",
+    "skipped": "Confirmed or removed elsewhere in the meantime, so your edit or deselection here has no effect: {{names}}.",
     "kept": "These entries stay in the volume because they overlap with an entry of the series Bible: {{names}}. Later volumes do not know them.",
     "openBible": "Open Story Bible",
     "waiting_one": "{{count}} suggestion from the import is waiting for you.",

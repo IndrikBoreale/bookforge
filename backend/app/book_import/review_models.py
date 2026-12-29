@@ -54,6 +54,9 @@ class SeriesChanges(BaseModel):
         default_factory=list,
         description="Already in the series; described anew from this volume on.",
     )
+    unchanged: list[str] = Field(
+        default_factory=list, description="Already in the series, with nothing new to say."
+    )
     kept: list[str] = Field(
         default_factory=list, description="Confirmed, but they clash and stay in the volume."
     )
@@ -62,3 +65,6 @@ class SeriesChanges(BaseModel):
 class ReviewResult(SeriesChanges):
     accepted: int
     rejected: int
+    skipped: list[int] = Field(
+        description="Confirmed or removed elsewhere meanwhile: the edit or rejection had no effect."
+    )
