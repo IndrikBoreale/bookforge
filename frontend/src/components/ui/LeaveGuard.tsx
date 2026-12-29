@@ -17,6 +17,8 @@ type Props = {
   onDiscard: () => void
   /** The author stays, maybe while `onSave` is still running. */
   onStay: () => void
+  /** The question opens or is over. */
+  onAsking: (now: boolean) => void
 }
 
 /**
@@ -25,7 +27,7 @@ type Props = {
  * Only `UnsavedInputGuard` renders it, forms register with `useUnsavedInput`: the router knows only
  * one question at a time.
  */
-export default function LeaveGuard({ dirty, onStay, ...dialog }: Props) {
+export default function LeaveGuard({ dirty, onStay, onAsking, ...dialog }: Props) {
   const field = useLastField()
   const navigate = useNavigate()
   const { stepBlocked, whenSettled } = useHistoryDistance()
@@ -39,6 +41,16 @@ export default function LeaveGuard({ dirty, onStay, ...dialog }: Props) {
     [dirty, stepBlocked],
   )
   const blocker = useBlocker(shouldBlock)
+  const asking = blocker.state === 'blocked'
+  const latestOnAsking = useRef(onAsking)
+  useLayoutEffect(() => {
+    latestOnAsking.current = onAsking
+  })
+  useLayoutEffect(() => {
+    if (!asking) return
+    latestOnAsking.current(true)
+    return () => latestOnAsking.current(false)
+  }, [asking])
 
   // Everything is discarded or saved, by the dialog or by a request that was still running: go on.
   // The old view may stay until the next page has loaded, but there is nothing left to ask about.
@@ -95,7 +107,7 @@ function returnTo({ el, start, end }: Field) {
   if (start !== null) el.setSelectionRange(start, end)
 }
 
-type DialogProps = Omit<Props, 'dirty'> & { field: RefObject<Field | null> }
+type DialogProps = Omit<Props, 'dirty' | 'onAsking'> & { field: RefObject<Field | null> }
 
 function LeaveDialog({ busy, notStored, field, onSave, onDiscard, onStay }: DialogProps) {
   const { t } = useTranslation()

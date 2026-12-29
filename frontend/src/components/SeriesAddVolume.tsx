@@ -18,7 +18,7 @@ export default function SeriesAddVolume({ series, projects, onAdded }: { series:
     { title: '' },
     ({ title }) => seriesApi.nextVolume(series.slug, title.trim()),
     (project) => navigate(`/projects/${encodeURIComponent(project.slug)}`),
-    ({ title }) => title.trim(),
+    { reload: onAdded, comparable: ({ title }) => title.trim() },
   )
   const candidates = projects.filter(
     (p) => !p.series && !p.translation_of && p.language === series.language && (p.genre === null || p.genre === series.genre),

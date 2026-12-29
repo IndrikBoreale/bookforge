@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import { projectsApi } from '../projectsApi'
@@ -40,6 +40,14 @@ export default function SeriesPage() {
   // Never the costs of the series that was open before, nor its volumes and texts
   const costs = loaded?.of === slug ? loaded.costs : null
   const series = seriesData.data?.slug === slug ? seriesData.data : null
+  const current = useRef(slug)
+  useLayoutEffect(() => {
+    current.current = slug
+  })
+  /** The answer to a change; it may come after the author has opened another series. */
+  const show = (updated: SeriesDetail) => {
+    if (updated.slug === current.current) seriesData.setData(updated)
+  }
   const costAnchor = useAnchor('costs')
   const load = () => Promise.all([seriesData.reload(), projectsData.reload()])
   const { attempt, error: actionError } = useAction({ reload: load })
@@ -50,13 +58,13 @@ export default function SeriesPage() {
   async function updateVolume(action: () => Promise<SeriesDetail | null>) {
     const updated = await attempt(action)
     if (!updated) return
-    seriesData.setData(updated)
+    show(updated)
     if (moved && !updated.volumes.includes(moved.volume)) setMoved(null)
   }
 
   async function moveVolume(volume: string, volumes: string[]) {
     const updated = await attempt(() => seriesApi.update(slug, { volumes }))
-    seriesData.setData(updated)
+    show(updated)
     setMoved({ series: slug, volume, hidden: updated.no_longer_seen })
   }
 
@@ -119,7 +127,7 @@ export default function SeriesPage() {
       </section>
 
       <SeriesBible series={series} />
-      <SeriesSettings series={series} onSaved={seriesData.setData} />
+      <SeriesSettings series={series} onSaved={show} />
     </main>
   )
 }

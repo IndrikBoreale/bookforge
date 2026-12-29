@@ -1,7 +1,7 @@
 // The volumes of a series as a list (M33): order, recap and removing are in a menu per volume, the
 // Series Bible and the settings follow closed.
 import type { Page } from '@playwright/test'
-import { type Api, expect, t, test, tPattern, unfold, volumeAction } from './fixtures.ts'
+import { type Api, expect, hold, t, test, tPattern, unfold, volumeAction } from './fixtures.ts'
 
 type Series = { volumes: string[] }
 
@@ -98,11 +98,11 @@ test('leaving asks for input in the closed settings of the series and for the ti
   await leave()
   await question.getByRole('button', { name: t('leave.stay'), exact: true }).click()
   await expect(question).toBeHidden()
-  await page.getByRole('textbox', { name: t('series.nextVolumeTitle') }).fill('Band drei')
+  await page.getByRole('textbox', { name: t('series.nextVolumeTitle') }).fill(`Band drei ${series}`)
   await leave()
   await question.getByRole('button', { name: t('leave.save'), exact: true }).click()
   await expect(page).toHaveURL('/library')
-  expect(await api.call('GET', `/series/${series}`)).toMatchObject({ description: 'Neu', volume_info: [{}, {}, { title: 'Band drei' }] })
+  expect(await api.call('GET', `/series/${series}`)).toMatchObject({ description: 'Neu', volume_info: [{}, {}, { title: `Band drei ${series}` }] })
 })
 
 test('the closed sections say what is not saved, and a refused save opens them again', async ({ page, api }) => {
@@ -135,4 +135,80 @@ test('the link in the Story Bible of a volume opens the Series Bible', async ({ 
   await expect(page).toHaveURL(`/series/${series}#series-bible`)
   await expect(page.getByRole('button', { name: t('bible.add') })).toBeVisible()
   await expect(page.getByRole('button', { name: t('series.delete') })).toBeHidden()
+})
+
+const question = (page: Page) => page.getByRole('alertdialog', { name: t('leave.title') })
+const answer = (page: Page, key: string) => question(page).getByRole('button', { name: t(key), exact: true }).click()
+const toLibrary = (page: Page) => page.getByRole('link', { name: t('nav.library'), exact: true }).click()
+const nextTitle = (page: Page) => page.getByRole('textbox', { name: t('series.nextVolumeTitle') })
+const startNext = (page: Page) => page.getByRole('button', { name: t('series.nextVolume'), exact: true }).click()
+
+// The worker's tests share one data folder, and a title gives the name of the folder
+test('the next volume is created and opened', async ({ page, api }) => {
+  const { series, first } = await twoVolumes(api)
+  await page.goto(`/series/${series}`)
+  await nextTitle(page).fill(`Band drei ${first}`)
+  await startNext(page)
+  await expect(page).toHaveURL(new RegExp(`/projects/band-drei-${first}`))
+  await expect(question(page)).toBeHidden()
+})
+
+test('a volume created by "save and leave" is listed if the author stays after all', async ({ page, api }) => {
+  const { series, first } = await twoVolumes(api)
+  await page.route(`**/api/series/${series}`, (route) => (route.request().method() === 'PATCH' ? route.abort() : route.fallback()))
+  await page.goto(`/series/${series}#series-settings`)
+  await page.getByRole('textbox', { name: t('series.description') }).fill('Neu')
+  await nextTitle(page).fill(`Band drei ${first}`)
+  await toLibrary(page)
+  await answer(page, 'leave.save')
+  await expect(question(page).getByRole('alert')).toBeVisible()
+  await answer(page, 'leave.stay')
+  await expect(row(page, `Band drei ${first}`)).toBeVisible()
+  await expect(nextTitle(page)).toHaveValue('')
+  await expect(page.getByRole('textbox', { name: t('series.description') })).toHaveValue('Neu')
+})
+
+for (const leave of ['wait', 'discard'] as const) {
+  test(`leaving while the next volume is created does not lead to it: ${leave}`, async ({ page, api }) => {
+    const { series, first } = await twoVolumes(api)
+    const request = await hold(page, 'POST', `/series/${series}/volumes/next`)
+    await page.goto(`/series/${series}`)
+    await nextTitle(page).fill(`Band drei ${first}`)
+    await startNext(page)
+    await request.arrived
+    await toLibrary(page)
+    await expect(question(page)).toBeVisible()
+    if (leave === 'discard') {
+      await answer(page, 'leave.discard')
+      await expect(page).toHaveURL('/library')
+    }
+    const opened: string[] = []
+    page.on('framenavigated', (frame) => opened.push(new URL(frame.url()).pathname))
+    await request.release()
+    await expect(page).toHaveURL('/library')
+    await expect(page.getByRole('heading', { level: 1 }).or(page.getByRole('heading', { level: 2 })).first()).toBeVisible()
+    expect(opened.filter((path) => path.startsWith('/projects/'))).toEqual([])
+    expect((await api.call<Series>('GET', `/series/${series}`)).volumes).toHaveLength(3)
+  })
+}
+
+test('a late answer of one series does not replace the other one that is open by now', async ({ page, api }) => {
+  const a = await twoVolumes(api)
+  const b = await twoVolumes(api)
+  await page.goto(`/series/${a.series}`)
+  await expect(row(page, 'Band eins')).toBeVisible()
+  // Two steps in the history of the app, as no link leads from one series to another
+  await page.getByRole('link', { name: t('nav.projects') }).first().click()
+  await page.getByRole('main').locator(`a[href="/series/${b.series}"]`).click()
+  await expect(row(page, 'Band eins')).toBeVisible()
+  const request = await hold(page, 'PATCH', `/series/${b.series}`)
+  await volumeAction(row(page, 'Band zwei'), 'series.moveUp')
+  await request.arrived
+  await page.evaluate('history.go(-2)')
+  await expect(page).toHaveURL(`/series/${a.series}`)
+  await expect(menuButton(page, 1, 'Band eins')).toBeVisible()
+  await request.release()
+  await expect.poll(async () => (await api.call<Series>('GET', `/series/${b.series}`)).volumes).toEqual([b.second, b.first])
+  await expect(menuButton(page, 1, 'Band eins')).toBeVisible()
+  await expect(row(page, 'Band eins').getByRole('link')).toHaveAttribute('href', `/projects/${a.first}`)
 })
