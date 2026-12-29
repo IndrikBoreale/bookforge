@@ -9,7 +9,7 @@
     "dev": "vite",
     "prebuild": "npm run gen:api",
     "build": "tsc -b && vite build",
-    "lint": "oxlint && node scripts/check-i18n.mjs && node scripts/check-size.mjs",
+    "lint": "oxlint && node scripts/check-i18n.mjs && node scripts/check-size.mjs && node scripts/check-on-blur.mjs",
     "preview": "vite preview",
     "gen:api": "uv run --directory ../backend python scripts/export_openapi.py ../frontend/openapi.json && openapi-typescript openapi.json --output src/api.gen.ts",
     "check:i18n": "node scripts/check-i18n.mjs",

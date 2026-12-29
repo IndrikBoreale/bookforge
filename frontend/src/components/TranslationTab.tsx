@@ -1,10 +1,12 @@
 import { Languages } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ApiError, type Project } from '../api'
 import { isTranslationRunning, translationApi, type GlossaryEntry } from '../translationApi'
 import { useAction } from '../useApi'
 import { useJob } from '../useJob'
+import { useSavedOnBlur } from '../useSavedOnBlur'
 import { useCostEstimate } from './useCosts'
 import { ErrorMessage } from './ErrorMessage'
 import { useErrorText } from './useErrorText'
@@ -15,6 +17,8 @@ import UntranslatedRules from './UntranslatedRules'
 import InfoTip from './ui/InfoTip'
 
 const POLL_MS = 30_000
+
+type EntryChange = { id: number } & Partial<Pick<GlossaryEntry, 'name' | 'keep' | 'status'>>
 
 export default function TranslationTab({ project }: { project: Project }) {
   const { t } = useTranslation()
@@ -38,10 +42,46 @@ export default function TranslationTab({ project }: { project: Project }) {
   const batchCost = useCostEstimate(slug, 'translation', undefined, (data?.to_translate.length ?? 0) > 0)
   const job = data?.job ?? null
   const failed = job?.status === 'failed'
-  const error = [actionError, ...overview.error]
+  // The English names by entry; one that is being typed counts as unsaved until it is stored
+  const names = useSavedOnBlur<Record<string, string>, GlossaryEntry[], EntryChange>({
+    data: data?.glossary ?? null,
+    textsOf: (entries) => Object.fromEntries((entries ?? []).map((g) => [g.source_id, g.name])),
+    store: async (entries, texts, change) => {
+      const [id, name] = Object.entries(texts)[0] ?? []
+      const patch = change ?? { id: Number(id), name: (name ?? '').trim() }
+      const { id: sourceId, ...changes } = patch
+      // An emptied name is no name: the stored one comes back. The same for an entry that is gone
+      const entry = entries?.find((g) => g.source_id === sourceId)
+      if (changes.name === '' || !entries || !entry) return entries ?? []
+      if (entry.keep) delete changes.name // It was typed before the original name was kept
+      const saved = await translationApi.updateGlossary(slug, sourceId, changes)
+      return entries.map((g) => (g.source_id === sourceId ? saved : g))
+    },
+    onStored: (glossary) => overview.setJob((d) => (d ? { ...d, glossary } : d)),
+  })
+  const error = [names.error, actionError, ...overview.error]
+  // Claude's answer replaces the entries, or a translation starts with them: no name may be typed
+  const waiting = useRef(false)
+  const [storing, setStoring] = useState(false)
+  const replacing = storing || busyKey === 'glossary' || busyKey === 'confirm' || busyKey === 'start'
 
-  function patchEntry(entry: GlossaryEntry, changes: Partial<GlossaryEntry>) {
-    void run(() => translationApi.updateGlossary(slug, entry.source_id, changes), `entry-${entry.source_id}`)
+  /** After the names, which must be stored first; not at all if that fails. */
+  async function afterNames(request: () => Promise<unknown>, key: string) {
+    if (waiting.current) return // A second click while the names are being stored
+    waiting.current = true
+    setStoring(true)
+    const stored = await names.save().then(() => true, () => false) // `names.error` shows it
+    waiting.current = false
+    setStoring(false)
+    if (stored) await run(request, key)
+  }
+
+  /** With the name as it is typed, so that no old one is confirmed; keeping the original replaces it. */
+  function change(entry: GlossaryEntry, changes: Omit<EntryChange, 'id'>) {
+    const key = String(entry.source_id)
+    const name = names.field(key).value.trim()
+    const typed = !changes.keep && name && name !== entry.name ? { name } : {}
+    void names.save({ id: entry.source_id, ...typed, ...changes }, key).catch(() => {}) // `error` shows it
   }
 
   if (!data) return <ErrorMessage error={error} />
@@ -59,11 +99,11 @@ export default function TranslationTab({ project }: { project: Project }) {
         </h3>
         <p className="muted">{t('translation.glossaryIntro')}</p>
         <div className="row">
-          <button className="secondary" disabled={busy} onClick={() => void run(() => translationApi.generateGlossary(slug), 'glossary')}>
+          <button className="secondary" disabled={busy} onClick={() => void afterNames(() => translationApi.generateGlossary(slug), 'glossary')}>
             {busyKey === 'glossary' ? t('common.working') : glossary.length ? t('translation.regenerateGlossary') : t('translation.generateGlossary')}
           </button>
           {open > 0 && (
-            <button disabled={busy} onClick={() => void run(() => translationApi.confirmGlossary(slug), 'confirm')}>
+            <button disabled={busy} onClick={() => void afterNames(() => translationApi.confirmGlossary(slug), 'confirm')}>
               {t('translation.confirmAll', { n: open })}
             </button>
           )}
@@ -86,25 +126,16 @@ export default function TranslationTab({ project }: { project: Project }) {
                     {g.reason && <div className="muted small-text">{g.reason}</div>}
                   </td>
                   <td>
-                    <input
-                      key={g.name}
-                      defaultValue={g.name}
-                      disabled={g.keep}
-                      aria-label={t('translation.english')}
-                      onBlur={(e) => {
-                        const name = e.target.value.trim()
-                        if (name && name !== g.name) patchEntry(g, { name })
-                      }}
-                    />
+                    <input disabled={g.keep || replacing} aria-label={t('translation.english')} {...names.field(String(g.source_id))} />
                   </td>
                   <td>
-                    <input type="checkbox" checked={g.keep} onChange={(e) => patchEntry(g, { keep: e.target.checked })} />
+                    <input type="checkbox" checked={g.keep} disabled={replacing} onChange={(e) => change(g, { keep: e.target.checked })} />
                   </td>
                   <td>
                     {g.status === 'confirmed' ? (
                       <span className="badge chapter-approved">{t('translation.confirmed')}</span>
                     ) : (
-                      <button className="small" onClick={() => patchEntry(g, { status: 'confirmed' })}>
+                      <button className="small" disabled={replacing} onClick={() => change(g, { status: 'confirmed' })}>
                         {t('common.confirm')}
                       </button>
                     )}
@@ -130,7 +161,7 @@ export default function TranslationTab({ project }: { project: Project }) {
             // A failed batch may be there again, with book details that are paid already
             disabled={busy || running || open > 0 || (data.to_translate.length === 0 && !failed)}
             onClick={() => {
-              if (batchCost.confirmBudget()) void run(() => translationApi.startTranslation(slug), 'start')
+              if (batchCost.confirmBudget()) void afterNames(() => translationApi.startTranslation(slug), 'start')
             }}
           >
             {job ? t('translation.startAgain') : t('translation.start')}
