@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from app import jsonfile
-from app.backup import auto, instance, swap, unpack
+from app import instance, jsonfile
+from app.backup import auto, swap, unpack
 from app.config import get_settings
 from app.projects import store as projects
 from tests.helpers import backup as backup_helpers
