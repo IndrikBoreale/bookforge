@@ -18,7 +18,7 @@ Only features that break the convention are listed. A spec's "Code map" section 
 | Book review, export (M5) | `book/`, `export/`; UI `BookTab` (`BookReviewSection`), `BookInfoTab` (`BookInfoCard` with `useBookInfoForm`), `ExportTab` (`ExportCard`); spec `export.md` |
 | Style model (M8) | `finetune/` (training: top-level `finetune/`); UI `pages/StyleModelPage`, `StylePanel`; tests `test_style_model` |
 | Genres (M9) | data in `genres/data/*.yaml`; UI `SettingsTab` |
-| Sync (M10) | UI `SyncCard` (Dashboard), `StyleTab` |
+| Sync (M10) | UI `SyncCard` (`pages/SettingsPage`), `StyleTab` |
 | Backup (M14) | `backup/archive.py` entry point; UI `ImportCard` (Dashboard), `BackupCard`, `BackupNote` (every project page) |
 | Marketing (M15) | UI `MarketingTab` |
 | Craft (M17), Autopilot (M19) | UI `CraftPanel`, `AutopilotPanel` |

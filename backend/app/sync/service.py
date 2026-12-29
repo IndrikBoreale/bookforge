@@ -23,6 +23,8 @@ from app.sync.importer import ImportResult, import_all, index_imported
 log = logging.getLogger(__name__)
 
 _lock = threading.Lock()
+# One status at a time: it takes _lock as well and must not look like a running sync to the next
+_status_lock = threading.Lock()
 
 
 class SyncStatus(BaseModel):
@@ -136,6 +138,11 @@ def _pending() -> int | None:
 
 
 def status() -> SyncStatus:
+    with _status_lock:
+        return _status()
+
+
+def _status() -> SyncStatus:
     settings = get_settings()
     configured = settings.sync_configured
     pending = None

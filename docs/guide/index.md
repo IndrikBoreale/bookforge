@@ -2,11 +2,11 @@
 
 This guide explains every feature of BookForge for authors: what it does, where you find it in the app, how to use it step by step, and an example from a real book project. Installation is covered in the [setup guide](../setup.md); error messages in [troubleshooting](../troubleshooting.md).
 
-Button and tab names are given in English with the German label in brackets, for example **Chapters** (*Kapitel*). Switch the interface language and the light or dark theme in the sidebar.
+Button and tab names are given in English with the German label in brackets, for example **Chapters** (*Kapitel*). Switch the interface language and the light or dark theme under **Settings** (*Einstellungen*) at the bottom of the sidebar.
 
 ## How the app is organised
 
-- **Sidebar** (left): the pages **Projects** (*Projekte*), **Library** (*Bibliothek*), **Learning** (*Lernen*), **Style model** (*Stilmodell*) and **Costs** (*Kosten*), a search entry for the command palette (`Ctrl+K`), recent projects, what the open book, the open series or all books have cost so far and, while jobs run, the background jobs tray.
+- **Sidebar** (left): the pages **Projects** (*Projekte*), **Library** (*Bibliothek*), **Learning** (*Lernen*), **Style model** (*Stilmodell*) and **Costs** (*Kosten*), a search entry for the command palette (`Ctrl+K`), recent projects, what the open book, the open series or all books have cost so far, while jobs run, the background jobs tray, and at the bottom the **Settings** (*Einstellungen*) of BookForge.
 - **Project page**: opens with the **Overview** (*Übersicht*) when you click a project: your next step with one button, all chapters with their status and what is waiting for you. The header has the title, which always leads back to the overview, and the areas of the book: **Overview**, **Plan** (*Planen*), **Write** (*Schreiben*), **Check** (*Prüfen*) and **Publish** (*Veröffentlichen*), with **Settings** (*Einstellungen*) at the right end. A click on an area opens its first tab; the second row shows all tabs of the area and what the open one is for, or which chapter is open. The overview has no second row. The costs of the book open from the box at the bottom of the sidebar.
 - **Chapter view**: opens when you click a chapter in the **Chapters** tab. Almost all writing and checking of a single chapter happens here.
 - **Info icons**: the small (i) next to a heading or AI action explains in one or two sentences what it does, whether it calls Claude (and costs money) or runs locally, and what it changes. Hover or focus it with `Tab`; a click keeps it open, `Esc` closes it.
@@ -32,7 +32,7 @@ The **Overview** of the book leads you through these steps one by one; you can a
 
 | Page | Covers |
 |---|---|
-| [Projects, genres and settings](projects.md) | Dashboard, new project, genres and genre recipes, project settings, book info suggestions |
+| [Projects, genres and settings](projects.md) | Dashboard, new project, settings of BookForge, genres and genre recipes, project settings, book info suggestions |
 | [Script and script review](script.md) | Script upload, analysis, contradictions |
 | [Story Bible](story-bible.md) | Characters, places and terms, name suggestions |
 | [Search, replace and rename](search.md) | Book-wide search and replace, renaming a Bible entry everywhere |

@@ -78,7 +78,7 @@ BOOKFORGE_SYNC_BRANCH=main
 BOOKFORGE_DEVICE_NAME=Laptop
 ```
 
-The dashboard then shows the **Context sync** tile. Repeat steps 2 and 3 on every device.
+The settings of BookForge (at the bottom of the sidebar) then show the **Context sync** tile. Repeat steps 2 and 3 on every device.
 
 ## Working with several devices
 

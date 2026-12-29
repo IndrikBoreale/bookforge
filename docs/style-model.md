@@ -96,7 +96,7 @@ uv run python serve.py --model ../data/models/style-de-suspense --port 8022
 
 Every running model needs its own graphics memory. With 12 GB, it's best to start only the model for the family you are currently writing.
 
-As long as this window is open, the BookForge start page shows the local style model as running, and **Rate style** and **Revise** are available in every chapter. BookForge expects each family's model on its port from the table above (configurable via `STYLE_MODEL_URL_FANTASY`, `STYLE_MODEL_URL_SUSPENSE` and so on in `.env`; `STYLE_MODEL_URL` overrides all of them). If the model on a port belongs to a different genre or language, BookForge reports that instead of making wrong suggestions.
+As long as this window is open, the **System status** under **Settings** (at the bottom of the sidebar) shows the local style model as running, and **Rate style** and **Revise** are available in every chapter. BookForge expects each family's model on its port from the table above (configurable via `STYLE_MODEL_URL_FANTASY`, `STYLE_MODEL_URL_SUSPENSE` and so on in `.env`; `STYLE_MODEL_URL` overrides all of them). If the model on a port belongs to a different genre or language, BookForge reports that instead of making wrong suggestions.
 
 ## 5. Automatic retraining (M22)
 

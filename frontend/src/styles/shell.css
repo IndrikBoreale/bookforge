@@ -25,20 +25,15 @@
 .meter > span { display: block; height: 100%; background: var(--ac); }
 .meter.warning > span { background: var(--warn); }
 .meter.exceeded > span { background: var(--bad); }
-.side-prefs { display: flex; gap: var(--sp-2); }
-.icon-btn {
-  display: inline-grid; place-items: center; min-width: 32px; height: 32px; padding: 0 6px;
-  border: 1px solid var(--hairline); border-radius: var(--r-sm); background: var(--surf); color: var(--mu);
-  font-size: 0.75rem; font-weight: 600; text-decoration: none;
-}
-.icon-btn:hover:not(:disabled) { color: var(--tx); background: var(--surf2); }
-.icon-btn.active { color: var(--ac); border-color: var(--ac); background: var(--ac-bg); }
+/* Something in the settings needs attention */
+.side-fault { flex: none; width: 8px; height: 8px; margin-left: auto; border-radius: 50%; background: var(--warn); }
 
 @media (max-width: 900px) {
   .app { --sidebar: 60px; }
   .sidebar { padding: var(--sp-3) var(--sp-2); align-items: center; }
   .sidebar .side-label { display: none; }
-  .side-prefs { flex-direction: column; }
+  .side-nav a { position: relative; }
+  .side-fault { position: absolute; top: 4px; right: 4px; }
   .app-main { padding: var(--sp-5) var(--sp-4); }
   .hero-text h1 { font-size: 1.6rem; }
   .card { padding: var(--sp-4); }

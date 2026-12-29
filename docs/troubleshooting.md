@@ -53,7 +53,7 @@ It can take a minute or two until new credits are usable. If the error stays aft
 
 1. At https://console.anthropic.com, open **API Keys** → **Create Key**, name it `BookForge` and copy it (it starts with `sk-ant-`; you only see it once).
 2. [Open `.env`](#open-the-env-file) and add the line `ANTHROPIC_API_KEY=` followed by the key.
-3. [Restart BookForge](#restart-bookforge). The **System status** box on the start page should now say **configured**.
+3. [Restart BookForge](#restart-bookforge). The **System status** box under **Settings** (at the bottom of the sidebar) should now say **configured**.
 
 ### API key rejected
 
@@ -152,7 +152,7 @@ The optional local style model server isn't running, or `STYLE_MODEL_URL_*` in `
 | Message | Solution |
 |---|---|
 | „Backend nicht erreichbar. Läuft es?“ / "Backend not reachable. Is it running?" | The black window (Windows) or Terminal (macOS) must stay open while you use BookForge. Look there for a red error message. If port 8000 is used by another program, close that program and restart BookForge. |
-| "Spell check (LanguageTool): not reachable" on the start page | Start Docker Desktop, wait until it runs, then restart BookForge. Without Docker, everything else still works. |
+| "Spell check (LanguageTool): not reachable" in the settings | Start Docker Desktop, wait until it runs, then restart BookForge. Without Docker, everything else still works. |
 | „EPUB konnte nicht erzeugt werden (Pandoc fehlt).“ / "EPUB could not be created (Pandoc missing)." | Restart BookForge so the start script can reinstall its components. |
 
 Problems during installation (`uv`, `npm`, start scripts) are covered in the [setup guide](setup.md#troubleshooting).

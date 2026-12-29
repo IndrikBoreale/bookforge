@@ -350,17 +350,16 @@ def reset_overrides(slug: str, project_slug: str, fields: list[SharedField] | No
 
 
 def detail(series: Series) -> SeriesDetail:
-    from app.chapters import store as chapters
-    from app.series import recap, removal
+    from app.series import opening, recap, removal
 
     infos, missing = [], []
     for number, volume in enumerate(series.volumes, start=1):
-        project = volume_here(volume)
-        if project is None:
+        opened = opening.open_volume(volume)
+        if opened is None:
             files_here = removal.files_here(volume)
             missing.append(MissingVolume(number=number, slug=volume, files_here=files_here))
             continue
-        chapter_list = chapters.list_chapters(volume)
+        project, chapter_list = opened
         approved = sum(1 for c in chapter_list if c.status == "approved")
         summary = recap.get_summary(series.slug, volume)
         infos.append(

@@ -7,7 +7,7 @@ import { ErrorMessage } from './ErrorMessage'
 import { useFormat } from '../useFormat'
 
 /** Context sync with the private GitHub repo: status, pull and upload. */
-export default function SyncCard({ onSynced }: { onSynced?: () => void }) {
+export default function SyncCard({ onSynced }: { /** After every run, also a failed one */ onSynced?: () => void }) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const { data: status, error: statusError, reload: refresh } = useApiData(() => syncApi.syncStatus(), [])
@@ -30,9 +30,9 @@ export default function SyncCard({ onSynced }: { onSynced?: () => void }) {
     if (result) {
       const key = kind === 'pull' ? 'sync.result' : result.pushed ? 'sync.resultPushed' : 'sync.resultNothing'
       setMessage(t(key, { ...result }))
-      onSynced?.()
     }
     void refresh()
+    onSynced?.()
   }
 
   const when = (value: string | null) => (value ? fmt.date(value, 'medium') : t('sync.never'))

@@ -33,7 +33,7 @@ Your books live in the `data/` folder on your computer. BookForge backs up each 
 - Project page → **Settings** (*Einstellungen*) at the right end of the areas → card **Backup** (*Sicherung*): **Export project**, **Back up now**, the list of **Backups** (*Sicherungen*) and the closed section **Automatic backups** (*Automatische Sicherung*), which opens by itself if a backup failed or the folder cannot be read.
 - Any page of a project, above the open tab: **The automatic backup from … failed** (*Die automatische Sicherung vom … ist fehlgeschlagen*), only while there is something to tell.
 - Sidebar → **Projects** (*Projekte*) → card **Import project** (*Projekt importieren*).
-- Sidebar → **Projects** → card **Context sync** (*Kontext-Sync*).
+- Sidebar, at the bottom → **Settings** (*Einstellungen*) → **Context sync** (*Kontext-Sync*).
 
 ## How to use it
 

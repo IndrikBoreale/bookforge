@@ -1,5 +1,6 @@
 """Storage of projects in the file system: data/projects/<slug>/project.yaml and script/."""
 
+import logging
 import re
 import tempfile
 import threading
@@ -7,6 +8,8 @@ import unicodedata
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
+
+import yaml
 
 from app import hooks, jsonfile
 from app.config import get_settings
@@ -17,7 +20,11 @@ from app.projects.models import Project, ProjectCreate, ProjectUpdate, ScriptFil
 if TYPE_CHECKING:
     from app.series.models import Series
 
+log = logging.getLogger(__name__)
+
 PROJECT_FILE = "project.yaml"
+# What a damaged or locked project.yaml raises
+UNREADABLE = (ValueError, OSError, yaml.YAMLError)
 SCRIPT_DIR = "script"
 # The picture as uploaded (covers.py), whatever its format
 COVER_FILE = "cover.image"
@@ -129,10 +136,43 @@ def _all_stored() -> list[Project]:
     return [project for p in projects_root().iterdir() if (project := _stored(p)) is not None]
 
 
-def list_projects(variants: bool = False) -> list[Project]:
-    """All books, the latest first; plot variants (M31) only on request."""
-    found = _all_resolved([p for p in _all_stored() if variants or not p.variant_of])
+def _latest_first(stored: list[Project], variants: bool) -> list[Project]:
+    found = _all_resolved([p for p in stored if variants or not p.variant_of])
     return sorted(found, key=lambda p: p.updated_at, reverse=True)
+
+
+def list_projects(variants: bool = False) -> list[Project]:
+    """All books, the latest first; plot variants (M31) only on request. A book that cannot be
+    read is an error: whatever changes other books must not take it for missing."""
+    return _latest_first(_all_stored(), variants)
+
+
+def _try_all_stored() -> tuple[list[Project], list[str]]:
+    """The books, and the folders of those that cannot be read."""
+    found, unreadable = [], []
+    for path in projects_root().iterdir():
+        try:
+            project = _stored(path)
+        except UNREADABLE:
+            unreadable.append(path.name)
+            continue
+        if project is not None:
+            found.append(project)
+    return found, sorted(unreadable)
+
+
+def readable_projects(variants: bool = False) -> list[Project]:
+    """`list_projects` for what only shows all books: one that cannot be read is left out, so it
+    does not take the others along. `unreadable_projects` names it."""
+    return _latest_first(_try_all_stored()[0], variants)
+
+
+def unreadable_projects() -> list[str]:
+    """The folders of books whose project.yaml is damaged or locked."""
+    unreadable = _try_all_stored()[1]
+    if unreadable:
+        log.warning("Projects that cannot be read: %s", ", ".join(unreadable))
+    return unreadable
 
 
 # --- Plot variants (M31) ----------------------------------------------------

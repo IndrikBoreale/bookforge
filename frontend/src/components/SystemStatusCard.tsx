@@ -1,25 +1,18 @@
 import { useTranslation } from 'react-i18next'
 import { STYLE_FAMILIES } from '../api'
-import { systemApi } from '../systemApi'
-import { useApiData } from '../useApi'
+import { useSystemStatus } from '../systemStatus'
 
 /** Whether everything BookForge needs is there. It says only that there is a key, never which one. */
 export default function SystemStatusCard() {
   const { t } = useTranslation()
-  const healthData = useApiData(() => systemApi.health(), [])
-  const health = healthData.data
-  const offline = !!healthData.error
+  const { health, offline } = useSystemStatus()
   return (
     <section className="card">
       <h2>{t('status.heading')}</h2>
       <dl>
         <dt>{t('status.backend')}</dt>
         <dd className={offline ? 'bad' : 'good'}>
-          {offline
-            ? t('status.offline')
-            : health
-              ? `${t('status.online')} (v${health.version})`
-              : '…'}
+          {offline ? t('status.offline') : health ? `${t('status.online')} (v${health.version})` : '…'}
         </dd>
         {health && (
           <>
@@ -38,6 +31,12 @@ export default function SystemStatusCard() {
                 .map((f) => t('status.styleModelPerGenre', { genre: t(`styleFamily.${f}`), state: t('status.ltOk') }))
                 .join(' · ') || t('status.styleModelOff')}
             </dd>
+            {health.unreadable_projects.length > 0 && (
+              <>
+                <dt>{t('status.unreadable')}</dt>
+                <dd className="bad">{health.unreadable_projects.join(', ')}</dd>
+              </>
+            )}
             <dt>{t('status.dataDir')}</dt>
             <dd>
               <code>{health.data_dir}</code>

@@ -6,6 +6,7 @@ from app import __version__
 from app.checks import languagetool
 from app.config import get_settings
 from app.finetune import client as style_model
+from app.projects import store as projects
 from app.projects.models import STYLE_FAMILIES
 
 router = APIRouter(prefix="/api", tags=["system"])
@@ -29,4 +30,5 @@ def health() -> dict:
         "languagetool": "ok" if languagetool.is_available() else "unavailable",
         "style_model": "ok" if "ok" in models.values() else "unavailable",
         "style_models": models,
+        "unreadable_projects": projects.unreadable_projects(),
     }

@@ -7,6 +7,7 @@ import pytest
 
 from app import jsonfile
 from app.config import get_settings
+from app.projects import store as projects
 from tests.helpers.files import break_off_writes, lock_reads
 
 
@@ -101,13 +102,21 @@ def test_series_is_read_while_it_is_saved(client, monkeypatch):
     assert len(pauses) == 1
 
 
-@pytest.mark.parametrize("url", ["/api/projects", "/api/projects/{slug}"])
-def test_project_that_stays_unreadable_is_an_error(client, project, monkeypatch, url):
-    """Neither "not found" nor silently missing from the list."""
+def test_project_that_stays_unreadable_is_an_error(client, project, monkeypatch):
+    """Not "not found", and an error for whatever changes other books."""
     pauses = lock_reads(monkeypatch, "project.yaml", times=float("inf"))
-    with pytest.raises(PermissionError):
-        client.get(url.format(slug=project["slug"]))
-    assert len(pauses) == jsonfile.REPLACE_ATTEMPTS - 1
+    for read in (lambda: client.get(f"/api/projects/{project['slug']}"), projects.list_projects):
+        pauses.clear()
+        with pytest.raises(PermissionError):
+            read()
+        assert len(pauses) == jsonfile.REPLACE_ATTEMPTS - 1
+
+
+def test_project_that_stays_unreadable_is_not_silently_missing(client, project, monkeypatch):
+    """The list the pages show leaves it out, and the system status names it (M33)."""
+    lock_reads(monkeypatch, "project.yaml", times=float("inf"))
+    assert client.get("/api/projects").json() == []
+    assert client.get("/api/health").json()["unreadable_projects"] == [project["slug"]]
 
 
 def test_missing_project_is_reported_without_retries(client, monkeypatch):

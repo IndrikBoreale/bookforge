@@ -37,6 +37,7 @@
     "configured": "configured",
     "missing": "missing (add it to .env)",
     "dataDir": "Data folder",
+    "unreadable": "Books that cannot be read (folders)",
     "languagetool": "Spell check (LanguageTool)",
     "ltOk": "running",
     "ltMissing": "not reachable (start Docker Desktop)",
@@ -48,7 +49,8 @@
     "projects": "Projects",
     "library": "Library",
     "learning": "Learning",
-    "styleModel": "Style model"
+    "styleModel": "Style model",
+    "settings": "Settings"
   },
   "tabs": {
     "script": "Script",
@@ -84,6 +86,7 @@
     "timeline": "When each chapter takes place, what state the characters are in and how they stand to each other."
   },
   "navDesc": {
+    "settings": "Theme, language, context sync and system status, for all books.",
     "projects": "All book projects and series; create a new project.",
     "library": "Your own texts that BookForge learns your style from.",
     "learning": "What BookForge learned from your corrections, with approval and history.",

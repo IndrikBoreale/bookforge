@@ -12,6 +12,8 @@ export type Health = {
   languagetool: 'ok' | 'unavailable'
   style_model: 'ok' | 'unavailable'
   style_models: Record<StyleFamily, 'ok' | 'unavailable'>
+  /** Folders of books whose project.yaml cannot be read; the list of projects leaves them out */
+  unreadable_projects: string[]
 }
 
 export const systemApi = {
