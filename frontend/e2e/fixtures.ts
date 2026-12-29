@@ -178,6 +178,17 @@ export class Api {
     await this.call('POST', `${path}/approve`)
   }
 
+  /** Adds a Claude task to the queue and waits until it is done. */
+  async run(path: string): Promise<void> {
+    const task = await this.call<{ id: number }>('POST', path)
+    await expect
+      .poll(async () => {
+        const { jobs } = await this.call<{ jobs: { queue_id: number | null; status: string }[] }>('GET', '/jobs')
+        return jobs.find((j) => j.queue_id === task.id)?.status
+      }, { timeout: 20_000 })
+      .toBe('done')
+  }
+
   /** Analyses the script of `slug`, resolves its contradictions and adds two Bible entries,
    * like the demo seed does: the project is then ready for an outline. */
   async prepareScript(slug: string): Promise<void> {
@@ -185,10 +196,8 @@ export class Api {
     for (const name of ['Mara Lindqvist', 'Jonas Brekke']) {
       await this.call('POST', `${base}/bible`, { type: 'character', name, description: name })
     }
-    const review = await this.call<{ analysis: { contradictions: { id: string }[] } }>(
-      'POST',
-      `${base}/script-review/analyze`,
-    )
+    await this.run(`${base}/script-review/analyze`)
+    const review = await this.call<{ analysis: { contradictions: { id: string }[] } }>('GET', `${base}/script-review`)
     for (const item of review.analysis.contradictions) {
       await this.call('POST', `${base}/script-review/contradictions/${item.id}/resolve`, {
         resolution: 'Es gilt die Fassung des Exposés.',

@@ -4,6 +4,7 @@ import { scriptReviewApi, type Contradiction, type ScriptReview } from '../scrip
 import { useAction } from '../useApi'
 import { useEdits } from '../useEdits'
 import { useFormat } from '../useFormat'
+import type { QueuedJob } from '../useQueuedJob'
 import { useUnsavedInput } from '../useUnsavedInput'
 import { ErrorMessage } from './ErrorMessage'
 import InfoTip from './ui/InfoTip'
@@ -14,14 +15,14 @@ export const ANSWERS = 'script-review'
 type Props = {
   slug: string
   review: ScriptReview | null
-  analyzing: boolean
+  analysis: Pick<QueuedJob, 'busy' | 'waiting'>
   /** The contradictions are being replaced: they take no answer until the new ones are there. */
   locked: boolean
   onAnalyze: () => void
   onChange: (review: ScriptReview) => void
 }
 
-export default function ScriptReviewPanel({ slug, review, analyzing, locked, onAnalyze, onChange }: Props) {
+export default function ScriptReviewPanel({ slug, review, analysis: task, locked, onAnalyze, onChange }: Props) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const { attempt, error } = useAction()
@@ -45,9 +46,9 @@ export default function ScriptReviewPanel({ slug, review, analyzing, locked, onA
         <h3>
           {t('scriptReview.title')} <InfoTip text={t('scriptReview.tip')} />
         </h3>
-        <button onClick={onAnalyze} disabled={analyzing}>
-          {analyzing
-            ? t('scriptReview.analyzing')
+        <button onClick={onAnalyze} disabled={task.busy}>
+          {task.busy
+            ? t(task.waiting ? 'ui.job.status.waiting' : 'scriptReview.analyzing')
             : analysis
               ? t('scriptReview.reanalyze')
               : t('scriptReview.analyze')}

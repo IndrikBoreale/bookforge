@@ -6,9 +6,11 @@ import { Link } from 'react-router-dom'
 import { projectsApi } from '../projectsApi'
 import { scriptReviewApi, type ScriptReview } from '../scriptReviewApi'
 import { ErrorMessage } from './ErrorMessage'
+import QueueStatus from './QueueStatus'
 import ScriptReviewPanel, { ANSWERS } from './ScriptReviewPanel'
 import { useAction, useApiData } from '../useApi'
 import { ask, useLoss } from '../useLoss'
+import { useQueuedJob } from '../useQueuedJob'
 import type { ProjectTab } from '../projectTab'
 import Intro from './ui/Intro'
 
@@ -26,16 +28,15 @@ export default function ScriptTab({ slug }: { slug: string }) {
   const setReview = (rev: ScriptReview) => setData((d) => (d ? [d[0], rev] : d))
   const { run, busy: changing, error } = useAction()
   const { run: runPreview, error: previewError } = useAction()
-  const { run: runAnalysis, busy: analyzing, error: reviewError } = useAction()
+  const analysis = useQueuedJob({ slug, kind: 'script_analysis', onFinished: reload })
+  // It reads the script as well if there is no current analysis
+  useQueuedJob({ slug, kind: 'bible_from_script', onFinished: reload })
 
   // A new analysis has new contradictions, and changed files make the current ones out of date
   const loss = useLoss()
   const lostAnswers = () => loss('replacesAnswer', ANSWERS)
 
-  async function analyze() {
-    const result = await runAnalysis(() => scriptReviewApi.analyzeScript(slug))
-    if (result) setReview(result)
-  }
+  const analyze = () => analysis.start(() => scriptReviewApi.analyzeScript(slug))
 
   async function open(name: string) {
     await runPreview(async () => {
@@ -51,7 +52,8 @@ export default function ScriptTab({ slug }: { slug: string }) {
       setUploaded(true)
       await reload()
       // Show right away what was extracted and where the script contradicts itself
-      await analyze()
+      // unless that is still to come: it reads the files as they are then
+      if (!analysis.waiting) await analyze()
     })
   }
 
@@ -74,7 +76,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
             type="file"
             accept=".md,.txt,.epub,.pdf,text/markdown,text/plain,application/epub+zip,application/pdf"
             multiple
-            disabled={analyzing}
+            disabled={analysis.busy && !analysis.waiting}
             onChange={(e) => {
               void upload(e.target.files)
               e.target.value = ''
@@ -109,12 +111,12 @@ export default function ScriptTab({ slug }: { slug: string }) {
           </div>
         )}
       </section>
-      <ErrorMessage error={reviewError} />
+      <QueueStatus task={analysis} locks={!!review?.analysis} />
       <ScriptReviewPanel
         slug={slug}
         review={review}
-        analyzing={analyzing}
-        locked={analyzing || changing}
+        analysis={analysis}
+        locked={analysis.busy || changing}
         onAnalyze={() => ask(lostAnswers()) && void analyze()}
         onChange={setReview}
       />

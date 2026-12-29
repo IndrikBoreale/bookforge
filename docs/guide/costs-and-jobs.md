@@ -8,6 +8,13 @@ readme:
     review) with progress, time left and a cancel button where possible; one click opens the job's
     page.
   links: '[Spec](docs/features/jobs.md)'
+- section: check
+  order: 101
+  name: Queue for Claude tasks
+  text: Start tasks in several books one after the other, for example reading their scripts, and go
+    on working. BookForge works through them in order, also when you change the page, and you can
+    move or remove what still waits.
+  links: '[Spec](docs/features/job-queue.md)'
 - section: around
   order: 20
   name: Activity feed
@@ -43,6 +50,7 @@ Every Claude call costs money on your own Anthropic account. BookForge records e
 - **Project budget**: an optional limit in USD. From 80 % you see a warning; once it is used up, every further Claude call needs a confirmation.
 - **Prompt cache**: the book context (script, style) stays in Claude's cache for an hour, so several drafts in one sitting are cheaper.
 - **Background jobs**: a tray in the sidebar lists running jobs across all books (autopilot, beta readers, translation, fix proposals, style model training, book import, chapter texts, scene plans, whole-book review, editorial review and content notes of all chapters) with progress, time left and a cancel button where possible.
+- **Queue**: reading a script, creating the Story Bible from it and building its timeline wait in one queue across all books and run one after the other. If nothing is before a task, it starts at once. You can leave the page meanwhile.
 - **Activity feed**: drafts, revisions, approvals, checks, contradictions found, beta reader reports and autopilot runs, newest first.
 - **Command palette**: jump to any page, project, tab or chapter by typing; pages and tabs show a one-line description under their name. Inside a project it also lists **actions** (*Aktion*) such as **New chapter** (*Neues Kapitel*) and **Export book** (*Buch exportieren*), and inside a chapter **Open scene plan** (*Szenenplan öffnen*), **Check chapter** (*Kapitel prüfen*) and **Start autopilot** (*Autopilot starten*); an action opens the place where you start it.
 
@@ -52,7 +60,7 @@ Every Claude call costs money on your own Anthropic account. BookForge records e
 - In a project: the box **This book so far** (*Dieses Buch bisher*) at the bottom of the sidebar, or `Ctrl+K` → **Costs** (*Kosten*): the project's costs by action, **By function** (*Nach Funktion*), model and chapter, the **Outlook to the end of the book** (*Ausblick bis zum Buchende*) with **Unusually expensive calls** (*Ungewöhnlich teure Aufrufe*), and the **Budget**.
 - Sidebar → **Costs**, at the bottom: **Advanced: model and effort per function** (*Erweitert: Modell und Aufwand je Funktion*), with the **Preset** (*Voreinstellung*) buttons **Balanced** (*Ausgewogen*), **Best quality** (*Beste Qualität*) and **Economical** (*Sparsam*) at its top.
 - Sidebar, at the bottom: the cost box. In a book it reads **This book so far** and opens the costs of the book; on a series page **This series so far** (*Diese Reihe bisher*), with the cost per volume on that page; everywhere else **All books so far** (*Alle Bücher bisher*), which opens **Costs**. In a narrow window it shows only the amount; point at it to read the rest.
-- Sidebar: the **Background jobs** (*Hintergrund-Abläufe*) tray at the bottom; the tray only appears while there are jobs to show.
+- Sidebar: the **Background jobs** (*Hintergrund-Abläufe*) tray at the bottom; the tray only appears while there are jobs to show. Waiting tasks stand under **Up next** (*Als Nächstes*).
 - Sidebar → **Projects** (*Projekte*): the activity feed of all projects; project tab **Chapters** (*Kapitel*): the activity of this book beside the chapter list.
 - `Ctrl+K` (*Strg K*) anywhere, or the search entry in the sidebar: the **Command palette** (*Befehlspalette*).
 
@@ -66,8 +74,11 @@ Every Claude call costs money on your own Anthropic account. BookForge records e
 6. To set everything at once, open **Advanced: model and effort per function** and click a preset. **Balanced** is how BookForge ships: the editorial review and the timeline check use a cheaper model, the Story Bible suggestions the fastest one. **Best quality** puts these three back on the stronger models and costs more. **Economical** also lets chapter drafts and passage rewrites think less; the quality of that text has not been compared. A preset replaces your own settings (then shown as **Own settings**, *Eigene Einstellungen*); BookForge asks first.
 7. To try another model, open **Advanced: model and effort per function**, type a model ID into **Model** (*Modell*) or pick an **Effort** (*Aufwand*), and click **Save** (*Speichern*). If a choice is refused, the message stands below the button and the function is marked: an effort can be too high for functions with short answers. **Reset** (*Zurücksetzen*) returns one function to the default, **Reset all** (*Alle zurücksetzen*) all of them.
 8. Click the jobs tray to see what runs; click a job to open its page, or **Cancel** (*Abbrechen*) to stop it.
-9. Press `Ctrl+K`, type "ch 12" or a tab name, and press Enter to jump there.
-10. In a chapter, press `Ctrl+K` and type "check" (*prüfen*): **Check chapter** opens the chapter's **Check** (*Prüfung*) panel on the right. Actions come first in the list while nothing is typed.
+9. To line up several tasks, start them in one book after the other. The page of each task shows its place, for example **In the queue, place 2** (*In der Warteschlange, Platz 2*).
+10. To change the order, open the tray and drag a task under **Up next**, or use its arrows **Start earlier** (*Früher starten*) and **Start later** (*Später starten*). The cross takes it out of the queue. A task that already runs cannot be moved.
+11. If the tray says **The queue is on hold** (*Die Warteschlange ist angehalten*), read the reason and click **Continue** (*Fortsetzen*).
+12. Press `Ctrl+K`, type "ch 12" or a tab name, and press Enter to jump there.
+13. In a chapter, press `Ctrl+K` and type "check" (*prüfen*): **Check chapter** opens the chapter's **Check** (*Prüfung*) panel on the right. Actions come first in the list while nothing is typed.
 
 ## Example
 
@@ -86,10 +97,14 @@ You set a 40 USD budget for your novel. After chapter 20, the box in the sidebar
 - A low **Cache hits** rate for drafts usually means long pauses between calls: the book context stays cached for an hour, the chapter context for five minutes.
 - If you leave with an unsaved project budget or unsaved prices, BookForge asks: **Save and leave** (*Speichern und verlassen*), **Discard** (*Verwerfen*) or **Stay** (*Bleiben*). Updating the prices from the internet keeps what you typed; resetting them drops it.
 - Approving a chapter makes one Claude call for the summary, the timeline proposal and plot tracking together.
+- After a restart of BookForge the queue is on hold until you click **Continue**. It also stops when an error would hit every task, such as an invalid key, used up credits or no connection.
+- A failed task stays in the tray with its reason until you dismiss it or start it again; the next task runs anyway.
+- While a task waits or runs, its page locks what the result will replace, such as the contradictions of the script. Take the task out of the queue to edit them.
 - Jobs that were interrupted by a restart do not continue on their own, so no costs arise unasked; start them again when you want.
 - Palette actions open a tab, a section or a chapter panel; they never start a paid Claude call by themselves.
 - Credits used up or an invalid key show an error message; see [troubleshooting](../troubleshooting.md).
 
 Technical spec: [Costs](../features/costs.md)
 Technical spec: [Background jobs](../features/jobs.md)
+Technical spec: [Queue for Claude tasks](../features/job-queue.md)
 Technical spec: [Activity feed](../features/activity.md)

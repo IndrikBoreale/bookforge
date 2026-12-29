@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from app.costs import tracker
 from app.jobs import sources, store
 from app.jobs.models import Job, JobList
+from app.jobs.queue import service as queue
 
 
 def eta_seconds(job: Job, now: datetime) -> int | None:
@@ -22,7 +23,7 @@ def eta_seconds(job: Job, now: datetime) -> int | None:
 
 def list_jobs() -> JobList:
     now = datetime.now(UTC)
-    jobs = sources.collect()
+    jobs = sources.collect() + queue.jobs()
     for job in jobs:
         if job.status == "done" and job.finished_at is not None:
             store.record(job.id, job.kind, job.started_at, job.finished_at)
@@ -30,9 +31,10 @@ def list_jobs() -> JobList:
     running = sorted(
         (j for j in jobs if j.status == "running"), key=lambda j: j.started_at, reverse=True
     )
+    waiting = [j for j in jobs if j.status == "waiting"]
     ended = sorted(
-        (j for j in jobs if j.status != "running"),
+        (j for j in jobs if j.status not in ("running", "waiting")),
         key=lambda j: j.finished_at or j.started_at,
         reverse=True,
     )
-    return JobList(jobs=running + ended, last_call=tracker.last_call())
+    return JobList(jobs=running + waiting + ended, last_call=tracker.last_call(), held=queue.held())

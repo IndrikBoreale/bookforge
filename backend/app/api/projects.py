@@ -4,11 +4,11 @@ from app.bible import store as bible
 from app.bible.models import Entity, EntityCreate, EntityType, EntityUpdate
 from app.checks import runner
 from app.checks.models import DictionaryAdd, IgnoreRequest
+from app.jobs.queue import service as queue
+from app.jobs.queue.models import QueuedTask
 from app.prefill import service as prefill
 from app.projects import store
 from app.projects.models import Project, ProjectCreate, ProjectUpdate, ScriptFile
-from app.script_review import service as script_review
-from app.script_review.models import AdoptResult
 from app.sync import templates
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
@@ -85,10 +85,10 @@ def create_entity(slug: str, data: EntityCreate) -> Entity:
 
 
 @router.post("/{slug}/bible/from-script")
-def bible_from_script(slug: str) -> AdoptResult:
+def bible_from_script(slug: str) -> QueuedTask:
     """Proposes every character, place, organization, item and term from the script that
-    is not in the Bible yet. Analyses the script first if needed."""
-    return script_review.import_to_bible(slug)
+    is not in the Bible yet. Analyses the script first if needed. Runs in its turn (M35)."""
+    return queue.add("bible_from_script", slug)
 
 
 @router.patch("/{slug}/bible/{entity_id}")

@@ -1,4 +1,5 @@
 import { request, json, p, type Body, type Model, post, del } from './api'
+import type { QueuedTask } from './jobsApi'
 
 // In-story timeline, per-chapter entity state (M12) and the story timeline built from the script.
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -25,14 +26,13 @@ export type StateCheckReport = Model<'StateCheckReport'>
 export type ScriptEvent = Model<'ScriptEvent'>
 export type ScriptEventInput = Body<'ScriptEventInput'>
 export type ScriptTimeline = Model<'ScriptTimeline'>
-export type AdoptResult = Model<'AdoptResult'>
 
 export const timelineApi = {
   getScriptTimeline: (slug: string) => request<ScriptTimeline>(`${p(slug)}/script-timeline`),
   saveScriptTimeline: (slug: string, events: ScriptEventInput[]) =>
     request<ScriptTimeline>(`${p(slug)}/script-timeline`, json('PUT', { events })),
   generateScriptTimeline: (slug: string) =>
-    post<ScriptTimeline>(`${p(slug)}/script-timeline/generate`),
+    post<QueuedTask>(`${p(slug)}/script-timeline/generate`),
   confirmScriptTimeline: (slug: string) =>
     post<ScriptTimeline>(`${p(slug)}/script-timeline/confirm`),
   getTimeline: (slug: string) => request<TimelineOverview>(`${p(slug)}/timeline`),

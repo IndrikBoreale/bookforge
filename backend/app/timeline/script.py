@@ -16,9 +16,10 @@ from pydantic import BaseModel
 
 from app.busy import Busy
 from app.chapters import store as chapters
-from app.errors import bad_request
 from app.generation import context
 from app.generation.prompts import T as BASE_T
+from app.jobs.queue.models import QueuedTask
+from app.jobs.queue.tasks import register_task
 from app.jsonfile import JsonDoc
 from app.llm.schema import strict_schema
 from app.llm.typed import complete_model
@@ -176,11 +177,7 @@ def _apply_to_chapters(slug: str, events: list[ScriptEvent]) -> list[int]:
 
 
 def generate(slug: str) -> ScriptTimeline:
-    project = projects.get_project(slug)
-    projects.require_original(project, "translation.use_retranslate")
-    files = script_review.script_files(slug)
-    if not files:
-        raise bad_request("script.empty")
+    project, files = script_review.require_script(slug)
     with _busy.guard(slug, "timeline.script_busy"):
         shown = [e for e in _load(slug).events if e.status == "confirmed"]
         lang = project.language
@@ -204,3 +201,15 @@ def generate(slug: str) -> ScriptTimeline:
         )
         _save(slug, stored)
     return get_timeline(slug)
+
+
+def _task(item: QueuedTask) -> None:
+    generate(item.project)
+
+
+register_task(
+    "script_timeline",
+    _task,
+    link=lambda slug: f"/projects/{slug}/timeline",
+    check=script_review.require_script,
+)

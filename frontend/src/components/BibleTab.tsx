@@ -5,8 +5,10 @@ import { useTranslation } from 'react-i18next'
 import { bibleApi, ENTITY_TYPES, type Entity, type EntityInput, type EntityType } from '../bibleApi'
 import { useApiData } from '../useApi'
 import { useCrudList } from '../useCrudList'
+import { useQueuedJob } from '../useQueuedJob'
 import { aliasesToText, textToAliases, type EntityDraft } from '../entityDraft'
 import { ErrorMessage } from './ErrorMessage'
+import QueueStatus from './QueueStatus'
 import EntityFormFields, { EntityHead } from './EntityFormFields'
 import type { ProjectTab } from '../projectTab'
 import { SeriesBiblePanel } from './SeriesPanels'
@@ -78,24 +80,11 @@ export default function BibleTab({ slug }: { slug: string }) {
   })
   // An entry that was replaced or deleted meanwhile takes its form along
   const forms = list.forms.filter(({ id }) => id === 'new' || entities.some((e) => e.id === id))
-  const busy = list.busyKey === 'fromScript'
+  const task = useQueuedJob({ slug, kind: 'bible_from_script', onFinished: reload })
+  const busy = task.busy
   const [notice, setNotice] = useState('')
+  const result = task.job?.result as { created: number; skipped: number } | null | undefined
   const [renaming, setRenaming] = useState<number | null>(null)
-
-  async function fromScript() {
-    setNotice('')
-    await list.run(async () => {
-      const result = await bibleApi.bibleFromScript(slug)
-      setNotice(
-        result.created.length === 0
-          ? t('bible.fromScriptNothing')
-          : t('bible.fromScriptDone', {
-              count: result.created.length,
-              skipped: result.skipped.length,
-            }),
-      )
-    }, 'fromScript')
-  }
 
   async function confirmAll(items: Entity[]) {
     const done = await list.run(async () => {
@@ -127,17 +116,23 @@ export default function BibleTab({ slug }: { slug: string }) {
           ))}
         </select>
         <button onClick={() => list.startNew(filter === 'all' ? {} : { type: filter })}>{t('bible.add')}</button>
-        <button className="secondary" disabled={busy} onClick={() => void fromScript()}>
-          {busy ? t('bible.fromScriptBusy') : t('bible.fromScript')}
+        <button className="secondary" disabled={busy} onClick={() => void task.start(() => bibleApi.bibleFromScript(slug))}>
+          {busy ? t(task.waiting ? 'ui.job.status.waiting' : 'bible.fromScriptBusy') : t('bible.fromScript')}
         </button>
         {proposed.length > 0 && (
-          <button className="secondary" disabled={busy} onClick={() => void confirmAll(proposed)}>
+          <button className="secondary" disabled={task.running} onClick={() => void confirmAll(proposed)}>
             {t('bible.confirmAll', { count: proposed.length })}
           </button>
         )}
       </div>
       <Intro textKey="bible.fromScriptHint" small />
+      <QueueStatus task={task} />
       {notice && <p className="hint">{notice}</p>}
+      {result && (
+        <p className="hint">
+          {result.created === 0 ? t('bible.fromScriptNothing') : t('bible.fromScriptDone', { count: result.created, skipped: result.skipped })}
+        </p>
+      )}
       <ErrorMessage error={[list.error, loadError]} />
 
       {forms.map((form) => (
