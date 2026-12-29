@@ -93,7 +93,7 @@ def _report_message(message, model: str) -> None:
 
 def _entries(usage: Any, kind: str) -> list[Any]:
     entries = getattr(usage, "iterations", None) or []
-    return [entry for entry in entries if entry.type == kind]
+    return [entry for entry in entries if getattr(entry, "type", None) == kind]
 
 
 def _handovers(message) -> list[Any]:
