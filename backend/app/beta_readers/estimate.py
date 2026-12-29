@@ -12,6 +12,7 @@ from app.costs import calibration
 from app.costs.estimate import (
     PROMPT_OVERHEAD,
     THINKING_ALLOWANCE,
+    figures,
     price,
     register_estimator,
     tokens,
@@ -42,25 +43,23 @@ def estimate(slug: str, request: RunRequest) -> tuple[str, bool, int, int, int, 
     needed = jobs.needed_recaps(book, selected)
     recaps = saved.get_recaps(slug, {n: book.hashes[n] for n in needed})
     missing = [n for n in needed if n not in recaps]
-    inp = out = 0
+    requests = []
     for n in missing:
-        inp += tokens(book.texts[n]) + PROMPT_OVERHEAD // 3
-        out += RECAP_OUTPUT
+        requests.append((tokens(book.texts[n]) + PROMPT_OVERHEAD // 3, RECAP_OUTPUT))
         recaps[n] = " ".join(["word"] * RECAP_WORDS)
 
     job = {"scope": request.scope, "model": model, "chapters": selected}
     job["personas"] = [p.id for p in personas]
     system, planned, _reused = jobs.plan_reactions(slug, job, recaps)
     for _n, prompt, *_ in planned:
-        inp += tokens(system) + tokens(prompt)
-        out += len(personas) * REACTION_OUTPUT + THINKING_ALLOWANCE
-    cost = price(model, len(missing) + len(planned), inp, out, batch=True)
+        out = len(personas) * REACTION_OUTPUT + THINKING_ALLOWANCE
+        requests.append((tokens(system) + tokens(prompt), out))
+    model, _batch, calls, inp, out, cost = figures(model, True, requests)
 
     report_in = len(selected) * len(personas) * REPORT_INPUT + PROMPT_OVERHEAD
     report_out = REPORT_OUTPUT + THINKING_ALLOWANCE
     cost += price(model, 1, report_in, report_out)
-    calls = len(missing) + len(planned) + 1
-    return model, True, calls, inp + report_in, out + report_out, cost
+    return model, True, calls + 1, inp + report_in, out + report_out, cost
 
 
 register_estimator("beta_readers", lambda slug, chapter, exclude: estimate(slug, RunRequest()))

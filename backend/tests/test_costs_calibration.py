@@ -1,5 +1,8 @@
 import pytest
 
+from app.book import review_chunks
+from app.chapters import store as chapters
+from app.chapters.models import ChapterCreate
 from app.config import get_settings
 from app.costs import calibration, estimate, pricing
 from app.generation import pipeline
@@ -132,6 +135,42 @@ def test_each_call_is_priced_by_itself():
     each = pricing.cost_usd(model, input_tokens=5000, output_tokens=1000)
     assert cost == pytest.approx(40 * each)
     assert cost < pricing.cost_usd(model, input_tokens=200_000, output_tokens=40_000) / 4
+
+
+def test_a_long_call_is_not_hidden_in_the_average():
+    """Haiku 5.5 costs more above 100,000 tokens: one chapter of 150,000 and nine short ones."""
+    model = "claude-haiku-5-5"
+    requests = [(150_000, 1000), *[(5000, 1000)] * 9]
+
+    found = estimate.figures(model, True, requests)
+
+    long = pricing.cost_usd(model, batch=True, input_tokens=150_000, output_tokens=1000)
+    short = pricing.cost_usd(model, batch=True, input_tokens=5000, output_tokens=1000)
+    assert found == (model, True, 10, 195_000, 10_000, pytest.approx(long + 9 * short))
+    assert found[-1] > estimate.price(model, 10, 195_000, 10_000, batch=True)
+    assert estimate.figures(model, True, []) == (model, True, 0, 0, 0, 0)
+
+
+@pytest.mark.parametrize("action", ["content_notes", "craft_batch", "review_batch"])
+def test_batch_estimates_price_each_request(client, project, monkeypatch, action):
+    """One very long chapter among short ones shows in every estimate over a whole book."""
+    slug = project["slug"]
+    haiku = "claude-haiku-5-5"
+    for profile in ("content_notes", "craft", "book_review"):
+        patch = {"profiles": {profile: {"model": haiku}}}
+        assert client.patch("/api/costs/ai-profiles", json=patch).status_code == 200
+    monkeypatch.setattr(review_chunks, "PART_WORDS", 1000)
+    lengths = (60_000, *[200] * 6)
+    for n, words in enumerate(lengths, start=1):
+        chapters.create_chapter(slug, ChapterCreate(title=f"Kapitel {n}"))
+        chapters.add_version(slug, n, "Licht " * words, "generated")
+
+    found = estimate.estimate(slug, action)
+
+    average = estimate.price(
+        haiku, found.calls, found.input_tokens, found.output_tokens, batch=True
+    )
+    assert found.calls > 1 and found.cost_usd > average * 1.05
 
 
 def test_a_first_draft_pays_for_writing_the_cache(client, project):

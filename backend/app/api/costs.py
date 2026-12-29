@@ -41,6 +41,7 @@ class OverallInsight(BaseModel):
 class ProjectInsight(OverallInsight):
     projection: projection.Projection
     unusual: list[insight.UnusualCall]
+    unread: list[insight.UnreadCache]
 
 
 @router.get("/api/costs")
@@ -118,6 +119,7 @@ def project_insight(slug: str) -> ProjectInsight:
         calibration=calibration.chars_per_token(project=slug),
         projection=projection.project(slug, usage.total.cost_usd),
         unusual=insight.unusual_calls(where, (slug,), slug),
+        unread=insight.unread_caches(where, (slug,), slug),
     )
 
 

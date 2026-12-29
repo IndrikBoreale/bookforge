@@ -107,3 +107,50 @@ test('a preset asks about settings made elsewhere and keeps focus and errors at 
   await preset('balanced').click()
   await expect(presets.getByRole('alert')).toBeVisible()
 })
+
+test('a change asks before it drops a part of the file that is ignored', async ({ page, api }) => {
+  await api.call('DELETE', '/costs/ai-profiles')
+  // As if the file held a mistake made by hand: the server refuses until the author agrees
+  let ignored = true
+  const sent: boolean[] = []
+  await page.route('**/api/costs/ai-profiles*', async (route) => {
+    if (route.request().method() === 'PATCH') {
+      const { replace_own } = route.request().postDataJSON() as { replace_own: boolean }
+      sent.push(replace_own)
+      if (!replace_own) {
+        await route.fulfill({ status: 409, json: { detail: { code: 'costs.ai_own_settings', params: {} } } })
+        return
+      }
+      ignored = false
+    }
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), ignored } })
+  })
+  await page.goto('/costs')
+  await page.getByRole('button', { name: t('costs.advanced') }).click()
+  const card = page.locator('section', { has: page.getByRole('heading', { name: t('costs.advanced') }) })
+  const effort = card.getByRole('combobox', { name: t('costs.aiEffortLabel', { name: t('costs.profiles.clarify') }) })
+  const save = card.getByRole('button', { name: t('common.save') })
+  const note = card.getByText(t('costs.aiIgnored'))
+  await expect(note).toBeVisible()
+
+  // Declined first: the input stays, and nothing was sent with consent
+  page.removeAllListeners('dialog')
+  const questions: string[] = []
+  page.on('dialog', (dialog) => {
+    questions.push(dialog.message())
+    void (questions.length === 1 ? dialog.dismiss() : dialog.accept())
+  })
+  await effort.selectOption('low')
+  await save.click()
+  await expect(card.getByRole('alert')).toBeVisible()
+  expect(sent).toEqual([false])
+  await expect(effort).toHaveValue('low')
+  await expect(save).toBeEnabled()
+
+  await save.click()
+  await expect(card.getByText(t('common.saved'))).toBeVisible()
+  await expect(note).toBeHidden()
+  expect(questions).toEqual([t('costs.aiIgnoredConfirm'), t('costs.aiIgnoredConfirm')])
+  expect(sent).toEqual([false, false, true])
+})

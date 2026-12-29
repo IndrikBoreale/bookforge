@@ -1,6 +1,9 @@
+from datetime import UTC, datetime, timedelta
+
 import pytest
 
 from app.chapters import store as chapters
+from app.costs import pricing
 from app.db import connect
 from app.projects import store as projects
 from tests.helpers.usage_rows import call, outline, translation_of, written_chapters
@@ -197,6 +200,74 @@ def test_only_recent_calls_are_noted(client, slug):
         conn.execute("UPDATE llm_usage SET created_at = '2020-01-01' WHERE chapter = 2")
 
     assert insight(client, slug)["unusual"] == []
+
+
+# --- A cache that is written and never read --------------------------------------------
+
+
+def write(slug, count=1, **changes):
+    """Calls one right after the other that write 100,000 tokens (opus 5.5: USD 0.46 dearer than
+    reading them) and read none."""
+    for _ in range(count):
+        call(slug, 0.1, **{"cache_write_tokens": 100_000, **changes})
+
+
+def apart(minutes):
+    """The recorded calls, moved to be this many minutes apart, the last one now."""
+    with connect() as conn:
+        ids = [r[0] for r in conn.execute("SELECT id FROM llm_usage ORDER BY id DESC")]
+        for i, row_id in enumerate(ids):
+            at = (datetime.now(UTC) - timedelta(minutes=i * minutes)).isoformat()
+            conn.execute("UPDATE llm_usage SET created_at = ? WHERE id = ?", (at, row_id))
+
+
+def test_a_cache_that_is_never_read_is_noted(client, slug):
+    write(slug, 9)  # The first one had nothing to read
+
+    [note] = insight(client, slug)["unread"]
+
+    assert (note["profile"], note["calls"], note["variant"]) == ("draft", 8, None)
+    price = pricing.get_pricing().models["claude-opus-5-5"]
+    extra = 8 * 100_000 * (price.cache_write - price.cache_read) / 1_000_000
+    assert note["extra_usd"] == pytest.approx(extra)
+    assert insight(client, slug)["unusual"] == []
+
+
+def test_a_cache_that_broke_later_is_noted_too(client, slug):
+    write(slug, 20, cache_read_tokens=50_000)
+    write(slug, 8)
+    assert [n["calls"] for n in insight(client, slug)["unread"]] == [8]
+
+
+def test_no_note_while_the_cache_is_read_or_there_is_little_data(client, slug):
+    write(slug, 8)  # Seven that could have read
+    write(slug, 20, profile="craft")
+    write(slug, profile="craft", cache_read_tokens=1)  # It works (again)
+    write(slug, 20, profile="clarify", cache_write_tokens=100)  # Cents
+    write(slug, 20, profile="book_review", batch=True)  # Batch calls run side by side
+    assert insight(client, slug)["unread"] == []
+
+
+@pytest.mark.parametrize(("minutes", "long", "noted"), [(4, 0, 1), (6, 0, 0), (50, 1, 1)])
+def test_only_a_call_within_the_lifetime_could_have_read(client, slug, minutes, long, noted):
+    write(slug, 9)
+    apart(minutes)
+    with connect() as conn:
+        conn.execute("UPDATE llm_usage SET cache_write_1h_tokens = ?", (long * 1000,))
+    assert len(insight(client, slug)["unread"]) == noted
+
+
+def test_calls_side_by_side_could_not_have_read(client, slug):
+    write(slug, 9, duration_ms=60_000)  # Each began before the last one had answered
+    assert insight(client, slug)["unread"] == []
+
+
+def test_the_cache_note_of_a_variant_names_it(client, slug):
+    variant = make_variant(slug).slug
+    write(slug, 5)
+    write(variant, 9)
+    assert [(n["calls"], n["variant"]) for n in insight(client, slug)["unread"]] == [(8, variant)]
+    assert [n["variant"] for n in insight(client, variant)["unread"]] == [None]
 
 
 # --- Variants, translations and accepted chapters --------------------------------------
