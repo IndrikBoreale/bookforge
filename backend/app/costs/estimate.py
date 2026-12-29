@@ -93,7 +93,7 @@ def _review(slug: str, batch: bool = False) -> tuple[str, bool, int, int, int]:
     text = "".join(content for _n, _title, content in book)
     model = profiles.model("book_review")
     parts = len(review_chunks.parts(book))
-    if not review_chunks.needs_parts(book, bible):
+    if not review_chunks.needs_parts(book, bible, slug):
         return model, batch, 1, tokens(bible + text, model) + PROMPT_OVERHEAD, REVIEW_OUTPUT
     # Long book: one call per part and a synthesis, each with the shared context (Bible and
     # chapter summaries) and the parts' findings feeding the synthesis

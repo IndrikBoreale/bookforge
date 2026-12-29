@@ -69,8 +69,6 @@ MIN_CACHE_TOKENS = {
     "claude-sonnet-4": 1024,
 }
 DEFAULT_MIN_CACHE_TOKENS = 512
-# Generous for the token count (costs/estimate.py), so a borderline marker is kept.
-CHARS_PER_TOKEN = 3.5
 
 
 def min_cache_tokens(model: str) -> int:
@@ -92,13 +90,22 @@ def _blocks(params: dict[str, Any]) -> list[dict[str, Any]]:
 def short_markers(params: dict[str, Any]) -> list[dict[str, Any]]:
     """Marked blocks whose prefix (everything up to and including them) is shorter than the
     model caches: the marker would only use up one of the four."""
+    # Here, as the costs package needs this one
+    from app.costs import calibration, tracker
+
     minimum = min_cache_tokens(params["model"])
-    chars, short = 0, []
+    fewest, most = calibration.BOUNDS
+    chars, marked = 0, []
     for block in _blocks(params):
         chars += len(block.get("text", ""))
-        if "cache_control" in block and chars / CHARS_PER_TOKEN < minimum:
-            short.append(block)
-    return short
+        if "cache_control" in block and chars / most < minimum:
+            marked.append((chars, block))
+    ratio = fewest
+    # The measured value takes a read of the database, so only for a length it decides about
+    if any(chars / fewest >= minimum for chars, _block in marked):
+        project = tracker.current().project
+        ratio = calibration.chars_per_token(params["model"], project).chars_per_token
+    return [block for chars, block in marked if chars / ratio < minimum]
 
 
 def drop_short_markers(params: dict[str, Any]) -> dict[str, Any]:

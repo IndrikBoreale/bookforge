@@ -129,7 +129,7 @@ def _due(batch_id: str, custom_id: str, rebuild: Rebuild) -> dict[str, Any] | No
     except Exception:  # E.g. its chapter is gone: the part stays refused
         log.info("Part %s of batch %s cannot be built again", custom_id, batch_id, exc_info=True)
         return None
-    if request and batch_calls.request_hash(request["params"]) == state.request_hash:
+    if request and batch_calls.same_request(state.request_hash, request["params"]):
         return request
     return None
 
