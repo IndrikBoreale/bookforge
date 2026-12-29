@@ -1,5 +1,7 @@
 from fastapi import APIRouter
 
+from app.jobs.queue import service as queue
+from app.jobs.queue.models import QueuedTask
 from app.script_review import service
 from app.script_review.models import AdoptRequest, AdoptResult, ResolveRequest, ScriptReview
 
@@ -12,8 +14,9 @@ def get_review(slug: str) -> ScriptReview:
 
 
 @router.post("/analyze")
-def analyze(slug: str) -> ScriptReview:
-    return service.analyze(slug)
+def analyze(slug: str) -> QueuedTask:
+    """Claude reads the whole script, in its turn (M35)."""
+    return queue.add("script_analysis", slug)
 
 
 @router.post("/contradictions/{contradiction_id}/resolve")

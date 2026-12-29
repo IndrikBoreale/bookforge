@@ -44,17 +44,39 @@
 .job-tray .job-list {
   /* Fixed beside the sidebar: the sidebar scrolls (overflow-y: auto) and would clip a popover */
   position: fixed; left: 240px; bottom: 16px; width: 320px; max-height: 70vh; overflow: auto; z-index: 20;
-  list-style: none; margin: 0; padding: 6px; background: var(--surf); border: 1px solid var(--line); border-radius: var(--r-md);
+  margin: 0; padding: 10px; background: var(--surf); border: 1px solid var(--line); border-radius: var(--r-md);
   box-shadow: 0 8px 24px color-mix(in srgb, #000 25%, transparent); display: flex; flex-direction: column; gap: 6px;
 }
 .job-tray .job-item { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: var(--r-sm); border-left: 3px solid var(--line); }
 .job-tray .job-item.running { border-left-color: var(--ac); }
 .job-tray .job-item.done { border-left-color: var(--ok); }
 .job-tray .job-item.failed, .job-tray .job-item.cancelled, .job-tray .job-item.interrupted { border-left-color: var(--bad); }
+.job-tray .job-list h3 { margin: 0; font-size: 0.95rem; }
+.job-tray .job-list h4 { margin: 4px 0; font-size: 0.8rem; color: var(--mu); }
+.job-tray .job-group { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.job-tray .job-tray-toggle.held { border-color: var(--warn); }
+.job-tray .job-item.waiting { flex-direction: row; align-items: center; gap: 6px; }
+.job-tray .job-item.waiting[draggable="true"] { cursor: grab; }
+.job-tray .job-item.waiting .job-title { flex: 1; min-width: 0; }
+.job-tray .job-item.dragging { opacity: 0.5; }
+.job-tray .job-item.drop-target { outline: 2px dashed var(--ac); outline-offset: -2px; }
+.job-tray .job-grip { display: inline-flex; color: var(--mu); }
+.job-tray .job-tools { display: inline-flex; gap: 2px; }
+.job-tray .job-tools button, .job-tray .job-ended button { padding: 4px; display: inline-flex; }
+.job-tray .job-tools button[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+.job-tray .job-ended { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+/* The list scrolls and would clip a tooltip centred on its icon: it takes the width of its line instead */
+.job-tray .job-list :is(h3, h4, .queue-held p) { position: relative; }
+.job-tray .job-list .infotip { position: static; }
+.job-tray .job-list .infotip-pop { left: 0; right: 0; top: 100%; bottom: auto; width: auto; max-width: none; transform: none; }
+.queue-held button.small { display: inline-flex; align-items: center; gap: 4px; }
+.queue-status p, .queue-held p { margin: 0 0 6px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .job-tray .job-title { color: var(--tx); text-decoration: none; font-size: 0.85rem; }
 .job-tray .job-title:hover { text-decoration: underline; }
 .job-tray .job-state { font-size: 0.8rem; }
 @media (max-width: 900px) {
   .job-tray .job-count { margin-left: 0; }
+  .job-tray .job-tray-toggle { padding: 7px 4px; gap: 3px; justify-content: center; }
   .job-tray .job-list { left: 68px; }
 }

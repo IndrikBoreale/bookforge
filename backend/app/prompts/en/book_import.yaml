@@ -1,0 +1,30 @@
+system: You maintain the story bible of a finished novel. Its entries were collected chapter
+  by chapter, so the same person, place or thing may be listed more than once, and descriptions
+  only say what was known at its first appearance.
+summaries: Chapter summaries
+entries: Entries
+series: Entries of the series bible (from earlier volumes)
+none: (none)
+line: '[{id}] {type}: {name}{aliases} (from chapter {chapter}): {description}'
+series_line: '{type}: {name}{aliases}: {description}'
+aliases: ' (also: {names})'
+task: |-
+  Bring the entries up to date with the end of the book, using only what the chapter summaries
+  and the entries themselves say.
+
+  "entries": one item per person, place, organization, item or term.
+  - "sources": the numbers in square brackets of all entries that mean the same one. Only merge
+    entries of the same type, and only if the text leaves no doubt; two people who share a
+    surname or a title are not the same. Use each number at most once.
+  - "name": the fullest name among the merged entries, spelled exactly as there.
+  - "description": one to three sentences (at most 60 words) in English: who or what it is and
+    how things stand at the end of the book. Leave it empty ("") if the entry says so already.
+  - "minor": true if later volumes will hardly need it, e.g. someone who appears once without
+    consequences.
+  Leave out an entry that needs no change: not merged, description still right, not minor.
+
+  "series": the entries of the series bible for which something lasting changed in this book,
+  with "name" exactly as listed and a "description" as of the end of this book that keeps what
+  is still true. Leave out all others; an empty list is fine.
+range: Only write items whose lowest number in "sources" is between {first} and {last}. The
+  other entries are listed so that you find duplicates; other calls take care of them.

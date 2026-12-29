@@ -46,6 +46,7 @@ def test_shipped_values_and_warnings(client):
         "translation_glossary",
         "outline_generate",
         "entity_extraction",
+        "import_consolidate",
     }
     assert "claude-haiku-4-5" not in client.get(URL).json()["models"]
     assert all(r["problem"] is None for r in found.values())

@@ -37,6 +37,7 @@ from tests.helpers.overview import (
     overview,
     step,
 )
+from tests.helpers.queue import analyzed
 from tests.helpers.variants import make_variant
 
 slug, translation = helper.slug, helper.translation
@@ -114,7 +115,7 @@ def test_4_open_points_of_the_script(client, slug):
     point = {"topic": "Alter", "explanation": "30 oder 45?", "passages": quotes, "options": []}
     answer = {**EMPTY_SCRIPT_ANALYSIS, "contradictions": [point]}
     FakeLLM({"contradictions": answer}).install()
-    review = client.post(f"/api/projects/{slug}/script-review/analyze").json()
+    review = analyzed(client, slug)
     found = overview(client, slug)["step"]
     assert (found["code"], found["count"]) == ("resolve_script", 1)
     open_point = f"contradictions/{review['analysis']['contradictions'][0]['id']}"

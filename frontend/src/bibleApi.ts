@@ -1,5 +1,5 @@
 import { request, json, p, type Model, post, del } from './api'
-import { type AdoptResult } from './timelineApi'
+import type { QueuedTask } from './jobsApi'
 
 // Story Bible.
 // Types come from the generated OpenAPI schema (see api.ts).
@@ -25,5 +25,5 @@ export const bibleApi = {
   deleteEntity: (slug: string, id: number) =>
     del(`${p(slug)}/bible/${id}`),
   bibleFromScript: (slug: string) =>
-    post<AdoptResult>(`${p(slug)}/bible/from-script`),
+    post<QueuedTask>(`${p(slug)}/bible/from-script`),
 }

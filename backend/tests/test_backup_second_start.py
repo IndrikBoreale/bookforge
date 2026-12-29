@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from app import jsonfile
-from app.backup import auto, instance, swap, unpack
+from app import instance, jsonfile
+from app.backup import auto, swap, unpack
 from app.config import get_settings
 from app.projects import store as projects
 from tests.helpers import backup as backup_helpers
@@ -26,7 +26,7 @@ from tests.helpers.threads import PATIENCE
 script = backup_helpers.script
 BACKEND = Path(__file__).resolve().parents[1]
 RECOVER = "from app.backup import swap; swap.recover()"
-HOLD = "from app.backup import instance; print(instance.hold(), flush=True); input()"
+HOLD = "from app import instance; print(instance.hold(), flush=True); input()"
 
 
 def start(code: str, **kwargs) -> subprocess.Popen:

@@ -19,18 +19,20 @@
     "interrupted": "Der letzte Lauf wurde durch einen Neustart unterbrochen. Er läuft nicht von selbst weiter, damit keine Kosten ungefragt entstehen."
   },
   "importReview": {
-    "intro": "Alles ist ausgewählt: Wähle ab, was nicht passt, und übernimm den Rest mit einem Klick.",
+    "intro": "Wähle ab, was nicht passt, und übernimm den Rest mit einem Klick.",
     "introMore": "Übernommene Einträge kommen in die Reihen-Bible, damit spätere Bände sie kennen. Gibt es dort schon einen Eintrag mit demselben Namen, gilt die neue Beschreibung ab diesem Band. Was du abwählst, wird verworfen und nicht wieder vorgeschlagen. Vorher sichert BookForge das Projekt, wenn automatische Backups eingeschaltet sind.",
-    "introBook": "Alles ist ausgewählt: Wähle ab, was nicht passt, und übernimm den Rest mit einem Klick.",
+    "introBook": "Wähle ab, was nicht passt, und übernimm den Rest mit einem Klick.",
     "introBookMore": "Übernommene Einträge werden in der Story Bible dieses Buchs bestätigt. Was du abwählst, wird verworfen und nicht wieder vorgeschlagen. Vorher sichert BookForge das Projekt, wenn automatische Backups eingeschaltet sind.",
-    "running": "Der Import läuft noch, es können Vorschläge dazukommen. Übernehmen kannst du, sobald er fertig ist.",
+    "running": "Der Import oder die Analyse des Buchs läuft noch, die Vorschläge können sich ändern. Übernehmen kannst du, sobald alles fertig ist.",
     "empty": "Hier wartet nichts mehr auf dich.",
     "group": {
       "character": "Figuren",
       "place": "Orte",
       "organization": "Organisationen",
       "item": "Gegenstände",
-      "term": "Begriffe"
+      "term": "Begriffe",
+      "series": "Änderungen an Einträgen der Reihe",
+      "minor": "Wahrscheinlich nebensächlich"
     },
     "selected": "{{selected}} von {{total}} ausgewählt",
     "all": "Alle",
@@ -58,22 +60,41 @@
     "moved_other": "{{count}} Einträge stehen jetzt neu in der Reihen-Bible.",
     "described": "Schon in der Reihe, ab diesem Band neu beschrieben: {{names}}.",
     "unchanged": "Schon in der Reihe, ohne etwas Neues: {{names}}.",
-    "skipped": "Inzwischen an anderer Stelle bestätigt oder entfernt, deshalb wirkt deine Änderung oder Abwahl hier nicht: {{names}}.",
+    "skipped": "Inzwischen an anderer Stelle geändert, bestätigt oder entfernt, deshalb wirkt deine Entscheidung hier nicht: {{names}}.",
     "kept": "Diese Einträge bleiben im Band, weil sie sich mit einem Eintrag der Reihen-Bible überschneiden: {{names}}. Spätere Bände kennen sie nicht.",
     "openBible": "Story Bible öffnen",
     "waiting_one": "{{count}} Vorschlag aus dem Import wartet auf dich.",
-    "waiting_other": "{{count}} Vorschläge aus dem Import warten auf dich."
+    "waiting_other": "{{count}} Vorschläge aus dem Import warten auf dich.",
+    "seriesHint": "Diese Einträge der Reihen-Bible bekommen ab diesem Band eine neue Beschreibung. Frühere Bände behalten ihre.",
+    "minorHint": "Spätere Bände brauchen diese Einträge kaum, deshalb sind sie nicht ausgewählt. Wähle aus, was du behalten willst.",
+    "mergedFrom": "Zusammengeführt aus: {{names}}",
+    "separate": "Nicht zusammenführen",
+    "join": "Wieder zusammenführen",
+    "before": "Bisher: {{text}}",
+    "after": "Ab diesem Band: {{text}}",
+    "noDescription": "(keine Beschreibung)",
+    "analyse": "Buch vollständig analysieren",
+    "tryAgain": "Noch einmal versuchen",
+    "analysisIntro": "Claude kann dieses Buch als Ganzes durchgehen und die Vorschläge aufräumen.",
+    "analysisIntroMore": "Claude führt doppelte Einträge zusammen, schreibt die Beschreibungen auf den Stand am Ende des Buchs und markiert, was wahrscheinlich nebensächlich ist. In der Story Bible ändert sich nichts, bevor du übernimmst.",
+    "analysisFailed": "Claude konnte die Einträge nicht zusammenführen, deshalb stehen sie hier wie gefunden.",
+    "analysisFailedMore": "Du kannst sie so übernehmen oder Claude noch einmal versuchen lassen. Ein weiterer Versuch kostet wieder Geld."
   },
   "costs": {
     "actions": {
-      "import": "Buchimport"
+      "import": "Buchimport",
+      "import_consolidate": "Einträge eines Imports zusammenführen"
     }
   },
   "errors": {
     "book_import": {
       "empty": "Die Datei enthält keinen Text.",
       "not_imported": "BookForge hat dieses Buch nicht importiert, deshalb gibt es hier nichts zu prüfen.",
-      "running": "Der Import läuft noch. Du kannst die Vorschläge übernehmen, sobald er fertig ist."
+      "running": "Der Import läuft noch. Du kannst die Vorschläge übernehmen, sobald er fertig ist.",
+      "unfinished": "Noch sind nicht alle importierten Kapitel freigegeben. Setze den Import auf der Seite der Reihe fort oder gib die Kapitel frei und versuche es dann noch einmal.",
+      "nothing_to_analyse": "In diesem Buch gibt es nichts mehr zu analysieren.",
+      "analysis_changed": "Das Buch wurde inzwischen neu analysiert. Bitte prüfe die neuen Vorschläge und übernimm sie noch einmal.",
+      "unreadable": "Das Ergebnis der letzten Analyse ist beschädigt und lässt sich nicht lesen."
     }
   },
   "ui": {

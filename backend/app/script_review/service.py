@@ -12,8 +12,11 @@ from app.bible import store as bible
 from app.bible.models import EntityCreate
 from app.busy import Busy
 from app.errors import AppError, bad_request, conflict, not_found
+from app.jobs.queue.models import QueuedTask
+from app.jobs.queue.tasks import register_task
 from app.jsonfile import JsonDoc
 from app.projects import store as projects
+from app.projects.models import Project
 from app.script_review.analysis import run_analysis
 from app.script_review.models import (
     AdoptResult,
@@ -101,12 +104,17 @@ def decisions_text(slug: str) -> str:
     return "\n".join(f"- **{d.topic}**: {d.resolution}" for d in _load(slug).decisions)
 
 
-def analyze(slug: str) -> ScriptReview:
+def require_script(slug: str) -> tuple[Project, list[tuple[str, str]]]:
     project = projects.get_project(slug)
     projects.require_original(project, "translation.use_retranslate")
     files = script_files(slug)
     if not files:
         raise bad_request("script.empty")
+    return project, files
+
+
+def analyze(slug: str) -> ScriptReview:
+    project, files = require_script(slug)
     with _busy.guard(slug, "script.analysis_busy"):
         stored = _load(slug)
         extraction, contradictions = run_analysis(slug, project.language, files, stored.decisions)
@@ -253,3 +261,38 @@ def import_to_bible(slug: str) -> AdoptResult:
         created.append(entity.name)
         known.update(n.casefold() for n in names)
     return AdoptResult(created=created, skipped=skipped)
+
+
+# --- Queue (M35) ----------------------------------------------------------------
+
+
+def _current(slug: str) -> bool:
+    return _status(_load(slug), script_files(slug))[0] in ("ready", "needs_resolution")
+
+
+def _analysis_task(item: QueuedTask) -> None:
+    # Another task may have had these files read while this one waited: not paid for twice
+    analysis = _load(item.project).analysis
+    if analysis and analysis.analyzed_at >= item.created_at and _current(item.project):
+        return
+    analyze(item.project)
+
+
+def _bible_task(item: QueuedTask) -> dict:
+    result = import_to_bible(item.project)
+    return {"created": len(result.created), "skipped": len(result.skipped)}
+
+
+register_task(
+    "script_analysis",
+    _analysis_task,
+    link=lambda slug: f"/projects/{slug}/script",
+    check=require_script,
+)
+register_task(
+    "bible_from_script",
+    _bible_task,
+    link=lambda slug: f"/projects/{slug}/bible",
+    check=require_script,
+    costs=lambda slug: not _current(slug),
+)

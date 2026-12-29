@@ -27,7 +27,7 @@ The script is your plan for the story: plot, characters, world, whatever you hav
 ## How to use it
 
 1. Open **Script** and click **Upload files (.md, .txt, .epub, .pdf)** (*Dateien hochladen*). You can upload several files; they are read together.
-2. Click **Analyse script** (*Script analysieren*). Claude reads the whole script; for a long script this can take a few minutes.
+2. Click **Analyse script** (*Script analysieren*). Claude reads the whole script; for a long script this can take a few minutes. You can leave the page or start the analysis in another book meanwhile: the tasks run one after the other ([queue](costs-and-jobs.md)).
 3. Read the **Summary** (*Zusammenfassung*), **Plot** (*Handlung*), **Timeline** (*Zeitlinie*), **Rules of the world** (*Regeln der Welt*) and **Open gaps** (*Offene Lücken*).
 4. Under **Contradictions** (*Widersprüche*), decide each one: pick a suggested option under **What should apply?** (*Wie soll es sein?*) or write **My own resolution** (*Eigene Lösung*), then click **Apply resolution** (*Lösung übernehmen*). If the contradiction is deliberate, click **This is intentional** (*Ist so gewollt*).
 5. Under **Names** (*Namen*), select the new names (or **Select all new** (*Alle neuen auswählen*)) and add them to the Story Bible with **Add … entries to the story bible**.
@@ -44,7 +44,7 @@ Your script says in chapter notes that Mara is 17, but the character sheet says 
 - Scanned PDFs without a text layer cannot be read.
 - Files must be UTF-8 encoded text; Word documents must be saved as text, Markdown or PDF first.
 - If you leave the tab with an answer of your own to a contradiction that is not saved yet, BookForge asks: **Save and leave** (*Speichern und verlassen*), **Discard** (*Verwerfen*) or **Stay** (*Bleiben*).
-- **Analyse again** (*Erneut analysieren*), an upload and deleting a file replace the contradictions. If you typed an answer of your own and have not saved it, BookForge says so first; **Cancel** (*Abbrechen*) keeps it. Until the new analysis is there you cannot type an answer.
+- **Analyse again** (*Erneut analysieren*), an upload and deleting a file replace the contradictions. If you typed an answer of your own and have not saved it, BookForge says so first; **Cancel** (*Abbrechen*) keeps it. Until the new analysis is there you cannot type an answer, also while it still waits in the queue; **Remove** (*Entfernen*) takes it out.
 - Translation projects have no script of their own; their tab is hidden.
 - Book info found in the script (author, imprint, acknowledgements) appears as suggestions under **Book info** (*Buchangaben*); see [Projects, genres and settings](projects.md).
 

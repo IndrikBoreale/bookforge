@@ -1,0 +1,51 @@
+{
+  "ui": {
+    "job": {
+      "kind": {
+        "script_analysis": "Read the script",
+        "bible_from_script": "Story Bible from the script",
+        "script_timeline": "Timeline from the script"
+      },
+      "status": {
+        "waiting": "Waiting"
+      },
+      "tip": "What Claude does for all your books. Tasks go on here, even if you change the page or the book.",
+      "mixedTray": "{{running}} running, {{waiting}} waiting",
+      "waitingTray_one": "1 task waiting",
+      "waitingTray_other": "{{count}} tasks waiting"
+    }
+  },
+  "queue": {
+    "next": "Up next",
+    "nextTip": "These tasks start one after the other as soon as the running one is finished. Drag them to another place or use the arrows. What already runs can no longer be moved.",
+    "drag": "Drag to move",
+    "up": "Start earlier",
+    "down": "Start later",
+    "removeButton": "Remove",
+    "remove": "Take out of the queue",
+    "dismiss": "Take off the list",
+    "moved": "{{name}} is now in place {{place}}.",
+    "waiting": "In the queue, place {{place}}.",
+    "waitingTip": "Claude works through one task after the other. You can leave the page: the task starts by itself when its turn comes. Change the order at the bottom of the sidebar.",
+    "running": "Claude is working on it. You can leave the page.",
+    "locked": "Nothing can be edited here until the result is there, because it gets replaced.",
+    "interrupted": "BookForge was closed while this task ran. Start it again.",
+    "held": "The queue is on hold.",
+    "heldRestart": "BookForge was restarted. Waiting tasks start only when you continue.",
+    "heldError": "This error would hit every task: {{error}}",
+    "heldTip": "This way no costs arise without you wanting them. First take off the list what should no longer run.",
+    "resume": "Continue",
+    "resumeTip": "Starts the waiting tasks one after the other.",
+    "heldOther": "Another BookForge is working with the same data. You can continue here once it is closed.",
+    "offered": "The new result is there. Your input below is not saved and is replaced when you load it.",
+    "load": "Load result",
+    "loadTip": "Shows the new result and discards your input."
+  },
+  "errors": {
+    "queue": {
+      "already_queued": "This task already runs or waits for the book.",
+      "already_started": "The task has already started and can no longer be taken out.",
+      "not_found": "The task is no longer on the list."
+    }
+  }
+}

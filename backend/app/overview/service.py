@@ -16,6 +16,7 @@ from pydantic import ValidationError
 from app.autopilot import state as autopilot
 from app.bible import store as bible
 from app.book import review
+from app.book_import import analysis as import_analysis
 from app.chapters import issues, planning
 from app.chapters import store as chapters
 from app.chapters.models import Chapter
@@ -295,7 +296,7 @@ def _waiting(project: Project, findings: int | None) -> list[Waiting]:
     # The proposals of an imported book have a page of their own
     entries: WaitingKind = "import_review" if project.imported else "bible"
     counts: dict[WaitingKind, int | None] = {
-        entries: _read(slug, "Story Bible", lambda: _bible_proposals(slug))
+        entries: _read(slug, "Story Bible", lambda: _bible_proposals(project))
     }
     if not project.translation_of:  # A translation has no pages for the rest
         counts["timeline"] = _read(slug, "timeline", lambda: _timeline_proposals(slug))
@@ -304,7 +305,10 @@ def _waiting(project: Project, findings: int | None) -> list[Waiting]:
     return [Waiting(kind=kind, count=count) for kind, count in counts.items() if count != 0]
 
 
-def _bible_proposals(slug: str) -> int:
+def _bible_proposals(project: Project) -> int:
+    slug = project.slug
+    if project.imported:
+        return import_analysis.waiting(slug)
     return sum(e.status == "proposed" for e in bible.list_entities(slug))
 
 

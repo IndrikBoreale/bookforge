@@ -1,0 +1,51 @@
+{
+  "ui": {
+    "job": {
+      "kind": {
+        "script_analysis": "Script auslesen",
+        "bible_from_script": "Story Bible aus dem Script",
+        "script_timeline": "Zeitleiste aus dem Script"
+      },
+      "status": {
+        "waiting": "Wartet"
+      },
+      "tip": "Was Claude für alle deine Bücher tut. Aufgaben laufen hier weiter, auch wenn du die Seite oder das Buch wechselst.",
+      "mixedTray": "{{running}} in Arbeit, {{waiting}} wartend",
+      "waitingTray_one": "1 Aufgabe wartet",
+      "waitingTray_other": "{{count}} Aufgaben warten"
+    }
+  },
+  "queue": {
+    "next": "Als Nächstes",
+    "nextTip": "Diese Aufgaben starten der Reihe nach, sobald die laufende fertig ist. Zieh sie an eine andere Stelle oder nutze die Pfeile. Was schon läuft, lässt sich nicht mehr verschieben.",
+    "drag": "Zum Verschieben ziehen",
+    "up": "Früher starten",
+    "down": "Später starten",
+    "removeButton": "Entfernen",
+    "remove": "Aus der Warteschlange nehmen",
+    "dismiss": "Aus der Liste nehmen",
+    "moved": "{{name}} steht jetzt auf Platz {{place}}.",
+    "waiting": "In der Warteschlange, Platz {{place}}.",
+    "waitingTip": "Claude arbeitet eine Aufgabe nach der anderen ab. Du kannst die Seite verlassen: Die Aufgabe startet von selbst, wenn sie an der Reihe ist. Die Reihenfolge änderst du unten in der Seitenleiste.",
+    "running": "Claude arbeitet daran. Du kannst die Seite verlassen.",
+    "locked": "Bis das Ergebnis da ist, lässt sich hier nichts bearbeiten, weil es ersetzt wird.",
+    "interrupted": "BookForge wurde beendet, während diese Aufgabe lief. Starte sie noch einmal.",
+    "held": "Die Warteschlange ist angehalten.",
+    "heldRestart": "BookForge wurde neu gestartet. Wartende Aufgaben starten erst, wenn du fortsetzt.",
+    "heldError": "Dieser Fehler würde jede Aufgabe treffen: {{error}}",
+    "heldTip": "So entstehen keine Kosten, ohne dass du es möchtest. Nimm vorher aus der Liste, was nicht mehr laufen soll.",
+    "resume": "Fortsetzen",
+    "resumeTip": "Startet die wartenden Aufgaben der Reihe nach.",
+    "heldOther": "Ein anderes BookForge arbeitet gerade mit denselben Daten. Sobald es beendet ist, kannst du hier fortsetzen.",
+    "offered": "Das neue Ergebnis ist da. Deine Eingabe unten ist nicht gespeichert und wird beim Laden ersetzt.",
+    "load": "Ergebnis laden",
+    "loadTip": "Zeigt das neue Ergebnis und verwirft deine Eingabe."
+  },
+  "errors": {
+    "queue": {
+      "already_queued": "Diese Aufgabe läuft oder wartet schon für das Buch.",
+      "already_started": "Die Aufgabe hat schon begonnen und lässt sich nicht mehr herausnehmen.",
+      "not_found": "Die Aufgabe steht nicht mehr in der Liste."
+    }
+  }
+}

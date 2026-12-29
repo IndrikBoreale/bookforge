@@ -4,6 +4,7 @@ from app.llm import client as llm
 from app.llm.blocks import system_text
 from tests.fixtures import NOTES, PLOT
 from tests.helpers.llm import FakeLLM
+from tests.helpers.queue import analyzed, run_task
 
 
 def analysis(contradictions=None):
@@ -84,7 +85,7 @@ def test_analysis_shows_extraction_and_contradictions(client, scripted):
     fake = FakeAnalyst(analysis())
     llm.set_llm(fake)
 
-    review = client.post(url(scripted, "/analyze")).json()
+    review = analyzed(client, scripted)
     assert review["status"] == "needs_resolution"
     assert review["open_count"] == 1
     extraction = review["analysis"]["extraction"]
@@ -115,7 +116,7 @@ def test_writing_is_blocked_until_contradictions_are_resolved(client, scripted):
     assert blocked.status_code == 409
     assert blocked.json()["detail"]["code"] == "script.not_analyzed"
 
-    review = client.post(url(scripted, "/analyze")).json()
+    review = analyzed(client, scripted)
     blocked = client.post(f"/api/projects/{scripted}/chapters/1/beats")
     assert blocked.json()["detail"] == {
         "code": "script.unresolved_contradictions",
@@ -143,7 +144,7 @@ def test_writing_is_blocked_until_contradictions_are_resolved(client, scripted):
 def test_changed_script_must_be_analysed_again(client, scripted):
     fake = FakeAnalyst(analysis(contradictions=[]))
     llm.set_llm(fake)
-    assert client.post(url(scripted, "/analyze")).json()["status"] == "ready"
+    assert analyzed(client, scripted)["status"] == "ready"
 
     client.post(
         f"/api/projects/{scripted}/script",
@@ -163,12 +164,12 @@ def test_changed_script_must_be_analysed_again(client, scripted):
 def test_decisions_survive_reanalysis_and_can_be_withdrawn(client, scripted):
     fake = FakeAnalyst(analysis())
     llm.set_llm(fake)
-    review = client.post(url(scripted, "/analyze")).json()
+    review = analyzed(client, scripted)
     cid = review["analysis"]["contradictions"][0]["id"]
     client.post(url(scripted, f"/contradictions/{cid}/resolve"), json={"resolution": "45."})
 
     fake.answers["contradictions"] = analysis(contradictions=[])
-    again = client.post(url(scripted, "/analyze")).json()
+    again = analyzed(client, scripted)
     assert again["status"] == "ready"
     assert [d["resolution"] for d in again["decisions"]] == ["45."]
     assert "Maras Alter: 45." in fake.calls[-1]["prompt"]
@@ -180,7 +181,7 @@ def test_decisions_survive_reanalysis_and_can_be_withdrawn(client, scripted):
 
 def test_dismiss_and_reopen(client, scripted):
     llm.set_llm(FakeAnalyst(analysis()))
-    review = client.post(url(scripted, "/analyze")).json()
+    review = analyzed(client, scripted)
     cid = review["analysis"]["contradictions"][0]["id"]
 
     dismissed = client.post(url(scripted, f"/contradictions/{cid}/dismiss")).json()
@@ -202,7 +203,7 @@ def test_adopt_extracted_entities_into_bible(client, scripted):
         json={"type": "place", "name": "Skarvik", "aliases": [], "description": "Dorf."},
     )
     llm.set_llm(FakeAnalyst(analysis()))
-    review = client.post(url(slug, "/analyze")).json()
+    review = analyzed(client, slug)
     in_bible = {e["name"]: e["in_bible"] for e in review["analysis"]["extraction"]["entities"]}
     assert in_bible == {"Mara": False, "Skarvik": True}
 
@@ -235,8 +236,8 @@ def test_bible_from_script_proposes_new_entities(client, scripted):
     llm.set_llm(fake)
 
     # Not analysed yet: the import runs the analysis first.
-    imported = client.post(f"/api/projects/{slug}/bible/from-script").json()
-    assert imported == {"created": ["Mara", "Nebelzoll"], "skipped": ["Skarvik"]}
+    imported = run_task(client, f"/api/projects/{slug}/bible/from-script")["result"]
+    assert imported == {"created": 2, "skipped": 1}
     assert len(fake.calls) == 1
     entities = {e["name"]: e for e in client.get(f"/api/projects/{slug}/bible").json()}
     assert entities["Mara"]["status"] == "proposed"
@@ -246,8 +247,8 @@ def test_bible_from_script_proposes_new_entities(client, scripted):
 
     # A rejected proposal is not proposed again; the current analysis is reused.
     client.delete(f"/api/projects/{slug}/bible/{entities['Nebelzoll']['id']}")
-    again = client.post(f"/api/projects/{slug}/bible/from-script").json()
-    assert again == {"created": [], "skipped": ["Mara", "Skarvik", "Nebelzoll"]}
+    again = run_task(client, f"/api/projects/{slug}/bible/from-script")["result"]
+    assert again == {"created": 0, "skipped": 3}
     assert len(fake.calls) == 1
 
 
@@ -258,9 +259,9 @@ def test_bible_from_script_without_script(client, project):
 
 
 def test_analysis_without_api_key(client, scripted):
-    response = client.post(url(scripted, "/analyze"))
-    assert response.status_code == 400
-    assert response.json()["detail"]["code"] == "llm.no_api_key"
+    item = client.post(url(scripted, "/analyze")).json()
+    assert item["status"] == "failed"
+    assert item["error"]["code"] == "llm.no_api_key"
 
 
 def test_outline_proposal_is_blocked_until_contradictions_are_resolved(client, scripted):
@@ -271,7 +272,7 @@ def test_outline_proposal_is_blocked_until_contradictions_are_resolved(client, s
     assert blocked.status_code == 409
     assert blocked.json()["detail"]["code"] == "script.not_analyzed"
 
-    review = client.post(url(scripted, "/analyze")).json()
+    review = analyzed(client, scripted)
     blocked = client.post(generate, json={})
     assert blocked.json()["detail"]["code"] == "script.unresolved_contradictions"
 

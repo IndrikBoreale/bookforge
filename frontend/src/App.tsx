@@ -1,12 +1,13 @@
 import { createBrowserRouter, Route, RouterProvider, Routes } from 'react-router-dom'
 import AppSidebar from './components/AppSidebar'
 import CommandPalette from './components/CommandPalette'
+import JobsProvider from './components/JobsProvider'
 import UnsavedInputGuard from './components/ui/UnsavedInputGuard'
 import { PAGES } from './nav'
 
 function Shell() {
   return (
-    <>
+    <JobsProvider>
       <div className="app">
         <AppSidebar />
         <div className="app-main">
@@ -18,7 +19,7 @@ function Shell() {
         </div>
       </div>
       <CommandPalette />
-    </>
+    </JobsProvider>
   )
 }
 

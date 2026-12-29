@@ -2,6 +2,7 @@ import pytest
 
 from tests.fixtures import NOTES, PLOT
 from tests.helpers.llm import FakeLLM
+from tests.helpers.queue import script_timeline
 
 
 def chronology(result: dict) -> FakeLLM:
@@ -55,7 +56,7 @@ def test_generate_from_script_and_propose_chapter_anchors(client, scripted):
             ],
         }
     )
-    timeline = client.post(url(slug, "/generate")).json()
+    timeline = script_timeline(client, slug)
     assert [e["event"] for e in timeline["events"]] == [
         "Mara kommt nach Skarvik.",
         "Mara übernimmt den Leuchtturm.",
@@ -75,7 +76,7 @@ def test_generate_from_script_and_propose_chapter_anchors(client, scripted):
 
 def test_insufficient_script_reports_what_is_missing(client, scripted):
     chronology({"sufficient": False, "note": "Das Script nennt keine Zeitangaben.", "events": []})
-    timeline = client.post(url(scripted, "/generate")).json()
+    timeline = script_timeline(client, scripted)
     assert timeline["sufficient"] is False
     assert timeline["note"] == "Das Script nennt keine Zeitangaben."
     assert timeline["events"] == []
@@ -84,7 +85,7 @@ def test_insufficient_script_reports_what_is_missing(client, scripted):
 def test_regeneration_keeps_confirmed_events_in_place(client, scripted):
     slug = scripted
     chronology({"sufficient": True, "note": "", "events": [event("A"), event("B"), event("C")]})
-    timeline = client.post(url(slug, "/generate")).json()
+    timeline = script_timeline(client, slug)
     events = timeline["events"]
     # The author confirms and edits B, adds an own event and drops C.
     edited = [
@@ -103,7 +104,7 @@ def test_regeneration_keeps_confirmed_events_in_place(client, scripted):
             "events": [event("Neu davor"), event("ignored", keep=0), event("Neu danach")],
         }
     )
-    timeline = client.post(url(slug, "/generate")).json()
+    timeline = script_timeline(client, slug)
     assert [(e["event"], e["status"]) for e in timeline["events"]] == [
         ("Neu davor", "proposed"),
         ("B (korrigiert)", "confirmed"),
@@ -121,7 +122,7 @@ def test_confirmed_chapter_anchor_is_not_overwritten(client, scripted):
     client.post(f"/api/projects/{slug}/chapters", json={"title": "Das Licht"})
     client.put(f"/api/projects/{slug}/timeline/1", json={"time_anchor": "Tag 1"})
     chronology({"sufficient": True, "note": "", "events": [event("X", "Tag 5", chapter=1)]})
-    timeline = client.post(url(slug, "/generate")).json()
+    timeline = script_timeline(client, slug)
     assert timeline["applied_chapters"] == []
     chapter = client.get(f"/api/projects/{slug}/timeline/1").json()["timeline"]
     assert chapter["time_anchor"] == "Tag 1"
@@ -141,6 +142,6 @@ def test_script_change_marks_timeline_stale(client, scripted):
 
 def test_missing_keep_and_chapter_mean_a_new_event_without_chapter(client, scripted):
     chronology({"note": "", "events": [{"time_anchor": "Tag 1", "event": "Neu"}]})
-    timeline = client.post(url(scripted, "/generate")).json()
+    timeline = script_timeline(client, scripted)
     assert [(e["event"], e["chapter"]) for e in timeline["events"]] == [("Neu", None)]
     assert timeline["sufficient"] is False

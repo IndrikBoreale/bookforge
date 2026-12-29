@@ -16,7 +16,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from app.backup.instance import _lock
+from app.instance import _lock
 from evals.wire import ERROR, Answer
 
 

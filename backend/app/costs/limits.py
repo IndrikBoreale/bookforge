@@ -28,6 +28,7 @@ LIMITS = {
     "autopilot_draft": 64_000,
     "book_review": 64_000,
     "draft": 64_000,
+    "import_consolidate": 64_000,
     "outline_derive": 64_000,
     "outline_generate": 64_000,
     "passage_variant": 64_000,

@@ -1,0 +1,32 @@
+system: Du pflegst die Story Bible eines fertigen Romans. Ihre Einträge wurden Kapitel für
+  Kapitel gesammelt. Deshalb kann dieselbe Figur, derselbe Ort oder Gegenstand mehrfach vorkommen,
+  und die Beschreibungen sagen nur, was beim ersten Auftritt bekannt war.
+summaries: Kapitelzusammenfassungen
+entries: Einträge
+series: Einträge der Reihen-Bible (aus früheren Bänden)
+none: (keine)
+line: '[{id}] {type}: {name}{aliases} (ab Kapitel {chapter}): {description}'
+series_line: '{type}: {name}{aliases}: {description}'
+aliases: ' (auch: {names})'
+task: |-
+  Bring die Einträge auf den Stand am Ende des Buchs. Nutze nur, was die Kapitelzusammenfassungen
+  und die Einträge selbst sagen.
+
+  "entries": ein Element je Figur, Ort, Organisation, Gegenstand oder Begriff.
+  - "sources": die Nummern in eckigen Klammern aller Einträge, die dasselbe meinen. Führe nur
+    Einträge desselben Typs zusammen und nur, wenn der Text keinen Zweifel lässt; zwei Figuren mit
+    demselben Nachnamen oder Titel sind nicht dieselbe. Verwende jede Nummer höchstens einmal.
+  - "name": der vollständigste Name aus den zusammengeführten Einträgen, genau so geschrieben.
+  - "description": ein bis drei Sätze (höchstens 60 Wörter) auf Deutsch: wer oder was es ist und
+    wie es am Ende des Buchs darum steht. Lass sie leer (""), wenn der Eintrag das schon sagt.
+  - "minor": true, wenn spätere Bände den Eintrag kaum brauchen, z. B. jemand, der einmal ohne
+    Folgen auftritt.
+  Lass einen Eintrag weg, an dem sich nichts ändert: nicht zusammengeführt, Beschreibung stimmt
+  noch, nicht nebensächlich.
+
+  "series": die Einträge der Reihen-Bible, für die sich in diesem Buch etwas dauerhaft geändert
+  hat, mit "name" genau wie aufgeführt und einer "description" zum Stand am Ende dieses Buchs, die
+  behält, was weiter gilt. Lass alle anderen weg; eine leere Liste ist in Ordnung.
+range: Schreib nur Elemente, deren niedrigste Nummer in "sources" zwischen {first} und {last}
+  liegt. Die anderen Einträge stehen da, damit du Dubletten findest; um sie kümmern sich andere
+  Aufrufe.

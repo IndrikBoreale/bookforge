@@ -37,6 +37,14 @@ def import_review(slug: str) -> ImportReview:
     return review.get(slug)
 
 
+@router.post("/api/projects/{slug}/import/analyse")
+def analyse_import(slug: str) -> ImportReview:
+    """Claude merges the proposals of the whole book, in the background; costs money."""
+    review.require_imported(slug)
+    service.start_analysis(slug)
+    return review.get(slug)
+
+
 @router.post("/api/projects/{slug}/import/review/apply")
 def apply_import_review(slug: str, data: ReviewDecision) -> ReviewResult:
     """Confirms the accepted proposals, deletes the rejected ones and fills the series Bible."""
