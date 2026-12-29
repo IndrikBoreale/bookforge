@@ -71,7 +71,7 @@ def describe_anew(slug: str, entity_id: int, before: str, description: str) -> b
     data = OverrideInput(description=description, attributes=attributes)
     bible.set_override(series.slug, entity_id, slug, data)
     with series_db.connect(series.slug) as conn:
-        beginning.hold(conn, entity_id, slug)
+        beginning.hold(conn, entity_id, slug, described=True)
     return True
 
 
@@ -185,7 +185,7 @@ def _describe(
     known = {*_names(found)}
     aliases = [a for a in entity.aliases if a.casefold() not in known]
     with series_db.connect(series_slug) as conn:
-        beginning.hold(conn, found.id, slug)
+        beginning.join(conn, found.id, slug)
         if found.first_volume > number:
             changed = True
             beginning.begin_with(

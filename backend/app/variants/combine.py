@@ -10,7 +10,6 @@ from app.appendix.models import StoredAppendix
 from app.audiobook.models import StoredAudiobook
 from app.backup.series_ids import APPENDIX_FILE
 from app.beta_readers.report import REPORT_FILE
-from app.bible import store as volume_bible
 from app.outline import trim
 from app.projects.models import Project
 from app.series import beginning
@@ -33,8 +32,7 @@ def bible(
     entries = series_bible.list_entities(series.slug) if series else []
     seen = {e.id for e in guards.seen_by(variant, entries)}
     if series and variant.variant_of:  # Those became one with an entry the series had
-        held = beginning.held(series.slug, variant.variant_of)
-        seen -= beginning.joined(held, entries, volume_bible.entities.list(target))
+        seen -= beginning.held(series.slug, variant.variant_of)
     return merge.merge_bible(
         merge.read(target, "entities"),
         merge.read(source, "entities"),

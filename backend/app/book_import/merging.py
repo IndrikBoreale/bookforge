@@ -76,8 +76,8 @@ def _relations(conn: sqlite3.Connection, gone: int, stays: int) -> None:
         label = first["label"]
         for row in others:
             joined = join_texts(label, row["label"], between="; ")
-            fits = len(joined) <= 200 and row["kind"] == first["kind"]
-            if not row["proposed"] and not fits:
+            fits = len(joined) <= 200
+            if not row["proposed"] and not (fits and row["kind"] == first["kind"]):
                 continue
             if row["proposed"] == first["proposed"] and fits:
                 label = joined
@@ -129,7 +129,9 @@ def _glossary(translation: str, gone: int, stays: int) -> None:
                 stays,
                 aliases,
                 source_aliases,
-                join_texts(first["description"], second["description"]),
+                join_texts(first["description"], second["description"])
+                if first["status"] == second["status"]
+                else first["description"] or second["description"],
                 first["reason"] or second["reason"],
                 targets[0] if targets else None,
                 first["source_id"],
@@ -146,10 +148,13 @@ def _translated(conn: sqlite3.Connection, translation: str, gone: int, stays: in
         return
     follow(conn, translation, gone, stays)
     bible.entities.delete(conn, gone)
+    chapters = [e.first_chapter for e in (entity, other) if e.first_chapter]
     changes = {
         "aliases": [n for n in names([entity, other]) if n != entity.name],
         "description": join_texts(entity.description, other.description),
         "attributes": {**other.attributes, **entity.attributes},
+        "always_include": entity.always_include or other.always_include,
+        "first_chapter": min(chapters, default=None),
         "voice": other.voice if entity.voice.empty else entity.voice,
     }
     bible.entities.update(conn, stays, changes)

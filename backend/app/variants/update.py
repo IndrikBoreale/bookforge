@@ -100,7 +100,6 @@ def _entry_ids(
         # The original's own entry became one with that of the series; the variant still has its own
         mine = {_key(e) for e in own}
         held = beginning.held(series.slug, variant.variant_of)
-        held = beginning.joined(held, shared_entries, bible.entities.list(source))
         seen = [e for e in seen if e.id not in held or _key(e) not in mine]
     known = {e.id for e in own} | {-e.id for e in seen}
     names = {_key(e): e.id for e in own} | {_key(e): -e.id for e in seen}

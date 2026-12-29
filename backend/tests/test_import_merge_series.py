@@ -9,6 +9,7 @@ from app.bible import store as bible
 from app.bible.models import EntityCreate, Voice
 from app.book_import import into_series
 from app.series import bible as series_bible
+from app.series.db import connect
 from app.series.models import OverrideInput, SeriesEntityUpdate
 from tests.helpers import import_review as import_helpers
 from tests.helpers.backup import _export, _upload
@@ -185,3 +186,31 @@ def test_nor_does_adopting_take_an_alias_from_it(client, series, earlier):
     accept_page(client, volume)
     adopt(client, branch(client, volume, branch_from=2))
     assert [(e.name, e.aliases) for e in bible.list_entities(volume)] == [("Runa Lind", ["Runa"])]
+
+
+def test_adopting_after_the_original_accepted_joins_the_entry(client, series, earlier):
+    """Also if another entry of the volume has an alias of it."""
+    volume = imported(client, series)
+    data = {"type": "character", "name": "Skipper", "aliases": ["Käpt'n"], "status": "proposed"}
+    bible.create_entity(volume, EntityCreate(**data))
+    existing(series, volume, name="Ivo", aliases=["Käpt'n"], description="Alt")
+    variant = branch(client, volume, branch_from=2)
+    result = accept_page(client, volume)
+    assert (result["kept"], result["described"]) == (["Skipper"], ["Ivo"])
+    adopt(client, variant)
+    assert {e.name for e in bible.list_entities(volume)} == {"Skipper"}
+
+
+def test_a_restored_volume_only_describes_what_it_described(client, series, earlier, volume):
+    suggested(client, volume)
+    accept_page(client, volume)
+    archive = _export(client, volume)
+    shutil.rmtree(take_away(volume))
+    client.delete(f"/api/series/{series}/volumes/{volume}")
+    assert _upload(client, "/api/backup/import", archive).status_code == 201
+    runa = in_series(series)["Runa"].id
+    with connect(series) as conn:
+        row = conn.execute("SELECT described FROM entity_holders WHERE entity_id = ?", (runa,))
+        assert [tuple(r) for r in row] == [(1,)]
+    reorder(client, series, volume, earlier)
+    assert (seen(series, earlier)["Runa"], seen(series, volume)["Runa"]) == ("Lotsin", NEW)

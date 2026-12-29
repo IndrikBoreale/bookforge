@@ -208,3 +208,22 @@ test('what the author decided about an entry before it was merged stays with it'
   await expect(page.getByText(t('importReview.mergedFrom', { names: 'Ivo, Runa' }))).toBeVisible()
   await expect(row(page, 'Ivo').getByRole('checkbox')).toBeChecked()
 })
+
+test('an entry the author edited stays selected if Claude then calls it minor', async ({ page, api }) => {
+  const { slug } = await importedVolume(api, page)
+  let minor = false
+  await page.route(`**/api/projects/${slug}/import/review`, async (route) => {
+    const response = await route.fetch()
+    const json = await response.json()
+    // Until then the import runs, so the page asks again by itself
+    await route.fulfill({ response, json: { ...json, running: !minor, entries: json.entries.map((entry: Entry) => ({ ...entry, minor })) } })
+  })
+  await page.goto(`/projects/${slug}/import-review`)
+  await row(page, 'Ivo').getByRole('button', { name: t('common.edit') }).click()
+  await row(page, 'Ivo').getByRole('textbox', { name: t('bible.description') }).fill('Vom Autor.')
+  minor = true
+  await expect(accept(page).getByRole('button')).toHaveText(t('importReview.accept', { count: 1 }))
+  await expect(row(page, 'Ivo').getByRole('checkbox')).toBeChecked()
+  await row(page, 'Ivo').getByRole('checkbox').uncheck() // The author still can deselect it
+  await expect(row(page, 'Ivo').getByRole('checkbox')).not.toBeChecked()
+})
