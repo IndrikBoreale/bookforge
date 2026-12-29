@@ -38,9 +38,11 @@ Also decided by the owner: one more Claude call per book merges duplicates and w
 3. Edits and merges are applied and the selection is confirmed. Deselected Bible entries are deleted and their names remembered as rejected (`delete_entity` with `remember_rejection`); other deselected proposals are deleted.
 4. Confirmed entries move to the series Bible (`promote_all`).
    - If the series already has an entry with that name, the new description becomes its description from this volume on (`set_override`). The answer names these entries.
-   - If only an alias clashes, the entry stays in the volume, and the answer names it.
+   - A series entry that begins only with a later volume begins with this one from then on. Its own description applies here, and the later volume keeps the description and attributes it had (as an override of its own). A voice profile applies to the whole series.
+   - The series notes which volumes had an entry of their own for it (`entity_holders` in `series.db`). If the volumes are put in another order afterwards, which is usual after an import, such a volume keeps the entry, also ahead of the book it began with, and the first of them and that book see what they saw (`series/beginning.py`). The note comes back with a volume restored from a backup, and goes for the volumes before it if the author sets **From volume** higher.
+   - If an alias clashes, the entry stays in the volume, and the answer names it. So does one whose name belongs to an entry of another type, or that would overwrite something: a description the author wrote for this volume (also the entry's own one if it begins here), a voice profile, or data the volume stores for both entries (e.g. two states in one chapter).
 
-Accepting can be repeated: what is gone or already confirmed is skipped, so a second click finishes an interrupted run. Only proposals are touched, never what the author confirmed.
+Accepting can be repeated: what is gone or already confirmed is skipped, so a second click finishes an interrupted run. Only proposals are edited or deleted, never what the author confirmed; confirmed entries of the volume move to the series as well. The page sends the selected and the deselected entries, so a proposal it did not show stays one, and only the changed fields, so a change made in the Story Bible meanwhile is kept. If an edited or deselected entry was confirmed or removed elsewhere meanwhile, the page names it.
 
 ## Merging (Claude)
 - Runs after the last chapter: one structured call, profile `import_consolidate` (role `review`). It reads the open proposals with their IDs, the series entries the volume sees and all chapter summaries.
@@ -58,6 +60,11 @@ Accepting can be repeated: what is gone or already confirmed is skipped, so a se
 ## Tests that decide
 - Import volume 1, accept, start volume 2: its system prompt holds the accepted entries and the recap, whose prompt had the state at the end of volume 1.
 - Accept twice; accept after an interrupted run; a name the series already has; merging two entries with states in the same chapter; unknown or repeated IDs in Claude's answer; a failed merge call; a book imported before this feature.
+
+## Code map
+- Backend `book_import/`: `review.py` (page and accepting), `into_series.py` (the way into the series Bible, names it already has), `review_models.py`; routes in `api/book_import.py`.
+- UI: `ImportReviewTab`, `ImportReviewEntry`, `useImportReview` (the author's decisions), texts `bookImport.json`; the links are in `ImportProgress`, `SeriesImportForm` and `OverviewLists`.
+- Tests: `test_import_review`, `test_import_review_series` (helpers in `tests/helpers/import_review.py`), e2e `41-import-review`.
 
 ## Slices
 A slice starts from `main` once everything in "Depends on" is merged. Slices 1 to 3 delete or rewrite data, so each needs the independent review of the `multi-pr` skill.

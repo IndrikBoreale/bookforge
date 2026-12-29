@@ -12,6 +12,7 @@ from app.backup.series_ids import APPENDIX_FILE
 from app.beta_readers.report import REPORT_FILE
 from app.outline import trim
 from app.projects.models import Project
+from app.series import beginning
 from app.series import bible as series_bible
 from app.series import store as series_store
 from app.variants import guards, merge, reset, transfer
@@ -30,6 +31,8 @@ def bible(
     series = series_store.find_series_of(variant.slug)
     entries = series_bible.list_entities(series.slug) if series else []
     seen = {e.id for e in guards.seen_by(variant, entries)}
+    if series and variant.variant_of:  # Those became one with an entry the series had
+        seen -= beginning.held(series.slug, variant.variant_of)
     return merge.merge_bible(
         merge.read(target, "entities"),
         merge.read(source, "entities"),

@@ -97,13 +97,17 @@ def delete_entity(slug: str, entity_id: int, remember_rejection: bool = False) -
     so that Claude does not suggest it again."""
     entity = get_entity(slug, entity_id)
     with connect(slug) as conn:
-        conn.execute("DELETE FROM entities WHERE id = ?", (entity_id,))
-        if remember_rejection and entity.status == "proposed":
-            conn.execute(
-                "INSERT OR REPLACE INTO rejected_names (name_key, name, created_at)"
-                " VALUES (?, ?, ?)",
-                (entity.name.casefold(), entity.name, now_iso()),
-            )
+        remove(conn, entity, remember_rejection)
+
+
+def remove(conn: sqlite3.Connection, entity: Entity, remember_rejection: bool) -> None:
+    """`delete_entity` in an open transaction."""
+    conn.execute("DELETE FROM entities WHERE id = ?", (entity.id,))
+    if remember_rejection and entity.status == "proposed":
+        conn.execute(
+            "INSERT OR REPLACE INTO rejected_names (name_key, name, created_at) VALUES (?, ?, ?)",
+            (entity.name.casefold(), entity.name, now_iso()),
+        )
 
 
 def rejected_names(slug: str) -> set[str]:

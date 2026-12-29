@@ -19,6 +19,8 @@
       "none": "Nothing is waiting for you right now.",
       "bible_one": "{{count}} proposed story bible entry",
       "bible_other": "{{count}} proposed story bible entries",
+      "import_review_one": "{{count}} proposed entry from the import",
+      "import_review_other": "{{count}} proposed entries from the import",
       "timeline_one": "{{count}} proposed timeline or relationship change",
       "timeline_other": "{{count}} proposed timeline and relationship changes",
       "findings_one": "{{count}} open finding",
@@ -28,6 +30,7 @@
     },
     "unreadable": {
       "bible": "Story bible entries cannot be read",
+      "import_review": "Suggestions from the import cannot be read",
       "timeline": "The timeline cannot be read",
       "findings": "The findings cannot be read",
       "book_info": "Suggestions for the book info cannot be read"

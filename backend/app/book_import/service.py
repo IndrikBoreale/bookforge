@@ -4,13 +4,14 @@ The import itself makes no Claude calls: it creates a project after the series' 
 volume with one chapter per heading. start() then runs a background job that gives every
 imported chapter its summary and Bible suggestions and approves it, so the recap of earlier
 volumes and the series Bible work exactly as for volumes written in BookForge. The suggestions stay
-"proposed" in the volume's Bible until the author confirms them.
+"proposed" in the volume's Bible until the author accepts them on the review page (`review.py`).
 """
 
 from pathlib import Path
 from typing import Final
 
 from app import jsonfile
+from app.bible import store as bible
 from app.book_import.models import ImportStatus
 from app.book_import.split import split_book
 from app.chapters import store as chapters
@@ -106,6 +107,7 @@ def status(slug: str) -> ImportStatus:
         total=len(imported),
         done=sum(1 for c in imported if c.status == "approved"),
         running=job is not None and job.status == "running",
+        to_review=sum(e.status == "proposed" for e in bible.list_entities(slug)),
         error=job.error["code"] if job and job.status == "failed" and job.error else None,
         interrupted=job is not None and job.status == "interrupted",
     )

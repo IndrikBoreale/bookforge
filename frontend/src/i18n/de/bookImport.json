@@ -1,4 +1,10 @@
 {
+  "tabs": {
+    "importReview": "Import prüfen"
+  },
+  "tabDesc": {
+    "importReview": "Alle Vorschläge aus dem importierten Buch auf einer Seite, mit einem Klick übernommen."
+  },
   "bookImport": {
     "file": "Fertiges Buch (EPUB, PDF, Markdown oder Text)",
     "title": "Titel des Bands",
@@ -6,11 +12,57 @@
     "importing": "Importiere…",
     "hint": "Für Bände, die außerhalb von BookForge entstanden sind: Das Buch wird der nächste Band und an seinen Überschriften in Kapitel geteilt. Claude schreibt danach zu jedem Kapitel eine Zusammenfassung und Bible-Vorschläge, damit spätere Bände die Handlung kennen. Über sein Menü rückt der Band nach oben, wenn er früher in der Reihe kommt.",
     "started": "Importiert. Claude schreibt jetzt die Kapitelzusammenfassungen und Bible-Vorschläge.",
-    "checkBible": "Prüfe danach die vorgeschlagenen Bible-Einträge und übernimm sie in die Reihen-Bible.",
+    "checkImport": "Prüfe danach auf einer Seite, was in die Reihe übernommen wird.",
     "progress": "Import: {{done}} von {{total}} Kapiteln verarbeitet.",
     "checkBook": "Die Vorschläge für die Buchangaben stehen danach auf ihrer eigenen Seite.",
     "resume": "Fortsetzen",
     "interrupted": "Der letzte Lauf wurde durch einen Neustart unterbrochen. Er läuft nicht von selbst weiter, damit keine Kosten ungefragt entstehen."
+  },
+  "importReview": {
+    "intro": "Alles ist ausgewählt: Wähle ab, was nicht passt, und übernimm den Rest mit einem Klick.",
+    "introMore": "Übernommene Einträge kommen in die Reihen-Bible, damit spätere Bände sie kennen. Gibt es dort schon einen Eintrag mit demselben Namen, gilt die neue Beschreibung ab diesem Band. Was du abwählst, wird verworfen und nicht wieder vorgeschlagen. Vorher sichert BookForge das Projekt, wenn automatische Backups eingeschaltet sind.",
+    "introBook": "Alles ist ausgewählt: Wähle ab, was nicht passt, und übernimm den Rest mit einem Klick.",
+    "introBookMore": "Übernommene Einträge werden in der Story Bible dieses Buchs bestätigt. Was du abwählst, wird verworfen und nicht wieder vorgeschlagen. Vorher sichert BookForge das Projekt, wenn automatische Backups eingeschaltet sind.",
+    "running": "Der Import läuft noch, es können Vorschläge dazukommen. Übernehmen kannst du, sobald er fertig ist.",
+    "empty": "Hier wartet nichts mehr auf dich.",
+    "group": {
+      "character": "Figuren",
+      "place": "Orte",
+      "organization": "Organisationen",
+      "item": "Gegenstände",
+      "term": "Begriffe"
+    },
+    "selected": "{{selected}} von {{total}} ausgewählt",
+    "all": "Alle",
+    "none": "Keine",
+    "allOf": "Alle auswählen: {{group}}",
+    "noneOf": "Keine auswählen: {{group}}",
+    "fromChapter": "ab Kapitel {{number}}",
+    "changed": "geändert",
+    "closeEdit": "Zuklappen",
+    "undo": "Änderung zurücknehmen",
+    "finish": "Übernehmen",
+    "rejects_one": "{{count}} abgewählter Eintrag wird verworfen und nicht wieder vorgeschlagen.",
+    "rejects_other": "{{count}} abgewählte Einträge werden verworfen und nicht wieder vorgeschlagen.",
+    "toMove_one": "{{count}} bereits bestätigter Eintrag dieses Bands kommt mit in die Reihen-Bible.",
+    "toMove_other": "{{count}} bereits bestätigte Einträge dieses Bands kommen mit in die Reihen-Bible.",
+    "accept_one": "{{count}} Eintrag übernehmen",
+    "accept_other": "{{count}} Einträge übernehmen",
+    "rejectAll_one": "{{count}} Eintrag verwerfen",
+    "rejectAll_other": "{{count}} Einträge verwerfen",
+    "move_one": "{{count}} Eintrag in die Reihe übernehmen",
+    "move_other": "{{count}} Einträge in die Reihe übernehmen",
+    "accepting": "Übernehme …",
+    "done": "Übernommen: {{accepted}}, verworfen: {{rejected}}.",
+    "moved_one": "{{count}} Eintrag steht jetzt neu in der Reihen-Bible.",
+    "moved_other": "{{count}} Einträge stehen jetzt neu in der Reihen-Bible.",
+    "described": "Schon in der Reihe, ab diesem Band neu beschrieben: {{names}}.",
+    "unchanged": "Schon in der Reihe, ohne etwas Neues: {{names}}.",
+    "skipped": "Inzwischen an anderer Stelle bestätigt oder entfernt, deshalb wirkt deine Änderung oder Abwahl hier nicht: {{names}}.",
+    "kept": "Diese Einträge bleiben im Band, weil sie sich mit einem Eintrag der Reihen-Bible überschneiden: {{names}}. Spätere Bände kennen sie nicht.",
+    "openBible": "Story Bible öffnen",
+    "waiting_one": "{{count}} Vorschlag aus dem Import wartet auf dich.",
+    "waiting_other": "{{count}} Vorschläge aus dem Import warten auf dich."
   },
   "costs": {
     "actions": {
@@ -19,7 +71,9 @@
   },
   "errors": {
     "book_import": {
-      "empty": "Die Datei enthält keinen Text."
+      "empty": "Die Datei enthält keinen Text.",
+      "not_imported": "BookForge hat dieses Buch nicht importiert, deshalb gibt es hier nichts zu prüfen.",
+      "running": "Der Import läuft noch. Du kannst die Vorschläge übernehmen, sobald er fertig ist."
     }
   },
   "ui": {

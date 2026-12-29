@@ -138,7 +138,7 @@ test('a translation that failed or goes on again says so', async ({ page, api })
 
 test('what cannot be read is named, never "nothing is waiting"', async ({ page, api }) => {
   const slug = await newBook(api)
-  const kinds = ['bible', 'timeline', 'findings', 'book_info']
+  const kinds = ['bible', 'import_review', 'timeline', 'findings', 'book_info']
   const step = { code: 'unreadable', chapter: null, count: 0, by_hand: null }
   await answer(page, api, slug, () => ({ step, waiting: kinds.map((kind) => ({ kind, count: null })) }))
   await page.goto(`/projects/${slug}/overview`)
