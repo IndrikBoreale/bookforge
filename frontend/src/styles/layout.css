@@ -57,6 +57,8 @@ button.link:hover:not(:disabled) { background: none; }
 .stack input, .stack select { color: var(--tx); }
 .inline-form { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
 .inline-form input:not([type=checkbox]):not([type=radio]) { flex: 1 1 220px; }
+/* A list is as wide as its longest entry, e.g. a book title, and a file picker as its texts */
+.inline-form :is(input, select), .card > input[type=file] { max-width: 100%; }
 .project-list, .file-list, .entity-list { list-style: none; padding: 0; margin: 0; }
 .project-list li, .file-list li { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--hairline); }
 .project-list a { font-family: var(--font-title); font-size: 1.15rem; }

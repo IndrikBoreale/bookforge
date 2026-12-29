@@ -207,7 +207,8 @@ test('totals and activity start closed at the end and stay as the author left th
   await expect(totals).toBeVisible()
 })
 
-test('the home page fits into a narrow window', async ({ page }) => {
+test('the home page fits into a narrow window, also with a long title', async ({ page, api }) => {
+  await api.newProject('Die unwahrscheinlich lange Reise der Leuchtturmwärterin')
   await page.setViewportSize({ width: 400, height: 900 })
   await page.goto('/')
   await expect(last(page).locator('.overview-step')).toBeVisible()
