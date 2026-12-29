@@ -137,3 +137,25 @@ test('an answer typed while the Story Bible task waits stays when that is done',
   await open.getByRole('button', { name: t('scriptReview.resolve'), exact: true }).click()
   await expect(own).toBeHidden()
 })
+
+test('a task that ended before the page opened locks nothing, even if the job list comes late', async ({ page, api }) => {
+  const slug = await api.newProject('Liste kommt später')
+  await api.run(`/projects/${slug}/script-review/analyze`)
+  let send = () => {}
+  const typed = new Promise<void>((resolve) => (send = resolve))
+  await page.route('**/api/jobs', async (route) => {
+    await typed
+    await route.continue()
+  })
+  await page.goto(`/projects/${slug}/script`)
+  const open = page.locator('.contradiction.open').first()
+  await open.getByRole('radio', { name: t('scriptReview.ownResolution'), exact: true }).check()
+  const own = open.getByRole('textbox', { name: t('scriptReview.ownResolution'), exact: true })
+  await own.fill('Meine Antwort')
+  const again = page.waitForResponse((r) => r.url().endsWith(`/projects/${slug}/script-review`))
+  send()
+  await again
+  await expect(button(page, 'scriptReview.reanalyze')).toBeEnabled()
+  await expect(page.getByText(t('queue.offered'))).toBeHidden()
+  await expect(own).toHaveValue('Meine Antwort')
+})

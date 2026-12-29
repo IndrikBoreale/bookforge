@@ -62,8 +62,13 @@ export function useQueuedJob({ slug, kind, onFinished, unsaved }: {
     const wanted = awaited.current
     if (!list || wanted === null) return
     awaited.current = null
+    if (wanted === 'any') {
+      // Most likely the page has its result already: look again without taking the page away
+      if (done) void latest.current.onFinished?.()
+      return
+    }
     // One that is no longer listed ended while this page could not look, or was taken out
-    const loads = wanted === 'any' || wanted === id ? done : true
+    const loads = wanted === id ? done : true
     const asked = own.current
     own.current = false
     if (loads) ended(asked)

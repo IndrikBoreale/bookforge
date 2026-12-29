@@ -140,7 +140,8 @@ def gone(item: QueuedTask) -> bool:
     if not missing:
         _missing.pop(item.id, None)
         return False
-    return time.monotonic() - _missing.setdefault(item.id, time.monotonic()) >= MISSING_SECONDS
+    now = time.monotonic()
+    return now - _missing.setdefault(item.id, now) >= MISSING_SECONDS
 
 
 def _next() -> QueuedTask | None:
