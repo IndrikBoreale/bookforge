@@ -19,6 +19,8 @@ type Options = {
   fail: (error: unknown) => void
   /** Loads the chapter again and keeps unsaved input (`useChapterLock`). */
   refresh: (after: 'written' | 'failed') => void
+  /** This page starts the writing, and the author has agreed to what it replaces; false: it is over. */
+  writes: (own: boolean) => void
   /** A new text is there. */
   onText: () => void
   setFeedback: Dispatch<SetStateAction<string>>
@@ -36,7 +38,7 @@ type Own = { save: () => Promise<unknown>; onStored?: () => void }
  * this page follows it live. It joins a job that runs already (`chapter.running`: started before a
  * reload, by an earlier view or in another tab). Leaving only stops following, `stop` ends the job.
  */
-export function useChapterWriting({ slug, number, chapter, apply, showChapter, fail, refresh, onText, setFeedback, setBusy, setNotice, setError }: Options) {
+export function useChapterWriting({ slug, number, chapter, apply, showChapter, fail, refresh, writes, onText, setFeedback, setBusy, setNotice, setError }: Options) {
   const { t } = useTranslation()
   const errorText = useErrorText()
   const fmt = useFormat()
@@ -95,6 +97,7 @@ export function useChapterWriting({ slug, number, chapter, apply, showChapter, f
         refresh('failed')
       } else if (event.type === 'done') {
         if (own) {
+          writes(false)
           apply(event.chapter, true)
           own.onStored?.()
         } else {
@@ -116,7 +119,10 @@ export function useChapterWriting({ slug, number, chapter, apply, showChapter, f
               : null,
         )
       } else if (error) {
-        if (!begun) return fail(error)
+        if (!begun) {
+          if (own) writes(false)
+          return fail(error)
+        }
         // The job failed, maybe after the text was stored: the chapter says so (`unfinished`)
         if (own) setError(error)
         refresh('failed')
@@ -127,13 +133,17 @@ export function useChapterWriting({ slug, number, chapter, apply, showChapter, f
       await own?.save()
       if (run.stopped) return setNotice(t('chapter.notCompleted.draft'))
       sent = true
+      if (own) writes(true)
       await send(onEvent, run.controller.signal)
       if (!ended) throw new ApiError('network')
     } catch (err) {
       failure = err
       const refused = err instanceof ApiError && err.code !== 'network'
       if (run.controller.signal.aborted) return
-      if (own && (!sent || refused)) fail(err)
+      if (own && (!sent || refused)) {
+        writes(false)
+        fail(err)
+      }
       else if (own && latest.current) {
         // The connection broke, the job may go on: locked until `useChapterLock` knows
         setError(new ApiError('network'))

@@ -9,7 +9,7 @@ Spec for M5. Status and decisions: [roadmap](../roadmap/index.md).
 - DOCX for Kindle Create: chapter titles as Heading 1, page break before every chapter, clean styles, front matter, no headers/footers, correct quotation marks per language.
 - Checks before export: empty chapters, missing titles, open spelling errors.
 - Every export gets a file of its own in `export/` (`<title>-<date>-<time>.<format>`, another one within the same minute `-2`, `-3`): `export_path` in `app/export/book.py`, also used by the audiobook script. It keeps the names it gave out, as an export that is still being built has no file yet.
-- A running export, its error and the start of the review are kept outside of the page (`useKeptAction.ts`: book, paperback PDF, audiobook script, project export), so an author who left the page and comes back sees them. `BookReviewSection` loads its job and report again when a request sent earlier ends (`useCostUpdates`). Offline e2e `43-left-while-running.spec.ts`.
+- A running export, its error and the start of the review are kept outside of the page (`useKeptAction.ts`: book, paperback PDF, audiobook script, project export), so an author who left the page and comes back sees them. `BookReviewSection` loads its job and report again when a start sent by an earlier view is answered. Offline e2e `43-left-while-running.spec.ts`.
 
 ## Cover (M33)
 - One file, `cover.image` in the project folder, exactly as uploaded; the content says whether it is JPEG or PNG. One name for both formats makes replacing a single atomic step. The backup includes it with the folder; plot variants copy it (`FILES` in `variants/create.py`), adopting keeps the original's, translations have their own.

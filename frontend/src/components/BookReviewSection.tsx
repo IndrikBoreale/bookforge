@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { ApiError, storedError } from '../api'
 import { bookApi } from '../bookApi'
-import { useCostUpdates } from '../costUpdates'
 import { useApiData } from '../useApi'
 import { useKeptAction } from '../useKeptAction'
 import { useJob } from '../useJob'
@@ -39,7 +38,16 @@ export default function BookReviewSection({ slug, onReviewed }: Props) {
   const base = `/projects/${encodeURIComponent(slug)}`
   const reviewData = useApiData(() => bookApi.getBookReview(slug), [slug])
   const report = reviewData.data
-  const reviewAction = useKeptAction(`review/${slug}`)
+  // Also for a start that an earlier view of this page sent: this one learns of the job from here,
+  // which may even be done already
+  const showJob = async () => {
+    const started = await bookApi.reviewJob(slug)
+    reviewJob.setJob(started)
+    if (!started || isServerJobRunning(started)) return
+    await reviewData.reload()
+    onReviewed()
+  }
+  const reviewAction = useKeptAction(`review/${slug}`, { reload: () => showJob().catch(() => undefined) })
   const [withClaude, setWithClaude] = useState(true)
   // Batch API: half the price for the logic review, the answer can take up to a day
   const [batch, setBatch] = useState(savedBatch)
@@ -65,14 +73,6 @@ export default function BookReviewSection({ slug, onReviewed }: Props) {
     action: reviewAction,
   })
   const { job, running } = reviewJob
-  // Started before this page opened and answered only now: nobody told this page of the job, which may
-  // even be done already
-  useCostUpdates(() => {
-    if (running) return
-    void reviewJob.reload()
-    void reviewData.reload()
-    onReviewed()
-  })
   const busy = reviewAction.busy || running
   const jobError = job?.error ? storedError(job.error) : null
   const reviewError = [reviewAction.error, reviewData.error, reviewJob.pollError, jobError]

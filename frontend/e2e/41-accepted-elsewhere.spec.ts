@@ -106,6 +106,7 @@ test('an accepted correction asks before it drops unsaved notes of the accepted 
   await accept.click()
   await expect(editor(page)).toBeEditable()
   await expect(notes(page)).toHaveValue('Notizen')
+  await expect(page.getByText(t('chapter.outdated'))).toHaveCount(0)
 })
 
 test('without unsaved input a fix asks only what it always asks, and a correction nothing', async ({ page, api }) => {
@@ -179,11 +180,15 @@ test('a fix that fails after it started shows the error of Claude', async ({ pag
     const events = [{ type: 'started', at: '2026-01-01T00:00:00Z' }, { type: 'error', code: 'llm.refused', params: {} }]
     await route.fulfill({ contentType: 'text/event-stream', body: events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join('') })
   })
+  // As the backend reports it once the job has failed: seen only when the chapter was loaded again
+  const unfinished = { status: 'failed', stored: false, error: { code: 'llm.refused', params: {} } }
+  await page.route(`**/api${url(slug)}`, async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), unfinished } })
+  })
   questions(page).accept = true
-  const loaded = page.waitForResponse((r) => r.url().endsWith(`/api${url(slug)}`) && r.request().method() === 'GET')
   await issue.getByRole('button', { name: t('chapter.fixIssue'), exact: true }).click()
-  await loaded
-  await expect(page.getByText(t('errors.llm.refused'))).toBeVisible()
+  await expect(page.getByText(t('chapter.unfinished.failed', { error: t('errors.llm.refused') }))).toBeVisible()
   await expect(page.getByText(t('errors.chapter.locked', { number: 1 }))).toBeHidden()
   await expect(input).toHaveValue(HERE)
 })
@@ -213,4 +218,49 @@ test('the hint above the corrections says how to save text kept in an accepted c
   await button(page, t('chapter.reopen')).click()
   await expect(page.getByText(t('autofix.unsaved'))).toBeVisible()
   await expect(page.getByText(t('autofix.unsavedAccepted'))).toBeHidden()
+})
+
+test('a fix the author agreed to shows its text although the connection broke', async ({ page, api }) => {
+  const { slug, issue, issueId } = await typedAndAccepted(page, api, 'notes', `${THERE} [langsam]`)
+  await page.route(`**/api${url(slug)}/issues/${issueId}/fix`, async (route) => {
+    void route.fetch().catch(() => undefined) // The job goes on in the backend
+    await expect.poll(async () => (await api.call<{ running: string | null }>('GET', url(slug))).running).toBe('draft')
+    await route.fulfill({ contentType: 'text/event-stream', body: 'data: {"type":"started","at":"2026-01-01T00:00:00Z"}\n\n' })
+  })
+  questions(page).accept = true
+  await issue.getByRole('button', { name: t('chapter.fixIssue'), exact: true }).click()
+  await expect(editor(page)).toBeEditable({ timeout: 20_000 })
+  const { content } = await api.call<{ content: string }>('GET', url(slug))
+  expect(content).not.toContain('Im anderen Tab')
+  await expect(editor(page)).toHaveValue(content)
+  await expect(outdated(page)).toHaveCount(0)
+})
+
+test('a check leaves a page that keeps unsaved notes as it is', async ({ page, api }) => {
+  const { slug, input, issue } = await typedAndAccepted(page, api, 'notes')
+  await api.call('POST', `${url(slug)}/reopen`)
+  await issue.getByRole('button', { name: t('chapter.dismissIssue'), exact: true }).click()
+  await expect(outdated(page)).toBeVisible()
+  const loaded = page.waitForResponse((r) => r.url().endsWith(`/api${url(slug)}`) && r.request().method() === 'GET')
+  await button(page, t('check.run')).click()
+  await loaded
+  await expect(button(page, t('check.again'))).toBeEnabled()
+  await expect(outdated(page)).toBeVisible()
+  await expect(button(page, t('chapter.reopen'))).toBeVisible()
+  await expect(input).toHaveValue(HERE)
+})
+
+test('rejecting a proposal keeps what was typed for an issue that was dismissed elsewhere', async ({ page, api }) => {
+  const { slug, issue, issueId } = await typedAndAccepted(page, api, 'notes')
+  await api.call('POST', `/projects/${slug}/bible`, { type: 'place', name: 'Skarvik', description: 'Ein Hafen.', status: 'proposed', first_chapter: 1 })
+  await api.call('POST', `${url(slug)}/reopen`)
+  await page.reload()
+  const instruction = issue.getByPlaceholder(t('autofix.instructionAgain'))
+  await instruction.fill('Nur der erste Satz.')
+  await api.call('POST', `/projects/${slug}/chapters/issues/${issueId}/dismiss`)
+  await page.getByRole('tab', { name: new RegExp(`^${t('chapter.proposals')}`) }).click()
+  const proposal = page.locator('.entity-list').getByRole('listitem').filter({ hasText: 'Skarvik' })
+  await proposal.getByRole('button', { name: t('chapter.reject'), exact: true }).click()
+  await expect(outdated(page)).toBeVisible()
+  await expect(instruction).toHaveValue('Nur der erste Satz.')
 })

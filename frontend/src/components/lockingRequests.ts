@@ -99,6 +99,13 @@ type Keep = {
   expected?: (shown: ChapterDetail) => ChapterDetail
 }
 
+export type Reload = {
+  /** The author has agreed to lose the plan input that the reopened chapter cannot keep. */
+  asked?: boolean
+  /** The action changes nothing the tools depend on, so their input stays if something else did. */
+  tools?: boolean
+}
+
 /** What the tools and questions of the chapter view depend on: they may close or start anew with it. */
 function movedOn(before: ChapterDetail, next: ChapterDetail) {
   const state = (c: ChapterDetail) => [c.status, c.version_count, c.content, c.issues.map((i) => i.id)]
@@ -124,6 +131,14 @@ export function useChapterLock({ slug, number, chapter, busy, working, dirty, ap
     latest.current = { waiting, running, chapter, dirty, idle, dropsPlan, holdsInput }
   })
   const loading = useRef(false)
+  // Claude's writing started here and may go on after the connection broke: the author has agreed to what it replaces
+  const agreed = useRef(false)
+  const writes = useCallback((own: boolean) => void (agreed.current = own), [])
+  const takeAgreed = () => {
+    const was = agreed.current
+    agreed.current = false
+    return was
+  }
   // The chapter this page kept showing; any other one shown since ends it
   const [kept, setKept] = useState<ChapterDetail | null>(null)
 
@@ -167,7 +182,7 @@ export function useChapterLock({ slug, number, chapter, busy, working, dirty, ap
         // Only the writing is followed live: the page joins it again (`useChapterWriting.ts`).
         if (detail.running === request) return request === 'draft' ? showChapter(detail) : undefined
         setError(null) // Such as the refusal that told this page of the request
-        if (keep(detail, { tools: request !== 'draft' })) return
+        if (!(request === 'draft' && takeAgreed()) && keep(detail, { tools: request !== 'draft' })) return
         show(detail)
         if (!completed(request, before, detail)) onNotCompleted(request)
       } finally {
@@ -186,10 +201,11 @@ export function useChapterLock({ slug, number, chapter, busy, working, dirty, ap
   })
   /** `after`: an action was refused, or Claude's writing ended or failed. If this load fails too, the error
    * that led here is still the one to show, unless the chapter tells it itself (`unfinished`). */
-  const refresh = (after: 'refused' | 'written' | 'failed') =>
+  const refresh = (after: 'refused' | 'written' | 'failed') => {
+    const asked = after !== 'refused' && takeAgreed()
     void chaptersApi.getChapter(slug, number).then(
       (detail) => {
-        const kept = keep(detail, { tools: after === 'refused' })
+        const kept = !asked && keep(detail, { tools: after === 'refused' })
         if (kept && after === 'refused') return
         // With the text stored, it does not say why the rest failed
         if (detail.unfinished && !(after === 'failed' && detail.unfinished.stored)) setError(null)
@@ -197,12 +213,12 @@ export function useChapterLock({ slug, number, chapter, busy, working, dirty, ap
       },
       () => undefined,
     )
+  }
   const update = (detail: ChapterDetail, options?: Keep) => {
     if (!keep(detail, options)) show(detail)
   }
-  /** `asked`: the author has agreed to lose the plan input that the reopened chapter cannot keep. */
-  const reload = (asked = false) =>
-    chaptersApi.getChapter(slug, number).then((detail) => (asked ? apply(detail) : update(detail, { tools: false })), setError)
+  const reload = ({ asked = false, tools = false }: Reload = {}) =>
+    chaptersApi.getChapter(slug, number).then((detail) => (asked ? apply(detail) : update(detail, { tools })), setError)
   // An earlier view of this chapter started the request; a first load may still be under way
   useOwnRequestEnd(slug, number, (result, failure) => {
     if (busy) return
@@ -210,5 +226,5 @@ export function useChapterLock({ slug, number, chapter, busy, working, dirty, ap
     else setError(failure)
     void reload()
   })
-  return { lockingRequest: own ?? running, pollError, refresh, update, reload, outdated: kept !== null && kept === chapter }
+  return { lockingRequest: own ?? running, pollError, refresh, update, reload, writes, outdated: kept !== null && kept === chapter }
 }

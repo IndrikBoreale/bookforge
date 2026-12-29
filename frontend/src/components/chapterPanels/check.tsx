@@ -27,7 +27,7 @@ export const panel: ChapterPanel = {
           onFix={c.onFixIssue}
           decision={c.decision}
           onDismiss={c.onDismissIssue}
-          onFixed={c.reloadChapter}
+          onFixed={(asked) => c.reloadChapter({ asked })}
         />
       )}
       {c.hasDraft && (
@@ -42,7 +42,7 @@ export const panel: ChapterPanel = {
           check={c.check}
           onShow={c.showInEditor}
           dirty={c.dirtyContent}
-          onFixed={c.reloadChapter}
+          onFixed={(asked) => c.reloadChapter({ asked })}
         />
       )}
     </>

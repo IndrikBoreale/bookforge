@@ -118,7 +118,7 @@ export default function BackupCard({ project }: { project: Project }) {
 
   useUnsavedInput({
     dirty: settings.dirty,
-    busy,
+    busy: action.busy || saving.busy,
     onSave: () => saving.attempt(store),
     onDiscard: settings.discard,
     form,
@@ -128,6 +128,7 @@ export default function BackupCard({ project }: { project: Project }) {
     e.preventDefault()
     setMessage('')
     action.clearError()
+    exporting.clearError()
     void saving.run(store)
   }
 

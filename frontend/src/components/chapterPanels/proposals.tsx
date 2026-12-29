@@ -18,17 +18,17 @@ export const panel: ChapterPanel = {
       chapter={c.chapter}
       locked={c.locked}
       busy={c.busy}
-      onExtract={() => void c.run('extract', () => chaptersApi.extractEntities(c.slug, c.number).then(() => c.reloadChapter()))}
+      onExtract={() => void c.run('extract', () => chaptersApi.extractEntities(c.slug, c.number).then(() => c.reloadChapter({ tools: true })))}
       onConfirm={(id) =>
         void c.run('entity', async () => {
           await bibleApi.updateEntity(c.slug, id, { status: 'confirmed' })
-          await c.reloadChapter()
+          await c.reloadChapter({ tools: true })
         })
       }
       onReject={(id) =>
         void c.run('entity', async () => {
           await bibleApi.deleteEntity(c.slug, id)
-          await c.reloadChapter()
+          await c.reloadChapter({ tools: true })
         })
       }
     />

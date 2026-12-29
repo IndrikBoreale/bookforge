@@ -41,6 +41,8 @@ type Options = {
   refresh: (after: 'refused' | 'written' | 'failed') => void
   /** Shows the chapter after an action that is not about its text, likewise. */
   update: ReturnType<typeof useChapterLock>['update']
+  /** See `useChapterWriting`. */
+  writes: (own: boolean) => void
 }
 
 /** Errors of a page that does not know what happened to the chapter: in another tab, or after the connection broke. */
@@ -67,6 +69,7 @@ export function useChapterActions({
   setError,
   refresh,
   update,
+  writes,
 }: Options) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -99,6 +102,7 @@ export function useChapterActions({
     showChapter,
     fail,
     refresh,
+    writes,
     onText: () => setReport(null),
     setFeedback,
     setBusy,
