@@ -6,7 +6,7 @@ import pytest
 
 from app.config import get_settings
 from app.db import connect
-from app.llm import profiles
+from app.llm import overrides, profiles
 
 URL = "/api/costs/ai-preset"
 PROFILES_URL = "/api/costs/ai-profiles"
@@ -173,3 +173,18 @@ def test_a_refused_value_is_named_before_anyone_is_asked(client):
     patch = {"profiles": {"draft": {"model": "no model"}}}
     response = client.patch(PROFILES_URL, json=patch)
     assert response.json()["detail"]["code"] == "costs.ai_model_invalid"
+
+
+@pytest.mark.parametrize("name", ["save", "reset"])
+def test_a_file_locked_for_a_moment_loses_nothing(client, monkeypatch, name):
+    """The settings and whether some are ignored come from the same read."""
+    content = write('{"profiles": {"clarify": {"effort": "low"}, "craft": {"effort": "low"}}}')
+    read, tries = overrides._read, []
+
+    def locked_once(path):
+        tries.append(path)
+        return (None, "locked") if len(tries) == 1 else read(path)
+
+    monkeypatch.setattr(overrides, "_read", locked_once)
+    assert CHANGES[name](client).status_code == 409
+    assert (get_settings().bookforge_data / "ai-profiles.json").read_text("utf-8") == content

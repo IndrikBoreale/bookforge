@@ -78,18 +78,10 @@ def _override(name: str, raw: Any, wrong: list[str]) -> ProfileOverride:
     return ProfileOverride(**values)
 
 
-def load(known: Collection[str]) -> ProfileOverrides:
-    """The usable overrides of the profiles `known`."""
-    return _load(known)[0]
-
-
-def ignores(known: Collection[str]) -> bool:
-    """Whether the file says something that does not apply, so replacing it would lose that. An
-    entry of a removed profile does not count: nothing is lost with it."""
-    return _load(known)[1]
-
-
-def _load(known: Collection[str]) -> tuple[ProfileOverrides, bool]:
+def load(known: Collection[str]) -> tuple[ProfileOverrides, bool]:
+    """The usable overrides of the profiles `known`, and whether the file says something that does
+    not apply, so replacing it would lose that. An entry of a removed profile does not count:
+    nothing is lost with it."""
     global _complained
     path = _path()
     if not path.is_file():

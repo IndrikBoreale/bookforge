@@ -62,7 +62,7 @@ class AiSettings(BaseModel):
 
 def view() -> AiSettings:
     table = pricing.get_pricing()
-    loaded = profiles.overrides()
+    loaded, ignored = profiles.read_overrides()
     stored = loaded.profiles
     found = []
     for name, declared in profiles.all_profiles().items():
@@ -86,14 +86,14 @@ def view() -> AiSettings:
     return AiSettings(
         profiles=found,
         models=usable,
-        preset=_preset(loaded),
-        ignored=profiles.ignores_overrides(),
+        preset=_preset(loaded, ignored),
+        ignored=ignored,
     )
 
 
-def _preset(loaded: ProfileOverrides) -> presets.Preset | None:
+def _preset(loaded: ProfileOverrides, ignored: bool) -> presets.Preset | None:
     """The preset in force; None also if the file says more than applies."""
-    return None if profiles.ignores_overrides() else presets.matching(loaded)
+    return None if ignored else presets.matching(loaded)
 
 
 def _problem(name: str, override: ProfileOverride) -> Problem | None:
@@ -125,10 +125,10 @@ def _problem(name: str, override: ProfileOverride) -> Problem | None:
     return None
 
 
-def _keep_ignored(replace_own: bool) -> None:
+def _keep_ignored(ignored: bool, replace_own: bool) -> None:
     """Every change rewrites the file from what applies, so what does not (a mistake made by hand)
-    would be gone. Call it under the lock."""
-    if not replace_own and profiles.ignores_overrides():
+    would be gone."""
+    if ignored and not replace_own:
         raise conflict("costs.ai_own_settings")
 
 
@@ -137,7 +137,8 @@ def save(changes: ProfileOverrides, replace_own: bool = False) -> AiSettings:
     pages never undo each other's changes. Only changed functions are checked, so an entry
     written by hand never blocks changing another."""
     with _saving:
-        kept = dict(profiles.overrides().profiles)
+        loaded, ignored = profiles.read_overrides()
+        kept = dict(loaded.profiles)
         for name, change in changes.profiles.items():
             if name not in profiles.all_profiles():
                 raise bad_request("costs.ai_unknown_profile", profile=name)
@@ -149,7 +150,7 @@ def save(changes: ProfileOverrides, replace_own: bool = False) -> AiSettings:
                 # i18n-codes: costs.ai_effort_unsupported
                 raise bad_request(problem.code, **problem.params)
             kept[name] = after
-        _keep_ignored(replace_own)
+        _keep_ignored(ignored, replace_own)
         profiles.save_overrides(ProfileOverrides(profiles=kept))
     return view()
 
@@ -157,8 +158,9 @@ def save(changes: ProfileOverrides, replace_own: bool = False) -> AiSettings:
 def reset(name: str | None = None, replace_own: bool = False) -> AiSettings:
     """One profile back to the shipped value, or all."""
     with _saving:
-        _keep_ignored(replace_own)
-        kept = profiles.overrides().profiles if name else {}
+        loaded, ignored = profiles.read_overrides()
+        _keep_ignored(ignored, replace_own)
+        kept = loaded.profiles if name else {}
         kept.pop(name, None)
         profiles.save_overrides(ProfileOverrides(profiles=kept))
     return view()
@@ -168,7 +170,7 @@ def choose(preset: presets.Preset, replace_own: bool = False) -> AiSettings:
     """Replaces all stored overrides with those of the preset; own settings only with consent,
     checked here because a page may be out of date."""
     with _saving:
-        if not replace_own and _preset(profiles.overrides()) is None:
+        if not replace_own and _preset(*profiles.read_overrides()) is None:
             raise conflict("costs.ai_own_settings")
         profiles.save_overrides(presets.overrides(preset))
     return view()

@@ -85,7 +85,7 @@ def _report_message(message, model: str) -> None:
     report_usage(
         getattr(message, "model", None) or model,
         # In a stream the top level keeps the cache writes by lifetime of the first attempt
-        answered[-1] if answered else message.usage,
+        _own_usage(answered[-1], message.usage) if answered else message.usage,
         stop_reason=message.stop_reason,
     )
     _report_declined(message, model)
@@ -94,6 +94,16 @@ def _report_message(message, model: str) -> None:
 def _entries(usage: Any, kind: str) -> list[Any]:
     entries = getattr(usage, "iterations", None) or []
     return [entry for entry in entries if getattr(entry, "type", None) == kind]
+
+
+def _own_usage(entry: Any, whole: Any) -> dict[str, int]:
+    """The usage of one attempt. If it does not say how long its cache writes live, that of the
+    whole answer does: each attempt sent the same markers."""
+    usage = tracker.usage_dict(entry)
+    if getattr(entry, "cache_creation", None) is None:
+        long = tracker.usage_dict(whole)["cache_write_1h_tokens"]
+        usage["cache_write_1h_tokens"] = min(long, usage["cache_write_tokens"])
+    return usage
 
 
 def _handovers(message) -> list[Any]:
@@ -132,7 +142,7 @@ def _declined(message, model: str) -> list[tuple[str, Any]]:
     for i, entry in enumerate(entries):
         handover = handovers[i] if i < len(handovers) else None
         if _is_billed(entry.output_tokens or 0, handover):
-            found.append((entry.model or model, entry))
+            found.append((entry.model or model, _own_usage(entry, message.usage)))
     return found
 
 
@@ -177,11 +187,12 @@ def _report_partial(stream, model: str, text: str | None = None) -> None:
         snapshot = stream.current_message_snapshot
     except Exception:  # no message_start yet: nothing was billed
         return
+    model = getattr(snapshot, "model", None) or model
     try:
-        attempts = _partial_attempts(snapshot, getattr(snapshot, "model", None) or model, text)
+        attempts = _partial_attempts(snapshot, model, text)
     except Exception:  # As in report_usage: never breaks the call, nor hides its error
         log.exception("Estimating the usage of an aborted answer failed")
-        return
+        attempts = [(model, snapshot.usage)]  # At least the prompt
     *declined, (name, usage) = attempts
     report_usage(name, usage, stop_reason=ABORTED)
     for name, usage in declined:

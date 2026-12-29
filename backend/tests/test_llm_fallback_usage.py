@@ -153,3 +153,34 @@ def test_an_unreadable_report_of_the_attempts_breaks_nothing(monkeypatch):
     monkeypatch.setattr(usage, "_declined", lambda *args: 1 / 0)
     assert ask() == "Halb ganz"
     assert len(rows()) == 1
+
+
+def test_an_aborted_answer_with_an_unreadable_handover_is_still_booked(monkeypatch):
+    sdk = FakeSdk((["Halb", Handover(), "ganz| und gar"], "end_turn")).install(monkeypatch)
+    stream_of = sdk.beta.messages.stream
+
+    def answered(**params):
+        found = stream_of(**params)
+        del found.message.content[1].from_
+        return found
+
+    sdk.beta.messages.stream = answered
+    [row] = cancelled_after(2)
+    assert (row["model"], row["input_tokens"], row["stop_reason"]) == (OTHER, 1000, "aborted")
+
+
+def test_an_attempt_without_a_split_of_its_cache_writes_takes_that_of_the_answer(monkeypatch):
+    sdk = FakeSdk((["Halb", Handover(), " ganz"], "end_turn")).install(monkeypatch)
+    stream_of = sdk.beta.messages.stream
+
+    def answered(**params):
+        found = stream_of(**params)
+        for entry, written in zip(found.message.usage.iterations, (200, 5000), strict=True):
+            entry.cache_creation, entry.cache_creation_input_tokens = None, written
+        return found
+
+    sdk.beta.messages.stream = answered
+    ask()
+    # Never more than the attempt wrote at all
+    found = [(r["cache_write_tokens"], r["cache_write_1h_tokens"]) for r in rows()]
+    assert found == [(5000, 300), (200, 200)]

@@ -115,7 +115,7 @@
   },
   "errors": {
     "costs": {
-      "ai_own_settings": "Die Einstellungen sind deine eigenen oder wurden geändert, seit diese Seite geladen wurde. Sie wurden nicht ersetzt.",
+      "ai_own_settings": "Die Einstellungen wurden nicht geändert: Es sind deine eigenen, ein Teil der Datei wird ignoriert, oder sie haben sich geändert, seit diese Seite geladen wurde.",
       "ai_unknown_profile": "Unbekannte Funktion „{{profile}}“.",
       "ai_model_invalid": "„{{model}}“ ist keine Modell-ID. Nutze eine wie claude-opus-5-5, ohne Leerzeichen.",
       "ai_model_without_effort": "{{model}} unterstützt die Aufwand-Einstellung nicht, die BookForge immer mitschickt. Bitte ein anderes Modell wählen.",
