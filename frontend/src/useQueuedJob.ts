@@ -38,7 +38,8 @@ export function useQueuedJob({ slug, kind, onFinished, unsaved }: {
   const own = useRef(false)
   // The page shows what was before the result, and stays locked until the result is loaded
   const [stale, setStale] = useState(false)
-  // Another tab started the task: the author decides when the result replaces their input
+  // Another tab started the task: the author decides when the result replaces their input, which can
+  // be copied until then
   const [offered, setOffered] = useState(false)
   const load = useCallback(async () => {
     setOffered(false)
@@ -84,6 +85,7 @@ export function useQueuedJob({ slug, kind, onFinished, unsaved }: {
     void action.run(async () => {
       const left = await jobsApi.remove(id)
       awaited.current = null
+      own.current = false
       show(left)
     })
   }

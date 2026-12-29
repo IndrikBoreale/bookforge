@@ -7,6 +7,7 @@ import pytest
 from app.backup import instance
 from app.costs import tracker
 from app.errors import AppError, bad_request
+from app.jobs.queue import service as queue
 from app.jobs.queue import store, tasks, worker
 from app.projects import store as projects
 from app.script_review import service as script_review
@@ -293,6 +294,28 @@ def test_the_end_of_a_task_is_stored_again_not_the_task_run_again(client, books,
     held[0]()
     assert ran == [(books[0], "script_analysis"), (books[1], "script_analysis")]
     assert {j["status"] for j in listing(client)["jobs"]} == {"done"}
+
+
+def test_a_task_removed_while_it_runs_does_not_stop_the_queue(client, books, ran, monkeypatch):
+    held = threads.hold(monkeypatch)
+    a, b = books
+    add(client, a)
+    add(client, b)
+    claim = store.claim
+
+    def claim_and_lose(item_id):
+        claimed = claim(item_id)
+        if not ran:
+            queue.forget(a)  # As when a variant is discarded
+        return claimed
+
+    def stuck(_seconds):
+        raise SystemExit("the queue waits for a task that is gone")
+
+    monkeypatch.setattr(store, "claim", claim_and_lose)
+    monkeypatch.setattr(worker._state, "wait", stuck)
+    held[0]()
+    assert ran == [(a, "script_analysis"), (b, "script_analysis")]
 
 
 def test_a_book_away_for_a_moment_keeps_its_task(client, books, ran, monkeypatch):

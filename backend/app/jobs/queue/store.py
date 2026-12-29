@@ -73,15 +73,22 @@ def claim(item_id: int) -> bool:
         return cur.rowcount == 1
 
 
+def _after_run(item_id: int, changes: dict) -> None:
+    """The item may be gone by now, with its project: then there is nothing to store."""
+    with connect() as conn:
+        if _items.find(conn, item_id):
+            _items.update(conn, item_id, changes)
+
+
 def wait_again(item_id: int) -> None:
-    _items.update(DB, item_id, {"status": "waiting", "started_at": None})
+    _after_run(item_id, {"status": "waiting", "started_at": None})
 
 
 def finish(
     item_id: int, status: str, *, result: dict | None = None, error: dict | None = None
 ) -> None:
     changes = {"status": status, "result": result, "error": error, "finished_at": now_iso()}
-    _items.update(DB, item_id, changes)
+    _after_run(item_id, changes)
 
 
 def interrupt_running() -> None:

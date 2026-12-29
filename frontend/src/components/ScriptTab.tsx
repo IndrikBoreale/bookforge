@@ -34,8 +34,9 @@ export default function ScriptTab({ slug }: { slug: string }) {
   const lostAnswers = () => loss('replacesAnswer', ANSWERS)
   const unsaved = () => lostAnswers() !== ''
   const analysis = useQueuedJob({ slug, kind: 'script_analysis', onFinished: reload, unsaved })
-  // It reads the script as well if there is no current analysis: a second one would only cost more
-  const bible = useQueuedJob({ slug, kind: 'bible_from_script', onFinished: reload, unsaved })
+  // It reads the script as well if there is no current analysis: a second one would only cost more.
+  // A current one stays, so its contradictions keep what is typed into them
+  const bible = useQueuedJob({ slug, kind: 'bible_from_script', onFinished: reload })
   const readsToo = bible.busy && (review?.status === 'not_analyzed' || review?.status === 'stale')
 
   const analyze = () => analysis.start(() => scriptReviewApi.analyzeScript(slug))
@@ -119,7 +120,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
         slug={slug}
         review={review}
         analysis={{ busy: analysis.busy || readsToo, waiting: analysis.waiting || (readsToo && bible.waiting) }}
-        locked={analysis.busy || changing}
+        locked={(analysis.busy && !analysis.offered) || changing}
         onAnalyze={() => ask(lostAnswers()) && void analyze()}
         onChange={setReview}
       />

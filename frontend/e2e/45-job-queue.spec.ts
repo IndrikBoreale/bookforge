@@ -117,3 +117,23 @@ test('a script the Story Bible has read is not read a second time', async ({ pag
   await expect(button(page, 'scriptReview.analyzing')).toBeDisabled()
   await expect(button(page, 'scriptReview.reanalyze')).toBeEnabled({ timeout: 20_000 })
 })
+
+test('an answer typed while the Story Bible task waits stays when that is done', async ({ page, api }) => {
+  const slug = await api.newProject('Antwort bleibt')
+  await api.run(`/projects/${slug}/script-review/analyze`)
+  const running = await slowBook(api, 'Davor')
+  await api.call('POST', `/projects/${running}/script-review/analyze`)
+  await api.call('POST', `/projects/${slug}/bible/from-script`)
+  await page.goto(`/projects/${slug}/script`)
+  const open = page.locator('.contradiction.open').first()
+  await open.getByRole('radio', { name: t('scriptReview.ownResolution'), exact: true }).check()
+  const own = open.getByRole('textbox', { name: t('scriptReview.ownResolution'), exact: true })
+  await own.fill('Meine Antwort')
+  await expect
+    .poll(async () => (await api.call<unknown[]>('GET', `/projects/${slug}/bible`)).length, { timeout: 25_000 })
+    .toBeGreaterThan(0)
+  await expect(tray(page)).toContainText(t('ui.job.tray_zero'), { timeout: 15_000 })
+  await expect(own).toHaveValue('Meine Antwort')
+  await open.getByRole('button', { name: t('scriptReview.resolve'), exact: true }).click()
+  await expect(own).toBeHidden()
+})

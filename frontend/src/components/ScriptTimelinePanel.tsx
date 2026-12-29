@@ -201,7 +201,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
         </p>
       )}
       {events.length > 0 && (
-        <ol className="entity-list" inert={generating}>
+        <ol className="entity-list" inert={generating && !task.offered}>
           {events.map((ev, i) => (
             <li key={ev.id} className={ev.status}>
               {editing.isOpen(ev.id) ? (
