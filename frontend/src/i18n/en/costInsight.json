@@ -86,6 +86,7 @@
       "draft": "Chapter draft and rewrite",
       "entity_extraction": "Story Bible suggestions",
       "finetune_dataset": "Style model: training texts",
+      "import_consolidate": "Book import: merging entries",
       "learning": "Learning from your changes",
       "marketing": "Marketing texts",
       "outline_derive": "Plot threads and setups from the script",

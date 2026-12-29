@@ -31,6 +31,7 @@ Action = Literal[
     "clarify",
     "craft_batch",
     "content_notes",
+    "import_consolidate",
 ]
 
 # Six to seven characters with the space after it

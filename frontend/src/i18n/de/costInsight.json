@@ -86,6 +86,7 @@
       "draft": "Kapitelentwurf und Überarbeitung",
       "entity_extraction": "Story-Bible-Vorschläge",
       "finetune_dataset": "Stilmodell: Trainingstexte",
+      "import_consolidate": "Buchimport: Einträge zusammenführen",
       "learning": "Lernen aus deinen Änderungen",
       "marketing": "Marketing-Texte",
       "outline_derive": "Handlungsfäden und Setups aus dem Skript",

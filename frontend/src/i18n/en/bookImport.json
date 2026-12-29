@@ -19,18 +19,20 @@
     "interrupted": "The last run was interrupted by a restart. It does not continue on its own, so no costs arise unasked."
   },
   "importReview": {
-    "intro": "Everything is selected: deselect what does not fit and accept the rest with one click.",
+    "intro": "Deselect what does not fit and accept the rest with one click.",
     "introMore": "Accepted entries go into the series Bible, so later volumes know them. If it already has an entry with the same name, the new description applies from this volume on. What you deselect is rejected and not suggested again. BookForge backs up the project first if automatic backups are on.",
-    "introBook": "Everything is selected: deselect what does not fit and accept the rest with one click.",
+    "introBook": "Deselect what does not fit and accept the rest with one click.",
     "introBookMore": "Accepted entries are confirmed in the Story Bible of this book. What you deselect is rejected and not suggested again. BookForge backs up the project first if automatic backups are on.",
-    "running": "The import is still running and may add suggestions. You can accept them once it is done.",
+    "running": "The import or the analysis of the book is still running and may change the suggestions. You can accept them once it is done.",
     "empty": "Nothing is waiting for you here.",
     "group": {
       "character": "Characters",
       "place": "Places",
       "organization": "Organisations",
       "item": "Items",
-      "term": "Terms"
+      "term": "Terms",
+      "series": "Changes to series entries",
+      "minor": "Probably minor"
     },
     "selected": "{{selected}} of {{total}} selected",
     "all": "All",
@@ -58,22 +60,40 @@
     "moved_other": "{{count}} entries are new in the series Bible.",
     "described": "Already in the series, described anew from this volume on: {{names}}.",
     "unchanged": "Already in the series, with nothing new: {{names}}.",
-    "skipped": "Confirmed or removed elsewhere in the meantime, so your edit or deselection here has no effect: {{names}}.",
+    "skipped": "Changed, confirmed or removed elsewhere in the meantime, so your decision here has no effect: {{names}}.",
     "kept": "These entries stay in the volume because they overlap with an entry of the series Bible: {{names}}. Later volumes do not know them.",
     "openBible": "Open Story Bible",
     "waiting_one": "{{count}} suggestion from the import is waiting for you.",
-    "waiting_other": "{{count}} suggestions from the import are waiting for you."
+    "waiting_other": "{{count}} suggestions from the import are waiting for you.",
+    "seriesHint": "These entries of the series Bible get a new description from this volume on. Earlier volumes keep theirs.",
+    "minorHint": "Later volumes will hardly need these entries, so they are not selected. Select what you want to keep.",
+    "mergedFrom": "Merged from: {{names}}",
+    "separate": "Do not merge",
+    "join": "Merge again",
+    "before": "Until now: {{text}}",
+    "after": "From this volume on: {{text}}",
+    "noDescription": "(no description)",
+    "analyse": "Analyse the book completely",
+    "tryAgain": "Try again",
+    "analysisIntro": "Claude can go through this book as a whole and tidy up the suggestions.",
+    "analysisIntroMore": "Claude merges duplicate entries, writes the descriptions as of the end of the book and marks what is probably minor. Nothing in the Story Bible changes before you accept.",
+    "analysisFailed": "Claude could not merge the entries, so they are listed as found.",
+    "analysisFailedMore": "You can accept them as they are or let Claude try again. Another try costs money again."
   },
   "costs": {
     "actions": {
-      "import": "Book import"
+      "import": "Book import",
+      "import_consolidate": "Merging the entries of an import"
     }
   },
   "errors": {
     "book_import": {
       "empty": "The file contains no text.",
       "not_imported": "BookForge did not import this book, so there is nothing to review here.",
-      "running": "The import is still running. You can accept the suggestions once it is done."
+      "running": "The import is still running. You can accept the suggestions once it is done.",
+      "unfinished": "Not every imported chapter is approved yet. Resume the import on the series page or approve the chapters, then try again.",
+      "nothing_to_analyse": "There is nothing left to analyse in this book.",
+      "analysis_changed": "The book was analysed again in the meantime. Please check the new suggestions and accept them again."
     }
   },
   "ui": {

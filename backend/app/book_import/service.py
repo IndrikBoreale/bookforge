@@ -11,11 +11,12 @@ from pathlib import Path
 from typing import Final
 
 from app import jsonfile
-from app.bible import store as bible
+from app.book_import import analysis, consolidate
 from app.book_import.models import ImportStatus
 from app.book_import.split import split_book
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
+from app.costs import tracker
 from app.costs.tracker import usage_context
 from app.errors import AppError, bad_request
 from app.jobs import runner
@@ -107,7 +108,7 @@ def status(slug: str) -> ImportStatus:
         total=len(imported),
         done=sum(1 for c in imported if c.status == "approved"),
         running=job is not None and job.status == "running",
-        to_review=sum(e.status == "proposed" for e in bible.list_entities(slug)),
+        to_review=analysis.waiting(slug),
         error=job.error["code"] if job and job.status == "failed" and job.error else None,
         interrupted=job is not None and job.status == "interrupted",
     )
@@ -123,9 +124,40 @@ def start(slug: str) -> None:
             raise
 
 
+def finished(slug: str) -> bool:
+    """Every imported chapter is approved."""
+    return all(c.status == "approved" for c in _imported(slug))
+
+
+def start_analysis(slug: str) -> None:
+    """Claude looks at the whole book, on the author's click: for a book imported before there was
+    such a look, and after one that failed. A no-op while the import or an analysis runs."""
+    if runner.is_running(KIND, slug):
+        return
+    if not finished(slug):
+        raise bad_request("book_import.unfinished")
+    parts = len(consolidate.parts(slug))
+    if not parts:
+        raise bad_request("book_import.nothing_to_analyse")
+    tracker.check_budget()  # Here the author can still confirm it
+    confirmed = tracker.current().budget_confirmed
+
+    def work(handle: JobHandle) -> None:
+        with usage_context(budget_confirmed=confirmed):
+            consolidate.run(slug, lambda done: handle.step(done=done))
+        handle.step(done=parts)
+
+    try:
+        runner.start(KIND, slug, parts, "import_consolidate", work)
+    except AppError as exc:
+        if exc.detail.get("code") != "jobs.already_running":
+            raise
+
+
 def _process(slug: str, todo: list[int], handle: JobHandle) -> None:
     """Summarise, extract Bible suggestions and approve every open imported chapter, then
-    write the volume recap and the listing drafts. Resumable: approved chapters are skipped."""
+    merge what they suggest and write the volume recap and the listing drafts.
+    Resumable: approved chapters are skipped."""
     from app.generation import pipeline
     from app.series import recap
 
@@ -137,6 +169,9 @@ def _process(slug: str, todo: list[int], handle: JobHandle) -> None:
             summary = pipeline.chapter_summary(slug, number, project.language)
         chapters.mark_approved(slug, number, summary)
     handle.step(done=len(todo))
+    if todo:
+        # Without it the review page lists the suggestions as they are and offers to try again
+        run_safely(lambda: consolidate.run(slug), f"Entries of imported {slug} not merged")
     if project.series:
         series = project.series
         # Optional: without it the recap falls back to the chapter summaries.

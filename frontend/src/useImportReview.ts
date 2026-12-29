@@ -1,19 +1,27 @@
 import { useState } from 'react'
-import type { ReviewDecision, ReviewEntry } from './bookImportApi'
+import type { ImportReview, ReviewDecision, ReviewEntry } from './bookImportApi'
 import { aliasesToText, textToAliases, type EntityDraft } from './entityDraft'
 import { same } from './useEdits'
 
 export type ReviewDraft = Omit<EntityDraft, 'type'>
 
-const saved = (entry: ReviewEntry): ReviewDraft => ({
-  name: entry.name,
-  aliasText: aliasesToText(entry.aliases),
-  description: entry.description,
+/** One line of the page: a proposal, several that become one, or a change to an entry of the series. */
+export type ReviewRow = ReviewEntry & {
+  /** The description of an entry of the series until now; its ID is negative */
+  before?: string
+  /** The merged entry this proposal was taken out of */
+  apartFrom?: number
+}
+
+const saved = (row: ReviewRow): ReviewDraft => ({
+  name: row.name,
+  aliasText: aliasesToText(row.aliases),
+  description: row.description,
 })
 
 /** What differs from the proposal, as the backend takes it. */
-function edits(entry: ReviewEntry, draft: ReviewDraft) {
-  const before = saved(entry)
+function edits(row: ReviewRow, draft: ReviewDraft) {
+  const before = saved(row)
   return {
     ...(draft.name.trim() !== before.name && { name: draft.name.trim() }),
     ...(!same(textToAliases(draft.aliasText), textToAliases(before.aliasText)) && { aliases: textToAliases(draft.aliasText) }),
@@ -21,46 +29,91 @@ function edits(entry: ReviewEntry, draft: ReviewDraft) {
   }
 }
 
+/** The proposals a row stands for. */
+const ids = (row: ReviewRow) => (row.merged_from.length > 0 ? row.merged_from.map(({ id }) => id) : [row.id])
+
+function without<T>(all: Record<number, T>, some: number[]): Record<number, T> {
+  return Object.fromEntries(Object.entries(all).filter(([id]) => !some.includes(Number(id))))
+}
+
 /**
  * The author's decisions on the review page of an import: every entry is accepted as proposed unless
- * it was deselected or edited. They belong to the entry's ID, so proposals that arrive or go while the
- * page is open leave the others alone.
+ * it was deselected or edited; what is probably minor is deselected at first. They belong to the
+ * entry's ID, so proposals that arrive or go while the page is open leave the others alone.
  */
-export function useImportReview(entries: ReviewEntry[]) {
-  const [rejected, setRejected] = useState<ReadonlySet<number>>(new Set())
+export function useImportReview(review: ImportReview | null | undefined) {
+  const [choices, setChoices] = useState<Record<number, boolean>>({})
   const [drafts, setDrafts] = useState<Record<number, Partial<ReviewDraft>>>({})
+  const [apart, setApart] = useState<ReadonlySet<number>>(new Set())
 
-  const draft = (entry: ReviewEntry): ReviewDraft => ({ ...saved(entry), ...drafts[entry.id] })
-  const changed = (entry: ReviewEntry) => Object.keys(edits(entry, draft(entry))).length > 0
-  const isSelected = (entry: ReviewEntry) => !rejected.has(entry.id)
-  const selected = entries.filter(isSelected)
+  // A decision about one of the others was made before they were merged: it must not get lost
+  const isApart = ({ id: first, merged_from }: ReviewEntry) =>
+    merged_from.length > 0 && (apart.has(first) || merged_from.some(({ id }) => id !== first && (id in choices || id in drafts)))
+
+  const rows: ReviewRow[] = [
+    ...(review?.entries ?? []).flatMap((entry): ReviewRow[] =>
+      isApart(entry)
+        ? entry.merged_from.map((source) => ({ ...source, analysed: false, minor: entry.minor, merged_from: [], apartFrom: entry.id }))
+        : [entry],
+    ),
+    ...(review?.series_changes ?? []).map((change): ReviewRow => ({
+      ...change,
+      aliases: [],
+      first_chapter: null,
+      analysed: false,
+      minor: false,
+      merged_from: [],
+    })),
+  ]
+
+  const draft = (row: ReviewRow): ReviewDraft => ({ ...saved(row), ...drafts[row.id] })
+  const changed = (row: ReviewRow) => Object.keys(edits(row, draft(row))).length > 0
+  const isSelected = (row: ReviewRow) => choices[row.id] ?? !row.minor
+  const selected = rows.filter(isSelected)
+  const rejected = rows.filter((row) => !isSelected(row))
 
   return {
+    rows,
     draft,
     changed,
     isSelected,
     selected: selected.length,
-    rejected: entries.length - selected.length,
-    dirty: entries.some((entry) => !isSelected(entry) || changed(entry)),
-    select: (some: ReviewEntry[], on: boolean) =>
-      setRejected((before) => {
-        const next = new Set(before)
-        for (const { id } of some) {
-          if (on) next.delete(id)
-          else next.add(id)
-        }
-        return next
-      }),
-    edit: (entry: ReviewEntry, patch: Partial<ReviewDraft>) =>
-      setDrafts((all) => ({ ...all, [entry.id]: { ...all[entry.id], ...patch } })),
-    undo: (entry: ReviewEntry) => setDrafts((all) => ({ ...all, [entry.id]: {} })),
+    rejected: rejected.length,
+    dirty: rows.some((row) => isSelected(row) === row.minor || changed(row) || row.apartFrom !== undefined),
+    // Only what differs is a decision: "All" must not keep entries apart that are merged later
+    select: (some: ReviewRow[], on: boolean) =>
+      setChoices((all) => ({
+        ...without(all, some.map(({ id }) => id)),
+        ...Object.fromEntries(some.filter(({ minor }) => on === minor).map(({ id }) => [id, on])),
+      })),
+    edit: (row: ReviewRow, patch: Partial<ReviewDraft>) => setDrafts((all) => ({ ...all, [row.id]: { ...all[row.id], ...patch } })),
+    undo: (row: ReviewRow) => setDrafts((all) => without(all, [row.id])),
+    /** Leaves the proposals of a merged entry as they are, all selected or deselected as it was. */
+    separate: (row: ReviewRow) => {
+      setApart((all) => new Set(all).add(row.id))
+      setDrafts((all) => without(all, ids(row)))
+      setChoices((all) => ({ ...all, ...Object.fromEntries(ids(row).map((id) => [id, isSelected(row)])) }))
+    },
+    /** Merges them again, as Claude suggested. */
+    join: (first: number) => {
+      const sources = review?.entries.find(({ id }) => id === first)?.merged_from.map(({ id }) => id) ?? []
+      setApart((all) => new Set([...all].filter((id) => id !== first)))
+      setDrafts((all) => without(all, sources))
+      setChoices((all) => without(all, sources))
+    },
     discard: () => {
-      setRejected(new Set())
+      setChoices({})
       setDrafts({})
+      setApart(new Set())
     },
     decision: (): ReviewDecision => ({
-      accept: selected.map((entry) => ({ id: entry.id, ...edits(entry, draft(entry)) })),
-      reject: entries.filter((entry) => !isSelected(entry)).map(({ id }) => id),
+      analysed_at: review?.analysed_at,
+      accept: selected.filter(({ id }) => id > 0).map((row) => ({ id: row.id, ...(row.analysed && { sources: ids(row) }), ...edits(row, draft(row)) })),
+      reject: rejected.filter(({ id }) => id > 0).flatMap(ids),
+      accept_series: selected.filter(({ id }) => id < 0).map((row) => ({ id: row.id, ...edits(row, draft(row)) })),
+      reject_series: rejected.filter(({ id }) => id < 0).map(({ id }) => id),
     }),
+    /** Names of everything decided here, for the answer. */
+    names: () => new Map([...rows.flatMap((row) => row.merged_from.map((source) => [source.id, source.name] as const)), ...rows.map((row) => [row.id, draft(row).name] as const)]),
   }
 }

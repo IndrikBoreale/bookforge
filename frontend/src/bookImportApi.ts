@@ -14,8 +14,11 @@ export const bookImportApi = {
   status: (slug: string) => request<ImportStatus>(`${p(slug)}/import`),
   resume: (slug: string) => post<ImportStatus>(`${p(slug)}/import/resume`),
   review: (slug: string) => request<ImportReview>(`${p(slug)}/import/review`),
+  /** Claude merges the entries of the whole book, in the background. */
+  analyse: (slug: string) => post<ImportReview>(`${p(slug)}/import/analyse`),
   /** Accepts and rejects the proposals of the import; can be repeated. */
   applyReview: (slug: string, decision: ReviewDecision) => post<ReviewResult>(`${p(slug)}/import/review/apply`, decision),
 }
 
 export const isImportRunning = (status: ImportStatus) => status.running
+export const isReviewRunning = (review: ImportReview) => review.running
