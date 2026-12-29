@@ -1,7 +1,7 @@
 // Genre recipes that switch off or add single rules: applying one keeps the author's own choices,
 // and the settings show what it changed.
 import type { Page } from '@playwright/test'
-import { expect, openSections, t, test } from './fixtures.ts'
+import { expect, openNew, openSections, t, test } from './fixtures.ts'
 
 test.beforeEach(({ page }) => openSections(page))
 
@@ -67,6 +67,7 @@ test('a recipe switches off its rule and keeps the rules of the author', async (
 
 test('a new project takes the rules of the recipe in its own language', async ({ page, api }) => {
   await page.goto('/')
+  await openNew(page, 'home.new.book')
   await recipes(page).locator('summary').click()
   await apply(page, 'Reverse Harem')
   const create = page.getByRole('button', { name: t('projects.create'), exact: true })

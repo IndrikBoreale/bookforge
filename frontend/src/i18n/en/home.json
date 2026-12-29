@@ -1,5 +1,19 @@
 {
   "home": {
+    "heading": "Your books",
+    "others": "More books",
+    "series": "Your series",
+    "totals": "Numbers and activity",
+    "state": {
+      "noChapters": "No chapter yet"
+    },
+    "new": {
+      "button": "New",
+      "book": "New book",
+      "series": "New series",
+      "close": "Close “{{name}}”",
+      "confirmClose": "What you entered in this form is not saved yet and will be lost. Close it anyway?"
+    },
     "keyMissing": "No API key is configured yet. Without it, Claude can neither write nor check anything. Add ANTHROPIC_API_KEY to the .env file and restart BookForge.",
     "toSettings": "Open the system status",
     "unreadable_one": "One book cannot be read: the file project.yaml in the folder data/projects/{{folders}} is damaged or locked right now. Reload the page. If that does not help, open a backup (ZIP file) from the folder of the same name in the backup folder, not one of another book, and copy project.yaml from the folder project back by hand; “Import project” does not work here. BookForge does not change the texts in the folder.",

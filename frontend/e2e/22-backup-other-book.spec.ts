@@ -1,7 +1,7 @@
 // A backup folder with the backups of two books (#395): the list names the book of each backup, and
 // restoring the other book, from the list or by an import, asks with both titles.
 import type { Page } from '@playwright/test'
-import { expect, t, test, tPattern } from './fixtures.ts'
+import { expect, openNew, t, test, tPattern } from './fixtures.ts'
 
 const FORMER = 'Das alte Buch'
 const CURRENT = 'Das neue Buch'
@@ -49,6 +49,7 @@ test('importing over another book names both titles', async ({ page, api, reques
   const archive = await (await request.post(`/api/projects/${slug}/backup/export`)).body()
   const choose = async () => {
     await page.goto('/')
+    await openNew(page, 'backup.importHeading')
     const file = { name: 'buch.bookforge.zip', mimeType: 'application/zip', buffer: archive }
     await page.getByLabel(t('backup.chooseFile')).setInputFiles(file)
   }

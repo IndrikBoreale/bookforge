@@ -11,7 +11,7 @@ readme:
 - section: around
   order: 20
   name: Activity feed
-  text: 'Shows what happened recently on the dashboard and beside the chapter list: drafts, approvals,
+  text: 'Shows what happened recently on the home page and beside the chapter list: drafts, approvals,
     checks, contradictions found, beta reader reports and autopilot runs.'
   links: '[Spec](docs/features/activity.md)'
 - section: around
@@ -53,7 +53,7 @@ Every Claude call costs money on your own Anthropic account. BookForge records e
 - Sidebar → **Costs**, at the bottom: **Advanced: model and effort per function** (*Erweitert: Modell und Aufwand je Funktion*), with the **Preset** (*Voreinstellung*) buttons **Balanced** (*Ausgewogen*), **Best quality** (*Beste Qualität*) and **Economical** (*Sparsam*) at its top.
 - Sidebar, at the bottom: the cost box. In a book it reads **This book so far** and opens the costs of the book; on a series page **This series so far** (*Diese Reihe bisher*), with the cost per volume on that page; everywhere else **All books so far** (*Alle Bücher bisher*), which opens **Costs**. In a narrow window it shows only the amount; point at it to read the rest.
 - Sidebar: the **Background jobs** (*Hintergrund-Abläufe*) tray at the bottom; the tray only appears while there are jobs to show.
-- Sidebar → **Projects** (*Projekte*): the activity feed of all projects; project tab **Chapters** (*Kapitel*): the activity of this book beside the chapter list.
+- Sidebar → **Projects** (*Projekte*) → **Numbers and activity** (*Zahlen und Aktivität*) at the end of the page: the activity feed of all projects; project tab **Chapters** (*Kapitel*): the activity of this book beside the chapter list.
 - `Ctrl+K` (*Strg K*) anywhere, or the search entry in the sidebar: the **Command palette** (*Befehlspalette*).
 
 ## How to use it
