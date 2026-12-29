@@ -240,7 +240,9 @@ SWITCHED = {
     "entity_extraction": (FAST, "medium"),
     "timeline_check": (CHECK, "medium"),
 }
-DECLARED = BEFORE | SWITCHED
+# Functions that came later (M34)
+ADDED = {"import_consolidate": (REVIEW, "medium")}
+DECLARED = BEFORE | SWITCHED | ADDED
 
 
 def test_the_preset_best_quality_resolves_every_profile_as_before_m32(client, monkeypatch):
@@ -250,7 +252,7 @@ def test_the_preset_best_quality_resolves_every_profile_as_before_m32(client, mo
 
     assert client.put("/api/costs/ai-preset", json={"preset": "best"}).status_code == 200
     assert {n: resolved(n, m) for n, (m, _) in BEFORE.items()} == BEFORE
-    assert set(profiles.all_profiles()) == set(BEFORE)
+    assert set(profiles.all_profiles()) == set(BEFORE | ADDED)
 
     # By role, so that .env still counts
     monkeypatch.setattr(get_settings(), "bookforge_model_analysis", "claude-test-analysis")

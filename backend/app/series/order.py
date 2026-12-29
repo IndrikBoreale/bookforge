@@ -71,6 +71,8 @@ class Joining(BaseModel):
     recap: Recap | None = None
     # Entries that stand for one the volume had of its own (`beginning.py`)
     held: list[int] = Field(default_factory=list)
+    # Entries it only describes, but keeps
+    describing: list[int] = Field(default_factory=list)
     # Marks the descriptions that were added
     at: str = Field(default_factory=now_iso)
     # Descriptions the next volume had only taken over (entry, time)
@@ -197,6 +199,8 @@ def _describe(conn: sqlite3.Connection, joining: Joining, volumes: list[str]) ->
         override(entry.id, joining.volume, mine.description, mine.attributes)
     for entity_id in joining.held:
         beginning.hold(conn, entity_id, joining.volume)
+    for entity_id in joining.describing:
+        beginning.hold(conn, entity_id, joining.volume, described=True)
     if joining.recap:
         conn.execute(
             "INSERT OR IGNORE INTO volume_summaries (volume, summary, generated,"

@@ -59,11 +59,20 @@ def begin_with(
     hold(conn, entry.id, began)
 
 
-def hold(conn: sqlite3.Connection, entity_id: int, *volumes: str) -> None:
-    """The entry stands for one these volumes had of their own: it stays visible there."""
+def hold(conn: sqlite3.Connection, entity_id: int, *volumes: str, described: bool = False) -> None:
+    """The entry stays visible in these volumes. `described`: they only describe it; an entry of
+    their own with that name may stand beside it."""
     conn.executemany(
-        "INSERT OR IGNORE INTO entity_holders (entity_id, volume) VALUES (?, ?)",
-        [(entity_id, volume) for volume in volumes],
+        "INSERT OR IGNORE INTO entity_holders (entity_id, volume, described) VALUES (?, ?, ?)",
+        [(entity_id, volume, described) for volume in volumes],
+    )
+
+
+def join(conn: sqlite3.Connection, entity_id: int, volume: str) -> None:
+    """The entry stands for one the volume had of its own."""
+    conn.execute(
+        "INSERT OR REPLACE INTO entity_holders (entity_id, volume, described) VALUES (?, ?, 0)",
+        (entity_id, volume),
     )
 
 
@@ -83,7 +92,9 @@ def release(conn: sqlite3.Connection, entity_id: int) -> None:
 def held(series: str, volume: str) -> set[int]:
     """The entries of the series that stand for one the volume had of its own."""
     with connect(series) as conn:
-        rows = conn.execute("SELECT entity_id FROM entity_holders WHERE volume = ?", (volume,))
+        rows = conn.execute(
+            "SELECT entity_id FROM entity_holders WHERE volume = ? AND NOT described", (volume,)
+        )
         return {entity_id for (entity_id,) in rows}
 
 

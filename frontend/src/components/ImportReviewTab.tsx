@@ -3,13 +3,15 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ENTITY_TYPES } from '../bibleApi'
-import { bookImportApi, type ReviewResult } from '../bookImportApi'
+import { bookImportApi, isReviewRunning, type ReviewResult } from '../bookImportApi'
 import type { ProjectTab } from '../projectTab'
-import { useAction, useApiData, usePolling } from '../useApi'
+import { useAction } from '../useApi'
 import { useImportReview } from '../useImportReview'
+import { useJob } from '../useJob'
 import { useUnsavedInput } from '../useUnsavedInput'
 import '../styles/importReview.css'
 import { ErrorMessage } from './ErrorMessage'
+import ImportReviewAnalysis from './ImportReviewAnalysis'
 import ImportReviewEntry from './ImportReviewEntry'
 import Collapsible from './ui/Collapsible'
 import EmptyState from './ui/EmptyState'
@@ -24,22 +26,29 @@ type Shown = Omit<ReviewResult, 'skipped'> & { skipped: string[] }
 /** Everything an import proposes on one page, accepted with one click (M34). */
 export default function ImportReviewTab({ slug }: { slug: string }) {
   const { t } = useTranslation()
-  const { data, error: loadError, reload } = useApiData(() => bookImportApi.review(slug), [slug])
-  const pollError = usePolling(!!data?.running, reload, POLL_MS)
+  const job = useJob({
+    load: () => bookImportApi.review(slug),
+    deps: [slug],
+    isRunning: isReviewRunning,
+    ms: POLL_MS,
+    cost: { slug, action: 'import_consolidate', enabled: (found) => found.can_analyse && (!found.analysed_at || !!found.analysis_error) },
+  })
+  const { job: data, reload } = job
   const { run, busy, error } = useAction()
   const [result, setResult] = useState<Shown | null>(null)
-  const entries = data?.entries ?? []
-  const review = useImportReview(entries)
+  const review = useImportReview(data)
   const form = useRef<HTMLFormElement>(null)
   useUnsavedInput({ dirty: review.dirty, busy, onDiscard: review.discard, form })
 
-  if (!data) return loadError ? <ErrorMessage error={loadError} /> : <Skeleton />
+  if (!data) return job.loading ? <Skeleton /> : <ErrorMessage error={job.error} />
 
   async function accept() {
     // A name that is missing opens its group
     if (!form.current?.reportValidity()) return
     setResult(null)
-    const names = new Map(entries.map((entry) => [entry.id, review.draft(entry).name]))
+    const names = review.names()
+    // A merged entry is one on the page, but several proposals for the backend
+    const hidden = review.rows.filter((row) => !review.isSelected(row)).reduce((sum, row) => sum + Math.max(row.merged_from.length - 1, 0), 0)
     const done = await run(async () => {
       try {
         return await bookImportApi.applyReview(slug, review.decision())
@@ -48,29 +57,42 @@ export default function ImportReviewTab({ slug }: { slug: string }) {
       }
     })
     if (!done) return
-    setResult({ ...done, skipped: done.skipped.map((id) => names.get(id) ?? '') })
+    setResult({ ...done, rejected: Math.max(done.rejected - hidden, 0), skipped: done.skipped.map((id) => names.get(id) ?? '') })
     review.discard()
   }
 
   // One group per kind of proposal
-  const groups = ENTITY_TYPES.map((type) => ({
-    id: type,
-    title: t(`importReview.group.${type}`),
-    entries: data.entries.filter((entry) => entry.type === type),
-  })).filter(({ entries }) => entries.length > 0)
+  const { rows } = review
+  const groups = [
+    ...ENTITY_TYPES.map((type) => ({ id: type as string, entries: rows.filter((row) => row.type === type && row.id > 0 && !row.minor) })),
+    { id: 'series', entries: rows.filter((row) => row.id < 0) },
+    { id: 'minor', entries: rows.filter((row) => row.minor) },
+  ]
+    .filter(({ entries }) => entries.length > 0)
+    .map((group) => ({ ...group, title: t(`importReview.group.${group.id}`) }))
   const { selected, rejected } = review
-  const open = data.entries.length + data.to_move > 0
+  const open = rows.length + data.to_move > 0
+  const offer = data.can_analyse && (!data.analysed_at || !!data.analysis_error)
   const label = selected > 0 ? 'accept' : rejected > 0 ? 'rejectAll' : 'move'
 
   return (
     <div className="stack import-review">
       <section className="card">
-        {data.entries.length > 0 && <Intro textKey={data.in_series ? 'importReview.intro' : 'importReview.introBook'} />}
+        {rows.length > 0 && <Intro textKey={data.in_series ? 'importReview.intro' : 'importReview.introBook'} />}
         {data.running && <p className="hint">{t('importReview.running')}</p>}
-        <ErrorMessage error={[error, loadError, pollError]} />
+        <ErrorMessage error={[error, ...job.error]} />
         {result && <Result slug={slug} result={result} inSeries={data.in_series} />}
         {!open && !data.running && <EmptyState icon={ListChecks} title={t('importReview.empty')} />}
       </section>
+
+      {offer && (
+        <ImportReviewAnalysis
+          review={data}
+          busy={busy || job.busy}
+          hint={job.hint}
+          onStart={() => void job.start(() => bookImportApi.analyse(slug), job.setJob)}
+        />
+      )}
 
       <form ref={form} className="stack" inert={busy} onSubmit={(e) => e.preventDefault()}>
         {groups.map(({ id, title, entries }, i) => (
@@ -92,6 +114,7 @@ export default function ImportReviewTab({ slug }: { slug: string }) {
               </div>
             }
           >
+            {(id === 'series' || id === 'minor') && <p className="muted">{t(`importReview.${id}Hint`)}</p>}
             <ul className="entity-list">
               {entries.map((entry) => (
                 <ImportReviewEntry
@@ -103,6 +126,9 @@ export default function ImportReviewTab({ slug }: { slug: string }) {
                   onSelect={(on) => review.select([entry], on)}
                   onEdit={(patch) => review.edit(entry, patch)}
                   onReset={() => review.undo(entry)}
+                  withType={id === 'series' || id === 'minor'}
+                  onSeparate={() => review.separate(entry)}
+                  onJoin={review.join}
                 />
               ))}
             </ul>
@@ -112,7 +138,7 @@ export default function ImportReviewTab({ slug }: { slug: string }) {
 
       {open && (
         <section className="card import-review-accept" aria-label={t('importReview.finish')}>
-          <button type="button" disabled={busy || data.running} onClick={() => void accept()}>
+          <button type="button" disabled={busy || job.busy || data.running} onClick={() => void accept()}>
             {busy ? t('importReview.accepting') : t(`importReview.${label}`, { count: { accept: selected, rejectAll: rejected, move: data.to_move }[label] })}
           </button>
           {rejected > 0 && <p className="small-text">{t('importReview.rejects', { count: rejected })}</p>}

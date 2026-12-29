@@ -192,14 +192,18 @@ def joining(series_folder: Path, archived: Series, local: Series, slug: str) -> 
                     volumes=[o.volume for o in e.overrides],
                 )
             )
-    recap, held = None, []
+    recap, held, describing = None, [], []
     if (series_folder / SERIES_DB).is_file():
         with open_sqlite(series_folder / SERIES_DB, SERIES_MIGRATIONS) as conn:
             recap = conn.execute(
                 "SELECT * FROM volume_summaries WHERE volume = ?", (slug,)
             ).fetchone()
-            rows = conn.execute("SELECT entity_id FROM entity_holders WHERE volume = ?", (slug,))
-            held = [ids[entity_id] for (entity_id,) in rows if entity_id in ids]
+            rows = conn.execute(
+                "SELECT entity_id, described FROM entity_holders WHERE volume = ?", (slug,)
+            )
+            for entity_id, only_described in rows:
+                if entity_id in ids:
+                    (describing if only_described else held).append(ids[entity_id])
     return order.Joining(
         volume=slug,
         begins=begins,
@@ -207,6 +211,7 @@ def joining(series_folder: Path, archived: Series, local: Series, slug: str) -> 
         described=described,
         recap=order.Recap.model_validate(dict(recap)) if recap else None,
         held=held,
+        describing=describing,
     )
 
 
