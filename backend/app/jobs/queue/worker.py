@@ -9,7 +9,7 @@ import threading
 import time
 from collections.abc import Callable
 
-from app.backup import instance
+from app import instance
 from app.costs.tracker import UsageContext, usage_context
 from app.errors import AppError
 from app.jobs import threads

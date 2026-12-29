@@ -10,8 +10,8 @@ from functools import cache
 from pathlib import Path
 
 APP = Path(__file__).parents[1] / "app"
-BASE_NAMES = "errors clock config db table jsonfile migrations prompts hooks busy story_data"
-BASE = set(f"{BASE_NAMES} llm costs jobs projects".split())
+BASE_NAMES = "errors clock config db table jsonfile migrations prompts hooks busy instance"
+BASE = set(f"{BASE_NAMES} story_data llm costs jobs projects".split())
 # (file below app, feature it imports): why. Remove an entry together with its last import.
 EXCEPTIONS = {
     ("costs/estimate.py", "book"): "estimates what a book review costs",

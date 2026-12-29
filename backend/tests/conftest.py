@@ -5,7 +5,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app.backup import instance
+from app import instance
 from app.config import get_settings
 from app.generation import writing
 from app.jobs import runner

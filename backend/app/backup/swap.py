@@ -25,8 +25,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from app import jsonfile
-from app.backup import instance
+from app import instance, jsonfile
 from app.backup.layout import _staging_root
 from app.config import get_settings
 from app.errors import AppError

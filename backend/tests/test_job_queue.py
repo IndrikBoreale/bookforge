@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from app.backup import instance
+from app import instance
 from app.costs import tracker
 from app.errors import AppError, bad_request
 from app.jobs.queue import service as queue

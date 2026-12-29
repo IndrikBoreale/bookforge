@@ -25,7 +25,7 @@ from tests.helpers.files import Moves
 script = backup_helpers.script
 BACKEND = Path(__file__).resolve().parents[1]
 RECOVER = "from app.backup import swap; swap.recover()"
-HOLD = "from app.backup import instance; print(instance.hold(), flush=True); input()"
+HOLD = "from app import instance; print(instance.hold(), flush=True); input()"
 
 
 def start(code: str, **kwargs) -> subprocess.Popen:
