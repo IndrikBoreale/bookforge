@@ -28,14 +28,16 @@ from app.autofix.propose import (
 )
 from app.chapters import issues as chapter_issues
 from app.costs.tracker import usage_context
-from app.errors import AppError, bad_request, conflict
+from app.errors import AppError, bad_request
 from app.jobs.registry import Entry, register_kind
 from app.jobs.sources import batch_entry, polled
+from app.llm import batch_calls
 from app.llm import client as llm
 from app.llm.tasks import error_code
 from app.llm.typed import batch_result
 from app.projects import store as projects
 from app.projects.db import connect, writing
+from app.projects.models import Project
 from app.variants import guards as variants
 
 TABLE = "autofix_jobs"
@@ -92,15 +94,34 @@ def candidates(slug: str) -> list[int]:
 def propose_all(slug: str) -> ProposeAllResult:
     project = projects.get_project(slug)
     projects.require_original(project, "autofix.translation")
+    with JOBS.starting(slug, "autofix.job_running"):
+        return _propose_all(slug, project)
+
+
+def _propose_all(slug: str, project: Project) -> ProposeAllResult:
     queue = get_queue(slug)
-    if queue.job and queue.job.status == "in_progress":
-        raise conflict("autofix.job_running")
     if not queue.candidates:
         raise bad_request("autofix.nothing_to_propose")
+    if _resumed(slug, queue):
+        return ProposeAllResult(mode="batch", proposed=[], failed={}, job=latest_job(slug))
     prefix = book_prefix(slug, project.language)
     if len(queue.candidates) < BATCH_FROM:
         return _immediate(slug, queue.candidates, prefix)
     return _batch(slug, queue.candidates, prefix)
+
+
+def _resumed(slug: str, queue: FixQueue) -> bool:
+    """Whether the last job had lost its batch, but goes on as the API has it now. Its proposals
+    are paid; other findings can be proposed after it."""
+    job = queue.job
+    if job is None or job.status != "failed":
+        return False
+    lost = [i for i in queue.candidates if job.errors.get(i) in batch_calls.LOST]
+    if not lost or not llm.batch_is_there(job.batch_id):
+        return False
+    with writing(slug) as conn:
+        store.wait_again(conn, job.id, lost)
+    return True
 
 
 def _failed(exc: AppError) -> str:
@@ -167,7 +188,15 @@ def _batch(slug: str, ids: list[int], prefix: str) -> ProposeAllResult:
 
 def poll(slug: str) -> FixJob | None:
     """Query the running batch; when it has ended, store its proposals."""
-    return JOBS.poll(slug, _apply)
+    return JOBS.poll(slug, _apply, _give_up)
+
+
+def _give_up(slug: str, row: dict, code: str) -> None:
+    with writing(slug) as conn:  # As in _take_over: a chapter may be deleted meanwhile
+        for issue_id in map(int, row["items"]):
+            if store.waits_in_job(conn, row["id"], issue_id):
+                store.set_job_state(conn, row["id"], issue_id, "failed", code)
+    JOBS.close(slug, row["id"], "failed")
 
 
 def _apply(slug: str, row: dict) -> None:

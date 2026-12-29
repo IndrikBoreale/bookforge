@@ -21,13 +21,14 @@ log = logging.getLogger(__name__)
 # The API keeps the results of a batch for 29 days
 KEPT = timedelta(days=29)
 KEEP = timedelta(days=30)
+LOST = ("batch.unknown", "batch.no_results")
 
 
 def is_lost(exc: AppError) -> bool:
     """A poll failed because the API does not show the batch (deleted, or of another workspace than
     the API key's) or has no results of it any more. Only with the API key of its workspace can
     the first one be asked for again."""
-    return exc.detail["code"] in ("batch.unknown", "batch.no_results")
+    return exc.detail["code"] in LOST
 
 
 def _prompt_chars(params: dict[str, Any]) -> int:

@@ -6,9 +6,11 @@ as it is. A claim older than `CLAIM_TIMEOUT` (crashed process) can be taken over
 done under it must be short: repeats of refused parts run outside (llm/batch_repeat.py).
 
 `BatchJob` bundles the cycle every such feature repeats: read the latest row, insert and
-update rows with JSON columns, and `poll` (claim, advance, read again)."""
+update rows with JSON columns, `poll` (claim, advance, read again), and what keeps a batch from
+being paid twice: `starting` (one start at a time) and `resume` (a lost batch the API has again)."""
 
 import json
+import logging
 import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -16,9 +18,15 @@ from datetime import UTC, datetime, timedelta
 
 from pydantic import BaseModel
 
+from app.busy import Busy
 from app.clock import now_iso
 from app.db import row_to_dict
+from app.errors import AppError, conflict
+from app.llm import batch_calls
+from app.llm import client as llm
 from app.projects.db import connect
+
+log = logging.getLogger(__name__)
 
 CLAIM_TIMEOUT = timedelta(minutes=15)
 TABLES = ("translation_jobs", "autofix_jobs", "beta_jobs")
@@ -83,6 +91,7 @@ class BatchJob[M: BaseModel]:
         self.model = model
         self.json_fields = json_fields
         self.load = load
+        self.starts = Busy()
 
     def row(self, slug: str, job_id: int | None = None) -> dict | None:
         """The job's row with JSON columns decoded; the latest one without `job_id`."""
@@ -125,12 +134,44 @@ class BatchJob[M: BaseModel]:
         finished = None if status == "in_progress" else now_iso()
         self.update(slug, job_id, status=status, finished_at=finished, **fields)
 
-    def poll(self, slug: str, advance: Callable[[str, dict], None]) -> M | None:
-        """Advance the latest running job once if no other poll holds it; then its state."""
+    @contextmanager
+    def starting(self, slug: str, code: str) -> Iterator[None]:
+        """Around everything from the first check to the stored job. The conflict `code` if a job
+        runs or another request is starting one: both would pay."""
+        with self.starts.guard(slug, code):
+            row = self.row(slug)
+            if row is not None and row["status"] == "in_progress":
+                raise conflict(code)
+            yield
+
+    def resume(self, slug: str, job_id: int, batch_id: str, **fields) -> bool:
+        """Lets a job whose batch was lost go on if the API has the batch now."""
+        if not llm.batch_is_there(batch_id):
+            return False
+        self.update(slug, job_id, status="in_progress", finished_at=None, **fields)
+        return True
+
+    def poll(
+        self,
+        slug: str,
+        advance: Callable[[str, dict], None],
+        give_up: Callable[[str, dict, str], None],
+    ) -> M | None:
+        """Advance the latest running job once if no other poll holds it; then its state.
+        `give_up` ends the job as failed, with the error code: the API has lost its batch."""
         row = self.row(slug)
         if row is None or row["status"] != "in_progress":
             return self.model.model_validate(self.load(row)) if row else None
         with claimed(slug, self.table, row["id"]) as mine:
             if mine:
-                advance(slug, row)
+                try:
+                    advance(slug, row)
+                except AppError as exc:
+                    if not batch_calls.is_lost(exc):
+                        raise
+                    code = exc.detail["code"]
+                    log.warning(
+                        "Batch of job %s in %s of %s: %s", row["id"], self.table, slug, code
+                    )
+                    give_up(slug, row, code)
         return self.latest(slug)

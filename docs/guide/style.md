@@ -61,6 +61,7 @@ You have published two thrillers yourself and admire the pacing of a well-known 
 
 ## Tips and limits
 
+- A weight is saved when you leave its field, also when you leave the page. If saving fails, BookForge says so, keeps what you typed and asks before you leave.
 - Library texts and reference books never leave your computer and are not part of the repository. Only short excerpts are sent to Claude as style examples.
 - If you leave the **Style** tab (*Stil*) with unsaved sources, word lists or style guide, BookForge asks: **Save and leave** (*Speichern und verlassen*), **Discard** (*Verwerfen*) or **Stay** (*Bleiben*).
 - On the pages **Learning** and **Style model** nothing you typed is lost while you stay there: you can edit several rules at once, and the retraining settings stay when you choose another language or genre or when a training run ends.

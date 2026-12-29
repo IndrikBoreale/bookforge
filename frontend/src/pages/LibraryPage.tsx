@@ -8,6 +8,7 @@ import { isIndexing, libraryApi, type LibraryItem, type LibraryItemDetail, type 
 import { ErrorMessage } from '../components/ErrorMessage'
 import { useAction } from '../useApi'
 import { useJob } from '../useJob'
+import { useSavedOnBlur } from '../useSavedOnBlur'
 import MetricsView from '../components/MetricsView'
 import { useFormat } from '../useFormat'
 import type { Page } from '../page'
@@ -26,6 +27,25 @@ export default function LibraryPage() {
   const [open, setOpen] = useState<LibraryItemDetail | null>(null)
   const { run, busyKey, error: actionError } = useAction<'upload'>()
   const busy = busyKey === 'upload'
+  // The weights by text; one that is being typed counts as unsaved until it is stored
+  const weights = useSavedOnBlur<Record<string, string>, LibraryItem[]>({
+    data: library,
+    textsOf: (stored) => Object.fromEntries((stored ?? []).map((i) => [i.id, String(i.weight)])),
+    store: async (stored, texts) => {
+      const [id, weight] = Object.entries(texts)[0]
+      // An emptied field is no weight: the stored one comes back. The same for a text that is gone
+      if (!weight?.trim() || !stored?.some((i) => i.id === Number(id))) return stored ?? []
+      const saved = await libraryApi.updateLibraryItem(Number(id), { weight: Number(weight) })
+      return stored.map((i) => (i.id === saved.id ? saved : i))
+    },
+    onStored: (stored) => {
+      // Only the weights: other changes may have been stored since. They are in the list loaded next
+      const weightOf = (item: LibraryItem) => stored.find((i) => i.id === item.id)?.weight ?? item.weight
+      libraryJob.setJob((now) => now?.map((i) => ({ ...i, weight: weightOf(i) })) ?? null)
+      void reload()
+      setOpen((shown) => shown && { ...shown, weight: stored.find((i) => i.id === shown.id)?.weight ?? shown.weight })
+    },
+  })
   const error = [actionError, ...libraryJob.error]
 
   async function upload(list: FileList | null) {
@@ -91,6 +111,7 @@ export default function LibraryPage() {
           </label>
         </div>
         <ErrorMessage error={error} />
+        {weights.dirty && <ErrorMessage error={weights.error} />}
 
         {items.length === 0 ? (
           <EmptyState icon={Library} title={t('library.empty')} />
@@ -151,12 +172,7 @@ export default function LibraryPage() {
                       min={0}
                       max={10}
                       step={0.5}
-                      defaultValue={item.weight}
-                      key={item.weight}
-                      onBlur={(e) => {
-                        const weight = Number(e.target.value)
-                        if (weight !== item.weight) void update(item, { weight })
-                      }}
+                      {...weights.field(String(item.id))}
                     />
                   </label>
                   {(item.index_status === 'failed' || item.index_status === 'unavailable') && (

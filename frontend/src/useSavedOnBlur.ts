@@ -39,9 +39,11 @@ export function useSavedOnBlur<T extends Record<string, string>, Data, Change = 
     latest.current = { ...options, values }
   })
 
-  // Also a text put back to the stored one while another is on its way
+  // Also a text put back to the stored one while another is on its way; not one whose field is gone,
+  // as its entry was deleted
   const isUnsaved = (key: string) =>
-    differs(values[key], saved[key]) || (sending[key] !== undefined && differs(values[key], sending[key]))
+    (options.data === null || key in saved) &&
+    (differs(values[key], saved[key]) || (sending[key] !== undefined && differs(values[key], sending[key])))
   const unsaved = Object.fromEntries(Object.entries(values).filter(([key]) => isUnsaved(key))) as Partial<T>
   const dirty = Object.keys(unsaved).length > 0
 
