@@ -1,6 +1,6 @@
 // The cost display in the sidebar follows what is open and stays up to date (M33).
 import type { Page } from '@playwright/test'
-import { DEMO, expect, pollUntil, t, tPattern, test, type Api } from './fixtures.ts'
+import { DEMO, expect, pollUntil, t, tPattern, test, volumeAction, type Api } from './fixtures.ts'
 
 type Kind = 'book' | 'series' | 'all'
 /** The display; its name is the label, the amount and the budget. */
@@ -61,6 +61,7 @@ test('a recap written on the series page raises the series, its volume and the d
   await page.goto(`/series/${series}`)
   await expect(display(page, 'series')).toHaveAccessibleName(named('series', before))
   const row = page.getByRole('listitem').filter({ hasText: 'Band eins' })
+  await volumeAction(row, 'series.recap')
   await row.getByRole('button', { name: t('series.generateSummary') }).click()
   await expect(display(page, 'series')).not.toHaveAccessibleName(named('series', before))
   const after = await spentOnSeries(api, series)
@@ -83,6 +84,7 @@ test('a used-up budget of the volume asks before the recap is written', async ({
   })
   await page.goto(`/series/${series}`)
   const row = page.getByRole('listitem').filter({ hasText: 'Band eins' })
+  await volumeAction(row, 'series.recap')
   const write = row.getByRole('button', { name: t('series.generateSummary') })
   await write.click()
   await expect(page.getByText(tPattern('errors.costs.budget_exceeded'))).toBeVisible()
@@ -132,6 +134,7 @@ test('an unknown amount is a dash, and the last known one stays when loading fai
   await page.route(`**/api/series/${series}/costs`, (route) => route.abort())
   const failed = page.waitForEvent('requestfailed', (r) => r.url().endsWith(`/series/${series}/costs`))
   const row = page.getByRole('listitem').filter({ hasText: 'Band eins' })
+  await volumeAction(row, 'series.recap')
   await row.getByRole('button', { name: t('series.generateSummary') }).click()
   await failed
   await expect(row.getByText(t('series.noSummary'))).toBeHidden()

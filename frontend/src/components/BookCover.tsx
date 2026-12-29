@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import type { Project } from '../api'
 import { coverColor, initials } from '../cover'
-import { coverUrl } from '../coversApi'
+import { coverUrl, type Covered } from '../coversApi'
 import '../styles/covers.css'
 
 /**
@@ -9,7 +8,7 @@ import '../styles/covers.css'
  * placeholder with the title. `mini` is the sidebar size with initials only. Without `alt` it is
  * decoration: the title stands next to it.
  */
-export default function BookCover({ project, size, alt = '' }: { project: Project; size?: 'mini' | 'large'; alt?: string }) {
+export default function BookCover({ project, size, alt = '' }: { project: Covered; size?: 'mini' | 'large'; alt?: string }) {
   const [failed, setFailed] = useState<string | null>(null)
   const url = coverUrl(project)
   const className = `book-cover ${size ?? ''}`

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { ErrorMessage } from './ErrorMessage'
+import Collapsible from './ui/Collapsible'
 import EntityFormFields, { EntityHead } from './EntityFormFields'
 import { useApiData } from '../useApi'
 import { useCrudList } from '../useCrudList'
@@ -52,10 +53,18 @@ export default function SeriesBible({ series }: { series: SeriesDetail }) {
     series.volume_info.find((v) => v.slug === slug)?.title ?? slug
 
   return (
-    <section className="card">
-      <h2>{t('series.bibleHeading')}</h2>
+    <Collapsible
+      id="series-bible"
+      title={t('series.bibleHeading')}
+      state={data && t('series.bibleState', { count: data.length })}
+      reasons={[!!list.error, !!loadError]}
+    >
       <p className="muted">{t('series.bibleIntro')}</p>
-      <button onClick={() => list.startNew()}>{t('bible.add')}</button>
+      <div className="row">
+        <button className="secondary" onClick={() => list.startNew()}>
+          {t('bible.add')}
+        </button>
+      </div>
       <ErrorMessage error={[list.error, loadError]} />
       {forms.map((form) => (
         <EntityFormFields
@@ -122,6 +131,6 @@ export default function SeriesBible({ series }: { series: SeriesDetail }) {
           ))}
         </ul>
       )}
-    </section>
+    </Collapsible>
   )
 }

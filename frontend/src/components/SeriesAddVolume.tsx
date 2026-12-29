@@ -3,50 +3,38 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import type { Project } from '../api'
 import { seriesApi, type SeriesDetail } from '../seriesApi'
+import { useAction } from '../useApi'
+import { useCreateForm } from '../useCreateForm'
+import { ErrorMessage } from './ErrorMessage'
 import SeriesImportForm from './SeriesImportForm'
 
-type Props = {
-  series: SeriesDetail
-  projects: Project[]
-  /** Runs an action and loads the page again; the page shows an error. */
-  act: (action: () => Promise<void>) => Promise<unknown>
-  onImported: () => unknown
-}
-
 /** Below the volumes: start the next one, add an existing book or import a finished one. */
-export default function SeriesAddVolume({ series, projects, act, onImported }: Props) {
+export default function SeriesAddVolume({ series, projects, onAdded }: { series: SeriesDetail; projects: Project[]; onAdded: () => unknown }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [addSlug, setAddSlug] = useState('')
-  const [nextTitle, setNextTitle] = useState('')
+  const add = useAction({ reload: onAdded })
+  const next = useCreateForm(
+    { title: '' },
+    ({ title }) => seriesApi.nextVolume(series.slug, title.trim()),
+    (project) => navigate(`/projects/${encodeURIComponent(project.slug)}`),
+    ({ title }) => title.trim(),
+  )
   const candidates = projects.filter(
-    (p) =>
-      !p.series &&
-      !p.translation_of &&
-      p.language === series.language &&
-      (p.genre === null || p.genre === series.genre),
+    (p) => !p.series && !p.translation_of && p.language === series.language && (p.genre === null || p.genre === series.genre),
   )
 
   return (
     <>
-      <form
-        className="inline-form"
-        onSubmit={(e) => {
-          e.preventDefault()
-          void act(async () => {
-            const project = await seriesApi.nextVolume(series.slug, nextTitle.trim())
-            navigate(`/projects/${encodeURIComponent(project.slug)}`)
-          })
-        }}
-      >
+      <form {...next.form} className="inline-form">
         <input
           aria-label={t('series.nextVolumeTitle')}
           placeholder={t('series.nextVolumeTitle')}
-          value={nextTitle}
-          onChange={(e) => setNextTitle(e.target.value)}
+          value={next.values.title}
+          onChange={(e) => next.edit({ title: e.target.value })}
           required
         />
-        <button type="submit" disabled={!nextTitle.trim()}>
+        <button type="submit" disabled={next.busy || !next.values.title.trim()}>
           {series.volumes.length ? t('series.nextVolume') : t('series.firstVolumeNew')}
         </button>
       </form>
@@ -62,9 +50,9 @@ export default function SeriesAddVolume({ series, projects, act, onImported }: P
           </select>
           <button
             className="secondary"
-            disabled={!addSlug}
+            disabled={add.busy || !addSlug}
             onClick={() =>
-              void act(async () => {
+              void add.run(async () => {
                 await seriesApi.addVolume(series.slug, addSlug)
                 setAddSlug('')
               })
@@ -74,7 +62,8 @@ export default function SeriesAddVolume({ series, projects, act, onImported }: P
           </button>
         </div>
       )}
-      <SeriesImportForm series={series.slug} onImported={() => void onImported()} />
+      <ErrorMessage error={[next.error, add.error]} />
+      <SeriesImportForm series={series.slug} onImported={() => void onAdded()} />
     </>
   )
 }

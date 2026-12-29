@@ -2,7 +2,7 @@
 // question before deleting.
 import { renameSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { expect, t, tPattern, test } from './fixtures.ts'
+import { expect, t, tPattern, test, unfold } from './fixtures.ts'
 
 test('a series with a missing volume is deleted after a question that names it', async ({ page, api }) => {
   const first = await api.newProject('Band eins')
@@ -31,8 +31,11 @@ test('a series with a missing volume is deleted after a question that names it',
   await page.reload()
   const row = page.getByRole('listitem').filter({ hasText: t('series.notHere') })
   await expect(row).toContainText(missing)
-  await expect(row.getByRole('button', { name: t('series.removeVolume') })).toBeEnabled()
+  await row.getByRole('button', { name: t('series.volumeMenu', { number: 2, title: missing }) }).click()
+  await expect(row.getByRole('menuitem')).toHaveText([t('series.removeVolume')])
+  await page.keyboard.press('Escape')
 
+  await unfold(page, 'series.settingsHeading')
   await page.getByRole('button', { name: t('series.delete') }).click()
   await page.waitForURL((url) => url.pathname === '/')
   expect(asked).toHaveLength(1)

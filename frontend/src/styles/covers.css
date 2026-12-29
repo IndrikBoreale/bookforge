@@ -18,7 +18,3 @@
 /* Upload under Book info */
 .cover-card .cover-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-5); }
 .cover-card .cover-row > .stack { flex: 1 1 280px; margin-top: 0; }
-
-/* Volumes of a series: the cover stands beside everything else in the row. */
-.library-list > li.with-cover { position: relative; min-height: 130px; padding-left: 80px; }
-.library-list > li.with-cover > .book-cover { position: absolute; left: 0; top: 14px; }

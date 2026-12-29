@@ -1,5 +1,5 @@
 // Story Bible of a book and of a series: one form at the top for adding and editing (#268).
-import { DEMO, expect, t, test } from './fixtures.ts'
+import { DEMO, expect, t, test, unfold } from './fixtures.ts'
 import type { Locator, Page } from '@playwright/test'
 
 /** The add/edit form above the list. */
@@ -65,6 +65,7 @@ test('add, edit, confirm and delete entries of a book Bible', async ({ page, api
 test('add, edit and delete entries of a series Bible', async ({ page }) => {
   const name = `Orden ${Date.now().toString(36)}`
   await page.goto(`/series/${DEMO.series}`)
+  await unfold(page, 'series.bibleHeading')
   await page.getByRole('button', { name: t('bible.add') }).click()
   const form = entityForm(page)
   await form.getByRole('combobox', { name: t('bible.type'), exact: true }).selectOption('organization')

@@ -1,0 +1,15 @@
+/* Volumes of a series (components/SeriesVolumeRow.tsx, MissingVolumeRow.tsx): one row per volume. */
+.volume-list { margin: var(--sp-4) 0 0; padding: 0; list-style: none; font-family: var(--font-ui); }
+.volume-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto auto; align-items: center; gap: 0 var(--sp-4); padding: 14px 0; border-top: 1px solid var(--hairline); }
+.volume-main { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.volume-main > .muted, .volume-row > .muted { font-size: 0.88rem; }
+.volume-main > a, .volume-name { font-family: var(--font-title); font-size: 1.15rem; text-decoration: none; overflow-wrap: anywhere; }
+.volume-main > a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.volume-row > .menu { grid-column: 4; }
+.volume-more { grid-column: 2 / -1; }
+.volume-list + .inline-form { margin-top: 0; padding-top: var(--sp-4); border-top: 1px solid var(--hairline); }
+@media (max-width: 700px) {
+  .volume-row { grid-template-columns: 64px minmax(0, 1fr) auto; }
+  .volume-row > .muted { grid-column: 2; grid-row: 2; }
+  .volume-row > .menu { grid-column: 3; grid-row: 1; }
+}

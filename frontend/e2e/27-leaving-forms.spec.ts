@@ -1,7 +1,7 @@
 // Leaving a page with unsaved input in one of its forms: all forms of a page share one question
 // (`useUnsavedInput`). The question itself is tested with the chapter view (24-…).
 import type { Locator, Page } from '@playwright/test'
-import { type Api, expect, hold, openArea, openSections, openTab, t, test } from './fixtures.ts'
+import { type Api, expect, hold, openArea, openSections, openTab, t, test, tPattern, volumeAction } from './fixtures.ts'
 
 test.beforeEach(({ page }) => openSections(page))
 
@@ -165,7 +165,14 @@ const FORMS: Record<string, Form> = {
   'volume summary': {
     tab: '/series/reihe-{slug}',
     arrange: addSeries,
-    type: (page, v) => openAndType(button(page, 'series.editSummary'), field(page, 'series.editSummary'), v),
+    type: async (page, v) => {
+      const edit = button(page, 'series.editSummary')
+      const input = field(page, 'series.editSummary')
+      const menu = page.getByRole('button', { name: tPattern('series.volumeMenu') })
+      await expect(menu).toBeVisible()
+      if (!(await edit.or(input).first().isVisible())) await volumeAction(page.getByRole('listitem').filter({ has: menu }), 'series.recap')
+      await openAndType(edit, input, v)
+    },
   },
   'reader persona': {
     tab: 'beta-readers',
