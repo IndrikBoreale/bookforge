@@ -43,11 +43,9 @@ test('a chapter approved in the translation is left out, and nothing starts with
   await expect(startButton(page)).toBeDisabled()
 
   // Unless the last batch failed: Claude may have its results again, and they are paid already
-  await page.route(`**/api/projects/${slug}/translation`, async (route) => {
-    const response = await route.fetch()
-    const overview = await response.json()
-    await route.fulfill({ response, json: { ...overview, job: { ...overview.job, status: 'failed' } } })
-  })
+  const overview = await api.call<{ job: object }>('GET', `/projects/${slug}/translation`)
+  const failed = { ...overview, job: { ...overview.job, status: 'failed' } }
+  await page.route(`**/api/projects/${slug}/translation`, (route) => route.fulfill({ json: failed }))
   await page.reload()
   await expect(page.getByText(t('translation.failedText'))).toBeVisible()
   await expect(startButton(page)).toBeEnabled()

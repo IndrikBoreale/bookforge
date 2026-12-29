@@ -9,7 +9,7 @@ Each class below cost several correction PRs, because one place was fixed at a t
 | `late-answer` | Is the chapter, text or project still the same when Claude's answer is stored? It may be deleted, approved or rewritten meanwhile. | `app/chapters/reading.py`, one transaction |
 | `file-safety` | What if a file is damaged, locked (Windows), half written, or its folder is missing? "Cannot be read" must not look like "empty". | `app/jsonfile.py`, `write_model` |
 | `series-ids` | Do IDs of Story Bible entries and chapter numbers still fit after a volume is moved, removed, imported, restored, copied as a variant or translated, or is not on this computer? | `app/story_data.py` |
-| `flaky-test` | Does the test pass alone, repeated and on a slow machine? No fixed waits, no reliance on another test or on which answer comes first. | `pollUntil` in `e2e/fixtures.ts` |
+| `flaky-test` | Does the test pass alone, repeated and on a slow machine? No fixed waits, no reliance on another test or on which answer comes first, no limit of a few seconds for something that must happen. | `pollUntil` in `e2e/fixtures.ts`, `PATIENCE` and `HOLD` in `tests/helpers/threads.py` |
 
 Also: is an empty, cut off or refused answer of Claude handled, and is a paid call never repeated on its own?
 

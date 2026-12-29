@@ -1,11 +1,12 @@
 // Series pages and the translation project of the seeded demo (TD-008).
-import { DEMO, expect, t, tPattern, test, unfold, volumeAction } from './fixtures.ts'
+import { DEMO, expect, pollUntil, t, tPattern, test, unfold, volumeAction } from './fixtures.ts'
 
 test.beforeEach(async ({ api }) => {
   await api.approveChapter(DEMO.project, 1)
 })
 
 test('translate the approved chapters through glossary and batch', async ({ page }) => {
+  await page.clock.install()
   await page.goto(`/projects/${DEMO.translation}/translation`)
   const start = page.getByRole('button', { name: t('translation.start') })
   await page.getByRole('button', { name: t('translation.generateGlossary') }).click()
@@ -14,12 +15,8 @@ test('translate the approved chapters through glossary and batch', async ({ page
   await page.getByRole('button', { name: tPattern('translation.confirmAll') }).click()
   await expect(page.getByRole('button', { name: tPattern('translation.confirmAll') })).toBeHidden()
   await start.click()
-  // The fake's batch ends at once; the status shows it after the next poll.
-  const refresh = page.getByRole('button', { name: t('translation.refresh') })
-  const ended = page.getByText(t('translation.ended'))
-  await expect(refresh.or(ended).first()).toBeVisible()
-  if (await refresh.isVisible()) await refresh.click()
-  await expect(ended).toBeVisible()
+  // The first status request may come before the fake's batch has ended, the next one is 30 s later
+  await pollUntil(page, () => expect(page.getByText(t('translation.ended'))).toBeVisible({ timeout: 1_000 }))
 
   await page.getByRole('link', { name: t('translation.toChapters') }).click()
   await page.getByRole('link', { name: /Das Feuer|Platzhalter/ }).first().click()

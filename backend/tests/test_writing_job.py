@@ -12,6 +12,7 @@ from app.jobs import threads
 from app.llm import client as llm
 from app.variants.idle import require_idle
 from tests.helpers.chapters import FakeClaude, draft, sse
+from tests.helpers.threads import PATIENCE
 from tests.helpers.writing import FIRST, REST, PausedClaude, events, until, wait_until_free
 from tests.workflow import accept, ready_to_write
 
@@ -101,7 +102,7 @@ def test_cancel_while_claude_is_silent(client, book, chapter):
     claude = PausedClaude(silent=True).install()
     page = events(writing.stream_draft(book, 1))
     until(page, "phase", phase="writing")
-    assert claude.asked.wait(5)
+    assert claude.asked.wait(PATIENCE)
     client.post(f"{chapter}/writing/cancel")
     assert [e["type"] for e in page] == ["cancelled"]
     assert claude.ended.is_set()
@@ -126,7 +127,7 @@ def test_a_stored_text_cannot_be_cancelled(client, book, chapter, paused):
     paused.finish.set()
     page = events(writing.stream_draft(book, 1))
     until(page, "phase", phase="extracting")
-    assert paused.extracting.wait(5)
+    assert paused.extracting.wait(PATIENCE)
     refused = client.post(f"{chapter}/writing/cancel")
     assert (refused.status_code, refused.json()["detail"]["code"]) == (409, "chapter.text_stored")
     [job] = listed(client)

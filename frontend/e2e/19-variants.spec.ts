@@ -218,7 +218,8 @@ test('adopt a variant into its original', async ({ page, api }) => {
   const box = await card.boundingBox()
   expect(box!.x + box!.width).toBeLessThanOrEqual(400)
   await card.getByRole('button', { name: t('variants.adopt.confirm') }).click()
-  await expect(page).toHaveURL(new RegExp(`${slug}/variants$`))
+  // Adopting makes two backups first
+  await expect(page).toHaveURL(new RegExp(`${slug}/variants$`), { timeout: 30_000 })
   await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible()
   const notice = page.getByRole('status').filter({ hasText: t('variants.adopt.done', { title: NAME, original_title: title }) })
   await expect(notice.getByText(/_pre-adopt\.bookforge\.zip/)).toHaveCount(2)
@@ -232,7 +233,7 @@ test('adopt a variant into its original', async ({ page, api }) => {
   await expect(comparison).toBeVisible()
   await page.getByRole('link', { name: t('variants.adopt.named', { title: 'Mara bleibt' }) }).click()
   await page.getByRole('button', { name: t('variants.adopt.confirm') }).click()
-  await expect(page.getByText(t('variants.empty'))).toBeVisible()
+  await expect(page.getByText(t('variants.empty'))).toBeVisible({ timeout: 30_000 })
   await expect(comparison).toBeHidden()
   expect((await api.call<unknown[]>('GET', `${base}/chapters`)).length).toBe(3)
 })

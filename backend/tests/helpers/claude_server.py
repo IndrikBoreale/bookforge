@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import anthropic
 
 from app.llm import client as llm
+from tests.helpers.threads import HOLD
 
 MODEL = "claude-opus-5-6"
 START = {
@@ -90,7 +91,7 @@ class _Handler(BaseHTTPRequestHandler):
         self.rfile.read(int(self.headers["Content-Length"]))
         if not self.server.answering.is_set():
             self.server.silent.release()
-            self.server.answering.wait(10)
+            self.server.answering.wait(HOLD)
         try:
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -98,7 +99,7 @@ class _Handler(BaseHTTPRequestHandler):
             self.end_headers()
             if not self.server.starting.is_set():
                 self.server.silent.release()
-                self.server.starting.wait(10)
+                self.server.starting.wait(HOLD)
             for event in self.server.events:
                 self._send(f"event: {event['type']}\ndata: {json.dumps(event)}\n\n".encode())
             last = self.server.events[-1]["type"] if self.server.events else ""
@@ -106,7 +107,7 @@ class _Handler(BaseHTTPRequestHandler):
                 self._send(b"")
                 return
             self.server.silent.release()
-            self.connection.settimeout(10)
+            self.connection.settimeout(HOLD)
             while self.connection.recv(1024):
                 pass
         except TimeoutError:
