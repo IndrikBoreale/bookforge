@@ -1,6 +1,5 @@
 {
   "series": {
-    "heading": "Series",
     "intro": "Group books as volumes of a series: shared genre, style and Story Bible, and a recap of earlier volumes when writing the next one.",
     "volumeCount_one": "{{count}} volume",
     "volumeCount_other": "{{count}} volumes",

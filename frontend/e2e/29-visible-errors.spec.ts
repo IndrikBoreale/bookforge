@@ -1,6 +1,6 @@
 // A request that fails is shown as an error, never as "nothing there" (#384, #385).
 import type { Page } from '@playwright/test'
-import { DEMO, expect, hold, t, test, tPattern } from './fixtures.ts'
+import { DEMO, expect, hold, t, test, tPattern, unfold } from './fixtures.ts'
 
 /** Answers the calls of `path` with an unexpected error; returns the way back to the backend. */
 async function fail(page: Page, path: string) {
@@ -10,35 +10,38 @@ async function fail(page: Page, path: string) {
 }
 
 for (const [what, part] of [['chapters', 'chapters'], ['issues', 'chapters/issues?status=open']]) {
-  test(`the dashboard marks a project whose ${what} cannot be loaded`, async ({ page, api }) => {
+  test(`the home page marks a book whose ${what} cannot be loaded`, async ({ page, api }) => {
     const title = `Ohne Zahlen: ${what}`
     const slug = await api.newProject(title)
     const repair = await fail(page, `/projects/${slug}/${part}`)
     await page.goto('/')
-    const overview = page.locator('.overview')
-    const alert = overview.getByRole('alert')
+    const home = page.getByRole('main')
+    const alert = home.getByRole('alert')
     await expect(alert).toContainText(title)
     await expect(alert).toContainText(t('errors.unknown'))
-    const tile = (name: string | RegExp) => overview.locator('.project-grid').getByRole('link', { name })
-    await expect(tile(title)).toContainText(t('ui.statsFailed'))
-    await expect(tile(title)).not.toContainText(tPattern('ui.words'))
+    // The book edited last is the large one
+    const book = home.getByRole('region', { name: t('ui.lastProject') })
+    await expect(book).toContainText(title)
+    await expect(book).toContainText(t('ui.statsFailed'))
     // The other projects keep their numbers, and the totals say what they cover
-    await expect(tile(/Nebelküste/).first()).toContainText(tPattern('ui.words'))
-    await expect(overview.locator('.kpi-row')).toContainText(tPattern('ui.inProjectsOf'))
+    await expect(home.locator(`.book-shelf a[href="/projects/${DEMO.project}"]`)).toContainText(tPattern('ui.chaptersApproved'))
+    await unfold(page, 'home.totals')
+    await expect(home.locator('.kpi-row')).toContainText(tPattern('ui.inProjectsOf'))
 
     await repair()
     await alert.getByRole('button', { name: t('ui.statsRetry') }).click()
     await expect(alert).toBeHidden()
-    await expect(tile(title)).toContainText(t('ui.words', { n: 0 }))
+    await expect(book).toContainText(t('home.state.noChapters'))
   })
 }
 
-test('the dashboard shows no totals before every project has answered', async ({ page, api }) => {
+test('the home page shows no totals before every project has answered', async ({ page, api }) => {
   const slug = await api.newProject('Lädt noch')
   const chapters = await hold(page, 'GET', `/projects/${slug}/chapters`)
   await page.goto('/')
   await chapters.arrived
-  const totals = page.locator('.overview .kpi-row')
+  await unfold(page, 'home.totals')
+  const totals = page.locator('.kpi-row')
   await expect(totals).toContainText(t('ui.kpiWords'))
   await expect(totals).not.toContainText(t('ui.issuesNone'))
   await expect(totals).not.toContainText('0 / 0')

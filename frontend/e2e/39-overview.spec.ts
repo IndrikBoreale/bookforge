@@ -1,7 +1,7 @@
 // The first page of a book (M33): the next step from an empty book on, the same step as the chapter's
 // own bar shows, what waits for the author, and that the open page follows what ends elsewhere.
 import type { Page } from '@playwright/test'
-import { type Api, areas, DEMO, expect, hold, openArea, openTab, SCRIPT, t, test } from './fixtures.ts'
+import { type Api, areas, DEMO, expect, hold, openArea, openNew, openTab, SCRIPT, t, test } from './fixtures.ts'
 
 type Overview = { step: { code: string; chapter: number | null }; waiting: { kind: string; count: number }[] }
 type Codes = [status: string, code: string][]
@@ -35,6 +35,7 @@ async function addChapter(api: Api, slug: string, number: number, status = 'appr
 
 test('from a new book to its uploaded script without knowing any page', async ({ page }) => {
   await page.goto('/')
+  await openNew(page, 'home.new.book')
   const form = page.locator('form').filter({ has: page.getByRole('button', { name: t('projects.create'), exact: true }) })
   await form.getByRole('textbox', { name: t('projects.title') }).fill('Mein erstes Buch')
   await form.getByRole('combobox', { name: t('projects.genre') }).selectOption('fantasy')

@@ -7,8 +7,7 @@
       "all": "All books so far",
       "ofBudget": "of {{limit}}",
       "unknown": "not known"
-    },
-    "continue": "Continue writing"
+    }
   },
   "areas": {
     "label": "Areas of the book",

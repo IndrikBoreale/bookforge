@@ -1,7 +1,7 @@
 // UI defects found while testing the owner checks by hand (#250 to #256). Each test pins one fix,
 // so the same check never has to be repeated manually.
 import type { Page } from '@playwright/test'
-import { areaPages, areas, DEMO, expect, t, test } from './fixtures.ts'
+import { areaPages, areas, DEMO, expect, openNew, t, test } from './fixtures.ts'
 
 async function outlineTitles(page: Page) {
   const inputs = await page.locator('main input[type=text], main input:not([type])').all()
@@ -10,6 +10,7 @@ async function outlineTitles(page: Page) {
 
 test('mix-in checkboxes of the new-project form sit next to their labels (#250)', async ({ page }) => {
   await page.goto('/')
+  await openNew(page, 'home.new.book')
   const form = page.locator('form').filter({ has: page.getByRole('button', { name: t('projects.create') }) })
   await form.getByRole('combobox').nth(1).selectOption('fantasy')
   const box = await form.getByRole('checkbox').first().boundingBox()

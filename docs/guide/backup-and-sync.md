@@ -32,7 +32,7 @@ Your books live in the `data/` folder on your computer. BookForge backs up each 
 
 - Project page → **Settings** (*Einstellungen*) at the right end of the areas → card **Backup** (*Sicherung*): **Export project**, **Back up now**, the list of **Backups** (*Sicherungen*) and the closed section **Automatic backups** (*Automatische Sicherung*), which opens by itself if a backup failed or the folder cannot be read.
 - Any page of a project, above the open tab: **The automatic backup from … failed** (*Die automatische Sicherung vom … ist fehlgeschlagen*), only while there is something to tell.
-- Sidebar → **Projects** (*Projekte*) → card **Import project** (*Projekt importieren*).
+- Sidebar → **Projects** (*Projekte*) → **New** (*Neu*) → **Import project** (*Projekt importieren*).
 - Sidebar, at the bottom → **Settings** (*Einstellungen*) → **Context sync** (*Kontext-Sync*).
 
 ## How to use it
@@ -41,7 +41,7 @@ Your books live in the `data/` folder on your computer. BookForge backs up each 
 2. Click **Back up now** (*Jetzt sichern*) before a big change, or **Export project** (*Projekt exportieren*) to get a single file.
 3. To go back, pick a backup in the list and click **Restore** (*Wiederherstellen*) or **Restore as copy** (*Als Kopie wiederherstellen*). Each entry shows the title the book had at that time. If an entry is marked **another book** (*anderes Buch*), **Restore** first asks whether the open book, named with its title, may be replaced with the other one.
 4. To remove a backup you no longer need, click **Delete** (*Löschen*) next to it. BookForge asks first and names the date and the reason of the backup. Deleting is final: the file is gone from the backup folder, and in a cloud-synced folder on your other computers too. All other backups stay.
-5. On another computer, open **Projects**, click **Choose project archive** (*Projektarchiv auswählen*) in **Import project**, check the shown content and click **Import** (*Importieren*). If the project exists, choose **Import as …** or **Replace existing project** (*Bestehendes Projekt ersetzen*). If the existing project is another book than the one in the archive, BookForge names both titles and asks before it replaces anything.
+5. On another computer, open **Projects**, click **New** and **Import project**, choose the file under **Choose project archive** (*Projektarchiv auswählen*), check the shown content and click **Import** (*Importieren*). If the project exists, choose **Import as …** or **Replace existing project** (*Bestehendes Projekt ersetzen*). If the existing project is another book than the one in the archive, BookForge names both titles and asks before it replaces anything.
 6. For the context sync, create a private GitHub repository and set `BOOKFORGE_SYNC_REPO` in `.env` as described in the [sync guide](../sync.md). After a restart, the **Context sync** card shows the status; use **Pull now** (*Jetzt holen*) and **Upload** (*Hochladen*).
 
 ## Example
@@ -64,7 +64,7 @@ You write on a desktop PC at home and a laptop on the train. With the context sy
 - The backup folder is shown in the **Backup** card under **Backups are saved in** (*Sicherungen liegen in*), with one subfolder per project. Without a folder of your own it is `data/backups/`. A damaged backup file does not appear in the list; delete it there.
 - The list can contain backups of **another book**, for example after you replaced a project with the archive of a different book. BookForge recognizes them by the day and time the project was created, so a new title does not turn your book into another one. They do not count towards the number of backups to keep, and new backups never delete them. To get such a book back next to the open one, use **Restore as copy**.
 - A new project never takes over the backups of a former one: if the backup folder still has a subfolder with its name, the new project gets a number in its address, for example `my-book-2`. The title stays as you typed it.
-- Discarding a plot variant backs it up first. The backup stays in its own folder below the backup folder; bring the variant back with **Import project** on the **Projects** page. No project lists the backups of a discarded variant, so they cannot be deleted in the app: delete the files in that folder.
+- Discarding a plot variant backs it up first. The backup stays in its own folder below the backup folder; bring the variant back with **New** and **Import project** on the **Projects** page. No project lists the backups of a discarded variant, so they cannot be deleted in the app: delete the files in that folder.
 - A plot variant needs its original project on the same device too; see [Plot variants](variants.md).
 - Style sources missing on the new device are removed from the style profile and listed after the import.
 - If a file of the project is in use while you import or restore (a request that is still running, a virus scanner, a cloud sync), BookForge waits a moment. If that is not enough, it says so and nothing is replaced: try again shortly.

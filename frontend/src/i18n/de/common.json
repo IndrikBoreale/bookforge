@@ -87,7 +87,7 @@
   },
   "navDesc": {
     "settings": "Design, Sprache, Kontext-Sync und Systemstatus, für alle Bücher.",
-    "projects": "Alle Buchprojekte und Serien, neues Projekt anlegen.",
+    "projects": "Alle Bücher und Reihen, Neues anlegen oder importieren.",
     "library": "Deine eigenen Texte, aus denen BookForge deinen Stil lernt.",
     "learning": "Was BookForge aus deinen Korrekturen gelernt hat, mit Freigabe und Verlauf.",
     "styleModel": "Lokales Stilmodell trainieren und prüfen; läuft auf deinem Rechner. Nur die Trainingsdaten bereitet Claude vor."

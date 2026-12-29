@@ -128,6 +128,12 @@ export const openSections = (page: Page) =>
     for (const id of ids) localStorage.setItem(`bookforge.panel.${id}`, '1')
   })
 
+/** Chooses an entry of the "New" menu on the home page (M33). */
+export async function openNew(page: Page, labelKey: 'home.new.book' | 'home.new.series' | 'backup.importHeading') {
+  await page.getByRole('main').getByRole('button', { name: t('home.new.button'), exact: true }).click()
+  await page.getByRole('menuitem', { name: t(labelKey), exact: true }).click()
+}
+
 /** Unfolds a closed section, unless it is open. */
 export async function unfold(page: Page, headingKey: string) {
   const toggle = page.getByRole('button', { name: new RegExp(`^${t(headingKey)}`) }).and(page.locator('.collapsible-toggle'))

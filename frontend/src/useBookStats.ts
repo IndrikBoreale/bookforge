@@ -36,7 +36,7 @@ async function loadStats(projects: Project[]): Promise<Loaded> {
   return loaded
 }
 
-/** The numbers of all books for the dashboard. */
+/** The numbers of all books for the home page. */
 export function useBookStats(projects: Project[] | null) {
   const { data: loaded, loading, reload } = useApiData(() => loadStats(projects ?? []), [projects])
   const all = projects ?? []
@@ -45,5 +45,5 @@ export function useBookStats(projects: Project[] | null) {
   // Totals only once every project has answered and at least one has numbers: until then no zeros
   const answered = all.every((p) => loaded?.stats[p.slug] || isFailed(p))
   const stats = loaded && answered && failed.length < all.length ? loaded.stats : null
-  return { stats, failed, isFailed, loading, reload }
+  return { stats, of: (p: Project) => loaded?.stats[p.slug], failed, isFailed, loading, reload }
 }

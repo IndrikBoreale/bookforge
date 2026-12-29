@@ -82,7 +82,7 @@ Rule 11 is a suggestion: Export stays reachable at any time, and nothing here st
 **Code:** `backend/app/overview/` (rules and counts; it only reads), `OverviewTab`, `OverviewStep`, `OverviewLists`, `overviewSteps.ts` (where each step leads; `stepUrl` is the whole address, as a step can lead to the original). `chapter_step` in the backend and `currentStep` in `ChapterSteps.tsx` decide the chapter's step separately; `e2e/39-overview.spec.ts` compares them for every state. The page loads again after every request that changes something and when a job ends (`useCostUpdates`).
 
 ## Covers
-Built in slice 1; code and details: [export](export.md#cover-m33).
+Code and details: [export](export.md#cover-m33).
 
 - **Upload** in the overview and under Book info; replace the same way. Removing asks first.
 - **Formats:** JPEG and PNG, up to 20 MB, checked by content, not by file name. Anything else is refused with a clear message. A picture less than 1,000 px high is accepted with a note that it is small for a shop. Check KDP's current cover rules while building.
@@ -118,7 +118,8 @@ The display at the bottom of the sidebar follows what is open; a click opens the
 - Saving, unsaved input, locks while Claude writes and the layout below 1200 px stay as they are (M30).
 
 ## Home page and series
-- **Home:** the last book with its next step, then all other books as covers. "New" opens New book, New series and Import project. Totals and activity move into a closed section at the end.
+- **Home** (`pages/Dashboard.tsx`): the last book large with its next step (`GET .../overview` of this one book, drawn by `OverviewStep`; if it cannot be loaded, e.g. `overview.busy`, a button tries again), then all other books as covers with title and state, and the series as rows. Totals and activity are in a closed section at the end (`#home-totals`). The page loads again after every request that changes something and when a job ends. It starts no Claude call.
+- **"New"** (`HomeNew.tsx`) opens New book, New series and Import project. A form stays until the author closes it, also when another one opens; the latest is on top and has the page's filled button. Leaving the page asks about its input (`useCreateForm`), and so does closing the form; the file chosen for an import is no input. Without a book the form for the first one is open at once, unless a book exists that cannot be read.
 - **Settings page** (`/settings`, bottom of the sidebar, also in `Ctrl+K`): theme, language, context sync, system status. A missing API key also shows on the home page, because nothing works without it. A dot marks the sidebar entry for a missing key, an unreachable backend, a failed sync, a book that cannot be read, and a spell check that is not running although it has run on this computer before: it is optional, so without it nothing is wrong (`systemStatus.ts`). The offline demo needs no key.
 - **A book that cannot be read** (damaged or locked `project.yaml`) hides only itself: `GET /api/projects`, the jobs and the activity leave it out (`readable_projects`), `GET /api/health` names it, and the home page names its folder. Whatever changes other books still fails on it (`list_projects`), so it is never taken for missing. So do the costs of a series unless it is one of the volumes: it may be a translation, and no sum is better than one that is too low.
 - **Series:** volumes as a list with cover, state and cost. Recap, order and removing are in a menu per volume (`ui/Menu.tsx`); a volume that is not on this computer has only removing in it, one that cannot be read has no menu, as it must not lose anything. The note about an outdated recap and the import progress stay visible. Series Bible (`#series-bible`, the number of entries in its heading) and series settings (`#series-settings`) follow in closed sections; the link in a volume's Story Bible opens the first. Leaving the page also asks about the typed title of the next volume (`useCreateForm.ts`).
@@ -130,7 +131,7 @@ The display at the bottom of the sidebar follows what is open; a click opens the
   - It opens by itself for a link to `#<id>`, a failed save, a field that cannot be saved as it is, and in the outline for new proposals; automatic backup also when a backup failed or the folder cannot be read. That is not remembered; what the author opens or closes is, for all books. Limits, threads and setups without content start open, unless the author closed them.
   - Closed, its heading also says that input in it is not saved.
 - Unmet requirements read as open steps, not as red errors: planning, script review and the check before the export ("To do" instead of "Error").
-- Light and dark theme, German and English, keyboard use and contrast (4.5:1) apply to every slice.
+- Light and dark theme, German and English, keyboard use and contrast (4.5:1) apply to every page.
 
 ## Look
 Layout from the approved mockups; colours, fonts and radii come from the existing tokens.
@@ -149,23 +150,3 @@ File and component names, the placeholder palette (contrast checked in both them
 - Backend: each rule of the next step; series costs with a variant, a translation and a missing volume; cover upload, replacement, refusal, backup round trip, variant copy and EPUB content.
 - End-to-end: new book to uploaded script; every old route and `book#export`; the cost display in a book, a series and on the home page; "More tools" opened by a link.
 - Tests that open `/projects/<slug>` and expect the chapter list have to name `chapters`.
-
-## Slices
-A slice starts from `main` once everything in "Depends on" is merged. 1 and 2 bring something visible early and are independent of the rebuild; 3 waits for 1 because both touch the Book tab.
-
-| # | Slice | Contains | Depends on | Branch |
-|---|---|---|---|---|
-| 0 | Spec | this file, roadmap file | – | claude/guided-ui-0-spec |
-| 1 | Covers | storage, upload, display in today's pages, placeholder, backup test, variant copy, EPUB (~500 LoC); independent review | 0 | claude/guided-ui-1-covers |
-| 2 | Costs in view | series costs, recap booking, sidebar display and its updates, cost per volume on the series page (~300 LoC) | 0 | claude/guided-ui-2-costs |
-| 3 | Split the Book tab | mechanical, no behaviour change | 1 | claude/guided-ui-3-split-book |
-| 4 | Areas | slim header, areas, Book info and Export pages, redirects (~500 LoC); cover, "Continue writing" and the series note stay in the header until slice 5 | 1, 3 | claude/guided-ui-4-areas |
-| 5 | Overview | next step, waiting list, new first page; the header becomes one line (~600 LoC) | 4 | claude/guided-ui-5-overview |
-| 6 | Chapter view | one bar, scene plan and "More tools" in the rail (~250 LoC) | 4 | claude/guided-ui-6-chapter |
-| 7a | Move the parts of the home and series page | mechanical, no behaviour change: forms, cards and rows get files of their own | 1, 2, 5 | claude/guided-ui-7a-move |
-| 7b | Settings page | `/settings` with theme, language, sync and system status, mark in the sidebar; a book that cannot be read hides only itself (~330 LoC) | 7a, 8 | claude/guided-ui-7b-settings |
-| 7c | Series | list of volumes with a menu each, closed Series Bible and settings (~470 LoC); independent review | 7b | claude/guided-ui-7c-series |
-| 7d | Home | last book with its next step, covers, "New" menu, closed totals (~630 LoC); independent review; closes the milestone | 7c | claude/guided-ui-7d-home |
-| 8 | Calmer pages | neutral notes, shorter texts, closed sections (~400 LoC) | 4 | claude/guided-ui-8-calm |
-
-Slice 6 of [M32](costs.md) (switches and presets) also touches the cost pages; whichever of it and slice 2 comes second starts from the merged state of the other. Each slice updates the guide pages whose "Where to find it" it changes. Slice 7 was split into 7a to 7d on 2026-12-28 because of its size. After slice 7d an owner check: someone who does not know BookForge creates a book and uploads a script without help.

@@ -1,6 +1,5 @@
 {
   "series": {
-    "heading": "Reihen",
     "intro": "Bücher als Bände einer Reihe zusammenfassen: gemeinsames Genre, gemeinsamer Stil und gemeinsame Story Bible, dazu ein Rückblick auf frühere Bände beim Schreiben des nächsten.",
     "volumeCount_one": "{{count}} Band",
     "volumeCount_other": "{{count}} Bände",

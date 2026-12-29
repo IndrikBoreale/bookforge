@@ -19,7 +19,7 @@ Only features that break the convention are listed. A spec's "Code map" section 
 | Style model (M8) | `finetune/` (training: top-level `finetune/`); UI `pages/StyleModelPage`, `StylePanel`; tests `test_style_model` |
 | Genres (M9) | data in `genres/data/*.yaml`; UI `SettingsTab` |
 | Sync (M10) | UI `SyncCard` (`pages/SettingsPage`), `StyleTab` |
-| Backup (M14) | `backup/archive.py` entry point; UI `ImportCard` (Dashboard), `BackupCard`, `BackupNote` (every project page) |
+| Backup (M14) | `backup/archive.py` entry point; UI `ImportCard` (home page, "New"), `BackupCard`, `BackupNote` (every project page) |
 | Marketing (M15) | UI `MarketingTab` |
 | Craft (M17), Autopilot (M19) | UI `CraftPanel`, `AutopilotPanel` |
 | Auto-fix (M20) | UI in the chapter view (`IssueFixCard` in `ChapterIssues`, `StateCheckPanel`) and `FixQueue` in `BookTab`; code map in `autofix.md` |

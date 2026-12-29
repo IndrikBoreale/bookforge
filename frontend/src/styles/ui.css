@@ -1,4 +1,4 @@
-/* UI primitives (components/ui), compact tables, dashboard overview and command palette. */
+/* UI primitives (components/ui), compact tables, menus and command palette. */
 .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--sp-4); margin-top: var(--sp-5); }
 .kpi {
   position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0;
@@ -36,22 +36,6 @@
 .table .meter { width: 96px; }
 .table-wrap { overflow-x: auto; }
 .price-table input { width: 96px; padding: 2px 6px; text-align: right; }
-
-/* Dashboard overview */
-.overview .hero { margin: 0; }
-.hero-text h1 a { text-decoration: none; }
-.overview h2 { margin-bottom: var(--sp-4); }
-.hero-stats { display: flex; flex-wrap: wrap; gap: 4px var(--sp-4); white-space: nowrap; margin-top: 8px; color: var(--mu); font-size: 0.85rem; font-family: var(--font-ui); }
-.hero-stats .meter { width: 160px; align-self: center; }
-.project-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--sp-4); }
-.project-tile {
-  display: flex; gap: var(--sp-3); padding: var(--sp-3); min-width: 0; text-decoration: none;
-  border: 1px solid var(--hairline); border-radius: var(--r-md); background: var(--surf); font-family: var(--font-ui);
-  transition: border-color var(--ease), box-shadow var(--ease);
-}
-.project-tile:hover { border-color: color-mix(in srgb, var(--ac) 55%, var(--line)); color: inherit; box-shadow: var(--shadow-2); }
-.project-tile > span { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 0.8rem; color: var(--mu); }
-.project-tile strong { color: var(--tx); font-family: var(--font-title); font-size: 1.08rem; font-weight: 400; overflow-wrap: anywhere; }
 
 /* Command palette (Ctrl+K) */
 .side-search { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; background: var(--surf); color: var(--mu); border-color: var(--line); font-weight: 400; }
@@ -121,6 +105,7 @@ kbd { padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; font-fa
 .popover-pop { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; width: min(420px, 90vw); max-height: 70vh; overflow: auto; margin: 0; box-shadow: var(--shadow-3); }
 .popover-pop[hidden] { display: none; }
 button.icon-button { display: inline-flex; align-items: center; justify-content: center; padding: 5px; }
+button.with-icon { display: inline-flex; align-items: center; gap: 6px; }
 /* Menu: a button with a list of actions (ui/Menu.tsx) */
 .menu { position: relative; display: inline-flex; flex: none; }
 .menu-list { position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; display: flex; flex-direction: column; min-width: 200px; padding: 6px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surf); box-shadow: var(--shadow-3); }
