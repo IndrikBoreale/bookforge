@@ -60,6 +60,7 @@ test('edit, deselect and accept: the series knows the entries', async ({ page, a
   await expect(page.getByRole('status').filter({ hasText: t('importReview.done', { accepted: 2, rejected: 1 }) })).toBeVisible()
   await expect(page.getByText(t('importReview.empty'))).toBeVisible()
   await page.goto(`/series/${series}`)
+  await page.getByRole('button', { name: t('series.bibleHeading') }).click() // Closed at first
   const entry = page.getByRole('listitem').filter({ hasText: 'Ivo Brandt' })
   await expect(entry).toContainText('Hat sein Schiff verloren.')
   await expect(page.getByRole('listitem').filter({ hasText: 'Möwenfels' })).toBeVisible()
