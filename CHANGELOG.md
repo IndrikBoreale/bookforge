@@ -6,6 +6,19 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.23.0 (2026-12-29)
+
+### Features
+
+- [7c/8] List the volumes of a series with a menu each, close the Series Bible and settings (PR #594)
+- [1/3] Review an imported book on one page (PR #596)
+- [7d/8] Show the last book with its next step and all others as covers on the home page (PR #599)
+
+### Fixes
+
+- Record declined attempts and deleted translations, and count measured characters per token (PR #603)
+- Keep unsaved chapter notes and running exports, shorten the findings intro, speed up the blurb check (PR #605)
+
 ## 1.22.0 (2026-12-29)
 
 ### Features
