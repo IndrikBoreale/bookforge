@@ -67,6 +67,19 @@ def hold(conn: sqlite3.Connection, entity_id: int, *volumes: str) -> None:
     )
 
 
+def release(conn: sqlite3.Connection, entity_id: int) -> None:
+    """The author chose the volume the entry begins with: those before it no longer hold it."""
+    row = conn.execute("SELECT volumes FROM volume_order").fetchone()
+    [first] = conn.execute(
+        "SELECT first_volume FROM entities WHERE id = ?", (entity_id,)
+    ).fetchone()
+    before = json.loads(row["volumes"])[: first - 1] if row else []
+    conn.executemany(
+        "DELETE FROM entity_holders WHERE entity_id = ? AND volume = ?",
+        [(entity_id, volume) for volume in before],
+    )
+
+
 def held(series: str, volume: str) -> set[int]:
     """The entries of the series that stand for one the volume had of its own."""
     with connect(series) as conn:
@@ -87,11 +100,21 @@ def follow_holders(conn: sqlite3.Connection, old: list[str], volumes: list[str])
         first = min(places, default=entry.first_volume)
         if first >= entry.first_volume or entry.first_volume > len(volumes):
             continue
+        volume = volumes[first - 1]
+        seen = bible.as_seen(entry, old, volume)
+        if seen.attributes.keys() <= entry.attributes.keys():
+            # Its description becomes the entry's own, so changes the author makes there show
+            begin_with(conn, entry, volumes, first, seen.description, seen.attributes)
+            conn.execute(
+                "DELETE FROM entity_overrides WHERE entity_id = ? AND volume = ?",
+                (entry.id, volume),
+            )
+            continue
+        # The other volumes would learn attributes only this one has
         began = volumes[entry.first_volume - 1]
-        for volume in (volumes[first - 1], began):
-            seen = bible.as_seen(entry, old, volume)
-            applied = next((o for o in entry.overrides if o.volume == seen.override_from), None)
-            own = applied.attributes if applied else {}
-            describe(conn, entry.id, volume, seen.description, own, replace=False)
+        applied = next((o for o in entry.overrides if o.volume == seen.override_from), None)
+        own = applied.attributes if applied else {}
+        describe(conn, entry.id, volume, seen.description, own, replace=False)
+        describe(conn, entry.id, began, entry.description, {}, replace=False)
         hold(conn, entry.id, began)
         change(conn, entry.id, first_volume=first)

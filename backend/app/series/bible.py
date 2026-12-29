@@ -20,7 +20,7 @@ from app.db import open_sqlite, row_to_dict
 from app.errors import AppError, bad_request, conflict, not_found
 from app.projects import store as projects
 from app.relations import store as relations
-from app.series import glossary, order
+from app.series import beginning, glossary, order
 from app.series.db import MIGRATIONS, connect
 from app.series.models import (
     EntityOverride,
@@ -147,6 +147,7 @@ def update_entity(slug: str, entity_id: int, data: SeriesEntityUpdate) -> Series
                 entity_id,
             ),
         )
+        beginning.release(conn, entity_id)
     return get_entity(slug, entity_id)
 
 

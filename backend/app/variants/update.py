@@ -14,6 +14,7 @@ from app.migrations import ID_RANGE, last_id
 from app.projects import db as project_db
 from app.projects import store as projects
 from app.projects.models import Project
+from app.series import beginning
 from app.series import bible as series_bible
 from app.series import store as series_store
 from app.variants import guards, ranges, shared, transfer
@@ -94,9 +95,14 @@ def _entry_ids(
     series = series_store.find_series_of(variant.slug)
     shared_entries = series_bible.list_entities(series.slug) if series else []
     seen = guards.seen_entries(variant.slug, shared_entries)
+    taken = {n.casefold() for e in [*own, *seen] for n in [e.name, *e.aliases]}
+    if series and variant.variant_of:
+        # The original's own entry became one with that of the series; the variant still has its own
+        mine = {_key(e) for e in own}
+        held = beginning.held(series.slug, variant.variant_of)
+        seen = [e for e in seen if e.id not in held or _key(e) not in mine]
     known = {e.id for e in own} | {-e.id for e in seen}
     names = {_key(e): e.id for e in own} | {_key(e): -e.id for e in seen}
-    taken = {n.casefold() for e in [*own, *seen] for n in [e.name, *e.aliases]}
     theirs = {e.id: e for e in bible.entities.list(source)}
     promoted = {-e.id: e for e in shared_entries}
 

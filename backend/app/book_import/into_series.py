@@ -125,7 +125,10 @@ def _bring_together(series_slug: str, slug: str, entity_id: int) -> Outcome | No
         return "kept"
     outcome = _describe(series_slug, volumes, slug, entity, found)
     bible.remap(slug, entity.id, -found.id)
-    return outcome if _remove(slug, entity) else "kept"
+    if _remove(slug, entity):
+        return outcome
+    bible.remap(slug, -found.id, entity.id)  # It stays, with what is stored for it
+    return "kept"
 
 
 def _remove(slug: str, entity: Entity) -> bool:
