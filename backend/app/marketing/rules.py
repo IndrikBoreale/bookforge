@@ -52,8 +52,12 @@ BANNED_KEYWORD_TERMS = {
 
 # Possessive (`*+`, `++`): a long run of spaces or digits after "<" is read only once
 TAG_RE = re.compile(r"<\s*+(/?)\s*+([a-zA-Z0-9]++)[^>]*>")
-URL_RE = re.compile(r"(https?://|www\.)\S+|\b[\w.-]+\.(com|de|net|org|io|at|ch)\b", re.I)
-EMAIL_RE = re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")
+# Only from the start of a run of such characters: what is not found from there is not found from
+# further inside. Reading the rest again from every word would take quadratic time.
+URL_RE = re.compile(
+    r"(https?://|www\.)\S+|(?<![\w.-])[.-]*+\w[\w.-]*\.(com|de|net|org|io|at|ch)\b", re.I
+)
+EMAIL_RE = re.compile(r"(?<![\w.+-])[.+-]*+\w[\w.+-]*+@[\w-]++\.[\w.-]+\b")
 PHONE_RE = re.compile(r"(?:\+|\b0)\d[\d\s/-]{6,}\d")
 EMOJI_RE = re.compile("[\U0001f000-\U0001faff☀-➿]")
 
