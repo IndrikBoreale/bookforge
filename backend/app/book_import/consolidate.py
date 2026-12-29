@@ -2,6 +2,7 @@
 the descriptions as of the end of the book and marks what is probably minor. The answer is checked
 here and kept as a suggestion (`analysis.py`); the Bible changes only when the author accepts."""
 
+import hashlib
 from collections.abc import Callable, Collection
 from datetime import UTC, datetime
 from typing import get_args
@@ -11,7 +12,7 @@ from pydantic import BaseModel
 from app.bible import store as bible
 from app.bible.models import Entity, EntityType
 from app.book_import import into_series
-from app.book_import.analysis import Analysis, Merged, SeriesChange, Source, names, store
+from app.book_import.analysis import Analysis, Merged, SeriesChange, Source, load, names, store
 from app.costs.estimate import PROMPT_OVERHEAD, THINKING_ALLOWANCE, register_estimator, tokens
 from app.generation.prompts import ENTITY_LABELS
 from app.llm import profiles
@@ -59,7 +60,10 @@ class Part(BaseModel):
 
 
 def parts(slug: str) -> list[Part]:
-    """Duplicates have the same type, so the types can be split over calls."""
+    """Duplicates have the same type, so the types can be split over calls. Nothing for a plot
+    variant: its original has the same entries, and adopting it could not follow a merge."""
+    if projects.is_variant(slug):
+        return []
     proposals = [e for e in bible.list_entities(slug) if e.status == "proposed"]
     series = into_series.undescribed(slug)
     found = [Part()]
@@ -118,8 +122,8 @@ def _prompts(slug: str, part: Part) -> tuple[str, str]:
     return f"## {t['summaries']}\n\n{recap._chapter_summaries(slug, lang)}", "\n\n".join(texts)
 
 
-def _ask(slug: str, part: Part, shared: bool) -> Consolidated:
-    summaries, rest = _prompts(slug, part)
+def _ask(slug: str, prompts: tuple[str, str], shared: bool) -> Consolidated:
+    summaries, rest = prompts
     return complete_model(
         Consolidated,
         profile="import_consolidate",
@@ -184,15 +188,25 @@ def _checked(asked: list[Part], answers: list[Consolidated]) -> Analysis:
 def run(slug: str, progress: Callable[[int], None] = lambda done: None) -> None:
     """Asks Claude and keeps the suggestion. A failed run is noted for the review page and leaves
     the suggestion of an earlier one."""
+    before = load(slug)
+    paid: dict[str, dict] = {}
     try:
         asked = parts(slug)
         answers = []
         for i, part in enumerate(asked):
             progress(i)
-            answers.append(_ask(slug, part, shared=len(asked) > 1))
+            prompts = _prompts(slug, part)
+            key = hashlib.sha256("\n".join(prompts).encode()).hexdigest()
+            if known := before.paid.get(key):
+                answer = Consolidated.model_validate(known)
+            else:
+                answer = _ask(slug, prompts, shared=len(asked) > 1)
+            paid[key] = answer.model_dump()
+            answers.append(answer)
         store.save(slug, _checked(asked, answers))
     except Exception as exc:
-        store.save(slug, store.load(slug).model_copy(update={"error": error_code(exc)}))
+        failed = {"error": error_code(exc), "paid": before.paid | paid}
+        store.save(slug, before.model_copy(update=failed))
         raise
 
 

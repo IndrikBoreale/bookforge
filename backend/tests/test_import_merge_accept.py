@@ -7,8 +7,9 @@ import pytest
 
 from app.appendix import service as appendix
 from app.appendix.models import StoredAppendix
+from app.backup import auto as backup
 from app.bible import store as bible
-from app.bible.models import EntityUpdate
+from app.bible.models import EntityCreate, EntityUpdate
 from app.book_import import analysis, merging
 from app.projects import store as projects
 from app.story_data import ENTRIES
@@ -221,3 +222,59 @@ def test_an_earlier_series_entry_is_untouched_by_the_merge(client, series):
     existing(series, slug, name="Runa", description="Alt")
     accept_page(client, slug)
     assert seen(series, earlier["slug"]) == {"Runa": "Alt"}
+
+
+def test_what_was_edited_after_the_page_was_loaded_is_not_rejected(client, series, volume, twice):
+    """Claude's "minor" deselects it, not the author."""
+    page = together(client, volume, twice, minor=True)
+    bible.update_entity(volume, twice["Ivo"], EntityUpdate(description="Vom Autor"))
+    both = [twice["Ivo"], twice["Ivo Brandt"]]
+    result = send(client, volume, reject=both, read_at=page["read_at"]).json()
+    assert (result["rejected"], result["skipped"]) == (1, [twice["Ivo"]])
+    assert bible.get_entity(volume, twice["Ivo"]).description == "Vom Autor"
+    # Seen on the page as it is now, it can be
+    page = review(client, volume)
+    assert send(client, volume, reject=both, read_at=page["read_at"]).json()["rejected"] == 1
+
+
+def test_two_confirmed_relationships_that_differ_both_stay(client, series, volume, twice):
+    ivo, brandt, mara = (twice[n] for n in ("Ivo", "Ivo Brandt", "Mara"))
+    add_rows(
+        volume,
+        "relations",
+        {"a_id": ivo, "b_id": mara, "kind": "love", "chapter": 1, "proposed": 0},
+        {"a_id": brandt, "b_id": mara, "kind": "enmity", "chapter": 1, "proposed": 0},
+        {"a_id": brandt, "b_id": mara, "kind": "work", "chapter": 1, "proposed": 1},
+    )
+    together(client, volume, twice)
+    accept_page(client, volume)
+    assert rows(volume, "SELECT kind FROM relations ORDER BY id") == [("love",), ("enmity",)]
+
+
+def test_the_entries_of_a_translation_become_one_too(client, series, volume, twice):
+    translation = client.post(f"/api/projects/{volume}/translations").json()["slug"]
+    for name, english in (("Ivo", "Ivo"), ("Ivo Brandt", "Ivor")):
+        data = {"type": "character", "name": english, "description": f"{english}."}
+        target = bible.create_entity(translation, EntityCreate(**data)).id
+        row = {"type": "character", "source_name": name, "name": english, "status": "confirmed"}
+        row |= {"source_id": twice[name], "target_entity_id": target, "description": f"{english}."}
+        add_rows(translation, "glossary", row)
+    together(client, volume, twice)
+    accept_page(client, volume)
+    [entity] = bible.list_entities(translation)
+    assert (entity.name, entity.aliases, entity.description) == ("Ivo", ["Ivor"], "Ivo. Ivor.")
+    # A later change of the name reaches the Bible again
+    source = -in_series(series)["Ivo Brandt"].id
+    url = f"/api/projects/{translation}/translation/glossary/{source}"
+    assert client.patch(url, json={"name": "Captain Ivo"}).status_code == 200
+    assert bible.list_entities(translation)[0].name == "Captain Ivo"
+
+
+def test_no_analysis_starts_while_accepting(client, series, volume, twice, monkeypatch):
+    together(client, volume, twice)
+    held = []
+    monkeypatch.setattr(
+        backup, "auto_backup_safely", lambda slug: held.append(analysis.deciding.locked())
+    )
+    accept_page(client, volume)
+    assert held == [True]

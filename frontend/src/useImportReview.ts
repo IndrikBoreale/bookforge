@@ -46,9 +46,19 @@ export function useImportReview(review: ImportReview | null | undefined) {
   const [drafts, setDrafts] = useState<Record<number, Partial<ReviewDraft>>>({})
   const [apart, setApart] = useState<ReadonlySet<number>>(new Set())
 
-  // A decision about one of the others was made before they were merged: it must not get lost
-  const isApart = ({ id: first, merged_from }: ReviewEntry) =>
-    merged_from.length > 0 && (apart.has(first) || merged_from.some(({ id }) => id !== first && (id in choices || id in drafts)))
+  // Decided about on its own: if it is merged later, the decision is not about the whole entry
+  const [alone, setAlone] = useState<ReadonlySet<number>>(new Set())
+  const isApart = ({ id: first, merged_from }: ReviewEntry) => merged_from.length > 0 && (apart.has(first) || merged_from.some(({ id }) => alone.has(id)))
+  /** Rows that are apart stay so until the author merges them again. */
+  const decide = (some: ReviewRow[], decided: (row: ReviewRow) => boolean) =>
+    setAlone((all) => {
+      const next = new Set(all)
+      for (const row of some.filter(({ merged_from, apartFrom }) => merged_from.length === 0 && apartFrom === undefined)) {
+        if (decided(row)) next.add(row.id)
+        else next.delete(row.id)
+      }
+      return next
+    })
 
   const rows: ReviewRow[] = [
     ...(review?.entries ?? []).flatMap((entry): ReviewRow[] =>
@@ -81,13 +91,21 @@ export function useImportReview(review: ImportReview | null | undefined) {
     rejected: rejected.length,
     dirty: rows.some((row) => isSelected(row) === row.minor || changed(row) || row.apartFrom !== undefined),
     // Only what differs is a decision: "All" must not keep entries apart that are merged later
-    select: (some: ReviewRow[], on: boolean) =>
+    select: (some: ReviewRow[], on: boolean) => {
+      decide(some, (row) => on === row.minor || changed(row))
       setChoices((all) => ({
         ...without(all, some.map(({ id }) => id)),
         ...Object.fromEntries(some.filter(({ minor }) => on === minor).map(({ id }) => [id, on])),
-      })),
-    edit: (row: ReviewRow, patch: Partial<ReviewDraft>) => setDrafts((all) => ({ ...all, [row.id]: { ...all[row.id], ...patch } })),
-    undo: (row: ReviewRow) => setDrafts((all) => without(all, [row.id])),
+      }))
+    },
+    edit: (row: ReviewRow, patch: Partial<ReviewDraft>) => {
+      decide([row], () => true)
+      setDrafts((all) => ({ ...all, [row.id]: { ...all[row.id], ...patch } }))
+    },
+    undo: (row: ReviewRow) => {
+      decide([row], () => row.id in choices)
+      setDrafts((all) => without(all, [row.id]))
+    },
     /** Leaves the proposals of a merged entry as they are, all selected or deselected as it was. */
     separate: (row: ReviewRow) => {
       setApart((all) => new Set(all).add(row.id))
@@ -98,6 +116,7 @@ export function useImportReview(review: ImportReview | null | undefined) {
     join: (first: number) => {
       const sources = review?.entries.find(({ id }) => id === first)?.merged_from.map(({ id }) => id) ?? []
       setApart((all) => new Set([...all].filter((id) => id !== first)))
+      setAlone((all) => new Set([...all].filter((id) => !sources.includes(id))))
       setDrafts((all) => without(all, sources))
       setChoices((all) => without(all, sources))
     },
@@ -105,8 +124,10 @@ export function useImportReview(review: ImportReview | null | undefined) {
       setChoices({})
       setDrafts({})
       setApart(new Set())
+      setAlone(new Set())
     },
     decision: (): ReviewDecision => ({
+      read_at: review?.read_at,
       analysed_at: review?.analysed_at,
       accept: selected.filter(({ id }) => id > 0).map((row) => ({ id: row.id, ...(row.analysed && { sources: ids(row) }), ...edits(row, draft(row)) })),
       reject: rejected.filter(({ id }) => id > 0).flatMap(ids),

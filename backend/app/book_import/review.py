@@ -3,8 +3,8 @@ See docs/features/import-review.md. Only proposals are changed or deleted, never
 confirmed, and every step can be repeated: a second click finishes an interrupted run."""
 
 import sqlite3
-import threading
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
 from app.backup import auto as backup
 from app.bible import store as bible
@@ -24,9 +24,6 @@ from app.jobs import runner
 from app.projects import store as projects
 from app.projects.db import writing
 
-# A second click waits for the first and then finds nothing left to do
-_accepting = threading.Lock()
-
 
 def require_imported(slug: str) -> None:
     if not projects.get_project(slug).imported:
@@ -35,11 +32,13 @@ def require_imported(slug: str) -> None:
 
 def get(slug: str) -> ImportReview:
     require_imported(slug)
+    read_at = datetime.now(UTC)
     # Before the rest: what an analysis that ends right now adds is then read again
     running = runner.is_running(KIND, slug)
     series = into_series.target(slug)
-    found = analysis.store.load(slug)
+    found = analysis.load(slug)
     return ImportReview(
+        read_at=read_at,
         running=running,
         in_series=series is not None,
         entries=analysis.entries(found, bible.list_entities(slug)),
@@ -53,10 +52,11 @@ def get(slug: str) -> ImportReview:
 
 def apply(slug: str, decision: ReviewDecision) -> ReviewResult:
     require_imported(slug)
-    with _accepting:
+    # A second click waits for the first and then finds nothing left to do
+    with analysis.deciding:
         if runner.is_running(KIND, slug):
             raise conflict("book_import.running")
-        found = analysis.store.load(slug)
+        found = analysis.load(slug)
         if decision.analysed_at != found.created_at:
             raise conflict("book_import.analysis_changed")
         series = into_series.target(slug)
@@ -127,6 +127,7 @@ def _describe(
 def _skipped(entities: list[Entity], decision: ReviewDecision, plan: Plan) -> list[int]:
     """What the author decided here for entries changed, confirmed or removed elsewhere."""
     status = {e.id: e.status for e in entities}
+    rejected = {e.id for e in plan.rejected}
     edited = [c.id for c in decision.accept if c.model_dump(exclude_none=True).keys() - KEEPS]
     apart = [
         i
@@ -137,7 +138,7 @@ def _skipped(entities: list[Entity], decision: ReviewDecision, plan: Plan) -> li
     return (
         [i for i in edited if status.get(i) != "proposed"]
         + apart
-        + [i for i in decision.reject if status.get(i) == "confirmed"]
+        + [i for i in decision.reject if i in status and i not in rejected]
     )
 
 
@@ -185,8 +186,12 @@ def _plan(entities: list[Entity], decision: ReviewDecision, found: analysis.Anal
             plan.accepted[choice.id] = EntityCreate.model_validate(
                 {**values(choice), **edits, "status": "confirmed"}
             )
+    # Deselected at first, or by the author, but as it was then
+    since = decision.read_at
     plan.rejected = [
-        open_[i] for i in set(decision.reject) if i in open_ and i not in plan.accepted
+        open_[i]
+        for i in set(decision.reject)
+        if i in open_ and i not in plan.accepted and not (since and open_[i].updated_at > since)
     ]
     gone = {e.id for e in plan.rejected} | plan.merged.keys()
     staying = {e.id: plan.accepted.get(e.id, e) for e in entities if e.id not in gone}

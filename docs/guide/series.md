@@ -74,6 +74,6 @@ You published volume 1 of a trilogy before you used BookForge. Create a series "
 - A new description of a series entry never replaces one you wrote for this volume, and earlier volumes keep theirs. If you change an entry after Claude merged it, your version stands on its own.
 - Some entries stay in the volume's **Story Bible**, and the page names them: those that share an alias with another entry of the series, and those for which you already wrote a description for this volume. If an entry has a wrong or shared name, rename one of the two there or on the series page, then use **Move confirmed entries of this volume to the series**.
 - You can accept only once the import has ended, also if it stopped halfway. If accepting is interrupted, open the page again and click once more: it goes on where it stopped.
-- Books you imported with an older version have the page too, with the suggestions that are still open. **Analyse the book completely** (*Buch vollständig analysieren*) there merges them as for a new import; it costs money, so it only starts when you click it.
+- Books you imported with an older version have the page too, with the suggestions that are still open. **Analyse the book completely** (*Buch vollständig analysieren*) there merges them as for a new import; it costs money, so it only starts when you click it. Not in a plot variant: analyse the original.
 
 Technical specs: [Series](../features/series.md), [Review an imported book](../features/import-review.md)

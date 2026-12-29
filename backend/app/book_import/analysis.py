@@ -5,6 +5,8 @@ A proposal is known by its ID and the time it was last changed: one the author e
 deleted since is no longer part of a suggestion. Entries of the series are noted by name, so a
 restored backup needs no mapping."""
 
+import logging
+import threading
 from datetime import datetime
 
 from pydantic import BaseModel, Field
@@ -16,7 +18,11 @@ from app.book_import.review_models import ReviewEntry, ReviewSeriesChange, Revie
 from app.jsonfile import JsonDoc
 from app.projects import store as projects
 
+log = logging.getLogger(__name__)
+
 FILE = "import_review.json"
+# Accepting and starting an import or an analysis: one ends before another begins
+deciding = threading.Lock()
 
 
 class Source(BaseModel):
@@ -46,9 +52,20 @@ class Analysis(BaseModel):
     entries: list[Merged] = Field(default_factory=list)
     series: list[SeriesChange] = Field(default_factory=list)
     error: str | None = Field(default=None, description="Error code of the last run.")
+    # Answers of a run that failed later, by what was asked: the next one does not pay them again
+    paid: dict[str, dict] = Field(default_factory=dict)
 
 
-store = JsonDoc(lambda slug: projects.project_dir(slug) / FILE, Analysis, Analysis)
+store = JsonDoc(lambda slug: projects.project_dir(slug) / FILE, Analysis, Analysis, lenient=False)
+
+
+def load(slug: str) -> Analysis:
+    """A damaged file is an analysis that failed, not one that never was."""
+    try:
+        return store.load(slug)
+    except ValueError:
+        log.warning("The analysis of the imported %s cannot be read", slug, exc_info=True)
+        return Analysis(error="book_import.unreadable")
 
 
 def join_texts(*texts: str, between: str = " ") -> str:
@@ -118,7 +135,7 @@ def series_changes(slug: str, analysis: Analysis) -> list[ReviewSeriesChange]:
 
 def waiting(slug: str) -> int:
     """How many decisions the review page asks for."""
-    analysis = store.load(slug)
+    analysis = load(slug)
     listed = entries(analysis, bible.list_entities(slug))
     return len(listed) + len(series_changes(slug, analysis))
 
@@ -126,6 +143,6 @@ def waiting(slug: str) -> int:
 def forget_series(slug: str, decided: list[ReviewSeriesChange]) -> None:
     """The author decided about these: they are not shown again."""
     keys = {(c.name, c.type) for c in decided}
-    analysis = store.load(slug)
+    analysis = load(slug)
     analysis.series = [c for c in analysis.series if (c.name, c.type) not in keys]
     store.save(slug, analysis)

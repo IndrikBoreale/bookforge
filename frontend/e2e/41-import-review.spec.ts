@@ -117,23 +117,26 @@ test('a book that was not imported has no such page in its plan', async ({ page,
 })
 
 test('merged entries can be taken apart, merged again and accepted as one', async ({ page, api }) => {
-  // The fake of Claude finds Mara Lindqvist, Jonas Brekke and Skarvik and merges the first two
   const { series, slug } = await imported(api, page)
+  // The import proposes Mara Lindqvist; the fake of Claude merges the first two entries of a book
+  await api.call('POST', `/projects/${slug}/bible`, { type: 'character', name: 'Ivo', status: 'proposed' })
+  await api.call('POST', `/projects/${slug}/bible`, { type: 'place', name: 'Möwenfels', status: 'proposed' })
+  await api.call('POST', `/projects/${slug}/import/analyse`)
   await page.goto(`/projects/${slug}/import-review`)
-  const merged = page.getByText(t('importReview.mergedFrom', { names: 'Mara Lindqvist, Jonas Brekke' }))
+  const merged = page.getByText(t('importReview.mergedFrom', { names: 'Mara Lindqvist, Ivo' }))
   await expect(merged).toBeVisible()
   await expect(accept(page).getByRole('button')).toHaveText(t('importReview.accept', { count: 2 }))
   await row(page, 'Mara Lindqvist').getByRole('button', { name: t('importReview.separate') }).click()
   await expect(merged).toHaveCount(0)
   await expect(accept(page).getByRole('button')).toHaveText(t('importReview.accept', { count: 3 }))
-  await row(page, 'Jonas Brekke').getByRole('button', { name: t('importReview.join') }).click()
+  await row(page, 'Ivo').getByRole('button', { name: t('importReview.join') }).click()
   await expect(merged).toBeVisible()
   await accept(page).getByRole('button', { name: t('importReview.accept', { count: 2 }) }).click()
   await expect(page.getByText(t('importReview.empty'))).toBeVisible()
   await expect(page.getByRole('region', { name: t('importReview.analyse') })).toHaveCount(0) // Nothing is left
   const entries = await api.call<{ name: string; aliases: string[] }[]>('GET', `/series/${series}/bible`)
-  expect(entries.map(({ name }) => name).sort()).toEqual(['Mara Lindqvist', 'Skarvik'])
-  expect(entries.find(({ name }) => name === 'Mara Lindqvist')?.aliases).toContain('Jonas Brekke')
+  expect(entries.map(({ name }) => name).sort()).toEqual(['Mara Lindqvist', 'Möwenfels'])
+  expect(entries.find(({ name }) => name === 'Mara Lindqvist')?.aliases).toContain('Ivo')
 })
 
 test('after a failed analysis the author can try again', async ({ page, api }) => {
@@ -178,4 +181,30 @@ test('changes to series entries are selected, minor entries are not', async ({ p
   expect(decision.accept_series).toEqual([{ id: -99 }])
   await expect(page.getByRole('status')).toContainText(t('importReview.done', { accepted: 2, rejected: 1 }))
   await expect(page.getByText(t('importReview.skipped', { names: 'Tjark' }))).toBeVisible() // The series has no such entry
+})
+
+test('what the author decided about an entry before it was merged stays with it', async ({ page, api }) => {
+  const { slug } = await importedVolume(api, page)
+  let merged = false
+  await page.route(`**/api/projects/${slug}/import/review`, async (route) => {
+    const response = await route.fetch()
+    const json = await response.json()
+    const [ivo, runa, ...rest] = json.entries
+    const one = { ...ivo, analysed: true, merged_from: [ivo, runa] }
+    // Until then the import runs, so the page asks again by itself
+    await route.fulfill({ response, json: merged ? { ...json, entries: [one, ...rest] } : { ...json, running: true } })
+  })
+  await page.goto(`/projects/${slug}/import-review`)
+  await row(page, 'Ivo').getByRole('checkbox').uncheck()
+  await row(page, 'Runa').getByRole('checkbox').uncheck()
+  merged = true
+  await expect(accept(page).getByRole('button')).toBeEnabled()
+  await expect(row(page, 'Ivo').getByRole('button', { name: t('importReview.join') })).toBeVisible()
+  await row(page, 'Runa').getByRole('checkbox').check()
+  // Still two entries, and only the one the author deselected is
+  await expect(row(page, 'Runa').getByRole('checkbox')).toBeChecked()
+  await expect(row(page, 'Ivo').getByRole('checkbox')).not.toBeChecked()
+  await row(page, 'Ivo').getByRole('button', { name: t('importReview.join') }).click()
+  await expect(page.getByText(t('importReview.mergedFrom', { names: 'Ivo, Runa' }))).toBeVisible()
+  await expect(row(page, 'Ivo').getByRole('checkbox')).toBeChecked()
 })

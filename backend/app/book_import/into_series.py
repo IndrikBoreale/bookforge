@@ -16,7 +16,7 @@ from app.projects.db import connect, writing
 from app.series import beginning, bible, order
 from app.series import db as series_db
 from app.series import store as series_store
-from app.series.models import EntityOverride, Series, SeriesEntity, VolumeEntity
+from app.series.models import EntityOverride, OverrideInput, Series, SeriesEntity, VolumeEntity
 
 type Outcome = Literal["moved", "described", "unchanged", "kept"]
 
@@ -60,18 +60,18 @@ def undescribed(slug: str) -> list[VolumeEntity]:
 @order.locked
 def describe_anew(slug: str, entity_id: int, before: str, description: str) -> bool:
     """Describes an entry of the series from this volume on, if the volume still sees `before`.
-    The volume is noted as a holder: if it is moved ahead of the one the entry began with, both go
-    on seeing what they saw (`beginning.py`)."""
+    The entry occurs in this book, so the volume is noted as a holder: if it is moved ahead of the
+    one the entry began with, both go on seeing what they saw (`beginning.py`)."""
     series = target(slug)
     found = next((e for e in undescribed(slug) if e.id == entity_id), None)
     if series is None or found is None or found.description != before:
         return False
-    bible._require_volume(series.slug, slug, writing=True)
     applied = next((o for o in found.overrides if o.volume == found.override_from), None)
+    attributes = applied.attributes if applied else {}
+    data = OverrideInput(description=description, attributes=attributes)
+    bible.set_override(series.slug, entity_id, slug, data)
     with series_db.connect(series.slug) as conn:
         beginning.hold(conn, entity_id, slug)
-        attributes = applied.attributes if applied else {}
-        beginning.describe(conn, entity_id, slug, description, attributes)
     return True
 
 

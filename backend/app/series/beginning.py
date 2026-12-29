@@ -4,6 +4,7 @@ Every other volume goes on seeing what it saw."""
 import json
 import sqlite3
 
+from app.bible.models import Entity
 from app.clock import now_iso
 from app.series.db import connect
 from app.series.models import SeriesEntity
@@ -85,6 +86,17 @@ def held(series: str, volume: str) -> set[int]:
     with connect(series) as conn:
         rows = conn.execute("SELECT entity_id FROM entity_holders WHERE volume = ?", (volume,))
         return {entity_id for (entity_id,) in rows}
+
+
+def joined(held_ids: set[int], entries: list[SeriesEntity], own: list[Entity]) -> set[int]:
+    """Of the entries a volume holds, those that took the place of one in its Bible (`own`). One it
+    only describes does not: an entry of its own with that name may stand beside it."""
+    names = {n.casefold() for e in own for n in [e.name, *e.aliases]}
+    return {
+        e.id
+        for e in entries
+        if e.id in held_ids and not names & {n.casefold() for n in [e.name, *e.aliases]}
+    }
 
 
 def follow_holders(conn: sqlite3.Connection, old: list[str], volumes: list[str]) -> None:

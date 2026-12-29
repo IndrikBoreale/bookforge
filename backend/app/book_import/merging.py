@@ -10,7 +10,8 @@ import json
 import sqlite3
 
 from app.appendix import service as appendix
-from app.book_import.analysis import join_texts
+from app.bible import store as bible
+from app.book_import.analysis import join_texts, names
 from app.clock import now_iso
 from app.projects import store as projects
 from app.projects.db import connect
@@ -56,7 +57,8 @@ def _states(conn: sqlite3.Connection, gone: int, stays: int) -> None:
 
 def _relations(conn: sqlite3.Connection, gone: int, stays: int) -> None:
     """None of the entry with itself, and one per pair and chapter: a confirmed one stays, else
-    that of the entry that stays."""
+    that of the entry that stays. Two the author confirmed both stay if they say different things:
+    the author sees them and decides."""
     before = {
         row["id"]
         for row in conn.execute("SELECT id FROM relations WHERE ? IN (a_id, b_id)", (gone,))
@@ -71,11 +73,16 @@ def _relations(conn: sqlite3.Connection, gone: int, stays: int) -> None:
         if not any(row["id"] in before for row in rows):
             continue
         first, *others = sorted(rows, key=lambda r: (r["proposed"], r["id"] in before, r["id"]))
+        label = first["label"]
         for row in others:
+            joined = join_texts(label, row["label"], between="; ")
+            fits = len(joined) <= 200 and row["kind"] == first["kind"]
+            if not row["proposed"] and not fits:
+                continue
+            if row["proposed"] == first["proposed"] and fits:
+                label = joined
             conn.execute("DELETE FROM relations WHERE id = ?", (row["id"],))
-        labels = [r["label"] for r in others if r["proposed"] == first["proposed"]]
-        label = join_texts(first["label"], *labels, between="; ")
-        if label != first["label"] and len(label) <= 200:
+        if label != first["label"]:
             conn.execute("UPDATE relations SET label = ? WHERE id = ?", (label, first["id"]))
 
 
@@ -94,7 +101,8 @@ def _appendix(slug: str, gone: int, stays: int) -> None:
 
 
 def _glossary(translation: str, gone: int, stays: int) -> None:
-    """The name of the entry that stays, or a confirmed one; the other becomes its alias."""
+    """The name of the entry that stays, or a confirmed one; the other becomes its alias. The same
+    goes for the entries both have in the Bible of the translation, else they would clash there."""
     with connect(translation) as conn:
         rows = {
             row["source_id"]: row
@@ -113,11 +121,38 @@ def _glossary(translation: str, gone: int, stays: int) -> None:
         aliases = _aliases(first, second, "name", "aliases")
         source_aliases = _aliases(first, second, "source_name", "source_aliases")
         conn.execute("DELETE FROM glossary WHERE source_id = ?", (second["source_id"],))
+        targets = [t for t in (first["target_entity_id"], second["target_entity_id"]) if t]
         conn.execute(
-            "UPDATE glossary SET source_id = ?, aliases = ?, source_aliases = ?"
-            " WHERE source_id = ?",
-            (stays, aliases, source_aliases, first["source_id"]),
+            "UPDATE glossary SET source_id = ?, aliases = ?, source_aliases = ?, description = ?,"
+            " reason = ?, target_entity_id = ? WHERE source_id = ?",
+            (
+                stays,
+                aliases,
+                source_aliases,
+                join_texts(first["description"], second["description"]),
+                first["reason"] or second["reason"],
+                targets[0] if targets else None,
+                first["source_id"],
+            ),
         )
+        if len(set(targets)) == 2:
+            _translated(conn, translation, gone=targets[1], stays=targets[0])
+
+
+def _translated(conn: sqlite3.Connection, translation: str, gone: int, stays: int) -> None:
+    other = bible.entities.find(conn, gone)
+    entity = bible.entities.find(conn, stays)
+    if other is None or entity is None:
+        return
+    follow(conn, translation, gone, stays)
+    bible.entities.delete(conn, gone)
+    changes = {
+        "aliases": [n for n in names([entity, other]) if n != entity.name],
+        "description": join_texts(entity.description, other.description),
+        "attributes": {**other.attributes, **entity.attributes},
+        "voice": other.voice if entity.voice.empty else entity.voice,
+    }
+    bible.entities.update(conn, stays, changes)
 
 
 def _aliases(first: sqlite3.Row, second: sqlite3.Row, name: str, aliases: str) -> str:

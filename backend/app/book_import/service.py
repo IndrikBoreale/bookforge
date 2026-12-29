@@ -7,6 +7,7 @@ volumes and the series Bible work exactly as for volumes written in BookForge. T
 "proposed" in the volume's Bible until the author accepts them on the review page (`review.py`).
 """
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Final
 
@@ -117,8 +118,13 @@ def status(slug: str) -> ImportStatus:
 def start(slug: str) -> None:
     """Process the open imported chapters in a background job; a no-op while one runs."""
     todo = [c.number for c in _imported(slug) if c.status != "approved"]
+    _run(slug, len(todo), "import", lambda handle: _process(slug, todo, handle))
+
+
+def _run(slug: str, total: int, action: str, work: Callable[[JobHandle], None]) -> None:
     try:
-        runner.start(KIND, slug, len(todo), "import", lambda handle: _process(slug, todo, handle))
+        with analysis.deciding:
+            runner.start(KIND, slug, total, action, work)
     except AppError as exc:
         if exc.detail.get("code") != "jobs.already_running":
             raise
@@ -147,11 +153,7 @@ def start_analysis(slug: str) -> None:
             consolidate.run(slug, lambda done: handle.step(done=done))
         handle.step(done=parts)
 
-    try:
-        runner.start(KIND, slug, parts, "import_consolidate", work)
-    except AppError as exc:
-        if exc.detail.get("code") != "jobs.already_running":
-            raise
+    _run(slug, parts, "import_consolidate", work)
 
 
 def _process(slug: str, todo: list[int], handle: JobHandle) -> None:

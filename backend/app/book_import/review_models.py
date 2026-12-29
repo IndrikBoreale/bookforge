@@ -40,6 +40,7 @@ class ReviewSeriesChange(BaseModel):
 
 
 class ImportReview(BaseModel):
+    read_at: datetime = Field(description="The page shows what was there at this time.")
     running: bool = Field(
         description="The import or the analysis still runs: nothing can be accepted yet."
     )
@@ -85,6 +86,10 @@ class ReviewDecision(BaseModel):
     reject: list[int] = Field(default_factory=list)
     accept_series: list[AcceptedChange] = Field(default_factory=list)
     reject_series: list[int] = Field(default_factory=list)
+    read_at: datetime | None = Field(
+        default=None,
+        description="As the page got it: what was changed since is not rejected unseen.",
+    )
     analysed_at: datetime | None = Field(
         default=None, description="As the page got it: the decision is about this analysis."
     )

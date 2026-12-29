@@ -5,6 +5,8 @@ import shutil
 
 import pytest
 
+from app.bible import store as bible
+from app.bible.models import EntityCreate, Voice
 from app.book_import import into_series
 from app.series import bible as series_bible
 from app.series.models import OverrideInput, SeriesEntityUpdate
@@ -22,6 +24,7 @@ from tests.helpers.import_review import (
     stop,
 )
 from tests.helpers.series_delete import take_away
+from tests.helpers.variants import adopt, branch
 
 synchronous = import_helpers.synchronous
 series = import_helpers.series
@@ -157,3 +160,28 @@ def test_a_restored_backup_still_has_its_suggestions(client, series, earlier, vo
     assert (len(page["entries"]), page["series_changes"]) == (3, [before])
     accept_page(client, volume)
     assert (seen(series, earlier)["Runa"], seen(series, volume)["Runa"]) == ("Lotsin", NEW)
+
+
+def test_adopting_a_variant_keeps_an_entry_of_the_volume_with_the_same_name(
+    client, series, earlier
+):
+    volume = imported(client, series)
+    data = EntityCreate(type="character", name="Runa", voice=Voice(style="Knapp"))
+    bible.create_entity(volume, data)
+    existing(series, volume, name="Runa", description="Lotsin")
+    analyse(client, volume, series=[("Runa", NEW)])
+    result = accept_page(client, volume)
+    assert (result["kept"], result["described"]) == (["Runa"], ["Runa"])
+    adopt(client, branch(client, volume, branch_from=2))
+    [runa] = [e for e in bible.list_entities(volume) if e.name == "Runa"]
+    assert runa.voice.style == "Knapp"
+
+
+def test_nor_does_adopting_take_an_alias_from_it(client, series, earlier):
+    volume = imported(client, series)
+    bible.create_entity(volume, EntityCreate(type="character", name="Runa Lind", aliases=["Runa"]))
+    existing(series, volume, name="Runa", description="Lotsin")
+    analyse(client, volume, series=[("Runa", NEW)])
+    accept_page(client, volume)
+    adopt(client, branch(client, volume, branch_from=2))
+    assert [(e.name, e.aliases) for e in bible.list_entities(volume)] == [("Runa Lind", ["Runa"])]

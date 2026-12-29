@@ -22,6 +22,7 @@ from tests.helpers.import_review import (
     together,
 )
 from tests.helpers.llm import FakeLLM
+from tests.helpers.variants import branch
 
 synchronous = import_helpers.synchronous
 series = import_helpers.series
@@ -183,3 +184,39 @@ def test_two_voice_profiles_are_not_merged(client, volume, twice):
     for name in ("Ivo", "Ivo Brandt"):
         bible.update_entity(volume, twice[name], EntityUpdate(voice=Voice(style=name)))
     assert "Ivo" in shown(together(client, volume, twice))
+
+
+def test_a_plot_variant_is_not_merged(client, volume):
+    """Its original has the same entries, and adopting it could not follow."""
+    variant = branch(client, volume, branch_from=2)
+    assert not review(client, variant)["can_analyse"]
+    response = client.post(f"/api/projects/{variant}/import/analyse")
+    assert response.json()["detail"]["code"] == "book_import.nothing_to_analyse"
+
+
+def test_a_damaged_result_is_a_failed_one(client, volume):
+    analysis.store.path(volume).write_text("{", "utf-8")
+    page = review(client, volume)
+    assert (page["analysis_error"], page["can_analyse"]) == ("book_import.unreadable", True)
+    assert len(page["entries"]) == 3
+    page = analyse(client, volume)
+    assert page["analysis_error"] is None and page["analysed_at"]
+
+
+def test_a_second_try_does_not_pay_the_answers_it_has(client, volume, monkeypatch):
+    monkeypatch.setattr(consolidate, "ENTRIES_PER_CALL", 1)
+    calls = []
+
+    def answer(call):
+        calls.append(call)
+        if len(calls) == 2:
+            raise AppError(502, "llm.overloaded")
+        return {"entries": [], "series": []}
+
+    FakeLLM({Consolidated: answer}).install()
+    asked = len(consolidate.parts(volume))
+    client.post(f"/api/projects/{volume}/import/analyse")
+    assert review(client, volume)["analysis_error"] == "llm.overloaded"
+    client.post(f"/api/projects/{volume}/import/analyse")
+    assert review(client, volume)["analysis_error"] is None
+    assert len(calls) == asked + 1 and analysis.load(volume).paid == {}

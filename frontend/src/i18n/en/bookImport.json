@@ -93,7 +93,8 @@
       "running": "The import is still running. You can accept the suggestions once it is done.",
       "unfinished": "Not every imported chapter is approved yet. Resume the import on the series page or approve the chapters, then try again.",
       "nothing_to_analyse": "There is nothing left to analyse in this book.",
-      "analysis_changed": "The book was analysed again in the meantime. Please check the new suggestions and accept them again."
+      "analysis_changed": "The book was analysed again in the meantime. Please check the new suggestions and accept them again.",
+      "unreadable": "The result of the last analysis is damaged and cannot be read."
     }
   },
   "ui": {

@@ -93,7 +93,8 @@
       "running": "Der Import läuft noch. Du kannst die Vorschläge übernehmen, sobald er fertig ist.",
       "unfinished": "Noch sind nicht alle importierten Kapitel freigegeben. Setze den Import auf der Seite der Reihe fort oder gib die Kapitel frei und versuche es dann noch einmal.",
       "nothing_to_analyse": "In diesem Buch gibt es nichts mehr zu analysieren.",
-      "analysis_changed": "Das Buch wurde inzwischen neu analysiert. Bitte prüfe die neuen Vorschläge und übernimm sie noch einmal."
+      "analysis_changed": "Das Buch wurde inzwischen neu analysiert. Bitte prüfe die neuen Vorschläge und übernimm sie noch einmal.",
+      "unreadable": "Das Ergebnis der letzten Analyse ist beschädigt und lässt sich nicht lesen."
     }
   },
   "ui": {
