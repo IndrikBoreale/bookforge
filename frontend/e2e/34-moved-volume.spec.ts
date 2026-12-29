@@ -1,6 +1,6 @@
 // After a volume was moved, the series page names the entries it no longer sees, once and until
 // the author closes the note.
-import { expect, t, tPattern, test } from './fixtures.ts'
+import { expect, t, tPattern, test, volumeAction } from './fixtures.ts'
 
 test('moving a volume names the entries it no longer sees', async ({ page, api }) => {
   const first = await api.newProject('Band eins')
@@ -16,12 +16,12 @@ test('moving a volume names the entries it no longer sees', async ({ page, api }
   const close = notes.getByRole('button', { name: t('series.closeNote') })
   const hidden = (title: string, names: string) => t('series.movedHiddenIn', { number: 1, title, names })
 
-  await row('Band zwei').getByRole('button', { name: '↑' }).click()
+  await volumeAction(row('Band zwei'), 'series.moveUp')
   await expect(notes).toContainText(hidden('Band zwei', 'Magie'))
   await expect(notes.getByRole('listitem')).toHaveCount(1)
 
   // Back again: the note of this move takes the place of the other one
-  await row('Band zwei').getByRole('button', { name: '↓' }).click()
+  await volumeAction(row('Band zwei'), 'series.moveDown')
   await expect(notes).toContainText(hidden('Band eins', 'Hafen'))
   await expect(notes).toHaveCount(1)
   await expect(notes.getByRole('listitem')).toHaveCount(1)

@@ -1,14 +1,16 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { ArrowDown, ArrowUp, BookOpenText, EllipsisVertical, Unlink } from 'lucide-react'
 import type { Project } from '../api'
 import { seriesApi, type SeriesDetail, type VolumeInfo } from '../seriesApi'
 import { useAction } from '../useApi'
 import { useEditForm } from '../useEditForm'
 import BookCover from './BookCover'
 import { ImportProgress } from './SeriesImportForm'
+import Menu from './ui/Menu'
 
-/** A volume of the series that is on this computer. */
+/** A volume of the series: cover, title, state and cost; recap, order and removing are in its menu. */
 export default function SeriesVolumeRow({
   series,
   volume,
@@ -33,6 +35,7 @@ export default function SeriesVolumeRow({
   note?: ReactNode
 }) {
   const { t } = useTranslation()
+  const [recap, setRecap] = useState(false)
   const [editing, setEditing] = useState(false)
   // Errors are shown by the page; `track` only marks this row as busy.
   const { run: track, busy: working } = useAction()
@@ -58,88 +61,96 @@ export default function SeriesVolumeRow({
     void track(() => onMove(order))
   }
 
+  function remove() {
+    if (confirm(t('series.confirmRemoveVolume', { title: volume.title }))) void track(onRemove)
+  }
+
   return (
-    <li className="with-cover">
-      {book && <BookCover project={book} />}
-      <div className="library-head">
-        <span className="badge">{t('series.volumeNumber', { number: volume.number })}</span>
+    <li className="volume-row">
+      {book ? <BookCover project={book} /> : <span className="book-cover" />}
+      <div className="volume-main">
+        <span className="muted">{t('series.volumeNumber', { number: volume.number })}</span>
         <Link to={`/projects/${encodeURIComponent(volume.slug)}`}>{volume.title}</Link>
-        {volume.finished ? (
-          <span className="badge">{t('series.finished')}</span>
-        ) : (
-          <span className="muted">
-            {t('series.chapterCount', { approved: volume.approved, total: volume.chapters })}
-          </span>
-        )}
+        <span className="muted">
+          {volume.finished ? t('series.finished') : t('series.chapterCount', { approved: volume.approved, total: volume.chapters })}
+        </span>
         {volume.overrides.length > 0 && (
           <span className="badge">
-            {t('series.overrides', {
-              fields: volume.overrides.map((f) => t(`series.field.${f}`)).join(', '),
-            })}
+            {t('series.overrides', { fields: volume.overrides.map((f) => t(`series.field.${f}`)).join(', ') })}
           </span>
         )}
-        {cost}
       </div>
-      {editing ? (
-        <form {...form} className="stack">
-          <textarea
-            rows={6}
-            aria-label={t('series.editSummary')}
-            value={values.summary}
-            onChange={(e) => edit({ summary: e.target.value })}
-          />
-          <div className="row">
-            <button type="submit" disabled={busy}>
-              {t('common.save')}
-            </button>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => {
-                cancel()
-                setEditing(false)
-              }}
-            >
-              {t('common.cancel')}
-            </button>
-          </div>
-        </form>
-      ) : volume.summary ? (
-        <blockquote className="preview">{volume.summary}</blockquote>
-      ) : (
-        <p className="muted">{t('series.noSummary')}</p>
-      )}
-      {volume.summary_outdated && <p className="hint warn">{t('series.summaryOutdated')}</p>}
-      {volume.imported && <ImportProgress slug={volume.slug} onDone={() => void run(() => seriesApi.get(series.slug))} />}
-      <div className="row">
-        <button
-          className="small"
-          disabled={busy || volume.approved === 0}
-          onClick={() => void run(() => seriesApi.generateSummary(series.slug, volume.slug))}
-        >
-          {working ? t('series.generating') : t('series.generateSummary')}
-        </button>
-        <button className="small secondary" onClick={() => setEditing(true)}>
-          {t('series.editSummary')}
-        </button>
-        <button className="small secondary" disabled={busy || volume.number === 1} onClick={() => move(-1)}>
-          ↑
-        </button>
-        <button className="small secondary" disabled={busy || volume.number === last} onClick={() => move(1)}>
-          ↓
-        </button>
-        <button
-          className="small danger"
-          disabled={busy}
-          onClick={() => {
-            if (!confirm(t('series.confirmRemoveVolume', { title: volume.title }))) return
-            void track(onRemove)
-          }}
-        >
-          {t('series.removeVolume')}
-        </button>
+      {cost}
+      <Menu
+        label={t('series.volumeMenu', { number: volume.number, title: volume.title })}
+        className="ghost icon-button"
+        items={[
+          { key: 'recap', label: t('series.recap'), icon: BookOpenText, onSelect: () => setRecap(true), disabled: recap },
+          { key: 'up', label: t('series.moveUp'), icon: ArrowUp, onSelect: () => move(-1), disabled: busy || volume.number === 1 },
+          { key: 'down', label: t('series.moveDown'), icon: ArrowDown, onSelect: () => move(1), disabled: busy || volume.number === last },
+          { key: 'remove', label: t('series.removeVolume'), icon: Unlink, onSelect: remove, disabled: busy, danger: true },
+        ]}
+      >
+        <EllipsisVertical size={18} aria-hidden />
+      </Menu>
+      <div className="volume-more">
+        {volume.summary_outdated && <p className="hint warn">{t('series.summaryOutdated')}</p>}
+        {recap && (
+          <section className="stack" aria-label={t('series.recapOf', { title: volume.title })}>
+            {editing ? (
+              <form {...form} className="stack">
+                <textarea
+                  rows={6}
+                  aria-label={t('series.editSummary')}
+                  value={values.summary}
+                  onChange={(e) => edit({ summary: e.target.value })}
+                />
+                <div className="row">
+                  <button type="submit" disabled={busy}>
+                    {t('common.save')}
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => {
+                      cancel()
+                      setEditing(false)
+                    }}
+                  >
+                    {t('common.cancel')}
+                  </button>
+                </div>
+              </form>
+            ) : volume.summary ? (
+              <blockquote className="preview">{volume.summary}</blockquote>
+            ) : (
+              <p className="muted">{t('series.noSummary')}</p>
+            )}
+            <div className="row">
+              <button
+                className="small secondary"
+                disabled={busy || volume.approved === 0}
+                onClick={() => void run(() => seriesApi.generateSummary(series.slug, volume.slug))}
+              >
+                {working ? t('series.generating') : t('series.generateSummary')}
+              </button>
+              {/* Typed text is never hidden: while it is open, only "Save" and "Cancel" close it */}
+              {!editing && (
+                <>
+                  <button className="small secondary" onClick={() => setEditing(true)}>
+                    {t('series.editSummary')}
+                  </button>
+                  <button className="small ghost" onClick={() => setRecap(false)}>
+                    {t('series.closeRecap')}
+                  </button>
+                </>
+              )}
+            </div>
+          </section>
+        )}
+        {volume.imported && <ImportProgress slug={volume.slug} onDone={() => void run(() => seriesApi.get(series.slug))} />}
+        {note}
       </div>
-      {note}
     </li>
   )
 }

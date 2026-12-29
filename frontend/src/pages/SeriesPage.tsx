@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
 import { projectsApi } from '../projectsApi'
@@ -11,12 +11,13 @@ import Skeleton from '../components/ui/Skeleton'
 import { seriesApi, type NoLongerSeen, type SeriesDetail } from '../seriesApi'
 import MissingVolumeRow from '../components/MissingVolumeRow'
 import MovedVolumeNote from '../components/MovedVolumeNote'
-import VolumeCost from '../components/VolumeCost'
 import SeriesAddVolume from '../components/SeriesAddVolume'
 import SeriesBible from '../components/SeriesBible'
 import SeriesSettings from '../components/SeriesSettings'
 import SeriesVolumeRow from '../components/SeriesVolumeRow'
+import VolumeCost from '../components/VolumeCost'
 import type { Page } from '../page'
+import '../styles/series.css'
 
 const removeVolume = (series: string, volume: string) => async () => {
   await seriesApi.removeVolume(series, volume)
@@ -33,35 +34,42 @@ export default function SeriesPage() {
   const [moved, setMoved] = useState<{ series: string; volume: string; hidden: NoLongerSeen[] } | null>(null)
   if (moved && moved.series !== slug) setMoved(null)
   const seriesData = useApiData(() => seriesApi.get(slug), [slug])
-  const series = seriesData.data
-  const saveAction = useAction()
   const projectsData = useApiData(() => projectsApi.listProjects(), [slug])
   const projects = projectsData.data ?? []
   const { data: loaded } = useLiveCosts(async () => ({ of: slug, costs: await seriesApi.costs(slug) }), [slug])
-  // Never the costs of the series that was open before
+  // Never the costs of the series that was open before, nor its volumes and texts
   const costs = loaded?.of === slug ? loaded.costs : null
+  const series = seriesData.data?.slug === slug ? seriesData.data : null
+  const current = useRef(slug)
+  useLayoutEffect(() => {
+    current.current = slug
+  })
+  /** The answer to a change; it may come after the author has opened another series. */
+  const show = (updated: SeriesDetail) => {
+    if (updated.slug === current.current) seriesData.setData(updated)
+  }
   const costAnchor = useAnchor('costs')
   const load = () => Promise.all([seriesData.reload(), projectsData.reload()])
-  const { run: act, attempt, error: actionError } = useAction({ reload: load })
-  const error = [actionError, saveAction.error, seriesData.error, projectsData.error]
+  const { attempt, error: actionError } = useAction({ reload: load })
+  const error = [actionError, seriesData.error, projectsData.error]
 
   if (!series) return error.some(Boolean) ? <ErrorMessage error={error} /> : <Skeleton />
 
   async function updateVolume(action: () => Promise<SeriesDetail | null>) {
     const updated = await attempt(action)
     if (!updated) return
-    seriesData.setData(updated)
+    show(updated)
     if (moved && !updated.volumes.includes(moved.volume)) setMoved(null)
   }
 
   async function moveVolume(volume: string, volumes: string[]) {
     const updated = await attempt(() => seriesApi.update(slug, { volumes }))
-    seriesData.setData(updated)
+    show(updated)
     setMoved({ series: slug, volume, hidden: updated.no_longer_seen })
   }
 
   return (
-    <main>
+    <main key={slug}>
       <h2 className="project-title">{series.title}</h2>
       <p className="muted">
         {t('series.label')} · {t(`genre.${series.genre}`)} · {t(`bookLanguage.${series.language}`)}
@@ -91,9 +99,10 @@ export default function SeriesPage() {
         {series.volumes.length === 0 ? (
           <p className="muted">{t('series.noVolumes')}</p>
         ) : (
-          <ul className="library-list">
+          <ul className="volume-list">
             {series.volumes.map((name) => {
               const cost = <VolumeCost costs={costs} volume={name} />
+              const remove = () => updateVolume(removeVolume(slug, name))
               const volume = series.volume_info.find((v) => v.slug === name)
               if (volume)
                 return (
@@ -104,22 +113,21 @@ export default function SeriesPage() {
                     book={projects.find((p) => p.slug === name)}
                     onUpdate={updateVolume}
                     onMove={(volumes) => moveVolume(name, volumes)}
-                    onRemove={() => updateVolume(removeVolume(series.slug, name))}
+                    onRemove={remove}
                     cost={cost}
                     note={moved?.volume === name && <MovedVolumeNote series={series} hidden={moved.hidden} onClose={() => setMoved(null)} />}
                   />
                 )
               const missing = series.missing_volumes.find((v) => v.slug === name)
-              return missing && <MissingVolumeRow key={name} volume={missing} cost={cost} onRemove={() => updateVolume(removeVolume(series.slug, name))} />
+              return missing && <MissingVolumeRow key={name} volume={missing} language={series.language} cost={cost} onRemove={remove} />
             })}
           </ul>
         )}
-        <SeriesAddVolume series={series} projects={projects} act={act} onImported={load} />
+        <SeriesAddVolume series={series} projects={projects} onAdded={load} />
       </section>
 
       <SeriesBible series={series} />
-
-      <SeriesSettings key={series.slug} series={series} act={act} saveAction={saveAction} onSaved={seriesData.setData} />
+      <SeriesSettings series={series} onSaved={show} />
     </main>
   )
 }

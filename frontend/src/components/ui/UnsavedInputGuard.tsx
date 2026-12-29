@@ -31,6 +31,7 @@ export default function UnsavedInputGuard({ children }: { children: ReactNode })
   const [guarded, setGuarded] = useState<string | null>(null)
   const latest = useRef(forms)
   const saveRun = useRef(0)
+  const asking = useRef(false)
   useLayoutEffect(() => {
     latest.current = forms
   })
@@ -45,6 +46,7 @@ export default function UnsavedInputGuard({ children }: { children: ReactNode })
       // At once, as the caller may reload the page next
       discardAll: () => flushSync(() => latest.current.forEach(({ dirty, input }) => dirty && input.current.onDiscard())),
       unsaved: (match) => [...latest.current.values()].some(({ dirty, input }) => dirty && match(input.current)),
+      leaving: () => asking.current,
     }),
     [],
   )
@@ -78,6 +80,7 @@ export default function UnsavedInputGuard({ children }: { children: ReactNode })
           notStored={savable.length < unsaved.length}
           onDiscard={registry.discardAll}
           onStay={() => void saveRun.current++}
+          onAsking={(now) => void (asking.current = now)}
         />
       )}
     </FormRegistryContext>

@@ -10,7 +10,10 @@ export const coversApi = {
   info: (slug: string) => request<CoverInfo | null>(`${p(slug)}/cover/info`),
 }
 
+/** What a cover or its placeholder needs of a book. */
+export type Covered = Pick<Project, 'slug' | 'title' | 'language' | 'cover'>
+
 /** Address of the picture; `project.cover` changes with it, so the browser may keep each one. */
-export function coverUrl(project: Project, size: 'small' | 'full' = 'small') {
+export function coverUrl(project: Covered, size: 'small' | 'full' = 'small') {
   return `${p(project.slug)}/cover?size=${size}&v=${encodeURIComponent(project.cover ?? '')}`
 }

@@ -7,7 +7,7 @@
 // - Every worker has its own servers and data folder (playwright.config.ts): `baseURL` leads there.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test'
+import { test as base, expect, type APIRequestContext, type Locator, type Page } from '@playwright/test'
 
 type Messages = { [key: string]: string | Messages }
 const I18N_DIR = join(import.meta.dirname, '..', 'src', 'i18n', 'de')
@@ -124,9 +124,21 @@ export async function openFromRail(page: Page, entry: 'plan' | 'more') {
  * what is inside; 40-closed-sections.spec.ts covers the closed ones. Call it before the page loads. */
 export const openSections = (page: Page) =>
   page.addInitScript(() => {
-    const ids = ['genre-guidelines', 'context-budget', 'auto-backup', 'length-limits', 'outline-threads', 'outline-setups', 'cover-brief', 'aplus']
+    const ids = ['genre-guidelines', 'context-budget', 'auto-backup', 'length-limits', 'outline-threads', 'outline-setups', 'cover-brief', 'aplus', 'series-bible', 'series-settings']
     for (const id of ids) localStorage.setItem(`bookforge.panel.${id}`, '1')
   })
+
+/** Unfolds a closed section, unless it is open. */
+export async function unfold(page: Page, headingKey: string) {
+  const toggle = page.getByRole('button', { name: new RegExp(`^${t(headingKey)}`) }).and(page.locator('.collapsible-toggle'))
+  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
+}
+
+/** Chooses an action in the menu of a volume on the series page. */
+export async function volumeAction(row: Locator, labelKey: 'series.recap' | 'series.moveUp' | 'series.moveDown' | 'series.removeVolume') {
+  await row.getByRole('button', { name: tPattern('series.volumeMenu') }).click()
+  await row.getByRole('menuitem', { name: t(labelKey), exact: true }).click()
+}
 
 let counter = 0
 

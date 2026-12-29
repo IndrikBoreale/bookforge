@@ -29,9 +29,11 @@ export type FormRegistry = {
   discardAll: () => void
   /** Some form with unsaved input matches. */
   unsaved: (match: (input: UnsavedInput) => boolean) => boolean
+  /** The author wants to leave the page: is being asked, or the next page still loads. */
+  leaving: () => boolean
 }
 
-export const FormRegistryContext = createContext<FormRegistry>({ report: () => {}, remove: () => {}, discardAll: () => {}, unsaved: () => false })
+export const FormRegistryContext = createContext<FormRegistry>({ report: () => {}, remove: () => {}, discardAll: () => {}, unsaved: () => false, leaving: () => false })
 
 /**
  * Registers a form with the app's one guard (`components/ui/UnsavedInputGuard.tsx`), which asks
@@ -59,3 +61,6 @@ export const useDiscardUnsavedInput = () => useContext(FormRegistryContext).disc
 
 /** Asks whether a form that matches holds unsaved input. */
 export const useUnsaved = () => useContext(FormRegistryContext).unsaved
+
+/** Tells whether the author is leaving the page after a question: what ends meanwhile must not open another page. */
+export const useLeaving = () => useContext(FormRegistryContext).leaving

@@ -119,7 +119,7 @@ export function SeriesBiblePanel({ project }: { project: Project }) {
             {t('series.promoteAll')}
           </button>
         )}
-        <Link to={`/series/${encodeURIComponent(series)}`}>{t('series.openSeries')}</Link>
+        <Link to={`/series/${encodeURIComponent(series)}#series-bible`}>{t('series.openSeries')}</Link>
       </div>
       {notice && <p className="muted">{notice}</p>}
       <ErrorMessage error={error} />
