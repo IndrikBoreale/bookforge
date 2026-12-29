@@ -87,7 +87,7 @@
   },
   "navDesc": {
     "settings": "Theme, language, context sync and system status, for all books.",
-    "projects": "All book projects and series; create a new project.",
+    "projects": "All books and series; create or import a new one.",
     "library": "Your own texts that BookForge learns your style from.",
     "learning": "What BookForge learned from your corrections, with approval and history.",
     "styleModel": "Train and check the local style model; runs on your computer. Only the training data is prepared by Claude."

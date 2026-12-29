@@ -16,8 +16,9 @@ type Props = {
   scope?: string
   /** Another action runs or the editor has unsaved changes */
   disabled: boolean
-  /** The fix was applied (or verified again): the chapter must be reloaded */
-  onApplied: () => unknown
+  /** The fix was applied (or verified again): the chapter must be reloaded. `asked`: the author has agreed
+   * to lose the plan input that the reopened chapter cannot keep. */
+  onApplied: (asked: boolean) => unknown
   /** The issue is already fixed: shows the accepted fix and its verification only */
   readOnly?: boolean
 }
@@ -44,15 +45,17 @@ export default function IssueFixCard({ slug, issue, scope, disabled, onApplied, 
     if (show(await run(() => autofixApi.propose(slug, issue.id, instruction), 'propose'))) setInstruction('')
   }
   const accept = async (current: IssueFix) => {
-    if (!view) return store(current)
-    if (view.confirmReopen()) await view.track(() => store(current), true)
+    if (!view) return store(current, false)
+    // A correction of other chapters only leaves the open one as it is
+    const changesOpen = current.previews.some((preview) => preview.chapter === view.number)
+    if (!changesOpen || view.confirmReopen()) await view.track(() => store(current, changesOpen), true)
   }
-  const store = async (current: IssueFix) => {
+  const store = async (current: IssueFix, asked: boolean) => {
     const result = await run(() => autofixApi.accept(slug, current.id, edited), 'accept')
     if (result) {
       // Shows the verification; an unresolved finding stays open in the list (M20)
       setData(result)
-      await onApplied()
+      await onApplied(asked)
     } else void autofixApi.get(slug, issue.id).then((latest) => latest && setData(latest))
   }
   const reject = async (current: IssueFix) => show(await run(() => autofixApi.reject(slug, current.id), 'reject'))
@@ -60,7 +63,7 @@ export default function IssueFixCard({ slug, issue, scope, disabled, onApplied, 
     const result = await run(() => autofixApi.verify(slug, current.id), 'verify')
     if (result) {
       setData(result)
-      onApplied() // An unresolved finding is open again
+      onApplied(false) // An unresolved finding is open again
     }
   }
 

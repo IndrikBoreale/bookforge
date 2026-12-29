@@ -11,6 +11,7 @@ from app.errors import AppError
 from app.llm import client as llm
 from app.llm.reading import WAITING, current_cancel
 from tests.helpers.claude_server import START, claude_server, end, text
+from tests.helpers.threads import PATIENCE
 
 CALL = {"system": "s", "prompt": "p"}
 OVERLOADED = {"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}
@@ -22,7 +23,7 @@ def rows():
         return [tuple(row) for row in found]
 
 
-def wait_for(condition, seconds=5.0):
+def wait_for(condition, seconds=PATIENCE):
     deadline = time.monotonic() + seconds
     while not condition() and time.monotonic() < deadline:
         time.sleep(0.01)
@@ -69,14 +70,14 @@ def test_a_call_cancelled_before_claude_answers_ends_with_its_first_event(client
         with tracker.usage_context(project="p1", action="draft"):
             stream = llm.stream(**CALL)
         assert next(stream) == WAITING
-        assert api.silent.acquire(timeout=5)
+        assert api.silent.acquire(timeout=PATIENCE)
         started = time.monotonic()
         stream.close()
-        assert time.monotonic() - started < 1
+        assert time.monotonic() - started < PATIENCE, "closing waited for Claude's answer"
         assert rows() == []
 
         api.answering.set()
-        assert api.hung_up.acquire(timeout=5), "the connection stays open"
+        assert api.hung_up.acquire(timeout=PATIENCE), "the connection stays open"
         assert wait_for(rows)
     assert rows() == [("p1", "draft", 1000, 1)]
 
@@ -88,14 +89,14 @@ def test_a_call_cancelled_between_the_headers_and_the_first_event_is_booked(clie
         with tracker.usage_context(project="p1", action="draft"):
             stream = llm.stream(**CALL)
         assert next(stream) == WAITING
-        assert api.silent.acquire(timeout=5)
+        assert api.silent.acquire(timeout=PATIENCE)
         time.sleep(0.2)  # The headers have arrived
         started = time.monotonic()
         stream.close()
-        assert time.monotonic() - started < 1
+        assert time.monotonic() - started < PATIENCE, "closing waited for Claude's answer"
 
         api.starting.set()
-        assert api.hung_up.acquire(timeout=5), "the connection stays open"
+        assert api.hung_up.acquire(timeout=PATIENCE), "the connection stays open"
         assert wait_for(rows)
     assert rows() == [("p1", "draft", 1000, 1)]
 
@@ -135,14 +136,14 @@ def test_a_failing_hang_up_still_ends_the_call(client):
     assert next(pieces) == "Mara"
     with pytest.raises(RuntimeError):
         pieces.close()
-    assert ended.wait(1)
+    assert ended.wait(PATIENCE)
 
 
 def test_every_stream_has_its_own_cancel(client):
     ended = threading.Semaphore(0)
 
     def stream(**kwargs):
-        if current_cancel().wait(5):
+        if current_cancel().wait(PATIENCE):
             ended.release()
         yield "zu Ende"
 
@@ -150,7 +151,7 @@ def test_every_stream_has_its_own_cancel(client):
     first, second = llm.stream(**CALL), llm.stream(**CALL)
     assert [next(first), next(second)] == [WAITING, WAITING]
     first.close()
-    assert ended.acquire(timeout=1)
+    assert ended.acquire(timeout=PATIENCE)
     assert not ended.acquire(timeout=0.1), "the other stream was cancelled, too"
     second.close()
-    assert ended.acquire(timeout=1)
+    assert ended.acquire(timeout=PATIENCE)

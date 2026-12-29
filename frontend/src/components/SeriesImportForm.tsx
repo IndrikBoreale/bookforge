@@ -10,8 +10,11 @@ import { ErrorMessage } from './ErrorMessage'
 const POLL_MS = 3000
 const ACCEPT = '.epub,.pdf,.md,.txt'
 
-/** Progress of an imported volume (summaries and Bible suggestions), with "resume". */
-export function ImportProgress({ slug, onDone }: { slug: string; onDone?: () => void }) {
+const reviewUrl = (slug: string) => `/projects/${encodeURIComponent(slug)}/import-review`
+
+/** Progress of an imported volume (summaries and Bible suggestions), with "resume". With `review`
+ * also how much waits on the review page once the import is through. */
+export function ImportProgress({ slug, onDone, review = false }: { slug: string; onDone?: () => void; review?: boolean }) {
   const { t } = useTranslation()
   const { job: data, setJob, running, start, busy, error } = useJob({
     load: () => bookImportApi.status(slug),
@@ -21,7 +24,15 @@ export function ImportProgress({ slug, onDone }: { slug: string; onDone?: () => 
     onFinished: onDone,
   })
 
-  if (!data || data.total === 0 || (data.done === data.total && !running)) return null
+  if (!data || data.total === 0) return null
+  if (data.done === data.total && !running) {
+    if (!review || data.to_review === 0) return null
+    return (
+      <p className="hint">
+        {t('importReview.waiting', { count: data.to_review })} <Link to={reviewUrl(slug)}>{t('tabs.importReview')}</Link>
+      </p>
+    )
+  }
   return (
     // Stopped before the end: it waits for "resume"
     <div className={running ? 'hint' : 'hint warn'}>
@@ -93,7 +104,7 @@ export default function SeriesImportForm({ series, onImported }: { series: strin
       {imported && (
         <p className="hint">
           {t('bookImport.started')}{' '}
-          <Link to={`/projects/${encodeURIComponent(imported)}/bible`}>{t('bookImport.checkBible')}</Link> {t('bookImport.checkBook')}{' '}
+          <Link to={reviewUrl(imported)}>{t('bookImport.checkImport')}</Link> {t('bookImport.checkBook')}{' '}
           <Link to={`/projects/${encodeURIComponent(imported)}/book-info`}>{t('prefill.openBook')}</Link>
         </p>
       )}

@@ -95,17 +95,12 @@ def answers[M: BaseModel](
     answered as `answer`. The batch stays pending: call `done` once the results are stored.
     `errors`: a failed result is put there and left out instead of raising."""
 
-    def built(custom_id: str) -> dict:
-        request = requests[custom_id]
-        return llm.batch_request(custom_id, **request, **profiles.kwargs(profile))
-
     def again(custom_id: str) -> dict | None:
-        return built(custom_id) if batch["unchanged"](custom_id) else None
+        unchanged = batch["unchanged"](custom_id)
+        return _built(custom_id, requests[custom_id], profile) if unchanged else None
 
-    sent = [built(custom_id) for custom_id in requests]
-    fingerprint = hashlib.sha256(
-        json.dumps(requests, sort_keys=True, ensure_ascii=False).encode()
-    ).hexdigest()
+    sent = [_built(custom_id, request, profile) for custom_id, request in requests.items()]
+    fingerprint = _fingerprint(requests)
 
     def poll(pending: Pending) -> dict[str, Any]:
         return llm.batch_poll(pending.batch_id, again, batch["asking"])
@@ -143,12 +138,30 @@ def answers[M: BaseModel](
     return answered
 
 
+def _built(custom_id: str, request: dict, profile: str) -> dict:
+    return llm.batch_request(custom_id, **request, **profiles.kwargs(profile))
+
+
+def _fingerprint(requests: dict[str, dict]) -> str:
+    text = json.dumps(requests, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def waits_for(slug: str, requests: dict[str, dict], phase: str = "") -> bool:
+    """Whether a batch of the whole-book review with exactly these requests is still kept."""
+    pending = _pending.load(slug, phase)
+    if pending is None:
+        return False
+    sent = [_built(custom_id, request, "book_review") for custom_id, request in requests.items()]
+    return _holds(pending, sent, _fingerprint(requests))
+
+
 def _holds(pending: Pending, requests: list[dict], fingerprint: str) -> bool:
     """Whether the pending batch has all these requests, exactly as they would be sent now."""
     sent = batch_calls.sent_hashes(pending.batch_id)
     if not sent:  # Submitted before the requests were remembered
         return pending.fingerprint == fingerprint
-    return all(sent.get(r["custom_id"]) == batch_calls.request_hash(r["params"]) for r in requests)
+    return all(batch_calls.same_request(sent.get(r["custom_id"]), r["params"]) for r in requests)
 
 
 def done(slug: str, phase: str = "", failed: dict[str, AppError] | None = None) -> None:

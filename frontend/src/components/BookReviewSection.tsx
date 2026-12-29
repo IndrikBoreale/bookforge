@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { ApiError, storedError } from '../api'
 import { bookApi } from '../bookApi'
-import { useAction, useApiData } from '../useApi'
+import { useApiData } from '../useApi'
+import { useKeptAction } from '../useKeptAction'
 import { useJob } from '../useJob'
 import { isServerJobRunning } from '../jobsApi'
 import JobProgress from './ui/JobProgress'
@@ -37,7 +38,16 @@ export default function BookReviewSection({ slug, onReviewed }: Props) {
   const base = `/projects/${encodeURIComponent(slug)}`
   const reviewData = useApiData(() => bookApi.getBookReview(slug), [slug])
   const report = reviewData.data
-  const reviewAction = useAction()
+  // Also for a start that an earlier view of this page sent: this one learns of the job from here,
+  // which may even be done already
+  const showJob = async () => {
+    const started = await bookApi.reviewJob(slug)
+    reviewJob.setJob(started)
+    if (!started || isServerJobRunning(started)) return
+    await reviewData.reload()
+    onReviewed()
+  }
+  const reviewAction = useKeptAction(`review/${slug}`, { reload: () => showJob().catch(() => undefined) })
   const [withClaude, setWithClaude] = useState(true)
   // Batch API: half the price for the logic review, the answer can take up to a day
   const [batch, setBatch] = useState(savedBatch)

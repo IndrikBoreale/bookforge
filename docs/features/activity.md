@@ -3,7 +3,7 @@
 Spec for the activity feed (M24). Status and decisions: [roadmap](../roadmap/index.md).
 
 ## M24 Activity feed
-A short list of what recently happened in a book, e.g. "Chapter 10 drafted · 12 min. ago", "Beta reader report ready", "Contradiction in ch. 9". It is shown on the dashboard (all projects) and next to the chapter list of a project. It completes the M23 platform look, whose approved mockup had the feed but needed a backend event log first.
+A short list of what recently happened in a book, e.g. "Chapter 10 drafted · 12 min. ago", "Beta reader report ready", "Contradiction in ch. 9". It is shown on the home page (all projects) and next to the chapter list of a project. It completes the M23 platform look, whose approved mockup had the feed but needed a backend event log first.
 
 ### Event log
 - Append-only table `activity_events` in `project.db` (migration `202612032100_activity.py`): `id`, `kind`, `chapter` (nullable), `params` (JSON, small values for the UI text), `created_at`. Events are never edited or deleted; deleting a project deletes its log with it.
@@ -29,6 +29,6 @@ Further flows add a kind to `ActivityKind`, a `record(...)` call, an icon in `Ac
 
 ### UI
 - `components/ActivityFeed.tsx` (calls in `activityApi.ts`, texts `i18n/{de,en}/activity.json`): a card with one line per event, a lucide icon with a tone (`ok`, `warn`, `bad`), the text and a relative time (`Intl.RelativeTimeFormat`, exact time as tooltip). Each line links to the chapter, or to the beta readers tab for a report. Loading shows a `Skeleton`, an empty log an `EmptyState`.
-- Dashboard: below the overview, with the project title in each line; hidden when there are no projects.
+- Home page: in the closed section "Numbers and activity" at the end, with the project title in each line; hidden when there are no projects.
 - Project: in the chapters tab, as a 300 px column beside the chapter list (stacked below 1100 px).
 - The feed loads when the page opens; there is no live update.

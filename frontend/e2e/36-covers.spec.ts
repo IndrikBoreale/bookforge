@@ -119,7 +119,7 @@ test('the home page and the series show the cover', async ({ page, api }) => {
   await card(page).locator('input[type=file]').setInputFiles(file(png(640, 1024, [40, 110, 70])))
   await shown(pictures(card(page), DEMO.project))
   await page.goto('/')
-  await shown(pictures(page.getByRole('main').locator('.project-grid'), DEMO.project))
+  await shown(pictures(page.getByRole('main'), DEMO.project))
   await page.goto(`/series/${DEMO.series}`)
   await shown(pictures(page.getByRole('main'), DEMO.project))
   await api.call('DELETE', `/projects/${DEMO.project}/cover`)

@@ -15,7 +15,7 @@ Button and tab names are given in English with the German label in brackets, for
 
 The **Overview** of the book leads you through these steps one by one; you can also take them on your own.
 
-- On **Projects**, fill in **New project** (*Neues Projekt*): working title, book language and genre, then **Create project** (*Projekt anlegen*). See [Projects, genres and settings](projects.md).
+- On **Projects**, click **New** (*Neu*) and **New book** (*Neues Buch*); without any book the form is already open. Enter working title, book language and genre, then **Create project** (*Projekt anlegen*). See [Projects, genres and settings](projects.md).
 - Upload your own texts on **Library** and pick them as style sources in the project's **Style** (*Stil*) tab. See [Your style](style.md).
 - In the **Script** tab, upload your script (even an incomplete one) and click **Analyse script** (*Script analysieren*). Resolve every contradiction Claude lists. See [Script and script review](script.md).
 - Add the extracted names to the **Story Bible**. See [Story Bible](story-bible.md).
@@ -32,7 +32,7 @@ The **Overview** of the book leads you through these steps one by one; you can a
 
 | Page | Covers |
 |---|---|
-| [Projects, genres and settings](projects.md) | Dashboard, new project, settings of BookForge, genres and genre recipes, project settings, book info suggestions |
+| [Projects, genres and settings](projects.md) | Home page, new book, settings of BookForge, genres and genre recipes, project settings, book info suggestions |
 | [Script and script review](script.md) | Script upload, analysis, contradictions |
 | [Story Bible](story-bible.md) | Characters, places and terms, name suggestions |
 | [Search, replace and rename](search.md) | Book-wide search and replace, renaming a Bible entry everywhere |

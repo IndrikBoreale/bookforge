@@ -46,9 +46,13 @@ export const costsApi = {
   /** replace_own: the author agreed to lose their own settings; without it those stay (409). */
   chooseAiPreset: (preset: Preset, replace_own: boolean) =>
     request<AiSettings>('/api/costs/ai-preset', json('PUT', { preset, replace_own })),
-  saveAiProfiles: (profiles: Record<string, ProfileChange>) =>
-    request<AiSettings>('/api/costs/ai-profiles', json('PATCH', { profiles })),
-  resetAiProfiles: () => request<AiSettings>('/api/costs/ai-profiles', { method: 'DELETE' }),
-  resetAiProfile: (profile: string) =>
-    request<AiSettings>(`/api/costs/ai-profiles/${encodeURIComponent(profile)}`, { method: 'DELETE' }),
+  /** Here replace_own is about what is ignored in the file: a change would drop it. */
+  saveAiProfiles: (profiles: Record<string, ProfileChange>, replace_own: boolean) =>
+    request<AiSettings>('/api/costs/ai-profiles', json('PATCH', { profiles, replace_own })),
+  resetAiProfiles: (replace_own: boolean) =>
+    request<AiSettings>(`/api/costs/ai-profiles?replace_own=${replace_own}`, { method: 'DELETE' }),
+  resetAiProfile: (profile: string, replace_own: boolean) =>
+    request<AiSettings>(`/api/costs/ai-profiles/${encodeURIComponent(profile)}?replace_own=${replace_own}`, {
+      method: 'DELETE',
+    }),
 }

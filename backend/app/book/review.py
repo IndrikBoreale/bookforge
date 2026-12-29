@@ -155,11 +155,6 @@ def continuity(
     `Finding` is dropped; the other findings still count (it used to fail the check).
     With `batch`, the check goes over the Batch API at half the price (review_batch.py)."""
     project = projects.get_project(slug)
-    from app.book import review_chunks
-
-    if review_chunks.needs_parts(book, context.bible_text(slug, project.language)):
-        # A long book: map-reduce below the long-context tier, same findings shape
-        return review_chunks.review(project, book, batch)
     lang = project.language
     t = T[lang]
     manuscript = "\n\n".join(
@@ -167,6 +162,7 @@ def continuity(
         for n, title, text in book
     )
     from app.autofix import ignore
+    from app.book import review_batch, review_chunks
     from app.series import recap
 
     prompt = "\n\n".join(
@@ -183,25 +179,21 @@ def continuity(
         ]
         if part
     )
+    request = {
+        "system": R[lang]["system"],
+        "prompt": prompt,
+        "schema": REVIEW_SCHEMA,
+        "max_tokens": REVIEW_MAX_TOKENS,
+    }
+    if review_chunks.goes_in_parts(project, book, request, batch is not None):
+        # A long book: map-reduce below the long-context tier, same findings shape
+        return review_chunks.review(project, book, batch)
     if batch is not None:
-        from app.book import review_batch
-
-        return review_batch.findings(
-            slug,
-            _Findings,
-            batch,
-            system=R[lang]["system"],
-            prompt=prompt,
-            schema=REVIEW_SCHEMA,
-            max_tokens=REVIEW_MAX_TOKENS,
-        ).findings
+        return review_batch.findings(slug, _Findings, batch, **request).findings
     result = complete_model(
         _Findings,
         profile="book_review",
-        system=R[lang]["system"],
-        prompt=prompt,
-        schema=REVIEW_SCHEMA,
-        max_tokens=REVIEW_MAX_TOKENS,
+        **request,
     )
     return result.findings
 

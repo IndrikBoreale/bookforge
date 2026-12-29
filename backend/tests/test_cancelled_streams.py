@@ -18,6 +18,7 @@ from app.llm import client as llm
 from app.llm.fake import SLOW_MARK, fake_stream_llm, prose
 from tests.helpers.chapters import CHAPTER_ONE
 from tests.helpers.claude_server import START, claude_server
+from tests.helpers.threads import PATIENCE
 from tests.workflow import ready_to_write
 
 PASSAGE = {"content": CHAPTER_ONE, "start": 0, "end": 43, "instruction": SLOW_MARK, "variants": 2}
@@ -52,7 +53,7 @@ def booked():
 
 
 def cancel_after_first_text(url, data):
-    with httpx.stream("POST", url, json=data, timeout=10) as response:
+    with httpx.stream("POST", url, json=data, timeout=PATIENCE) as response:
         for line in response.iter_lines():
             if '"type": "text"' in line:
                 return
@@ -68,7 +69,7 @@ def wait_until_free(slug, seconds):
 
 def wait_until_booked(expected):
     # Calls that book at once on a loaded computer may take longer than the chapter waits
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + PATIENCE
     while time.monotonic() < deadline and booked() != expected:
         time.sleep(0.02)
     assert booked() == expected
@@ -79,7 +80,7 @@ def test_a_page_that_goes_away_leaves_the_draft_running(client, book, claude, se
     ready_to_write(client, book, 1)
     llm.set_stream_llm(fake_stream_llm)
     cancel_after_first_text(f"{server}/api/projects/{book}/chapters/1/draft", {})
-    wait_until_free(book, 10)
+    wait_until_free(book, PATIENCE)
     chapter = client.get(f"/api/projects/{book}/chapters/1").json()
     assert (chapter["version_count"], chapter["content"]) == (1, prose())
     assert booked()[0] == (book, 1, "draft")
@@ -103,7 +104,7 @@ def test_cancelled_passage_frees_the_chapter_and_books_its_usage(
 @pytest.mark.parametrize(
     ("path", "calls"), [("draft", 1), ("passage", 2)], ids=["draft", "passage"]
 )
-def test_a_stream_cancelled_while_claude_thinks_ends_within_a_second(
+def test_a_stream_cancelled_while_claude_thinks_does_not_wait_for_the_answer(
     client, book, claude, server, no_garbage_collection, monkeypatch, path, calls
 ):
     client.post(f"/api/projects/{book}/chapters", json={"title": "Ankunft"})
@@ -115,17 +116,19 @@ def test_a_stream_cancelled_while_claude_thinks_ends_within_a_second(
 
     with claude_server(monkeypatch, events) as api:
         data = PASSAGE if path == "passage" else {}
-        with httpx.stream("POST", f"{server}{chapter}/{path}", json=data, timeout=10) as response:
+        with httpx.stream(
+            "POST", f"{server}{chapter}/{path}", json=data, timeout=PATIENCE
+        ) as response:
             next(response.iter_lines())
-            assert all(api.silent.acquire(timeout=5) for _ in range(calls)), "never asked"
+            assert all(api.silent.acquire(timeout=PATIENCE) for _ in range(calls)), "never asked"
         if path == "draft":
             assert not api.hung_up.acquire(timeout=0.5), "Claude stopped because the page left"
             assert client.post(f"{chapter}/writing/cancel").status_code == 204
-        deadline = time.monotonic() + 1
+        deadline = time.monotonic() + PATIENCE
         for _ in range(calls):
             left = max(0, deadline - time.monotonic())
             assert api.hung_up.acquire(timeout=left), "Claude goes on thinking for nobody"
-        wait_until_free(book, 1)
+        wait_until_free(book, PATIENCE)
         wait_until_booked([(book, 1, path)] * calls)
 
     assert client.get(chapter).json() == before

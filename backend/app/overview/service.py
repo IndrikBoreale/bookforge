@@ -292,8 +292,10 @@ def _reviewed(slug: str, chapter_list: list[Chapter]) -> bool:
 
 def _waiting(project: Project, findings: int | None) -> list[Waiting]:
     slug = project.slug
+    # The proposals of an imported book have a page of their own
+    entries: WaitingKind = "import_review" if project.imported else "bible"
     counts: dict[WaitingKind, int | None] = {
-        "bible": _read(slug, "Story Bible", lambda: _bible_proposals(slug))
+        entries: _read(slug, "Story Bible", lambda: _bible_proposals(slug))
     }
     if not project.translation_of:  # A translation has no pages for the rest
         counts["timeline"] = _read(slug, "timeline", lambda: _timeline_proposals(slug))

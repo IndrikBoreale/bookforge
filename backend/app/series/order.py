@@ -3,6 +3,8 @@ the book gets, and a description applies from its book on.
 
 - A volume that leaves: what began with it begins with the next one, which also gets what the
   volume changed for the later ones. So the others go on seeing what they saw.
+- A volume that is moved ahead of the book an entry began with keeps the entry if it
+  had one of its own that became one with it (`beginning.py`); otherwise it no longer sees it.
 - A volume that joins between others sees nothing that begins after it. What its archive says about
   its place and its own descriptions is in `Joining`.
 
@@ -21,6 +23,7 @@ from pydantic import BaseModel, Field
 
 from app.clock import now_iso
 from app.errors import conflict
+from app.series import beginning
 from app.series.db import connect
 from app.series.models import Series
 
@@ -66,6 +69,8 @@ class Joining(BaseModel):
     last: bool = False
     described: list[Description] = Field(default_factory=list)
     recap: Recap | None = None
+    # Entries that stand for one the volume had of its own (`beginning.py`)
+    held: list[int] = Field(default_factory=list)
     # Marks the descriptions that were added
     at: str = Field(default_factory=now_iso)
     # Descriptions the next volume had only taken over (entry, time)
@@ -131,12 +136,15 @@ def follow(conn: sqlite3.Connection, volumes: list[str]) -> None:
             )
         conn.execute("DELETE FROM entity_overrides WHERE volume = ?", (gone,))
         conn.execute("DELETE FROM volume_summaries WHERE volume = ?", (gone,))
+        conn.execute("DELETE FROM entity_holders WHERE volume = ?", (gone,))
     if joining and not joining.take_back and joining.volume in set(volumes) - set(old):
         _describe(conn, joining, volumes)
         joining.before = old
         joining.numbers = [(e, before[e], n) for e, n in _numbers(conn).items()]
     else:
         joining = None
+    if set(old) == set(volumes):
+        beginning.follow_holders(conn, old, volumes)
     conn.execute(
         "UPDATE volume_order SET volumes = ?, joining = ?",
         (json.dumps(volumes), joining and joining.model_dump_json()),
@@ -187,6 +195,8 @@ def _describe(conn: sqlite3.Connection, joining: Joining, volumes: list[str]) ->
                 kept = next((o for o in entry.overrides if o.volume == seen.override_from), None)
                 override(entry.id, following, seen.description, kept.attributes if kept else {})
         override(entry.id, joining.volume, mine.description, mine.attributes)
+    for entity_id in joining.held:
+        beginning.hold(conn, entity_id, joining.volume)
     if joining.recap:
         conn.execute(
             "INSERT OR IGNORE INTO volume_summaries (volume, summary, generated,"

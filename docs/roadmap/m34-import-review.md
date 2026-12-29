@@ -1,6 +1,6 @@
 # M34: Review an imported book in one step
 
-- Status: planned
+- Status: in progress
 - Spec: [import-review](../features/import-review.md)
 
 One page and one click bring a finished, imported book into the Story Bible and the series, so that the next volume knows its characters, places and the state at its end.

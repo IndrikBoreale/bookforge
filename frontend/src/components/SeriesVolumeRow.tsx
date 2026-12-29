@@ -148,7 +148,7 @@ export default function SeriesVolumeRow({
             </div>
           </section>
         )}
-        {volume.imported && <ImportProgress slug={volume.slug} onDone={() => void run(() => seriesApi.get(series.slug))} />}
+        {volume.imported && <ImportProgress review slug={volume.slug} onDone={() => void run(() => seriesApi.get(series.slug))} />}
         {note}
       </div>
     </li>

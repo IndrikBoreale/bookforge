@@ -1,11 +1,16 @@
 """Costs of a series (M33): what counts, and the volume recap on the budget of its volume."""
 
+import shutil
+
 import pytest
 
 from app.chapters import store as chapters
 from app.costs import tracker
+from app.db import connect
 from app.llm import client as llm
+from app.migrations import load_migrations
 from app.projects import store as projects
+from app.projects.models import ProjectCreate
 from app.series import recap
 from tests.helpers import backup as backup_helpers
 from tests.helpers.llm import FakeLLM
@@ -63,6 +68,74 @@ def test_a_series_counts_volumes_variants_and_translations(client, saga):
     assert volumes[first]["translations_usd"] == pytest.approx(3 * one)
     assert volumes[second]["cost_usd"] == pytest.approx(2 * one)
     assert volumes[second]["translations_usd"] == 0
+
+
+def translation(source: str, slug: str = "saga-en") -> str:
+    projects.create_project(ProjectCreate(slug=slug, title="Saga EN", genre="fantasy"))
+    return projects.set_translation_of(slug, source).slug
+
+
+def test_a_translation_that_is_no_longer_here_still_counts(client, saga):
+    series, first, _second = saga
+    one = spend(first)
+    spend(translation(first), 3)
+    shutil.rmtree(projects.projects_root() / "saga-en")
+
+    total, volumes = costs(client, series)
+    assert total == volumes[first]["cost_usd"] == pytest.approx(4 * one)
+    assert volumes[first]["translations_usd"] == pytest.approx(3 * one)
+
+
+def test_a_new_book_under_the_name_of_a_deleted_translation_counts_apart(client, saga):
+    series, first, _second = saga
+    one = spend(translation(first))
+    shutil.rmtree(projects.projects_root() / "saga-en")
+    projects.create_project(ProjectCreate(slug="saga-en", title="Neu", genre="fantasy"))
+    spend("saga-en", 5)
+    assert costs(client, series)[0] == pytest.approx(one)
+
+
+def test_calls_without_a_recorded_original_count_as_long_as_the_translation_is_here(client, saga):
+    """Its project.yaml could not be read when the column was filled; nothing counts twice."""
+    series, first, _second = saga
+    one = spend(translation(first), 2) / 2
+    with connect() as conn:
+        conn.execute("UPDATE llm_usage SET original = NULL WHERE id = 1")
+    assert costs(client, series)[0] == pytest.approx(2 * one)
+
+
+def test_a_recorded_translation_that_became_a_volume_counts_once(client, saga):
+    series, first, second = saga
+    one = spend(first)
+    spent = spend(second, 2)
+    with connect() as conn:  # As if `second` had been a translation of `first` before
+        conn.execute("UPDATE llm_usage SET original = ? WHERE project = ?", (first, second))
+    total, volumes = costs(client, series)
+    assert total == pytest.approx(one + spent)
+    assert volumes[second]["cost_usd"] == pytest.approx(spent)
+
+
+def test_the_migration_fills_the_translations_that_are_here(client, saga):
+    _series, first, _second = saga
+    spend(first)
+    spend(translation(first))
+    spend(translation(first, "gone-en"))
+    spend(translation(first, "broken-en"))
+    shutil.rmtree(projects.projects_root() / "gone-en")
+    (projects.projects_root() / "broken-en" / projects.PROJECT_FILE).write_text(": {", "utf-8")
+    (projects.projects_root() / "leer").mkdir()
+    [step] = [s for s in load_migrations("global_db") if s.name.endswith("_usage_original")]
+    with connect() as conn:
+        conn.execute("UPDATE llm_usage SET original = NULL")
+        for _ in range(2):  # Also a second time
+            step.run(conn)
+        rows = conn.execute("SELECT project, original FROM llm_usage").fetchall()
+    assert {r["project"]: r["original"] for r in rows} == {
+        first: None,
+        "saga-en": first,
+        "gone-en": None,
+        "broken-en": None,
+    }
 
 
 def test_a_plot_variant_counts_towards_its_volume(client, saga):

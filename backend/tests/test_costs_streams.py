@@ -73,7 +73,9 @@ def test_failed_stream_records_partial_usage(fake_api):
     assert len(received) == 2
     [row] = rows()
     assert (row["project"], row["input_tokens"], row["cache_read_tokens"]) == ("p1", 1000, 200)
-    assert row["output_tokens"] == 20  # 80 characters received, about 4 per token
+    assert (
+        row["output_tokens"] == 40
+    )  # 80 characters received, 2.0 per token (costs/calibration.py)
 
 
 def test_failed_call_records_partial_usage(fake_api):
@@ -81,7 +83,7 @@ def test_failed_call_records_partial_usage(fake_api):
     with pytest.raises(RuntimeError):
         llm.anthropic_llm(**ARGS)
     [row] = rows()
-    assert (row["input_tokens"], row["output_tokens"]) == (1000, 3)
+    assert (row["input_tokens"], row["output_tokens"]) == (1000, 6)
 
 
 def test_failed_stream_counts_thinking(fake_api):
@@ -91,7 +93,7 @@ def test_failed_stream_counts_thinking(fake_api):
     with pytest.raises(RuntimeError):
         list(llm.anthropic_stream_llm(**ARGS))
     [row] = rows()
-    assert row["output_tokens"] == 100 + 10
+    assert row["output_tokens"] == 200 + 20
 
 
 def test_failed_call_counts_withheld_thinking(fake_api):
@@ -102,7 +104,7 @@ def test_failed_call_counts_withheld_thinking(fake_api):
     with pytest.raises(RuntimeError):
         llm.anthropic_llm(**ARGS)
     [row] = rows()
-    assert row["output_tokens"] == 2 * llm.OMITTED_THINKING_TOKENS + 3
+    assert row["output_tokens"] == 2 * llm.OMITTED_THINKING_TOKENS + 6
 
 
 def test_complete_stream_is_recorded_once(fake_api):
@@ -121,7 +123,7 @@ def test_aborted_stream_is_booked_to_its_project(fake_api):
         assert next(stream) == "one "
     stream.close()
     [row] = rows()
-    assert (row["project"], row["action"], row["output_tokens"]) == ("p2", "draft", 1)
+    assert (row["project"], row["action"], row["output_tokens"]) == ("p2", "draft", 2)
 
 
 def test_long_context_price():

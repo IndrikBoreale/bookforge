@@ -2,8 +2,9 @@
 
 from fastapi import APIRouter, Form, UploadFile
 
-from app.book_import import service
+from app.book_import import review, service
 from app.book_import.models import ImportStatus
+from app.book_import.review_models import ImportReview, ReviewDecision, ReviewResult
 from app.projects import store as projects
 from app.projects.models import Project
 
@@ -29,3 +30,14 @@ def resume_import(slug: str) -> ImportStatus:
     projects.get_project(slug)
     service.start(slug)
     return service.status(slug)
+
+
+@router.get("/api/projects/{slug}/import/review")
+def import_review(slug: str) -> ImportReview:
+    return review.get(slug)
+
+
+@router.post("/api/projects/{slug}/import/review/apply")
+def apply_import_review(slug: str, data: ReviewDecision) -> ReviewResult:
+    """Confirms the accepted proposals, deletes the rejected ones and fills the series Bible."""
+    return review.apply(slug, data)

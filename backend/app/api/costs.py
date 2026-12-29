@@ -29,6 +29,10 @@ class PresetChoice(BaseModel):
     replace_own: bool = False  # The author agreed to lose their own settings
 
 
+class ProfileChanges(ProfileOverrides):
+    replace_own: bool = False  # The author agreed to lose what is ignored in the file
+
+
 class OverallInsight(BaseModel):
     by_profile: list[insight.ProfileUsage]
     calibration: calibration.Calibration
@@ -37,6 +41,7 @@ class OverallInsight(BaseModel):
 class ProjectInsight(OverallInsight):
     projection: projection.Projection
     unusual: list[insight.UnusualCall]
+    unread: list[insight.UnreadCache]
 
 
 @router.get("/api/costs")
@@ -63,18 +68,18 @@ def choose_ai_preset(data: PresetChoice) -> ai_settings.AiSettings:
 
 
 @router.patch("/api/costs/ai-profiles")
-def save_ai_profiles(data: ProfileOverrides) -> ai_settings.AiSettings:
-    return ai_settings.save(data)
+def save_ai_profiles(data: ProfileChanges) -> ai_settings.AiSettings:
+    return ai_settings.save(data, data.replace_own)
 
 
 @router.delete("/api/costs/ai-profiles")
-def reset_ai_profiles() -> ai_settings.AiSettings:
-    return ai_settings.reset()
+def reset_ai_profiles(replace_own: bool = False) -> ai_settings.AiSettings:
+    return ai_settings.reset(replace_own=replace_own)
 
 
 @router.delete("/api/costs/ai-profiles/{profile}")
-def reset_ai_profile(profile: str) -> ai_settings.AiSettings:
-    return ai_settings.reset(profile)
+def reset_ai_profile(profile: str, replace_own: bool = False) -> ai_settings.AiSettings:
+    return ai_settings.reset(profile, replace_own)
 
 
 @router.get("/api/costs/pricing")
@@ -114,6 +119,7 @@ def project_insight(slug: str) -> ProjectInsight:
         calibration=calibration.chars_per_token(project=slug),
         projection=projection.project(slug, usage.total.cost_usd),
         unusual=insight.unusual_calls(where, (slug,), slug),
+        unread=insight.unread_caches(where, (slug,), slug),
     )
 
 

@@ -2,6 +2,7 @@
 test sees the exact requests and how a stop reason is treated. Nothing leaves this computer."""
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
@@ -9,31 +10,65 @@ from typing import Any
 from app.llm import batch, client
 
 USAGE = {"input_tokens": 1000, "output_tokens": 50}
-type Answer = tuple[str | list[str | None], str | None]
-"""The text (or its blocks, None for the handover to a fallback model) and the stop reason;
-None: the answer ended early, as when the connection is closed in the middle of a stream. The SDK
-then hands out what it has got as if it were all."""
+
+
+@dataclass(frozen=True)
+class Handover:
+    """A model declined and another one goes on."""
+
+    category: str | None = None
+    to: str = "claude-opus-4-8"
+
+
+type Answer = tuple[str | list[str | None | Handover], str | None]
+"""The text (or its blocks, with a Handover to a fallback model between them, None for any) and
+the stop reason; None: the answer ended early, as when the connection is closed in the middle of a
+stream. The SDK then hands out what it has got as if it were all."""
+
+
+def _usage(output: int, **more: Any) -> SimpleNamespace:
+    cache = SimpleNamespace(ephemeral_1h_input_tokens=300)
+    return SimpleNamespace(**{**USAGE, "output_tokens": output}, cache_creation=cache, **more)
 
 
 def _message(model: str, answer: Answer) -> SimpleNamespace:
-    text, stop_reason = answer
+    """As the API reports it: `usage` is that of the last attempt, `iterations` has them all (but
+    comes only with the end of the answer). An attempt wrote 50 tokens, or none without a text."""
+    parts, stop_reason = answer
+    content, attempts = [], [[model, 0]]
+    for part in [parts] if isinstance(parts, str) else parts:
+        if isinstance(part, str):
+            content.append(SimpleNamespace(type="text", text=part))
+            attempts[-1][1] = USAGE["output_tokens"]
+            continue
+        hop = part or Handover()
+        content.append(
+            SimpleNamespace(
+                type="fallback",
+                from_=SimpleNamespace(model=attempts[-1][0]),
+                to=SimpleNamespace(model=hop.to),
+                trigger=SimpleNamespace(type="refusal", category=hop.category),
+            )
+        )
+        attempts.append([hop.to, 0])
+    usage = _usage(attempts[-1][1])
+    if stop_reason is not None:
+        usage.iterations = [_usage(output, type="message", model=name) for name, output in attempts]
+        if len(attempts) > 1:
+            usage.iterations[-1].type = "fallback_message"
     return SimpleNamespace(
-        model=model,
-        stop_reason=stop_reason,
-        usage={**USAGE, "cache_creation": {"ephemeral_1h_input_tokens": 300}},
-        content=[
-            SimpleNamespace(type="fallback")
-            if part is None
-            else SimpleNamespace(type="text", text=part)
-            for part in ([text] if isinstance(text, str) else text)
-        ],
+        model=attempts[-1][0], stop_reason=stop_reason, usage=usage, content=content
     )
 
 
 class _Stream:
-    def __init__(self, message: SimpleNamespace) -> None:
+    """The snapshot grows while the text is read, like that of the SDK."""
+
+    def __init__(self, model: str, message: SimpleNamespace) -> None:
         self.message = message
-        self.current_message_snapshot = message
+        self.current_message_snapshot = SimpleNamespace(
+            model=model, stop_reason=None, usage=_usage(1), content=[]
+        )
 
     def __enter__(self):
         return self
@@ -46,9 +81,20 @@ class _Stream:
 
     @property
     def text_stream(self):
-        yield from self.message.content[0].text.split("|")
+        snapshot = self.current_message_snapshot
+        for block in self.message.content:
+            if block.type == "fallback":
+                snapshot.content.append(block)
+                snapshot.model = block.to.model
+                continue
+            growing = SimpleNamespace(type="text", text="")
+            snapshot.content.append(growing)
+            for piece in block.text.split("|"):
+                growing.text += piece
+                yield piece
 
     def get_final_message(self):
+        self.current_message_snapshot = self.message
         return self.message
 
 
@@ -70,7 +116,7 @@ class FakeSdk:
 
     def _stream(self, **params: Any) -> _Stream:
         self.requests.append(params)
-        return _Stream(_message(params["model"], self.answer(params)))
+        return _Stream(params["model"], _message(params["model"], self.answer(params)))
 
     def _create(self, requests: list[dict[str, Any]]) -> SimpleNamespace:
         self.batches.append(requests)

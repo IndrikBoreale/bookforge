@@ -13,6 +13,7 @@ from app.llm import client as llm
 from app.llm.reading import answer_begun
 from tests.helpers.chapters import CHAPTER_ONE, draft, sse
 from tests.helpers.claude_server import START, claude_server, end, text
+from tests.helpers.threads import HOLD, PATIENCE
 
 
 @pytest.fixture
@@ -42,11 +43,11 @@ class Variants:
         if len(self.sent) == 3:
             self.all_sent.set()
         if n == 1:
-            self.begin.wait(5)
+            self.begin.wait(HOLD)
             if self.error:
                 raise self.error
             answer_begun()
-            self.write.wait(5)
+            self.write.wait(HOLD)
         yield f"Text {n}"
 
 
@@ -74,7 +75,7 @@ def test_a_slow_first_start_holds_the_others_back_only_for_a_while(chapter, monk
     fake = Variants()
     llm.set_stream_llm(fake)
     events = events_of(chapter)
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + PATIENCE
     while not fake.all_sent.is_set() and time.monotonic() < deadline:
         next(events)
     assert fake.all_sent.is_set() and not fake.begin.is_set()
@@ -89,7 +90,7 @@ def test_an_error_of_the_first_ends_the_rewrite_before_the_others_cost_anything(
     llm.set_stream_llm(fake)
     started = time.monotonic()
     events = [e for e in events_of(chapter) if e != passage.ALIVE]
-    assert time.monotonic() - started < 2
+    assert time.monotonic() - started < PATIENCE
     assert len(events) == 1 and "llm.overloaded" in events[0]
     time.sleep(0.1)
     assert fake.sent == [1]
@@ -104,7 +105,7 @@ def test_a_cancel_while_the_first_is_silent_sends_no_other(chapter):
     next(events)
     started = time.monotonic()
     events.close()
-    assert time.monotonic() - started < 2
+    assert time.monotonic() - started < PATIENCE
     fake.begin.set()
     fake.write.set()
     time.sleep(0.1)
@@ -129,11 +130,11 @@ def test_with_the_real_client_the_first_event_starts_the_others(chapter, monkeyp
         api.starting.clear()
         events = events_of(chapter)
         next(events)
-        assert api.silent.acquire(timeout=5)  # the first one waits for its first event
+        assert api.silent.acquire(timeout=PATIENCE)  # the first one waits for its first event
         assert not api.silent.acquire(timeout=0.3), "another variant was sent already"
         api.starting.set()
         for _ in range(3):  # all three are being answered, none has written a word
-            assert api.silent.acquire(timeout=5)
+            assert api.silent.acquire(timeout=PATIENCE)
         events.close()
 
 

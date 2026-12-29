@@ -6,7 +6,7 @@
     "save": "Speichern und verlassen",
     "discard": "Verwerfen",
     "anyway": "Trotzdem verlassen",
-    "notStored": "Was du hier für Claude eingegeben hast (Rückmeldung, Anweisung, Entscheidung oder bearbeitete Korrektur), speichert BookForge nicht. Wenn du gehst, ist es verloren.",
+    "notStored": "Was du hier eingegeben hast (Rückmeldung oder Anweisung für Claude, Entscheidung, bearbeitete Korrektur, Auswahl beim Prüfen eines Imports), speichert BookForge nicht. Wenn du gehst, ist es verloren.",
     "stay": "Bleiben",
     "replacesProposal": "Du bearbeitest gerade einen Vorschlag und hast ihn noch nicht gespeichert. Neue Vorschläge können ihn ersetzen, dann ist dein Text verloren. Trotzdem fortfahren?",
     "replacesAnswer": "Du hast eine eigene Antwort eingegeben und noch nicht gespeichert. Sie geht dabei verloren. Trotzdem fortfahren?",

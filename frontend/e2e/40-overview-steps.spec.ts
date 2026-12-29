@@ -120,10 +120,8 @@ test('a translation that failed or goes on again says so', async ({ page, api })
     id: 1, batch_id: 'gone', status: 'failed', chapters: { 1: 'failed' }, errors: {}, counts: {},
     created_at: '2026-01-01T10:00:00Z', finished_at: '2026-02-01T10:00:00Z',
   }
-  await page.route(`**/api/projects/${slug}/translation`, async (route) => {
-    const response = await route.fetch()
-    await route.fulfill({ response, json: { ...(await response.json()), job } })
-  })
+  const found = await api.call<object>('GET', `/projects/${slug}/translation`)
+  await page.route(`**/api/projects/${slug}/translation`, (route) => route.fulfill({ json: { ...found, job } }))
   await page.goto(`/projects/${slug}/translation`)
   await expect(page.getByText(t('translation.failedText'))).toBeVisible()
   await expect(page.getByText(t('translation.ended'))).toHaveCount(0)
@@ -138,7 +136,7 @@ test('a translation that failed or goes on again says so', async ({ page, api })
 
 test('what cannot be read is named, never "nothing is waiting"', async ({ page, api }) => {
   const slug = await newBook(api)
-  const kinds = ['bible', 'timeline', 'findings', 'book_info']
+  const kinds = ['bible', 'import_review', 'timeline', 'findings', 'book_info']
   const step = { code: 'unreadable', chapter: null, count: 0, by_hand: null }
   await answer(page, api, slug, () => ({ step, waiting: kinds.map((kind) => ({ kind, count: null })) }))
   await page.goto(`/projects/${slug}/overview`)

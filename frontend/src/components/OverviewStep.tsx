@@ -7,8 +7,9 @@ import { stepUrl } from '../overviewSteps'
 /** Something is broken, not just the next thing to do. */
 const BROKEN = ['unreadable', 'original_unreadable', 'translation_failed']
 
-/** What to do next: heading, one sentence, the only filled button of the page. */
-export default function OverviewStep({ project, step }: { project: Project; step: NextStep }) {
+/** What to do next: heading, one sentence, the only filled button of the page. `quiet`: a form that is
+ * open on the page has that button. */
+export default function OverviewStep({ project, step, quiet = false }: { project: Project; step: NextStep; quiet?: boolean }) {
   const { t } = useTranslation()
   const base = `/projects/${encodeURIComponent(project.slug)}`
   // In a translation the draft of a chapter is its translation
@@ -25,7 +26,7 @@ export default function OverviewStep({ project, step }: { project: Project; step
         {step.report_unreadable ? t('overview.reportUnreadable') : t(`overview.step.${code}.text`, params)}
       </p>
       <div className="overview-actions">
-        <Link to={stepUrl(step, project)} className="button">
+        <Link to={stepUrl(step, project)} className={quiet ? 'button secondary' : 'button'}>
           {t(`overview.step.${code}.action`, params)}
         </Link>
         {step.by_hand != null && (

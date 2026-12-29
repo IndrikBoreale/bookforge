@@ -268,7 +268,7 @@ def test_a_failed_booking_is_made_up_for_by_the_next_poll(monkeypatch):
         raise RuntimeError
 
     with monkeypatch.context() as patch:
-        patch.setattr(tracker, "_book", broken)
+        patch.setattr(tracker, "_belongs", broken)
         with usage_context(project="buch"):
             llm.batch_poll(batch_id)
     assert usage_rows() == []

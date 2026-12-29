@@ -1,4 +1,4 @@
-/* App shell (sidebar | main) and the hero (project header, dashboard). */
+/* App shell (sidebar | main) and the hero (project header). */
 .app { --sidebar: 232px; display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); min-height: 100vh; }
 .app-main { min-width: 0; padding: var(--sp-6) var(--sp-7) var(--sp-7); }
 .app-main > main, .app-main > div { max-width: 1280px; margin: 0 auto; }
@@ -35,24 +35,15 @@
   .side-nav a { position: relative; }
   .side-fault { position: absolute; top: 4px; right: 4px; }
   .app-main { padding: var(--sp-5) var(--sp-4); }
-  .hero-text h1 { font-size: 1.6rem; }
   .card { padding: var(--sp-4); }
 }
 
 .hero { margin-bottom: var(--sp-5); background: var(--surf); border: 1px solid var(--hairline); border-radius: var(--r-lg); box-shadow: var(--shadow-1); }
-.hero-main { display: flex; align-items: center; gap: var(--sp-5); padding: var(--sp-4) var(--sp-5) var(--sp-4); }
-.hero-text { flex: 1; min-width: 0; }
-.hero-text h1 { margin: 0 0 var(--sp-2); font-size: 2rem; overflow-wrap: anywhere; }
 .labels { display: flex; flex-wrap: wrap; gap: 6px; }
 .labels a.badge { text-decoration: none; }
-.hero-actions { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
 a.button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--r-sm); background: var(--ac-solid); color: var(--ac-tx); text-decoration: none; font-weight: 500; font-size: 0.9rem; white-space: nowrap; }
 a.button:hover { color: var(--ac-tx); background: color-mix(in srgb, var(--ac-solid) 88%, #000); }
 a.button.secondary { background: var(--surf); color: var(--tx); border: 1px solid var(--line); }
 a.button.secondary:hover { background: var(--surf2); color: var(--tx); }
 a.button.ghost { background: transparent; color: var(--mu); }
 a.button.ghost:hover { background: var(--surf2); color: var(--tx); }
-@media (max-width: 700px) {
-  .hero-main { flex-wrap: wrap; }
-  .hero-actions { flex: 0 1 auto; flex-wrap: wrap; }
-}

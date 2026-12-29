@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../api'
@@ -10,7 +10,7 @@ import { useAction } from '../useApi'
 import { useFormat } from '../useFormat'
 
 /** Import a project archive (.bookforge.zip) from another device or a backup folder. */
-export default function ImportCard({ onImported }: { onImported?: () => void }) {
+export default function ImportCard({ onImported, onBusy }: { onImported?: () => void; onBusy?: (busy: boolean) => void }) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const errorText = useErrorText()
@@ -18,6 +18,7 @@ export default function ImportCard({ onImported }: { onImported?: () => void }) 
   const [info, setInfo] = useState<ArchiveInfo | null>(null)
   const [result, setResult] = useState<RestoreResult | null>(null)
   const { run: act, busy, error, clearError } = useAction()
+  useEffect(() => onBusy?.(busy), [onBusy, busy])
 
   async function choose(selected: File | null) {
     setFile(selected)

@@ -5,6 +5,7 @@ import { audiobookApi, type Pronunciation, type ScriptFormat } from '../audioboo
 import { useAction, useApiData } from '../useApi'
 import { useEdits } from '../useEdits'
 import { useFormat } from '../useFormat'
+import { useKeptAction } from '../useKeptAction'
 import { useUnsavedInput } from '../useUnsavedInput'
 import { ErrorMessage } from './ErrorMessage'
 import Collapsible from './ui/Collapsible'
@@ -23,7 +24,11 @@ export default function AudiobookCard({ slug }: { slug: string }) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const { data, setData, error: loadError } = useApiData(() => audiobookApi.get(slug), [slug])
-  const { run, attempt, busy, busyKey, error } = useAction<'save' | 'suggest' | ScriptFormat>()
+  const action = useAction<'save' | 'suggest'>()
+  const exporting = useKeptAction<ScriptFormat>(`audiobook/${slug}`)
+  const { attempt, busyKey } = action
+  const busy = action.busy || exporting.busy
+  const error = action.error ?? exporting.error
   const {
     values: draft,
     dirty,
@@ -39,6 +44,11 @@ export default function AudiobookCard({ slug }: { slug: string }) {
     setNotice('')
   }
 
+  function run<T>(work: () => Promise<T>, key: 'save' | 'suggest') {
+    exporting.clearError()
+    return action.run(work, key)
+  }
+
   const editEntry = (i: number, patch: Partial<Pronunciation>) =>
     edit({ lexicon: draft.lexicon.map((entry, j) => (j === i ? { ...entry, ...patch } : entry)) })
 
@@ -47,7 +57,7 @@ export default function AudiobookCard({ slug }: { slug: string }) {
     stored(draft)
   }
 
-  useUnsavedInput({ dirty, busy, onSave: () => attempt(store, 'save'), onDiscard: discard, form })
+  useUnsavedInput({ dirty, busy: action.busy, onSave: () => attempt(store, 'save'), onDiscard: discard, form })
 
   function save(e: FormEvent) {
     e.preventDefault()
@@ -66,8 +76,9 @@ export default function AudiobookCard({ slug }: { slug: string }) {
   async function exportScript(format: ScriptFormat) {
     // The export reads what is stored: unsaved edits go first
     if (dirty && !form.current?.reportValidity()) return
-    await run(async () => {
-      if (dirty) await store()
+    if (dirty && !(await run(() => store().then(() => true), 'save'))) return
+    action.clearError()
+    await exporting.run(async () => {
       const { blob, filename } = await audiobookApi.exportScript(slug, format)
       saveBlob(blob, filename)
     }, format)

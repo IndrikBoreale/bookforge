@@ -107,10 +107,10 @@ test('draft a chapter live, revise it and review its craft', async ({ page, api 
   await tool(page, 'chapter.revise')
   await page.getByPlaceholder(t('chapter.feedbackPlaceholder')).fill('Mehr Spannung in Szene 2.')
   await page.getByRole('button', { name: t('chapter.rewrite') }).click()
-  await expect(page.getByRole('button', { name: t('chapter.rewrite') })).toBeDisabled()
-  await expect(page.getByRole('button', { name: t('chapter.rewriteFresh') })).toBeEnabled({
-    timeout: 30_000,
-  })
+  // The tool is hidden while the text streams in, so only the end of the rewrite can be waited for:
+  // the feedback is cleared with it, which turns the button off.
+  await expect(page.getByRole('button', { name: t('chapter.rewrite') })).toBeDisabled({ timeout: 30_000 })
+  await expect(page.getByRole('button', { name: t('chapter.rewriteFresh') })).toBeEnabled()
   await tool(page, 'chapter.versions')
   // Visible only: hidden info tip texts also mention versions
   await expect(page.getByText(tPattern('chapter.version')).filter({ visible: true }).nth(1)).toBeVisible()

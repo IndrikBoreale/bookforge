@@ -46,6 +46,13 @@ def call(
     tracker.record(model, usage, batch=batch, ctx=ctx, info=info)
 
 
+def measured(slug: str | None, chars_per_token: float, model: str = MODEL) -> None:
+    """Enough writing calls for the calibration to count this many characters per token."""
+    tokens = round(28_000 / chars_per_token)
+    for _ in range(10):
+        call(slug, model=model, prompt_chars=28_000, input_tokens=tokens)
+
+
 def written_chapters(slug: str, count: int) -> None:
     for n in range(1, count + 1):
         chapters.create_chapter(slug, ChapterCreate(title=f"Chapter {n}"))

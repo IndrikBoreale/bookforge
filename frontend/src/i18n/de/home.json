@@ -1,5 +1,19 @@
 {
   "home": {
+    "heading": "Deine Bücher",
+    "others": "Weitere Bücher",
+    "series": "Deine Reihen",
+    "totals": "Zahlen und Aktivität",
+    "state": {
+      "noChapters": "Noch kein Kapitel"
+    },
+    "new": {
+      "button": "Neu",
+      "book": "Neues Buch",
+      "series": "Neue Reihe",
+      "close": "„{{name}}“ schließen",
+      "confirmClose": "Deine Eingaben in diesem Formular sind noch nicht gespeichert und gehen verloren. Trotzdem schließen?"
+    },
     "keyMissing": "Es ist noch kein API-Key hinterlegt. Ohne ihn kann Claude nicht schreiben und nichts prüfen. Trage ANTHROPIC_API_KEY in die Datei .env ein und starte BookForge neu.",
     "toSettings": "Systemstatus ansehen",
     "unreadable_one": "Ein Buch lässt sich nicht lesen: Die Datei project.yaml im Ordner data/projects/{{folders}} ist beschädigt oder gerade gesperrt. Lade die Seite neu. Bleibt es dabei, öffne eine Sicherung (ZIP-Datei) aus dem gleichnamigen Ordner im Sicherungsordner, nicht die eines anderen Buchs, und kopiere project.yaml aus dem Ordner project von Hand zurück; „Projekt importieren“ geht hier nicht. An den Texten in dem Ordner ändert BookForge nichts.",

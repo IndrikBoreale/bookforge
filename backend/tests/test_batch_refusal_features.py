@@ -55,7 +55,7 @@ def logic_calls(fake: FakeLLM) -> list:
 
 @pytest.fixture
 def in_parts(monkeypatch):
-    monkeypatch.setattr(review_chunks, "needs_parts", lambda book, bible: True)
+    monkeypatch.setattr(review_chunks, "needs_parts", lambda *args: True)
     monkeypatch.setattr(review_chunks, "PART_WORDS", 1)
 
 
@@ -91,7 +91,7 @@ def test_a_failed_part_of_a_long_book_is_sent_again(client, written, in_parts):
 @pytest.mark.parametrize("long", [False, True])
 def test_a_review_of_a_changed_book_is_not_asked_again(client, written, monkeypatch, long):
     if long:
-        monkeypatch.setattr(review_chunks, "needs_parts", lambda book, bible: True)
+        monkeypatch.setattr(review_chunks, "needs_parts", lambda *args: True)
         monkeypatch.setattr(review_chunks, "PART_WORDS", 1)
     refusing("book-review", "book-review-part-2", pending=1)
     fake = answering()

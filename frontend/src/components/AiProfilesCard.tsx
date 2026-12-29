@@ -4,6 +4,7 @@ import { ApiError } from '../api'
 import {
   costsApi,
   EFFORTS,
+  type AiSettings,
   type Preset,
   type Pricing,
   type ProfileChange,
@@ -66,6 +67,20 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
     return new ApiError(code, { ...params, ...effort })
   }
 
+  /** Sends a change. The server refuses one that would drop an ignored part of the file: then the
+   * author is asked, and a "no" leaves the refusal as the answer. */
+  async function send(change: (replaceOwn: boolean) => Promise<AiSettings>, question: string) {
+    try {
+      return await change(false)
+    } catch (refusal) {
+      if (!(refusal instanceof ApiError && refusal.code === 'costs.ai_own_settings')) throw refusal
+      // Maybe changed since this page was loaded: show that and ask
+      setData(await costsApi.aiProfiles())
+      if (!ask(question)) throw refusal
+      return change(true)
+    }
+  }
+
   // Only what was changed here is sent, so another page's changes stay
   async function store() {
     setSaved(false)
@@ -80,7 +95,7 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
       if (effort !== undefined) change.effort = (effort || null) as ProfileChange['effort']
       if (Object.keys(change).length > 0) profiles[r.profile] = change
     }
-    setData(await costsApi.saveAiProfiles(profiles))
+    setData(await send((own) => costsApi.saveAiProfiles(profiles, own), t('costs.aiIgnoredConfirm')))
     form.stored(sent)
     setSaved(true)
   }
@@ -93,13 +108,13 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
 
   async function reset(name: string) {
     touched(name)
-    setData(await costsApi.resetAiProfile(name))
+    setData(await send((own) => costsApi.resetAiProfile(name, own), t('costs.aiIgnoredConfirm')))
     form.discard(modelKey(name), effortKey(name))
   }
 
   async function resetAll() {
     setSaved(false)
-    setData(await costsApi.resetAiProfiles())
+    setData(await send((own) => costsApi.resetAiProfiles(own), t('costs.aiIgnoredConfirm')))
     form.discard()
   }
 
@@ -139,6 +154,7 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
           onChoose={(preset) => void presets.run(() => choose(preset))}
         />
       )}
+      {data?.ignored && <p className="hint warn">{t('costs.aiIgnored')}</p>}
       <datalist id="ai-models">
         {data?.models.map((m) => (
           <option key={m} value={m} />
@@ -248,7 +264,7 @@ export default function AiProfilesCard({ pricing }: { pricing?: Pricing | null }
         <button
           type="button"
           className="secondary"
-          disabled={busy || !rows.some(changed)}
+          disabled={busy || !(data?.ignored || rows.some(changed))}
           onClick={() => void run(resetAll)}
         >
           {t('costs.aiResetAll')}

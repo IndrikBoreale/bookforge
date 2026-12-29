@@ -1,6 +1,7 @@
 import { createContext, useContext, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import type { Project } from '../api'
 import type { ChapterDetail, LogicIssue } from '../chaptersApi'
+import type { Reload } from './lockingRequests'
 import type { useChapterCheck } from './useChapterCheck'
 
 /** What the chapter view shares with its rail panels (`ChapterPanels.tsx`). */
@@ -27,7 +28,8 @@ export type ChapterCtx = {
   setAutopilotRunning: (running: boolean) => void
   /** Saves unsaved plan fields and editor text; returns the saved text. */
   ensureSaved: () => Promise<string>
-  reloadChapter: () => Promise<void>
+  /** Shows the stored chapter and keeps unsaved input. */
+  reloadChapter: (options?: Reload) => Promise<void>
   /** Reports a request that stores or replaces the text: until it ends, leaving the chapter cannot
    * save. `lockText` also keeps the editor from changing, when newer input would undo the result. */
   track: <T>(request: () => Promise<T>, lockText?: boolean) => Promise<T>

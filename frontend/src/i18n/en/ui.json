@@ -1,9 +1,8 @@
 {
   "ui": {
     "lastProject": "Last edited",
-    "newProject": "New project",
-    "noProjects": "No projects yet",
-    "noProjectsHint": "Create your first book with the form below or import one.",
+    "noProjects": "No books yet",
+    "noProjectsHint": "Create your first book with “New” or import one.",
     "chaptersApproved": "{{done}} of {{total}} chapters approved",
     "words": "{{n}} words",
     "kpiWords": "Total words",
