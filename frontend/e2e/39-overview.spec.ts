@@ -36,7 +36,8 @@ async function addChapter(api: Api, slug: string, number: number, status = 'appr
 test('from a new book to its uploaded script without knowing any page', async ({ page }) => {
   await page.goto('/')
   const form = page.locator('form').filter({ has: page.getByRole('button', { name: t('projects.create'), exact: true }) })
-  await form.getByRole('textbox', { name: t('projects.title') }).fill('Mein erstes Buch')
+  // A title of its own: when CI repeats a failed test, the book of the first try is still there
+  await form.getByRole('textbox', { name: t('projects.title') }).fill(`Mein erstes Buch ${Date.now().toString(36)}`)
   await form.getByRole('combobox', { name: t('projects.genre') }).selectOption('fantasy')
   await form.getByRole('button', { name: t('projects.create'), exact: true }).click()
 

@@ -12,6 +12,8 @@ import { join, resolve } from 'node:path'
 
 // Refused at once: a closed port of 127.0.0.1 takes Windows two seconds, for every single check.
 const NOWHERE = 'http://0.0.0.0:9'
+// Seconds an idle connection stays open, longer than a run: the proxy uses them again (vite.config.ts).
+const KEEP_ALIVE = '3600'
 const live = process.argv.includes('--live')
 const ports = process.argv.slice(2).filter((arg) => arg !== '--live')
 const backend = resolve(import.meta.dirname, '..', '..', 'backend')
@@ -73,6 +75,6 @@ try {
 for (const { port, data } of instances) {
   void (async () => {
     const seeded = live ? 0 : await run(data, 'python', 'scripts/seed_demo.py', data)
-    quit(seeded || (await run(data, 'uvicorn', 'app.main:app', '--port', port)))
+    quit(seeded || (await run(data, 'uvicorn', 'app.main:app', '--port', port, '--timeout-keep-alive', KEEP_ALIVE)))
   })()
 }
