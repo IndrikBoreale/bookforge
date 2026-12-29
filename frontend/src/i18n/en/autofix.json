@@ -1,7 +1,7 @@
 {
   "autofix": {
     "unsaved": "Save your changes in the editor first: an accepted fix is applied to the saved text.",
-    "unsavedAccepted": "This chapter is accepted, and the editor still holds text that you have not saved. An accepted fix is applied to the saved text: first click “Reopen” below the text and save your changes.",
+    "unsavedAccepted": "This chapter is accepted, and the editor still holds text that you have not saved. An accepted fix is applied to the saved text: first click “Reopen” below the text and save your changes. With later chapters this is not possible: then copy what you want to keep and reload the page.",
     "propose": "Propose fix",
     "proposeAgain": "Propose again",
     "proposing": "Proposing …",

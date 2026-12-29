@@ -1,7 +1,7 @@
 {
   "autofix": {
     "unsaved": "Speichere zuerst deine Änderungen im Editor: Eine übernommene Korrektur wird auf den gespeicherten Text angewendet.",
-    "unsavedAccepted": "Dieses Kapitel ist akzeptiert, und im Editor steht noch Text, den du nicht gespeichert hast. Eine übernommene Korrektur wird auf den gespeicherten Text angewendet: Klicke zuerst unter dem Text auf „Wieder öffnen“ und speichere deine Änderungen.",
+    "unsavedAccepted": "Dieses Kapitel ist akzeptiert, und im Editor steht noch Text, den du nicht gespeichert hast. Eine übernommene Korrektur wird auf den gespeicherten Text angewendet: Klicke zuerst unter dem Text auf „Wieder öffnen“ und speichere deine Änderungen. Gibt es schon spätere Kapitel, geht das nicht: Kopiere dann, was du behalten willst, und lade die Seite neu.",
     "propose": "Korrektur vorschlagen",
     "proposeAgain": "Neu vorschlagen",
     "proposing": "Schlage vor …",

@@ -95,7 +95,9 @@ The whole-book review reports: "Chapter 14: Mara recognises the stranger's voice
 - If **Fixes** says that Claude does not find the results of the last batch, for example because an older backup was restored or the API key belongs to another workspace, put the old key back if you changed it and click **Propose all** (*Alle vorschlagen*) again: if Claude still has the results, they are used at no new cost.
 - A very long book (more than about 200,000 tokens of text and Bible) is reviewed in parts and then merged into one report; the report looks the same. Contradictions between parts are found through the passages each part flags, so a contradiction in a detail no part flagged can slip through.
 - LanguageTool runs in Docker. If it is not reachable, spelling and grammar are skipped with a note; start Docker Desktop and restart BookForge.
-- Save changes in the editor before accepting a fix: fixes apply to the saved text. If the text changed after a proposal, propose again.
+- Save changes in the editor before accepting a fix: fixes apply to the saved text. If an accepted chapter still holds text you have not saved, reopen it (**Reopen**, *Wieder öffnen*) and save first; if later chapters rule that out, copy your text and reload the page. BookForge asks about unsaved notes only if the fix changes the open chapter. If the text changed after a proposal, propose again.
+- The info icon under **Logic errors from the whole-book check** says what **Fix error** and **Propose fix** do.
+- You can leave the page while a full book review starts: when you come back you see its progress, its report or its error.
 - Fixing an error reopens an accepted chapter; it has to pass the automatic check and your review again.
 - The dialogue check only knows characters with a voice profile that the chapter names. It never changes text by itself, and a line you marked as intended is not reported again.
 - Located fixes are not available in translation projects.
