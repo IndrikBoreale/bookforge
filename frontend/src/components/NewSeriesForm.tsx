@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import type { BookLanguage, Genre, Project } from '../api'
@@ -11,7 +12,7 @@ const EMPTY: Draft = { title: '', fromProject: '', language: 'de', genre: '' }
 
 /** Creates a series, empty or with an existing book as its first volume, and opens it. `quiet`: another open
  * form has the filled button; `onCreated`: it was created, but the author stays. */
-export default function NewSeriesForm({ projects, quiet, onCreated }: { projects: Project[]; quiet: boolean; onCreated: () => unknown }) {
+export default function NewSeriesForm({ projects, quiet, onCreated, onBusy }: { projects: Project[]; quiet: boolean; onCreated: () => unknown; onBusy: (busy: boolean) => void }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { values, edit, busy, error, form } = useCreateForm(
@@ -23,6 +24,7 @@ export default function NewSeriesForm({ projects, quiet, onCreated }: { projects
     (series) => navigate(`/series/${encodeURIComponent(series.slug)}`),
     { reload: onCreated, comparable: (draft) => [draft.title.trim(), draft.fromProject, draft.genre] },
   )
+  useEffect(() => onBusy(busy), [onBusy, busy])
   const { title, fromProject, language, genre } = values
   const standalone = projects.filter((p) => !p.series && !p.translation_of && p.genre)
 

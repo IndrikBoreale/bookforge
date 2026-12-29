@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import type { BookLanguage, Genre, Project } from '../api'
@@ -24,7 +25,7 @@ const EMPTY: Draft = { title: '', language: 'de', genre: '', extraGenres: [], re
 
 /** Creates a book and opens it. `quiet`: another open form has the filled button; `onCreated`: it was
  * created, but the author stays. */
-export default function NewBookForm({ quiet, onCreated }: { quiet: boolean; onCreated: () => unknown }) {
+export default function NewBookForm({ quiet, onCreated, onBusy }: { quiet: boolean; onCreated: () => unknown; onBusy: (busy: boolean) => void }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const templates = useApiData(() => syncApi.listTemplates(), [])
@@ -49,6 +50,7 @@ export default function NewBookForm({ quiet, onCreated }: { quiet: boolean; onCr
     (project) => navigate(`/projects/${encodeURIComponent(project.slug)}`),
     { reload: onCreated, comparable: (draft) => [draft.title.trim(), draft.genre, draft.templateId] },
   )
+  useEffect(() => onBusy(busy), [onBusy, busy])
   const { title, language, genre, extraGenres, templateId } = values
   const available = fitting(language)
   const chosen = available.find((tpl) => tpl.id === templateId)

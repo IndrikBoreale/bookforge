@@ -45,5 +45,11 @@ export function useBookStats(projects: Project[] | null) {
   // Totals only once every project has answered and at least one has numbers: until then no zeros
   const answered = all.every((p) => loaded?.stats[p.slug] || isFailed(p))
   const stats = loaded && answered && failed.length < all.length ? loaded.stats : null
-  return { stats, of: (p: Project) => loaded?.stats[p.slug], failed, isFailed, loading, reload }
+  const of = (p: Project) => loaded?.stats[p.slug]
+  // The date of a project follows its settings only, writing changes the one of the chapter
+  const editedAt = (p: Project) => Math.max(...[p, ...(of(p)?.chapters ?? [])].map((x) => Date.parse(x.updated_at)))
+  /** The book edited last; null without one and until the numbers were there once, so it does not change
+   * while the page loads. */
+  const last = all.some((p) => of(p) || isFailed(p)) ? all.reduce((a, b) => (editedAt(b) > editedAt(a) ? b : a)) : null
+  return { stats, last, of, failed, isFailed, loading, reload }
 }

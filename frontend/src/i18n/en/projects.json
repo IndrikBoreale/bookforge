@@ -5,7 +5,7 @@
     "bookLanguage": "Book language",
     "create": "Create project",
     "genre": "Genre",
-    "legacyHint": "Some projects have no genre yet. Assign one in the project settings so genre guidelines and the style model apply."
+    "legacyHint": "No genre yet: {{titles}}. Assign one in the project settings so genre guidelines and the style model apply."
   },
   "settings": {
     "description": "Short description",
@@ -82,7 +82,6 @@
       "literary": "Literary & general"
     },
     "choose": "Choose genre …",
-    "none": "no genre",
     "general": "all genres",
     "both": "all genres",
     "mixIn": "+ {{genre}}",

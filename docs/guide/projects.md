@@ -93,7 +93,7 @@ For a romantasy, search "romantasy" in the genre recipes and click **Apply**: th
 - Changing the genre resets the subgenre and deselected guidelines.
 - Applying a recipe keeps your custom rules, and your deselected rules as long as their genre is still part of the book. If you try several recipes before saving, each one takes back the rules of the one before; after saving, remove rules you no longer want yourself.
 - A recipe is applied once: a project that already uses one does not change when the recipe does.
-- Projects without a genre get no genre guidelines and no local style model; the home page reminds you to assign one.
+- Projects without a genre get no genre guidelines and no local style model; the home page names them and reminds you to assign one.
 - In a series, genre and book language are set by the series; see [Series and book import](series.md).
 - `Ctrl+K` and "Settings" (*Einstellungen*) opens the settings from anywhere: with a book open, its own come first, those of BookForge follow, marked as page.
 - If the file `project.yaml` of a book is damaged or locked, the home page says so and names its folder; you can go on writing in all other books. Reload the page. If that does not help, open a backup, which is a ZIP file, from the folder of the same name in your backup folder (`data/backups` unless you chose another one), and copy `project.yaml` from its folder `project` by hand into the folder the home page names. Never take the file from a backup of another book or of the book this one is a copy of: changes would then land in that book. Until then, what has to look at all books fails: importing, creating a translation, listing plot variants, creating a series from a book, removing a volume, and the costs of a series.

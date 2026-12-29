@@ -40,10 +40,12 @@ export function NewEntry({
   asked: number
   onInput: () => void
   onClose: () => void
-  children: ReactNode
+  /** The form; it tells while a request of it runs, whose result would be lost with the form */
+  children: (onBusy: (busy: boolean) => void) => ReactNode
 }) {
   const { t } = useTranslation()
   const [dirty, setDirty] = useState(false)
+  const [busy, setBusy] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (asked) ref.current?.querySelector('input')?.focus()
@@ -56,11 +58,12 @@ export function NewEntry({
           if (unsaved) onInput()
         }}
       >
-        {children}
+        {children(setBusy)}
       </InputScope>
       <button
         type="button"
         className="ghost icon-button"
+        disabled={busy}
         aria-label={t('home.new.close', { name: t(NEW_LABELS[kind]) })}
         title={t('home.new.close', { name: t(NEW_LABELS[kind]) })}
         onClick={() => {

@@ -251,3 +251,37 @@ test('two forms with input are both saved on leaving; what was created shows if 
   expect((await api.call<{ title: string }[]>('GET', '/series')).map((x) => x.title)).toContain(`Halbe Reihe ${id}`)
   expect((await api.call<Project[]>('GET', '/projects')).filter((x) => x.title === `Ganzes Buch ${id}`)).toHaveLength(1)
 })
+
+test('writing a chapter makes its book the last one, whatever was set in another since', async ({ page, api }) => {
+  const written = await api.newProject('Geschrieben')
+  const other = await api.newProject('Nur eingestellt')
+  await api.call('POST', `/projects/${written}/chapters`, { title: 'Eins' })
+  await page.goto('/')
+  await expect(last(page)).toContainText('Geschrieben')
+  await api.call('PATCH', `/projects/${other}`, { description: 'Neu' })
+  await page.reload()
+  await expect(last(page)).toContainText('Nur eingestellt')
+})
+
+test('a form cannot be closed while its request runs, and closing it leads back to "New"', async ({ page }) => {
+  await page.goto('/')
+  await openNew(page, 'home.new.series')
+  await seriesField(page).fill('Läuft noch')
+  await page.getByRole('combobox', { name: t('projects.genre'), exact: true }).selectOption('crime')
+  const request = await hold(page, 'POST', '/series')
+  await page.getByRole('button', { name: t('series.create') }).click()
+  await request.arrived
+  await expect(close(page, 'home.new.series')).toBeDisabled()
+  await request.fail()
+  await expect(page.getByText(t('errors.llm.empty'))).toBeVisible()
+  await close(page, 'home.new.series').click()
+  await expect(seriesField(page)).toHaveCount(0)
+  await expect(newButton(page)).toBeFocused()
+})
+
+test('books without a genre are named', async ({ page, api }) => {
+  const project = await api.call<Project>('GET', `/projects/${DEMO.project}`)
+  await withBooks(page, [project, { ...project, slug: DEMO.volume, title: 'Altes Buch', genre: null }])
+  await page.goto('/')
+  await expect(page.getByText(t('projects.legacyHint', { titles: 'Altes Buch' }))).toBeVisible()
+})

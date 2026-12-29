@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { BookPlus, FolderOpen } from 'lucide-react'
@@ -45,9 +45,11 @@ export default function Dashboard() {
   // The open forms, the latest first. Without a book the one for the first book is there at once.
   const [chosen, setChosen] = useState<NewKind[] | null>(null)
   const [asked, setAsked] = useState(0)
+  const headRef = useRef<HTMLElement>(null)
   const open = chosen ?? (empty ? ['book'] : [])
 
-  const last = projects.length ? projects.reduce((a, b) => (b.updated_at > a.updated_at ? b : a)) : null
+  const { last } = numbers
+  const noGenre = projects.filter((p) => !p.genre)
   const stateOf = (p: Project) => {
     if (numbers.isFailed(p)) return t('ui.statsFailed')
     if (p.finished) return t('series.finished')
@@ -59,10 +61,10 @@ export default function Dashboard() {
 
   return (
     <main className="home">
-      <header className="home-head">
+      <header className="home-head" ref={headRef}>
         <h1>{t('home.heading')}</h1>
         <NewMenu
-          filled={!!data && !last && open.length === 0}
+          filled={data?.length === 0 && open.length === 0}
           onChoose={(kind) => {
             setChosen([kind, ...open.filter((k) => k !== kind)])
             setAsked((n) => n + 1)
@@ -84,15 +86,23 @@ export default function Dashboard() {
           asked={i === 0 ? asked : 0}
           // What is typed stays, whatever is loaded meanwhile
           onInput={() => setChosen((now) => now ?? open)}
-          onClose={() => setChosen(open.filter((k) => k !== kind))}
+          onClose={() => {
+            setChosen(open.filter((k) => k !== kind))
+            setAsked(0)
+            headRef.current?.querySelector('button')?.focus()
+          }}
         >
-          {kind === 'book' && <NewBookForm quiet={i > 0} onCreated={reload} />}
-          {kind === 'series' && <NewSeriesForm projects={projects} quiet={i > 0} onCreated={reload} />}
-          {kind === 'import' && <ImportCard onImported={() => void reload()} />}
+          {(onBusy) => (
+            <>
+              {kind === 'book' && <NewBookForm quiet={i > 0} onCreated={reload} onBusy={onBusy} />}
+              {kind === 'series' && <NewSeriesForm projects={projects} quiet={i > 0} onCreated={reload} onBusy={onBusy} />}
+              {kind === 'import' && <ImportCard onImported={() => void reload()} onBusy={onBusy} />}
+            </>
+          )}
         </NewEntry>
       ))}
 
-      {!data && loading && <Skeleton height={180} />}
+      {(data ? projects.length > 0 && !last : loading) && <Skeleton height={180} />}
       {empty && open.length === 0 && <EmptyState icon={BookPlus} title={t('ui.noProjects')} text={t('ui.noProjectsHint')} />}
       {last && (
         <HomeLastBook
@@ -110,8 +120,8 @@ export default function Dashboard() {
           </button>
         </p>
       )}
-      <HomeBooks projects={projects.filter((p) => p !== last)} stateOf={stateOf} />
-      {projects.some((p) => !p.genre) && <p className="hint warn">{t('projects.legacyHint')}</p>}
+      {last && <HomeBooks projects={projects.filter((p) => p !== last)} stateOf={stateOf} />}
+      {noGenre.length > 0 && <p className="hint warn">{t('projects.legacyHint', { titles: noGenre.map((p) => p.title).join(', ') })}</p>}
       <SeriesCard />
       {projects.length > 0 && <HomeTotals projects={projects} numbers={numbers} />}
     </main>
