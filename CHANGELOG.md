@@ -6,6 +6,13 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.24.0 (2026-12-29)
+
+### Features
+
+- [2/3] Merge the duplicates of an imported book (PR #611)
+- [1/3] Queue Claude tasks of all books and change their order (PR #602)
+
 ## 1.23.0 (2026-12-29)
 
 ### Features
