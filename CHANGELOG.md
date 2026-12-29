@@ -6,6 +6,19 @@ them by hand in feature PRs.
 
 <!-- releases -->
 
+## 1.22.0 (2026-12-29)
+
+### Features
+
+- [7b/8] Settings page for BookForge, and a damaged book hides only itself (PR #590)
+
+### Fixes
+
+- Keep unsaved input of an accepted chapter when a logic issue is dismissed, and ask before it is dropped (PR #581)
+- Never pay for the same translation twice (PR #583)
+- End every lost batch, and pay for no chapter or batch twice (PR #585)
+- Keep English names and weights typed in a list when the page is left (PR #593)
+
 ## 1.21.0 (2026-12-28)
 
 ### Features
