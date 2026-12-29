@@ -4,6 +4,7 @@ import json
 
 from app.llm import client as llm
 from app.script_review import chunks
+from tests.helpers.queue import analyzed
 
 PARAGRAPH = "Der Nebel liegt über Skarvik, und das Licht kreist über dem Wasser. " * 15
 
@@ -91,7 +92,7 @@ def test_long_script_is_analysed_in_parts_and_merged(client, project):
     claude = PartsClaude()
     llm.set_llm(claude)
 
-    review = client.post(f"/api/projects/{slug}/script-review/analyze").json()
+    review = analyzed(client, slug)
 
     assert len(claude.calls) == 3
     assert len({c["system"] for c in claude.calls}) == 1

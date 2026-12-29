@@ -5,7 +5,9 @@ import { useAction, useApiData } from '../useApi'
 import { useEditForm } from '../useEditForm'
 import { ask, useLoss } from '../useLoss'
 import { useOpenIds } from '../useOpenForms'
+import { useQueuedJob } from '../useQueuedJob'
 import { ErrorMessage } from './ErrorMessage'
+import QueueStatus from './QueueStatus'
 import Intro from './ui/Intro'
 
 type Draft = { time_anchor: string; event: string; chapter: string }
@@ -92,17 +94,26 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
   onChaptersChanged: () => Promise<unknown>
 }) {
   const { t } = useTranslation()
-  const { data: timeline, setData: setTimeline, error: loadError } = useApiData(
+  const { data: timeline, setData: setTimeline, error: loadError, reload } = useApiData(
     () => timelineApi.getScriptTimeline(slug),
     [slug],
   )
   const editing = useOpenIds<string>()
   const loss = useLoss()
-  const { run: act, attempt, busy, busyKey, error: actionError } = useAction<'save' | 'generate' | 'confirm'>()
+  const { run: act, attempt, busy: storing, error: actionError } = useAction<'save' | 'confirm'>()
+  const task = useQueuedJob({
+    slug,
+    kind: 'script_timeline',
+    onFinished: async () => {
+      void onChaptersChanged()
+      return reload()
+    },
+    unsaved: () => loss('replacesProposal', SCOPE) !== '',
+  })
   const error = [actionError, loadError]
 
   // Returns true when the call succeeded and the timeline was updated.
-  async function run(key: 'save' | 'generate' | 'confirm', fn: () => Promise<ScriptTimeline>) {
+  async function run(key: 'save' | 'confirm', fn: () => Promise<ScriptTimeline>) {
     const result = await act(fn, key)
     if (result) setTimeline(result)
     return !!result
@@ -110,7 +121,8 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
 
   const events = timeline?.events ?? []
   // Until Claude's answer is there nothing typed into a proposed event could stay
-  const generating = busyKey === 'generate'
+  const generating = task.busy
+  const busy = storing || generating
 
   // Every save sends the whole list. "Save and leave" stores several forms before the first one is
   // rendered, so each starts from the answer to the one before
@@ -138,7 +150,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
 
   async function generate() {
     if (!ask(loss('replacesProposal', SCOPE))) return
-    if (await run('generate', () => timelineApi.generateScriptTimeline(slug))) await onChaptersChanged()
+    await task.start(() => timelineApi.generateScriptTimeline(slug))
   }
 
   const hasProposals = events.some((e) => e.status === 'proposed')
@@ -150,7 +162,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
         <div className="row">
           <button className="small secondary" disabled={busy} onClick={() => void generate()}>
             {generating
-              ? t('scriptTimeline.generating')
+              ? t(task.waiting ? 'ui.job.status.waiting' : 'scriptTimeline.generating')
               : timeline?.generated_at
                 ? t('scriptTimeline.regenerate')
                 : t('scriptTimeline.generate')}
@@ -167,6 +179,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
         </div>
       </div>
       <Intro textKey="scriptTimeline.intro" small />
+      <QueueStatus task={task} locks={events.length > 0} />
       <ErrorMessage error={error} />
       {timeline?.stale && <p className="hint warn">{t('scriptTimeline.stale')}</p>}
       {timeline?.sufficient === false && (
@@ -188,7 +201,7 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
         </p>
       )}
       {events.length > 0 && (
-        <ol className="entity-list" inert={generating}>
+        <ol className="entity-list" inert={generating && !task.offered}>
           {events.map((ev, i) => (
             <li key={ev.id} className={ev.status}>
               {editing.isOpen(ev.id) ? (

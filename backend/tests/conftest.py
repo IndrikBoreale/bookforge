@@ -5,14 +5,16 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app.backup import instance
+from app import instance
 from app.config import get_settings
 from app.generation import writing
 from app.jobs import runner
+from app.jobs.queue import worker
 from app.llm import client as llm
 from app.llm.fake import fake_embedder
 from app.main import create_app
 from app.style import passages
+from tests.helpers import queue
 from tests.helpers.chapters import FakeClaude
 from tests.helpers.llm import legacy_approval
 
@@ -66,6 +68,8 @@ def _isolate(tmp_path, monkeypatch):
     llm.reset_llm()
     writing.RUNS.clear()  # Projects of different tests share their slugs
     runner._jobs.clear()
+    worker.reset()
+    queue.inline(monkeypatch)
     yield
     instance.release()
     get_settings.cache_clear()

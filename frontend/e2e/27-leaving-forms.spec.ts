@@ -199,7 +199,7 @@ const FORMS: Record<string, Form> = {
   'own answer to a contradiction': {
     tab: 'script',
     path: '/script-review',
-    arrange: (api, slug) => api.call('POST', `/projects/${slug}/script-review/analyze`),
+    arrange: (api, slug) => api.run(`/projects/${slug}/script-review/analyze`),
     type: async (page, v) => {
       await ownAnswer(page).getByRole('radio', { name: t('scriptReview.ownResolution'), exact: true }).check()
       await ownAnswer(page).getByRole('textbox', { name: t('scriptReview.ownResolution'), exact: true }).fill(v)

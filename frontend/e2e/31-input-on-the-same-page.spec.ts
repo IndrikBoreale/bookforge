@@ -322,7 +322,7 @@ test('timeline from the script: generating it again asks only about a proposed e
 
 test('script review: a new analysis, an upload and a deleted file ask before an own answer is lost', async ({ page, api }) => {
   const slug = await api.newProject('Eigene Antwort')
-  await api.call('POST', `/projects/${slug}/script-review/analyze`)
+  await api.run(`/projects/${slug}/script-review/analyze`)
   const answers = questions(page)
   await page.goto(`/projects/${slug}/script`)
   const open = page.locator('.contradiction.open').first()

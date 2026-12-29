@@ -10,6 +10,7 @@
     "title": "What was extracted from the script",
     "analyze": "Analyse script",
     "reanalyze": "Analyse again",
+    "readByBible": "Claude is reading the script for the Story Bible. The result appears here as well, so you need not have it analysed again.",
     "analyzing": "Claude is reading the script …",
     "analyzedAt": "Analysed on {{date}} · files: {{files}}",
     "status": {

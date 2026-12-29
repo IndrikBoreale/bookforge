@@ -45,7 +45,7 @@ def test_no_change_runs_the_whole_suite(path):
 
 
 def test_a_package_runs_its_own_tests_and_those_that_import_it():
-    tests = picked("backend/app/backup/instance.py")
+    tests = picked("backend/app/instance.py")
     assert {"test_backup_second_start.py"} <= tests
     assert tests < ALL
 

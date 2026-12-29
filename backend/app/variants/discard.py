@@ -9,6 +9,7 @@ from app import jsonfile
 from app.backup import auto
 from app.backup.layout import _staging_root
 from app.errors import bad_request, conflict
+from app.jobs.queue import service as queue
 from app.projects import store as projects
 from app.projects.models import Project
 from app.variants.idle import LOCK, require_idle
@@ -50,4 +51,5 @@ def delete(variant: Project) -> None:
     except OSError:
         log.warning("Could not move the variant %s away", variant.slug, exc_info=True)
         raise conflict("variants.in_use", title=variant.title) from None
+    queue.forget(variant.slug)
     shutil.rmtree(trash, ignore_errors=True)

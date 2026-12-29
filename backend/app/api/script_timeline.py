@@ -1,5 +1,7 @@
 from fastapi import APIRouter
 
+from app.jobs.queue import service as queue
+from app.jobs.queue.models import QueuedTask
 from app.timeline import script
 from app.timeline.models import ScriptTimeline, ScriptTimelineSave
 
@@ -17,9 +19,10 @@ def save_events(slug: str, data: ScriptTimelineSave) -> ScriptTimeline:
 
 
 @router.post("/generate")
-def generate(slug: str) -> ScriptTimeline:
-    """Claude builds the story timeline from the script (replaces only proposals)."""
-    return script.generate(slug)
+def generate(slug: str) -> QueuedTask:
+    """Claude builds the story timeline from the script (replaces only proposals).
+    Runs in its turn (M35)."""
+    return queue.add("script_timeline", slug)
 
 
 @router.post("/confirm")

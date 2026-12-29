@@ -10,6 +10,7 @@ import pytest
 from app.costs import estimate, tracker
 from app.jobs import registry
 from app.jobs.models import JobKind
+from app.jobs.queue import tasks
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "backend" / "app"
@@ -45,7 +46,9 @@ def _cost_actions() -> set[str]:
 
 
 def test_every_job_kind_is_registered(client):
-    assert {k.name for k in registry.kinds()} == set(get_args(JobKind))
+    own = {k.name for k in registry.kinds()}
+    assert not own & tasks.kinds(), "listed twice"
+    assert own | tasks.kinds() == set(get_args(JobKind))
 
 
 def test_every_estimate_action_is_registered(client):

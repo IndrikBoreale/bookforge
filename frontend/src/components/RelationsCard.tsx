@@ -93,7 +93,7 @@ function RelationForm({
   )
 }
 
-type Props = { slug: string; data: RelationOverview; setData: (data: RelationOverview) => void; reload: () => Promise<void> }
+type Props = { slug: string; data: RelationOverview; setData: (data: RelationOverview) => void; reload: () => Promise<unknown> }
 
 /** Relationship graph that can be stepped through chapter by chapter, and the list behind it. */
 export default function RelationsCard({ slug, data, setData, reload }: Props) {

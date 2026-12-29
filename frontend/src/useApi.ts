@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState, type DependencyList, type Set
 /**
  * Loads data from the API when the component mounts and whenever `deps` change.
  * `error` holds the raw error for <ErrorMessage error={error} />; `reload` fetches again
- * (`loading` is true during the first load and during `reload`);
+ * (`loading` is true during the first load and during `reload`) and never rejects: it resolves to
+ * false if it failed;
  * `setData` updates the local copy, e.g. with the response of a save, and drops loads still running.
  * Responses of outdated loads (deps changed meanwhile) are ignored.
  */
@@ -19,20 +20,22 @@ export function useApiData<T>(load: () => Promise<T>, deps: DependencyList) {
   })
 
   // Starts a load; only the latest request may update the state.
-  const start = useCallback(() => {
+  const start = useCallback((): Promise<boolean | undefined> => {
     const request = ++requestRef.current
     const current = () => request === requestRef.current
     return loadRef.current().then(
       (result) => {
-        if (!current()) return
+        if (!current()) return undefined
         setData(result)
         setError(null)
         setLoading(false)
+        return true
       },
       (err: unknown) => {
-        if (!current()) return
+        if (!current()) return undefined
         setError(err)
         setLoading(false)
+        return false
       },
     )
   }, [])

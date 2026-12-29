@@ -14,6 +14,7 @@ never calls Claude and always matches the current data format:
 
 import os
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -54,6 +55,21 @@ def _ok(response, status: int = 200) -> Any:
     return response.json() if response.content else None
 
 
+def _run(client, path: str) -> None:
+    """Adds a task to the queue and waits until it is done."""
+    item = _ok(client.post(path))
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        jobs = _ok(client.get("/api/jobs"))["jobs"]
+        status = next(j["status"] for j in jobs if j["queue_id"] == item["id"])
+        if status == "done":
+            return
+        if status not in ("waiting", "running"):
+            raise RuntimeError(f"{path}: {status}")
+        time.sleep(0.05)
+    raise RuntimeError(f"{path}: not done in time")
+
+
 def seed(client) -> dict[str, str]:
     """Create the demo through `client` (a TestClient of an app with the fake installed)."""
     base = f"/api/projects/{PROJECT}"
@@ -69,7 +85,8 @@ def seed(client) -> dict[str, str]:
     for kind, name, aliases, description in BIBLE:
         entity = {"type": kind, "name": name, "aliases": aliases, "description": description}
         _ok(client.post(f"{base}/bible", json=entity), 201)
-    review = _ok(client.post(f"{base}/script-review/analyze"))
+    _run(client, f"{base}/script-review/analyze")
+    review = _ok(client.get(f"{base}/script-review"))
     # The fake reports contradictions; writing needs them resolved.
     for item in review["analysis"]["contradictions"]:
         if item["status"] == "open":
