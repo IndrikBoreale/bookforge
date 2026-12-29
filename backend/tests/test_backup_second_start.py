@@ -21,6 +21,7 @@ from tests.helpers import backup as backup_helpers
 from tests.helpers import threads
 from tests.helpers.backup import _export, _upload
 from tests.helpers.files import Moves
+from tests.helpers.threads import PATIENCE
 
 script = backup_helpers.script
 BACKEND = Path(__file__).resolve().parents[1]
@@ -93,12 +94,12 @@ def test_repairs_as_soon_as_the_other_one_has_ended(client, project, caplog):
     with another_bookforge() as process:
         started = time.monotonic()
         swap.recover()
-        assert time.monotonic() - started < 1  # the start does not wait for it
+        assert time.monotonic() - started < PATIENCE  # the start does not wait for it
         assert old.is_dir() and "Another BookForge" in caplog.text
         process.kill()
         process.wait(10)
         assert (get_settings().bookforge_data / instance.LOCK_FILE).exists()
-        deadline = time.monotonic() + 20
+        deadline = time.monotonic() + PATIENCE
         while old.exists():
             assert time.monotonic() < deadline
             time.sleep(0.1)

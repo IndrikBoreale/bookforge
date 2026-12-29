@@ -252,12 +252,9 @@ test('neither a passage variant nor the style model changes the text while the a
   const slug = await api.newProject('Varianten während der Abnahme')
   await addChecked(api, slug, 1)
   // The style model is off in these tests, so its answers are ours.
-  await page.route('**/api/health', async (route) => {
-    const response = await route.fetch()
-    const health = (await response.json()) as { style_models: Record<string, string> }
-    const style_models = Object.fromEntries(Object.keys(health.style_models).map((family) => [family, 'ok']))
-    await route.fulfill({ response, json: { ...health, style_models } })
-  })
+  const health = await api.call<{ style_models: Record<string, string> }>('GET', '/health')
+  const style_models = Object.fromEntries(Object.keys(health.style_models).map((family) => [family, 'ok']))
+  await page.route('**/api/health', (route) => route.fulfill({ json: { ...health, style_models } }))
   const paragraph = 'Jonas wartet am Hafen.'
   await page.route('**/style-score', (route) =>
     route.fulfill({ json: [{ index: 0, offset: TEXT.indexOf(paragraph), length: paragraph.length, text: paragraph, score: 20 }] }),

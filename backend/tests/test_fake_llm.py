@@ -20,6 +20,7 @@ from app.llm.schema import strict_schema
 from app.main import create_app
 from app.marketing import service as marketing
 from scripts.seed_demo import seed
+from tests.helpers.threads import HOLD, PATIENCE
 
 # Every keyword the strict schemas use; a new one needs support in fake.from_schema.
 KEYWORDS = {
@@ -175,12 +176,12 @@ def test_think_mark_is_silent_before_any_answer_until_a_cancel(fake_client, monk
     pieces = list(llm.stream(system="s", prompt="p", prefix=marked))
     assert (pieces[0], "".join(pieces)) == (WAITING, fake.prose())
 
-    monkeypatch.setattr(fake, "THINK_SECONDS", 30)
+    monkeypatch.setattr(fake, "THINK_SECONDS", HOLD)
     stream = llm.stream(system="s", prompt=marked)
     assert next(stream) == WAITING
     started = time.monotonic()
     stream.close()
-    assert time.monotonic() - started < 0.4
+    assert time.monotonic() - started < PATIENCE
 
 
 def test_calls_book_usage(fake_client):

@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from app.generation import pipeline
 from app.llm import client as llm
 from tests.helpers.chapters import FakeClaude
+from tests.helpers.threads import PATIENCE
 
 FIRST, REST = "Mara steigt hinauf. ", "Sie zündet die Lampe an."
 
@@ -31,7 +32,7 @@ class PausedClaude(FakeClaude):
     def __call__(self, **kwargs):
         if "entities" in (kwargs.get("schema") or {}).get("properties", {}):
             self.extracting.set()
-            assert self.extract.wait(10)
+            assert self.extract.wait(PATIENCE)
         return super().__call__(**kwargs)
 
     def stream(self, **kwargs):
@@ -49,7 +50,7 @@ class PausedClaude(FakeClaude):
 
 def events(stream: Iterator[str]) -> Iterator[dict]:
     """The events a page sees, without the signs of life. Gives up instead of waiting forever."""
-    deadline = time.monotonic() + 20
+    deadline = time.monotonic() + PATIENCE
     for block in stream:
         assert time.monotonic() < deadline, "the writing neither goes on nor ends"
         if block.startswith("data: "):
@@ -66,7 +67,7 @@ def until(stream: Iterator[dict], kind: str, **values) -> list[dict]:
     raise AssertionError(f"no {kind} {values} in {read}")
 
 
-def wait_until_free(slug: str, number: int, seconds: float = 5) -> None:
+def wait_until_free(slug: str, number: int, seconds: float = PATIENCE) -> None:
     deadline = time.monotonic() + seconds
     while (slug, number) in pipeline.BUSY:
         assert time.monotonic() < deadline, "chapter.busy although nothing runs"
