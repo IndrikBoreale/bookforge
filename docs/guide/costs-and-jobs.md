@@ -38,6 +38,7 @@ Every Claude call costs money on your own Anthropic account. BookForge records e
 - **By function**: the same numbers per function (chapter draft, approval analysis, editorial review, ...) with the usual duration of one call.
 - **Outlook to the end of the book**: a range for the chapters still to write, from what your written chapters cost.
 - **Unusually expensive calls**: a note when a call cost far more than usual for its function. Nothing is blocked.
+- **Prompt cache without effect**: a note when a function keeps writing to Claude's prompt cache and never reads from it, with what that cost extra.
 - **Presets for model and effort**: **Balanced** (the default), **Best quality** and **Economical** set all functions at once.
 - **Model and effort per function**: an advanced setting to try another Claude model or less thinking for single functions.
 - **Project budget**: an optional limit in USD. From 80 % you see a warning; once it is used up, every further Claude call needs a confirmation.
@@ -49,7 +50,7 @@ Every Claude call costs money on your own Anthropic account. BookForge records e
 ## Where to find it
 
 - Sidebar → **Costs** (*Kosten*): **Claude costs across all projects** with the **Price table** (*Preistabelle*).
-- In a project: the box **This book so far** (*Dieses Buch bisher*) at the bottom of the sidebar, or `Ctrl+K` → **Costs** (*Kosten*): the project's costs by action, **By function** (*Nach Funktion*), model and chapter, the **Outlook to the end of the book** (*Ausblick bis zum Buchende*) with **Unusually expensive calls** (*Ungewöhnlich teure Aufrufe*), and the **Budget**.
+- In a project: the box **This book so far** (*Dieses Buch bisher*) at the bottom of the sidebar, or `Ctrl+K` → **Costs** (*Kosten*): the project's costs by action, **By function** (*Nach Funktion*), model and chapter, the **Outlook to the end of the book** (*Ausblick bis zum Buchende*) with **Unusually expensive calls** (*Ungewöhnlich teure Aufrufe*) and **Prompt cache without effect** (*Prompt-Cache ohne Wirkung*) when there is something to note, and the **Budget**.
 - Sidebar → **Costs**, at the bottom: **Advanced: model and effort per function** (*Erweitert: Modell und Aufwand je Funktion*), with the **Preset** (*Voreinstellung*) buttons **Balanced** (*Ausgewogen*), **Best quality** (*Beste Qualität*) and **Economical** (*Sparsam*) at its top.
 - Sidebar, at the bottom: the cost box. In a book it reads **This book so far** and opens the costs of the book; on a series page **This series so far** (*Diese Reihe bisher*), with the cost per volume on that page; everywhere else **All books so far** (*Alle Bücher bisher*), which opens **Costs**. In a narrow window it shows only the amount; point at it to read the rest.
 - Sidebar: the **Background jobs** (*Hintergrund-Abläufe*) tray at the bottom; the tray only appears while there are jobs to show.
@@ -81,6 +82,9 @@ You set a 40 USD budget for your novel. After chapter 20, the box in the sidebar
 - The recap of a volume counts towards the budget of that volume. Recaps written before this was introduced are only in the total of all books.
 - Estimates turn characters into tokens. At first it assumes a value on the high side; after about ten drafts BookForge measures it from your own calls; the line under the outlook says which value is in use.
 - A lower model or effort saves money and may lower quality. Be careful with functions marked "Mistakes here carry into later chapters" (*Fehler hier wirken in spätere Kapitel hinein*), such as summaries and learning. A model ID that does not exist gives an error at the next call: reset the function.
+- If you edited `data/ai-profiles.json` by hand and BookForge ignores a part of it, for example because of a typing mistake, the card says so. Saving, resetting or choosing a preset would drop that part, so BookForge asks first.
+- If Claude declines a request and another model answers instead, the declined attempt appears as a call of its own, if Anthropic bills it.
+- **Prompt cache without effect** often means that the start of the prompt changed between the calls, for example the script or the style. It appears after at least eight calls shortly after each other.
 - The Batch API (translation, "Propose all" fixes, neutral versions for the style model, the whole-book review with **Batch (half price)**, on by default) costs about half.
 - If Claude declines one part of a batch (a chapter, a finding, a part of a long book), BookForge asks for that part once more directly, at the normal price, where another model can answer for some kinds of refusal. The page tells you while this runs; it can take a few minutes. It does not ask if the text has changed since, or the project budget is used up. If Claude declines again, start the review again to ask once more, or change the passage; the finished parts are not paid for again. A chapter that was not translated can be translated on its own in its chapter view.
 - A low **Cache hits** rate for drafts usually means long pauses between calls: the book context stays cached for an hour, the chapter context for five minutes.
