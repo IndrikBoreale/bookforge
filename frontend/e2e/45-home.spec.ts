@@ -252,7 +252,7 @@ test('two forms with input are both saved on leaving; what was created shows if 
   expect((await api.call<Project[]>('GET', '/projects')).filter((x) => x.title === `Ganzes Buch ${id}`)).toHaveLength(1)
 })
 
-test('writing a chapter makes its book the last one, whatever was set in another since', async ({ page, api }) => {
+test('the last book is the one with the newest change, of a chapter or of its settings', async ({ page, api }) => {
   const written = await api.newProject('Geschrieben')
   const other = await api.newProject('Nur eingestellt')
   await api.call('POST', `/projects/${written}/chapters`, { title: 'Eins' })

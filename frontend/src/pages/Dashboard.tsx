@@ -102,7 +102,7 @@ export default function Dashboard() {
         </NewEntry>
       ))}
 
-      {(data ? projects.length > 0 && !last : loading) && <Skeleton height={180} />}
+      {(data ? projects.length > 0 && !last : loading) && <Skeleton height={256} />}
       {empty && open.length === 0 && <EmptyState icon={BookPlus} title={t('ui.noProjects')} text={t('ui.noProjectsHint')} />}
       {last && (
         <HomeLastBook
@@ -120,7 +120,8 @@ export default function Dashboard() {
           </button>
         </p>
       )}
-      {last && <HomeBooks projects={projects.filter((p) => p !== last)} stateOf={stateOf} />}
+      {/* All of them until the last one is known: one slow book must not hide the others */}
+      <HomeBooks projects={projects.filter((p) => p !== last)} stateOf={stateOf} />
       {noGenre.length > 0 && <p className="hint warn">{t('projects.legacyHint', { titles: noGenre.map((p) => p.title).join(', ') })}</p>}
       <SeriesCard />
       {projects.length > 0 && <HomeTotals projects={projects} numbers={numbers} />}

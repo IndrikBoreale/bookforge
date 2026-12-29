@@ -40,6 +40,8 @@ test('the home page shows no totals before every project has answered', async ({
   const chapters = await hold(page, 'GET', `/projects/${slug}/chapters`)
   await page.goto('/')
   await chapters.arrived
+  // One slow book does not hide the others
+  await expect(page.locator(`.book-shelf a[href="/projects/${DEMO.project}"]`)).toBeVisible()
   await unfold(page, 'home.totals')
   const totals = page.locator('.kpi-row')
   await expect(totals).toContainText(t('ui.kpiWords'))
