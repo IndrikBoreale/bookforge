@@ -1,12 +1,19 @@
 """M35: Claude tasks of all books run one after the other."""
 
+from dataclasses import replace
+
 import pytest
 
+from app.backup import instance
 from app.costs import tracker
 from app.errors import AppError, bad_request
 from app.jobs.queue import store, tasks, worker
+from app.projects import store as projects
+from app.script_review import service as script_review
 from app.variants import idle
 from tests.helpers import threads
+from tests.helpers.llm import FakeLLM
+from tests.helpers.queue import analyzed
 
 
 @pytest.fixture
@@ -44,7 +51,7 @@ def ran(monkeypatch):
 
     for kind in ("script_analysis", "script_timeline", "bible_from_script"):
         task = tasks.get(kind)
-        monkeypatch.setitem(tasks._tasks, kind, tasks.Task(fake(kind), task.link, task.check))
+        monkeypatch.setitem(tasks._tasks, kind, replace(task, run=fake(kind)))
     return log
 
 
@@ -268,3 +275,93 @@ def test_a_book_with_a_waiting_task_is_not_idle(client, books, ran, monkeypatch)
     idle.require_idle(books[1])
     held[0]()
     idle.require_idle(books[0])
+
+
+def test_the_end_of_a_task_is_stored_again_not_the_task_run_again(client, books, ran, monkeypatch):
+    held = threads.hold(monkeypatch)
+    add(client, books[0])
+    add(client, books[1])
+    finish, failures = store.finish, [OSError("full"), OSError("full")]
+
+    def flaky(*args, **kwargs):
+        if failures:
+            raise failures.pop()
+        finish(*args, **kwargs)
+
+    monkeypatch.setattr(store, "finish", flaky)
+    monkeypatch.setattr(worker._state, "wait", lambda _seconds: None)
+    held[0]()
+    assert ran == [(books[0], "script_analysis"), (books[1], "script_analysis")]
+    assert {j["status"] for j in listing(client)["jobs"]} == {"done"}
+
+
+def test_a_book_away_for_a_moment_keeps_its_task(client, books, ran, monkeypatch):
+    """A restored backup moves the old folder away before the new one is there."""
+    held = threads.hold(monkeypatch)
+    add(client, books[0])
+    folder = projects.project_dir(books[0])
+    away = folder.with_name("away")
+    folder.rename(away)
+    monkeypatch.setattr(worker._state, "wait", lambda _seconds: away.rename(folder))
+    held[0]()
+    assert ran == [(books[0], "script_analysis")]
+
+
+def test_tasks_of_a_book_that_is_gone_go_too(client, books, ran, monkeypatch):
+    held = threads.hold(monkeypatch)
+    a, b = books
+    ran.fail = {a: bad_request("llm.too_long")}
+    add(client, a)
+    held.pop()()
+    add(client, b)
+    monkeypatch.setattr(worker, "MISSING_SECONDS", 0)
+    for slug in books:
+        projects.project_dir(slug).rename(projects.projects_root().parent / f"gone-{slug}")
+    held.pop()()
+    assert listing(client)["jobs"] == [] and store.all_items() == []
+    assert ran == [(a, "script_analysis")]
+
+
+def test_another_bookforge_keeps_its_running_task(client, books, ran, monkeypatch):
+    held = threads.hold(monkeypatch)
+    a, b = books
+    store.claim(add(client, a).json()["id"])
+    held.clear()
+    worker.reset()
+    monkeypatch.setattr(instance, "hold", lambda: False)
+    add(client, b)
+    state = client.post("/api/queue/resume").json()
+    assert state["held"] == "other" and held == []
+    assert [j["status"] for j in state["jobs"]] == ["running", "waiting"]
+    monkeypatch.setattr(instance, "hold", lambda: True)  # The other one has ended
+    state = listing(client)
+    assert state["held"] == "restart"
+    assert [j["status"] for j in state["jobs"]] == ["waiting", "interrupted"]
+
+
+def test_the_same_script_is_not_read_twice(client, books, monkeypatch):
+    held = threads.hold(monkeypatch)
+    slug = books[0]
+    fake = FakeLLM().install()
+    add(client, slug, "bible_from_script")
+    add(client, slug)
+    held.pop()()
+    assert len(fake.calls) == 1
+    # Asked for again once it is there, the author wants a new one
+    add(client, slug)
+    held.pop()()
+    assert len(fake.calls) == 2
+
+
+def test_a_task_without_a_claude_call_asks_for_no_budget(client, books, monkeypatch):
+    slug = books[0]
+    FakeLLM().install()
+    analyzed(client, slug)
+
+    def refuse(ctx=None):
+        raise AppError(402, "costs.budget_exceeded")
+
+    monkeypatch.setattr(tracker, "check_budget", refuse)
+    assert add(client, slug, "bible_from_script").json()["status"] == "done"
+    assert code(add(client, slug)) == "costs.budget_exceeded"
+    assert script_review.get_review(slug).analysis is not None

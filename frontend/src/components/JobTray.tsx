@@ -106,7 +106,7 @@ export default function JobTray() {
                   <span className="job-ended">
                     <JobTitle job={job} onOpen={close} />
                     {job.queue_id !== null && (
-                      <button type="button" className="small secondary" title={t('queue.dismiss')} aria-label={t('queue.dismiss')} onClick={() => dismiss(job.queue_id!)}>
+                      <button type="button" className="small secondary" title={t('queue.dismiss')} aria-label={`${t('queue.dismiss')}: ${[t(`ui.job.kind.${job.kind}`), job.project_title].filter(Boolean).join(' · ')}`} onClick={() => dismiss(job.queue_id!)}>
                         <X size={14} aria-hidden />
                       </button>
                     )}

@@ -66,3 +66,54 @@ test('a task taken out on its page gives the page back', async ({ page, api }) =
   await expect.poll(() => review(api, running), { timeout: 25_000 }).toBe('needs_resolution')
   expect(await review(api, slug)).toBe('not_analyzed')
 })
+
+test('a result that cannot be loaded keeps the page locked and comes with the next try', async ({ page, api }) => {
+  const slug = await api.newProject('Nicht geladen')
+  await api.call('PUT', `/projects/${slug}/script-timeline`, { events: [{ event: 'Alt', status: 'confirmed' }] })
+  await page.goto(`/projects/${slug}/timeline`)
+  const list = page.locator('ol.entity-list')
+  await expect(list).toBeVisible()
+  let failed = 0
+  await page.route(`**/api/projects/${slug}/script-timeline`, (route) =>
+    failed++ ? route.fallback() : route.fulfill({ status: 500, json: {} }),
+  )
+  await button(page, 'scriptTimeline.generate').click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(list).toHaveAttribute('inert')
+  await expect(button(page, 'scriptTimeline.regenerate')).toBeEnabled({ timeout: 15_000 })
+  await expect(list).not.toHaveAttribute('inert')
+  await expect(page.getByRole('alert')).toBeHidden()
+})
+
+test('a result another tab asked for does not replace unsaved input unasked', async ({ page, api }) => {
+  const slug = await api.newProject('Zweiter Tab')
+  await api.run(`/projects/${slug}/script-review/analyze`)
+  await page.clock.install()
+  await page.goto(`/projects/${slug}/script`)
+  const open = page.locator('.contradiction.open').first()
+  await open.getByRole('radio', { name: t('scriptReview.ownResolution'), exact: true }).check()
+  const own = open.getByRole('textbox', { name: t('scriptReview.ownResolution'), exact: true })
+  await own.fill('Meine Antwort')
+
+  // Long enough for this page to see that it runs: without a job it looks only every 30 s
+  await api.call('DELETE', `/projects/${slug}/script/plot.md`)
+  const form = { files: { name: 'plot.md', mimeType: 'text/markdown', buffer: Buffer.from('Mara. [denkt nach]') } }
+  expect((await page.request.post(`/api/projects/${slug}/script`, { multipart: form })).ok()).toBeTruthy()
+  await api.call('POST', `/projects/${slug}/script-review/analyze`)
+  await page.clock.fastForward(30_000)
+  await expect(page.getByText(t('queue.running'))).toBeVisible()
+  await expect(page.getByText(t('queue.offered'))).toBeVisible({ timeout: 20_000 })
+  await expect(own).toHaveValue('Meine Antwort')
+  await button(page, 'queue.load').click()
+  await expect(own).toBeHidden()
+  await expect(button(page, 'scriptReview.reanalyze')).toBeEnabled()
+})
+
+test('a script the Story Bible has read is not read a second time', async ({ page, api }) => {
+  const slug = await slowBook(api, 'Einmal lesen')
+  await api.call('POST', `/projects/${slug}/bible/from-script`)
+  await page.goto(`/projects/${slug}/script`)
+  await expect(page.getByText(t('scriptReview.readByBible'))).toBeVisible()
+  await expect(button(page, 'scriptReview.analyzing')).toBeDisabled()
+  await expect(button(page, 'scriptReview.reanalyze')).toBeEnabled({ timeout: 20_000 })
+})

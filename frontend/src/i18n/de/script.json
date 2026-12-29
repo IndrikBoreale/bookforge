@@ -10,6 +10,7 @@
     "title": "Was aus dem Script erkannt wurde",
     "analyze": "Script analysieren",
     "reanalyze": "Erneut analysieren",
+    "readByBible": "Claude liest das Script gerade für die Story Bible. Das Ergebnis erscheint auch hier, du musst es nicht noch einmal analysieren lassen.",
     "analyzing": "Claude liest das Script …",
     "analyzedAt": "Analysiert am {{date}} · Dateien: {{files}}",
     "status": {

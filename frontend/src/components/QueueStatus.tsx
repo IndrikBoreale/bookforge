@@ -36,6 +36,14 @@ export default function QueueStatus({ task, locks }: { task: QueuedJob; locks?: 
         </div>
       )}
       {job?.status === 'interrupted' && <p className="hint warn">{t('queue.interrupted')}</p>}
+      {task.offered && (
+        <div className="hint warn queue-status">
+          <p role="status">{t('queue.offered')}</p>
+          <button type="button" className="small" title={t('queue.loadTip')} onClick={() => void task.load()}>
+            {t('queue.load')}
+          </button>
+        </div>
+      )}
       <ErrorMessage error={task.error} />
     </>
   )

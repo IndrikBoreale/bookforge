@@ -23,7 +23,7 @@ const threadDraft = (thread: PlotThread): ThreadDraft => ({
   resolve: chapterText(thread.planned_resolve_chapter),
 })
 
-export const useThreadList = (slug: string, reload: () => Promise<void>) =>
+export const useThreadList = (slug: string, reload: () => Promise<unknown>) =>
   useCrudList<PlotThread, ThreadDraft, Partial<PlotThread>>({
     create: (data) => outlineApi.createThread(slug, data),
     update: (id, data) => outlineApi.updateThread(slug, id, data),
@@ -54,7 +54,7 @@ const setupDraft = (setup: Setup): SetupDraft => ({
   threadId: setup.thread_id ? String(setup.thread_id) : '',
 })
 
-export const useSetupList = (slug: string, reload: () => Promise<void>) =>
+export const useSetupList = (slug: string, reload: () => Promise<unknown>) =>
   useCrudList<Setup, SetupDraft, Partial<SetupInput>>({
     create: (data) => outlineApi.createSetup(slug, data),
     update: (id, data) => outlineApi.updateSetup(slug, id, data),

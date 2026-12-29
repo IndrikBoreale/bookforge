@@ -63,6 +63,7 @@
 .job-tray .job-grip { display: inline-flex; color: var(--mu); }
 .job-tray .job-tools { display: inline-flex; gap: 2px; }
 .job-tray .job-tools button, .job-tray .job-ended button { padding: 4px; display: inline-flex; }
+.job-tray .job-tools button[aria-disabled="true"] { opacity: 0.5; cursor: default; }
 .job-tray .job-ended { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
 /* The list scrolls and would clip a tooltip centred on its icon: it takes the width of its line instead */
 .job-tray .job-list :is(h3, h4, .queue-held p) { position: relative; }

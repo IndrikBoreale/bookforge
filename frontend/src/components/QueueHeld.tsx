@@ -19,11 +19,11 @@ export default function QueueHeld({ reason }: { reason: string }) {
       <p>
         <strong>{t('queue.held')}</strong> <InfoTip text={t('queue.heldTip')} />
       </p>
-      <p>{reason === 'restart' ? t('queue.heldRestart') : t('queue.heldError', { error: errorText(new ApiError(reason)) })}</p>
+      <p>{reason === 'restart' ? t('queue.heldRestart') : reason === 'other' ? t('queue.heldOther') : t('queue.heldError', { error: errorText(new ApiError(reason)) })}</p>
       <button
         type="button"
         className="small"
-        disabled={busy}
+        disabled={busy || reason === 'other'}
         title={t('queue.resumeTip')}
         onClick={() => void run(async () => show(await jobsApi.resume()))}
       >

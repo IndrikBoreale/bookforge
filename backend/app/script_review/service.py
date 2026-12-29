@@ -266,7 +266,15 @@ def import_to_bible(slug: str) -> AdoptResult:
 # --- Queue (M35) ----------------------------------------------------------------
 
 
+def _current(slug: str) -> bool:
+    return _status(_load(slug), script_files(slug))[0] in ("ready", "needs_resolution")
+
+
 def _analysis_task(item: QueuedTask) -> None:
+    # Another task may have had these files read while this one waited: not paid for twice
+    analysis = _load(item.project).analysis
+    if analysis and analysis.analyzed_at >= item.created_at and _current(item.project):
+        return
     analyze(item.project)
 
 
@@ -286,4 +294,5 @@ register_task(
     _bible_task,
     link=lambda slug: f"/projects/{slug}/bible",
     check=require_script,
+    costs=lambda slug: not _current(slug),
 )

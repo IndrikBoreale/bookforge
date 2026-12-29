@@ -53,6 +53,7 @@ export default function JobTrayWaiting({ onOpen }: { onOpen: () => void }) {
       <ol className="job-group" aria-labelledby="queue-next">
         {waiting.map((job, i) => {
           const id = job.queue_id!
+          const name = [t(`ui.job.kind.${job.kind}`), job.project_title].filter(Boolean).join(' · ')
           return (
             <li
               key={id}
@@ -83,13 +84,13 @@ export default function JobTrayWaiting({ onOpen }: { onOpen: () => void }) {
               <span className="num muted">{i + 1}.</span>
               <JobTitle job={job} onOpen={onOpen} />
               <span className="job-tools">
-                <button type="button" className="small secondary" title={t('queue.up')} aria-label={t('queue.up')} disabled={i === 0} onClick={() => move(id, i - 1)}>
+                <button type="button" className="small secondary" title={t('queue.up')} aria-label={`${t('queue.up')}: ${name}`} aria-disabled={i === 0} onClick={() => i > 0 && move(id, i - 1)}>
                   <ArrowUp size={14} aria-hidden />
                 </button>
-                <button type="button" className="small secondary" title={t('queue.down')} aria-label={t('queue.down')} disabled={i === waiting.length - 1} onClick={() => move(id, i + 1)}>
+                <button type="button" className="small secondary" title={t('queue.down')} aria-label={`${t('queue.down')}: ${name}`} aria-disabled={i === waiting.length - 1} onClick={() => i < waiting.length - 1 && move(id, i + 1)}>
                   <ArrowDown size={14} aria-hidden />
                 </button>
-                <button type="button" className="small secondary" title={t('queue.remove')} aria-label={t('queue.remove')} onClick={() => remove(job)}>
+                <button type="button" className="small secondary" title={t('queue.remove')} aria-label={`${t('queue.remove')}: ${name}`} onClick={() => remove(job)}>
                   <X size={14} aria-hidden />
                 </button>
               </span>

@@ -16,7 +16,8 @@ def add(kind: str, slug: str, chapter: int | None = None) -> QueuedTask:
     if not store.active(slug):
         tasks.get(kind).check(slug)
     ctx = tracker.current()
-    tracker.check_budget(ctx)
+    if tasks.get(kind).costs(slug):
+        tracker.check_budget(ctx)
     worker.held()  # A hold ends with the last waiting task: this one must not inherit it
     item = store.add(kind, slug, chapter, ctx.action, ctx.budget_confirmed)
     worker.kick()
@@ -58,7 +59,7 @@ def jobs() -> list[Job]:
     titles = {p.slug: p.title for p in projects.readable_projects(variants=True)}
     found, old, place = [], [], 0
     for item in items:
-        if not _listed(item):
+        if not _listed(item) or (item.status != "running" and worker.gone(item)):
             old.append(item.id)
             continue
         if item.project not in titles or item.kind not in tasks.kinds():

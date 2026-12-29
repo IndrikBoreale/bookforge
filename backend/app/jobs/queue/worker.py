@@ -7,7 +7,9 @@ when an error would hit every task (no valid key, no credits, no connection)."""
 import logging
 import threading
 import time
+from collections.abc import Callable
 
+from app.backup import instance
 from app.costs.tracker import UsageContext, usage_context
 from app.errors import AppError
 from app.jobs import threads
@@ -19,6 +21,7 @@ log = logging.getLogger(__name__)
 
 THREAD = "queue"
 RESTART = "restart"
+OTHER = "other"  # Another BookForge works on the same data
 # These hit every other task as well
 HOLDING = {
     "llm.no_api_key",
@@ -30,12 +33,14 @@ HOLDING = {
 # Something else does the same or holds what the task needs: it tries again later
 BUSY = {"script.analysis_busy", "timeline.script_busy"}
 RETRY_SECONDS = 5.0
+MISSING_SECONDS = 60.0
 
 _state = threading.Condition()
 _alive = False
 _ready = False  # Whether what an earlier start of BookForge left has been looked at
 _held: str | None = None
 _retry_at: dict[int, float] = {}
+_missing: dict[int, float] = {}  # Since when the book of a task is not there
 
 
 def reset() -> None:
@@ -44,6 +49,7 @@ def reset() -> None:
     with _state:
         _alive, _ready, _held = False, False, None
         _retry_at.clear()
+        _missing.clear()
 
 
 def prepare() -> None:
@@ -52,24 +58,32 @@ def prepare() -> None:
     with _state:
         if _ready:
             return
+        if not instance.hold():
+            # After a quick restart the old one may still run a task: look again next time
+            _held = OTHER
+            return
         store.interrupt_running()
-        if store.waiting():
-            _held = RESTART
+        _held = RESTART if store.waiting() else None
         _ready = True
 
 
 def held() -> str | None:
-    """Why the queue does not go on: `restart` or an error code. None as long as nothing waits."""
+    """Why the queue does not go on: `restart`, `other` or an error code. None as long as nothing
+    waits."""
     global _held
     with _state:
-        if _held and not store.waiting():
-            _held = None
+        if not store.waiting():
+            if _held != OTHER:
+                _held = None
+            return None
         return _held
 
 
 def resume() -> None:
     global _held
     with _state:
+        if _held == OTHER:
+            return
         _held = None
     kick()
 
@@ -94,11 +108,16 @@ def kick() -> None:
 
 def _work() -> None:
     global _alive
+    # How the last task ended, until it is stored: nothing else starts before
+    end: Callable[[], None] | None = None
     while True:
         try:
+            if end is not None:
+                end()
+                end = None
             item = _next()
             if item is not None:
-                _run(item)
+                end = _run(item)
                 continue
             with _state:
                 # `kick` needs the same lock: what was added until now is seen here
@@ -111,12 +130,17 @@ def _work() -> None:
             _state.wait(RETRY_SECONDS)
 
 
-def _gone(slug: str) -> bool:
-    """A book that only cannot be read is not gone: its task fails and says why."""
+def gone(item: QueuedTask) -> bool:
+    """Whether the book of the task has been missing for a while. One that is replaced by a backup
+    is away for a moment, and one that only cannot be read is not gone: its task says why."""
     try:
-        return projects.stored(slug) is None
+        missing = projects.stored(item.project) is None
     except projects.UNREADABLE:
+        missing = False
+    if not missing:
+        _missing.pop(item.id, None)
         return False
+    return time.monotonic() - _missing.setdefault(item.id, time.monotonic()) >= MISSING_SECONDS
 
 
 def _next() -> QueuedTask | None:
@@ -125,32 +149,35 @@ def _next() -> QueuedTask | None:
         return None
     now = time.monotonic()
     for item in store.waiting():
-        if _gone(item.project):
+        if gone(item):
             store.discard([item.id])
-        elif _retry_at.get(item.id, 0) <= now and store.claim(item.id):
+        elif item.id in _missing or _retry_at.get(item.id, 0) > now:
+            continue
+        elif store.claim(item.id):
             _retry_at.pop(item.id, None)
             return item
     return None
 
 
-def _run(item: QueuedTask) -> None:
+def _run(item: QueuedTask) -> Callable[[], None]:
+    """Runs the task; returns what stores how it ended. Storing it may fail and is then tried
+    again, never the task: it is paid for."""
     global _held
     # The thread has an empty context: costs go where the author's request would have booked them
     ctx = UsageContext(item.project, item.chapter, item.action, item.budget_confirmed)
     try:
         with usage_context(ctx):
             result = tasks.get(item.kind).run(item)
-        store.finish(item.id, "done", result=result)
+        return lambda: store.finish(item.id, "done", result=result)
     except AppError as exc:
-        code = exc.detail["code"]
-        if code in BUSY:
-            _retry_at[item.id] = time.monotonic() + RETRY_SECONDS
-            store.wait_again(item.id)
-            return
-        store.finish(item.id, "failed", error=exc.detail)
-        if code in HOLDING:
-            with _state:
-                _held = code
+        error = exc.detail
     except Exception:
         log.exception("Queued job %s of %s failed", item.kind, item.project)
-        store.finish(item.id, "failed", error={"code": "unknown", "params": {}})
+        error = {"code": "unknown", "params": {}}
+    if error["code"] in BUSY:
+        _retry_at[item.id] = time.monotonic() + RETRY_SECONDS
+        return lambda: store.wait_again(item.id)
+    if error["code"] in HOLDING:
+        with _state:
+            _held = error["code"]
+    return lambda: store.finish(item.id, "failed", error=error)

@@ -35,7 +35,11 @@
     "heldError": "Dieser Fehler würde jede Aufgabe treffen: {{error}}",
     "heldTip": "So entstehen keine Kosten, ohne dass du es möchtest. Nimm vorher aus der Liste, was nicht mehr laufen soll.",
     "resume": "Fortsetzen",
-    "resumeTip": "Startet die wartenden Aufgaben der Reihe nach."
+    "resumeTip": "Startet die wartenden Aufgaben der Reihe nach.",
+    "heldOther": "Ein anderes BookForge arbeitet gerade mit denselben Daten. Sobald es beendet ist, kannst du hier fortsetzen.",
+    "offered": "Das neue Ergebnis ist da. Deine Eingabe unten ist nicht gespeichert und wird beim Laden ersetzt.",
+    "load": "Ergebnis laden",
+    "loadTip": "Zeigt das neue Ergebnis und verwirft deine Eingabe."
   },
   "errors": {
     "queue": {

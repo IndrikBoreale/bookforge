@@ -35,7 +35,11 @@
     "heldError": "This error would hit every task: {{error}}",
     "heldTip": "This way no costs arise without you wanting them. First take off the list what should no longer run.",
     "resume": "Continue",
-    "resumeTip": "Starts the waiting tasks one after the other."
+    "resumeTip": "Starts the waiting tasks one after the other.",
+    "heldOther": "Another BookForge is working with the same data. You can continue here once it is closed.",
+    "offered": "The new result is there. Your input below is not saved and is replaced when you load it.",
+    "load": "Load result",
+    "loadTip": "Shows the new result and discards your input."
   },
   "errors": {
     "queue": {

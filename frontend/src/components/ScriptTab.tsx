@@ -28,13 +28,15 @@ export default function ScriptTab({ slug }: { slug: string }) {
   const setReview = (rev: ScriptReview) => setData((d) => (d ? [d[0], rev] : d))
   const { run, busy: changing, error } = useAction()
   const { run: runPreview, error: previewError } = useAction()
-  const analysis = useQueuedJob({ slug, kind: 'script_analysis', onFinished: reload })
-  // It reads the script as well if there is no current analysis
-  useQueuedJob({ slug, kind: 'bible_from_script', onFinished: reload })
 
   // A new analysis has new contradictions, and changed files make the current ones out of date
   const loss = useLoss()
   const lostAnswers = () => loss('replacesAnswer', ANSWERS)
+  const unsaved = () => lostAnswers() !== ''
+  const analysis = useQueuedJob({ slug, kind: 'script_analysis', onFinished: reload, unsaved })
+  // It reads the script as well if there is no current analysis: a second one would only cost more
+  const bible = useQueuedJob({ slug, kind: 'bible_from_script', onFinished: reload, unsaved })
+  const readsToo = bible.busy && (review?.status === 'not_analyzed' || review?.status === 'stale')
 
   const analyze = () => analysis.start(() => scriptReviewApi.analyzeScript(slug))
 
@@ -53,7 +55,7 @@ export default function ScriptTab({ slug }: { slug: string }) {
       await reload()
       // Show right away what was extracted and where the script contradicts itself
       // unless that is still to come: it reads the files as they are then
-      if (!analysis.waiting) await analyze()
+      if (!analysis.waiting && !bible.waiting) await analyze()
     })
   }
 
@@ -112,10 +114,11 @@ export default function ScriptTab({ slug }: { slug: string }) {
         )}
       </section>
       <QueueStatus task={analysis} locks={!!review?.analysis} />
+      {readsToo && <p className="hint">{t('scriptReview.readByBible')}</p>}
       <ScriptReviewPanel
         slug={slug}
         review={review}
-        analysis={analysis}
+        analysis={{ busy: analysis.busy || readsToo, waiting: analysis.waiting || (readsToo && bible.waiting) }}
         locked={analysis.busy || changing}
         onAnalyze={() => ask(lostAnswers()) && void analyze()}
         onChange={setReview}

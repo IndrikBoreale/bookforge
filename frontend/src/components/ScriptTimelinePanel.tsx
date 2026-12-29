@@ -105,9 +105,10 @@ export default function ScriptTimelinePanel({ slug, onChaptersChanged }: {
     slug,
     kind: 'script_timeline',
     onFinished: async () => {
-      await reload()
-      await onChaptersChanged()
+      void onChaptersChanged()
+      return reload()
     },
+    unsaved: () => loss('replacesProposal', SCOPE) !== '',
   })
   const error = [actionError, loadError]
 
