@@ -4,6 +4,7 @@ import { bookApi } from '../bookApi'
 import { projectsApi, type BookInfo } from '../projectsApi'
 import { useAction, useApiData } from '../useApi'
 import { useFormat } from '../useFormat'
+import { useKeptAction } from '../useKeptAction'
 import { ErrorMessage } from './ErrorMessage'
 import InfoTip from './ui/InfoTip'
 
@@ -22,7 +23,7 @@ export default function PrintCard({ project, onSaved, ready }: Props) {
   const settings = project.book.print
   const info = useApiData(() => bookApi.printInfo(slug), [slug])
   const save = useAction()
-  const build = useAction()
+  const build = useKeptAction(`print/${slug}`, { reload: info.reload })
   const last = info.data
 
   async function change(update: Partial<PrintSettings>) {
@@ -33,12 +34,10 @@ export default function PrintCard({ project, onSaved, ready }: Props) {
   }
 
   async function exportPdf() {
-    const done = await build.run(async () => {
+    await build.run(async () => {
       const { blob, filename } = await bookApi.exportBook(slug, 'pdf')
       saveBlob(blob, filename)
-      return true
     })
-    if (done) await info.reload()
   }
 
   return (

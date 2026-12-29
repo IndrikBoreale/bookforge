@@ -17,8 +17,8 @@ type Options = {
   showChapter: (detail: ChapterDetail) => void
   /** Shows an error of an action and loads the chapter again if this page is out of date. */
   fail: (error: unknown) => void
-  /** Loads the chapter again (`useChapterLock`). */
-  refresh: () => void
+  /** Loads the chapter again and keeps unsaved input (`useChapterLock`). */
+  refresh: (after: 'written' | 'failed') => void
   /** A new text is there. */
   onText: () => void
   setFeedback: Dispatch<SetStateAction<string>>
@@ -92,7 +92,7 @@ export function useChapterWriting({ slug, number, chapter, apply, showChapter, f
       else if (event.type === 'status') setNotice(t(`progress.${event.code}`))
       else if (event.type === 'cancelled') {
         setNotice(t('chapter.notCompleted.draft'))
-        refresh()
+        refresh('failed')
       } else if (event.type === 'done') {
         if (own) {
           apply(event.chapter, true)
@@ -100,7 +100,7 @@ export function useChapterWriting({ slug, number, chapter, apply, showChapter, f
         } else {
           // May be long ago, e.g. before the computer slept: only the chapter knows what is there now.
           // Input typed here before the page knew of the job stays.
-          refresh()
+          refresh('written')
           setFeedback((typed) => (typed.trim() === event.chapter.versions[0]?.feedback ? '' : typed))
         }
         onText()
@@ -119,7 +119,7 @@ export function useChapterWriting({ slug, number, chapter, apply, showChapter, f
         if (!begun) return fail(error)
         // The job failed, maybe after the text was stored: the chapter says so (`unfinished`)
         if (own) setError(error)
-        refresh()
+        refresh('failed')
       }
     }
 

@@ -28,7 +28,7 @@ export const panel: ChapterPanel = {
       ensureSaved={c.ensureSaved}
       track={c.track}
       onRunningChange={c.setAutopilotRunning}
-      onFinished={() => void c.track(c.reloadChapter, true)}
+      onFinished={() => void c.track(() => c.reloadChapter(), true)}
       onShow={c.showInEditor}
     />
   ),

@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { saveBlob } from '../api'
 import { bookApi, type ExportFormat, type Preflight } from '../bookApi'
-import { useAction } from '../useApi'
 import { useAnchor } from '../useAnchor'
 import { useFormat } from '../useFormat'
+import { useKeptAction } from '../useKeptAction'
 import { ErrorMessage } from './ErrorMessage'
 
 type Props = {
@@ -18,7 +18,7 @@ export default function ExportCard({ slug, preflight, preflightError }: Props) {
   const { t } = useTranslation()
   const exportAnchor = useAnchor('export')
   const fmt = useFormat()
-  const exportAction = useAction<ExportFormat>()
+  const exportAction = useKeptAction<ExportFormat>(`export/${slug}`)
   const busy = exportAction.busy
   const exportError = [exportAction.error, preflightError]
 

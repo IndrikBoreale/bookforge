@@ -23,6 +23,7 @@ export const panel: ChapterPanel = {
           busy={c.busy}
           hasDraft={c.hasDraft}
           dirty={c.dirtyContent}
+          locked={c.locked}
           onFix={c.onFixIssue}
           decision={c.decision}
           onDismiss={c.onDismissIssue}

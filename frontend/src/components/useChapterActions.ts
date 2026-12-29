@@ -9,7 +9,7 @@ import { backupStatusChanged } from '../useBackupStatus'
 import { useDiscardUnsavedInput, useUnsavedInput } from '../useUnsavedInput'
 import { AUTOPILOT } from './AutopilotSettingsForm'
 import { decisionScope } from './chapterContext'
-import { beginLockingRequest, isLockingRequest } from './lockingRequests'
+import { beginLockingRequest, isLockingRequest, type useChapterLock } from './lockingRequests'
 import type { useChapterCheck } from './useChapterCheck'
 import { useChapterWriting } from './useChapterWriting'
 
@@ -37,8 +37,10 @@ type Options = {
   setBusy: Dispatch<SetStateAction<string | null>>
   setNotice: Dispatch<SetStateAction<string | null>>
   setError: Dispatch<SetStateAction<unknown>>
-  /** Loads the chapter again (`useChapterLock`); after a refused action only if that costs no input. */
-  refresh: (refused?: boolean) => void
+  /** Loads the chapter again, only if that costs no input (`useChapterLock`). */
+  refresh: (after: 'refused' | 'written' | 'failed') => void
+  /** Shows the chapter after an action that is not about its text, likewise. */
+  update: ReturnType<typeof useChapterLock>['update']
 }
 
 /** Errors of a page that does not know what happened to the chapter: in another tab, or after the connection broke. */
@@ -64,6 +66,7 @@ export function useChapterActions({
   setNotice,
   setError,
   refresh,
+  update,
 }: Options) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -85,7 +88,7 @@ export function useChapterActions({
 
   function fail(err: unknown) {
     setError(err)
-    if (err instanceof ApiError && OUT_OF_DATE.includes(err.code)) refresh(true)
+    if (err instanceof ApiError && OUT_OF_DATE.includes(err.code)) refresh('refused')
   }
 
   const writing = useChapterWriting({
@@ -157,7 +160,9 @@ export function useChapterActions({
   async function dismissIssue(issue: LogicIssue) {
     await run('issue', async () => {
       await chaptersApi.dismissIssue(slug, issue.id)
-      return chaptersApi.getChapter(slug, number)
+      const detail = await chaptersApi.getChapter(slug, number)
+      // The chapter may have been reopened, accepted or rewritten elsewhere meanwhile
+      update(detail, { expected: (shown) => ({ ...shown, issues: shown.issues.filter((i) => i.id !== issue.id) }) })
     })
   }
 

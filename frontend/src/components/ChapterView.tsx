@@ -92,18 +92,13 @@ export default function ChapterView({ project, number }: Props) {
   })
   const { setReport } = check
 
-  const reloadChapter = useCallback(
-    () => chaptersApi.getChapter(slug, number).then((detail) => apply(detail)).catch(setError),
-    [slug, number, apply],
-  )
-
   const unsaved = useUnsaved()
   // Something runs that stores or replaces the input
   const working = ownBusy !== null || requests.all > 0 || passageBusy || autopilotRunning
 
   // Also a request of an earlier view of this chapter (the author left and came back) or of another page
-  // keeps this one busy. Its outcome belongs here too; the reload follows a first load that may still be under way.
-  const { lockingRequest, pollError, refresh, outdated } = useChapterLock({
+  // keeps this one busy. Its outcome belongs here too.
+  const { lockingRequest, pollError, refresh, update, reload: reloadChapter, outdated } = useChapterLock({
     slug,
     number,
     chapter,
@@ -117,12 +112,6 @@ export default function ChapterView({ project, number }: Props) {
     dropsPlan,
     holdsInput: () => passageActive || unsaved((input) => !!input.temporary),
     setError,
-    onEnd: (result, failure) => {
-      if (ownBusy !== null) return
-      if (result) apply(result)
-      else setError(failure)
-      void reloadChapter()
-    },
     onNotCompleted: (request) => setNotice(t(`chapter.notCompleted.${request}`)),
   })
   const { streamText, started, progress, decision, run, saveMeta, write, stop, fixIssue, expand, dismissIssue, generateBeats, approvePlan, reopenPlan, retranslateChapter, approve, removeChapter } =
@@ -145,6 +134,7 @@ export default function ChapterView({ project, number }: Props) {
       setNotice,
       setError,
       refresh,
+      update,
     })
 
   const busy = ownBusy ?? lockingRequest
@@ -346,7 +336,7 @@ ${chapter.beats}`}
               <UnfinishedText
                 unfinished={chapter.unfinished}
                 busy={!!busy}
-                onSeen={() => void run('seen', () => chaptersApi.forgetUnfinished(slug, number).then(() => chaptersApi.getChapter(slug, number)))}
+                onSeen={() => void run('seen', () => chaptersApi.forgetUnfinished(slug, number).then(() => reloadChapter()))}
               />
             )
           }

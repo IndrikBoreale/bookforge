@@ -27,7 +27,8 @@ export type ChapterCtx = {
   setAutopilotRunning: (running: boolean) => void
   /** Saves unsaved plan fields and editor text; returns the saved text. */
   ensureSaved: () => Promise<string>
-  reloadChapter: () => Promise<void>
+  /** Shows the stored chapter and keeps unsaved input. `asked`: the author has agreed to lose plan input. */
+  reloadChapter: (asked?: boolean) => Promise<void>
   /** Reports a request that stores or replaces the text: until it ends, leaving the chapter cannot
    * save. `lockText` also keeps the editor from changing, when newer input would undo the result. */
   track: <T>(request: () => Promise<T>, lockText?: boolean) => Promise<T>

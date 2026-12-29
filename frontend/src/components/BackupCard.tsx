@@ -13,6 +13,7 @@ import { useAction, useApiData } from '../useApi'
 import { backupStatusChanged, useBackupFailure } from '../useBackupStatus'
 import { useEdits } from '../useEdits'
 import { useFormat } from '../useFormat'
+import { useKeptAction } from '../useKeptAction'
 import { useDiscardUnsavedInput, useUnsavedInput } from '../useUnsavedInput'
 import Intro from './ui/Intro'
 
@@ -35,24 +36,25 @@ export default function BackupCard({ project }: { project: Project }) {
   const [message, setMessage] = useState('')
   const action = useAction()
   const saving = useAction()
-  const busy = action.busy || saving.busy
+  const exporting = useKeptAction(`backup/${slug}`)
+  const busy = action.busy || saving.busy || exporting.busy
   const anchor = useAnchor('backup')
   const failure = useBackupFailure(slug)
 
   const when = (value: string) => fmt.date(value, 'medium')
   const size = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`
 
-  async function act(work: () => Promise<void>) {
+  async function act(work: () => Promise<void>, run = action.run) {
     setMessage('')
-    saving.clearError()
-    await action.run(work)
+    for (const other of [action, saving, exporting]) other.clearError()
+    await run(work)
   }
 
   const exportNow = () =>
     act(async () => {
       const { blob, filename } = await backupApi.exportProject(slug)
       saveBlob(blob, filename)
-    })
+    }, exporting.run)
 
   const backupNow = () =>
     act(async () => {
@@ -180,7 +182,7 @@ export default function BackupCard({ project }: { project: Project }) {
         </ul>
       )}
 
-      <ErrorMessage error={action.error} />
+      <ErrorMessage error={[action.error, exporting.error]} />
 
       {settingsData.data && (
         <Collapsible
