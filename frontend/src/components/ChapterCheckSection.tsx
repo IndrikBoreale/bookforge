@@ -19,7 +19,7 @@ type Props = {
   /** The editor has unsaved changes: located fixes would overwrite them */
   dirty: boolean
   /** A located fix of a state conflict was applied (M20): the chapter must be reloaded */
-  onFixed: () => void
+  onFixed: (asked: boolean) => void
 }
 
 /** Per-chapter checks (M4) plus the character state check (M12) for chapters after the first and the dialogue check. */

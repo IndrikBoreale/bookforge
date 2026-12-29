@@ -1,7 +1,7 @@
 {
   "autofix": {
-    "intro": "„Korrektur vorschlagen“ lässt Claude nur die zitierten Stellen ändern, in allen betroffenen Kapiteln. Du siehst jede Änderung als Vergleich und übernimmst oder verwirfst sie. Lässt sich die Stelle nicht finden, überarbeitet „Fehler beheben“ das ganze Kapitel.",
     "unsaved": "Speichere zuerst deine Änderungen im Editor: Eine übernommene Korrektur wird auf den gespeicherten Text angewendet.",
+    "unsavedAccepted": "Dieses Kapitel ist akzeptiert, und im Editor steht noch Text, den du nicht gespeichert hast. Eine übernommene Korrektur wird auf den gespeicherten Text angewendet: Klicke zuerst unter dem Text auf „Wieder öffnen“ und speichere deine Änderungen. Gibt es schon spätere Kapitel, geht das nicht: Kopiere dann, was du behalten willst, und lade die Seite neu.",
     "propose": "Korrektur vorschlagen",
     "proposeAgain": "Neu vorschlagen",
     "proposing": "Schlage vor …",

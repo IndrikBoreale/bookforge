@@ -1,12 +1,16 @@
 import io
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 
 import pytest
 from docx import Document
 
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
+from app.export import book as export
 from app.llm import client as llm
+from app.projects.store import project_dir
 from tests.helpers.book import CH1, CH2, make_book
 from tests.helpers.llm import FakeLLM
 
@@ -246,3 +250,24 @@ def test_an_unexpected_error_in_the_continuity_check_is_logged(client, book, cap
 def test_an_expected_error_in_the_continuity_check_is_not_logged(client, book, caplog):
     client.post(f"/api/projects/{book}/book/review", json={"continuity": True})
     assert [r for r in caplog.records if r.name == "app.book.review"] == []
+
+
+def test_exports_within_a_minute_get_files_of_their_own(client, book, monkeypatch):
+    """The second one must not write over the file that is still being sent for the first."""
+
+    class Now(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 1, 2, 3, 4, tzinfo=tz)
+
+    monkeypatch.setattr(export, "datetime", Now)
+    url = f"/api/projects/{book}/book/export/md"
+    assert client.post(url).status_code == client.post(url).status_code == 200
+    files = sorted(f.name for f in (project_dir(book) / "export").iterdir())
+    assert len(files) == 2
+    assert all("20260102-0304" in name and name.endswith(".md") for name in files)
+    # Also before the first one is written: both may be built at the same time
+    with ThreadPoolExecutor(8) as pool:
+        paths = list(pool.map(lambda _: export.export_path(book, "ssml.zip"), range(40)))
+    assert len(set(paths)) == 40
+    assert all(path.name.endswith(".ssml.zip") for path in paths)

@@ -50,6 +50,7 @@ You write on a desktop PC at home and a laptop on the train. With the context sy
 
 ## Tips and limits
 
+- You can leave the page while **Export project** runs: the file is still offered as a download, and an error is shown when you come back.
 - Projects are not part of the context sync; move them with export and import.
 - A backup folder on the same disk does not protect against a broken disk; use a cloud-synced or external folder, and back up the whole `data/` folder regularly.
 - A volume joins the series that is already on the computer, and the series Bible there stays as it is. If the volume has timeline states, relationships or appendix texts for a series entry that is missing there, the entry is added to the volume's own Story Bible and listed after the import. If BookForge is closed or crashes while a volume is imported that is not on the computer, look at **Projects** after the next start: either the book is there as a volume of its series, or it is not there at all. Then import it again.

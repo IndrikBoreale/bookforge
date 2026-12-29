@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from threading import Lock
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
@@ -340,8 +341,20 @@ def build_epub(book: BookData, path: Path) -> Path:
     return path
 
 
+_naming = Lock()
+_named: set[Path] = set()
+
+
 def export_path(slug: str, fmt: str) -> Path:
+    """A new file for one export: another one within the same minute gets a number."""
     project = projects.get_project(slug)
     stamp = datetime.now().strftime("%Y%m%d-%H%M")
-    name = f"{slugify(project.title)}-{stamp}.{fmt}"
-    return project_dir(slug) / "export" / name
+    folder, base = project_dir(slug) / "export", f"{slugify(project.title)}-{stamp}"
+    with _naming:
+        path, number = folder / f"{base}.{fmt}", 1
+        # `_named`: an export that is still being built has no file yet
+        while path in _named or path.exists():
+            number += 1
+            path = folder / f"{base}-{number}.{fmt}"
+        _named.add(path)
+    return path

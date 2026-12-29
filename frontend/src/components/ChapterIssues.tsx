@@ -3,6 +3,7 @@ import type { LogicIssue } from '../chaptersApi'
 import IssueBadges from './IssueBadges'
 import DecisionCard from './DecisionCard'
 import IssueFixCard from './IssueFixCard'
+import Intro from './ui/Intro'
 
 type Props = {
   slug: string
@@ -14,24 +15,25 @@ type Props = {
   hasDraft: boolean
   /** The editor has unsaved changes: located fixes would overwrite them */
   dirty: boolean
+  /** The chapter is accepted: its text can be saved only after reopening it */
+  locked: boolean
   /** `choice`: the resolution picked on the decision card (M26) */
   onFix: (issue: LogicIssue, choice?: string) => void
   /** The decision a fix was started with, until it has worked out. */
   decision: { issue: number; choice: string } | null
   onDismiss: (issue: LogicIssue) => void
   /** A located fix was applied (M20): the chapter must be reloaded */
-  onFixed: () => void
+  onFixed: (asked: boolean) => void
 }
 
 /** Logic issues from the whole-book check that concern this chapter, to fix or dismiss. */
-export default function ChapterIssues({ slug, issues, fixedIssues, fixParam, busy, hasDraft, dirty, onFix, decision, onDismiss, onFixed }: Props) {
+export default function ChapterIssues({ slug, issues, fixedIssues, fixParam, busy, hasDraft, dirty, locked, onFix, decision, onDismiss, onFixed }: Props) {
   const { t } = useTranslation()
   return (
     <section className="stack issues-card">
       <h4>{t('chapter.issues')}</h4>
-      <p className="muted">{t('chapter.issuesIntro')}</p>
-      <p className="muted">{t('autofix.intro')}</p>
-      {dirty && <p className="hint warn">{t('autofix.unsaved')}</p>}
+      <Intro textKey="chapter.issuesIntro" />
+      {dirty && <p className="hint warn">{t(locked ? 'autofix.unsavedAccepted' : 'autofix.unsaved')}</p>}
       <ul className="issue-list">
         {issues.map((issue) => (
           <li key={issue.id} id={`issue-${issue.id}`} className={issue.id === fixParam ? 'highlight' : undefined}>

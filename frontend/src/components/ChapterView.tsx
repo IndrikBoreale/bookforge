@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { ApiError, type Project } from '../api'
-import { chaptersApi, type ContextPart } from '../chaptersApi'
+import { chaptersApi, type ChapterDetail, type ContextPart } from '../chaptersApi'
 import { countWords } from '../countWords'
 import { outlineApi } from '../outlineApi'
 import { translationApi } from '../translationApi'
@@ -80,30 +80,13 @@ export default function ChapterView({ project, number }: Props) {
   const losesPlan = locked && dirtyMeta && !isTranslation
   const confirmReopen = () => ask(losesPlan ? t('leave.replacesPlan') : '')
 
-  const check = useChapterCheck({
-    slug,
-    number,
-    content,
-    setContent,
-    ensureSaved,
-    setBusy,
-    // Only the status changes; title, notes and editor text stay as they are
-    onChecked: () => void chaptersApi.getChapter(slug, number).then(showChapter).catch(setError),
-  })
-  const { setReport } = check
-
-  const reloadChapter = useCallback(
-    () => chaptersApi.getChapter(slug, number).then((detail) => apply(detail)).catch(setError),
-    [slug, number, apply],
-  )
-
   const unsaved = useUnsaved()
   // Something runs that stores or replaces the input
   const working = ownBusy !== null || requests.all > 0 || passageBusy || autopilotRunning
 
   // Also a request of an earlier view of this chapter (the author left and came back) or of another page
-  // keeps this one busy. Its outcome belongs here too; the reload follows a first load that may still be under way.
-  const { lockingRequest, pollError, refresh, outdated } = useChapterLock({
+  // keeps this one busy. Its outcome belongs here too.
+  const { lockingRequest, pollError, refresh, update, reload: reloadChapter, writes, outdated } = useChapterLock({
     slug,
     number,
     chapter,
@@ -117,14 +100,27 @@ export default function ChapterView({ project, number }: Props) {
     dropsPlan,
     holdsInput: () => passageActive || unsaved((input) => !!input.temporary),
     setError,
-    onEnd: (result, failure) => {
-      if (ownBusy !== null) return
-      if (result) apply(result)
-      else setError(failure)
-      void reloadChapter()
-    },
     onNotCompleted: (request) => setNotice(t(`chapter.notCompleted.${request}`)),
   })
+  // Only the status of the text shown here changes; unsaved input stays
+  const showChecked = (next: ChapterDetail) =>
+    update(next, {
+      expected: (shown) =>
+        next.status === 'auto_checked' && shown.status !== 'approved' && shown.version_count === next.version_count
+          ? { ...shown, status: next.status }
+          : shown,
+    })
+  const check = useChapterCheck({
+    slug,
+    number,
+    content,
+    setContent,
+    ensureSaved,
+    setBusy,
+    onChecked: () => void chaptersApi.getChapter(slug, number).then(showChecked).catch(setError),
+  })
+  const { setReport } = check
+
   const { streamText, started, progress, decision, run, saveMeta, write, stop, fixIssue, expand, dismissIssue, generateBeats, approvePlan, reopenPlan, retranslateChapter, approve, removeChapter } =
     useChapterActions({
       slug,
@@ -145,6 +141,8 @@ export default function ChapterView({ project, number }: Props) {
       setNotice,
       setError,
       refresh,
+      update,
+      writes,
     })
 
   const busy = ownBusy ?? lockingRequest
@@ -346,7 +344,7 @@ ${chapter.beats}`}
               <UnfinishedText
                 unfinished={chapter.unfinished}
                 busy={!!busy}
-                onSeen={() => void run('seen', () => chaptersApi.forgetUnfinished(slug, number).then(() => chaptersApi.getChapter(slug, number)))}
+                onSeen={() => void run('seen', () => chaptersApi.forgetUnfinished(slug, number).then(() => reloadChapter({ tools: true })))}
               />
             )
           }

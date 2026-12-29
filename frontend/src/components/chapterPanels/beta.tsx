@@ -17,7 +17,7 @@ export const panel: ChapterPanel = {
       slug={c.slug}
       number={c.number}
       onShow={c.showInEditor}
-      onAdded={c.reloadChapter}
+      onAdded={() => void c.reloadChapter()}
     />
   ),
 }

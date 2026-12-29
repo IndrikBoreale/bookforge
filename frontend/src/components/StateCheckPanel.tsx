@@ -16,7 +16,7 @@ type Props = {
   number: number
   /** In the chapter view: located fixes of conflicts (M20). disabled while another action
    * runs or the editor has unsaved changes; onApplied reloads the chapter. */
-  fix?: { disabled: boolean; onApplied: () => unknown }
+  fix?: { disabled: boolean; onApplied: (asked: boolean) => unknown }
 }
 
 /** M12: checks a chapter against the recorded state as of the previous chapter. */
