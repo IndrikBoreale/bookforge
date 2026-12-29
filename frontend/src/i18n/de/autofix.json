@@ -36,6 +36,7 @@
       "failed": "Nicht vorgeschlagen: {{n}}. Nutze dafür „Fehler beheben“ im Kapitel.",
       "batchRunning": "Batch läuft seit {{date}}. Die Seite prüft alle 30 Sekunden.",
       "batchEnded": "Letzter Batch fertig am {{date}}: {{done}} vorgeschlagen, {{failed}} fehlgeschlagen, {{skipped}} übersprungen.",
+      "batchLost": "Claude findet die Ergebnisse des letzten Batches ({{date}}) nicht, zum Beispiel weil du eine ältere Sicherung wiederhergestellt hast oder dein API-Schlüssel zu einem anderen Workspace gehört. Trage dann zuerst wieder den alten Schlüssel ein und klicke noch einmal auf „Alle vorschlagen“: Hat Claude die Ergebnisse noch, holt BookForge sie ohne neue Kosten. Sonst entstehen die Vorschläge neu, und das kostet noch einmal.",
       "review": "Prüfen",
       "tip": "Sammelt offene Funde aus Gesamtprüfung, Handlungsfäden und Wiederholungen. Claude schlägt je Fund gezielte Änderungen vor (ein Claude-Aufruf je Fund); geändert wird erst, was du annimmst. „Alle vorschlagen“ gilt für jeden Befund ohne Vorschlag; ab {{n}} Befunden läuft es als Batch zum halben Preis (meist innerhalb einer Stunde). Jeden Vorschlag prüfst du in seinem Kapitel."
     },

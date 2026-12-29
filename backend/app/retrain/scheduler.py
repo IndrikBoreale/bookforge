@@ -146,6 +146,8 @@ def _try(language: str, genre: str, settings: RetrainSettings, today: str) -> st
         _save_state(state)
         dataset.start_neutralize(language, genre)
         return "neutralizing"
+    if rec.new_passages and job and job["status"] == "failed":
+        return None  # The batch is lost: tomorrow it is asked for again, before the training
     state["starts"][key] = state["starts"].get(key, 0) + 1
     _save_state(state)
     runner.start(language, genre)

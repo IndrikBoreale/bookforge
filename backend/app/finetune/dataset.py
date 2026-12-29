@@ -3,6 +3,7 @@ rewrites of own texts (Batch API) and export as JSONL in chat format."""
 
 import difflib
 import json
+import logging
 import random
 from datetime import UTC, datetime
 from typing import Literal
@@ -10,6 +11,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from app import jsonfile
+from app.busy import Busy
 from app.chapters import store as chapters
 from app.chapters.history import author_segments
 from app.config import get_settings
@@ -18,8 +20,8 @@ from app.errors import AppError, bad_request, conflict
 from app.finetune import neutral_cache
 from app.genres import service as genres
 from app.library import store as library
+from app.llm import batch_calls, profiles
 from app.llm import client as llm
-from app.llm import profiles
 from app.llm.typed import batch_result
 from app.projects import store as projects
 from app.projects.models import StyleFamily
@@ -30,6 +32,8 @@ from app.text.analysis import split_paragraphs, words
 Language = Literal["de", "en"]
 Genre = StyleFamily  # the style model exists per family, not per genre
 Readiness = Literal["too_little", "first_try", "good"]
+
+log = logging.getLogger(__name__)
 
 FIRST_TRY_WORDS = 20_000
 GOOD_WORDS = 50_000
@@ -159,7 +163,47 @@ def _job_info(row) -> dict | None:
     }
 
 
+_starts = Busy()  # (language, genre) of a start on its way
+
+
+def _close(row, status: str, results: dict[str, str] | None = None, failed: int = 0) -> None:
+    with connect() as conn:
+        conn.execute(
+            "UPDATE finetune_jobs SET status = ?, results = ?, failed = ?, finished_at = ?"
+            " WHERE id = ?",
+            (
+                status,
+                json.dumps(results or {}, ensure_ascii=False),
+                failed,
+                datetime.now(UTC).isoformat(),
+                row["id"],
+            ),
+        )
+
+
+def _resumed(row, passages: list[str]) -> bool:
+    """Whether the last job had lost its batch, but goes on as the API has it now. `passages`:
+    those without a neutral version; others in the batch are of no use any more."""
+    if row is None or row["status"] != "failed":
+        return False
+    if not set(json.loads(row["passages"])) & set(passages):
+        return False
+    if not llm.batch_is_there(row["batch_id"]):
+        return False
+    with connect() as conn:
+        conn.execute(
+            "UPDATE finetune_jobs SET status = 'in_progress', finished_at = NULL WHERE id = ?",
+            (row["id"],),
+        )
+    return True
+
+
 def start_neutralize(language: str, genre: str) -> dict | None:
+    with _starts.guard((language, genre), "finetune.job_running"):
+        return _start(language, genre)
+
+
+def _start(language: str, genre: str) -> dict | None:
     """Submit a batch for the passages without a cached neutral version. If every
     passage is cached, no batch is sent and the last job is returned unchanged."""
     row = _job_row(language, genre)
@@ -171,6 +215,8 @@ def start_neutralize(language: str, genre: str) -> dict | None:
     passages = neutral_cache.uncached(language, genre, passages)
     if not passages:
         return _job_info(row)
+    if _resumed(row, passages):
+        return _job_info(_job_row(language, genre))
     requests = [
         llm.batch_request(
             f"p-{i}",
@@ -199,9 +245,16 @@ def start_neutralize(language: str, genre: str) -> dict | None:
 
 def poll_neutralize(language: str, genre: str) -> dict | None:
     row = _job_row(language, genre)
-    if row is None or row["status"] == "ended":
+    if row is None or row["status"] != "in_progress":
         return _job_info(row)
-    info = llm.batch_poll(row["batch_id"])
+    try:
+        info = llm.batch_poll(row["batch_id"])
+    except AppError as exc:
+        if not batch_calls.is_lost(exc):
+            raise
+        log.warning("The batch of neutral versions %s-%s is lost: %s", language, genre, exc.detail)
+        _close(row, "failed")
+        return _job_info(_job_row(language, genre))
     if info["status"] != "ended":
         return _job_info(row)
     results: dict[str, str] = {}
@@ -211,23 +264,14 @@ def poll_neutralize(language: str, genre: str) -> dict | None:
             results[key.removeprefix("p-")] = batch_result(outcome)
         except AppError:
             failed += 1
-    with connect() as conn:
-        conn.execute(
-            "UPDATE finetune_jobs SET status = 'ended', results = ?, failed = ?, finished_at = ?"
-            " WHERE id = ?",
-            (
-                json.dumps(results, ensure_ascii=False),
-                failed,
-                datetime.now(UTC).isoformat(),
-                row["id"],
-            ),
-        )
+    # First the versions, then the job: a stop in between only stores them once more
     passages = json.loads(row["passages"])
     neutral_cache.store(
         language,
         genre,
         ((passages[int(i)], text) for i, text in results.items() if int(i) < len(passages)),
     )
+    _close(row, "ended", results, failed)
     return _job_info(_job_row(language, genre))
 
 

@@ -17,7 +17,7 @@ export type StyleModelStatus = {
   correction_pairs: number
   neutral_pairs: number
   estimated_cost_usd: number
-  job: { status: 'in_progress' | 'ended'; passages: number; done: number; failed: number; created_at: string } | null
+  job: { status: 'in_progress' | 'ended' | 'failed'; passages: number; done: number; failed: number; created_at: string } | null
   export: { train: number; val: number; created_at: string; folder: string } | null
   model: { status: string; language: string; genre?: string | null; base_model: string; trained_at?: string; train_examples?: number; loaded?: boolean; version?: string | null; training?: boolean } | null
 }

@@ -18,10 +18,11 @@ from app.beta_readers.models import BetaJob, ModelChoice, Persona, RunRequest
 from app.clock import now_iso
 from app.config import get_settings
 from app.costs.tracker import usage_context
-from app.errors import AppError, bad_request, conflict
+from app.errors import AppError, bad_request
 from app.jobs import threads
 from app.jobs.registry import Entry, register_kind
 from app.jobs.sources import batch_entry, polled
+from app.llm import batch_calls
 from app.llm import client as llm
 from app.projects import store as projects
 
@@ -116,10 +117,38 @@ def _submit_reactions(slug: str, job: dict):
 
 
 def start(slug: str, request: RunRequest) -> BetaJob:
+    projects.get_project(slug)
+    with JOBS.starting(slug, "beta.job_running"):
+        return _start(slug, request)
+
+
+def _resumed(slug: str, draft: dict, book: reading.Book) -> bool:
+    """Whether the last run had lost its batch, but goes on as the API has it now: only for the
+    same run (`draft`) of the same texts and, in phase B, the same readers."""
+    job = _row(slug)
+    if (
+        job is None
+        or job["status"] != "failed"
+        or job["errors"].get("report") not in batch_calls.LOST
+    ):
+        return False
+    if any(job[name] != value for name, value in draft.items()):
+        return False
+    if job["phase"] == "reactions":
+        _system, planned, _reused = plan_reactions(slug, job)
+        now = {str(n): [input_hash, text_hash] for n, _, input_hash, text_hash in planned}
+        same = now == job["hashes"].get("reactions")
+    else:
+        recaps = job["hashes"].get("recaps", {})
+        same = all(book.hashes.get(int(n)) == text for n, text in recaps.items())
+    if not same:
+        return False
+    errors = {k: v for k, v in job["errors"].items() if k != "report"}
+    return JOBS.resume(slug, job["id"], job["batch_id"], errors=errors)
+
+
+def _start(slug: str, request: RunRequest) -> BetaJob:
     project = projects.get_project(slug)
-    job = latest_job(slug)
-    if job and job.status == "in_progress":
-        raise conflict("beta.job_running")
     personas = active_personas(slug)
     if not personas:
         raise bad_request("beta.no_personas")
@@ -134,6 +163,8 @@ def start(slug: str, request: RunRequest) -> BetaJob:
         "chapters": selected,
         "personas": [p.id for p in personas],
     }
+    if _resumed(slug, draft, book):
+        return latest_job(slug)
     with usage_context(action=ACTION):
         batch_id, recap_hashes = _submit_recaps(project, book, needed_recaps(book, selected), model)
         if batch_id:
@@ -156,7 +187,7 @@ def poll(slug: str) -> BetaJob | None:
         return job  # another poll or the report thread holds the job
     try:
         with usage_context(action=ACTION):
-            report_due = _advance(slug, job.id)
+            report_due = _advance_or_give_up(slug, job.id)
         if report_due:  # the report thread takes over the claim and releases it
             threads.spawn(lambda: _build_report(slug, job.id, mine), name="beta-report")
     except BaseException:
@@ -165,6 +196,19 @@ def poll(slug: str) -> BetaJob | None:
     if not report_due:
         batch_jobs.release(slug, TABLE, job.id, mine)
     return latest_job(slug)
+
+
+def _advance_or_give_up(slug: str, job_id: int) -> bool:
+    """`_advance`; a run whose batch the API has lost ends as failed (phase and batch stay)."""
+    try:
+        return _advance(slug, job_id)
+    except AppError as exc:
+        if not batch_calls.is_lost(exc):
+            raise
+        code = exc.detail["code"]
+        log.warning("The batch of a beta reading run of %s is lost: %s", slug, code)
+        JOBS.close(slug, job_id, "failed", errors={**_row(slug, job_id)["errors"], "report": code})
+        return False
 
 
 def _build_report(slug: str, job_id: int, mine: str) -> None:

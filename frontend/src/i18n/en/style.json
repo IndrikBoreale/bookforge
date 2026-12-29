@@ -39,6 +39,7 @@
     "export": "Export training data",
     "jobRunning": "Claude is creating {{n}} neutral versions, status is checked every 30 seconds.",
     "jobDone": "{{done}} neutral versions done, {{failed}} failed.",
+    "jobLost": "Claude does not find the last neutral versions, for example because your API key belongs to another workspace. In that case put the old key back first and create them again: if Claude still has them, BookForge fetches them at no new cost. Otherwise they are made anew, which costs money again.",
     "pairs": "Training pairs: {{corrections}} from your corrections, {{neutral}} from neutral versions.",
     "exported": "Exported: {{train}} training and {{val}} validation examples ({{date}}).",
     "training": "Training in WSL2",

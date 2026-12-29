@@ -63,9 +63,13 @@ def anthropic_batch_submit(requests: list[dict[str, Any]]) -> str:
 
 
 @contextmanager
-def _not_found():
-    """Only the API itself may say that a batch does not exist: a 404 can also come from a proxy."""
+def _reading():
+    """Only the API itself may say that a batch does not exist: a 404 can also come from a proxy.
+    While the results are read, the SDK passes on the errors of its HTTP library (#568). They are
+    mapped only here: a direct call that breaks off is billed and must not look as if it may be
+    repeated (batch_repeat.TEMPORARY)."""
     import anthropic
+    import httpx
 
     try:
         yield
@@ -73,6 +77,8 @@ def _not_found():
         if exc.type == "not_found_error":
             raise AppError(400, "batch.unknown") from None
         raise status_error(exc.status_code, str(exc)) from None
+    except httpx.TransportError:
+        raise AppError(502, "llm.connection_error") from None
 
 
 def anthropic_batch_poll(batch_id: str) -> dict[str, Any]:
@@ -80,7 +86,7 @@ def anthropic_batch_poll(batch_id: str) -> dict[str, Any]:
     {"ok": True, "text": ...} or {"ok": False, "error": message-key}.
     Raises `batch.unknown` or `batch.no_results` if they are lost (batch_calls.is_lost)."""
     client = _client()
-    with _translate_errors(""), _not_found():
+    with _translate_errors(""), _reading():
         batch = client.messages.batches.retrieve(batch_id)
         counts = batch.request_counts
         info: dict[str, Any] = {
@@ -147,6 +153,19 @@ def batch_ask(batch_id: str) -> dict[str, Any]:
     if _batch_poll is anthropic_batch_poll and not get_settings().api_key_configured:
         raise AppError(400, "llm.no_api_key")
     return _batch_poll(batch_id)
+
+
+def batch_is_there(batch_id: str) -> bool:
+    """Whether the API has a batch that it had lost (batch_calls.is_lost), e.g. as the former API
+    key is back. If the API cannot be asked, its error is raised: whoever would pay for a new batch
+    does not know yet if that is needed."""
+    try:
+        batch_ask(batch_id)
+    except AppError as exc:
+        if batch_calls.is_lost(exc):
+            return False
+        raise
+    return True
 
 
 def batch_poll(
