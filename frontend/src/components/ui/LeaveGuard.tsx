@@ -17,7 +17,7 @@ type Props = {
   onDiscard: () => void
   /** The author stays, maybe while `onSave` is still running. */
   onStay: () => void
-  /** The question opens or is over. */
+  /** The question opens, or is over: the author stays or has left. */
   onAsking: (now: boolean) => void
 }
 
@@ -41,7 +41,7 @@ export default function LeaveGuard({ dirty, onStay, onAsking, ...dialog }: Props
     [dirty, stepBlocked],
   )
   const blocker = useBlocker(shouldBlock)
-  const asking = blocker.state === 'blocked'
+  const asking = blocker.state !== 'unblocked' // also while the next page still loads
   const latestOnAsking = useRef(onAsking)
   useLayoutEffect(() => {
     latestOnAsking.current = onAsking
