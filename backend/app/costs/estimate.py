@@ -60,6 +60,12 @@ class Estimate(BaseModel):
     exceeds_budget: bool
 
 
+type Figures = tuple[str, bool, int, int, int] | tuple[str, bool, int, int, int, float]
+"""model, batch, calls, input tokens, output tokens and optionally an own cost in USD."""
+type Requests = list[tuple[int, int]]
+"""Input and output tokens per call."""
+
+
 def _ratio(model: str | None) -> float:
     """`model` matters for the older tokenizer only; the project is the request's."""
     return calibration.chars_per_token(model, tracker.current().project).chars_per_token
@@ -74,16 +80,30 @@ def word_tokens(words: int, model: str | None = None) -> int:
     return int(words * CHARS_PER_WORD / _ratio(model))
 
 
+def price_each(model: str, requests: Requests, batch: bool = False) -> float:
+    """Each call is priced by itself, as a higher price for long prompts applies per call: neither
+    to their sum, nor hidden in their average if only one is long."""
+    return sum(
+        pricing.cost_usd(model, batch=batch, input_tokens=inp, output_tokens=out)
+        for inp, out in requests
+    )
+
+
+def figures(model: str, batch: bool, requests: Requests) -> Figures:
+    """What an estimator returns for calls of different lengths."""
+    inp, out = (sum(tokens) for tokens in zip(*requests, strict=True)) if requests else (0, 0)
+    return model, batch, len(requests), inp, out, price_each(model, requests, batch)
+
+
 def price(model: str, calls: int, inp: int, out: int, batch: bool = False) -> float:
-    """Cost of `calls` calls with these totals. Each is priced by itself (at their average),
-    as a higher price for long prompts applies per call, not to their sum."""
+    """Cost of `calls` calls of the same length with these totals (else `price_each`)."""
     if not calls:
         return 0.0
     each = {"input_tokens": round(inp / calls), "output_tokens": round(out / calls)}
     return pricing.cost_usd(model, batch=batch, **each) * calls
 
 
-def _review(slug: str, batch: bool = False) -> tuple[str, bool, int, int, int]:
+def _review(slug: str, batch: bool = False) -> Figures:
     from app.book import review, review_chunks
     from app.generation import context
 
@@ -92,39 +112,36 @@ def _review(slug: str, batch: bool = False) -> tuple[str, bool, int, int, int]:
     book = review._book_chapters(slug)
     text = "".join(content for _n, _title, content in book)
     model = profiles.model("book_review")
-    parts = len(review_chunks.parts(book))
-    if not review_chunks.needs_parts(book, bible):
+    if not review_chunks.needs_parts(book, bible, slug):
         return model, batch, 1, tokens(bible + text, model) + PROMPT_OVERHEAD, REVIEW_OUTPUT
     # Long book: one call per part and a synthesis, each with the shared context (Bible and
     # chapter summaries) and the parts' findings feeding the synthesis
     summaries = "".join(c.summary for c in chapters.list_chapters(slug))
-    calls = parts + 1
     shared = tokens(bible + summaries, model) + PROMPT_OVERHEAD
-    return (
-        model,
-        batch,
-        calls,
-        tokens(text, model) + calls * shared + parts * REVIEW_OUTPUT // 2,
-        (calls * REVIEW_OUTPUT),
-    )
+    parts = review_chunks.parts(book)
+    requests = [
+        (shared + tokens("".join(content for _n, _title, content in part), model), REVIEW_OUTPUT)
+        for part in parts
+    ]
+    requests.append((shared + len(parts) * REVIEW_OUTPUT // 2, REVIEW_OUTPUT))
+    return figures(model, batch, requests)
 
 
-def _translation(slug: str) -> tuple[str, bool, int, int, int]:
+def _translation(slug: str) -> Figures:
     from app.translation import service
 
     _target, source = service.require_translation(slug)
     numbers = service.require_chapters(slug, source.slug)
     model = profiles.model("translation_chapter")
     system = tokens(service.system_prompt(slug), model)
-    input_tokens = output = 0
+    requests = []
     for n in numbers:
-        input_tokens += system + tokens(service._chapter_prompt(source.slug, n), model)
+        prompt = tokens(service._chapter_prompt(source.slug, n), model)
         content = chapters.current_content(source.slug, n)
-        output += int(tokens(content, model) * 1.1) + THINKING_ALLOWANCE
-    # Title and book details
-    input_tokens += system + PROMPT_OVERHEAD
-    output += 2000
-    return model, True, len(numbers) + 1, input_tokens, output
+        output = int(tokens(content, model) * 1.1) + THINKING_ALLOWANCE
+        requests.append((system + prompt, output))
+    requests.append((system + PROMPT_OVERHEAD, 2000))  # Title and book details
+    return figures(model, True, requests)
 
 
 def _chapter(
@@ -204,8 +221,6 @@ def _clarify(slug: str, number: int) -> tuple[str, bool, int, int, int]:
     )
 
 
-type Figures = tuple[str, bool, int, int, int] | tuple[str, bool, int, int, int, float]
-"""model, batch, calls, input tokens, output tokens and optionally an own cost in USD."""
 type Estimator = Callable[[str, int | None, Collection[str]], Figures]
 
 _estimators: dict[str, tuple[Estimator, bool]] = {}

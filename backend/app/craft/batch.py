@@ -9,7 +9,7 @@ from collections.abc import Callable, Collection
 
 from app.chapters import store as chapters
 from app.checks.runner import content_hash
-from app.costs.estimate import THINKING_ALLOWANCE, register_estimator, tokens
+from app.costs.estimate import THINKING_ALLOWANCE, figures, register_estimator, tokens
 from app.craft import service
 from app.errors import AppError
 from app.llm import profiles
@@ -91,13 +91,10 @@ def _args(request) -> dict:
 
 
 def estimate(slug: str, _chapter: int | None = None, _exclude: Collection[str] = ()):
-    numbers = todo(slug)
-    inp = 0
-    for n in numbers:
-        request = service.review_request(slug, n)
-        inp += tokens(request.system) + tokens(request.prompt)
-    out = len(numbers) * (REVIEW_OUTPUT + THINKING_ALLOWANCE)
-    return profiles.model("craft"), True, len(numbers), inp, out
+    requests = [service.review_request(slug, n) for n in todo(slug)]
+    out = REVIEW_OUTPUT + THINKING_ALLOWANCE
+    sizes = [(tokens(r.system) + tokens(r.prompt), out) for r in requests]
+    return figures(profiles.model("craft"), True, sizes)
 
 
 register_estimator("craft_batch", estimate)

@@ -1,4 +1,5 @@
-"""What the recorded calls say (M32): usage per call profile and unusually expensive calls."""
+"""What the recorded calls say (M32): usage per call profile, unusually expensive calls and a
+prompt cache that is written and never read."""
 
 from datetime import UTC, datetime, timedelta
 from statistics import median
@@ -17,6 +18,9 @@ FACTOR = 3.0
 MIN_EXTRA_USD = 0.25
 RECENT = timedelta(days=30)
 MAX_NOTES = 3
+# How long a cache entry lives (llm/blocks.py), from the start of the call that wrote it
+LIFETIME = timedelta(minutes=5)
+LIFETIME_1H = timedelta(hours=1)
 
 
 class ProfileUsage(UsageRow):
@@ -34,6 +38,15 @@ class UnusualCall(BaseModel):
     usual_usd: float
     created_at: datetime
     variant: str | None = None  # The plot variant it was made in
+
+
+class UnreadCache(BaseModel):
+    """A function whose last calls all wrote to the prompt cache and never read from it."""
+
+    profile: str
+    calls: int  # Those in a row that could have read what the call before had written
+    extra_usd: float  # What they cost more than if they had read it
+    variant: str | None = None  # The plot variant they were made in
 
 
 def by_profile(where: str = "", params: tuple = ()) -> list[ProfileUsage]:
@@ -108,3 +121,51 @@ def unusual_calls(where: str, params: tuple, slug: str) -> list[UnusualCall]:
             if cost > limit and r["created_at"] >= since
         ]
     return sorted(found, key=lambda c: c.cost_usd, reverse=True)[:MAX_NOTES]
+
+
+def _started(row) -> datetime:
+    return datetime.fromisoformat(row["created_at"]) - timedelta(
+        milliseconds=row["duration_ms"] or 0
+    )
+
+
+def _could_read(row, before) -> bool:
+    """Whether what `before` wrote was there and alive when this call began."""
+    lifetime = LIFETIME_1H if before["cache_write_1h_tokens"] else LIFETIME
+    began = _started(row)
+    answered = datetime.fromisoformat(before["created_at"])
+    return answered <= began <= _started(before) + lifetime
+
+
+def unread_caches(where: str, params: tuple, slug: str) -> list[UnreadCache]:
+    """The functions of `slug` and its variants whose cache does not work (any more): the last calls
+    that could have read an entry of the call before all wrote a new one instead. Calls with a long
+    pause between them are normal and do not count, nor do batch calls, which run side by side."""
+    since = (datetime.now(UTC) - RECENT).isoformat()
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT project, profile, model, batch, cost_usd, cache_read_tokens,"
+            " cache_write_tokens, cache_write_1h_tokens, duration_ms, created_at FROM llm_usage"
+            f" {where} {'AND' if where else 'WHERE'} profile IS NOT NULL AND NOT batch"
+            " AND created_at >= ? AND cache_read_tokens + cache_write_tokens > 0 ORDER BY id",
+            (*params, since),
+        ).fetchall()
+    groups: dict[tuple[str, str, str], list] = {}
+    for row in rows:
+        groups.setdefault((row["project"], row["profile"], row["model"]), []).append(row)
+    table = pricing.get_pricing()
+    found = []
+    for (project, profile, _model), group in groups.items():
+        unread = []
+        for before, row in zip([None, *group], group, strict=False):
+            if row["cache_read_tokens"]:
+                unread = []
+            elif before is not None and _could_read(row, before):
+                unread.append(row)
+        extra = sum(row["cost_usd"] - _warm_cost(row, table) for row in unread)
+        if len(unread) >= MIN_CALLS and extra >= MIN_EXTRA_USD:
+            variant = project if project != slug else None
+            found.append(
+                UnreadCache(profile=profile, calls=len(unread), extra_usd=extra, variant=variant)
+            )
+    return sorted(found, key=lambda c: c.extra_usd, reverse=True)[:MAX_NOTES]

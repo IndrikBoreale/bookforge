@@ -68,7 +68,7 @@ def test_an_answer_that_just_ends_is_a_lost_connection(monkeypatch, events):
         assert code_of(lambda: list(llm.stream(**ASK, **call))) == "llm.connection_error"
     rows = usage_rows()
     # Nothing was billed before the first event. Else the output is estimated from the text.
-    tokens = {3 if len(events) > 1 else 1}
+    tokens = {6 if len(events) > 1 else 1}
     assert [row["stop_reason"] for row in rows] == ["aborted"] * (2 if events else 0)
     assert {row["output_tokens"] for row in rows} == (tokens if events else set())
 

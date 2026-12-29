@@ -77,12 +77,13 @@ def role_model(role: Role) -> str:
 
 def overrides() -> ProfileOverrides:
     """The settings of `data/ai-profiles.json` that apply."""
+    return read_overrides()[0]
+
+
+def read_overrides() -> tuple[ProfileOverrides, bool]:
+    """`overrides`, and whether `data/ai-profiles.json` also says something that does not apply.
+    From one read, so a file locked for a moment is never taken for one without settings."""
     return stored.load(all_profiles())
-
-
-def ignores_overrides() -> bool:
-    """Whether `data/ai-profiles.json` says something that does not apply."""
-    return stored.ignores(all_profiles())
 
 
 def save_overrides(changed: ProfileOverrides) -> ProfileOverrides:

@@ -4,7 +4,7 @@ import CalibrationNote from './CalibrationNote'
 import { useMoney, useProfileLabel } from './useCosts'
 import Intro from './ui/Intro'
 
-/** Projection to the end of the book and the note on unusually expensive calls. */
+/** Projection to the end of the book and the notes on unusually expensive calls and an unread cache. */
 export default function CostOutlook({ insight }: { insight: ProjectInsight }) {
   const { t } = useTranslation()
   const money = useMoney()
@@ -26,6 +26,24 @@ export default function CostOutlook({ insight }: { insight: ProjectInsight }) {
                   function: profileLabel(c.profile),
                   cost: money(c.cost_usd),
                   usual: money(c.usual_usd),
+                })}
+                {c.variant && ` ${t('costs.unusualVariant', { name: c.variant })}`}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {insight.unread.length > 0 && (
+        <>
+          <h4>{t('costs.unread')}</h4>
+          <Intro textKey="costs.unreadIntro" />
+          <ul>
+            {insight.unread.map((c, i) => (
+              <li key={i}>
+                {t('costs.unreadItem', {
+                  function: profileLabel(c.profile),
+                  calls: c.calls,
+                  cost: money(c.extra_usd),
                 })}
                 {c.variant && ` ${t('costs.unusualVariant', { name: c.variant })}`}
               </li>

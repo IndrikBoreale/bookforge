@@ -6,7 +6,7 @@ import pytest
 
 from app.config import get_settings
 from app.db import connect
-from app.llm import profiles
+from app.llm import overrides, profiles
 
 URL = "/api/costs/ai-preset"
 PROFILES_URL = "/api/costs/ai-profiles"
@@ -119,7 +119,7 @@ def test_a_preset_does_not_replace_own_settings_without_consent(client):
     assert_kept(client, path.read_text("utf-8"))
 
 
-@pytest.mark.parametrize(
+IGNORED = pytest.mark.parametrize(
     "content",
     [
         "{broken",
@@ -130,5 +130,61 @@ def test_a_preset_does_not_replace_own_settings_without_consent(client):
         '{"profile": {}, "profiles": {}}',
     ],
 )
+
+
+@IGNORED
 def test_a_file_that_is_not_read_fully_counts_as_own_settings(client, content):
     assert_kept(client, write(content))
+
+
+SAVE = {"profiles": {"draft": {"effort": "medium"}}}
+CHANGES = {
+    "save": lambda client, **own: client.patch(PROFILES_URL, json={**SAVE, **own}),
+    "reset": lambda client, **own: client.delete(f"{PROFILES_URL}/clarify", params=own),
+    "reset all": lambda client, **own: client.delete(PROFILES_URL, params=own),
+}
+
+
+@IGNORED
+@pytest.mark.parametrize("change", CHANGES.values(), ids=CHANGES)
+def test_a_change_does_not_drop_what_is_ignored_without_consent(client, content, change):
+    path = get_settings().bookforge_data / "ai-profiles.json"
+    write(content)
+    assert client.get(PROFILES_URL).json()["ignored"] is True
+
+    refused = change(client)
+    assert refused.status_code == 409
+    assert refused.json()["detail"]["code"] == "costs.ai_own_settings"
+    assert path.read_text("utf-8") == content
+
+    agreed = change(client, replace_own=True)
+    assert agreed.status_code == 200 and agreed.json()["ignored"] is False
+
+
+def test_own_settings_that_all_apply_are_changed_without_a_question(client):
+    write('{"profiles": {"clarify": {"effort": "low"}, "rewrite_passage": {"effort": "low"}}}')
+    assert client.get(PROFILES_URL).json()["ignored"] is False
+    for change in CHANGES.values():
+        assert change(client).status_code == 200
+
+
+def test_a_refused_value_is_named_before_anyone_is_asked(client):
+    write("{broken")
+    patch = {"profiles": {"draft": {"model": "no model"}}}
+    response = client.patch(PROFILES_URL, json=patch)
+    assert response.json()["detail"]["code"] == "costs.ai_model_invalid"
+
+
+@pytest.mark.parametrize("name", ["save", "reset"])
+def test_a_file_locked_for_a_moment_loses_nothing(client, monkeypatch, name):
+    """The settings and whether some are ignored come from the same read."""
+    content = write('{"profiles": {"clarify": {"effort": "low"}, "craft": {"effort": "low"}}}')
+    read, tries = overrides._read, []
+
+    def locked_once(path):
+        tries.append(path)
+        return (None, "locked") if len(tries) == 1 else read(path)
+
+    monkeypatch.setattr(overrides, "_read", locked_once)
+    assert CHANGES[name](client).status_code == 409
+    assert (get_settings().bookforge_data / "ai-profiles.json").read_text("utf-8") == content

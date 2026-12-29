@@ -84,6 +84,16 @@ def _book(slug: str) -> str:
     return book_of(slug)
 
 
+def _belongs(slug: str | None) -> tuple[str | None, str | None]:
+    """The book a call counts towards, and the original if that is a translation."""
+    from app.projects import store as projects
+
+    project = projects.stored(slug) if slug else None
+    if project is None:
+        return slug, None
+    return project.variant_of or slug, project.translation_of
+
+
 def record(
     model: str,
     usage: Any,
@@ -102,17 +112,18 @@ def record(
     tokens = usage_dict(usage)
     cost = pricing.cost_usd(model, batch=batch, **tokens)
     pricing.warn_if_unknown(model)
+    book, original = _belongs(ctx.project)
     with connect() as conn:
         if once is not None and not once(conn):
             return 0.0
         conn.execute(
             "INSERT INTO llm_usage (project, book, chapter, action, model, batch, input_tokens,"
             " output_tokens, cache_read_tokens, cache_write_tokens, cost_usd, created_at, profile,"
-            " effort, duration_ms, stop_reason, cache_write_1h_tokens, prompt_chars)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " effort, duration_ms, stop_reason, cache_write_1h_tokens, prompt_chars, original)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 ctx.project,
-                _book(ctx.project) if ctx.project else None,
+                book,
                 chapter if chapter is not None else ctx.chapter,
                 ctx.action,
                 model,
@@ -129,6 +140,7 @@ def record(
                 info.stop_reason,
                 tokens["cache_write_1h_tokens"],
                 info.prompt_chars,
+                original,
             ),
         )
     return cost
@@ -275,13 +287,15 @@ def project_usage(slug: str) -> ProjectUsage:
         )
 
 
-def spent_by_book() -> dict[str, float]:
-    """What each book has cost so far, with its plot variants."""
+def spent_by_book() -> list[tuple[str, str | None, float]]:
+    """What each book has cost so far, with its plot variants; next to the book the original its
+    calls were recorded with, if it was a translation then."""
     with connect() as conn:
         rows = conn.execute(
-            "SELECT book, SUM(cost_usd) FROM llm_usage WHERE book IS NOT NULL GROUP BY book"
+            "SELECT book, original, SUM(cost_usd) FROM llm_usage WHERE book IS NOT NULL"
+            " GROUP BY book, original"
         )
-        return {book: spent for book, spent in rows}
+        return [tuple(row) for row in rows]
 
 
 def last_call() -> int:

@@ -4,7 +4,7 @@ import pytest
 
 from app.bible import store as bible
 from app.bible.models import EntityCreate, EntityUpdate
-from app.book import review_batch, review_chunks
+from app.book import review, review_batch, review_chunks
 from app.book.review import _Findings
 from app.chapters import store as chapters
 from app.chapters.models import ChapterCreate
@@ -14,6 +14,7 @@ from app.projects import store as projects
 from app.projects.models import ContextBudget, ProjectUpdate
 from tests.helpers.llm import FakeBatch, FakeLLM
 from tests.helpers.long_book import big_bible, write_book
+from tests.helpers.usage_rows import measured
 
 RECAP_KEY = T["de"]["recap_system"][:40]
 
@@ -128,6 +129,50 @@ def test_book_below_the_threshold_keeps_the_single_call(client, slug, monkeypatc
     fake = FakeLLM({_Findings: {"findings": [FINDING]}}, strict=True).install()
     report = client.post(f"/api/projects/{slug}/book/review", json={"continuity": True}).json()
     assert len(report["continuity"]) == 1 and len(fake.calls) == 1
+
+
+def test_the_measured_characters_per_token_decide_about_the_split(client, slug, monkeypatch):
+    write_book(slug, 4, words=300)
+    monkeypatch.setattr(review_chunks, "PART_WORDS", 1200)
+    book = [(n, "", chapters.current_content(slug, n)) for n in range(1, 5)]
+    # Between the two: 2.0 characters per token are above the limit, 3.5 below
+    chars = sum(len(text) for _n, _title, text in book)
+    monkeypatch.setattr(review_chunks, "SINGLE_CALL_TOKENS", chars // 3)
+    assert review_chunks.needs_parts(book, "", slug)
+    measured(slug, 3.5)
+    assert not review_chunks.needs_parts(book, "", slug)
+
+
+@pytest.mark.parametrize("parts_first", [False, True])
+def test_a_kept_batch_goes_on_although_the_measured_value_changed(
+    client, slug, monkeypatch, parts_first
+):
+    """The other way would pay for the book once more."""
+    write_book(slug, 4, words=300)
+    monkeypatch.setattr(review_chunks, "PART_WORDS", 1200)
+    monkeypatch.setattr(review_batch, "POLL_SECONDS", 0)
+    book = [(n, "", chapters.current_content(slug, n)) for n in range(1, 5)]
+
+    class Stop(Exception):
+        pass
+
+    def stop(_phase, _done):
+        raise Stop
+
+    batch = FakeBatch(
+        lambda custom_id, params: PART if "part" in custom_id else {"findings": [FINDING]},
+        status="in_progress",
+    ).install()
+    monkeypatch.setattr(review_chunks, "needs_parts", lambda *args: parts_first)
+    with pytest.raises(Stop):
+        review.continuity(slug, book, review_batch.waiting(stop, lambda custom_id: True))
+    monkeypatch.setattr(review_chunks, "needs_parts", lambda *args: not parts_first)
+    batch.status = "ended"
+    going_on = review_batch.waiting(lambda phase, done: None, lambda custom_id: True)
+    assert review.continuity(slug, book, going_on)
+    sent = [r["custom_id"] for requests in batch.batches for r in requests]
+    parts = ["book-review-part-1", "book-review-part-2"]
+    assert sent == [*(parts if parts_first else []), "book-review"]
 
 
 def test_long_book_review_as_batch(client, slug, monkeypatch):

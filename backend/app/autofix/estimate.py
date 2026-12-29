@@ -17,6 +17,7 @@ from app.costs import calibration
 from app.costs.estimate import (
     PROMPT_OVERHEAD,
     THINKING_ALLOWANCE,
+    figures,
     price,
     register_estimator,
     tokens,
@@ -38,22 +39,23 @@ def estimate(slug: str) -> tuple[str, bool, int, int, int, float]:
     project = projects.get_project(slug)
     ids = candidates(slug)
     shared = tokens(context.system_prompt(project)) + tokens(book_prefix(slug, project.language))
-    inp = out = locates = 0
+    requests = []
+    locates = 0
     for issue_id in ids:
         issue = chapter_issues.get_issue(slug, issue_id)
         # Threads and setups: one Haiku pick over all candidate chapters, usually one passage
         involved = 1 if issue.source in PLAN_SOURCES else len(issue.chapters) or 1
         finding = issue.quote + issue.explanation + issue.suggestion
-        inp += shared + tokens(finding) + PROMPT_OVERHEAD
+        inp = shared + tokens(finding) + PROMPT_OVERHEAD
         inp += word_tokens(involved * PASSAGE_WORDS)
-        out += involved * EDIT_TOKENS + THINKING_ALLOWANCE
+        requests.append((inp, involved * EDIT_TOKENS + THINKING_ALLOWANCE))
         locates += 0 if issue.source == REPETITION else involved  # Positions are known
-    batch = len(ids) >= BATCH_FROM
-    model = profiles.model("autofix_propose")
-    cost = price(model, len(ids), inp, out, batch)
+    model, batch, calls, inp, out, cost = figures(
+        profiles.model("autofix_propose"), len(ids) >= BATCH_FROM, requests
+    )
     locate_in, locate_out = locates * LOCATE_INPUT, locates * LOCATE_OUTPUT
     cost += price(profiles.model("autofix_locate"), locates, locate_in, locate_out)
-    return model, batch, len(ids) + locates, inp + locate_in, out + locate_out, cost
+    return model, batch, calls + locates, inp + locate_in, out + locate_out, cost
 
 
 register_estimator("autofix", lambda slug, chapter, exclude: estimate(slug))

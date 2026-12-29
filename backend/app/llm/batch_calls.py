@@ -38,8 +38,25 @@ def _prompt_chars(params: dict[str, Any]) -> int:
     return chars + (len(content) if isinstance(content, str) else 0)
 
 
-def request_hash(params: dict[str, Any]) -> str:
+def _hash(params: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(params, sort_keys=True).encode()).hexdigest()
+
+
+def _unmarked(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {k: _unmarked(v) for k, v in value.items() if k != "cache_control"}
+    return [_unmarked(v) for v in value] if isinstance(value, list) else value
+
+
+def request_hash(params: dict[str, Any]) -> str:
+    """Without the cache markers: they follow the measured characters per token, which may change
+    while the batch is out, and never change the answer."""
+    return _hash(_unmarked(params))
+
+
+def same_request(sent: str | None, params: dict[str, Any]) -> bool:
+    """Whether `sent` is the hash of this request; older versions hashed the markers too."""
+    return sent is not None and sent in (request_hash(params), _hash(params))
 
 
 def _prune(conn: sqlite3.Connection) -> None:

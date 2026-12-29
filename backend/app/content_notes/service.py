@@ -23,7 +23,7 @@ from app.content_notes.models import (
     RatingAnswer,
     StoredNotes,
 )
-from app.costs.estimate import register_estimator, tokens
+from app.costs.estimate import figures, register_estimator, tokens
 from app.errors import AppError, bad_request
 from app.jobs import runner
 from app.jobs.registry import register_kind
@@ -207,9 +207,10 @@ def start(slug: str) -> ServerJob:
 
 def estimate(slug: str, _chapter: int | None = None, _exclude: Collection[str] = ()):
     texts = _texts(slug)
-    numbers = todo(slug)
-    inp = sum(tokens(_request(slug, texts[n])["prompt"]) + 400 for n in numbers)
-    return profiles.model("content_notes"), True, len(numbers), inp, len(numbers) * ANSWER_TOKENS
+    requests = [
+        (tokens(_request(slug, texts[n])["prompt"]) + 400, ANSWER_TOKENS) for n in todo(slug)
+    ]
+    return figures(profiles.model("content_notes"), True, requests)
 
 
 register_estimator("content_notes", estimate)

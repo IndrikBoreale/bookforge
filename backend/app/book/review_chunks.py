@@ -32,8 +32,8 @@ PART_WORDS = 40_000
 # Above this prompt size one call loses attention and nears the context window; models with
 # a long-context surcharge split at their own, lower threshold
 SINGLE_CALL_TOKENS = 200_000
-CHARS_PER_TOKEN = 3.5
 PART_ID = "book-review-part-{}"
+PARTS = "_parts"  # The phase of their batch
 
 Book = list[tuple[int, str, str]]
 
@@ -66,15 +66,30 @@ def parts(book: Book, limit: int | None = None) -> list[Book]:
     return result
 
 
-def needs_parts(book: Book, bible: str) -> bool:
+def needs_parts(book: Book, bible: str, slug: str) -> bool:
     """Whether the single review call would cross the long-context threshold."""
-    from app.costs import pricing
+    from app.costs import calibration, pricing
     from app.llm import profiles
 
-    price, _known = pricing.price_for(profiles.model("book_review"))
+    model = profiles.model("book_review")
+    price, _known = pricing.price_for(model)
     limit = price.long_context.threshold if price.long_context else SINGLE_CALL_TOKENS
     chars = len(bible) + sum(len(text) for _n, _title, text in book)
-    return chars / CHARS_PER_TOKEN > limit and len(parts(book)) > 1
+    ratio = calibration.chars_per_token(model, slug).chars_per_token
+    return chars / ratio > limit and len(parts(book)) > 1
+
+
+def goes_in_parts(project: Project, book: Book, single: dict, batch: bool) -> bool:
+    """`needs_parts`, but a batch that is still kept goes on as it was sent, `single` or in
+    parts: the measured characters per token may have changed since, and the other way would be
+    paid for once more."""
+    slug = project.slug
+    if batch:
+        if review_batch.waits_for(slug, {review_batch.CUSTOM_ID: single}):
+            return False
+        if review_batch.waits_for(slug, _part_requests(project, book), PARTS):
+            return True
+    return needs_parts(book, context.bible_text(slug, project.language), slug)
 
 
 def _manuscript(book: Book, lang: str) -> str:
@@ -147,11 +162,13 @@ def _synthesis_prompt(project: Project, answers: list[_PartReview]) -> str:
     return "\n\n".join(s for s in sections if s)
 
 
-def review(project: Project, book: Book, batch: review_batch.Waiting | None) -> list[Finding]:
-    """Findings of the map-reduce logic check for a book of several parts."""
-    r = R[project.language]
-    system: Any = [r["system"], _shared(project)]
-    requests = {
+def _system(project: Project) -> Any:
+    return [R[project.language]["system"], _shared(project)]
+
+
+def _part_requests(project: Project, book: Book) -> dict[str, dict]:
+    system = _system(project)
+    return {
         PART_ID.format(i): {
             "system": system,
             "prompt": _part_prompt(project, part),
@@ -160,15 +177,20 @@ def review(project: Project, book: Book, batch: review_batch.Waiting | None) -> 
         }
         for i, part in enumerate(parts(book), start=1)
     }
+
+
+def review(project: Project, book: Book, batch: review_batch.Waiting | None) -> list[Finding]:
+    """Findings of the map-reduce logic check for a book of several parts."""
+    requests = _part_requests(project, book)
     if batch is not None:
-        answered = review_batch.answers(project.slug, requests, _PartReview, batch, phase="_parts")
+        answered = review_batch.answers(project.slug, requests, _PartReview, batch, phase=PARTS)
     else:
         answered = {
             custom_id: complete_model(_PartReview, profile="book_review", **request)
             for custom_id, request in requests.items()
         }
     synthesis = {
-        "system": system,
+        "system": _system(project),
         "prompt": _synthesis_prompt(project, list(answered.values())),
         "schema": REVIEW_SCHEMA,
         "max_tokens": REVIEW_MAX_TOKENS,
