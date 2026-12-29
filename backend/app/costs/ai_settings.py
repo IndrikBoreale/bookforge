@@ -57,6 +57,7 @@ class AiSettings(BaseModel):
     profiles: list[ProfileSetting]
     models: list[str]  # Models with a known price, as suggestions
     preset: presets.Preset | None  # None: the author's own settings
+    ignored: bool  # A part of the file does not apply; the next change would drop it
 
 
 def view() -> AiSettings:
@@ -82,7 +83,12 @@ def view() -> AiSettings:
             )
         )
     usable = [m for m in sorted(table.models) if not _NO_EFFORT.fullmatch(m)]
-    return AiSettings(profiles=found, models=usable, preset=_preset(loaded))
+    return AiSettings(
+        profiles=found,
+        models=usable,
+        preset=_preset(loaded),
+        ignored=profiles.ignores_overrides(),
+    )
 
 
 def _preset(loaded: ProfileOverrides) -> presets.Preset | None:
@@ -119,7 +125,14 @@ def _problem(name: str, override: ProfileOverride) -> Problem | None:
     return None
 
 
-def save(changes: ProfileOverrides) -> AiSettings:
+def _keep_ignored(replace_own: bool) -> None:
+    """Every change rewrites the file from what applies, so what does not (a mistake made by hand)
+    would be gone. Call it under the lock."""
+    if not replace_own and profiles.ignores_overrides():
+        raise conflict("costs.ai_own_settings")
+
+
+def save(changes: ProfileOverrides, replace_own: bool = False) -> AiSettings:
     """Merges the given fields into the stored settings (a field set to null is cleared), so two
     pages never undo each other's changes. Only changed functions are checked, so an entry
     written by hand never blocks changing another."""
@@ -136,13 +149,15 @@ def save(changes: ProfileOverrides) -> AiSettings:
                 # i18n-codes: costs.ai_effort_unsupported
                 raise bad_request(problem.code, **problem.params)
             kept[name] = after
+        _keep_ignored(replace_own)
         profiles.save_overrides(ProfileOverrides(profiles=kept))
     return view()
 
 
-def reset(name: str | None = None) -> AiSettings:
+def reset(name: str | None = None, replace_own: bool = False) -> AiSettings:
     """One profile back to the shipped value, or all."""
     with _saving:
+        _keep_ignored(replace_own)
         kept = profiles.overrides().profiles if name else {}
         kept.pop(name, None)
         profiles.save_overrides(ProfileOverrides(profiles=kept))
